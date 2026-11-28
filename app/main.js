@@ -47,8 +47,14 @@ import * as plot from '../core/plot.js';
 import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
 import { createImages } from './ui/images.js';
+import { exportHtml } from '../core/export-html.js';
+import { exportLatex } from '../core/export-latex.js';
+import { exportAscii } from '../core/export-ascii.js';
+import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
+import { PALETTE } from './ui/palette.js';
+import { createInfo } from './ui/info.js';
 import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
@@ -83,6 +89,11 @@ function put(sheet, ...kids) {
   // The buttons at the bottom stay put; only what is above them scrolls. A row holding just Cancel is left out: the x says the same.
   let row = all[all.length - 1]?.classList?.contains('row') ? all.pop() : null;
   if (row && row.children.length === 1 && row.textContent === 'Cancel' && head) row = null;
+  // A setting's sheet has [‹ Emacs][Reset][Help][Save]: Help opens the Info entry for the setting
+  if (row && head && [...row.children].some((b) => b.textContent === '‹ Emacs') && row.children.length >= 2) {
+    const title = head.firstChild.textContent;
+    row.insertBefore(h('button', { onclick: () => settingHelp(title) }, 'Help'), row.lastElementChild);
+  }
   sheet.replaceChildren(...[head, h('div', { class: 'body' }, ...all), row].filter(Boolean));
   for (const b of sheet.querySelectorAll('button')) if (b.textContent === 'Cancel') b.classList.add('cancel');
 }
@@ -321,6 +332,100 @@ function ask(title, text, buttons) {
   return panel((sheet, close) => {
     put(sheet, h('h2', {}, title), text ? h('p', {}, text) : null,
       h('div', { class: 'row' }, buttons.map((b) => h('button', { class: b.primary ? 'primary' : '', onclick: () => close(b.value) }, b.label))));
+  });
+}
+
+
+// ---- Export (C-c C-e) -----------------------------------------------------------------
+
+/** What the dispatcher remembers between uses, as Emacs does with its last export options. */
+const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, charset: 'ascii' };
+const EXPORT_FORMATS = [['html', 'HTML'], ['latex', 'LaTeX'], ['slides', 'HTML slides'], ['ascii', 'Plain text']];
+const EXPORT_CHARSETS = [['ascii', 'ASCII'], ['latin1', 'Latin-1'], ['utf-8', 'UTF-8']];
+const exportBase = (b) => (b.name ?? b.title ?? 'untitled').replace(/^[a-z]+:/, '').replace(/^.*\//, '').replace(/\.org$/i, '');
+/** Files go beside the Org file only on storages that take any file name: GitHub and WebDAV. */
+const canSaveBeside = (b) => !!b.name && /^(github|webdav):/.test(b.name);
+
+function runExport(b) {
+  const lines = b.text.split('\n');
+  const o = { body: exportChoice.body, user: user.full };
+  if (exportChoice.scope === 'subtree') {
+    const at = kindAtCursor().line;
+    let i = Math.min(at, lines.length - 1);
+    while (i >= 0 && !/^\*+[ \t]/.test(lines[i])) i--;
+    if (i < 0) throw new Error('Not in a subtree');
+    o.subtree = i;
+  }
+  if (exportChoice.visible) {
+    const hidden = hiddenLines(analyze(b.text).foldables, b.folds);
+    o.visible = new Set(lines.map((_, i) => i).filter((i) => !hidden.has(i)));
+  }
+  if (exportChoice.format === 'html') return { text: exportHtml(b.text, { ...o, now: app.clock.now() }), ext: 'html', type: 'text/html' };
+  if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now() }), ext: 'tex', type: 'text/x-tex' };
+  if (exportChoice.format === 'slides') return { text: exportSlides(b.text, { ...o, user: user.full, now: app.clock.now() }), ext: 'html', type: 'text/html', suffix: '-slides', scripts: true };
+  if (exportChoice.format === 'ascii') return { text: exportAscii(b.text, { ...o, charset: exportChoice.charset, now: app.clock.now() }), ext: 'txt', type: 'text/plain' };
+  throw new Error('Unknown export format');
+}
+
+async function exportDispatch() {
+  const b = currentBuffer();
+  if (!b) return;
+  for (;;) {
+    const c = exportChoice;
+    const pick = await panel((sheet, close) => {
+      const row = (label, value, act) => h('button', { class: 'item', onclick: () => close(act) }, h('span', {}, label), h('span', { class: 'meta' }, value));
+      put(sheet, h('h2', {}, 'Export'),
+        row('Format', `${EXPORT_FORMATS.find((f) => f[0] === c.format)[1]} ›`, 'format'),
+        row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
+        c.format === 'slides' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
+        c.format === 'ascii' ? row('Character set', EXPORT_CHARSETS.find((x) => x[0] === c.charset)[1], 'charset') : null,
+        row('Visible part only', c.visible ? 'On' : 'Off', 'visible'),
+        canSaveBeside(b) ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null,
+        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close('go') }, 'Export')));
+    }, { keep: 'export' });
+    if (pick === undefined) return;
+    if (pick === 'scope') c.scope = c.scope === 'buffer' ? 'subtree' : 'buffer';
+    else if (pick === 'body') c.body = !c.body;
+    else if (pick === 'visible') c.visible = !c.visible;
+    else if (pick === 'beside') c.beside = !c.beside;
+    else if (pick === 'charset') c.charset = EXPORT_CHARSETS[(EXPORT_CHARSETS.findIndex((x) => x[0] === c.charset) + 1) % EXPORT_CHARSETS.length][0];
+    else if (pick === 'format') { const f = await choose('Format', EXPORT_FORMATS.map(([value, label]) => ({ label, value })), { back: '‹ Export' }); if (f && f !== BACK) c.format = f; }
+    else if (pick === 'go') {
+      let out;
+      try { out = runExport(b); } catch (e) { failure(e); continue; }
+      const file = `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
+      const next = await exportPreview(b, out, file);
+      if (next !== BACK) return;
+    }
+  }
+}
+
+async function exportPreview(b, out, file) {
+  return panel((sheet, close) => {
+    // A page is shown as a browser would draw it; LaTeX and other text as it is written.
+    const frame = out.ext === 'html' ? h('iframe', { class: 'export-preview', sandbox: out.scripts ? 'allow-scripts' : '', title: file }) : h('pre', { class: 'export-text' }, out.text);
+    if (out.ext === 'html') frame.srcdoc = out.text;
+    const save = async () => {
+      try {
+        const name = b.name.replace(/\.org$/i, '') + `${out.suffix ?? ''}.${out.ext}`;
+        const r = await app.storage.write(name, out.text);
+        if (r.ok === false) throw new Error('Could not save beside the file');
+        message(`Saved ${name.replace(/^[a-z]+:/, '')}`);
+      } catch (e) { failure(e); }
+    };
+    const download = () => {
+      const url = URL.createObjectURL(new Blob([out.text], { type: out.type }));
+      const a = h('a', { href: url, download: file });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      message(`Downloaded ${file}`);
+    };
+    put(sheet, h('h2', {}, `${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]} · ${file}`), frame,
+      exportChoice.beside && canSaveBeside(b) ? h('p', { class: 'argsaid' }, 'Saving beside the file as well') : null,
+      h('div', { class: 'row' },
+        h('button', { onclick: () => close(BACK) }, '‹ Back'),
+        h('button', { onclick: () => { navigator.clipboard.writeText(out.text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
+        h('button', { class: 'primary', onclick: () => { download(); if (exportChoice.beside && canSaveBeside(b)) save(); } }, 'Download')));
   });
 }
 
@@ -706,7 +811,7 @@ const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
-  ['diary', 'Diary entries', 'Dates and sexps'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['config', 'Settings example', 'Every setting'],
+  ['diary', 'Diary entries', 'Dates and sexps'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -991,11 +1096,11 @@ async function settings() {
   for (;;) {
     const what = await panel((sheet, close) => {
       const normal = h('div', { class: 'list' },
-        h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), h('span', { class: 'meta' }, `${summary('github')} ›`)),
-        h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), h('span', { class: 'meta' }, `${summary('webdav')} ›`)),
-        h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
         h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), h('span', { class: 'meta' }, `${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
         h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debugging'), h('span', { class: 'meta' }, '›')),
+        h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
+        h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), h('span', { class: 'meta' }, `${summary('github')} ›`)),
+        h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), h('span', { class: 'meta' }, `${summary('webdav')} ›`)),
         h('div', { class: 'item' }, h('span', {}, 'Settings file'),
           h('span', { class: 'btns' }, h('button', { onclick: () => close('export') }, 'Export'), h('button', { onclick: () => close('import') }, 'Import'))),
         h('p', { class: 'note' }, 'Tokens and passwords are stored on this device.'),
@@ -1082,7 +1187,8 @@ const EMACS_ROWS = [
   ['Startup', 'image-width', 'Image width', () => setting('org-image-actual-width') || 'Fit to screen', 'picture size attr_org'],
   ['Startup', 'remote-images', 'Fetch remote images', () => (remoteImages() ? 'On' : 'Off'), 'http https download'],
   ['Startup', 'restore', 'Restore open files on start', () => yesNo(restoreOn()), 'session reopen'],
-  ['Startup', 'init-file', 'Init file', () => initName() || 'None', 'init.el elisp lisp']];
+  ['Startup', 'init-file', 'Init file', () => initName() || 'None', 'init.el elisp lisp']]
+  .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
 const LOCK = { 'agenda-files': 'org-agenda-files', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
@@ -1398,15 +1504,34 @@ $('btn-view').addEventListener('click', async () => {
   else if (what === 'calendar') await calendarScreen();
   else if (what) setView(what);
 });
+const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message });
+
+/** Opens the Info reader (at a node, or at the entry of a command or setting) and carries out what a link in it asks: running a command or opening an example. */
+async function openInfo(at = null) {
+  const r = await info.open(at);
+  if (r?.run) { const e = PALETTE.find((x) => x.name === r.run); if (e) await invoke(e.command); }
+  else if (r?.open) await openSample(r.open);
+}
+
+/** The Help button of a setting's sheet: the Info entry for its Emacs variables, or else for its label. */
+function settingHelp(title) {
+  const row = EMACS_ROWS.find((r) => r[2] === title);
+  return openInfo({ help: [...(row ? emacsNames(row[1]).split(/\s+/).filter(Boolean) : []), title] });
+}
+
 /** The Menu button: Commands and Settings; Capture is C-c c or the Commands palette. */
 async function builtinMenu() {
   const what = await choose(null, [
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
-    { label: 'Settings', value: 'settings' }].filter(Boolean));
+    { label: 'Export', value: 'export' },
+    { label: 'Settings', value: 'settings' },
+    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean));
   if (what === 'restart') restart();
   else if (what === 'commands') await commandPalette();
+  else if (what === 'export') await exportDispatch();
   else if (what === 'settings') await settings();
+  else if (what === 'info') await openInfo();
 }
 
 // ---- The extra menu (an easy-menu-define form in the init file) ---------------------------------------------------------------
@@ -3381,6 +3506,8 @@ const COMMANDS = {
   'beginning-of-buffer': () => { leaveHere(); goTo(0); },
   'end-of-buffer': () => { leaveHere(); goTo(editor.value.length); },
   'back': () => goBack(),
+  'info': () => openInfo(),
+  'describe-function': async () => { const e = await pickCommand('Describe command'); if (e) await openInfo({ help: e.name }); },
   'open-link': () => links.openAtPoint(),
   'store-link': () => links.storeLink(),
   'insert-link': () => links.insertLink(),
@@ -3409,6 +3536,7 @@ const COMMANDS = {
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line);
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
+  'export': () => exportDispatch(),
   'toggle-inline-images': () => {
     const b = currentBuffer();
     if (!b) return;
@@ -3932,34 +4060,17 @@ const outlineOn = {
 
 // ---- The command palette --------------------------------------------------------------------------------
 
-// Every command has a plain label, its Emacs name and (below) the key it is on. `outline` marks the ones that make sense with no cursor.
-const PALETTE = [
-  ['calendar', 'calendar', 'Calendar', true],
-  ['sunrise-sunset', 'sunrise-sunset', 'Show sunrise and sunset', true],
-  ['org-weather-refresh', 'org-weather-refresh', 'Refresh the weather', true], ['sunrise-sunset-month', 'calendar-sunrise-sunset-month', 'Show sunrise and sunset for the month', true],
-  ['unsent-saves', 'unsent-saves', 'Send queued saves', true],
-  ['indent', 'org-indent-mode', 'Indent mode', true],
-  ['cycle', 'org-cycle', 'Fold or unfold'], ['cycle-global', 'org-shifttab', 'Fold or unfold everything', true], ['force-cycle-archived', 'org-force-cycle-archived', 'Fold or unfold an archived tree', true], ['toggle-inline-images', 'org-toggle-inline-images', 'Show or hide inline images', true],
-  ['todo', 'org-todo', 'Change TODO state'], ['todo-next', 'org-shiftright', 'Next TODO state'], ['todo-previous', 'org-shiftleft', 'Previous TODO state'],
-  ['agenda', 'org-agenda-list', 'Agenda', true], ['agenda-todo', 'org-todo-list', 'TODO list', true], ['agenda-tags', 'org-tags-view', 'Agenda by tags', true], ['agenda-search', 'org-search-view', 'Agenda search', true], ['schedule', 'org-schedule', 'Schedule'], ['deadline', 'org-deadline', 'Set deadline'], ['timestamp', 'org-timestamp', 'Insert timestamp'], ['timestamp-inactive', 'org-timestamp-inactive', 'Insert inactive timestamp'], ['priority', 'org-priority', 'Set priority'], ['priority-up', 'org-priority-up', 'Raise priority'], ['priority-down', 'org-priority-down', 'Lower priority'],
-  ['set-tags', 'org-set-tags-command', 'Set tags'], ['set-property', 'org-set-property', 'Set property'], ['delete-property', 'org-delete-property', 'Delete property'],
-  ['promote', 'org-metaleft', 'Promote'], ['demote', 'org-metaright', 'Demote'], ['promote-subtree', 'org-shiftmetaleft', 'Promote subtree'], ['demote-subtree', 'org-shiftmetaright', 'Demote subtree'],
-  ['move-up', 'org-metaup', 'Move up'], ['move-down', 'org-metadown', 'Move down'],
-  ['insert-heading', 'org-insert-heading-respect-content', 'Insert heading after subtree'], ['insert-heading-here', 'org-meta-return', 'Insert heading here'],
-  ['cut-subtree', 'org-cut-subtree', 'Cut subtree'], ['copy-subtree', 'org-copy-subtree', 'Copy subtree'], ['paste-subtree', 'org-paste-subtree', 'Paste subtree'], ['cut-special', 'org-cut-special', 'Cut subtree or table cells'], ['copy-special', 'org-copy-special', 'Copy subtree or table cells'], ['paste-special', 'org-paste-special', 'Paste subtree or table cells'],
-  ['table-align', 'org-table-align', 'Align table'], ['table-sort', 'org-table-sort-lines', 'Sort table lines'], ['table-blank-field', 'org-table-blank-field', 'Blank table field'], ['table-sum', 'org-table-sum', 'Sum table column'], ['keep-offline', 'serita-keep-files-offline', 'Keep files offline', true], ['table-recalculate', 'org-table-recalculate', 'Recalculate table formulas'], ['table-formula', 'org-table-eval-formula', 'Edit a table formula'], ['table-edit-formulas', 'org-table-edit-formulas', 'Edit all table formulas'], ['table-plot', 'org-plot/gnuplot', 'Plot table', true], ['table-toggle-numbers', 'org-table-toggle-coordinate-overlays', 'Show table row and column numbers'], ['table-toggle-debug', 'org-table-toggle-formula-debugger', 'Debug table formulas'], ['table-recalculate-buffer', 'org-table-recalculate-buffer-tables', 'Recalculate all tables', true], ['table-iterate-buffer', 'org-table-iterate-buffer-tables', 'Recalculate all tables until stable', true], ['table-create', 'org-table-create-or-convert-from-region', 'Create table or convert text'], ['init-reload', 'serita-reload-init-file', 'Reload init file', true], ['table-delete-row', 'org-table-kill-row', 'Delete table row'], ['table-insert-row', 'org-table-insert-row', 'Insert table row'], ['table-hline-and-move', 'org-table-hline-and-move', 'Add table rule and move below'], ['table-move-row-up', 'org-table-move-row-up', 'Move table row up'], ['table-move-row-down', 'org-table-move-row-down', 'Move table row down'], ['table-delete-column', 'org-table-delete-column', 'Delete table column'], ['table-insert-column', 'org-table-insert-column', 'Insert table column'], ['table-move-column-left', 'org-table-move-column-left', 'Move table column left'], ['table-move-column-right', 'org-table-move-column-right', 'Move table column right'], ['table-export', 'org-table-export', 'Export table'], ['table-import', 'org-table-import', 'Import table text'], ['table-copy-region', 'org-table-copy-region', 'Copy table cells'], ['table-cut-region', 'org-table-cut-region', 'Cut table cells'], ['table-paste-rectangle', 'org-table-paste-rectangle', 'Paste table cells'], ['table-rotate-recalc-marks', 'org-table-rotate-recalc-marks', 'Rotate recalculation mark'],
-  ['table-transpose', 'org-table-transpose-table-at-point', 'Transpose table'], ['table-field-info', 'org-table-field-info', 'Show field coordinates'], ['table-hline', 'org-table-insert-hline', 'Insert horizontal line'],
-  ['table-copy-down', 'org-table-copy-down', 'Copy field down'], ['table-next-row', 'org-table-next-row', 'Next row'],
-  ['toggle-checkbox', 'org-toggle-checkbox', 'Toggle checkbox'], ['insert-todo-item', 'org-insert-todo-heading', 'Insert list item with checkbox'], ['ctrl-c-minus', 'org-ctrl-c-minus', 'Change list bullet or make list item'], ['ctrl-c-star', 'org-ctrl-c-star', 'Toggle heading'], ['sort', 'org-sort', 'Sort table or list'], ['add-note', 'org-add-note', 'Add a note to the entry'], ['list-repair', 'org-list-repair', 'Repair list numbering'], ['sparse-tree-regexp', 'org-sparse-tree', 'Show matching lines', true], ['sparse-tree-match', 'org-match-sparse-tree', 'Show headings by tag or property', true], ['sparse-tree-todo', 'org-show-todo-tree', 'Show unfinished TODO entries', true], ['sparse-tree-todo-keyword', 'org-show-todo-tree', 'Show entries with a TODO keyword', true],
-  ['sparse-tree-deadlines', 'org-check-deadlines', 'Show deadlines past due or coming up', true], ['sparse-tree-before', 'org-check-before-date', 'Show entries scheduled or due before a date', true], ['sparse-tree-after', 'org-check-after-date', 'Show entries scheduled or due on or after a date', true], ['sparse-tree-between', 'org-check-dates-range', 'Show entries scheduled or due between dates', true],
-  ['isearch-forward', 'isearch-forward', 'Find forward', true], ['isearch-backward', 'isearch-backward', 'Find backward', true], ['isearch-forward-regexp', 'isearch-forward-regexp', 'Find regexp forward', true], ['isearch-backward-regexp', 'isearch-backward-regexp', 'Find regexp backward', true], ['query-replace', 'query-replace', 'Replace', true], ['query-replace-regexp', 'query-replace-regexp', 'Replace regexp', true], ['goto-line', 'goto-line', 'Go to line', true], ['back', 'pop-global-mark', 'Go back', true], ['open-link', 'org-open-at-point', 'Open link', true], ['store-link', 'org-store-link', 'Store link', true], ['insert-link', 'org-insert-link', 'Insert link', true], ['footnote', 'org-footnote-action', 'Footnote', true], ['emphasize', 'org-emphasize', 'Emphasize', true], ['effort', 'org-set-effort', 'Set effort'], ['capture', 'org-capture', 'Capture', true], ['refile', 'org-refile', 'Refile', true], ['refile-copy', 'org-refile-copy', 'Refile and keep'], ['refile-cache-clear', 'org-refile-cache-clear', 'Clear refile cache', true], ['archive-subtree', 'org-archive-subtree', 'Archive'], ['archive-sibling', 'org-archive-to-archive-sibling', 'Archive to sibling'], ['archive-tag', 'org-toggle-archive-tag', 'Toggle archive tag'], ['clock-in', 'org-clock-in', 'Clock in'], ['clock-out', 'org-clock-out', 'Clock out'], ['clock-cancel', 'org-clock-cancel', 'Cancel clock'], ['agenda-file-add', 'org-agenda-file-to-front', 'Add file to agenda files', true], ['agenda-file-remove', 'org-remove-file', 'Remove file from agenda files', true],
-  ['undo', 'undo', 'Undo', true], ['redo', 'undo-redo', 'Redo', true],
-  ['select-all', 'mark-whole-buffer', 'Select all'], ['kill-line', 'kill-line', 'Cut to end of line'], ['kill-whole-line', 'kill-whole-line', 'Cut whole line'], ['yank', 'yank', 'Paste'],
-  ['next-line', 'next-line', 'Next line'], ['previous-line', 'previous-line', 'Previous line'], ['forward-char', 'forward-char', 'Forward character'], ['backward-char', 'backward-char', 'Backward character'],
-  ['forward-word', 'forward-word', 'Forward word'], ['backward-word', 'backward-word', 'Backward word'], ['beginning-of-line', 'move-beginning-of-line', 'Start of line'], ['end-of-line', 'move-end-of-line', 'End of line'],
-  ['beginning-of-buffer', 'beginning-of-buffer', 'Start of buffer'], ['end-of-buffer', 'end-of-buffer', 'End of buffer'], ['scroll-up', 'scroll-up-command', 'Page down'], ['scroll-down', 'scroll-down-command', 'Page up'],
-  ['quit', 'keyboard-quit', 'Quit'],
-].map(([command, name, label, outline = false]) => ({ command, name, label, outline, key: Object.entries(TEXT_KEYS).find(([, c]) => c === command)?.[0] ?? '' }));
+
+
+/** A command named in the minibuffer, with completion, as M-x asks; undefined when cancelled. */
+async function pickCommand(prompt) {
+  const name = await mini.ask({ prompt: `${prompt}:`, historyKey: 'M-x', require: true,
+    complete: (t) => (t.trim() === '' ? [] : PALETTE.filter((e) => matchWords(t, e.label, e.name)).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) });
+  if (name === undefined || name.trim() === '') return undefined;
+  const entry = PALETTE.find((e) => e.name === name);
+  if (!entry) { message('[No match]', true); beep(); }
+  return entry;
+}
 
 async function commandPalette() {
   const text = viewMode() === 'text';
@@ -3977,7 +4088,8 @@ async function commandPalette() {
       sheet.classList.add('full', 'palette');
       const input = h('input', { placeholder: 'Search commands', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Search commands' });
       const list = h('div', { class: 'list' });
-      const fill = () => list.replaceChildren(...found(input.value).map((e) => h('button', { class: 'item', onclick: () => close(e) },
+      let helping = false; // Help on: a tap shows the command's entry in Info instead of running it
+      const fill = () => list.replaceChildren(...found(input.value).map((e) => h('button', { class: 'item', onclick: () => close(helping ? { help: e } : e) },
         h('span', {}, e.label), h('span', { class: 'meta' }, `${e.name}${e.key ? `  ${e.key}` : ''}`))));
       input.addEventListener('input', fill);
       fill();
@@ -3992,10 +4104,12 @@ async function commandPalette() {
         said.textContent = argLabel(argState) ? `Next command runs with ${argLabel(argState)}.` : 'No prefix.';
       };
       redraw();
-      put(sheet, h('h2', {}, 'Commands'), said, input, list, h('div', { class: 'row prefix' }, cu, h('div', { class: 'digits' }, ...Object.values(digits))));
+      const helpBtn = h('button', { class: 'cu', onclick: () => { helping = !helping; helpBtn.classList.toggle('on', helping); said.textContent = helping ? 'Tap a command for its help.' : ''; if (!helping) redraw(); } }, 'Help');
+      put(sheet, h('h2', {}, 'Commands'), said, input, list, h('div', { class: 'row prefix' }, helpBtn, cu, h('div', { class: 'digits' }, ...Object.values(digits))));
       input.focus();
     });
     if (!entry) { argState = NO_ARG; return; }
+    if (entry.help) { argState = NO_ARG; await openInfo({ help: entry.help.name }); return; }
   }
   goal = null;
   await invoke(entry.command);

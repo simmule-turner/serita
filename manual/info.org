@@ -1,0 +1,114 @@
+#+TITLE: Serita Info Reader
+
+The Info reader shows Serita's manuals the way Emacs's Info does: a manual is a tree of nodes, each with a Next, Previous and Up link, a menu of the nodes below it, cross-references, and an index. Open it from the Menu button, Info, or press C-h i in the Text view with Emacs keys on.
+#+CINDEX: Info reader
+#+CINDEX: manuals
+
+Three manuals come with the app: the Serita Guide, the Keys manual (every key and command), and this one. The directory lists them; press d to reach it.
+
+* Starting
+Info opens at the Top node of the Serita Guide, or, when you ask for help from a command or a setting, at the node that describes it. The title line shows the manual and the node. The line under it shows the links of the node: Next, Prev and Up.
+#+CINDEX: Top node
+#+CINDEX: header line
+
+A node is one headline of the manual's Org source. Its menu lists the headlines below it; its Next and Prev link the headlines at the same level.
+
+* Moving
+n goes to the next node at the same level; p to the previous one; u (or ^) up to the parent. t goes to the Top node of the manual; < does the same, and > goes to the last node.
+#+KINDEX: n
+#+KINDEX: p
+#+KINDEX: u
+#+KINDEX: ^
+#+KINDEX: t
+#+KINDEX: <
+#+KINDEX: >
+#+KINDEX: ]
+#+KINDEX: [
+#+KINDEX: SPC
+#+KINDEX: DEL
+#+FINDEX: Info-next
+#+FINDEX: Info-prev
+#+FINDEX: Info-up
+#+FINDEX: Info-top-node
+#+FINDEX: Info-final-node
+#+FINDEX: Info-forward-node
+#+FINDEX: Info-backward-node
+#+FINDEX: Info-scroll-up
+#+FINDEX: Info-scroll-down
+
+] goes to the node that follows this one in the manual, whatever its level, and [ to the one before it. SPC scrolls down a page; at the end of the node it goes on to the next node in that order. DEL scrolls up, and at the top of the node goes back to the one before.
+
+Next, Prev and Up are also buttons under the text, and, with Emacs keys off, a swipe left goes to the next node and a swipe right to the previous one.
+
+* Menus and references
+m asks for a menu item, with completion, and goes to it. A digit from 1 to 9 goes to that item of the menu without asking. TAB moves to the next reference or menu item on the screen and S-TAB to the previous one; RET follows the one it is on. A tap follows a reference directly.
+#+KINDEX: m
+#+KINDEX: 1-9
+#+KINDEX: TAB
+#+KINDEX: <backtab>
+#+KINDEX: RET
+#+FINDEX: Info-menu
+#+FINDEX: Info-nth-menu-item
+#+FINDEX: Info-next-reference
+#+FINDEX: Info-prev-reference
+#+FINDEX: Info-follow-nearest-node
+#+CINDEX: menu
+#+CINDEX: cross-reference
+
+A reference can lead to a node of this manual or another, to the entry of a command, to an example document, or to a web page. A reference that names a command can run it: Info closes, and the command runs in the document you came from.
+
+* Going to a node
+g asks for a node name; ~(keys)Key list~ goes to a node of another manual, and a name alone to a node of this one. d goes to the directory, the list of manuals. T shows the table of contents of the manual, every node indented by its level.
+#+KINDEX: g
+#+KINDEX: d
+#+KINDEX: T
+#+FINDEX: Info-goto-node
+#+FINDEX: Info-directory
+#+FINDEX: Info-toc
+#+CINDEX: directory
+#+CINDEX: table of contents
+
+* Searching and the index
+s asks for a regexp (an Emacs regexp, as in Find) and goes to the next node whose text matches, wrapping round the manual; the matches show highlighted. S does the same, but case matters. Without an uppercase letter in the regexp, s ignores case, as in Emacs. The List button of the Search sheet shows every node that matches, with the number of matches, instead of going to the next one.
+#+KINDEX: s
+#+KINDEX: S
+#+FINDEX: Info-search
+#+FINDEX: Info-search-case-sensitively
+#+CINDEX: search
+
+i asks for a topic, with completion over the index of every manual, and goes to its node. A topic can be a concept, a command or a key. , goes to the next node that is indexed for the same topic.
+#+KINDEX: i
+#+KINDEX: ,
+#+FINDEX: Info-index
+#+FINDEX: Info-index-next
+#+CINDEX: index
+
+* History and bookmarks
+l goes back to the node you were at before, and r forward again, as many steps as you made. L lists the nodes you have visited, most recent first.
+#+KINDEX: l
+#+KINDEX: r
+#+KINDEX: L
+#+FINDEX: Info-history-back
+#+FINDEX: Info-history-forward
+#+FINDEX: Info-history
+#+CINDEX: history
+
+C-x r m keeps the node as a bookmark; C-x r b asks for a bookmark, with completion, and goes to it. Bookmarks stay on this device.
+#+KINDEX: C-x r m
+#+KINDEX: C-x r b
+#+FINDEX: bookmark-set
+#+FINDEX: bookmark-jump
+#+CINDEX: bookmark
+
+* Leaving
+q leaves Info and returns to the document you came from, at the place you left it.
+#+KINDEX: q
+#+FINDEX: Info-exit
+
+* Help from a command or a setting
+In the Commands list, Help shows the entry of the command that is selected. On a setting's sheet, Help shows the node that describes the setting. Both open Info at that node; q returns to the sheet.
+#+CINDEX: help from a command
+#+CINDEX: context help
+
+* Keys and buttons
+With Emacs keys on, Info answers to the keys this manual describes. Without them, the same moves are buttons: Prev, Up and Next sit under the text, and the ⋯ button opens a sheet with Bookmarks, Contents, History, Manuals and Search. [[*Moving]] and [[*Searching and the index]] say what each does.

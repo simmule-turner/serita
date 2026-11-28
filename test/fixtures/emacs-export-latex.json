@@ -1,0 +1,622 @@
+{
+ "b-blank": {
+  "input": "a\n\n\nb\n\n\n\nc\n",
+  "latex": "a\n\n\nb\n\n\n\nc\n"
+ },
+ "b-caption-par": {
+  "input": "#+CAPTION: Cap\n#+begin_quote\nq\n#+end_quote\n",
+  "latex": "\\begin{quote}\nq\n\\end{quote}\n"
+ },
+ "b-center": {
+  "input": "#+begin_center\nmiddle\n#+end_center\n",
+  "latex": "\\begin{center}\nmiddle\n\\end{center}\n"
+ },
+ "b-comment": {
+  "input": "# a comment\n#+begin_comment\nhidden\n#+end_comment\ntext\n",
+  "latex": "text\n"
+ },
+ "b-dyn": {
+  "input": "#+BEGIN: clocktable :scope file\n#+END:\ntext\n",
+  "latex": "text\n"
+ },
+ "b-empty": {
+  "input": "",
+  "latex": ""
+ },
+ "b-example": {
+  "input": "#+begin_example\n  a < b\nline\n#+end_example\n: fixed\n: width\n",
+  "latex": "\\begin{verbatim}\n  a < b\nline\n\\end{verbatim}\n\\begin{verbatim}\nfixed\nwidth\n\\end{verbatim}\n"
+ },
+ "b-export": {
+  "input": "#+begin_export html\n<b>raw</b>\n#+end_export\n#+begin_export latex\n\\x\n#+end_export\n#+html: <i>one</i>\n",
+  "latex": "\\x\n"
+ },
+ "b-exports": {
+  "input": "#+begin_src sh :exports both\necho 1\n#+end_src\n\n#+RESULTS:\n: 1\n#+begin_src sh :exports results\necho 2\n#+end_src\n",
+  "latex": "\\begin{verbatim}\necho 1\n\\end{verbatim}\n\n\\phantomsection\n\\label{org94ca8b5}\n\\begin{verbatim}\n1\n\\end{verbatim}\n"
+ },
+ "b-heading-text": {
+  "input": "intro\n\n* H\ntext\n",
+  "latex": "intro\n\\section{H}\n\\label{sec:orgf955548}\ntext\n"
+ },
+ "b-hr": {
+  "input": "above\n-----\nbelow\n",
+  "latex": "above\n\n\\noindent\\rule{\\textwidth}{0.5pt}\nbelow\n"
+ },
+ "b-htmlattr": {
+  "input": "#+ATTR_HTML: :class big :id para\nA paragraph.\n",
+  "latex": "A paragraph.\n"
+ },
+ "b-include": {
+  "input": "#+TITLE: Title\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n#+EMAIL: a@b.c\ntext\n",
+  "latex": "text\n"
+ },
+ "b-keyword": {
+  "input": "#+STARTUP: showall\n#+FILETAGS: :x:\n#+TODO: A | B\n#+PROPERTY: p v\ntext\n",
+  "latex": "text\n"
+ },
+ "b-lblock-off": {
+  "input": "#+OPTIONS: tex:nil\n$x^2$ \\alpha\n",
+  "latex": "\\(\\alpha\\)\n"
+ },
+ "b-lblock": {
+  "input": "$x^2$ and \\(y\\) and \\[z\\]\n\\begin{equation}\na=b\n\\end{equation}\n",
+  "latex": "\\(x^2\\) and \\(y\\) and \\[z\\]\n\\begin{equation}\na=b\n\\end{equation}\n"
+ },
+ "b-list-after": {
+  "input": "- a\n- b\ntext\n\n- c\n\nmore\n",
+  "latex": "\\begin{itemize}\n\\item a\n\\item b\n\\end{itemize}\ntext\n\n\\begin{itemize}\n\\item c\n\\end{itemize}\n\nmore\n"
+ },
+ "b-quote": {
+  "input": "#+begin_quote\nQuoted *text*.\n\nSecond.\n#+end_quote\n",
+  "latex": "\\begin{quote}\nQuoted \\textbf{text}.\n\nSecond.\n\\end{quote}\n"
+ },
+ "b-section0": {
+  "input": "* H\n",
+  "latex": "\\section{H}\n\\label{sec:org367190e}\n"
+ },
+ "b-special": {
+  "input": "#+begin_note\nnote text\n#+end_note\n#+begin_foo\nfoo\n#+end_foo\n",
+  "latex": "\\begin{note}\nnote text\n\\end{note}\n\\begin{foo}\nfoo\n\\end{foo}\n"
+ },
+ "b-src-esc": {
+  "input": "#+begin_src html\n<a href=\"x\">&amp;</a>\n#+end_src\n",
+  "latex": "\\begin{verbatim}\n<a href=\"x\">&amp;</a>\n\\end{verbatim}\n"
+ },
+ "b-src-name": {
+  "input": "#+CAPTION: Code\n#+NAME: s1\n#+begin_src sh\nls\n#+end_src\n",
+  "latex": "\\begin{verbatim}\nls\n\\end{verbatim}\n\\captionof{figure}{\\label{lst:orge880cfa}Code}\n"
+ },
+ "b-src-num": {
+  "input": "#+begin_src python -n\nprint(1)\nprint(2)\n#+end_src\n",
+  "latex": "\\begin{verbatim}\n1  print(1)\n2  print(2)\n\\end{verbatim}\n"
+ },
+ "b-src-results": {
+  "input": "#+begin_src emacs-lisp :results output\n(print 1)\n#+end_src\n\n#+RESULTS:\n: 1\n",
+  "latex": "\\begin{verbatim}\n(print 1)\n\\end{verbatim}\n"
+ },
+ "b-src": {
+  "input": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n#+begin_src\nplain\n#+end_src\n#+begin_src js :exports none\nx\n#+end_src\n",
+  "latex": "\\begin{verbatim}\n(+ 1 2)\n\\end{verbatim}\n\\begin{verbatim}\nplain\n\\end{verbatim}\n"
+ },
+ "b-target": {
+  "input": "#+NAME: here\nPara.\n\n<<tgt>>text [[tgt]] [[here]]\n",
+  "latex": "Para.\n\n\\label{org2e42ebf}text \\ref{org2e42ebf} \\ref{org1e3798c}\n"
+ },
+ "b-verse": {
+  "input": "#+begin_verse\nline one\n  line two\n#+end_verse\n",
+  "latex": "\\begin{verse}\nline one\\\\\n\\hspace*{2\\fontdimen2\\font}line two\\\\\n\\end{verse}\n"
+ },
+ "f-doc-class": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n#+LATEX_CLASS: report\n#+LATEX_HEADER: \\usepackage{x}\n* One\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{report}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usepackage{x}\n\\author{Me}\n\\date{\\today}\n\\title{Doc}\n\\hypersetup{\n pdfauthor={Me},\n pdftitle={Doc},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\part{One}\n\\label{sec:org2c21ff9}\ntext\n\\end{document}"
+ },
+ "f-doc-nodate": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: toc:nil date:nil author:nil\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\date{}\n\\title{Doc}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Doc},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\ntext\n\\end{document}"
+ },
+ "f-doc-opts": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: html-postamble:nil html-preamble:nil html-style:nil html-scripts:nil\n* One\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{Doc}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Doc},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section{One}\n\\label{sec:org87f2768}\ntext\n\\end{document}"
+ },
+ "f-doc-subtree": {
+  "input": "* A\n* B\n** B1\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{B1}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={B1},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\ntext\n\\end{document}"
+ },
+ "f-doc-toc": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: toc:2\n* One\ntext[fn:1]\n** Sub\n* Two\n\n[fn:1] note\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{Doc}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Doc},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\setcounter{tocdepth}{2}\n\\tableofcontents\n\n\\section{One}\n\\label{sec:orgfc21141}\ntext\\footnote{note}\n\\subsection{Sub}\n\\label{sec:orgf062364}\n\\section{Two}\n\\label{sec:org7545b8e}\n\\end{document}"
+ },
+ "f-doc": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n* One\ntext\n* Two\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:21\n% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{Me}\n\\date{2026-11-26}\n\\title{Doc}\n\\hypersetup{\n pdfauthor={Me},\n pdftitle={Doc},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section{One}\n\\label{sec:orgceb993c}\ntext\n\\section{Two}\n\\label{sec:org0dddce7}\ntext\n\\end{document}"
+ },
+ "f-subtree": {
+  "input": "* A\n* B\n** B1\ntext\n* C\n",
+  "latex": "\\section{B1}\n\\label{sec:org9179f65}\ntext\n"
+ },
+ "f-visible": {
+  "input": "* A\ntext a\n* B\ntext b\n",
+  "latex": "\\section{A}\n\\label{sec:orge83a32e}\n\\section{B}\n\\label{sec:org65f54db}\n"
+ },
+ "h-archive": {
+  "input": "* A :ARCHIVE:\ntext\n* B\n",
+  "latex": "\\section{A\\hfill{}\\textsc{ARCHIVE}}\n\\label{sec:org9065fbd}\n\\section{B}\n\\label{sec:orge091dac}\n"
+ },
+ "h-basic": {
+  "input": "* One\nText one.\n** Two\nText two.\n*** Three\nText three.\n* Four\nLast.\n",
+  "latex": "\\section{One}\n\\label{sec:org428ad71}\nText one.\n\\subsection{Two}\n\\label{sec:org31e2ee8}\nText two.\n\\subsubsection{Three}\n\\label{sec:org72cb07f}\nText three.\n\\section{Four}\n\\label{sec:org06df8f1}\nLast.\n"
+ },
+ "h-comment": {
+  "input": "* COMMENT hidden\ntext\n* Shown\n",
+  "latex": "\\section{Shown}\n\\label{sec:orgc0542bb}\n"
+ },
+ "h-deep": {
+  "input": "#+OPTIONS: H:2\n* A\n** B\n*** C\n**** D\n",
+  "latex": "\\section{A}\n\\label{sec:orgf9b1bd7}\n\\subsection{B}\n\\label{sec:org2df9371}\n\\begin{enumerate}\n\\item C\n\\label{sec:org242f47c}\n\\begin{enumerate}\n\\item D\n\\label{sec:orgc89f1ad}\n\\end{enumerate}\n\\end{enumerate}\n"
+ },
+ "h-drawer": {
+  "input": "* H\n:PROPERTIES:\n:X: 1\n:END:\n:LOGBOOK:\n- note\n:END:\ntext\n",
+  "latex": "\\section{H}\n\\label{sec:orgbb01f4e}\ntext\n"
+ },
+ "h-excl": {
+  "input": "* Keep\n* Skip :noexport:\ntext\n* Also keep\n",
+  "latex": "\\section{Keep}\n\\label{sec:org2029bbc}\n\\section{Also keep}\n\\label{sec:orgbd57f6a}\n"
+ },
+ "h-id": {
+  "input": "* One\n:PROPERTIES:\n:CUSTOM_ID: my-id\n:END:\ntext\n* Two\n:PROPERTIES:\n:ID: abc\n:END:\n",
+  "latex": "\\section{One}\n\\label{sec:orgd5050af}\ntext\n\\section{Two}\n\\label{sec:orgeb72c2c}\n"
+ },
+ "h-nonum": {
+  "input": "#+OPTIONS: num:nil\n* One\n** Two\n",
+  "latex": "\\section*{One}\n\\label{sec:org412256a}\n\\subsection*{Two}\n\\label{sec:org0cc1802}\n"
+ },
+ "h-notodo": {
+  "input": "#+OPTIONS: todo:nil tags:nil pri:nil\n* TODO [#A] Task :a:b:\n",
+  "latex": "\\section{Task}\n\\label{sec:orgbeb3125}\n"
+ },
+ "h-num2": {
+  "input": "#+OPTIONS: num:2\n* One\n** Two\n*** Three\n",
+  "latex": "\\section{One}\n\\label{sec:orga067292}\n\\subsection{Two}\n\\label{sec:orgec4593f}\n\\subsubsection*{Three}\n\\label{sec:org54846d3}\n"
+ },
+ "h-planning-off": {
+  "input": "#+OPTIONS: p:nil timestamp:nil <:nil\n* H\nSCHEDULED: <2026-11-26 Thu>\nbody <2026-11-26 Thu> [2026-11-25 Wed]\n",
+  "latex": "\\section{H}\n\\label{sec:org8e3e8e7}\nbody \\textit{<2026-11-26 Thu> } \\textit{{[}2026-11-25 Wed]}\n"
+ },
+ "h-planning-on": {
+  "input": "#+OPTIONS: p:t\n* H\nSCHEDULED: <2026-11-26 Thu>\n",
+  "latex": "\\section{H}\n\\label{sec:orgf8d88cd}\n\\noindent\\textbf{SCHEDULED:} \\textit{<2026-11-26 Thu>}\\\\\n"
+ },
+ "h-planning": {
+  "input": "* H\nSCHEDULED: <2026-11-26 Thu> DEADLINE: <2026-12-01 Tue>\nbody <2026-11-26 Thu 10:00> and [2026-11-26 Thu]\n",
+  "latex": "\\section{H}\n\\label{sec:orgcb9b87f}\nbody \\textit{<2026-11-26 Thu 10:00> } and \\textit{{[}2026-11-26 Thu]}\n"
+ },
+ "h-pri": {
+  "input": "#+OPTIONS: pri:t\n* TODO [#B] Task\n",
+  "latex": "\\section{{\\bfseries\\sffamily TODO} \\framebox{\\#B} Task}\n\\label{sec:org713caf3}\n"
+ },
+ "h-select": {
+  "input": "#+SELECT_TAGS: export\n* Keep :export:\n* Not\n",
+  "latex": "\\section{Keep\\hfill{}\\textsc{export}}\n\\label{sec:org1fe2f2e}\n"
+ },
+ "h-toc": {
+  "input": "#+OPTIONS: toc:t\n* One\n** Two\n* Three\n",
+  "latex": "\\section{One}\n\\label{sec:org02f74d6}\n\\subsection{Two}\n\\label{sec:org54f5d71}\n\\section{Three}\n\\label{sec:org198e6c3}\n"
+ },
+ "h-toc1": {
+  "input": "#+OPTIONS: toc:1\n* One\n** Two\n* Three\n",
+  "latex": "\\section{One}\n\\label{sec:org50d2c1d}\n\\subsection{Two}\n\\label{sec:org2b907a1}\n\\section{Three}\n\\label{sec:org513684a}\n"
+ },
+ "h-todo": {
+  "input": "* TODO [#A] Task :a:b:\nbody\n* DONE Finished\n* Plain :x:\n",
+  "latex": "\\section{{\\bfseries\\sffamily TODO} Task\\hfill{}\\textsc{a:b}}\n\\label{sec:orgf951d05}\nbody\n\\section{{\\bfseries\\sffamily DONE} Finished}\n\\label{sec:org9397948}\n\\section{Plain\\hfill{}\\textsc{x}}\n\\label{sec:orge394afb}\n"
+ },
+ "i-break": {
+  "input": "one\\\\\ntwo\nthree\n",
+  "latex": "one\\\\\ntwo\nthree\n"
+ },
+ "i-breaks-keep": {
+  "input": "#+OPTIONS: \\n:t\none\ntwo\n",
+  "latex": "one\\\\\ntwo\\\\\n"
+ },
+ "i-emph": {
+  "input": "*bold* /italic/ _under_ +strike+ =verb= ~code~ and *bold /nested/*\n",
+  "latex": "\\textbf{bold} \\emph{italic} \\uline{under} \\sout{strike} \\texttt{verb} \\texttt{code} and \\textbf{bold \\emph{nested}}\n"
+ },
+ "i-entity": {
+  "input": "\\alpha \\beta \\rarr \\nbsp x\\_y \\copy \\times a\\to b\n",
+  "latex": "\\(\\alpha\\) \\(\\beta\\) \\(\\rightarrow\\) ~ x$\\backslash$\\textsubscript{y} \\textcopyright{} \\texttimes{} a\\(\\to\\) b\n"
+ },
+ "i-escape": {
+  "input": "a < b & c > d \"q\"\n",
+  "latex": "a < b \\& c > d \"q\"\n"
+ },
+ "i-fn-off": {
+  "input": "#+OPTIONS: f:nil\nText[fn:1].\n\n[fn:1] Def.\n",
+  "latex": "Text.\n"
+ },
+ "i-fn": {
+  "input": "Text[fn:1] and[fn:two:inline def] and[fn::anon].\n\n[fn:1] Definition one.\n",
+  "latex": "Text\\footnote{Definition one.} and\\footnote{inline def} and\\footnote{anon}.\n"
+ },
+ "i-image": {
+  "input": "[[file:pic.png]]\n[[./pic.jpg][desc]]\n[[https://x.org/i.png]]\n[[https://x.org][file:pic.png]]\n",
+  "error": "((err (error \"The remote resource \\\"https://x.org/i.png\\\" is considered unsafe, and will not be downloaded\")) nil)"
+ },
+ "i-imgattr": {
+  "input": "#+CAPTION: A picture\n#+ATTR_HTML: :width 300 :alt text\n[[file:pic.png]]\n",
+  "latex": "\\begin{figure}[htbp]\n\\centering\n\\includegraphics[width=.9\\linewidth]{pic.png}\n\\caption{A picture}\n\\end{figure}\n"
+ },
+ "i-inlsrc": {
+  "input": "src_js{1+1} and src_emacs-lisp[:exports code]{(+ 1 2)}\n",
+  "latex": "and \\texttt{(+ 1 2)}\n"
+ },
+ "i-linkfile": {
+  "input": "[[file:notes.org::*Heading][h]] [[file:doc.pdf][pdf]] [[file:../x.txt]] [[file:a.org::12][n]]\n",
+  "latex": "\\href{notes.org}{h} \\href{doc.pdf}{pdf} \\url{../x.txt} \\href{a.org}{n}\n"
+ },
+ "i-linkint": {
+  "input": "* One\nsee [[*Two]] and [[#cid]] and [[Target]]\n* Two\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\n<<Target>> here\n",
+  "latex": "\\section{One}\n\\label{sec:org180a884}\nsee \\ref{sec:org04c8d7d} and \\ref{sec:org04c8d7d} and \\ref{org792c3e1}\n\\section{Two}\n\\label{sec:org04c8d7d}\n\\label{org792c3e1} here\n"
+ },
+ "i-links": {
+  "input": "[[https://x.org][site]] [[https://x.org]] https://plain.org <https://angle.org> [[file:a.org][file]] [[./b.org]] [[mailto:a@b.c][mail]]\n",
+  "latex": "\\href{https://x.org}{site} \\url{https://x.org} \\url{https://plain.org} \\url{https://angle.org} \\href{a.org}{file} \\url{./b.org} \\href{mailto:a@b.c}{mail}\n"
+ },
+ "i-macro": {
+  "input": "#+MACRO: hi hello $1\n{{{hi(world)}}} {{{title}}}\n#+TITLE: T\n",
+  "latex": "hello world T\n"
+ },
+ "i-quotes-on": {
+  "input": "#+OPTIONS: '\\:t\nHe said \"hi\" and 'bye' don't\n",
+  "latex": "He said \"hi\" and 'bye' don't\n"
+ },
+ "i-quotes": {
+  "input": "He said \"hi\" and 'bye'\n",
+  "latex": "He said \"hi\" and 'bye'\n"
+ },
+ "i-radio": {
+  "input": "<<<radio>>> and a radio word\n",
+  "latex": "\\label{org0a824ce}radio and a \\hyperref[org0a824ce]{radio} word\n"
+ },
+ "i-script-brace": {
+  "input": "#+OPTIONS: ^:{}\nH_2O x^2 a_{bc} d^{ef}\n",
+  "latex": "H\\_2O x\\^{}2 a\\textsubscript{bc} d\\textsuperscript{ef}\n"
+ },
+ "i-script-off": {
+  "input": "#+OPTIONS: ^:nil\nH_2O x^2 a_{bc}\n",
+  "latex": "H\\_2O x\\^{}2 a\\_\\{bc\\}\n"
+ },
+ "i-script": {
+  "input": "H_2O x^2 a_{bc} d^{ef} snake_case\n",
+  "latex": "H\\textsubscript{2O} x\\textsuperscript{2} a\\textsubscript{bc} d\\textsuperscript{ef} snake\\textsubscript{case}\n"
+ },
+ "i-special-off": {
+  "input": "#+OPTIONS: -:nil\na -- b --- c ... d\n",
+  "latex": "a -- b --- c ... d\n"
+ },
+ "i-special": {
+  "input": "a -- b --- c ... d \\- e\n",
+  "latex": "a -- b --- c \\ldots{} d \\- e\n"
+ },
+ "i-timestamp": {
+  "input": "<2026-11-26 Thu> [2026-11-26 Thu 10:00] <2026-11-26 Thu>--<2026-11-28 Sat> <2026-11-26 Thu +1w>\n",
+  "latex": "\\textit{<2026-11-26 Thu> } \\textit{{[}2026-11-26 Thu 10:00] } \\textit{<2026-11-26 Thu>--<2026-11-28 Sat> } \\textit{<2026-11-26 Thu +1w>}\n"
+ },
+ "l-check": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n  - [ ] d\n  - [X] e\n",
+  "latex": "\\begin{itemize}\n\\item[{$\\square$}] a\n\\item[{$\\boxtimes$}] b\n\\item[{$\\boxminus$}] c\n\\begin{itemize}\n\\item[{$\\square$}] d\n\\item[{$\\boxtimes$}] e\n\\end{itemize}\n\\end{itemize}\n"
+ },
+ "l-desc": {
+  "input": "- term :: description\n- other :: more\n  continued\n",
+  "latex": "\\begin{description}\n\\item[{term}] description\n\\item[{other}] more\ncontinued\n\\end{description}\n"
+ },
+ "l-mixed": {
+  "input": "1. a\n   - b\n     1. c\n",
+  "latex": "\\begin{enumerate}\n\\item a\n\\begin{itemize}\n\\item b\n\\begin{enumerate}\n\\item c\n\\end{enumerate}\n\\end{itemize}\n\\end{enumerate}\n"
+ },
+ "l-ol-start": {
+  "input": "3. a\n4. b\n\n1. [@5] x\n2. y\n",
+  "latex": "\\begin{enumerate}\n\\item a\n\\item b\n\n\\setcounter{enumi}{4}\n\\item x\n\\item y\n\\end{enumerate}\n"
+ },
+ "l-ol": {
+  "input": "1. a\n2. b\n   1. c\n3. d\n",
+  "latex": "\\begin{enumerate}\n\\item a\n\\item b\n\\begin{enumerate}\n\\item c\n\\end{enumerate}\n\\item d\n\\end{enumerate}\n"
+ },
+ "l-para": {
+  "input": "- a\n\n  second para\n- b\n",
+  "latex": "\\begin{itemize}\n\\item a\n\nsecond para\n\\item b\n\\end{itemize}\n"
+ },
+ "l-ul": {
+  "input": "- a\n- b\n  - c\n  - d\n- e\n",
+  "latex": "\\begin{itemize}\n\\item a\n\\item b\n\\begin{itemize}\n\\item c\n\\item d\n\\end{itemize}\n\\item e\n\\end{itemize}\n"
+ },
+ "o-author": {
+  "input": "#+TITLE: T\n#+AUTHOR: Me\n#+OPTIONS: author:t email:t creator:t date:t\ntext\n",
+  "latex": "text\n"
+ },
+ "o-html5": {
+  "input": "* H\ntext\n",
+  "latex": "\\section{H}\n\\label{sec:org5a52b8b}\ntext\n"
+ },
+ "o-num-toc": {
+  "input": "#+OPTIONS: toc:t num:t\n* A\n** B\n",
+  "latex": "\\section{A}\n\\label{sec:org76a086a}\n\\subsection{B}\n\\label{sec:org9efb1a0}\n"
+ },
+ "o-tags-in-toc": {
+  "input": "#+OPTIONS: toc:t\n* TODO A :x:\n* B\n",
+  "latex": "\\section{{\\bfseries\\sffamily TODO} A\\hfill{}\\textsc{x}}\n\\label{sec:org6ac2c73}\n\\section{B}\n\\label{sec:orgd41aee0}\n"
+ },
+ "o-title-off": {
+  "input": "#+TITLE: T\n#+OPTIONS: title:nil\ntext\n",
+  "latex": "text\n"
+ },
+ "t-align": {
+  "input": "| l | r | c |\n| <l> | <r> | <c> |\n|---+---+---|\n| a | b | c |\n| aaa | 1 | cc |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{lrc}\nl & r & c\\\\\n\\hline\na & b & c\\\\\naaa & 1 & cc\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-attr": {
+  "input": "#+ATTR_HTML: :border 2 :class mytab\n| a | b |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{ll}\na & b\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-basic": {
+  "input": "| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{rr}\na & b\\\\\n\\hline\n1 & 2\\\\\n3 & 4\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-caption": {
+  "input": "#+CAPTION: Sizes\n#+NAME: t1\n| a | b |\n",
+  "latex": "\\begin{table}[htbp]\n\\caption{\\label{tab:org87e975e}Sizes}\n\\centering\n\\begin{tabular}{ll}\na & b\\\\\n\\end{tabular}\n\\end{table}\n"
+ },
+ "t-empty": {
+  "input": "| | b |\n| a | |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{ll}\n & b\\\\\na & \\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-formula": {
+  "input": "| 1 | 2 | |\n#+TBLFM: $3=$1+$2\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{rrl}\n1 & 2 & \\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-groups": {
+  "input": "| h |\n|---|\n| a |\n|---|\n| b |\n|---|\n| f |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{l}\nh\\\\\n\\hline\na\\\\\n\\hline\nb\\\\\n\\hline\nf\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-markup": {
+  "input": "| *b* | [[https://x.org][l]] |\n| a_1 | \\alpha |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{ll}\n\\textbf{b} & \\href{https://x.org}{l}\\\\\na\\textsubscript{1} & \\(\\alpha\\)\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-nohead": {
+  "input": "| 1 | 2 |\n| 3 | 4 |\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{rr}\n1 & 2\\\\\n3 & 4\\\\\n\\end{tabular}\n\\end{center}\n"
+ },
+ "t-off": {
+  "input": "#+OPTIONS: |:nil\n| a | b |\n",
+  "latex": ""
+ },
+ "x-attr-latex": {
+  "input": "#+ATTR_LATEX: :align lcr\n| a | b | c |\n\n#+CAPTION: Pic\n#+ATTR_LATEX: :width 5cm :placement [h]\n[[file:pic.png]]\n\n#+ATTR_LATEX: :options [x]\n#+begin_quote\nq\n#+end_quote\n",
+  "latex": "\\begin{center}\n\\begin{tabular}{lcr}\na & b & c\\\\\n\\end{tabular}\n\\end{center}\n\n\\begin{figure}[h]\n\\centering\n\\includegraphics[width=5cm]{pic.png}\n\\caption{Pic}\n\\end{figure}\n\n\\begin{quote}[x]\nq\n\\end{quote}\n"
+ },
+ "x-break": {
+  "input": "one\\\\\ntwo\n",
+  "latex": "one\\\\\ntwo\n"
+ },
+ "x-breaks-keep": {
+  "input": "#+OPTIONS: \\n:t\none\ntwo\n",
+  "latex": "one\\\\\ntwo\\\\\n"
+ },
+ "x-center": {
+  "input": "#+begin_center\nmid\n#+end_center\n",
+  "latex": "\\begin{center}\nmid\n\\end{center}\n"
+ },
+ "x-class-beamer": {
+  "input": "#+LATEX_CLASS: beamer\n#+BEAMER_THEME: Madrid\n* A\ntext\n** B\n- x\n",
+  "latex": "\\begin{enumerate}\n\\item A\n\\label{sec:orgcdbb87f}\ntext\n\\begin{enumerate}\n\\item B\n\\label{sec:org6fa35be}\n\\begin{itemize}\n\\item x\n\\end{itemize}\n\\end{enumerate}\n\\end{enumerate}\n"
+ },
+ "x-class-book": {
+  "input": "#+LATEX_CLASS: book\n* A\n** B\n*** C\n",
+  "latex": "\\part{A}\n\\label{sec:org170e2ae}\n\\chapter{B}\n\\label{sec:org3b5cc6e}\n\\section{C}\n\\label{sec:org76b412f}\n"
+ },
+ "x-class": {
+  "input": "#+LATEX_CLASS: article\n#+LATEX_CLASS_OPTIONS: [11pt,a4paper]\n#+LATEX_HEADER: \\usepackage{foo}\n#+LATEX_HEADER_EXTRA: \\usepackage{bar}\ntext\n",
+  "latex": "text\n"
+ },
+ "x-comment": {
+  "input": "# c\n#+begin_comment\nx\n#+end_comment\nt\n",
+  "latex": "t\n"
+ },
+ "x-compiler": {
+  "input": "#+LATEX_COMPILER: xelatex\ntext\n",
+  "latex": "text\n"
+ },
+ "x-emph": {
+  "input": "*b* /i/ _u_ +s+ =v= ~c~ =a_b%c= ~x#y~\n",
+  "latex": "\\textbf{b} \\emph{i} \\uline{u} \\sout{s} \\texttt{v} \\texttt{c} \\texttt{a\\_b\\%c} \\texttt{x\\#y}\n"
+ },
+ "x-entities": {
+  "input": "\\alpha \\beta \\rarr \\nbsp \\copy \\times \\ldots \\to\n",
+  "latex": "\\(\\alpha\\) \\(\\beta\\) \\(\\rightarrow\\) ~ \\textcopyright{} \\texttimes{} \\ldots \\(\\to\\)\n"
+ },
+ "x-example": {
+  "input": "#+begin_example\n  a & b\n#+end_example\n: fixed\n",
+  "latex": "\\begin{verbatim}\na & b\n\\end{verbatim}\n\\begin{verbatim}\nfixed\n\\end{verbatim}\n"
+ },
+ "x-exclude": {
+  "input": "* Keep\n* Skip :noexport:\n* K2\n",
+  "latex": "\\section{Keep}\n\\label{sec:orga68f39b}\n\\section{K2}\n\\label{sec:orga8f22a3}\n"
+ },
+ "x-export": {
+  "input": "#+begin_export latex\n\\raw{x}\n#+end_export\n#+latex: \\hfill\n#+begin_export html\n<b>h</b>\n#+end_export\n",
+  "latex": "\\raw{x}\n\\hfill\n"
+ },
+ "x-fn-para": {
+  "input": "Text[fn:1].\n\n[fn:1] First para.\n\nSecond para.\n",
+  "latex": "Text\\footnote{First para.\nSecond para.}.\n"
+ },
+ "x-fn": {
+  "input": "Text[fn:1] and[fn:two:inline] and[fn::anon] again[fn:1].\n\n[fn:1] Def one.\n",
+  "latex": "Text\\footnote{Def one.\\label{orge332534}} and\\footnote{inline} and\\footnote{anon} again\\textsuperscript{\\ref{orge332534}}.\n"
+ },
+ "x-heading-depth": {
+  "input": "* A\n** B\n*** C\n**** D\n***** E\n****** F\n",
+  "latex": "\\section{A}\n\\label{sec:org0ad4135}\n\\subsection{B}\n\\label{sec:org567485c}\n\\subsubsection{C}\n\\label{sec:org3ac266a}\n\\begin{enumerate}\n\\item D\n\\label{sec:orgb41774d}\n\\begin{enumerate}\n\\item E\n\\label{sec:org21caa43}\n\\begin{enumerate}\n\\item F\n\\label{sec:orgfa70e8a}\n\\end{enumerate}\n\\end{enumerate}\n\\end{enumerate}\n"
+ },
+ "x-heading-latexclass": {
+  "input": "* A\n:PROPERTIES:\n:EXPORT_LATEX_CLASS: book\n:END:\n",
+  "latex": "\\section{A}\n\\label{sec:orgcaca6db}\n"
+ },
+ "x-heading-num2": {
+  "input": "#+OPTIONS: num:1\n* A\n** B\n",
+  "latex": "\\section{A}\n\\label{sec:org3927e22}\n\\subsection*{B}\n\\label{sec:orgf7ee23b}\n"
+ },
+ "x-heading-opts": {
+  "input": "#+OPTIONS: H:2 num:nil\n* A\n** B\n*** C\n",
+  "latex": "\\section*{A}\n\\label{sec:orge9bcd96}\n\\subsection*{B}\n\\label{sec:org6cdae96}\n\\begin{itemize}\n\\item C\n\\label{sec:org7f87b82}\n\\end{itemize}\n"
+ },
+ "x-heading-props": {
+  "input": "* A\n:PROPERTIES:\n:CUSTOM_ID: ci\n:END:\ntext\n",
+  "latex": "\\section{A}\n\\label{sec:org6aec3df}\ntext\n"
+ },
+ "x-heading-tags": {
+  "input": "#+OPTIONS: pri:t\n* TODO [#A] T :a:b:\n* DONE d\n",
+  "latex": "\\section{{\\bfseries\\sffamily TODO} \\framebox{\\#A} T\\hfill{}\\textsc{a:b}}\n\\label{sec:org542a84e}\n\\section{{\\bfseries\\sffamily DONE} d}\n\\label{sec:orga138003}\n"
+ },
+ "x-heading-unnum": {
+  "input": "* A\n:PROPERTIES:\n:UNNUMBERED: t\n:END:\n* B\n",
+  "latex": "\\section*{A}\n\\label{sec:orgcda2280}\n\\section{B}\n\\label{sec:orga470582}\n"
+ },
+ "x-hr": {
+  "input": "a\n-----\nb\n",
+  "latex": "a\n\n\\noindent\\rule{\\textwidth}{0.5pt}\nb\n"
+ },
+ "x-image-fig": {
+  "input": "#+CAPTION: A fig\n#+NAME: fg\n[[file:pic.png]]\n\nsee [[fg]]\n",
+  "latex": "\\begin{figure}[htbp]\n\\centering\n\\includegraphics[width=.9\\linewidth]{pic.png}\n\\caption{\\label{fig:orgd49ac35}A fig}\n\\end{figure}\n\nsee \\ref{fig:orgd49ac35}\n"
+ },
+ "x-image-inline": {
+  "input": "text [[file:pic.png]] more [[./a.jpg][desc]]\n",
+  "latex": "text \\begin{center}\n\\includegraphics[width=.9\\linewidth]{pic.png}\n\\end{center} more \\href{./a.jpg}{desc}\n"
+ },
+ "x-links": {
+  "input": "[[https://x.org][site]] [[https://x.org]] <https://a.org> [[mailto:a@b.c][m]] [[file:a.org][f]] [[file:d.pdf][pdf]] [[#cid]] [[*H]] [[tgt]]\n* H\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\n<<tgt>>x\n",
+  "latex": "\\href{https://x.org}{site} \\url{https://x.org} \\url{https://a.org} \\href{mailto:a@b.c}{m} \\href{a.org}{f} \\href{d.pdf}{pdf} \\ref{sec:org0daae48} \\ref{sec:org0daae48} \\ref{org7623142}\n\\section{H}\n\\label{sec:org0daae48}\n\\label{org7623142}x\n"
+ },
+ "x-list-attr": {
+  "input": "#+ATTR_LATEX: :environment itemize*\n- a\n- b\n",
+  "latex": "\\begin{itemize*}\n\\item a\n\\item b\n\\end{itemize*}\n"
+ },
+ "x-list-check": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n",
+  "latex": "\\begin{itemize}\n\\item[{$\\square$}] a\n\\item[{$\\boxtimes$}] b\n\\item[{$\\boxminus$}] c\n\\end{itemize}\n"
+ },
+ "x-list-counter": {
+  "input": "1. [@4] a\n2. b\n",
+  "latex": "\\begin{enumerate}\n\\setcounter{enumi}{3}\n\\item a\n\\item b\n\\end{enumerate}\n"
+ },
+ "x-lists": {
+  "input": "- a\n- b\n  1. x\n  2. y\n- t :: d\n",
+  "latex": "\\begin{itemize}\n\\item a\n\\item b\n\\begin{enumerate}\n\\item x\n\\item y\n\\end{enumerate}\n\\item[{t}] d\n\\end{itemize}\n"
+ },
+ "x-macro": {
+  "input": "#+MACRO: hi hello $1\n{{{hi(w)}}}\n",
+  "latex": "hello w\n"
+ },
+ "x-planning": {
+  "input": "* H\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:X: 1\n:END:\ntext\n",
+  "latex": "\\section{H}\n\\label{sec:org7502d40}\ntext\n"
+ },
+ "x-quotes-opt": {
+  "input": "#+OPTIONS: '\\:t\nHe said \"hi\" and 'bye' don't\n",
+  "latex": "He said \"hi\" and 'bye' don't\n"
+ },
+ "x-quotes": {
+  "input": "He said \"hi\" and 'bye' don't\n",
+  "latex": "He said \"hi\" and 'bye' don't\n"
+ },
+ "x-radio": {
+  "input": "<<<rad>>> and rad\n",
+  "latex": "\\label{orgfd3f156}rad and \\hyperref[orgfd3f156]{rad}\n"
+ },
+ "x-script": {
+  "input": "H_2O x^2 a_{bc} d^{ef} snake_case\n",
+  "latex": "H\\textsubscript{2O} x\\textsuperscript{2} a\\textsubscript{bc} d\\textsuperscript{ef} snake\\textsubscript{case}\n"
+ },
+ "x-select": {
+  "input": "#+SELECT_TAGS: export\n* In :export:\n* Out\n",
+  "latex": "\\section{In\\hfill{}\\textsc{export}}\n\\label{sec:org30f4c6d}\n"
+ },
+ "x-special-block": {
+  "input": "#+begin_note\nn\n#+end_note\n#+begin_foo\nf\n#+end_foo\n",
+  "latex": "\\begin{note}\nn\n\\end{note}\n\\begin{foo}\nf\n\\end{foo}\n"
+ },
+ "x-special-chars": {
+  "input": "a & b % c $ d # e _ f { g } h ~ i ^ j \\ k < > | \"q\"\n",
+  "latex": "a \\& b \\% c \\$ d \\# e \\_ f \\{ g \\} h \\textasciitilde{} i \\^{} j $\\backslash$ k < > | \"q\"\n"
+ },
+ "x-special-math": {
+  "input": "$x_1$ and \\(a^2\\) and \\[b\\] and \\begin{align}a&=b\\end{align}\n",
+  "latex": "\\(x_1\\) and \\(a^2\\) and \\[b\\] and \\begin{align}a\\&=b\\end{align}\n"
+ },
+ "x-special-strings": {
+  "input": "a -- b --- c ... d \\- e\n",
+  "latex": "a -- b --- c \\ldots{} d \\- e\n"
+ },
+ "x-src-listings": {
+  "input": "#+begin_src python\nprint(1)\n#+end_src\n",
+  "latex": "\\begin{verbatim}\nprint(1)\n\\end{verbatim}\n"
+ },
+ "x-src-lstopts": {
+  "input": "#+OPTIONS: ^:nil\n#+LATEX_HEADER: \\usepackage{listings}\n#+begin_src c\nint x;\n#+end_src\n",
+  "latex": "\\begin{verbatim}\nint x;\n\\end{verbatim}\n"
+ },
+ "x-table-caption": {
+  "input": "#+CAPTION: Cap\n#+NAME: tt\n| a | b |\n|---+---|\n| 1 | 2 |\n\nsee [[tt]]\n",
+  "latex": "\\begin{table}[htbp]\n\\caption{\\label{tab:orgca8f809}Cap}\n\\centering\n\\begin{tabular}{rr}\na & b\\\\\n\\hline\n1 & 2\\\\\n\\end{tabular}\n\\end{table}\n\nsee \\ref{tab:orgca8f809}\n"
+ },
+ "x-table-env": {
+  "input": "#+ATTR_LATEX: :environment longtable\n| a | b |\n|---+---|\n| 1 | 2 |\n\n#+ATTR_LATEX: :mode math :environment bmatrix\n| 1 | 2 |\n| 3 | 4 |\n",
+  "latex": "\\begin{longtable}{rr}\na & b\\\\\n\\hline\n\\endfirsthead\n\\multicolumn{2}{l}{Continued from previous page} \\\\\n\\hline\n\na & b \\\\\n\n\\hline\n\\endhead\n\\hline\\multicolumn{2}{r}{Continued on next page} \\\\\n\\endfoot\n\\endlastfoot\n\\hline\n1 & 2\\\\\n\\end{longtable}\n\n\\[\n\\begin{bmatrix}\n 1 & 2 \\\\\n 3 & 4 \\\\\n\\end{bmatrix}\n\\]\n"
+ },
+ "x-timestamp": {
+  "input": "<2026-11-26 Thu> [2026-11-26 Thu 10:00] <2026-11-26 Thu>--<2026-11-28 Sat>\n",
+  "latex": "\\textit{<2026-11-26 Thu> } \\textit{{[}2026-11-26 Thu 10:00] } \\textit{<2026-11-26 Thu>--<2026-11-28 Sat>}\n"
+ },
+ "x-title-meta": {
+  "input": "#+TITLE: T\n#+AUTHOR: A\n#+DATE: D\n#+EMAIL: e@x.org\ntext\n",
+  "latex": "text\n"
+ },
+ "x-toc-depth": {
+  "input": "#+OPTIONS: toc:1\n* A\n** B\n",
+  "latex": "\\section{A}\n\\label{sec:orgdd8dcf6}\n\\subsection{B}\n\\label{sec:org30d14ce}\n"
+ },
+ "x-toc-off": {
+  "input": "#+OPTIONS: toc:nil\n* A\n",
+  "latex": "\\section{A}\n\\label{sec:org6f7dabb}\n"
+ },
+ "x-toc": {
+  "input": "#+OPTIONS: toc:t\n* A\n** B\n",
+  "latex": "\\section{A}\n\\label{sec:org41331a2}\n\\subsection{B}\n\\label{sec:orga20c244}\n"
+ },
+ "x-verse": {
+  "input": "#+begin_verse\nl1\n  l2\n\nl3\n#+end_verse\n",
+  "latex": "\\begin{verse}\nl1\\\\\n\\hspace*{2\\fontdimen2\\font}l2\n\nl3\\\\\n\\end{verse}\n"
+ },
+ "l-img-alone-attr": {
+  "input": "#+ATTR_LATEX: :width 4cm\n[[file:pic.png]]\n",
+  "latex": "\\begin{center}\n\\includegraphics[width=4cm]{pic.png}\n\\end{center}\n"
+ },
+ "l-img-alone": {
+  "input": "[[file:pic.png]]\n",
+  "latex": "\\begin{center}\n\\includegraphics[width=.9\\linewidth]{pic.png}\n\\end{center}\n"
+ },
+ "l-planning2": {
+  "input": "#+OPTIONS: p:t\n* H\nSCHEDULED: <2026-11-26 Thu> DEADLINE: <2026-12-01 Tue>\n",
+  "latex": "\\section{H}\n\\label{sec:org7b65f2f}\n\\noindent\\textbf{DEADLINE:} \\textit{<2026-12-01 Tue>} \\textbf{SCHEDULED:} \\textit{<2026-11-26 Thu> }\\\\\n"
+ },
+ "l-src-num": {
+  "input": "#+begin_src python -n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n#+end_src\n",
+  "latex": "\\begin{verbatim}\n 1  1\n 2  2\n 3  3\n 4  4\n 5  5\n 6  6\n 7  7\n 8  8\n 9  9\n10  10\n11  11\n\\end{verbatim}\n"
+ },
+ "l-subtree-levels": {
+  "input": "* A\n** B\ntext\n*** C\nmore\n",
+  "latex": "\\section{A}\n\\label{sec:org2d4c92f}\n\\subsection{B}\n\\label{sec:org7ad7d5a}\ntext\n\\subsubsection{C}\n\\label{sec:org9d3ed6d}\nmore\n"
+ }
+}

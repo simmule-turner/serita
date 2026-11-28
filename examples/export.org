@@ -1,0 +1,44 @@
+#+TITLE: Export example
+# CC0 1.0: public domain. Try C-c C-e (or Menu, Export); choose a format, then Export to see the result.
+#+AUTHOR: Ada
+#+OPTIONS: toc:2 num:t
+#+EXCLUDE_TAGS: noexport
+#+MACRO: version 1.0
+#+LATEX_CLASS: article
+#+LATEX_HEADER: \usepackage{booktabs}
+
+Try C-c C-e (or Menu, Commands, org-export-dispatch); choose Format HTML or LaTeX. Choose Export to see the page; Copy and Download are on the preview.
+
+* Introduction
+This is version {{{version}}}. Text can be *bold*, /italic/, =verbatim= and have a link to [[https://orgmode.org][Org]].
+
+** Lists and tables
+- first item
+- [ ] a task item
+- term :: description
+
+| Item  | Qty |
+|-------+-----|
+| Apple |   3 |
+| Pear  |  12 |
+
+* TODO [#A] A task :work:
+Math is kept as LaTeX: \(E = mc^2\). Water is H_2O.
+
+#+begin_src emacs-lisp
+(+ 1 2)
+#+end_src
+
+* Private notes :noexport:
+This heading is left out of the export.
+
+* Plain text
+Plain text export (Format, Plain text) draws the table below with dashes[fn:1] and lists the link [[https://orgmode.org][Org]] after this section.
+
+| Item  | Qty |
+|-------+-----|
+| Apple |   3 |
+
+#+ASCII: This line is copied as it is into the plain text export.
+
+[fn:1] Footnotes come at the end.

@@ -1,0 +1,137 @@
+// The Info reader: the Menu entry, the node screen, its moves (buttons and Emacs keys), search, index, history, bookmarks, and Help from the Commands list and a setting.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}info: ${m}`); if (!c) failed++; };
+const context = await browser.newContext({ viewport: { width: 393, height: 800 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const info = page.locator('.sheet.info');
+const title = () => info.locator('.atitlebar').innerText();
+const top = () => page.locator('#layer .sheet').last();
+const sheetTitle = () => top().locator('h2').first().innerText();
+
+await page.click('#btn-menu');
+ok((await page.locator('.sheet .item').allInnerTexts()).join('|').replace(/\s+/g, ' ') === 'Commands|Export|Settings|Info', 'the menu has Info after Settings');
+await page.locator('.sheet .item', { hasText: 'Info' }).click();
+await info.waitFor();
+ok(await title() === '(serita) Top', 'Info opens at the Top node of the Guide');
+ok(await info.locator('.imenu .item').count() > 20, 'the Top node has a menu of the Guide');
+await info.locator('.imenu .item', { has: page.locator('span:first-child', { hasText: /^\d*\s*Tables$/ }) }).first().click();
+ok((await title()).includes('Tables'), 'a menu item goes to its node');
+ok((await info.locator('.itrail').innerText()).includes('Up: Top'), 'the node shows Next, Prev and Up');
+await info.getByRole('button', { name: '↑ Up' }).click();
+ok(await title() === '(serita) Top', 'Up goes to the parent');
+await info.getByRole('button', { name: 'Next ›' }).click();
+ok(await title() === '(serita) Top', 'Top has no Next');
+await info.locator('.imenu .item', { hasText: 'Files' }).first().click();
+await info.getByRole('button', { name: 'Next ›' }).click();
+ok((await title()).includes('Views'), 'Next goes to the next node at the same level');
+await info.getByRole('button', { name: '‹ Prev' }).click();
+ok((await title()).includes('Files'), 'Prev goes back');
+
+// the ⋯ sheet lists its rows in alphabetical order
+await info.getByRole('button', { name: 'More' }).click();
+ok((await top().locator('.item span:first-child').allInnerTexts()).join('|') === 'Bookmarks|Contents|History|Manuals|Search', 'the more sheet is in alphabetical order');
+await top().getByRole('button', { name: 'Manuals' }).click();
+ok((await top().locator('.item').allInnerTexts()).length === 3, 'Manuals lists the three manuals');
+await top().locator('.item', { hasText: 'Serita Keys and Commands' }).click();
+ok(await title() === '(keys) Top', 'a manual opens at its Top node');
+
+// the index finds a command; search finds text and marks it
+await info.getByRole('button', { name: 'Index' }).click();
+await top().locator('input').fill('org-table-align');
+await top().locator('input').press('Enter');
+ok(await title() === '(keys) Tables', 'the index goes to the node of a command');
+await info.getByRole('button', { name: 'Search' }).click();
+await top().locator('input').fill('sunrise');
+await top().locator('input').press('Enter');
+ok(await title() === '(keys) Agenda and calendar' && await info.locator('mark').count() > 0, 'search goes to the next node that matches and marks the matches');
+
+await info.getByRole('button', { name: 'Search' }).click();
+await top().locator('input').fill('sunrise');
+await top().getByRole('button', { name: 'List' }).click();
+ok((await top().locator('.item').allInnerTexts()).some((t) => t.includes('Agenda and calendar')), 'List shows the nodes that match, with their counts');
+await top().locator('.item', { hasText: 'Agenda and calendar' }).click();
+ok(await title() === '(keys) Agenda and calendar', 'a node in the list opens');
+
+// history and bookmarks
+await info.getByRole('button', { name: 'More' }).click();
+await top().getByRole('button', { name: 'History' }).click();
+ok((await top().locator('.item').first().innerText()).includes('Agenda and calendar'), 'History lists the latest node first');
+await page.keyboard.press('Escape');
+await info.getByRole('button', { name: 'More' }).click();
+await top().getByRole('button', { name: 'Bookmarks' }).click();
+await top().getByRole('button', { name: 'Add this node' }).click();
+await info.getByRole('button', { name: 'More' }).click();
+await top().getByRole('button', { name: 'Bookmarks' }).click();
+ok((await top().locator('.item').allInnerTexts()).join().includes('Agenda and calendar'), 'a bookmark is kept');
+await page.keyboard.press('Escape');
+
+// links that run a command close Info and run it
+await info.getByRole('button', { name: 'Close Info' }).click();
+await info.waitFor({ state: 'detached' });
+ok(true, 'the x closes Info');
+
+// Emacs keys: the keys of Info move
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#btn-menu');
+ok((await page.locator('.sheet .item').allInnerTexts()).join('|').includes('C-h i'), 'with Emacs keys the menu shows C-h i');
+await page.keyboard.press('Escape');
+await page.locator('#editor').click();
+await page.keyboard.press('Control+h'); await page.keyboard.press('i');
+await info.waitFor();
+ok(await title() === '(serita) Top', 'C-h i opens Info');
+await page.keyboard.press('3');
+ok(!(await title()).includes('Top'), 'a digit goes to that menu item');
+await page.keyboard.press('n');
+const afterN = await title();
+await page.keyboard.press('p');
+ok(await title() !== afterN, 'n and p move among the nodes at one level');
+await page.keyboard.press('u');
+ok(await title() === '(serita) Top', 'u goes up');
+await page.keyboard.press('l');
+ok(await title() !== '(serita) Top', 'l goes back in the history');
+await page.keyboard.press('t');
+ok(await title() === '(serita) Top', 't goes to the Top node');
+await page.keyboard.press('i');
+await top().locator('input').fill('org-cycle');
+await top().locator('input').press('Enter');
+ok(await title() === '(keys) Folding and visibility', 'i asks for a topic and goes to its node');
+await page.keyboard.press('q');
+await info.waitFor({ state: 'detached' });
+ok(true, 'q leaves Info');
+
+// Help from the Commands list: Help on, then a tap shows the entry in Info instead of running the command
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'false'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#btn-view'); await page.locator('.sheet .item', { hasText: 'Outline' }).click();
+await page.click('#btn-menu'); await page.locator('.sheet .item', { hasText: 'Commands' }).click();
+await top().getByRole('button', { name: 'Help', exact: true }).click();
+await top().getByPlaceholder('Search commands').fill('org-agenda-list');
+await top().locator('.item', { hasText: 'org-agenda-list' }).first().click();
+await info.waitFor();
+ok(await title() === '(keys) Agenda and calendar', 'Help in the Commands list opens the entry of the command');
+await info.getByRole('button', { name: 'Close Info' }).click();
+
+// Help on a setting's sheet
+await page.click('#btn-menu'); await page.locator('.sheet .item', { hasText: 'Settings' }).click();
+ok((await top().locator('.list > .item .meta').count()) > 0 && (await top().locator('.list > .item span:first-child').allInnerTexts()).slice(0, 5).join('|') === 'Appearance|Debugging|Emacs|GitHub|WebDAV', 'Settings lists its sections in alphabetical order');
+await top().locator('.item', { hasText: 'Emacs' }).first().click();
+const labels = await top().locator('.item span:first-child').allInnerTexts();
+ok(labels.length > 10, 'the Emacs settings list');
+await top().locator('.item', { hasText: 'Image width' }).click();
+ok((await top().locator('.row button').allInnerTexts()).join('|') === '‹ Emacs|Reset|Help|Set', 'a setting sheet has [‹ Emacs][Reset][Help][Set]');
+await top().getByRole('button', { name: 'Help', exact: true }).click();
+await info.waitFor();
+ok((await title()).startsWith('(serita)'), 'Help on a setting opens the Guide');
+ok(/org-image-actual-width/.test(await info.locator('.ibody').innerText()), 'at the node that names its Emacs variable');
+await page.keyboard.press('Escape');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

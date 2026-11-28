@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.12.0
+Org files export to HTML, LaTeX, HTML slides and plain text (Menu, Export, or C-c C-e), each following Emacs's own output and options, with a preview, Copy and Download. A new Info reader (Menu, Info, or C-h i) shows three manuals: the Guide, every key and command, and the reader itself, with Emacs's Info keys, search, an index, history and bookmarks. Help in the Commands list and on a setting's sheet opens the entry for it, and Settings now lists its sections and rows alphabetically.
+
 * 0.11.30
 The Outline view draws pictures for image links such as [[file:map.png]], read from the same GitHub or WebDAV storage as the file (Show inline images, #+STARTUP: inlineimages, C-c C-x C-v, Image width, and an off-by-default option for remote images). Sheets now stop above the message line so messages stay visible. Archived trees stay folded when a file opens and when you cycle (org-cycle-open-archived-trees, C-TAB to open one). Weather converts units from one fetch, and capture has %n and %^T with the time.
 

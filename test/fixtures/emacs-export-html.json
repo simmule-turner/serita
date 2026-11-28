@@ -1,0 +1,383 @@
+{
+ "b-blank": {
+  "input": "a\n\n\nb\n\n\n\nc\n",
+  "html": "<p>\na\n</p>\n\n\n<p>\nb\n</p>\n\n\n\n<p>\nc\n</p>\n"
+ },
+ "b-caption-par": {
+  "input": "#+CAPTION: Cap\n#+begin_quote\nq\n#+end_quote\n",
+  "html": "<blockquote>\n<p>\nq\n</p>\n</blockquote>\n"
+ },
+ "b-center": {
+  "input": "#+begin_center\nmiddle\n#+end_center\n",
+  "html": "<div class=\"org-center\">\n<p>\nmiddle\n</p>\n</div>\n"
+ },
+ "b-comment": {
+  "input": "# a comment\n#+begin_comment\nhidden\n#+end_comment\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "b-dyn": {
+  "input": "#+BEGIN: clocktable :scope file\n#+END:\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "b-empty": {
+  "input": "",
+  "html": ""
+ },
+ "b-example": {
+  "input": "#+begin_example\n  a < b\nline\n#+end_example\n: fixed\n: width\n",
+  "html": "<pre class=\"example\" id=\"orge19c6c3\">\n  a &lt; b\nline\n</pre>\n<pre class=\"example\">\nfixed\nwidth\n</pre>\n"
+ },
+ "b-export": {
+  "input": "#+begin_export html\n<b>raw</b>\n#+end_export\n#+begin_export latex\n\\x\n#+end_export\n#+html: <i>one</i>\n",
+  "html": "<b>raw</b>\n<i>one</i>\n"
+ },
+ "b-exports": {
+  "input": "#+begin_src sh :exports both\necho 1\n#+end_src\n\n#+RESULTS:\n: 1\n#+begin_src sh :exports results\necho 2\n#+end_src\n",
+  "html": "<div class=\"org-src-container\">\n<pre class=\"src src-sh\">echo 1\n</pre>\n</div>\n\n<pre class=\"example\">\n1\n</pre>\n"
+ },
+ "b-heading-text": {
+  "input": "intro\n\n* H\ntext\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org1be9b39\">1. H</a></li>\n</ul>\n</div>\n</div>\n<p>\nintro\n</p>\n<div id=\"outline-container-org1be9b39\" class=\"outline-2\">\n<h2 id=\"org1be9b39\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n"
+ },
+ "b-hr": {
+  "input": "above\n-----\nbelow\n",
+  "html": "<p>\nabove\n</p>\n<hr />\n<p>\nbelow\n</p>\n"
+ },
+ "b-htmlattr": {
+  "input": "#+ATTR_HTML: :class big :id para\nA paragraph.\n",
+  "html": "<p class=\"big\" id=\"para\">\nA paragraph.\n</p>\n"
+ },
+ "b-include": {
+  "input": "#+TITLE: Title\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n#+EMAIL: a@b.c\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "b-keyword": {
+  "input": "#+STARTUP: showall\n#+FILETAGS: :x:\n#+TODO: A | B\n#+PROPERTY: p v\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "b-lblock-off": {
+  "input": "#+OPTIONS: tex:nil\n$x^2$ \\alpha\n",
+  "html": "<p>\n&alpha;\n</p>\n"
+ },
+ "b-lblock": {
+  "input": "$x^2$ and \\(y\\) and \\[z\\]\n\\begin{equation}\na=b\n\\end{equation}\n",
+  "html": "<p>\n\\(x^2\\) and \\(y\\) and \\[z\\]\n</p>\n\\begin{equation}\na=b\n\\end{equation}\n"
+ },
+ "b-list-after": {
+  "input": "- a\n- b\ntext\n\n- c\n\nmore\n",
+  "html": "<ul class=\"org-ul\">\n<li>a</li>\n<li>b</li>\n</ul>\n<p>\ntext\n</p>\n\n<ul class=\"org-ul\">\n<li>c</li>\n</ul>\n\n<p>\nmore\n</p>\n"
+ },
+ "b-quote": {
+  "input": "#+begin_quote\nQuoted *text*.\n\nSecond.\n#+end_quote\n",
+  "html": "<blockquote>\n<p>\nQuoted <b>text</b>.\n</p>\n\n<p>\nSecond.\n</p>\n</blockquote>\n"
+ },
+ "b-section0": {
+  "input": "* H\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org3558fe8\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org3558fe8\" class=\"outline-2\">\n<h2 id=\"org3558fe8\"><span class=\"section-number-2\">1.</span> H</h2>\n</div>\n"
+ },
+ "b-special": {
+  "input": "#+begin_note\nnote text\n#+end_note\n#+begin_foo\nfoo\n#+end_foo\n",
+  "html": "<div class=\"note\" id=\"orgb86a0ac\">\n<p>\nnote text\n</p>\n\n</div>\n<div class=\"foo\" id=\"org36aa60c\">\n<p>\nfoo\n</p>\n\n</div>\n"
+ },
+ "b-src-esc": {
+  "input": "#+begin_src html\n<a href=\"x\">&amp;</a>\n#+end_src\n",
+  "html": "<div class=\"org-src-container\">\n<pre class=\"src src-html\">&lt;a href=\"x\"&gt;&amp;amp;&lt;/a&gt;\n</pre>\n</div>\n"
+ },
+ "b-src-name": {
+  "input": "#+CAPTION: Code\n#+NAME: s1\n#+begin_src sh\nls\n#+end_src\n",
+  "html": "<div class=\"org-src-container\">\n<label class=\"org-src-name\"><span class=\"listing-number\">Listing 1: </span>Code</label><pre class=\"src src-sh\" id=\"org27b3fc8\">ls\n</pre>\n</div>\n"
+ },
+ "b-src-num": {
+  "input": "#+begin_src python -n\nprint(1)\nprint(2)\n#+end_src\n",
+  "html": "<div class=\"org-src-container\">\n<pre class=\"src src-python\"><span class=\"linenr\">1: </span>print(1)\n<span class=\"linenr\">2: </span>print(2)\n</pre>\n</div>\n"
+ },
+ "b-src-results": {
+  "input": "#+begin_src emacs-lisp :results output\n(print 1)\n#+end_src\n\n#+RESULTS:\n: 1\n",
+  "html": "<div class=\"org-src-container\">\n<pre class=\"src src-emacs-lisp\">(print 1)\n</pre>\n</div>\n"
+ },
+ "b-src": {
+  "input": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n#+begin_src\nplain\n#+end_src\n#+begin_src js :exports none\nx\n#+end_src\n",
+  "html": "<div class=\"org-src-container\">\n<pre class=\"src src-emacs-lisp\">(+ 1 2)\n</pre>\n</div>\n<div class=\"org-src-container\">\n<pre class=\"src src-nil\">plain\n</pre>\n</div>\n"
+ },
+ "b-target": {
+  "input": "#+NAME: here\nPara.\n\n<<tgt>>text [[tgt]] [[here]]\n",
+  "html": "<p>\nPara.\n</p>\n\n<p>\n<a id=\"org687fde7\"></a>text <a href=\"#org687fde7\">No description for this link</a> <a href=\"#org6446ad6\">No description for this link</a>\n</p>\n"
+ },
+ "b-verse": {
+  "input": "#+begin_verse\nline one\n  line two\n#+end_verse\n",
+  "html": "<p class=\"verse\">\nline one<br />\n&#xa0;&#xa0;line two<br />\n</p>\n"
+ },
+ "f-doc-opts": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: html-postamble:nil html-preamble:nil html-style:nil html-scripts:nil\n* One\ntext\n",
+  "html": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\"\n\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\" xml:lang=\"en\">\n<head>\n<!-- 2026-11-28 Sat 20:41 -->\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<title>Doc</title>\n<meta name=\"author\" content=\"simmuleturner\" />\n<meta name=\"generator\" content=\"Org Mode\" />\n</head>\n<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">Doc</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org3f57dcc\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org3f57dcc\" class=\"outline-2\">\n<h2 id=\"org3f57dcc\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n</div>\n</body>\n</html>"
+ },
+ "f-doc-toc": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: toc:2\n* One\ntext[fn:1]\n** Sub\n* Two\n\n[fn:1] note\n",
+  "html": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\"\n\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\" xml:lang=\"en\">\n<head>\n<!-- 2026-11-28 Sat 20:41 -->\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<title>Doc</title>\n<meta name=\"author\" content=\"simmuleturner\" />\n<meta name=\"generator\" content=\"Org Mode\" />\n<style type=\"text/css\">\n  #content { max-width: 60em; margin: auto; }\n  .title  { text-align: center;\n             margin-bottom: .2em; }\n  .subtitle { text-align: center;\n              font-size: medium;\n              font-weight: bold;\n              margin-top:0; }\n  .todo   { font-family: monospace; color: red; }\n  .done   { font-family: monospace; color: green; }\n  .priority { font-family: monospace; color: orange; }\n  .tag    { background-color: #eee; font-family: monospace;\n            padding: 2px; font-size: 80%; font-weight: normal; }\n  .timestamp { color: #bebebe; }\n  .timestamp-kwd { color: #5f9ea0; }\n  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }\n  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }\n  .org-center { margin-left: auto; margin-right: auto; text-align: center; }\n  .underline { text-decoration: underline; }\n  #postamble p, #preamble p { font-size: 90%; margin: .2em; }\n  p.verse { margin-left: 3%; }\n  pre {\n    border: 1px solid #e6e6e6;\n    border-radius: 3px;\n    background-color: #f2f2f2;\n    padding: 8pt;\n    font-family: monospace;\n    overflow: auto;\n    margin: 1.2em;\n  }\n  pre.src {\n    position: relative;\n    overflow: auto;\n  }\n  pre.src:before {\n    display: none;\n    position: absolute;\n    top: -8px;\n    right: 12px;\n    padding: 3px;\n    color: #555;\n    background-color: #f2f2f299;\n  }\n  pre.src:hover:before { display: inline; margin-top: 14px;}\n  /* Languages per Org manual */\n  pre.src-asymptote:before { content: 'Asymptote'; }\n  pre.src-awk:before { content: 'Awk'; }\n  pre.src-authinfo::before { content: 'Authinfo'; }\n  pre.src-C:before { content: 'C'; }\n  /* pre.src-C++ doesn't work in CSS */\n  pre.src-clojure:before { content: 'Clojure'; }\n  pre.src-css:before { content: 'CSS'; }\n  pre.src-D:before { content: 'D'; }\n  pre.src-ditaa:before { content: 'ditaa'; }\n  pre.src-dot:before { content: 'Graphviz'; }\n  pre.src-calc:before { content: 'Emacs Calc'; }\n  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }\n  pre.src-fortran:before { content: 'Fortran'; }\n  pre.src-gnuplot:before { content: 'gnuplot'; }\n  pre.src-haskell:before { content: 'Haskell'; }\n  pre.src-hledger:before { content: 'hledger'; }\n  pre.src-java:before { content: 'Java'; }\n  pre.src-js:before { content: 'Javascript'; }\n  pre.src-latex:before { content: 'LaTeX'; }\n  pre.src-ledger:before { content: 'Ledger'; }\n  pre.src-lisp:before { content: 'Lisp'; }\n  pre.src-lilypond:before { content: 'Lilypond'; }\n  pre.src-lua:before { content: 'Lua'; }\n  pre.src-matlab:before { content: 'MATLAB'; }\n  pre.src-mscgen:before { content: 'Mscgen'; }\n  pre.src-ocaml:before { content: 'Objective Caml'; }\n  pre.src-octave:before { content: 'Octave'; }\n  pre.src-org:before { content: 'Org mode'; }\n  pre.src-oz:before { content: 'OZ'; }\n  pre.src-plantuml:before { content: 'Plantuml'; }\n  pre.src-processing:before { content: 'Processing.js'; }\n  pre.src-python:before { content: 'Python'; }\n  pre.src-R:before { content: 'R'; }\n  pre.src-ruby:before { content: 'Ruby'; }\n  pre.src-sass:before { content: 'Sass'; }\n  pre.src-scheme:before { content: 'Scheme'; }\n  pre.src-screen:before { content: 'Gnu Screen'; }\n  pre.src-sed:before { content: 'Sed'; }\n  pre.src-sh:before { content: 'shell'; }\n  pre.src-sql:before { content: 'SQL'; }\n  pre.src-sqlite:before { content: 'SQLite'; }\n  /* additional languages in org.el's org-babel-load-languages alist */\n  pre.src-forth:before { content: 'Forth'; }\n  pre.src-io:before { content: 'IO'; }\n  pre.src-J:before { content: 'J'; }\n  pre.src-makefile:before { content: 'Makefile'; }\n  pre.src-maxima:before { content: 'Maxima'; }\n  pre.src-perl:before { content: 'Perl'; }\n  pre.src-picolisp:before { content: 'Pico Lisp'; }\n  pre.src-scala:before { content: 'Scala'; }\n  pre.src-shell:before { content: 'Shell Script'; }\n  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }\n  /* additional language identifiers per \"defun org-babel-execute\"\n       in ob-*.el */\n  pre.src-cpp:before  { content: 'C++'; }\n  pre.src-abc:before  { content: 'ABC'; }\n  pre.src-coq:before  { content: 'Coq'; }\n  pre.src-groovy:before  { content: 'Groovy'; }\n  /* additional language identifiers from org-babel-shell-names in\n     ob-shell.el: ob-shell is the only babel language using a lambda to put\n     the execution function name together. */\n  pre.src-bash:before  { content: 'bash'; }\n  pre.src-csh:before  { content: 'csh'; }\n  pre.src-ash:before  { content: 'ash'; }\n  pre.src-dash:before  { content: 'dash'; }\n  pre.src-ksh:before  { content: 'ksh'; }\n  pre.src-mksh:before  { content: 'mksh'; }\n  pre.src-posh:before  { content: 'posh'; }\n  /* Additional Emacs modes also supported by the LaTeX listings package */\n  pre.src-ada:before { content: 'Ada'; }\n  pre.src-asm:before { content: 'Assembler'; }\n  pre.src-caml:before { content: 'Caml'; }\n  pre.src-delphi:before { content: 'Delphi'; }\n  pre.src-html:before { content: 'HTML'; }\n  pre.src-idl:before { content: 'IDL'; }\n  pre.src-mercury:before { content: 'Mercury'; }\n  pre.src-metapost:before { content: 'MetaPost'; }\n  pre.src-modula-2:before { content: 'Modula-2'; }\n  pre.src-pascal:before { content: 'Pascal'; }\n  pre.src-ps:before { content: 'PostScript'; }\n  pre.src-prolog:before { content: 'Prolog'; }\n  pre.src-simula:before { content: 'Simula'; }\n  pre.src-tcl:before { content: 'tcl'; }\n  pre.src-tex:before { content: 'TeX'; }\n  pre.src-plain-tex:before { content: 'Plain TeX'; }\n  pre.src-verilog:before { content: 'Verilog'; }\n  pre.src-vhdl:before { content: 'VHDL'; }\n  pre.src-xml:before { content: 'XML'; }\n  pre.src-nxml:before { content: 'XML'; }\n  /* add a generic configuration mode; LaTeX export needs an additional\n     (add-to-list 'org-latex-listings-langs '(conf \" \")) in .emacs */\n  pre.src-conf:before { content: 'Configuration File'; }\n\n  table { border-collapse:collapse; }\n  caption.t-above { caption-side: top; }\n  caption.t-bottom { caption-side: bottom; }\n  td, th { vertical-align:top;  }\n  th.org-right  { text-align: center;  }\n  th.org-left   { text-align: center;   }\n  th.org-center { text-align: center; }\n  td.org-right  { text-align: right;  }\n  td.org-left   { text-align: left;   }\n  td.org-center { text-align: center; }\n  dt { font-weight: bold; }\n  .footpara { display: inline; }\n  .footdef  { margin-bottom: 1em; }\n  .figure { padding: 1em; }\n  .figure p { text-align: center; }\n  .equation-container {\n    display: table;\n    text-align: center;\n    width: 100%;\n  }\n  .equation {\n    vertical-align: middle;\n  }\n  .equation-label {\n    display: table-cell;\n    text-align: right;\n    vertical-align: middle;\n  }\n  .inlinetask {\n    padding: 10px;\n    border: 2px solid gray;\n    margin: 10px;\n    background: #ffffcc;\n  }\n  #org-div-home-and-up\n   { text-align: right; font-size: 70%; white-space: nowrap; }\n  textarea { overflow-x: auto; }\n  .linenr { font-size: smaller }\n  .code-highlighted { background-color: #ffff00; }\n  .org-info-js_info-navigation { border-style: none; }\n  #org-info-js_console-label\n    { font-size: 10px; font-weight: bold; white-space: nowrap; }\n  .org-info-js_search-highlight\n    { background-color: #ffff00; color: #000000; font-weight: bold; }\n  .org-svg { }\n</style>\n</head>\n<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">Doc</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org2e0f9db\">1. One</a>\n<ul>\n<li><a href=\"#orgbf6dfe0\">1.1. Sub</a></li>\n</ul>\n</li>\n<li><a href=\"#orge332dea\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org2e0f9db\" class=\"outline-2\">\n<h2 id=\"org2e0f9db\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup>\n</p>\n</div>\n<div id=\"outline-container-orgbf6dfe0\" class=\"outline-3\">\n<h3 id=\"orgbf6dfe0\"><span class=\"section-number-3\">1.1.</span> Sub</h3>\n</div>\n</div>\n<div id=\"outline-container-orge332dea\" class=\"outline-2\">\n<h2 id=\"orge332dea\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"author\">Author: simmuleturner</p>\n<p class=\"date\">Created: 2026-11-28 Sat 20:41</p>\n<p class=\"validation\"><a href=\"https://validator.w3.org/check?uri=referer\">Validate</a></p>\n</div>\n</body>\n</html>"
+ },
+ "f-doc": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n* One\ntext\n* Two\ntext\n",
+  "html": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\"\n\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\" xml:lang=\"en\">\n<head>\n<!-- 2026-11-28 Sat 20:41 -->\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<title>Doc</title>\n<meta name=\"author\" content=\"Me\" />\n<meta name=\"generator\" content=\"Org Mode\" />\n<style type=\"text/css\">\n  #content { max-width: 60em; margin: auto; }\n  .title  { text-align: center;\n             margin-bottom: .2em; }\n  .subtitle { text-align: center;\n              font-size: medium;\n              font-weight: bold;\n              margin-top:0; }\n  .todo   { font-family: monospace; color: red; }\n  .done   { font-family: monospace; color: green; }\n  .priority { font-family: monospace; color: orange; }\n  .tag    { background-color: #eee; font-family: monospace;\n            padding: 2px; font-size: 80%; font-weight: normal; }\n  .timestamp { color: #bebebe; }\n  .timestamp-kwd { color: #5f9ea0; }\n  .org-right  { margin-left: auto; margin-right: 0px;  text-align: right; }\n  .org-left   { margin-left: 0px;  margin-right: auto; text-align: left; }\n  .org-center { margin-left: auto; margin-right: auto; text-align: center; }\n  .underline { text-decoration: underline; }\n  #postamble p, #preamble p { font-size: 90%; margin: .2em; }\n  p.verse { margin-left: 3%; }\n  pre {\n    border: 1px solid #e6e6e6;\n    border-radius: 3px;\n    background-color: #f2f2f2;\n    padding: 8pt;\n    font-family: monospace;\n    overflow: auto;\n    margin: 1.2em;\n  }\n  pre.src {\n    position: relative;\n    overflow: auto;\n  }\n  pre.src:before {\n    display: none;\n    position: absolute;\n    top: -8px;\n    right: 12px;\n    padding: 3px;\n    color: #555;\n    background-color: #f2f2f299;\n  }\n  pre.src:hover:before { display: inline; margin-top: 14px;}\n  /* Languages per Org manual */\n  pre.src-asymptote:before { content: 'Asymptote'; }\n  pre.src-awk:before { content: 'Awk'; }\n  pre.src-authinfo::before { content: 'Authinfo'; }\n  pre.src-C:before { content: 'C'; }\n  /* pre.src-C++ doesn't work in CSS */\n  pre.src-clojure:before { content: 'Clojure'; }\n  pre.src-css:before { content: 'CSS'; }\n  pre.src-D:before { content: 'D'; }\n  pre.src-ditaa:before { content: 'ditaa'; }\n  pre.src-dot:before { content: 'Graphviz'; }\n  pre.src-calc:before { content: 'Emacs Calc'; }\n  pre.src-emacs-lisp:before { content: 'Emacs Lisp'; }\n  pre.src-fortran:before { content: 'Fortran'; }\n  pre.src-gnuplot:before { content: 'gnuplot'; }\n  pre.src-haskell:before { content: 'Haskell'; }\n  pre.src-hledger:before { content: 'hledger'; }\n  pre.src-java:before { content: 'Java'; }\n  pre.src-js:before { content: 'Javascript'; }\n  pre.src-latex:before { content: 'LaTeX'; }\n  pre.src-ledger:before { content: 'Ledger'; }\n  pre.src-lisp:before { content: 'Lisp'; }\n  pre.src-lilypond:before { content: 'Lilypond'; }\n  pre.src-lua:before { content: 'Lua'; }\n  pre.src-matlab:before { content: 'MATLAB'; }\n  pre.src-mscgen:before { content: 'Mscgen'; }\n  pre.src-ocaml:before { content: 'Objective Caml'; }\n  pre.src-octave:before { content: 'Octave'; }\n  pre.src-org:before { content: 'Org mode'; }\n  pre.src-oz:before { content: 'OZ'; }\n  pre.src-plantuml:before { content: 'Plantuml'; }\n  pre.src-processing:before { content: 'Processing.js'; }\n  pre.src-python:before { content: 'Python'; }\n  pre.src-R:before { content: 'R'; }\n  pre.src-ruby:before { content: 'Ruby'; }\n  pre.src-sass:before { content: 'Sass'; }\n  pre.src-scheme:before { content: 'Scheme'; }\n  pre.src-screen:before { content: 'Gnu Screen'; }\n  pre.src-sed:before { content: 'Sed'; }\n  pre.src-sh:before { content: 'shell'; }\n  pre.src-sql:before { content: 'SQL'; }\n  pre.src-sqlite:before { content: 'SQLite'; }\n  /* additional languages in org.el's org-babel-load-languages alist */\n  pre.src-forth:before { content: 'Forth'; }\n  pre.src-io:before { content: 'IO'; }\n  pre.src-J:before { content: 'J'; }\n  pre.src-makefile:before { content: 'Makefile'; }\n  pre.src-maxima:before { content: 'Maxima'; }\n  pre.src-perl:before { content: 'Perl'; }\n  pre.src-picolisp:before { content: 'Pico Lisp'; }\n  pre.src-scala:before { content: 'Scala'; }\n  pre.src-shell:before { content: 'Shell Script'; }\n  pre.src-ebnf2ps:before { content: 'ebfn2ps'; }\n  /* additional language identifiers per \"defun org-babel-execute\"\n       in ob-*.el */\n  pre.src-cpp:before  { content: 'C++'; }\n  pre.src-abc:before  { content: 'ABC'; }\n  pre.src-coq:before  { content: 'Coq'; }\n  pre.src-groovy:before  { content: 'Groovy'; }\n  /* additional language identifiers from org-babel-shell-names in\n     ob-shell.el: ob-shell is the only babel language using a lambda to put\n     the execution function name together. */\n  pre.src-bash:before  { content: 'bash'; }\n  pre.src-csh:before  { content: 'csh'; }\n  pre.src-ash:before  { content: 'ash'; }\n  pre.src-dash:before  { content: 'dash'; }\n  pre.src-ksh:before  { content: 'ksh'; }\n  pre.src-mksh:before  { content: 'mksh'; }\n  pre.src-posh:before  { content: 'posh'; }\n  /* Additional Emacs modes also supported by the LaTeX listings package */\n  pre.src-ada:before { content: 'Ada'; }\n  pre.src-asm:before { content: 'Assembler'; }\n  pre.src-caml:before { content: 'Caml'; }\n  pre.src-delphi:before { content: 'Delphi'; }\n  pre.src-html:before { content: 'HTML'; }\n  pre.src-idl:before { content: 'IDL'; }\n  pre.src-mercury:before { content: 'Mercury'; }\n  pre.src-metapost:before { content: 'MetaPost'; }\n  pre.src-modula-2:before { content: 'Modula-2'; }\n  pre.src-pascal:before { content: 'Pascal'; }\n  pre.src-ps:before { content: 'PostScript'; }\n  pre.src-prolog:before { content: 'Prolog'; }\n  pre.src-simula:before { content: 'Simula'; }\n  pre.src-tcl:before { content: 'tcl'; }\n  pre.src-tex:before { content: 'TeX'; }\n  pre.src-plain-tex:before { content: 'Plain TeX'; }\n  pre.src-verilog:before { content: 'Verilog'; }\n  pre.src-vhdl:before { content: 'VHDL'; }\n  pre.src-xml:before { content: 'XML'; }\n  pre.src-nxml:before { content: 'XML'; }\n  /* add a generic configuration mode; LaTeX export needs an additional\n     (add-to-list 'org-latex-listings-langs '(conf \" \")) in .emacs */\n  pre.src-conf:before { content: 'Configuration File'; }\n\n  table { border-collapse:collapse; }\n  caption.t-above { caption-side: top; }\n  caption.t-bottom { caption-side: bottom; }\n  td, th { vertical-align:top;  }\n  th.org-right  { text-align: center;  }\n  th.org-left   { text-align: center;   }\n  th.org-center { text-align: center; }\n  td.org-right  { text-align: right;  }\n  td.org-left   { text-align: left;   }\n  td.org-center { text-align: center; }\n  dt { font-weight: bold; }\n  .footpara { display: inline; }\n  .footdef  { margin-bottom: 1em; }\n  .figure { padding: 1em; }\n  .figure p { text-align: center; }\n  .equation-container {\n    display: table;\n    text-align: center;\n    width: 100%;\n  }\n  .equation {\n    vertical-align: middle;\n  }\n  .equation-label {\n    display: table-cell;\n    text-align: right;\n    vertical-align: middle;\n  }\n  .inlinetask {\n    padding: 10px;\n    border: 2px solid gray;\n    margin: 10px;\n    background: #ffffcc;\n  }\n  #org-div-home-and-up\n   { text-align: right; font-size: 70%; white-space: nowrap; }\n  textarea { overflow-x: auto; }\n  .linenr { font-size: smaller }\n  .code-highlighted { background-color: #ffff00; }\n  .org-info-js_info-navigation { border-style: none; }\n  #org-info-js_console-label\n    { font-size: 10px; font-weight: bold; white-space: nowrap; }\n  .org-info-js_search-highlight\n    { background-color: #ffff00; color: #000000; font-weight: bold; }\n  .org-svg { }\n</style>\n</head>\n<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">Doc</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org184338a\">1. One</a></li>\n<li><a href=\"#org266d680\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org184338a\" class=\"outline-2\">\n<h2 id=\"org184338a\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"outline-container-org266d680\" class=\"outline-2\">\n<h2 id=\"org266d680\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n<p>\ntext\n</p>\n</div>\n</div>\n</div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Date: 2026-11-26</p>\n<p class=\"author\">Author: Me</p>\n<p class=\"date\">Created: 2026-11-28 Sat 20:41</p>\n<p class=\"validation\"><a href=\"https://validator.w3.org/check?uri=referer\">Validate</a></p>\n</div>\n</body>\n</html>"
+ },
+ "f-subtree": {
+  "input": "* A\n* B\n** B1\ntext\n* C\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org1431d4f\">1. B1</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org1431d4f\" class=\"outline-2\">\n<h2 id=\"org1431d4f\"><span class=\"section-number-2\">1.</span> B1</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext</p>\n</div>\n</div>\n"
+ },
+ "f-visible": {
+  "input": "* A\ntext a\n* B\ntext b\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org88cf117\">1. A</a></li>\n<li><a href=\"#org471c91d\">2. B</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org88cf117\" class=\"outline-2\">\n<h2 id=\"org88cf117\"><span class=\"section-number-2\">1.</span> A</h2>\n</div>\n<div id=\"outline-container-org471c91d\" class=\"outline-2\">\n<h2 id=\"org471c91d\"><span class=\"section-number-2\">2.</span> B</h2>\n</div>\n"
+ },
+ "h-archive": {
+  "input": "* A :ARCHIVE:\ntext\n* B\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org6297b7a\">1. A&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"ARCHIVE\">ARCHIVE</span></span></a></li>\n<li><a href=\"#org8aa48ab\">2. B</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org6297b7a\" class=\"outline-2\">\n<h2 id=\"org6297b7a\"><span class=\"section-number-2\">1.</span> A&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"ARCHIVE\">ARCHIVE</span></span></h2>\n</div>\n<div id=\"outline-container-org8aa48ab\" class=\"outline-2\">\n<h2 id=\"org8aa48ab\"><span class=\"section-number-2\">2.</span> B</h2>\n</div>\n"
+ },
+ "h-basic": {
+  "input": "* One\nText one.\n** Two\nText two.\n*** Three\nText three.\n* Four\nLast.\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org01d29bb\">1. One</a>\n<ul>\n<li><a href=\"#orgc4a02c2\">1.1. Two</a>\n<ul>\n<li><a href=\"#orge1654bb\">1.1.1. Three</a></li>\n</ul>\n</li>\n</ul>\n</li>\n<li><a href=\"#orga18db04\">2. Four</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org01d29bb\" class=\"outline-2\">\n<h2 id=\"org01d29bb\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nText one.\n</p>\n</div>\n<div id=\"outline-container-orgc4a02c2\" class=\"outline-3\">\n<h3 id=\"orgc4a02c2\"><span class=\"section-number-3\">1.1.</span> Two</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n<p>\nText two.\n</p>\n</div>\n<div id=\"outline-container-orge1654bb\" class=\"outline-4\">\n<h4 id=\"orge1654bb\"><span class=\"section-number-4\">1.1.1.</span> Three</h4>\n<div class=\"outline-text-4\" id=\"text-1-1-1\">\n<p>\nText three.\n</p>\n</div>\n</div>\n</div>\n</div>\n<div id=\"outline-container-orga18db04\" class=\"outline-2\">\n<h2 id=\"orga18db04\"><span class=\"section-number-2\">2.</span> Four</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n<p>\nLast.\n</p>\n</div>\n</div>\n"
+ },
+ "h-comment": {
+  "input": "* COMMENT hidden\ntext\n* Shown\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org2a38ff3\">1. Shown</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org2a38ff3\" class=\"outline-2\">\n<h2 id=\"org2a38ff3\"><span class=\"section-number-2\">1.</span> Shown</h2>\n</div>\n"
+ },
+ "h-deep": {
+  "input": "#+OPTIONS: H:2\n* A\n** B\n*** C\n**** D\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgf52df96\">1. A</a>\n<ul>\n<li><a href=\"#org5d6e3d6\">1.1. B</a></li>\n</ul>\n</li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgf52df96\" class=\"outline-2\">\n<h2 id=\"orgf52df96\"><span class=\"section-number-2\">1.</span> A</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n</div>\n<div id=\"outline-container-org5d6e3d6\" class=\"outline-3\">\n<h3 id=\"org5d6e3d6\"><span class=\"section-number-3\">1.1.</span> B</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n</div>\n<ol class=\"org-ol\">\n<li><a id=\"org00f333c\"></a>C<br />\n<ol class=\"org-ol\">\n<li><a id=\"org7d148e9\"></a>D<br /></li>\n</ol>\n</li>\n</ol>\n</div>\n</div>\n"
+ },
+ "h-drawer": {
+  "input": "* H\n:PROPERTIES:\n:X: 1\n:END:\n:LOGBOOK:\n- note\n:END:\ntext\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org4664b63\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org4664b63\" class=\"outline-2\">\n<h2 id=\"org4664b63\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n"
+ },
+ "h-excl": {
+  "input": "* Keep\n* Skip :noexport:\ntext\n* Also keep\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org7bd597d\">1. Keep</a></li>\n<li><a href=\"#orgfcee88a\">2. Also keep</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org7bd597d\" class=\"outline-2\">\n<h2 id=\"org7bd597d\"><span class=\"section-number-2\">1.</span> Keep</h2>\n</div>\n<div id=\"outline-container-orgfcee88a\" class=\"outline-2\">\n<h2 id=\"orgfcee88a\"><span class=\"section-number-2\">2.</span> Also keep</h2>\n</div>\n"
+ },
+ "h-id": {
+  "input": "* One\n:PROPERTIES:\n:CUSTOM_ID: my-id\n:END:\ntext\n* Two\n:PROPERTIES:\n:ID: abc\n:END:\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#my-id\">1. One</a></li>\n<li><a href=\"#orgcf2bbcd\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-my-id\" class=\"outline-2\">\n<h2 id=\"my-id\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-my-id\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"outline-container-orgcf2bbcd\" class=\"outline-2\">\n<h2 id=\"orgcf2bbcd\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n</div>\n</div>\n"
+ },
+ "h-nonum": {
+  "input": "#+OPTIONS: num:nil\n* One\n** Two\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgcdb73b4\">One</a>\n<ul>\n<li><a href=\"#org0f887fd\">Two</a></li>\n</ul>\n</li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgcdb73b4\" class=\"outline-2\">\n<h2 id=\"orgcdb73b4\">One</h2>\n<div class=\"outline-text-2\" id=\"text-orgcdb73b4\">\n</div>\n<div id=\"outline-container-org0f887fd\" class=\"outline-3\">\n<h3 id=\"org0f887fd\">Two</h3>\n</div>\n</div>\n"
+ },
+ "h-notodo": {
+  "input": "#+OPTIONS: todo:nil tags:nil pri:nil\n* TODO [#A] Task :a:b:\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgbfe8b73\">1. Task</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgbfe8b73\" class=\"outline-2\">\n<h2 id=\"orgbfe8b73\"><span class=\"section-number-2\">1.</span> Task</h2>\n</div>\n"
+ },
+ "h-num2": {
+  "input": "#+OPTIONS: num:2\n* One\n** Two\n*** Three\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org169e85d\">1. One</a>\n<ul>\n<li><a href=\"#org16f4e4b\">1.1. Two</a>\n<ul>\n<li><a href=\"#org93a1839\">Three</a></li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org169e85d\" class=\"outline-2\">\n<h2 id=\"org169e85d\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n</div>\n<div id=\"outline-container-org16f4e4b\" class=\"outline-3\">\n<h3 id=\"org16f4e4b\"><span class=\"section-number-3\">1.1.</span> Two</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n</div>\n<div id=\"outline-container-org93a1839\" class=\"outline-4\">\n<h4 id=\"org93a1839\">Three</h4>\n</div>\n</div>\n</div>\n"
+ },
+ "h-planning-off": {
+  "input": "#+OPTIONS: p:nil timestamp:nil <:nil\n* H\nSCHEDULED: <2026-11-26 Thu>\nbody <2026-11-26 Thu> [2026-11-25 Wed]\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org785f981\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org785f981\" class=\"outline-2\">\n<h2 id=\"org785f981\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nbody <span class=\"timestamp-wrapper\"><span class=\"timestamp\">&lt;2026-11-26 Thu&gt; </span></span> <span class=\"timestamp-wrapper\"><span class=\"timestamp\">[2026-11-25 Wed]</span></span>\n</p>\n</div>\n</div>\n"
+ },
+ "h-planning-on": {
+  "input": "#+OPTIONS: p:t\n* H\nSCHEDULED: <2026-11-26 Thu>\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org2a84916\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org2a84916\" class=\"outline-2\">\n<h2 id=\"org2a84916\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p><span class=\"timestamp-wrapper\"><span class=\"timestamp-kwd\">SCHEDULED:</span> <span class=\"timestamp\">&lt;2026-11-26 Thu&gt;</span></span></p>\n</div>\n</div>\n"
+ },
+ "h-planning": {
+  "input": "* H\nSCHEDULED: <2026-11-26 Thu> DEADLINE: <2026-12-01 Tue>\nbody <2026-11-26 Thu 10:00> and [2026-11-26 Thu]\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org2b7859e\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org2b7859e\" class=\"outline-2\">\n<h2 id=\"org2b7859e\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nbody <span class=\"timestamp-wrapper\"><span class=\"timestamp\">&lt;2026-11-26 Thu 10:00&gt; </span></span> and <span class=\"timestamp-wrapper\"><span class=\"timestamp\">[2026-11-26 Thu]</span></span>\n</p>\n</div>\n</div>\n"
+ },
+ "h-pri": {
+  "input": "#+OPTIONS: pri:t\n* TODO [#B] Task\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgc3f34e9\">1. <span class=\"todo TODO\">TODO</span> <span class=\"priority\">[B]</span> Task</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgc3f34e9\" class=\"outline-2\">\n<h2 id=\"orgc3f34e9\"><span class=\"section-number-2\">1.</span> <span class=\"todo TODO\">TODO</span> <span class=\"priority\">[B]</span> Task</h2>\n</div>\n"
+ },
+ "h-select": {
+  "input": "#+SELECT_TAGS: export\n* Keep :export:\n* Not\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orge66f2a3\">1. Keep&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"export\">export</span></span></a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orge66f2a3\" class=\"outline-2\">\n<h2 id=\"orge66f2a3\"><span class=\"section-number-2\">1.</span> Keep&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"export\">export</span></span></h2>\n</div>\n"
+ },
+ "h-toc": {
+  "input": "#+OPTIONS: toc:t\n* One\n** Two\n* Three\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgdf2e97f\">1. One</a>\n<ul>\n<li><a href=\"#org94d48a1\">1.1. Two</a></li>\n</ul>\n</li>\n<li><a href=\"#orge4c781e\">2. Three</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgdf2e97f\" class=\"outline-2\">\n<h2 id=\"orgdf2e97f\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n</div>\n<div id=\"outline-container-org94d48a1\" class=\"outline-3\">\n<h3 id=\"org94d48a1\"><span class=\"section-number-3\">1.1.</span> Two</h3>\n</div>\n</div>\n<div id=\"outline-container-orge4c781e\" class=\"outline-2\">\n<h2 id=\"orge4c781e\"><span class=\"section-number-2\">2.</span> Three</h2>\n</div>\n"
+ },
+ "h-toc1": {
+  "input": "#+OPTIONS: toc:1\n* One\n** Two\n* Three\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org220ff31\">1. One</a></li>\n<li><a href=\"#org8b7ef94\">2. Three</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org220ff31\" class=\"outline-2\">\n<h2 id=\"org220ff31\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n</div>\n<div id=\"outline-container-orgbb58002\" class=\"outline-3\">\n<h3 id=\"orgbb58002\"><span class=\"section-number-3\">1.1.</span> Two</h3>\n</div>\n</div>\n<div id=\"outline-container-org8b7ef94\" class=\"outline-2\">\n<h2 id=\"org8b7ef94\"><span class=\"section-number-2\">2.</span> Three</h2>\n</div>\n"
+ },
+ "h-todo": {
+  "input": "* TODO [#A] Task :a:b:\nbody\n* DONE Finished\n* Plain :x:\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgbdc7211\">1. <span class=\"todo TODO\">TODO</span> Task&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"a\">a</span>&#xa0;<span class=\"b\">b</span></span></a></li>\n<li><a href=\"#org3deaeb6\">2. <span class=\"done DONE\">DONE</span> Finished</a></li>\n<li><a href=\"#org7a4d16e\">3. Plain&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgbdc7211\" class=\"outline-2\">\n<h2 id=\"orgbdc7211\"><span class=\"section-number-2\">1.</span> <span class=\"todo TODO\">TODO</span> Task&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"a\">a</span>&#xa0;<span class=\"b\">b</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nbody\n</p>\n</div>\n</div>\n<div id=\"outline-container-org3deaeb6\" class=\"outline-2\">\n<h2 id=\"org3deaeb6\"><span class=\"section-number-2\">2.</span> <span class=\"done DONE\">DONE</span> Finished</h2>\n</div>\n<div id=\"outline-container-org7a4d16e\" class=\"outline-2\">\n<h2 id=\"org7a4d16e\"><span class=\"section-number-2\">3.</span> Plain&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n</div>\n"
+ },
+ "i-break": {
+  "input": "one\\\\\ntwo\nthree\n",
+  "html": "<p>\none<br />\ntwo\nthree\n</p>\n"
+ },
+ "i-breaks-keep": {
+  "input": "#+OPTIONS: \\n:t\none\ntwo\n",
+  "html": "<p>\none<br />\ntwo<br />\n</p>\n"
+ },
+ "i-emph": {
+  "input": "*bold* /italic/ _under_ +strike+ =verb= ~code~ and *bold /nested/*\n",
+  "html": "<p>\n<b>bold</b> <i>italic</i> <span class=\"underline\">under</span> <del>strike</del> <code>verb</code> <code>code</code> and <b>bold <i>nested</i></b>\n</p>\n"
+ },
+ "i-entity": {
+  "input": "\\alpha \\beta \\rarr \\nbsp x\\_y \\copy \\times a\\to b\n",
+  "html": "<p>\n&alpha; &beta; &rarr; &nbsp; x\\<sub>y</sub> &copy; &times; a&rarr; b\n</p>\n"
+ },
+ "i-escape": {
+  "input": "a < b & c > d \"q\"\n",
+  "html": "<p>\na &lt; b &amp; c &gt; d \"q\"\n</p>\n"
+ },
+ "i-fn-off": {
+  "input": "#+OPTIONS: f:nil\nText[fn:1].\n\n[fn:1] Def.\n",
+  "html": "<p>\nText.\n</p>\n"
+ },
+ "i-fn": {
+  "input": "Text[fn:1] and[fn:two:inline def] and[fn::anon].\n\n[fn:1] Definition one.\n",
+  "html": "<p>\nText<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup> and<sup><a id=\"fnr.two\" class=\"footref\" href=\"#fn.two\" role=\"doc-backlink\">2</a></sup> and<sup><a id=\"fnr.3\" class=\"footref\" href=\"#fn.3\" role=\"doc-backlink\">3</a></sup>.\n</p>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nDefinition one.\n</p></div></div>\n\n<div class=\"footdef\"><sup><a id=\"fn.two\" class=\"footnum\" href=\"#fnr.two\" role=\"doc-backlink\">2</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">inline def</p></div></div>\n\n<div class=\"footdef\"><sup><a id=\"fn.3\" class=\"footnum\" href=\"#fnr.3\" role=\"doc-backlink\">3</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">anon</p></div></div>\n\n\n</div>\n</div>"
+ },
+ "i-image": {
+  "input": "[[file:pic.png]]\n[[./pic.jpg][desc]]\n[[https://x.org/i.png]]\n[[https://x.org][file:pic.png]]\n",
+  "html": "<p>\n<img src=\"pic.png\" alt=\"pic.png\" />\n<a href=\"./pic.jpg\">desc</a>\n<img src=\"https://x.org/i.png\" alt=\"i.png\" />\n<a href=\"https://x.org\"><img src=\"pic.png\" alt=\"pic.png\" /></a>\n</p>\n"
+ },
+ "i-imgattr": {
+  "input": "#+CAPTION: A picture\n#+ATTR_HTML: :width 300 :alt text\n[[file:pic.png]]\n",
+  "html": "\n<div id=\"org1de0e21\" class=\"figure\">\n<p><img src=\"pic.png\" alt=\"text\" width=\"300\" />\n</p>\n<p><span class=\"figure-number\">Figure 1: </span>A picture</p>\n</div>\n"
+ },
+ "i-inlsrc": {
+  "input": "src_js{1+1} and src_emacs-lisp[:exports code]{(+ 1 2)}\n",
+  "html": "<p>\nand <code class=\"src src-emacs-lisp\">(+ 1 2)</code>\n</p>\n"
+ },
+ "i-linkfile": {
+  "input": "[[file:notes.org::*Heading][h]] [[file:doc.pdf][pdf]] [[file:../x.txt]] [[file:a.org::12][n]]\n",
+  "html": null,
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"No match for fuzzy expression: *Heading\\\"\nSee \u2018org-export-with-broken-links\u2019\")) nil)"
+ },
+ "i-linkint": {
+  "input": "* One\nsee [[*Two]] and [[#cid]] and [[Target]]\n* Two\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\n<<Target>> here\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org7aa899d\">1. One</a></li>\n<li><a href=\"#cid\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org7aa899d\" class=\"outline-2\">\n<h2 id=\"org7aa899d\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nsee <a href=\"#cid\">2</a> and <a href=\"#cid\">2</a> and <a href=\"#orgee48f40\">2</a>\n</p>\n</div>\n</div>\n<div id=\"outline-container-cid\" class=\"outline-2\">\n<h2 id=\"cid\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-cid\">\n<p>\n<a id=\"orgee48f40\"></a> here\n</p>\n</div>\n</div>\n"
+ },
+ "i-links": {
+  "input": "[[https://x.org][site]] [[https://x.org]] https://plain.org <https://angle.org> [[file:a.org][file]] [[./b.org]] [[mailto:a@b.c][mail]]\n",
+  "html": "<p>\n<a href=\"https://x.org\">site</a> <a href=\"https://x.org\">https://x.org</a> <a href=\"https://plain.org\">https://plain.org</a> <a href=\"https://angle.org\">https://angle.org</a> <a href=\"a.html\">file</a> <a href=\"./b.html\">./b.html</a> <a href=\"mailto:a@b.c\">mail</a>\n</p>\n"
+ },
+ "i-macro": {
+  "input": "#+MACRO: hi hello $1\n{{{hi(world)}}} {{{title}}}\n#+TITLE: T\n",
+  "html": "<p>\nhello world T\n</p>\n"
+ },
+ "i-quotes-on": {
+  "input": "#+OPTIONS: '\\:t\nHe said \"hi\" and 'bye' don't\n",
+  "html": "<p>\nHe said \"hi\" and 'bye' don't\n</p>\n"
+ },
+ "i-quotes": {
+  "input": "He said \"hi\" and 'bye'\n",
+  "html": "<p>\nHe said \"hi\" and 'bye'\n</p>\n"
+ },
+ "i-radio": {
+  "input": "<<<radio>>> and a radio word\n",
+  "html": "<p>\n<a id=\"orgc943845\">radio</a> and a <a href=\"#orgc943845\">radio</a> word\n</p>\n"
+ },
+ "i-script-brace": {
+  "input": "#+OPTIONS: ^:{}\nH_2O x^2 a_{bc} d^{ef}\n",
+  "html": "<p>\nH_2O x^2 a<sub>bc</sub> d<sup>ef</sup>\n</p>\n"
+ },
+ "i-script-off": {
+  "input": "#+OPTIONS: ^:nil\nH_2O x^2 a_{bc}\n",
+  "html": "<p>\nH_2O x^2 a_{bc}\n</p>\n"
+ },
+ "i-script": {
+  "input": "H_2O x^2 a_{bc} d^{ef} snake_case\n",
+  "html": "<p>\nH<sub>2O</sub> x<sup>2</sup> a<sub>bc</sub> d<sup>ef</sup> snake<sub>case</sub>\n</p>\n"
+ },
+ "i-special-off": {
+  "input": "#+OPTIONS: -:nil\na -- b --- c ... d\n",
+  "html": "<p>\na -- b --- c ... d\n</p>\n"
+ },
+ "i-special": {
+  "input": "a -- b --- c ... d \\- e\n",
+  "html": "<p>\na &#x2013; b &#x2014; c &#x2026; d &#x00ad; e\n</p>\n"
+ },
+ "i-timestamp": {
+  "input": "<2026-11-26 Thu> [2026-11-26 Thu 10:00] <2026-11-26 Thu>--<2026-11-28 Sat> <2026-11-26 Thu +1w>\n",
+  "html": "<p>\n<span class=\"timestamp-wrapper\"><span class=\"timestamp\">&lt;2026-11-26 Thu&gt; </span></span> <span class=\"timestamp-wrapper\"><span class=\"timestamp\">[2026-11-26 Thu 10:00] </span></span> <span class=\"timestamp-wrapper\"><span class=\"timestamp\">&lt;2026-11-26 Thu&gt;&#x2013;&lt;2026-11-28 Sat&gt; </span></span> <span class=\"timestamp-wrapper\"><span class=\"timestamp\">&lt;2026-11-26 Thu +1w&gt;</span></span>\n</p>\n"
+ },
+ "l-check": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n  - [ ] d\n  - [X] e\n",
+  "html": "<ul class=\"org-ul\">\n<li class=\"off\"><code>[&#xa0;]</code> a</li>\n<li class=\"on\"><code>[X]</code> b</li>\n<li class=\"trans\"><code>[-]</code> c\n<ul class=\"org-ul\">\n<li class=\"off\"><code>[&#xa0;]</code> d</li>\n<li class=\"on\"><code>[X]</code> e</li>\n</ul></li>\n</ul>\n"
+ },
+ "l-desc": {
+  "input": "- term :: description\n- other :: more\n  continued\n",
+  "html": "<dl class=\"org-dl\">\n<dt>term</dt><dd>description</dd>\n<dt>other</dt><dd>more\ncontinued</dd>\n</dl>\n"
+ },
+ "l-mixed": {
+  "input": "1. a\n   - b\n     1. c\n",
+  "html": "<ol class=\"org-ol\">\n<li>a\n<ul class=\"org-ul\">\n<li>b\n<ol class=\"org-ol\">\n<li>c</li>\n</ol></li>\n</ul></li>\n</ol>\n"
+ },
+ "l-ol-start": {
+  "input": "3. a\n4. b\n\n1. [@5] x\n2. y\n",
+  "html": "<ol class=\"org-ol\">\n<li>a</li>\n<li>b</li>\n\n<li value=\"5\">x</li>\n<li>y</li>\n</ol>\n"
+ },
+ "l-ol": {
+  "input": "1. a\n2. b\n   1. c\n3. d\n",
+  "html": "<ol class=\"org-ol\">\n<li>a</li>\n<li>b\n<ol class=\"org-ol\">\n<li>c</li>\n</ol></li>\n<li>d</li>\n</ol>\n"
+ },
+ "l-para": {
+  "input": "- a\n\n  second para\n- b\n",
+  "html": "<ul class=\"org-ul\">\n<li><p>\na\n</p>\n\n<p>\nsecond para\n</p></li>\n<li>b</li>\n</ul>\n"
+ },
+ "l-ul": {
+  "input": "- a\n- b\n  - c\n  - d\n- e\n",
+  "html": "<ul class=\"org-ul\">\n<li>a</li>\n<li>b\n<ul class=\"org-ul\">\n<li>c</li>\n<li>d</li>\n</ul></li>\n<li>e</li>\n</ul>\n"
+ },
+ "o-author": {
+  "input": "#+TITLE: T\n#+AUTHOR: Me\n#+OPTIONS: author:t email:t creator:t date:t\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "o-html5": {
+  "input": "* H\ntext\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org9835143\">1. H</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org9835143\" class=\"outline-2\">\n<h2 id=\"org9835143\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n"
+ },
+ "o-num-toc": {
+  "input": "#+OPTIONS: toc:t num:t\n* A\n** B\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgebf3c35\">1. A</a>\n<ul>\n<li><a href=\"#org28c7e96\">1.1. B</a></li>\n</ul>\n</li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgebf3c35\" class=\"outline-2\">\n<h2 id=\"orgebf3c35\"><span class=\"section-number-2\">1.</span> A</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n</div>\n<div id=\"outline-container-org28c7e96\" class=\"outline-3\">\n<h3 id=\"org28c7e96\"><span class=\"section-number-3\">1.1.</span> B</h3>\n</div>\n</div>\n"
+ },
+ "o-tags-in-toc": {
+  "input": "#+OPTIONS: toc:t\n* TODO A :x:\n* B\n",
+  "html": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org41f6802\">1. <span class=\"todo TODO\">TODO</span> A&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></a></li>\n<li><a href=\"#orga10d171\">2. B</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org41f6802\" class=\"outline-2\">\n<h2 id=\"org41f6802\"><span class=\"section-number-2\">1.</span> <span class=\"todo TODO\">TODO</span> A&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n</div>\n<div id=\"outline-container-orga10d171\" class=\"outline-2\">\n<h2 id=\"orga10d171\"><span class=\"section-number-2\">2.</span> B</h2>\n</div>\n"
+ },
+ "o-title-off": {
+  "input": "#+TITLE: T\n#+OPTIONS: title:nil\ntext\n",
+  "html": "<p>\ntext\n</p>\n"
+ },
+ "t-align": {
+  "input": "| l | r | c |\n| <l> | <r> | <c> |\n|---+---+---|\n| a | b | c |\n| aaa | 1 | cc |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-left\" />\n\n<col  class=\"org-right\" />\n\n<col  class=\"org-center\" />\n</colgroup>\n<thead>\n<tr>\n<th scope=\"col\" class=\"org-left\">l</th>\n<th scope=\"col\" class=\"org-right\">r</th>\n<th scope=\"col\" class=\"org-center\">c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td class=\"org-left\">a</td>\n<td class=\"org-right\">b</td>\n<td class=\"org-center\">c</td>\n</tr>\n\n<tr>\n<td class=\"org-left\">aaa</td>\n<td class=\"org-right\">1</td>\n<td class=\"org-center\">cc</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-attr": {
+  "input": "#+ATTR_HTML: :border 2 :class mytab\n| a | b |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\" class=\"mytab\">\n\n\n<colgroup>\n<col  class=\"org-left\" />\n\n<col  class=\"org-left\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-left\">a</td>\n<td class=\"org-left\">b</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-basic": {
+  "input": "| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-right\" />\n\n<col  class=\"org-right\" />\n</colgroup>\n<thead>\n<tr>\n<th scope=\"col\" class=\"org-right\">a</th>\n<th scope=\"col\" class=\"org-right\">b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td class=\"org-right\">1</td>\n<td class=\"org-right\">2</td>\n</tr>\n\n<tr>\n<td class=\"org-right\">3</td>\n<td class=\"org-right\">4</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-caption": {
+  "input": "#+CAPTION: Sizes\n#+NAME: t1\n| a | b |\n",
+  "html": "<table id=\"org2f6bfcd\" border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n<caption class=\"t-above\"><span class=\"table-number\">Table 1:</span> Sizes</caption>\n\n<colgroup>\n<col  class=\"org-left\" />\n\n<col  class=\"org-left\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-left\">a</td>\n<td class=\"org-left\">b</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-empty": {
+  "input": "| | b |\n| a | |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-left\" />\n\n<col  class=\"org-left\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-left\">&#xa0;</td>\n<td class=\"org-left\">b</td>\n</tr>\n\n<tr>\n<td class=\"org-left\">a</td>\n<td class=\"org-left\">&#xa0;</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-formula": {
+  "input": "| 1 | 2 | |\n#+TBLFM: $3=$1+$2\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-right\" />\n\n<col  class=\"org-right\" />\n\n<col  class=\"org-left\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-right\">1</td>\n<td class=\"org-right\">2</td>\n<td class=\"org-left\">&#xa0;</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-groups": {
+  "input": "| h |\n|---|\n| a |\n|---|\n| b |\n|---|\n| f |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-left\" />\n</colgroup>\n<thead>\n<tr>\n<th scope=\"col\" class=\"org-left\">h</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td class=\"org-left\">a</td>\n</tr>\n</tbody>\n<tbody>\n<tr>\n<td class=\"org-left\">b</td>\n</tr>\n</tbody>\n<tbody>\n<tr>\n<td class=\"org-left\">f</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-markup": {
+  "input": "| *b* | [[https://x.org][l]] |\n| a_1 | \\alpha |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-left\" />\n\n<col  class=\"org-left\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-left\"><b>b</b></td>\n<td class=\"org-left\"><a href=\"https://x.org\">l</a></td>\n</tr>\n\n<tr>\n<td class=\"org-left\">a<sub>1</sub></td>\n<td class=\"org-left\">&alpha;</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-nohead": {
+  "input": "| 1 | 2 |\n| 3 | 4 |\n",
+  "html": "<table border=\"2\" cellspacing=\"0\" cellpadding=\"6\" rules=\"groups\" frame=\"hsides\">\n\n\n<colgroup>\n<col  class=\"org-right\" />\n\n<col  class=\"org-right\" />\n</colgroup>\n<tbody>\n<tr>\n<td class=\"org-right\">1</td>\n<td class=\"org-right\">2</td>\n</tr>\n\n<tr>\n<td class=\"org-right\">3</td>\n<td class=\"org-right\">4</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ "t-off": {
+  "input": "#+OPTIONS: |:nil\n| a | b |\n",
+  "html": ""
+ }
+}

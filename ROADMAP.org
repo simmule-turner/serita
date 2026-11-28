@@ -52,8 +52,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
 
 * Later: documentation
-- The Info manual, ~manual/*.org~, one file per chapter, with the examples linked from it, and a test that every key and command in the app is described there.
-- Examples for the chapters not built yet (Babel in Lisp and JavaScript, an export sample) as each arrives.
+- A Babel reference for the Info reader (~manual/babel.org~), written when Babel comes, with its keys and commands in the same test that checks the others.
+- Examples for the chapters not built yet (Babel in Lisp and JavaScript) as each arrives.
 
 * Later: links and markup
 - Emphasis over a line break shows unstyled; Emacs finds it across line breaks.

@@ -238,3 +238,27 @@ main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; 
 sub.em-script { top: 0.3em; }
 sup.em-script { top: -0.3em; }
 .ol-image { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: 4px; }
+
+.sheet iframe.export-preview { flex: 1 1 auto; min-height: 220px; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.sheet pre.export-text { flex: 1 1 auto; min-height: 220px; margin: 0; padding: 8px; overflow: auto; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre; }
+
+/* The Info reader */
+#layer .sheet.info { padding: 0; gap: 0; overflow: hidden; }
+#layer .sheet.info::before { margin: 12px 0; }
+#layer .sheet.info .abar:first-child { margin: 0 20px; }
+.sheet.info .itrail { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 12px; border-bottom: 0.5px solid var(--line); font-family: var(--font-mono); font-size: 12px; }
+.sheet.info .ibody { padding: 4px 14px 16px; line-height: 1.5; }
+.sheet.info .ititle { font-size: 18px; font-weight: 500; margin: 12px 0 8px; }
+.sheet.info h3 { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin: 16px 0 4px; }
+.sheet.info p { margin: 8px 0; }
+.sheet.info .ipre { font-family: var(--font-mono); font-size: 12px; background: var(--bg-neutral); padding: 8px 10px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+.sheet.info code { font-family: var(--font-mono); font-size: 0.9em; }
+.sheet.info .ilist { margin: 6px 0; padding-left: 20px; }
+.sheet.info .ilist li { margin: 4px 0; }
+.sheet.info .ilink { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--text-accent); text-decoration: underline; text-align: left; font: inherit; }
+.sheet.info .ilink.on, .sheet.info .imenu .item.on { outline: 2px solid var(--text-accent); outline-offset: 1px; }
+.sheet.info .imenu .item { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 8px 4px; border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: none; }
+.sheet.info .imenu .meta { color: var(--text-secondary); text-align: right; font-size: 12px; }
+.sheet.info mark { background: var(--bg-highlight, #ffe58a); color: inherit; }
+.sheet.info .ifoot button { flex: 1; }
+.sheet .item .grow { flex: 1; display: flex; justify-content: space-between; gap: 12px; background: none; border: 0; text-align: left; padding: 0; }

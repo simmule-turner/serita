@@ -1,0 +1,177 @@
+#+TITLE: Serita Keys and Commands
+
+Every key of the Text view and every command of the Commands list, with what it does. A command's keys are shown after its name. Names are Emacs's own, so the same name works in M-x. The last node lists every key in order.
+#+CINDEX: keys
+#+CINDEX: commands
+
+* Folding and visibility
+Folding is the same in the Outline and Text views.
+- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. In a table it aligns the table and moves to the next field.
+- org-shifttab :: cycles the whole buffer: overview, contents, show all.
+- org-force-cycle-archived :: folds or unfolds an archived tree, which TAB leaves alone.
+- org-indent-mode :: shows deeper headings indented, and hides the leading stars.
+- org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
+- org-sparse-tree :: shows only the lines that match a regexp, and the headings above them.
+- org-match-sparse-tree :: shows the headings whose tags or properties match a query.
+- org-show-todo-tree :: shows the entries that are not done, or only those with the keyword you give.
+- org-check-deadlines :: shows deadlines that are past due or coming up within 14 days; a prefix argument changes the number of days.
+- org-check-before-date :: shows entries scheduled or due before a date.
+- org-check-after-date :: shows entries scheduled or due on or after a date.
+- org-check-dates-range :: shows entries scheduled or due between two dates.
+- org-sparse-tree-date-type :: pressed in the sparse tree menu before b, a or D, cycles which dates they compare: scheduled and deadline, all timestamps, only scheduled, or only deadline.
+
+* Moving and restructuring headings
+- org-metaleft :: promotes the heading, or moves the table column left, or outdents the list item.
+- org-metaright :: demotes the heading, or moves the table column right, or indents the list item.
+- org-shiftmetaleft :: promotes the whole subtree.
+- org-shiftmetaright :: demotes the whole subtree.
+- org-metaup :: moves the subtree, list item or table row up past its sibling.
+- org-metadown :: moves the subtree, list item or table row down past its sibling.
+- org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
+- org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
+- org-cut-subtree :: cuts the subtree at the cursor.
+- org-copy-subtree :: copies the subtree at the cursor.
+- org-paste-subtree :: pastes a subtree at the level of the cursor.
+- org-cut-special :: cuts the subtree, or the table cells in the selection.
+- org-copy-special :: copies the subtree, or the table cells in the selection.
+- org-paste-special :: pastes a subtree, or the table cells, at the cursor.
+- org-ctrl-c-star :: turns a line into a heading, and a heading into a line; in a table it recalculates the row.
+- org-sort :: sorts the entries below the heading, the items of the list, or the lines of the table by the column.
+
+* Dates, states and priorities
+- org-todo :: changes the TODO keyword of the heading, with a menu of the keywords.
+- org-shiftright :: moves to the next TODO keyword, or to the next date or option where the cursor is on one.
+- org-shiftleft :: moves to the previous TODO keyword, or to the previous date or option.
+- org-schedule :: sets the SCHEDULED date of the entry.
+- org-deadline :: sets the DEADLINE date of the entry.
+- org-timestamp :: inserts an active timestamp, from a date prompt.
+- org-timestamp-inactive :: inserts an inactive timestamp, in square brackets, which the agenda ignores.
+- org-priority :: sets the priority cookie of the heading.
+- org-priority-up :: raises the priority of the heading.
+- org-priority-down :: lowers the priority of the heading.
+- org-set-effort :: sets the Effort property of the entry.
+- org-add-note :: adds a note to the entry's log.
+- org-clock-in :: starts the clock on the heading.
+- org-clock-out :: stops the clock and records the time.
+- org-clock-cancel :: stops the clock without recording the time.
+
+* Tags and properties
+- org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
+- org-set-property :: sets a property of the entry.
+- org-delete-property :: removes a property from the entry.
+
+* Tables
+Commands for a table act on the table at the cursor. In the Outline view, tap a cell for its sheet.
+- org-table-align :: aligns the table and its columns to the widest field.
+- org-table-sort-lines :: sorts the rows between horizontal rules by a column, alphabetically, numerically or by time.
+- org-table-blank-field :: empties the field at the cursor.
+- org-table-sum :: sums the numbers of the column, from the cursor upward, and shows the result.
+- org-table-recalculate :: applies the table's formulas to the row or the whole table.
+- org-table-recalculate-buffer-tables :: recalculates every table of the document.
+- org-table-iterate-buffer-tables :: recalculates every table until nothing changes.
+- org-table-eval-formula :: edits the formula of the field or the column at the cursor.
+- org-table-edit-formulas :: edits all of the table's formulas together.
+- org-table-toggle-coordinate-overlays :: shows or hides the row and column numbers.
+- org-table-toggle-formula-debugger :: shows how each formula is evaluated.
+- org-table-create-or-convert-from-region :: makes a table of a size you give, or turns the selected text into a table.
+- org-table-kill-row :: deletes the row at the cursor.
+- org-table-insert-row :: inserts a row above the cursor.
+- org-table-hline-and-move :: adds a horizontal rule and moves to the line below it.
+- org-table-insert-hline :: adds a horizontal rule.
+- org-table-move-row-up :: moves the row up.
+- org-table-move-row-down :: moves the row down.
+- org-table-delete-column :: deletes the column at the cursor.
+- org-table-insert-column :: inserts a column at the cursor.
+- org-table-move-column-left :: moves the column to the left.
+- org-table-move-column-right :: moves the column to the right.
+- org-table-export :: writes the table to a file as text, with a format such as CSV.
+- org-table-import :: reads a file's text as a table.
+- org-table-copy-region :: copies the cells of the selection.
+- org-table-cut-region :: cuts the cells of the selection.
+- org-table-paste-rectangle :: pastes copied cells at the cursor, adding rows and columns as needed.
+- org-table-rotate-recalc-marks :: changes the recalculation mark of the row: none, automatic, or manual.
+- org-table-transpose-table-at-point :: swaps rows and columns.
+- org-table-field-info :: shows the coordinates of the field, such as @2$3, and its formula if it has one.
+- org-table-copy-down :: copies the field above into this one and moves down, adding one to a number.
+- org-table-next-row :: moves to the same column of the next row, adding a row at the end.
+- org-plot/gnuplot :: draws the table as a plot in the Outline view.
+
+* Lists and checkboxes
+- org-toggle-checkbox :: toggles the checkbox of the item, and on a heading line adds or removes one; on a ~#+TBLFM:~ line it recalculates the table.
+- org-insert-todo-heading :: inserts a list item with a checkbox, or a heading with a TODO keyword.
+- org-ctrl-c-minus :: changes the bullet of the list among -, +, 1. and 1), or makes the line a list item.
+- org-list-repair :: renumbers an ordered list and fixes the checkbox counts of its parent.
+
+* Agenda and calendar
+- org-agenda-list :: shows the agenda of the week, with scheduled items, deadlines and timestamps.
+- org-todo-list :: shows every unfinished entry of the agenda files.
+- org-tags-view :: shows the entries whose tags or properties match a query.
+- org-search-view :: shows the entries whose text matches the words you type.
+- org-agenda-file-to-front :: adds the file to the agenda files, at the front.
+- org-remove-file :: removes the file from the agenda files.
+- calendar :: shows a calendar of three months, with the holidays and diary entries marked.
+- sunrise-sunset :: shows the times of sunrise and sunset for today at your latitude and longitude.
+- calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month.
+- org-weather-refresh :: fetches the weather forecast again.
+
+* Find and replace
+- isearch-forward :: searches forward as you type; the next press finds the next match.
+- isearch-backward :: searches backward as you type.
+- isearch-forward-regexp :: searches forward with an Emacs regexp.
+- isearch-backward-regexp :: searches backward with an Emacs regexp.
+- query-replace :: replaces text one match at a time, asking for each.
+- query-replace-regexp :: replaces matches of a regexp one at a time.
+- goto-line :: moves to a line by its number.
+- pop-global-mark :: goes back to the place you were before the last jump.
+
+* Links and footnotes
+- org-open-at-point :: follows the link at the cursor, or lists the links of the entry.
+- org-store-link :: stores a link to the heading at the cursor.
+- org-insert-link :: inserts the stored link or one you type, or edits the link at the cursor.
+- org-footnote-action :: adds a footnote, or jumps between a reference and its definition.
+- org-emphasize :: wraps the selection or the word in emphasis markers such as * or =.
+
+* Capture, refile and archive
+- org-capture :: records a new entry from a template, at its target.
+- org-refile :: moves the entry under another heading, in this file or another.
+- org-refile-copy :: copies the entry under another heading and keeps the original.
+- org-refile-cache-clear :: forgets the list of refile targets so that it is read again.
+- org-archive-subtree :: moves the subtree to the archive file.
+- org-archive-to-archive-sibling :: moves the subtree to an Archive heading beside it.
+- org-toggle-archive-tag :: adds or removes the ARCHIVE tag, which keeps the tree folded.
+
+* Editing and moving
+Emacs's own keys, in the Text view.
+- undo :: undoes the last change.
+- undo-redo :: does again what undo undid.
+- mark-whole-buffer :: selects everything.
+- kill-line :: cuts from the cursor to the end of the line.
+- kill-whole-line :: cuts the whole line.
+- yank :: pastes what was last cut or copied.
+- next-line :: moves down a line.
+- previous-line :: moves up a line.
+- forward-char :: moves one character forward.
+- backward-char :: moves one character back.
+- forward-word :: moves forward a word.
+- backward-word :: moves back a word.
+- move-beginning-of-line :: moves to the start of the line.
+- move-end-of-line :: moves to the end of the line.
+- beginning-of-buffer :: moves to the start of the document.
+- end-of-buffer :: moves to the end of the document.
+- scroll-up-command :: scrolls down a page.
+- scroll-down-command :: scrolls up a page.
+- keyboard-quit :: stops what is in progress: a prompt, a prefix or a selection.
+
+* Prefix arguments and M-x
+- universal-argument :: begins a prefix argument; each C-u multiplies by four, and digits give a number.
+- negative-argument :: makes the prefix argument negative.
+- digit-argument :: adds a digit to the prefix argument (C-0 to C-9).
+- execute-extended-command :: asks for a command by name, with completion.
+
+* Files and the app
+- info :: opens the Info reader at the Serita Guide. [[info:info#Starting][The reader's manual]] says how it works.
+- describe-function :: asks for a command by name and shows its entry in Info.
+- org-export-dispatch :: exports to HTML, LaTeX, slides or plain text.
+- serita-keep-files-offline :: lists your GitHub and WebDAV Org files and keeps the ones you choose on this device.
+- serita-reload-init-file :: reads the init file again.
+- unsent-saves :: sends the saves that waited for a connection.

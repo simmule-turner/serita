@@ -1,0 +1,317 @@
+// Shared by the exporters (HTML, LaTeX, slides): the settings of a buffer, the Org element parser, headlines, numbering and link targets.
+// Written from the observed output of Emacs 30.1 / Org 9.7.11 (conformance v0.1.95 and v0.1.96); no Emacs or Org source was read.
+
+import { scanLine, radioNames } from './links.js';
+
+// ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
+
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true };
+
+/** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
+export function exportSettings(text) {
+  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
+  const kw = { todoOpen: [], todoDone: [] };
+  for (const m of text.matchAll(/^[ \t]*#\+([A-Za-z_]+):[ \t]*(.*)$/gm)) {
+    const k = m[1].toUpperCase(); const v = m[2].trim();
+    if (k === 'TITLE') o.title = v;
+    else if (k === 'AUTHOR') o.author = v;
+    else if (k === 'DATE') o.date = v;
+    else if (k === 'EMAIL') o.email = v;
+    else if (k === 'SELECT_TAGS') o.selectTags = v.split(/\s+/).filter(Boolean);
+    else if (k === 'EXCLUDE_TAGS') o.excludeTags = v.split(/\s+/).filter(Boolean);
+    else if (k === 'MACRO') { const mm = /^(\S+)\s*(.*)$/.exec(v); if (mm) o.macros[mm[1]] = mm[2]; }
+    else if (k === 'TODO' || k === 'SEQ_TODO' || k === 'TYP_TODO') {
+      const [open, done] = v.split('|');
+      const strip = (s) => s.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/\(.*\)$/, ''));
+      if (done === undefined) { const all = strip(open); kw.todoOpen.push(...all.slice(0, -1)); kw.todoDone.push(...all.slice(-1)); } else { kw.todoOpen.push(...strip(open)); kw.todoDone.push(...strip(done)); }
+    } else if (k === 'OPTIONS') {
+      for (const w of v.split(/\s+/)) {
+        const mm = /^([^:\s]+|\\n|'|<):(.*)$/.exec(w) ?? (w.startsWith('\\n:') ? ['', '\\n', w.slice(3)] : null);
+        if (!mm) continue;
+        const [, key, val] = mm;
+        const on = val !== 'nil';
+        if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
+        else if (key === 'toc') o.toc = val === 'nil' ? false : val === 't' ? true : Number(val);
+        else if (key === 'H') o.H = Number(val) || 3;
+        else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
+        else if (key === '\\n') o.nl = on;
+        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e'].includes(key)) o[key] = on;
+        else if (key.startsWith('html-')) o.htmlOpts[key] = on;
+      }
+    }
+  }
+  if (kw.todoOpen.length || kw.todoDone.length) { o.todoKw = kw.todoOpen; o.doneKw = kw.todoDone; }
+  return o;
+}
+
+// ---- Ids ----------------------------------------------------------------------------------------------------------------------
+
+/** org + seven hexadecimal digits from a string: ids that do not change between exports of the same text (Emacs picks random ones). */
+export function refOf(seed) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return `org${(h & 0xfffffff).toString(16).padStart(7, '0')}`;
+}
+
+// ---- Element parser -----------------------------------------------------------------------------------------------------------
+
+export const HEADING = /^(\*+)[ \t]+(.*)$/;
+export const BULLET = /^([ \t]*)([-+*]|\d+[.)])([ \t]+|$)/;
+export const BLOCK_BEGIN = /^[ \t]*#\+begin_(\S+)(?:[ \t]+(.*))?$/i;
+export const KEYWORD = /^[ \t]*#\+([A-Za-z_][A-Za-z0-9_-]*)(?:\[[^\]]*\])?:[ \t]*(.*)$/;
+export const AFFILIATED = /^(CAPTION|NAME|ATTR_[A-Za-z_]+|HEADER|RESULTS|PLOT|LABEL|SRCNAME|TBLNAME|DATA|RESNAME|RESULT|SOURCE|SRCNAME)$/i;
+export const TABLE_LINE = /^[ \t]*\|/;
+export const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
+export const isBlank = (s) => s.trim() === '';
+
+/** Whether a block that begins at lines[i] has its end line; without one the begin line is ordinary text. */
+const hasEnd = (lines, i, kind) => {
+  const end = new RegExp(`^[ \\t]*#\\+end_${kind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'i');
+  for (let j = i + 1; j < lines.length; j++) if (end.test(lines[j])) return true;
+  return false;
+};
+
+/** Parses lines into elements: { type, ..., postBlank, aff }. */
+export function parseElements(lines, st) {
+  const out = [];
+  let i = 0;
+  let aff = {};
+  const push = (el) => { el.aff = aff; aff = {}; el.postBlank = 0; out.push(el); return el; };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) { if (out.length) out[out.length - 1].postBlank++; i++; continue; }
+    let m;
+    // affiliated keywords
+    if ((m = KEYWORD.exec(line)) && AFFILIATED.test(m[1]) && !/^begin_/i.test(m[1])) {
+      const k = m[1].toUpperCase();
+      if (k === 'CAPTION') aff.caption = m[2].replace(/^\[[^\]]*\]/, '');
+      else if (k === 'NAME') aff.name = m[2];
+      else if (k.startsWith('ATTR_')) aff[k.toLowerCase()] = [aff[k.toLowerCase()], m[2]].filter(Boolean).join(' ');
+      else if (k === 'RESULTS') aff.results = true;
+      i++; continue;
+    }
+    if ((m = BLOCK_BEGIN.exec(line)) && hasEnd(lines, i, m[1])) {
+      const kind = m[1].toLowerCase();
+      let j = i + 1;
+      const end = new RegExp(`^[ \\t]*#\\+end_${kind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'i');
+      while (j < lines.length && !end.test(lines[j])) j++;
+      const raw = lines.slice(i + 1, j);
+      const pad = Math.min(...raw.filter((l) => !isBlank(l)).map(indentOf), Infinity);
+      push({ type: 'block', kind, args: (m[2] ?? '').trim(), lines: raw.map((l) => (pad === Infinity ? l : l.slice(Math.min(pad, indentOf(l))))) });
+      i = Math.min(j + 1, lines.length); continue;
+    }
+    if ((m = KEYWORD.exec(line))) { push({ type: 'keyword', key: m[1].toLowerCase(), value: m[2] }); i++; continue; }
+    if (/^[ \t]*#( |$)/.test(line)) { while (i < lines.length && /^[ \t]*#( |$)/.test(lines[i])) i++; push({ type: 'comment' }); continue; }
+    if (/^[ \t]*:( |$)/.test(line)) {
+      const rows = [];
+      while (i < lines.length && /^[ \t]*:( |$)/.test(lines[i])) { rows.push(lines[i].replace(/^[ \t]*: ?/, '')); i++; }
+      push({ type: 'fixed', lines: rows }); continue;
+    }
+    if (/^[ \t]*-{5,}[ \t]*$/.test(line)) { push({ type: 'hr' }); i++; continue; }
+    if (TABLE_LINE.test(line)) {
+      const rows = [];
+      while (i < lines.length && TABLE_LINE.test(lines[i])) { rows.push(lines[i].trim()); i++; }
+      while (i < lines.length && /^[ \t]*#\+TBLFM:/i.test(lines[i])) i++;
+      push({ type: 'table', rows }); continue;
+    }
+    if (/^[ \t]*:([A-Za-z0-9_-]+):[ \t]*$/.test(line) && !/^[ \t]*:END:/i.test(line)) {
+      let j = i + 1;
+      while (j < lines.length && !/^[ \t]*:END:[ \t]*$/i.test(lines[j])) j++;
+      push({ type: 'drawer', name: /:([^:]+):/.exec(line)[1], lines: lines.slice(i + 1, j) });
+      i = Math.min(j + 1, lines.length); continue;
+    }
+    if ((m = /^\[fn:([^\]\s]+)\][ \t]*(.*)$/.exec(line))) {
+      const body = [m[2]];
+      i++;
+      while (i < lines.length && !/^\*+[ \t]/.test(lines[i]) && !/^\[fn:[^\]\s]+\]/.test(lines[i]) && !(isBlank(lines[i]) && i + 1 < lines.length && isBlank(lines[i + 1]))) { body.push(lines[i]); i++; }
+      push({ type: 'fndef', label: m[1], lines: body }); continue;
+    }
+    if (/^[ \t]*\\begin\{([^}]+)\}/.test(line)) {
+      const env = /\\begin\{([^}]+)\}/.exec(line)[1];
+      let j = i + 1;
+      while (j < lines.length && !new RegExp(`\\\\end\\{${env.replace(/[*]/g, '\\*')}\\}`).test(lines[j])) j++;
+      push({ type: 'latex-env', lines: lines.slice(i, Math.min(j + 1, lines.length)) });
+      i = Math.min(j + 1, lines.length); continue;
+    }
+    if ((m = BULLET.exec(line)) && !(m[2] === '*' && m[1] === '')) {
+      const base = m[1].length;
+      const items = [];
+      let cur = null;
+      let blank = 0;
+      while (i < lines.length) {
+        const l = lines[i];
+        if (isBlank(l)) { blank++; if (blank >= 2) break; if (cur) cur.lines.push(l); i++; continue; }
+        const b = BULLET.exec(l);
+        const ind = indentOf(l);
+        if (ind < base || (ind === base && !b) || (/^\*+[ \t]/.test(l) && ind === 0)) break;
+        if (ind === base && b && !(b[2] === '*' && ind === 0)) { cur = { bullet: b[2], text: l.slice(b[0].length), lines: [], width: b[0].length, blankBefore: blank }; items.push(cur); blank = 0; i++; continue; }
+        if (!cur) break;
+        blank = 0; cur.lines.push(l); i++;
+      }
+      // a trailing blank line belongs after the list
+      let trail = 0;
+      for (const it of items) { it.post = 0; }
+      for (let k = 0; k < items.length; k++) {
+        const it = items[k];
+        while (it.lines.length && isBlank(it.lines[it.lines.length - 1])) { it.lines.pop(); it.post++; }
+      }
+      const last = items[items.length - 1];
+      trail = last.post; last.post = 0;
+      const el = push({ type: 'list', items, ordered: /^\d/.test(items[0].bullet), base });
+      el.postBlank = trail;
+      // unconsumed blank lines count too
+      continue;
+    }
+    // paragraph
+    const para = [];
+    while (i < lines.length && !isBlank(lines[i])) {
+      const l = lines[i];
+      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l))) break;
+      para.push(l); i++;
+    }
+    push({ type: 'paragraph', lines: para });
+  }
+  return out;
+}
+
+// ---- Headlines ----------------------------------------------------------------------------------------------------------------
+
+export function parseHeadlines(lines, o) {
+  const heads = [];
+  let pre = [];
+  let cur = null;
+  const todoSet = [...o.todoKw, ...o.doneKw];
+  for (const line of lines) {
+    const m = HEADING.exec(line);
+    if (m) {
+      let rest = m[2];
+      const level = m[1].length;
+      let todo = null; let comment = false; let priority = null; let tags = [];
+      const t = /^(\S+)(?:[ \t]+|$)/.exec(rest);
+      if (t && todoSet.includes(t[1])) { todo = t[1]; rest = rest.slice(t[0].length); }
+      if (/^COMMENT(?:[ \t]+|$)/.test(rest)) { comment = true; rest = rest.replace(/^COMMENT[ \t]*/, ''); }
+      const p = /^\[#([A-Za-z0-9])\][ \t]*/.exec(rest);
+      if (p) { priority = p[1]; rest = rest.slice(p[0].length); }
+      const tg = /(?:^|[ \t]+)(:[^\s:][^\s]*:)[ \t]*$/.exec(rest);
+      if (tg) { tags = tg[1].split(':').filter(Boolean); rest = rest.slice(0, tg.index); }
+      cur = { level, title: rest.trim(), todo, comment, priority, tags, lines: [], children: [], index: heads.length };
+      heads.push(cur);
+    } else if (cur) cur.lines.push(line); else pre.push(line);
+  }
+  return { pre, heads };
+}
+
+export const TS_RE = /(<|\[)(\d{4}-\d\d-\d\d(?: [^\s\]>\d-][^\s\]>]*)?(?: \d\d?:\d\d(?:-\d\d?:\d\d)?)?(?: [.+]?\+\d+[hdwmy](?:\/\d+[hdwmy])?)*(?: -\d+[hdwmy])?)(>|\])/;
+export function expandMacros(s, o) {
+  return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([^)]*)\))?\}\}\}/g, (all, name, args) => {
+    const a = (args ?? '').split(',').map((x) => x.trim());
+    const base = { title: o.title ?? '', author: o.author ?? '', date: o.date ?? '', email: o.email ?? '' };
+    if (name in o.macros) return o.macros[name].replace(/\$(\d)/g, (_, n) => a[Number(n) - 1] ?? '');
+    if (name in base) return base[name];
+    return all;
+  });
+}
+
+export function makeContext(o, root) {
+  const ctx = { o, root, notes: [], noteIndex: new Map(), radios: [], defs: new Map(), targets: new Map(), headlineOf: new Map(), counters: { table: 0, figure: 0, listing: 0 } };
+  return ctx;
+}
+
+export const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm)$/i;
+export const isImageUrl = (p) => IMAGE.test(p.replace(/[?#].*$/s, ''));
+
+export class ExportError extends Error {}
+
+/** `:key value` pairs of an #+ATTR_HTML line. */
+export function attrsOf(line) {
+  const out = {};
+  if (!line) return out;
+  for (const m of line.matchAll(/:([A-Za-z-]+)[ \t]+("[^"]*"|\S+)/g)) out[m[1]] = m[2].replace(/^"|"$/g, '');
+  return out;
+}
+export const NUMBER = /^([<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%:]*|0[xX][0-9a-fA-F]+|nan|[-+]?inf)$/i;
+
+export function prepare(lines, o, ctx) {
+  const { pre, heads } = parseHeadlines(lines, o);
+  const excluded = (h) => h.comment || h.tags.some((t) => o.excludeTags.includes(t));
+  // parent links
+  const stack = [];
+  for (const h of heads) {
+    while (stack.length && stack[stack.length - 1].level >= h.level) stack.pop();
+    h.parent = stack[stack.length - 1] ?? null;
+    if (h.parent) h.parent.children.push(h);
+    stack.push(h);
+  }
+  const roots = heads.filter((h) => !h.parent);
+  const selecting = o.selectTags.length > 0;
+  const marked = new Set();
+  if (selecting) for (const h of heads) if (h.tags.some((t) => o.selectTags.includes(t))) { for (let p = h; p; p = p.parent) marked.add(p); const down = (x) => { marked.add(x); x.children.forEach(down); }; down(h); }
+  const drop = (h) => excluded(h) || (selecting && !marked.has(h)) || (h.parent && drop(h.parent));
+  heads.forEach((h) => { h.dropped = drop(h); });
+  return { pre, heads, roots };
+}
+
+export const headlineProps = (h) => {
+  const props = {};
+  const m = /^(?:[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):[^\n]*\n?)*[ \t]*:PROPERTIES:\n([\s\S]*?)\n[ \t]*:END:/m.exec(h.lines.join('\n'));
+  if (m) for (const l of m[1].split('\n')) { const p = /^[ \t]*:([^:\s]+):[ \t]*(.*)$/.exec(l); if (p) props[p[1].toUpperCase()] = p[2].trim(); }
+  return props;
+};
+
+
+/** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
+export function loadDocument(text, opts = {}) {
+  const o = exportSettings(text);
+  const ctx = makeContext(o, null);
+  let lines = text.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  let region = lines;
+  if (opts.subtree !== undefined && opts.subtree !== null) {
+    const start = opts.subtree;
+    const lvl = HEADING.exec(lines[start])?.[1].length ?? 1;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) { const m = HEADING.exec(lines[i]); if (m && m[1].length <= lvl) { end = i; break; } }
+    region = lines.slice(start, end);
+  }
+  if (opts.visible) {
+    const base = opts.subtree ?? 0;
+    region = region.filter((_, i) => opts.visible.has(base + i));
+  }
+  const { pre, heads, roots } = prepare(region, o, ctx);
+  const live = heads.filter((h) => !h.dropped);
+  // numbering and ids
+  const counters = [];
+  const numbered = (h, depth) => o.num === true || (typeof o.num === 'number' && depth <= o.num);
+  const walk = (list, depth, numPath) => {
+    let n = 0;
+    for (const h of list) {
+      if (h.dropped) continue;
+      h.depth = depth;
+      h.props = headlineProps(h);
+      if (depth <= o.H) {
+        h.isNumbered = numbered(h, depth);
+        if (h.isNumbered) { n++; h.numPath = [...numPath, n]; h.number = h.numPath.join('.'); } else { h.numPath = null; h.number = undefined; }
+      } else { h.low = true; }
+      h.ref = refOf(`h:${h.index}:${h.title}`);
+      h.id = h.props.CUSTOM_ID || h.ref;
+      h.archived = h.tags.includes('ARCHIVE');
+      walk(h.children, depth + 1, h.numPath ?? numPath);
+    }
+  };
+  walk(roots, 1, []);
+  ctx.byCustomId = new Map(); ctx.byTitle = new Map(); ctx.byRaw = new Map();
+  for (const h of live) { if (h.props.CUSTOM_ID) ctx.byCustomId.set(h.props.CUSTOM_ID, { id: h.id, ref: h.ref, number: h.number }); ctx.byTitle.set(h.title.trim().toLowerCase(), { id: h.id, ref: h.ref, number: h.number }); }
+  // targets and radio targets, with the headline each sits in
+  const scanTargets = (lns, head) => {
+    for (const l of lns) for (const t of scanLine(l)) {
+      if (t.kind === 'target' || t.kind === 'radio') ctx.targets.set(t.name.toLowerCase(), { id: refOf(`t:${t.name}`), number: head?.number });
+      if (t.kind === 'radio') ctx.radios.push(t.name);
+    }
+  };
+  scanTargets(pre, null);
+  for (const h of live) scanTargets(h.lines, h);
+  ctx.radios = radioNames([...pre, ...live.flatMap((h) => h.lines)].join('\n'));
+  // named elements
+  for (const h of [null, ...live]) for (const l of (h ? h.lines : pre)) { const nm = /^[ \t]*#\+NAME:[ \t]*(\S+)/i.exec(l); if (nm) ctx.targets.set(nm[1].toLowerCase(), { id: refOf(`name:${nm[1]}`), number: h?.number }); }
+  return { o, ctx, pre, roots, live, heads };
+}

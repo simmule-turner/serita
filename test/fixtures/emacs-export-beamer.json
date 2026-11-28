@@ -1,0 +1,323 @@
+{
+ "b-appendix": {
+  "input": "* S\n** F\ntext\n* Extra :B_appendix:\n** G\nmore\n",
+  "latex": "\\begin{frame}[label={sec:org630d232}]{S}\n\\begin{block}{F}\ntext\n\\end{block}\n\\end{frame}\n\\begin{frame}[label={sec:org99972db}]{Extra}\n\\begin{block}{G}\nmore\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-basic": {
+  "input": "* Intro\n** Frame one\ntext\n** Frame two\n- a\n- b\n",
+  "latex": "\\begin{frame}[label={sec:org650a901}]{Intro}\n\\begin{block}{Frame one}\ntext\n\\end{block}\n\\begin{block}{Frame two}\n\\begin{itemize}\n\\item a\n\\item b\n\\end{itemize}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-break": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_OPT: allowframebreaks\n:END:\ntext\n",
+  "latex": "\\begin{frame}[label={sec:orgbaec47c}]{S}\n\\begin{block}{F}\ntext\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-columns-opts": {
+  "input": "* S\n** F\n*** C\n:PROPERTIES:\n:BEAMER_ENV: columns\n:BEAMER_OPT: [t]\n:END:\n**** L\n:PROPERTIES:\n:BEAMER_ENV: block\n:BEAMER_COL: 0.4\n:END:\nl\n**** R\n:PROPERTIES:\n:BEAMER_COL: 0.6\n:BEAMER_OPT: [b]\n:END:\nr\n",
+  "latex": "\\begin{frame}[label={sec:orgc57967d}]{S}\n\\begin{block}{F}\n\\begin{columns}[t]\n\\begin{column}{0.4\\columnwidth}\n\\begin{block}{L}\nl\n\\end{block}\n\\end{column}\n\\begin{column}[b]{0.6\\columnwidth}\nr\n\\end{column}\n\\end{columns}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-columns": {
+  "input": "* S\n** F\n*** Cols :B_columns:\n:PROPERTIES:\n:BEAMER_env: columns\n:END:\n**** Left :B_column:\n:PROPERTIES:\n:BEAMER_COL: 0.5\n:END:\nleft\n**** Right :B_column:\n:PROPERTIES:\n:BEAMER_COL: 0.5\n:END:\nright\n",
+  "latex": "\\begin{frame}[label={sec:org4575060}]{S}\n\\begin{block}{F}\n\\begin{columns}\n\\begin{column}{0.5\\columnwidth}\nleft\n\\end{column}\n\\begin{column}{0.5\\columnwidth}\nright\n\\end{column}\n\\end{columns}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-def-env": {
+  "input": "* S\n** F\n*** D\n:PROPERTIES:\n:BEAMER_ENV: definition\n:END:\nd\n*** T\n:PROPERTIES:\n:BEAMER_ENV: theorem\n:END:\nt\n*** P\n:PROPERTIES:\n:BEAMER_ENV: proof\n:END:\np\n",
+  "latex": "\\begin{frame}[label={sec:org91387bb}]{S}\n\\begin{block}{F}\n\\begin{definition}[D]\\label{sec:org2a835ea}\nd\n\\end{definition}\n\\begin{theorem}[T]\\label{sec:org9a89837}\nt\n\\end{theorem}\n\\begin{proof}[P]\np\n\\end{proof}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-env-block": {
+  "input": "* S\n** F\n*** Block\n:PROPERTIES:\n:BEAMER_ENV: block\n:END:\nb\n*** Alert\n:PROPERTIES:\n:BEAMER_ENV: alertblock\n:END:\na\n*** Example\n:PROPERTIES:\n:BEAMER_ENV: exampleblock\n:END:\ne\n",
+  "latex": "\\begin{frame}[label={sec:org3165b44}]{S}\n\\begin{block}{F}\n\\begin{block}{Block}\nb\n\\end{block}\n\\begin{alertblock}{Alert}\na\n\\end{alertblock}\n\\begin{exampleblock}{Example}\\label{sec:org3169365}\ne\n\\end{exampleblock}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-env-frame": {
+  "input": "* S\n** Sub\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\ntext\n",
+  "latex": "\\section{S}\n\\label{sec:org2802480}\n\\begin{frame}[label={sec:orga1a5fc0}]{Sub}\ntext\n\\end{frame}\n"
+ },
+ "b-env-tags": {
+  "input": "* S\n** F\n*** Blk :B_block:\nb\n*** Al :B_alert:\na\n*** Ex :B_example:\ne\n*** Th :B_theorem:\nt\n",
+  "latex": "\\begin{frame}[label={sec:org85bc2f3}]{S}\n\\begin{block}{F}\n\\begin{block}{Blk}\nb\n\\end{block}\n\\begin{block}{Al}\na\n\\end{block}\n\\begin{block}{Ex}\ne\n\\end{block}\n\\begin{block}{Th}\nt\n\\end{block}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-footnote": {
+  "input": "* S\n** F\ntext[fn:1]\n\n[fn:1] note\n",
+  "latex": "\\begin{frame}[label={sec:orgb3f26b5}]{S}\n\\begin{block}{F}\ntext\\footnote{note}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-fragile": {
+  "input": "* S\n** F\n#+begin_src python\nprint(1)\n#+end_src\n",
+  "latex": "\\begin{frame}[label={sec:org11734f4},fragile]{S}\n \\begin{block}{F}\n\\begin{verbatim}\nprint(1)\n\\end{verbatim}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-fullframe": {
+  "input": "* S\n** Full :B_fullframe:\ntext\n** Plain\n:PROPERTIES:\n:BEAMER_OPT: plain\n:END:\nx\n",
+  "latex": "\\begin{frame}[label={sec:org260f09b}]{S}\n\\begin{block}{Full}\ntext\n\\end{block}\n\\begin{block}{Plain}\nx\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-h1": {
+  "input": "#+OPTIONS: H:1\n* Frame\ntext\n** Sub\nmore\n",
+  "latex": "\\begin{frame}[label={sec:org35835e3}]{Frame}\ntext\n\\begin{block}{Sub}\nmore\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-h2": {
+  "input": "#+OPTIONS: H:2\n* Sec\n** Frame\ntext\n*** Deep\ndeep text\n",
+  "latex": "\\section{Sec}\n\\label{sec:orgc6890ca}\n\\begin{frame}[label={sec:orged00329}]{Frame}\ntext\n\\begin{block}{Deep}\ndeep text\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-h3": {
+  "input": "#+OPTIONS: H:3\n* A\n** B\n*** C\ntext\n**** D\nx\n",
+  "latex": "\\section{A}\n\\label{sec:org6e10fcb}\n\\subsection{B}\n\\label{sec:org955c93e}\n\\begin{frame}[label={sec:org47ef181}]{C}\ntext\n\\begin{block}{D}\nx\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-ignore": {
+  "input": "* S\n** F\n*** Ign :B_ignoreheading:\ntext under ignored\n",
+  "latex": "\\begin{frame}[label={sec:orgf2f30ed}]{S}\n\\begin{block}{F}\n\\begin{block}{Ign}\ntext under ignored\n\\end{block}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-image": {
+  "input": "* S\n** F\n#+CAPTION: Cap\n[[file:pic.png]]\n",
+  "latex": "\\begin{frame}[label={sec:org6d42744}]{S}\n\\begin{block}{F}\n\\begin{figure}[htbp]\n\\centering\n\\includegraphics[width=.9\\linewidth]{pic.png}\n\\caption{Cap}\n\\end{figure}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-keyword": {
+  "input": "* S\n** F\ntext\n#+BEAMER: \\pause\nmore @@beamer:\\onslide<2->@@ x\n",
+  "latex": "\\begin{frame}[label={sec:orgb438f6b}]{S}\n\\begin{block}{F}\ntext\n\\pause\nmore \\onslide<2-> x\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-level-skip": {
+  "input": "* A\n*** Deep\ntext\n",
+  "latex": "\\begin{frame}[label={sec:orgf43fa15}]{A}\n\\begin{block}{Deep}\ntext\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-no-section": {
+  "input": "intro\n* S\n** F\nx\n",
+  "latex": "intro\n\\begin{frame}[label={sec:orge463fb5}]{S}\n\\begin{block}{F}\nx\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-note-block": {
+  "input": "* S\n** F\ntext\n#+begin_notes\nspeaker note\n#+end_notes\n",
+  "latex": "\\begin{frame}[label={sec:orgc7fac94}]{S}\n\\begin{block}{F}\ntext\n\\begin{notes}\nspeaker note\n\\end{notes}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-note": {
+  "input": "* S\n** F\ntext\n*** Note :B_note:\nthe note\n*** NoteNH :B_noteNH:\nnote no heading\n",
+  "latex": "\\begin{frame}[label={sec:org4116fdd}]{S}\n\\begin{block}{F}\ntext\n\\begin{block}{Note}\nthe note\n\\end{block}\n\\begin{block}{NoteNH}\nnote no heading\n\\end{block}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-opt": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_OPT: fragile,label=x\n:BEAMER_ACT: <2->\n:END:\ntext\n",
+  "latex": "\\begin{frame}[label={sec:orgede2009}]{S}\n\\begin{block}<2->{F}\ntext\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-overlay-env": {
+  "input": "* S\n** F\n#+ATTR_BEAMER: :options [x]\n#+begin_quote\nq\n#+end_quote\n",
+  "latex": "\\begin{frame}[label={sec:org54889a8}]{S}\n\\begin{block}{F}\n\\begin{quote}\nq\n\\end{quote}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-overlay-list": {
+  "input": "* S\n** F\n#+ATTR_BEAMER: :overlay <+->\n- a\n- b\n",
+  "latex": "\\begin{frame}[label={sec:orgcad1b5c}]{S}\n\\begin{block}{F}\n\\begin{itemize}[<+->]\n\\item a\n\\item b\n\\end{itemize}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-quote": {
+  "input": "* S\n** F\n#+begin_quote\nq\n#+end_quote\n#+begin_center\nc\n#+end_center\n",
+  "latex": "\\begin{frame}[label={sec:orgbde8363}]{S}\n\\begin{block}{F}\n\\begin{quote}\nq\n\\end{quote}\n\\begin{center}\nc\n\\end{center}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-ref": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_OPT: label=a\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_REF: a\n:END:\n",
+  "latex": "\\begin{frame}[label={sec:org4e3c34d}]{S}\n\\begin{block}{F}\ntext\n\\end{block}\n\\begin{block}{G}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-select": {
+  "input": "#+SELECT_TAGS: show\n* S :show:\n** F\nx\n* T\n",
+  "latex": "\\begin{frame}[label={sec:org7981970}]{S}\n\\begin{block}{F}\nx\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-snippet-latex": {
+  "input": "* S\n** F\n@@latex:L@@ @@beamer:B@@ @@html:H@@\n",
+  "latex": "\\begin{frame}[label={sec:orgfcb7ca5}]{S}\n\\begin{block}{F}\nL B \n\\end{block}\n\\end{frame}\n"
+ },
+ "b-subtitle": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_OPT: t\n:END:\n",
+  "latex": "\\section{S}\n\\label{sec:org89454b6}\n\\begin{frame}[label={sec:org7330a6a},t]{F}\n\\end{frame}\n"
+ },
+ "b-table": {
+  "input": "* S\n** F\n| a | b |\n|---+---|\n| 1 | 2 |\n",
+  "latex": "\\begin{frame}[label={sec:org9bd11f9}]{S}\n\\begin{block}{F}\n\\begin{center}\n\\begin{tabular}{rr}\na & b\\\\\n\\hline\n1 & 2\\\\\n\\end{tabular}\n\\end{center}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-title": {
+  "input": "* S\n** TODO Frame :tag:\ntext\n",
+  "latex": "\\begin{frame}[label={sec:orga8b1e18}]{S}\n\\begin{block}{Frame}\ntext\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-toc-frame": {
+  "input": "#+OPTIONS: toc:2\n* A\n** F\n",
+  "latex": "\\begin{frame}[label={sec:org91106eb}]{A}\n\\begin{block}{F}\n\\end{block}\n\\end{frame}\n"
+ },
+ "b-toc": {
+  "input": "#+OPTIONS: toc:t\n* A\n** F\n* B\n** G\n",
+  "latex": "\\begin{frame}[label={sec:orgbf48a3b}]{A}\n\\begin{block}{F}\n\\end{block}\n\\end{frame}\n\\begin{frame}[label={sec:orgef9009c}]{B}\n\\begin{block}{G}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bf-doc": {
+  "input": "#+TITLE: Deck\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n* One\n** Frame\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{default}\n\\author{Me}\n\\date{2026-11-26}\n\\title{Deck}\n\\hypersetup{\n pdfauthor={Me},\n pdftitle={Deck},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:orge2273e7}]{One}\n\\begin{block}{Frame}\ntext\n\\end{block}\n\\end{frame}\n\\end{document}"
+ },
+ "bf-export-props": {
+  "input": "* A\n:PROPERTIES:\n:EXPORT_BEAMER_THEME: Berlin\n:EXPORT_TITLE: Alt\n:END:\n** F\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{Berlin}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{Alt}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Alt},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:org519cd4b}]{F}\ntext\n\\end{frame}\n\\end{document}"
+ },
+ "bf-subtitle": {
+  "input": "#+TITLE: Deck\n#+SUBTITLE: Sub\n#+AUTHOR: Me\n#+DATE: D\n#+BEAMER_HEADER: \\institute{Inst}\n* One\n** Frame\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{default}\n\\author{Me}\n\\date{D}\n\\title{Deck}\n\\subtitle{Sub}\n\\institute{Inst}\n\\hypersetup{\n pdfauthor={Me},\n pdftitle={Deck},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:orgcd6a7e4}]{One}\n\\begin{block}{Frame}\ntext\n\\end{block}\n\\end{frame}\n\\end{document}"
+ },
+ "bf-subtree": {
+  "input": "* A\n* B\n** B1\n*** Frame\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{default}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{B1}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={B1},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:org82d1be1}]{Frame}\ntext\n\\end{frame}\n\\end{document}"
+ },
+ "bf-theme": {
+  "input": "#+TITLE: Deck\n#+BEAMER_THEME: Madrid\n#+BEAMER_COLOR_THEME: dolphin\n#+BEAMER_FONT_THEME: structurebold\n#+BEAMER_INNER_THEME: rounded\n#+BEAMER_OUTER_THEME: infolines\n#+BEAMER_HEADER: \\setbeamertemplate{x}\n#+LATEX_CLASS_OPTIONS: [presentation,aspectratio=169]\n* One\n** Frame\ntext\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation,aspectratio=169]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{Madrid}\n\\usecolortheme{dolphin}\n\\usefonttheme{structurebold}\n\\useinnertheme{rounded}\n\\useoutertheme{infolines}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{Deck}\n\\setbeamertemplate{x}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Deck},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:orga44988d}]{One}\n\\begin{block}{Frame}\ntext\n\\end{block}\n\\end{frame}\n\\end{document}"
+ },
+ "bf-toc": {
+  "input": "#+TITLE: Deck\n#+OPTIONS: toc:t\n* One\n** Frame\n* Two\n** F2\n",
+  "latex": "% Created 2026-11-28 Sat 21:35\n% Intended LaTeX compiler: pdflatex\n\\documentclass[presentation]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\usetheme{default}\n\\author{simmuleturner}\n\\date{\\today}\n\\title{Deck}\n\\hypersetup{\n pdfauthor={simmuleturner},\n pdftitle={Deck},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={English}}\n\\begin{document}\n\n\\maketitle\n\\begin{frame}{Outline}\n\\tableofcontents\n\\end{frame}\n\n\\begin{frame}[label={sec:org55a9c1a}]{One}\n\\begin{block}{Frame}\n\\end{block}\n\\end{frame}\n\\begin{frame}[label={sec:orgd741bdb}]{Two}\n\\begin{block}{F2}\n\\end{block}\n\\end{frame}\n\\end{document}"
+ },
+ "bm-act-frame": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_ACT: <2->\n:END:\n*** B\n:PROPERTIES:\n:BEAMER_ENV: block\n:BEAMER_ACT: <3->\n:END:\nx\n",
+  "latex": "\\section{S}\n\\label{sec:org31bc37b}\n\\begin{frame}<2->[label={sec:org017ea0b}]{F}\n\\begin{block}<3->{B}\nx\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-againframe-opt": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_OPT: label=a\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: a\n:BEAMER_ACT: <2->\n:BEAMER_OPT: t\n:END:\n",
+  "latex": "",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*a\\\"\nSee ‘org-export-with-broken-links’\")) nil)"
+ },
+ "bm-againframe": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_OPT: label=a\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: a\n:END:\nextra\n",
+  "latex": "",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*a\\\"\nSee ‘org-export-with-broken-links’\")) nil)"
+ },
+ "bm-appendix-text": {
+  "input": "* Extra\n:PROPERTIES:\n:BEAMER_ENV: appendix\n:END:\nappendix text\n* After\n",
+  "latex": "\\appendix\nappendix text\n\\begin{frame}[label={sec:org1cc8e24}]{After}\n\\end{frame}\n"
+ },
+ "bm-appendix": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\ntext\n* Extra\n:PROPERTIES:\n:BEAMER_ENV: appendix\n:END:\n** G\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nmore\n",
+  "latex": "\\section{S}\n\\label{sec:orgb9901d3}\n\\begin{frame}[label={sec:org93c2676}]{F}\ntext\n\\end{frame}\n\\appendix\n\\begin{frame}[label={sec:orgd079150}]{G}\nmore\n\\end{frame}\n"
+ },
+ "bm-block-opt": {
+  "input": "* S\n** F\n*** B\n:PROPERTIES:\n:BEAMER_ENV: block\n:BEAMER_ACT: <2->\n:BEAMER_OPT: [x]\n:END:\nb\n",
+  "latex": "\\begin{frame}[label={sec:org103ff8e}]{S}\n\\begin{block}{F}\n\\begin{block}<2->{B}\nb\n\\end{block}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-col-width": {
+  "input": "* S\n** F\n*** C\n:PROPERTIES:\n:BEAMER_ENV: columns\n:END:\n**** A\n:PROPERTIES:\n:BEAMER_COL: .3\n:END:\na\n**** B\n:PROPERTIES:\n:BEAMER_COL: 5cm\n:END:\nb\n**** C\n:PROPERTIES:\n:BEAMER_COL: 0.3\\textwidth\n:END:\nc\n",
+  "latex": "\\begin{frame}[label={sec:org92b917c}]{S}\n\\begin{block}{F}\n\\begin{columns}\n\\begin{column}{.3\\columnwidth}\na\n\\end{column}\n\\begin{column}{5cm\\columnwidth}\nb\n\\end{column}\n\\begin{column}{0.3\\textwidth\\columnwidth}\nc\n\\end{column}\n\\end{columns}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-column-env": {
+  "input": "* S\n** F\n*** C\n:PROPERTIES:\n:BEAMER_ENV: columns\n:END:\n**** A\n:PROPERTIES:\n:BEAMER_ENV: column\n:BEAMER_COL: 0.5\n:END:\na\n",
+  "latex": "\\begin{frame}[label={sec:org1b5303e}]{S}\n\\begin{block}{F}\n\\begin{columns}\n\\begin{column}{0.5\\columnwidth}\na\n\\end{column}\n\\end{columns}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-frame-title": {
+  "input": "* S\n** TODO Frame :t:\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_SUBTITLE: Sub\n:END:\ntext\n",
+  "latex": "\\section{S}\n\\label{sec:org10d1355}\n\\begin{frame}[label={sec:org1936b14}]{Frame}\ntext\n\\end{frame}\n"
+ },
+ "bm-fullframe": {
+  "input": "* S\n** Full\n:PROPERTIES:\n:BEAMER_ENV: fullframe\n:END:\ntext\n",
+  "latex": "\\section{S}\n\\label{sec:org5fec059}\n\\begin{frame}[label={sec:org55853f4}]{}\ntext\n\\end{frame}\n"
+ },
+ "bm-h2-env": {
+  "input": "#+OPTIONS: H:2\n* S\n** F\ntext\n*** B\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nx\n",
+  "latex": "\\section{S}\n\\label{sec:orgea79bd5}\n\\subsection{F}\n\\label{sec:org6b2d03b}\ntext\n\\begin{frame}[label={sec:org390e285}]{B}\nx\n\\end{frame}\n"
+ },
+ "bm-ignore": {
+  "input": "* S\n** F\n*** Ign\n:PROPERTIES:\n:BEAMER_ENV: ignoreheading\n:END:\ntext under ignored\n",
+  "latex": "\\begin{frame}[label={sec:org7a70e1c}]{S}\n\\begin{block}{F}\ntext under ignored\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-note": {
+  "input": "* S\n** F\ntext\n*** Note\n:PROPERTIES:\n:BEAMER_ENV: note\n:END:\nthe note\n*** NoteNH\n:PROPERTIES:\n:BEAMER_ENV: noteNH\n:END:\nnote no heading\n",
+  "latex": "\\begin{frame}[label={sec:orgd1f901e}]{S}\n\\begin{block}{F}\ntext\n\\note{Note\nthe note}\n\\note{note no heading}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-overlay-plus": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\n#+ATTR_BEAMER: :overlay +-\n- a\n- b\n#+ATTR_BEAMER: :overlay <2->\n- c\n",
+  "latex": "\\section{S}\n\\label{sec:orgdca6d15}\n\\begin{frame}[label={sec:org054c1c4}]{F}\n\\begin{itemize}[<+->]\n\\item a\n\\item b\n\\end{itemize}\n\\begin{itemize}[<2->]\n\\item c\n\\end{itemize}\n\\end{frame}\n"
+ },
+ "bm-pause": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\none\n#+BEAMER: \\pause\ntwo\n",
+  "latex": "\\section{S}\n\\label{sec:org68b974a}\n\\begin{frame}[label={sec:orgf90528c}]{F}\none\n\\pause\ntwo\n\\end{frame}\n"
+ },
+ "bm-plain": {
+  "input": "* S\n** P\n:PROPERTIES:\n:BEAMER_ENV: frame\n:BEAMER_OPT: plain\n:END:\ntext\n",
+  "latex": "\\section{S}\n\\label{sec:orgcc6e6f3}\n\\begin{frame}[label={sec:org58b37eb},plain]{P}\ntext\n\\end{frame}\n"
+ },
+ "bm-section-text": {
+  "input": "* Sec\ntext in section\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nx\n",
+  "latex": "\\section{Sec}\n\\label{sec:orgf59739d}\ntext in section\n\\begin{frame}[label={sec:org5d5a2f1}]{F}\nx\n\\end{frame}\n"
+ },
+ "bm-theorem": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: theorem\n:BEAMER_OPT: [Euler]\n:END:\nt\n*** L\n:PROPERTIES:\n:BEAMER_ENV: lemma\n:END:\nl\n*** X\n:PROPERTIES:\n:BEAMER_ENV: example\n:END:\nx\n",
+  "latex": "",
+  "error": "((err (user-error \"Wrong block type at a headline named \\\"L\\\"\")) nil)"
+ },
+ "bm-title-opts": {
+  "input": "#+TITLE: D\n#+OPTIONS: toc:nil\n* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nx\n",
+  "latex": "\\section{S}\n\\label{sec:org6a2afa3}\n\\begin{frame}[label={sec:org5b5d977}]{F}\nx\n\\end{frame}\n"
+ },
+ "bm-ag-before": {
+  "input": "* S\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: F\n:END:\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\ntext\n",
+  "latex": "\\section{S}\n\\label{sec:org709ebec}\n\\againframe{sec:org4e0dc34}\n\\begin{frame}[label={sec:org4e0dc34}]{F}\ntext\n\\end{frame}\n"
+ },
+ "bm-ag-bracket": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: [[#cid]]\n:END:\nextra\n",
+  "latex": "",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*[[#cid]]\\\"\nSee ‘org-export-with-broken-links’\")) nil)"
+ },
+ "bm-ag-bracketstar": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: [[*F]]\n:END:\nextra\n",
+  "latex": "",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*[[*F]]\\\"\nSee ‘org-export-with-broken-links’\")) nil)"
+ },
+ "bm-ag-hash": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: #cid\n:END:\nextra\n",
+  "latex": "\\section{S}\n\\label{sec:org5d230b1}\n\\begin{frame}[label={sec:orgf57510c}]{F}\ntext\n\\end{frame}\n\\againframe{sec:orgf57510c}\n"
+ },
+ "bm-ag-label": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: sec:F\n:END:\nextra\n",
+  "latex": "",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*sec:F\\\"\nSee ‘org-export-with-broken-links’\")) nil)"
+ },
+ "bm-ag-opts": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: F\n:BEAMER_ACT: <2->\n:BEAMER_OPT: [t]\n:END:\nextra\n",
+  "latex": "\\section{S}\n\\label{sec:orga780ea1}\n\\begin{frame}[label={sec:org36da828}]{F}\ntext\n\\end{frame}\n\\againframe<2->[t]{sec:org36da828}\n"
+ },
+ "bm-ag-star": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: *F\n:END:\nextra\n",
+  "latex": "\\section{S}\n\\label{sec:org5f0f08f}\n\\begin{frame}[label={sec:orgb04bd34}]{F}\ntext\n\\end{frame}\n\\againframe{sec:orgb04bd34}\n"
+ },
+ "bm-ag-title": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:CUSTOM_ID: cid\n:END:\ntext\n** G\n:PROPERTIES:\n:BEAMER_ENV: againframe\n:BEAMER_REF: F\n:END:\nextra\n",
+  "latex": "\\section{S}\n\\label{sec:org67e4338}\n\\begin{frame}[label={sec:orgf611a63}]{F}\ntext\n\\end{frame}\n\\againframe{sec:orgf611a63}\n"
+ },
+ "bm-appendix-after": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nx\n* Ap\n:PROPERTIES:\n:BEAMER_ENV: appendix\n:END:\n* T\n** H\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\ny\n",
+  "latex": "\\section{S}\n\\label{sec:org58ad1ae}\n\\begin{frame}[label={sec:org8c40dde}]{F}\nx\n\\end{frame}\n\\appendix\n\\section{T}\n\\label{sec:org6c7c563}\n\\begin{frame}[label={sec:orgb1057b0}]{H}\ny\n\\end{frame}\n"
+ },
+ "bm-appendix-deep": {
+  "input": "* S\n** F\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\nx\n** Ap\n:PROPERTIES:\n:BEAMER_ENV: appendix\n:END:\n*** G\n:PROPERTIES:\n:BEAMER_ENV: frame\n:END:\ny\n",
+  "latex": "\\section{S}\n\\label{sec:orga0481e2}\n\\begin{frame}[label={sec:orgf4192f7}]{F}\nx\n\\end{frame}\n\\appendix\n\\begin{frame}[label={sec:orged3ec48}]{G}\ny\n\\end{frame}\n"
+ },
+ "bm-env-abstract": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: abstract\n:END:\nt\n",
+  "latex": "",
+  "error": "((err (user-error \"Wrong block type at a headline named \\\"T\\\"\")) nil)"
+ },
+ "bm-env-corollary": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: corollary\n:END:\nt\n",
+  "latex": "",
+  "error": "((err (user-error \"Wrong block type at a headline named \\\"T\\\"\")) nil)"
+ },
+ "bm-env-definition": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: definition\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:orge756c96}]{S}\n\\begin{block}{F}\n\\begin{definition}[T]\\label{sec:orgf837920}\nt\n\\end{definition}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-env-example": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: example\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:org40e6e46}]{S}\n\\begin{block}{F}\n\\begin{example}[T]\\label{sec:org9348aeb}\nt\n\\end{example}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-env-lemma": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: lemma\n:END:\nt\n",
+  "latex": "",
+  "error": "((err (user-error \"Wrong block type at a headline named \\\"T\\\"\")) nil)"
+ },
+ "bm-env-proof": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: proof\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:orgfa4ff13}]{S}\n\\begin{block}{F}\n\\begin{proof}[T]\nt\n\\end{proof}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-env-quote": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: quote\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:orga4eb9dd}]{S}\n\\begin{block}{F}\n\\begin{quote} %% T\nt\n\\end{quote}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-env-verse": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: verse\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:orgdc0d1c7}]{S}\n\\begin{block}{F}\n\\begin{verse} %% T\nt\n\\end{verse}\n\\end{block}\n\\end{frame}\n"
+ },
+ "bm-theorem2": {
+  "input": "* S\n** F\n*** T\n:PROPERTIES:\n:BEAMER_ENV: theorem\n:BEAMER_OPT: [Euler]\n:END:\nt\n",
+  "latex": "\\begin{frame}[label={sec:org3f7702b}]{S}\n\\begin{block}{F}\n\\begin{theorem}[T]\\label{sec:org0a2eb0e}\nt\n\\end{theorem}\n\\end{block}\n\\end{frame}\n"
+ }
+}

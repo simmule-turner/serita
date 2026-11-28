@@ -1,0 +1,474 @@
+// LaTeX export (C-c C-e l). Written from the observed output of Emacs 30.1 / Org 9.7.11 (conformance v0.1.96); no Emacs or Org source was read.
+// exportLatex(text, options) returns the LaTeX for one buffer; `body: true` leaves out the document preamble and \end{document}.
+
+import { ENTITIES } from './entities.js';
+import { scanLine } from './links.js';
+import { scanEmphasis } from './emphasis.js';
+import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, loadDocument, parseElements, refOf } from './export-common.js';
+
+export { ExportError };
+
+const ESC = { '&': '\\&', '%': '\\%', $: '\\$', '#': '\\#', _: '\\_', '{': '\\{', '}': '\\}', '~': '\\textasciitilde{}', '^': '\\^{}', '\\': '$\\backslash$' };
+const esc = (s) => s.replace(/[&%$#_{}~^\\]/g, (c) => ESC[c]);
+
+// The sectioning commands of each class; a class that is not listed has none, so every headline becomes a list item.
+const CLASSES = {
+  article: ['section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph'],
+  report: ['part', 'chapter', 'section', 'subsection', 'subsubsection'],
+  book: ['part', 'chapter', 'section', 'subsection', 'subsubsection'],
+};
+
+// ---- Objects ------------------------------------------------------------------------------------------------------------------
+
+const ENV_INLINE = /^\\begin\{([A-Za-z*]+)\}[\s\S]*?\\end\{\1\}/;
+
+/** A run of text without links or emphasis inside. */
+function plain(s, ctx) {
+  const o = ctx.o;
+  let out = '';
+  let text = '';
+  let i = 0;
+  const flush = () => { if (text) { out += esc(text); text = ''; } };
+  const skipSpaces = () => { while (s[i] === ' ') i++; };
+  while (i < s.length) {
+    const rest = s.slice(i);
+    const c = s[i];
+    let m;
+    if (c === '\\') {
+      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
+      if ((m = ENV_INLINE.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0].replace(/&/g, '\\&'); else skipSpaces(); continue; }
+      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); out += '\\\\'; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; continue; }
+      if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
+        const e = ENTITIES[m[1]];
+        flush(); i += m[0].length;
+        if (e) out += e.math ? `\\(${e.latex}\\)` : e.latex;
+        else if (o.tex) out += m[0];
+        else skipSpaces();
+        continue;
+      }
+      if (rest[1] === '-' && o['-']) { flush(); out += '\\-'; i += 2; continue; }
+    }
+    if (c === '$' && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
+      flush(); i += m[0].length;
+      if (o.tex) out += `\\(${m[1]}\\)`; else skipSpaces();
+      continue;
+    }
+    if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
+      let tail = rest.slice(m[0].length);
+      const r = /^--(<|\[)(\d{4}-[^>\]]*)(>|\])/.exec(tail);
+      const range = r && r[1] === m[1] ? r[0] : null;
+      if (range) tail = tail.slice(range.length);
+      const sp = /^[ ]*/.exec(tail)[0];
+      const shown = (m[0] + (range ?? '')).replace(/^\[/, '{[}');
+      flush(); out += `\\textit{${shown}${sp}}`;
+      i += m[0].length + (range ? range.length : 0);
+      continue;
+    }
+    if ((c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^']) {
+      m = /^[_^]\{([^{}]*)\}/.exec(rest);
+      if (!m && o['^'] === true) m = /^[_^]([+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
+      if (m) { flush(); out += `\\text${c === '_' ? 'subscript' : 'superscript'}{${plain(m[1], ctx)}}`; i += m[0].length; continue; }
+    }
+    if (o['-'] && rest.startsWith('...')) { flush(); out += '\\ldots{}'; i += 3; continue; }
+    if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+      flush(); i += m[0].length;
+      const keep = /:exports\s+(?:code|both)/.test(m[2] ?? '');
+      if (keep) out += `\\texttt{${esc(m[3])}}`; else skipSpaces();
+      continue;
+    }
+    if (c === '\n' && o.nl) { flush(); out += '\\\\\n'; i++; continue; }
+    text += c; i++;
+  }
+  flush();
+  return out;
+}
+
+const imageArgs = (attr) => {
+  const a = attrsOf(attr);
+  return `[${a.width ? `width=${a.width}` : 'width=.9\\linewidth'}]`;
+};
+
+function inlineImage(path, attr) {
+  return `\\begin{center}\n\\includegraphics${imageArgs(attr)}{${path}}\n\\end{center}`;
+}
+
+function linkLatex(l, ctx) {
+  const type = l.type;
+  const desc = l.desc !== undefined ? inline(l.desc, ctx) : null;
+  const path = l.path ?? '';
+  if (type === 'http' || type === 'https' || type === 'ftp') {
+    const url = `${type}:${path}`;
+    if (desc === null && isImageUrl(path)) throw new ExportError(`The remote resource "${url}" is considered unsafe, and will not be downloaded`);
+    return desc === null ? `\\url{${url}}` : `\\href{${url}}{${desc}}`;
+  }
+  if (type === 'mailto') return `\\href{mailto:${path}}{${desc ?? esc(path)}}`;
+  if (type === 'file') {
+    const file = path.replace(/^file:/, '');
+    if (desc === null && isImageUrl(file)) return inlineImage(file, ctx.attr);
+    return desc === null ? `\\url{${file}}` : `\\href{${file}}{${desc}}`;
+  }
+  let label;
+  if (type === 'custom-id') { const t = ctx.byCustomId.get(path); label = t && `sec:${t.ref}`; }
+  else if (type === 'fuzzy') {
+    if (path.startsWith('*')) { const t = ctx.byTitle.get(path.slice(1).trim().toLowerCase()); label = t && `sec:${t.ref}`; }
+    else {
+      const key = path.toLowerCase();
+      const named = ctx.named.get(key);
+      const t = ctx.targets.get(key) ?? ctx.byTitle.get(path.trim().toLowerCase());
+      if (named) label = `${named}${named ? ':' : ''}${refOf(`name:${path}`)}`.replace(/^:/, '');
+      else if (t) label = t.ref ? `sec:${t.ref}` : t.id;
+    }
+  }
+  if (!label) throw new ExportError(`Unable to resolve link: "${path}"`);
+  return desc === null ? `\\ref{${label}}` : `\\hyperref[${label}]{${desc}}`;
+}
+
+/** The LaTeX for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
+function inline(str, ctx) {
+  const s = expandMacros(str, ctx.o);
+  const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
+  const emph = scanEmphasis(s, skip);
+  const items = [...found.map((o) => ({ ...o, obj: true })), ...emph].sort((a, b) => a.start - b.start || b.end - a.end);
+  let out = '';
+  let pos = 0;
+  for (const it of items) {
+    if (it.start < pos) continue;
+    if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
+    if (it.obj) {
+      if (it.kind === 'bracket') out += linkLatex(it, ctx);
+      else if (it.kind === 'angle' || it.kind === 'plain') out += linkLatex({ type: it.type, path: it.path }, ctx);
+      else if (it.kind === 'target') out += `\\label{${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}}`;
+      else if (it.kind === 'radio') out += `\\label{${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}}${plain(it.name, ctx)}`;
+      else if (it.kind === 'radio-link') out += `\\hyperref[${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}]{${plain(s.slice(it.start, it.end), ctx)}}`;
+      else if (it.kind === 'footnote') {
+        if (!ctx.o.f) { pos = it.end; continue; }
+        out += footnote(it, ctx);
+      }
+    } else {
+      const body = s.slice(it.inner[0], it.inner[1]);
+      if (it.kind === 'verbatim' || it.kind === 'code') out += `\\texttt{${esc(body)}}`;
+      else {
+        const inner = inline(body, ctx);
+        out += it.kind === 'bold' ? `\\textbf{${inner}}` : it.kind === 'italic' ? `\\emph{${inner}}` : it.kind === 'underline' ? `\\uline{${inner}}` : `\\sout{${inner}}`;
+      }
+    }
+    pos = it.end;
+  }
+  if (pos < s.length) out += plain(s.slice(pos), ctx);
+  return out;
+}
+
+function footnote(it, ctx) {
+  const label = it.label;
+  if (it.inline) return `\\footnote{${inline(it.def, ctx)}}`;
+  if (label === undefined || label === null || label === '') return `\\footnote{${inline(it.def ?? '', ctx)}}`;
+  const def = ctx.defs.get(label);
+  const id = refOf(`fn:${label}`);
+  if (ctx.fnShown.has(label)) return `\\textsuperscript{\\ref{${id}}}`;
+  ctx.fnShown.add(label);
+  const body = def ? def.paras.map((p) => inline(p, ctx)).join('\n') : '';
+  return `\\footnote{${body}${(ctx.fnCount.get(label) ?? 0) > 1 ? `\\label{${id}}` : ''}}`;
+}
+
+// ---- Elements -----------------------------------------------------------------------------------------------------------------
+
+const ALIGN = { left: 'l', right: 'r', center: 'c' };
+
+function renderTable(el, ctx) {
+  if (!ctx.o['|']) return null;
+  const a = attrsOf(el.aff.attr_latex);
+  const rows = el.rows.map((r) => (/^\|-/.test(r) ? 'hline' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())));
+  const COOKIE = /^<([lrc])?(\d+)?>$/;
+  const isCookie = (r) => r !== 'hline' && r.some((c) => c !== '') && r.every((c) => c === '' || COOKIE.test(c));
+  const data = rows.filter((r) => r !== 'hline');
+  const cookies = data.filter(isCookie);
+  const body = rows.filter((r) => r === 'hline' || !isCookie(r));
+  const n = Math.max(0, ...data.map((r) => r.length));
+  let spec = '';
+  for (let j = 0; j < n; j++) {
+    let letter = null;
+    for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
+    let fields = 0; let numbers = 0;
+    for (const r of data) { if (isCookie(r)) continue; const c = r[j] ?? ''; if (c === '') continue; fields++; if (NUMBER.test(c)) numbers++; }
+    spec += letter ?? (fields > 0 && numbers / fields >= 0.5 ? 'r' : 'l');
+  }
+  if (a.align) spec = a.align;
+  const cells = (r) => Array.from({ length: n }, (_, j) => (r[j] === undefined || r[j] === '' ? '' : inline(r[j], ctx))).join(' & ');
+  const env = a.environment ?? 'tabular';
+  if (a.mode === 'math' || a.mode === 'inline-math') {
+    const inner = body.filter((r) => r !== 'hline').map((r) => ` ${cells(r)} \\\\`).join('\n');
+    return `\\[\n\\begin{${env}}\n${inner}\n\\end{${env}}\n\\]`;
+  }
+  let table;
+  if (env === 'longtable') {
+    const firstRule = body.indexOf('hline');
+    if (firstRule > 0) {
+      const head = body.slice(0, firstRule).map((r) => `${cells(r)}\\\\`);
+      const headAgain = body.slice(0, firstRule).map((r) => `${cells(r)} \\\\\n`);
+      const rest = body.slice(firstRule + 1).map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`));
+      table = `\\begin{longtable}{${spec}}\n${head.join('\n')}\n\\hline\n\\endfirsthead\n\\multicolumn{${n}}{l}{Continued from previous page} \\\\\n\\hline\n\n${headAgain.join('\n')}\n\\hline\n\\endhead\n\\hline\\multicolumn{${n}}{r}{Continued on next page} \\\\\n\\endfoot\n\\endlastfoot\n\\hline\n${rest.join('\n')}\n\\end{longtable}`;
+    } else table = `\\begin{longtable}{${spec}}\n${body.map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`)).join('\n')}\n\\end{longtable}`;
+    return table;
+  }
+  table = `\\begin{${env}}{${spec}}\n${body.map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`)).join('\n')}\n\\end{${env}}`;
+  if (el.aff.caption) {
+    const label = el.aff.name ? `\\label{tab:${refOf(`name:${el.aff.name}`)}}` : '';
+    return `\\begin{table}${a.placement ?? '[htbp]'}\n\\caption{${label}${inline(el.aff.caption, ctx)}}\n\\centering\n${table}\n\\end{table}`;
+  }
+  return `\\begin{center}\n${table}\n\\end{center}`;
+}
+
+function renderItems(el, ctx, depth) {
+  const first = el.items[0];
+  const a = attrsOf(el.aff.attr_latex);
+  const desc = !el.ordered && /^.+ ::(?: |$)/.test(first.text);
+  const env = a.environment ?? (el.ordered ? 'enumerate' : desc ? 'description' : 'itemize');
+  const counter = ['enumi', 'enumii', 'enumiii', 'enumiv'][Math.min(depth, 3)];
+  let out = `\\begin{${env}}\n`;
+  for (const it of el.items) {
+    let text = it.text;
+    let m;
+    let set = '';
+    let box = null;
+    if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { set = `\\setcounter{${counter}}{${Number(m[1]) - 1}}\n`; text = text.slice(m[0].length); }
+    if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { box = m[1] === 'X' ? '$\\boxtimes$' : m[1] === '-' ? '$\\boxminus$' : '$\\square$'; text = text.slice(m[0].length); }
+    let term = null;
+    if (!el.ordered && (m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(text))) { term = inline(m[1], ctx); text = m[2] ?? ''; }
+    const rest = it.lines.map((l) => l.slice(Math.min(l.match(/^[ \t]*/)[0].length, el.base + it.width)));
+    const els = parseElements([text, ...rest], ctx);
+    let inner = '';
+    els.forEach((e, k) => {
+      const h = renderElement(e, ctx, els, k, depth + 1, true);
+      if (h === null) return;
+      inner += (inner && !inner.endsWith('\n') ? '\n' : '') + h + '\n' + '\n'.repeat(e.postBlank);
+    });
+    inner = inner.replace(/\n+$/, '');
+    const tag = term !== null ? `[{${term}}]` : box ? `[{${box}}]` : '';
+    out += `${set}\\item${tag}${inner === '' ? '' : ` ${inner}`}\n${'\n'.repeat(it.post ?? 0)}`;
+  }
+  return `${out}\\end{${env}}`;
+}
+
+function srcCode(lines, args) {
+  const numbered = /(?:^|\s)[-+]n(?:\s|$)/.test(args);
+  const width = String(lines.length).length;
+  return lines.map((l, k) => (numbered ? `${String(k + 1).padStart(width)}  ${l}` : l)).join('\n');
+}
+
+function verse(lines, ctx) {
+  const out = [];
+  lines.forEach((l, k) => {
+    if (isBlank(l)) { out.push(''); return; }
+    const lead = /^[ ]*/.exec(l)[0].length;
+    const body = (lead ? `\\hspace*{${lead}\\fontdimen2\\font}` : '') + inline(l.slice(lead), ctx);
+    const next = lines[k + 1];
+    out.push(next !== undefined && isBlank(next) ? body : `${body}\\\\`);
+  });
+  return out.join('\n');
+}
+
+function renderBlock(el, ctx, siblings, k, depth) {
+  const { kind, args } = el;
+  const body = el.lines;
+  const a = attrsOf(el.aff.attr_latex);
+  const sub = () => renderElements(parseElements(body, ctx), ctx, depth).replace(/\n+$/, '');
+  if (kind === 'src') {
+    const exp = /:exports\s+(\S+)/.exec(args)?.[1] ?? 'code';
+    const resultsEl = siblings[k + 1]?.aff?.results ? siblings[k + 1] : null;
+    if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
+    if (exp !== 'code' && exp !== 'both') return null;
+    const cap = el.aff.caption ? `\n\\captionof{figure}{${el.aff.name ? `\\label{lst:${refOf(`name:${el.aff.name}`)}}` : ''}${inline(el.aff.caption, ctx)}}` : '';
+    return `\\begin{verbatim}\n${srcCode(body, args)}\n\\end{verbatim}${cap}`;
+  }
+  if (kind === 'example') return `\\begin{verbatim}\n${body.join('\n')}\n\\end{verbatim}`;
+  if (kind === 'verse') return `\\begin{verse}\n${verse(body, ctx)}\n\\end{verse}`;
+  if (kind === 'export') return /^latex$/i.test(args) ? body.join('\n') : null;
+  if (kind === 'comment') return null;
+  const opt = a.options ? a.options : '';
+  return `\\begin{${kind}}${opt}\n${sub()}\n\\end{${kind}}`;
+}
+
+function figure(el, ctx, l) {
+  const a = attrsOf(el.aff.attr_latex);
+  const src = l.type === 'file' ? l.path.replace(/^file:/, '') : `${l.type}:${l.path}`;
+  if (l.type !== 'file') throw new ExportError(`The remote resource "${src}" is considered unsafe, and will not be downloaded`);
+  const label = el.aff.name ? `\\label{fig:${refOf(`name:${el.aff.name}`)}}` : '';
+  return `\\begin{figure}${a.placement ?? '[htbp]'}\n\\centering\n\\includegraphics${imageArgs(el.aff.attr_latex)}{${src}}\n\\caption{${label}${inline(el.aff.caption, ctx)}}\n\\end{figure}`;
+}
+
+function imageOnly(text) {
+  const only = scanLine(text.trim()).filter((o) => o.kind === 'bracket');
+  if (only.length !== 1 || only[0].start !== 0 || only[0].end !== text.trim().length) return null;
+  const l = only[0];
+  return l.desc === undefined && isImageUrl(l.path) && (l.type === 'file' || l.type === 'http' || l.type === 'https') ? l : null;
+}
+
+function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false) {
+  switch (el.type) {
+    case 'paragraph': {
+      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).join('\n');
+      const img = el.aff.caption ? imageOnly(text) : null;
+      if (img) return figure(el, ctx, img);
+      ctx.attr = el.aff.attr_latex;
+      const out = inline(ctx.o.nl ? `${text}\n` : text, ctx);
+      ctx.attr = undefined;
+      return ctx.o.nl ? out.replace(/\n$/, '') : out;
+    }
+    case 'list': return renderItems(el, ctx, depth);
+    case 'table': return renderTable(el, ctx);
+    case 'block': return renderBlock(el, ctx, siblings, k, depth);
+    case 'fixed': return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}\\begin{verbatim}\n${el.lines.join('\n')}\n\\end{verbatim}` : null;
+    case 'hr': return '\n\\noindent\\rule{\\textwidth}{0.5pt}';
+    case 'latex-env': return ctx.o.tex ? el.lines.join('\n') : null;
+    case 'keyword': return el.key === 'latex' ? el.value : null;
+    default: void inItem; return null;
+  }
+}
+
+function renderElements(els, ctx, depth = 0) {
+  let out = '';
+  els.forEach((el, k) => {
+    if (el.aff?.results && !el.keep) return;
+    if (el.type === 'fndef' || el.type === 'drawer') return;
+    const h = renderElement(el, ctx, els, k, depth);
+    if (h === null) { if (out) out += '\n'.repeat(el.postBlank); return; }
+    out += `${h}\n${'\n'.repeat(el.postBlank)}`;
+  });
+  return out;
+}
+
+// ---- The document -------------------------------------------------------------------------------------------------------------
+
+function latexKeywords(text) {
+  const k = { class: 'article', options: null, headers: [], extra: [], compiler: 'pdflatex' };
+  for (const line of text.split('\n')) {
+    const m = KEYWORD.exec(line);
+    if (!m) continue;
+    const key = m[1].toUpperCase();
+    if (key === 'LATEX_CLASS') k.class = m[2].trim();
+    else if (key === 'LATEX_CLASS_OPTIONS') k.options = m[2].trim();
+    else if (key === 'LATEX_HEADER') k.headers.push(m[2]);
+    else if (key === 'LATEX_HEADER_EXTRA') k.extra.push(m[2]);
+    else if (key === 'LATEX_COMPILER') k.compiler = m[2].trim();
+  }
+  return k;
+}
+
+/** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date }} [opts] */
+export function exportLatex(text, opts = {}) {
+  const { o, ctx, pre, roots, live } = loadDocument(text, opts);
+  const kw = latexKeywords(text);
+  const levels = CLASSES[kw.class] ?? [];
+  ctx.named = new Map(); ctx.fnShown = new Set(); ctx.fnCount = new Map(); ctx.defs = new Map();
+  // named elements and what they are, footnote definitions, and how often each footnote is referenced
+  const chunks = [pre, ...live.map((h) => h.lines)];
+  for (const lns of chunks) {
+    for (const e of parseElements(lns, ctx)) {
+      if (e.type === 'fndef') ctx.defs.set(e.label, { paras: parseElements(e.lines, ctx).filter((x) => x.type === 'paragraph').map((x) => x.lines.map((l) => l.trim()).join('\n')) });
+      if (!e.aff?.name) continue;
+      const kind = e.type === 'table' ? 'tab' : e.type === 'block' && e.kind === 'src' ? 'lst' : e.type === 'paragraph' && imageOnly(e.lines.join('\n')) ? 'fig' : '';
+      ctx.named.set(e.aff.name.toLowerCase(), kind);
+    }
+    for (const l of lns) if (!/^\[fn:/.test(l)) for (const m of l.matchAll(/\[fn:([^\]\s:]+)\]/g)) ctx.fnCount.set(m[1], (ctx.fnCount.get(m[1]) ?? 0) + 1);
+  }
+  for (const [name, kind] of ctx.named) { if (!ctx.targets.has(name)) ctx.targets.set(name, { id: `${kind ? `${kind}:` : ''}${refOf(`name:${name}`)}` }); }
+
+  const trimEnd = (s) => s.replace(/\n+$/, '');
+  const titleOf = (h) => {
+    const todo = h.todo && o.todo ? `{\\bfseries\\sffamily ${h.todo}} ` : '';
+    const pri = h.priority && o.pri ? `\\framebox{\\#${h.priority}} ` : '';
+    const tags = o.tags && h.tags.length ? `\\hfill{}\\textsc{${h.tags.join(':')}}` : '';
+    return `${todo}${pri}${inline(h.title, ctx)}${tags}`;
+  };
+  const sectionText = (h) => {
+    let body = h.lines;
+    let k = 0;
+    const planning = [];
+    if (body[k] && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(body[k])) { planning.push(body[k]); k++; }
+    if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; k++; }
+    body = body.slice(k);
+    let out = '';
+    if (o.p && planning.length) {
+      const order = ['DEADLINE', 'SCHEDULED', 'CLOSED'];
+      const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
+      out += `\\noindent${parts.map((p) => `\\textbf{${p[1]}:} \\textit{${p[2].replace(/^\[/, '{[}')}${p[3]}}`).join(' ')}\\\\\n`;
+    }
+    return out + trimEnd(renderElements(parseElements(body, ctx), ctx)) + (body.some((l) => !isBlank(l)) ? '\n' : '');
+  };
+  const sectioned = (h) => !h.low && h.depth <= levels.length;
+  const headlineLatex = (h) => {
+    const label = `\\label{sec:${h.ref}}`;
+    const kids = h.children.filter((c) => !c.dropped);
+    if (sectioned(h)) {
+      const star = h.isNumbered && !/^(t|yes|true)$/i.test(h.props.UNNUMBERED ?? '') ? '' : '*';
+      let out = `\\${levels[h.depth - 1]}${star}{${titleOf(h)}}\n${label}\n${h.archived ? '' : sectionText(h)}`;
+      let run = [];
+      const flush = () => { if (run.length) { out += itemList(run); run = []; } };
+      for (const c of kids) { if (sectioned(c)) { flush(); out += headlineLatex(c); } else run.push(c); }
+      flush();
+      return out;
+    }
+    return itemList([h]);
+  };
+  const itemList = (list) => {
+    const env = o.num === true ? 'enumerate' : 'itemize';
+    let out = `\\begin{${env}}\n`;
+    for (const c of list) {
+      const subs = c.children.filter((x) => !x.dropped);
+      out += `\\item ${titleOf(c)}\n\\label{sec:${c.ref}}\n${sectionText(c)}${subs.length ? itemList(subs) : ''}`;
+    }
+    return `${out}\\end{${env}}\n`;
+  };
+
+  const preEls = parseElements(pre, ctx);
+  if (preEls.length) preEls[preEls.length - 1].postBlank = 0;
+  let content = renderElements(preEls, ctx);
+  const asDocument = !opts.body && opts.subtree !== undefined && opts.subtree !== null && roots.length === 1;
+  if (asDocument) {
+    // A subtree exported as a document: its headline is the title, so only its text and the headlines below it are written.
+    const root = roots[0];
+    content += sectionText(root);
+    let run = [];
+    for (const c of root.children.filter((x) => !x.dropped)) { if (sectioned(c)) { if (run.length) { content += itemList(run); run = []; } content += headlineLatex(c); } else run.push(c); }
+    if (run.length) content += itemList(run);
+  } else for (const h of roots) if (!h.dropped) content += headlineLatex(h);
+  const bodyText = content.replace(/\n+$/, '') === '' ? '' : `${content.replace(/\n+$/, '')}\n`;
+  if (opts.body) return bodyText;
+
+  const author = o.author === false ? null : (o.authorText ?? o.author) ?? opts.user ?? '';
+  const stamp = opts.now ? opts.now.toISOString().slice(0, 10) : '';
+  const title = o.title ?? '';
+  const sub = opts.subtree !== undefined && opts.subtree !== null ? live[0]?.title : null;
+  const docTitle = sub ?? title;
+  const tocDepth = o.toc === false ? 0 : o.toc === true ? null : o.toc;
+  const authorLine = o.author === false ? '' : `\\author{${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}}\n`;
+  const dateLine = o.date === false ? '\\date{}\n' : typeof o.date === 'string' ? `\\date{${esc(o.date)}}\n` : '\\date{\\today}\n';
+  const classOptions = kw.options ?? '[11pt]';
+  void author;
+  return `% Created ${stamp}
+% Intended LaTeX compiler: ${kw.compiler}
+\\documentclass${classOptions}{${kw.class}}
+\\usepackage[utf8]{inputenc}
+\\usepackage[T1]{fontenc}
+\\usepackage{graphicx}
+\\usepackage{longtable}
+\\usepackage{wrapfig}
+\\usepackage{rotating}
+\\usepackage[normalem]{ulem}
+\\usepackage{amsmath}
+\\usepackage{amssymb}
+\\usepackage{capt-of}
+\\usepackage{hyperref}
+${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}}
+\\hypersetup{
+ pdfauthor={${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}},
+ pdftitle={${esc(docTitle)}},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={Serita},
+ pdflang={English}}
+\\begin{document}
+
+${o.title === false ? '' : '\\maketitle\n'}${tocDepth === 0 ? '' : `${typeof tocDepth === 'number' ? `\\setcounter{tocdepth}{${tocDepth}}\n` : ''}\\tableofcontents\n\n`}${bodyText}\\end{document}`;
+}

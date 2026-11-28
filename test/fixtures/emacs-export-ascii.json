@@ -1,0 +1,2293 @@
+{
+ "a-attr-ascii": {
+  "input": "#+ATTR_ASCII: :width 20\nA fairly long paragraph that will need wrapping at twenty columns perhaps.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "A fairly long paragraph that will need wrapping at twenty columns\nperhaps.\n"
+ },
+ "a-blank": {
+  "input": "a\n\n\nb\n\n\n\nc\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n\n\nb\n\n\n\nc\n"
+ },
+ "a-break": {
+  "input": "one\\\\\ntwo\nthree\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "one\ntwo three\n"
+ },
+ "a-breaks-keep": {
+  "input": "#+OPTIONS: \\n:t\none\ntwo\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "one\ntwo\n"
+ },
+ "a-center": {
+  "input": "#+begin_center\nmiddle\n#+end_center\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "\t\t\t\t middle\n"
+ },
+ "a-check": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- [ ] a\n- [X] b\n- [-] c\n"
+ },
+ "a-comment": {
+  "input": "# c\n#+begin_comment\nx\n#+end_comment\nt\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "t\n"
+ },
+ "a-desc": {
+  "input": "- term :: description\n- other :: more text that is long enough to be wrapped around the text width of the exporter okay\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "term\n      description\nother\n      more text that is long enough to be wrapped around the text width\n      of the exporter okay\n"
+ },
+ "a-drawer": {
+  "input": "* H\n:PROPERTIES:\n:X: 1\n:END:\n:LOGBOOK:\n- note\n:END:\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  text\n"
+ },
+ "a-emph": {
+  "input": "*bold* /italic/ _under_ +strike+ =verb= ~code~\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "*bold* /italic/ _under_ +strike+ `verb' `code'\n"
+ },
+ "a-empty": {
+  "input": "",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ""
+ },
+ "a-entities-latin": {
+  "input": "\\alpha \\beta \\rarr \\copy \\times \\nbsp \\ldots \\to \\pm \\deg \\eacute\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "alpha beta -> © ×   \\ldots -> ± ° é\n"
+ },
+ "a-entities-utf": {
+  "input": "\\alpha \\beta \\rarr \\copy \\times \\nbsp \\ldots \\to \\pm \\deg\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "α β → © ×   \\ldots → ± °\n"
+ },
+ "a-entities": {
+  "input": "\\alpha \\beta \\rarr \\copy \\times \\nbsp \\ldots \\to \\pm \\deg\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "alpha beta -> (c) * \\ldots -> +- degree\n"
+ },
+ "a-example": {
+  "input": "#+begin_example\n  a < b\nline\n#+end_example\n: fixed\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n|   a < b\n| line\n`----\n,----\n| fixed\n`----\n"
+ },
+ "a-exclude": {
+  "input": "* Keep\n* Skip :noexport:\n* K2\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Keep\n======\n\n\n2 K2\n====\n"
+ },
+ "a-export": {
+  "input": "#+begin_export ascii\nraw\n#+end_export\n#+ascii: line\n#+begin_export html\n<b>h</b>\n#+end_export\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "raw\nline\n"
+ },
+ "a-fn-sections": {
+  "input": "* A\ntext[fn:1]\n* B\nmore[fn:2]\n\n[fn:1] one\n[fn:2] two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  text[1]\n\n\n2 B\n===\n\n  more[2]\n\n\n\nFootnotes\n_________\n\n[1] one\n\n[2] two\n"
+ },
+ "a-fn": {
+  "input": "Text[fn:1] and[fn:two:inline] and[fn::anon].\n\n[fn:1] Definition one.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "Text[1] and[2] and[3].\n\n\n\nFootnotes\n_________\n\n[1] Definition one.\n\n[2] inline\n\n[3] anon\n"
+ },
+ "a-heading-text": {
+  "input": "intro\n\n* H\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "intro\n\n\n1 H\n===\n\n  text\n"
+ },
+ "a-heading": {
+  "input": "* One\ntext\n** Two\ntext\n*** Three\ntext\n**** Four\ntext\n***** Five\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  text\n\n\n1.1 Two\n~~~~~~~\n\n  text\n\n\n1.1.1 Three\n-----------\n\n  text\n\n\n* 1.1.1.1 Four\n\n  text\n\n\n  + 1.1.1.1.1 Five\n\n    text\n"
+ },
+ "a-headline-latin": {
+  "input": "* One\n** Two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "1 One\n=====\n\n1.1 Two\n~~~~~~~\n"
+ },
+ "a-headline-underline": {
+  "input": "* One\n** Two\n*** Three\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 One\n═════\n\n1.1 Two\n───────\n\n1.1.1 Three\n╌╌╌╌╌╌╌╌╌╌╌\n"
+ },
+ "a-hr": {
+  "input": "a\n-----\nb\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n------------------------------------------------------------------------\nb\n"
+ },
+ "a-image": {
+  "input": "[[file:pic.png]]\n[[file:pic.png][desc]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "<file:pic.png> [desc]\n\n\n[desc] <file:pic.png>\n"
+ },
+ "a-inline-src": {
+  "input": "src_js{1+1} and src_emacs-lisp[:exports code]{(+ 1 2)}\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "and `(+ 1 2)'\n"
+ },
+ "a-latex": {
+  "input": "$x^2$ and \\(y\\) and \\[z\\]\n\\begin{equation}\na=b\n\\end{equation}\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "$x^2$ and \\(y\\) and \\[z\\]\n\\begin{equation}\na=b\n\\end{equation}\n"
+ },
+ "a-link-descriptions": {
+  "input": "[[file:a.org::*H][h]] [[./b.txt]] [[https://x.org/i.png]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[h] <./b.txt> <https://x.org/i.png>\n\n\n[h] <file:a.org::*H>\n"
+ },
+ "a-links-many": {
+  "input": "* One\n[[https://a.org][A]] and [[https://b.org][B]]\n** Sub\n[[https://c.org][C]]\n* Two\n[[https://a.org][again]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  [A] and [B]\n\n\n[A] <https://a.org>\n\n[B] <https://b.org>\n\n1.1 Sub\n~~~~~~~\n\n  [C]\n\n\n[C] <https://c.org>\n\n\n2 Two\n=====\n\n  [again]\n\n\n[again] <https://a.org>\n"
+ },
+ "a-links-more": {
+  "input": "* One\nsee [[*Two]] and [[#cid]] and [[tgt]]\n* Two\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\n<<tgt>>here\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  see 2 and 2 and 2\n\n\n2 Two\n=====\n\n  here\n"
+ },
+ "a-links": {
+  "input": "[[https://x.org][site]] [[https://x.org]] <https://a.org> [[mailto:a@b.c][m]] [[file:a.org][f]] [[file:d.pdf]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[site] <https://x.org> <https://a.org> [m] [f] <file:d.pdf>\n\n\n[site] <https://x.org>\n\n[m] <mailto:a@b.c>\n\n[f] <file:a.org>\n"
+ },
+ "a-list-after": {
+  "input": "- a\n- b\ntext\n\n- c\n\nmore\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n- b\ntext\n\n- c\n\nmore\n"
+ },
+ "a-list-para": {
+  "input": "- a\n\n  second para\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n\n  second para\n- b\n"
+ },
+ "a-list-wrap": {
+  "input": "- a long item that goes on and on and on and on and on and on and on and on and on until it wraps around\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a long item that goes on and on and on and on and on and on and on and\n  on and on until it wraps around\n- b\n"
+ },
+ "a-macro": {
+  "input": "#+MACRO: hi hello $1\n{{{hi(w)}}}\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "hello w\n"
+ },
+ "a-nested-heading-list": {
+  "input": "#+OPTIONS: H:2\n* A\n** B\n*** C\ntext\n**** D\nx\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\n* 1.1.1 C\n\n  text\n\n\n  + 1.1.1.1 D\n\n    x\n"
+ },
+ "a-nonum": {
+  "input": "#+OPTIONS: num:nil\n* One\n** Two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "One\n===\n\nTwo\n~~~\n"
+ },
+ "a-notags": {
+  "input": "#+OPTIONS: tags:nil todo:nil\n* TODO Task :a:\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Task\n======\n"
+ },
+ "a-ol-counter": {
+  "input": "3. a\n4. b\n\n1. [@5] x\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1. a\n2. b\n\n5. x\n"
+ },
+ "a-ol": {
+  "input": "1. a\n2. b\n   1. c\n3. d\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1. a\n2. b\n   1. c\n3. d\n"
+ },
+ "a-para-wrap": {
+  "input": "This is a rather long paragraph that should be filled to the text width of the exporter so that we can see how it wraps lines at word boundaries and what happens with a veryveryveryveryveryveryveryveryveryveryveryveryveryverylongword in the middle of it.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "This is a rather long paragraph that should be filled to the text width\nof the exporter so that we can see how it wraps lines at word boundaries\nand what happens with a\nveryveryveryveryveryveryveryveryveryveryveryveryveryverylongword in the\nmiddle of it.\n"
+ },
+ "a-planning": {
+  "input": "#+OPTIONS: p:t\n* H\nSCHEDULED: <2026-11-26 Thu> DEADLINE: <2026-12-01 Tue>\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  DEADLINE: <2026-12-01 Tue> SCHEDULED: <2026-11-26 Thu> \n"
+ },
+ "a-quote-in-list": {
+  "input": "- a\n  #+begin_quote\n  q\n  #+end_quote\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n        q\n- b\n"
+ },
+ "a-quote-utf": {
+  "input": "#+begin_quote\nQuoted text.\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "      Quoted text.\n"
+ },
+ "a-quote": {
+  "input": "#+begin_quote\nQuoted *text*.\n\nSecond.\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      Quoted *text*.\n\n      Second.\n"
+ },
+ "a-quotes-opt": {
+  "input": "#+OPTIONS: '\\:t\nHe said \"hi\" and 'bye' don't\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "He said \"hi\" and 'bye' don't\n"
+ },
+ "a-radio": {
+  "input": "<<<rad>>> and rad\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "rad and rad\n"
+ },
+ "a-script": {
+  "input": "H_2O x^2 a_{bc} d^{ef} snake_case\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "H_2O x^2 a_{bc} d^{ef} snake_case\n"
+ },
+ "a-special-block": {
+  "input": "#+begin_note\nn\n#+end_note\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "n\n"
+ },
+ "a-special-utf": {
+  "input": "a -- b --- c ... d \"q\" 'x'\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "a – b — c … d \"q\" 'x'\n"
+ },
+ "a-special": {
+  "input": "a -- b --- c ... d \"q\" 'x'\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a -- b --- c ... d \"q\" 'x'\n"
+ },
+ "a-src-caption": {
+  "input": "#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| ls\n`----\nListing 1: Code\n"
+ },
+ "a-src-num": {
+  "input": "#+begin_src python -n\nprint(1)\nprint(2)\n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| 1  print(1)\n| 2  print(2)\n`----\n"
+ },
+ "a-src": {
+  "input": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| (+ 1 2)\n`----\n"
+ },
+ "a-table-align": {
+  "input": "| l | r | c |\n| <l> | <r> | <c> |\n|---+---+---|\n| a | b | c |\n| aaaa | 1 | cc |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " l     r  c  \n-------------\n a     b  c  \n aaaa  1  cc \n"
+ },
+ "a-table-caption": {
+  "input": "#+CAPTION: Sizes\n| a | b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a  b \nTable 1: Sizes\n"
+ },
+ "a-table-empty": {
+  "input": "| | b |\n| a | |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "    b \n a    \n"
+ },
+ "a-table-groups": {
+  "input": "| h |\n|---|\n| a |\n|---|\n| b |\n|---|\n| f |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " h \n---\n a \n---\n b \n---\n f \n"
+ },
+ "a-table-markup": {
+  "input": "| *b* | [[https://x.org][l]] |\n| a_1 | \\alpha |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " *b*  [l]   \n a_1  alpha \n\n\n[l] <https://x.org>\n"
+ },
+ "a-table-nohead": {
+  "input": "| 1 | 2 |\n| 3 | 4 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " 1  2 \n 3  4 \n"
+ },
+ "a-table-off": {
+  "input": "#+OPTIONS: |:nil\n| a | b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ""
+ },
+ "a-table-utf": {
+  "input": "| a | b |\n|---+---|\n| 1 | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "━━━━━━\n a  b \n──────\n 1  2 \n━━━━━━\n"
+ },
+ "a-table": {
+  "input": "| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a  b \n------\n 1  2 \n 3  4 \n"
+ },
+ "a-timestamp": {
+  "input": "<2026-11-26 Thu> [2026-11-26 Thu 10:00] <2026-11-26 Thu>--<2026-11-28 Sat>\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "<2026-11-26 Thu> [2026-11-26 Thu 10:00] <2026-11-26 Thu>--<2026-11-28\nSat>\n"
+ },
+ "a-toc": {
+  "input": "#+OPTIONS: toc:t\n* One\n** Two\n* Three\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n1.1 Two\n~~~~~~~\n\n\n2 Three\n=======\n"
+ },
+ "a-todo": {
+  "input": "#+OPTIONS: pri:t\n* TODO [#A] Task :a:b:\nbody\n* DONE Finished\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 TODO (#A) Task                                                   :a:b:\n================\n\n  body\n\n\n2 DONE Finished\n===============\n"
+ },
+ "a-ul-utf": {
+  "input": "- a\n- b\n  - c\n    - d\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• a\n• b\n  • c\n    • d\n"
+ },
+ "a-ul": {
+  "input": "- a\n- b\n  - c\n  - d\n- e\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n- b\n  - c\n  - d\n- e\n"
+ },
+ "a-verse": {
+  "input": "#+begin_verse\nline one\n  line two\n#+end_verse\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      line one\n        line two\n"
+ },
+ "af-doc-opts": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n#+OPTIONS: author:nil date:nil email:t creator:t\n* One\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                        _______________________\n\n                                  DOC\n\n                         simmuleturner@penguin\n                        _______________________\n\n\nTable of Contents\n_________________\n\n1. One\n\n\n1 One\n=====\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "af-doc-toc": {
+  "input": "#+TITLE: Doc\n#+OPTIONS: toc:t\n* One\n** Sub\n* Two\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                  DOC\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. One\n.. 1. Sub\n2. Two\n\n\n1 One\n=====\n\n1.1 Sub\n~~~~~~~\n\n\n2 Two\n=====\n"
+ },
+ "af-doc-utf": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                                 ━━━━━\n                                  DOC\n\n                                   Me\n                                 ━━━━━\n\n\nTable of Contents\n─────────────────\n\n1. One\n\n\n1 One\n═════\n\n  text\n"
+ },
+ "af-doc": {
+  "input": "#+TITLE: Doc\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n#+EMAIL: a@b.c\n* One\ntext\n* Two\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                 _____\n\n                                  DOC\n\n                                   Me\n                                 _____\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One\n2. Two\n\n\n1 One\n=====\n\n  text\n\n\n2 Two\n=====\n\n  text\n"
+ },
+ "af-footer": {
+  "input": "#+TITLE: D\n* A\ntext[fn:1]\n\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   D\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n\n  text[1]\n\n\n\nFootnotes\n_________\n\n[1] def\n"
+ },
+ "af-notitle": {
+  "input": "* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. One\n\n\n1 One\n=====\n\n  text\n"
+ },
+ "af-subtree": {
+  "input": "* A\n* B\n** B1\ntext\n",
+  "sub": true,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   B1\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n\n\n\ntext\n"
+ },
+ "af-visible": {
+  "input": "* A\ntext a\n* B\ntext b\n",
+  "sub": false,
+  "vis": true,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n\n2 B\n===\n"
+ },
+ "aw-40": {
+  "input": "A paragraph that is long enough to wrap when the text width is forty columns wide for sure.\n\n- an item that is also long enough to wrap when the text width is forty\n\n| a | b |\n|---+---|\n| 1 | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "A paragraph that is long enough to wrap\nwhen the text width is forty columns\nwide for sure.\n\n- an item that is also long enough to\n  wrap when the text width is forty\n\n a  b \n------\n 1  2 \n",
+  "width": 40
+ },
+ "aw-heading": {
+  "input": "* A heading that is quite long indeed\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A heading that is quite long indeed\n=====================================\n\n  text\n",
+  "width": 30
+ },
+ "aw-table": {
+  "input": "| a very long first cell content | another very long second cell content |\n|---+---|\n| 1 | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a very long first cell content  another very long second cell content \n-----------------------------------------------------------------------\n                              1                                      2 \n",
+  "width": 40
+ },
+ "d-author-multi": {
+  "input": "#+TITLE: T\n#+AUTHOR: A One\n#+AUTHOR: B Two\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                             _____________\n\n                                   T\n\n                              A One B Two\n                             _____________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-creator-fn": {
+  "input": "#+TITLE: T\n#+OPTIONS: creator:t\n* A\ntext[fn:1]\n\n[fn:1] d\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n\n  text[1]\n\n\n\nFootnotes\n_________\n\n[1] d\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "d-creator-noheading": {
+  "input": "#+OPTIONS: creator:t toc:nil\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\ntext\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "d-creator": {
+  "input": "#+TITLE: T\n#+OPTIONS: creator:t\n* A\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n\n  text\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "d-date-nodate": {
+  "input": "#+TITLE: T\n#+DATE: 2026-11-26\n#+OPTIONS: date:nil\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-date-text": {
+  "input": "#+TITLE: T\n#+DATE: November 2026\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n                             November 2026\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-date-ts": {
+  "input": "#+TITLE: T\n#+DATE: <2026-11-26 Thu>\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n                            <2026-11-26 Thu>\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-email-off": {
+  "input": "#+TITLE: T\n#+EMAIL: me@x.org\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-email-only": {
+  "input": "#+TITLE: T\n#+EMAIL: me@x.org\n#+OPTIONS: email:t author:nil\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                               __________\n\n                                   T\n\n                                me@x.org\n                               __________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-email": {
+  "input": "#+TITLE: T\n#+AUTHOR: Me\n#+EMAIL: me@x.org\n#+OPTIONS: email:t\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                               __________\n\n                                   T\n\n                                   Me\n                                me@x.org\n                               __________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-keyword-lines": {
+  "input": "#+TITLE: T\n#+SUBTITLE: Sub\n#+DESCRIPTION: desc\n#+KEYWORDS: a b\n#+LANGUAGE: de\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n                                  Sub\n\n                             simmuleturner\n                            _______________\n\n\nInhaltsverzeichnis\n__________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-language-de": {
+  "input": "#+TITLE: T\n#+LANGUAGE: de\n* A\n[[*A]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nInhaltsverzeichnis\n__________________\n\n1. A\n\n\n1 A\n===\n\n  1\n"
+ },
+ "d-latin1-all": {
+  "input": "#+TITLE: T\n#+AUTHOR: Me\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Me\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-no-author-no-title": {
+  "input": "#+OPTIONS: author:nil\n#+AUTHOR: Me\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "Table of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-notitle-noauthor": {
+  "input": "#+OPTIONS: author:nil\n* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "Table of Contents\n_________________\n\n1. One\n\n\n1 One\n=====\n\n  text\n"
+ },
+ "d-notitle-toc": {
+  "input": "#+OPTIONS: toc:nil\n* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\n1 One\n=====\n\n  text\n"
+ },
+ "d-pre-and-toc": {
+  "input": "#+TITLE: T\nintro\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\nintro\n\n\n1 A\n===\n"
+ },
+ "d-subtree-body": {
+  "input": "* A\n* B\ntext b\n** B1\ntext 1\n",
+  "sub": true,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text 1\n"
+ },
+ "d-subtree-kids": {
+  "input": "* A\n* B\ntext b\n** B1\ntext 1\n*** B11\n** B2\n",
+  "sub": true,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   B1\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. B11\n\n\ntext 1\n\n\n1 B11\n=====\n"
+ },
+ "d-subtree-props": {
+  "input": "* A\n* B :tag:\n:PROPERTIES:\n:EXPORT_TITLE: Custom\n:EXPORT_AUTHOR: Other\n:END:\ntext b\n",
+  "sub": true,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                ________\n\n                                 CUSTOM\n\n                                 Other\n                                ________\n\n\nTable of Contents\n_________________\n\n\n\n\ntext b\n"
+ },
+ "d-title-long": {
+  "input": "#+TITLE: A very long title that goes on and on and on and on and on and on and on and on and on\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n            A VERY LONG TITLE THAT GOES ON AND ON AND ON AND\n                 ON AND ON AND ON AND ON AND ON AND ON\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-title-lower": {
+  "input": "#+TITLE: straße é\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                               STRASSE É\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-title-markup": {
+  "input": "#+TITLE: *T* \\alpha [[https://a.org][l]]\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                   _________________________________\n\n                    *T* ALPHA [L] (<HTTPS://A.ORG>)\n\n                             simmuleturner\n                   _________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-title-multi": {
+  "input": "#+TITLE: First\n#+TITLE: Second\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                              FIRST SECOND\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-title-off": {
+  "input": "#+TITLE: T\n#+OPTIONS: title:nil\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "d-toc-2": {
+  "input": "#+TITLE: T\n#+OPTIONS: toc:2\n* A\n** B\n*** C\n* D\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n.. 1. B\n2. D\n\n\n1 A\n===\n\n1.1 B\n~~~~~\n\n1.1.1 C\n-------\n\n\n2 D\n===\n"
+ },
+ "d-toc-h2": {
+  "input": "#+TITLE: T\n#+OPTIONS: H:2\n* A\n** B\n*** C\n* D\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n.. 1. B\n2. D\n\n\n1 A\n===\n\n1.1 B\n~~~~~\n\n* 1.1.1 C\n\n\n2 D\n===\n"
+ },
+ "d-toc-many": {
+  "input": "#+TITLE: T\n* H1\n* H2\n* H3\n* H4\n* H5\n* H6\n* H7\n* H8\n* H9\n* H10\n* H11\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. H1\n2. H2\n3. H3\n4. H4\n5. H5\n6. H6\n7. H7\n8. H8\n9. H9\n10. H10\n11. H11\n\n\n1 H1\n====\n\n\n2 H2\n====\n\n\n3 H3\n====\n\n\n4 H4\n====\n\n\n5 H5\n====\n\n\n6 H6\n====\n\n\n7 H7\n====\n\n\n8 H8\n====\n\n\n9 H9\n====\n\n\n10 H10\n======\n\n\n11 H11\n======\n"
+ },
+ "d-toc-nil": {
+  "input": "#+TITLE: T\n#+OPTIONS: toc:nil\n* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n1 One\n=====\n\n  text\n"
+ },
+ "d-toc-nonum": {
+  "input": "#+TITLE: T\n#+OPTIONS: num:nil\n* A\n** B\n* D\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\nA\n.. B\nD\n\n\nA\n=\n\nB\n~\n\n\nD\n=\n"
+ },
+ "d-toc-todo": {
+  "input": "#+TITLE: T\n* TODO A :t:\n* *B* [[https://a.org][l]]\n* [#A] C\n#+OPTIONS: pri:t\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. TODO A                                                            :t:\n2. *B* [l]\n3. (#A) C\n\n\n1 TODO A                                                             :t:\n========\n\n\n2 *B* [l]\n=========\n\n[l] <https://a.org>\n\n\n3 (#A) C\n========\n"
+ },
+ "d-toc-unnum": {
+  "input": "#+TITLE: T\n* A\n* B\n:PROPERTIES:\n:UNNUMBERED: t\n:END:\n* C\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\nB\n2. C\n\n\n1 A\n===\n\n\nB\n=\n\n\n2 C\n===\n"
+ },
+ "d-utf8-all": {
+  "input": "#+TITLE: T\n#+AUTHOR: Me\n#+DATE: 2026-11-26\n#+OPTIONS: creator:t\n* A\ntext[fn:1]\n** B\n| a | b |\n|---+---|\n| 1 | 2 |\n\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                                  ━━━━\n                                   T\n\n                                   Me\n                                  ━━━━\n\n\n                               2026-11-26\n\n\nTable of Contents\n─────────────────\n\n1. A\n.. 1. B\n\n\n1 A\n═══\n\n  text[1]\n\n\n1.1 B\n─────\n\n  ━━━━━━\n   a  b \n  ──────\n   1  2 \n  ━━━━━━\n\n\n\nFootnotes\n─────────\n\n[1] def\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "d-visible-text": {
+  "input": "* A\ntext a\n** B\ntext b\n* C\ntext c\n",
+  "sub": false,
+  "vis": true,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  text a\n\n\n1.1 B\n~~~~~\n\n\n2 C\n===\n"
+ },
+ "f-after-heading": {
+  "input": "* A\nx[fn:1]\n\n\n[fn:1] def\n\n\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  x[1]\n\n\n\nFootnotes\n_________\n\n[1] def\n"
+ },
+ "f-in-list": {
+  "input": "- a[fn:1]\n\n| b[fn:2] |\n\n[fn:1] one\n[fn:2] two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a[1]\n\n b[2] \n\n\n\nFootnotes\n_________\n\n[1] one\n\n[2] two\n"
+ },
+ "f-inline-markup": {
+  "input": "a[fn:x:*bold* and [[https://a.org][l]]] b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a[1] b\n\n\n[l] <https://a.org>\n\n\n\nFootnotes\n_________\n\n[1] *bold* and [l]\n"
+ },
+ "f-off": {
+  "input": "#+OPTIONS: f:nil\na[fn:1]\n\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n"
+ },
+ "f-order": {
+  "input": "a[fn:b] c[fn:a]\n\n[fn:a] A\n[fn:b] B\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a[1] c[2]\n\n\n\nFootnotes\n_________\n\n[1] B\n\n[2] A\n"
+ },
+ "f-paras": {
+  "input": "text[fn:1]\n\n[fn:1] first\n\nsecond paragraph\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text[1]\n\n\n\nFootnotes\n_________\n\n[1] first\n\nsecond paragraph\n"
+ },
+ "f-sections": {
+  "input": "* A\nx[fn:1]\n* B\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  x[1]\n\n\n2 B\n===\n\n\n\nFootnotes\n_________\n\n[1] def\n"
+ },
+ "f-twice": {
+  "input": "a[fn:1] b[fn:1] c[fn:2] d[fn:1]\n\n[fn:1] one\n[fn:2] two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a[1] b[1] c[2] d[1]\n\n\n\nFootnotes\n_________\n\n[1] one\n\n[2] two\n"
+ },
+ "f-undefined": {
+  "input": "a[fn:1]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a[fn:1]\n",
+  "error": "((err (user-error \"Definition not found for footnote 1\")) nil)"
+ },
+ "f-unused": {
+  "input": "text\n\n[fn:1] unused\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text\n"
+ },
+ "f-utf": {
+  "input": "a[fn:1]\n\n[fn:1] one\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "a[1]\n\n\n\nFootnotes\n─────────\n\n[1] one\n"
+ },
+ "f-wrap": {
+  "input": "text[fn:1]\n\n[fn:1] This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text[1]\n\n\n\nFootnotes\n_________\n\n[1] This sentence is long enough that it will have to be wrapped when it\nis filled to the text width of the exporter, which tells us the width.\n"
+ },
+ "h-archived": {
+  "input": "* A :ARCHIVE:\ntext\n** B\ntext\n* C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A                                                            :ARCHIVE:\n===\n\n\n2 C\n===\n"
+ },
+ "h-cjk": {
+  "input": "* 日本語の見出し\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 日本語の見出し\n================\n\n  text\n"
+ },
+ "h-comment": {
+  "input": "* COMMENT A\ntext\n* B\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 B\n===\n"
+ },
+ "h-empty-title": {
+  "input": "* \ntext\n* TODO\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 \n==\n\n  text\n\n\n2 TODO \n=======\n"
+ },
+ "h-h1": {
+  "input": "#+OPTIONS: H:1\n* A\n** B\n*** C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n* 1.1 B\n\n  + 1.1.1 C\n"
+ },
+ "h-h2": {
+  "input": "#+OPTIONS: H:2\n* A\n** B\n*** C\n**** D\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\n* 1.1.1 C\n\n  + 1.1.1.1 D\n"
+ },
+ "h-h5": {
+  "input": "#+OPTIONS: H:5\n* A\n** B\n*** C\n**** D\n***** E\n****** F\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\n1.1.1 C\n-------\n\n1.1.1.1 D\n\n1.1.1.1.1 E\n\n* 1.1.1.1.1.1 F\n"
+ },
+ "h-low-bullets-utf": {
+  "input": "* L1\ntext1\n** L2\ntext2\n*** L3\ntext3\n**** L4\ntext4\n***** L5\ntext5\n****** L6\ntext6\n******* L7\ntext7\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 L1\n════\n\n  text1\n\n\n1.1 L2\n──────\n\n  text2\n\n\n1.1.1 L3\n╌╌╌╌╌╌╌╌\n\n  text3\n\n\n◊ 1.1.1.1 L4\n\n  text4\n\n\n  ◊ 1.1.1.1.1 L5\n\n    text5\n\n\n    ◊ 1.1.1.1.1.1 L6\n\n      text6\n\n\n      ◊ 1.1.1.1.1.1.1 L7\n\n        text7\n"
+ },
+ "h-low-bullets": {
+  "input": "* L1\ntext1\n** L2\ntext2\n*** L3\ntext3\n**** L4\ntext4\n***** L5\ntext5\n****** L6\ntext6\n******* L7\ntext7\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 L1\n====\n\n  text1\n\n\n1.1 L2\n~~~~~~\n\n  text2\n\n\n1.1.1 L3\n--------\n\n  text3\n\n\n* 1.1.1.1 L4\n\n  text4\n\n\n  + 1.1.1.1.1 L5\n\n    text5\n\n\n    - 1.1.1.1.1.1 L6\n\n      text6\n\n\n      * 1.1.1.1.1.1.1 L7\n\n        text7\n"
+ },
+ "h-low-todo": {
+  "input": "#+OPTIONS: H:1 pri:t\n* A\n** TODO [#B] Low :t1:t2:\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n* 1.1 TODO (#B) Low                                              :t1:t2:\n\n  text\n"
+ },
+ "h-num-2": {
+  "input": "#+OPTIONS: num:2\n* A\n** B\n*** C\n**** D\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\nC\n-\n\n* D\n"
+ },
+ "h-priority-only": {
+  "input": "* [#A] A\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n"
+ },
+ "h-select": {
+  "input": "#+SELECT_TAGS: pick\n* A\n* B :pick:\n** C\n* D\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 B                                                               :pick:\n===\n\n1.1 C\n~~~~~\n"
+ },
+ "h-tags-long": {
+  "input": "* wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww :tag1:tag2:tag3:\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww :tag1:tag2:tag3:\n==============================================================\n"
+ },
+ "h-tags-low-pad": {
+  "input": "#+OPTIONS: H:1\n* A\n** B :x:\n*** C :y:\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n* 1.1 B                                                              :x:\n\n  + 1.1.1 C                                                          :y:\n"
+ },
+ "h-title-fn": {
+  "input": "* Title[fn:1]\n\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Title[1]\n==========\n\n\n\nFootnotes\n_________\n\n[1] def\n"
+ },
+ "h-title-markup": {
+  "input": "* *Bold* \\alpha [[https://a.org][link]] =v=\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 *Bold* alpha [link] `v'\n=========================\n\n[link] <https://a.org>\n"
+ },
+ "h-todo-custom": {
+  "input": "#+TODO: NEXT WAIT | FINISHED\n* NEXT A\n* FINISHED B\n* DONE C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 NEXT A\n========\n\n\n2 FINISHED B\n============\n\n\n3 DONE C\n========\n"
+ },
+ "h-unnumbered": {
+  "input": "* A\n* B\n:PROPERTIES:\n:UNNUMBERED: t\n:END:\n* C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n\nB\n=\n\n\n2 C\n===\n"
+ },
+ "h-utf-todo": {
+  "input": "* TODO A :t:\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 TODO A                                                             :t:\n════════\n"
+ },
+ "h-utf": {
+  "input": "* A\n** B\n*** C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 A\n═══\n\n1.1 B\n─────\n\n1.1.1 C\n╌╌╌╌╌╌╌\n"
+ },
+ "p-center-wrap": {
+  "input": "#+begin_center\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_center\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "This sentence is long enough that it will have to be wrapped when it is\n  filled to the text width of the exporter, which tells us the width.\n"
+ },
+ "p-desc-empty": {
+  "input": "- a ::\n- b :: \n- c :: text\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n\nb\n\nc\n      text\n"
+ },
+ "p-desc-nested": {
+  "input": "- a :: x\n  - b :: y\n  - c\n- d\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n      x\n      b\n            y\n\n            c\n\n      d\n"
+ },
+ "p-desc-paras": {
+  "input": "- a :: first\n\n  second\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n      first\n\n      second\n"
+ },
+ "p-desc-wrap": {
+  "input": "- term :: This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "term\n      This sentence is long enough that it will have to be wrapped when\n      it is filled to the text width of the exporter, which tells us the\n      width.\n"
+ },
+ "p-item-blank": {
+  "input": "- a\n\n- b\n\n\n- c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n\n- b\n\n\n- c\n"
+ },
+ "p-item-center": {
+  "input": "- a\n  #+begin_center\n  mid\n  #+end_center\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  \t\t\t\t mid\n"
+ },
+ "p-item-checkbox-desc": {
+  "input": "- [X] term :: text\n- [ ] other :: more\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[X] term[X] \n      text\n[ ] other[ ] \n      more\n"
+ },
+ "p-item-counter-ul": {
+  "input": "- [@3] a\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n- b\n"
+ },
+ "p-item-example": {
+  "input": "- a\n  #+begin_example\n  ex\n  #+end_example\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  ,----\n  | ex\n  `----\n"
+ },
+ "p-item-src": {
+  "input": "- a\n  #+begin_src sh\n  ls\n  #+end_src\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  ,----\n  | ls\n  `----\n- b\n"
+ },
+ "p-item-table": {
+  "input": "- a\n  | x | y |\n  | 1 | 2 |\n- b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n   x  y \n   1  2\n- b\n"
+ },
+ "p-list-deep": {
+  "input": "- a\n  - b\n    - c\n      - This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  - b\n    - c\n      - This sentence is long enough that it will have to be wrapped\n        when it is filled to the text width of the exporter, which tells\n        us the width.\n"
+ },
+ "p-ol-nested-ul": {
+  "input": "- a\n  1. b\n  2. c\n     - d\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  1. b\n  2. c\n     - d\n"
+ },
+ "p-ol-ten": {
+  "input": "1. item 1\n2. item 2\n3. item 3\n4. item 4\n5. item 5\n6. item 6\n7. item 7\n8. item 8\n9. item 9\n10. item 10\n11. item 11\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1. item 1\n2. item 2\n3. item 3\n4. item 4\n5. item 5\n6. item 6\n7. item 7\n8. item 8\n9. item 9\n10. item 10\n11. item 11\n"
+ },
+ "p-quote-wrap": {
+  "input": "#+begin_quote\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      This sentence is long enough that it will have to be wrapped\n      when it is filled to the text width of the exporter, which\n      tells us the width.\n"
+ },
+ "p-section-center": {
+  "input": "* One\n#+begin_center\nmiddle\n#+end_center\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  \t\t\t\tmiddle\n"
+ },
+ "p-section-list": {
+  "input": "* One\n- This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n  - This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  - This sentence is long enough that it will have to be wrapped when it\n    is filled to the text width of the exporter, which tells us the\n    width.\n    - This sentence is long enough that it will have to be wrapped when\n      it is filled to the text width of the exporter, which tells us the\n      width.\n"
+ },
+ "p-section-quote": {
+  "input": "* One\n#+begin_quote\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_quote\n#+begin_verse\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_verse\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n        This sentence is long enough that it will have to be\n        wrapped when it is filled to the text width of the\n        exporter, which tells us the width.\n        This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n"
+ },
+ "p-section-table": {
+  "input": "* One\n| a | b |\n|---+---|\n| 1 | 2 |\n#+begin_src sh\nls\n#+end_src\n: fixed\n-----\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n   a  b \n  ------\n   1  2 \n  ,----\n  | ls\n  `----\n  ,----\n  | fixed\n  `----\n\n  ----------------------------------------------------------------------\n"
+ },
+ "p-section-wrap": {
+  "input": "* One\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n** Two\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n*** Three\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n**** Four\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n***** Five\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  This sentence is long enough that it will have to be wrapped when it\n  is filled to the text width of the exporter, which tells us the width.\n\n\n1.1 Two\n~~~~~~~\n\n  This sentence is long enough that it will have to be wrapped when it\n  is filled to the text width of the exporter, which tells us the width.\n\n\n1.1.1 Three\n-----------\n\n  This sentence is long enough that it will have to be wrapped when it\n  is filled to the text width of the exporter, which tells us the width.\n\n\n* 1.1.1.1 Four\n\n  This sentence is long enough that it will have to be wrapped when it\n  is filled to the text width of the exporter, which tells us the width.\n\n\n  + 1.1.1.1.1 Five\n\n    This sentence is long enough that it will have to be wrapped when it\n    is filled to the text width of the exporter, which tells us the\n    width.\n"
+ },
+ "p-ul-plus": {
+  "input": "+ a\n+ b\n\n - c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "+ a\n+ b\n\n  - c\n"
+ },
+ "p-verse-wrap": {
+  "input": "#+begin_verse\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_verse\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n"
+ },
+ "r-angle-types": {
+  "input": "https://a.org mailto:a@b.c <file:x.org> file:y.org\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "<https://a.org> <mailto:a@b.c> <file:x.org> <file:y.org>\n"
+ },
+ "r-blank-after": {
+  "input": "* One\n[[https://a.org][A]]\n\nmore text\n[[https://b.org][B]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  [A]\n\n  more text [B]\n\n\n[A] <https://a.org>\n\n[B] <https://b.org>\n"
+ },
+ "r-child": {
+  "input": "* One\n[[https://a.org][A]]\n** Child\ntext\n* Two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  [A]\n\n\n[A] <https://a.org>\n\n1.1 Child\n~~~~~~~~~\n\n  text\n\n\n2 Two\n=====\n"
+ },
+ "r-desc-long": {
+  "input": "[[https://a.org][This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[This sentence is long enough that it will have to be wrapped when it is\nfilled to the text width of the exporter, which tells us the width.]\n\n\n[This sentence is long enough that it will have to be wrapped when it is\nfilled to the text width of the exporter, which tells us the width.]\n<https://a.org>\n"
+ },
+ "r-desc-markup": {
+  "input": "[[https://a.org][*bold* link]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[*bold* link]\n\n\n[*bold* link] <https://a.org>\n"
+ },
+ "r-dup": {
+  "input": "* One\n[[https://a.org][A]] and [[https://a.org][A]] and [[https://a.org][B]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  [A] and [A] and [B]\n\n\n[A] <https://a.org>\n\n[B] <https://a.org>\n"
+ },
+ "r-empty-section": {
+  "input": "* [[https://a.org][A]] heading\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 [A] heading\n=============\n\n  text\n\n\n[A] <https://a.org>\n"
+ },
+ "r-file-search": {
+  "input": "[[file:a.org::#cid]] [[file:b.txt::42][b]] [[./c.org][c]] [[/abs/d.org][d]] [[~/e.org][e]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "<file:a.org::#cid> [b] [c] [d] [e]\n\n\n[b] <file:b.txt::42>\n\n[c] <./c.org>\n\n[d] </abs/d.org>\n\n[e] <~/e.org>\n"
+ },
+ "r-image-caption": {
+  "input": "#+CAPTION: A figure\n#+NAME: fig\n[[file:pic.png]]\n\n[[fig]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "<file:pic.png>\n\n1\n"
+ },
+ "r-in-footnote": {
+  "input": "text[fn:1]\n\n[fn:1] see [[https://a.org][A]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text[1]\n\n\n\nFootnotes\n_________\n\n[1] see [A] (<https://a.org>)\n"
+ },
+ "r-in-list": {
+  "input": "- [[https://a.org][A]]\n- [[https://b.org][B]]\n\n| [[https://c.org][C]] |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- [A]\n- [B]\n\n [C] \n\n\n[A] <https://a.org>\n\n[B] <https://b.org>\n\n[C] <https://c.org>\n"
+ },
+ "r-in-quote": {
+  "input": "#+begin_quote\n[[https://a.org][A]]\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      [A]\n\n\n[A] <https://a.org>\n"
+ },
+ "r-internal-desc": {
+  "input": "* One\n[[*Two][see two]] [[#cid][see cid]] [[tgt][see tgt]]\n* Two\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\n<<tgt>>x\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  [see two] [see cid] [see tgt]\n\n\n[see two] See section 2\n\n[see cid] See section 2\n\n[see tgt] See figure (2)\n\n\n2 Two\n=====\n\n  x\n"
+ },
+ "r-internal-nonum": {
+  "input": "#+OPTIONS: num:nil\n* One\n[[*Two]]\n* Two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "One\n===\n\n  Two\n\n\nTwo\n===\n"
+ },
+ "r-internal-pre": {
+  "input": "<<top>>\n* One\n[[top]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "\n\n\n1 One\n=====\n\n  ???\n"
+ },
+ "r-long-url": {
+  "input": "[[https://example.org/a/very/long/path/that/goes/on/and/on/and/on/and/on/and/on/and/on/index.html][x]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[x]\n\n\n[x]\n<https://example.org/a/very/long/path/that/goes/on/and/on/and/on/and/on/and/on/and/on/index.html>\n"
+ },
+ "r-low": {
+  "input": "#+OPTIONS: H:1\n* One\n** Low\n[[https://a.org][A]]\ntext\n*** Lower\n[[https://b.org][B]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n* 1.1 Low\n\n  [A] text\n\n\n  [A] <https://a.org>\n\n  + 1.1.1 Lower\n\n    [B]\n\n\n    [B] <https://b.org>\n"
+ },
+ "r-named": {
+  "input": "#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+NAME: lst\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[[tbl]] [[lst]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \nTable 1: Cap\n\n,----\n| ls\n`----\nListing 1: Code\n\n1 1\n"
+ },
+ "r-nolink-child": {
+  "input": "* One\ntext\n* Two\n[[https://a.org][A]]\n** Child\n[[https://b.org][B]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  text\n\n\n2 Two\n=====\n\n  [A]\n\n\n[A] <https://a.org>\n\n2.1 Child\n~~~~~~~~~\n\n  [B]\n\n\n[B] <https://b.org>\n"
+ },
+ "r-other-types": {
+  "input": "[[id:abc][i]] [[elisp:(+ 1 2)][e]] [[shell:ls][s]] [[doi:10.1/x][d]] [[news:comp.x][n]] [[info:emacs][m]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[[id:abc][i]] [[elisp:(+ 1 2)][e]] [[shell:ls][s]] [[doi:10.1/x][d]] [[news:comp.x][n]] [[info:emacs][m]]\n",
+  "error": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"abc\\\"\nSee ‘org-export-with-broken-links’\")) ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "r-pre-head": {
+  "input": "[[https://a.org][A]]\n* One\n[[https://b.org][B]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[A]\n\n\n[A] <https://a.org>\n\n\n1 One\n=====\n\n  [B]\n\n\n[B] <https://b.org>\n"
+ },
+ "s-attr-list": {
+  "input": "#+ATTR_ASCII: :width 20\n#+begin_quote\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      This sentence is long enough that it will have to be wrapped\n      when it is filled to the text width of the exporter, which\n      tells us the width.\n"
+ },
+ "s-attr-table": {
+  "input": "#+ATTR_ASCII: :width 10\n| a long cell | b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a long cell  b \n"
+ },
+ "s-drawer-other": {
+  "input": "* H\n:MYDRAWER:\ncontent\n:END:\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  content\n  text\n"
+ },
+ "s-drawer-pre": {
+  "input": ":MYDRAWER:\ncontent\n:END:\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "content\ntext\n"
+ },
+ "s-end-blank-head": {
+  "input": "* One\ntext\n\n\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  text\n"
+ },
+ "s-end-blank": {
+  "input": "text\n\n\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "text\n"
+ },
+ "s-export-in-list": {
+  "input": "- a\n  #+begin_export ascii\n  raw\n  #+end_export\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n    raw\n"
+ },
+ "s-hard-break-list": {
+  "input": "- a\\\\\n  b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  b\n"
+ },
+ "s-head-blank": {
+  "input": "* One\n\n\ntext\n\n\n* Two\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One\n=====\n\n  text\n\n\n2 Two\n=====\n"
+ },
+ "s-leading-space": {
+  "input": "   indented text\n   second line\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "indented text second line\n"
+ },
+ "s-long-word": {
+  "input": "- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  y\n"
+ },
+ "s-multi-space": {
+  "input": "a   b\t\tc\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a b c\n"
+ },
+ "s-nbsp": {
+  "input": "a b c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a b c\n"
+ },
+ "s-nested-empty": {
+  "input": "* A\n** B\n*** C\n* D\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\n1.1.1 C\n-------\n\n\n2 D\n===\n"
+ },
+ "s-nl-list": {
+  "input": "#+OPTIONS: \\n:t\n- a\n  b\nc\nd\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  b\nc\nd\n"
+ },
+ "s-only-head": {
+  "input": "* A\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n"
+ },
+ "s-planning-closed": {
+  "input": "#+OPTIONS: p:t\n* DONE H\nCLOSED: [2026-11-26 Thu 10:00] SCHEDULED: <2026-11-26 Thu>\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 DONE H\n========\n\n  CLOSED: [2026-11-26 Thu 10:00]  SCHEDULED: <2026-11-26 Thu>\n"
+ },
+ "s-planning-off": {
+  "input": "* H\nSCHEDULED: <2026-11-26 Thu>\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  text\n"
+ },
+ "s-pre-blank3": {
+  "input": "intro\n\n\n\n* H\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "intro\n\n\n1 H\n===\n"
+ },
+ "s-pre-only-planning": {
+  "input": "#+OPTIONS: p:t\n* H\nSCHEDULED: <2026-11-26 Thu>\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  SCHEDULED: <2026-11-26 Thu>\n  text\n"
+ },
+ "s-quote-nested": {
+  "input": "#+begin_quote\nouter\n#+begin_quote\ninner\n#+end_quote\n- a\n- b\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      outer #+begin_quote inner\n- a\n- b\n#+end_quote\n"
+ },
+ "s-results": {
+  "input": "#+begin_src sh :exports both\necho hi\n#+end_src\n\n#+RESULTS:\n: hi\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| echo hi\n`----\n\n,----\n| hi\n`----\n"
+ },
+ "s-special-attr": {
+  "input": "#+ATTR_ASCII: :width 30\n#+begin_note\nn\n#+end_note\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "n\n"
+ },
+ "s-src-blank": {
+  "input": "#+begin_src sh\na\n\nb\n#+end_src\n\n#+begin_example\na\n\nb\n#+end_example\n\n: a\n:\n: b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| a\n| \n| b\n`----\n\n,----\n| a\n| \n| b\n`----\n\n,----\n| a\n| \n| b\n`----\n"
+ },
+ "s-src-empty": {
+  "input": "#+begin_src sh\n#+end_src\n\n#+begin_example\n#+end_example\n\n#+begin_quote\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n\n`----\n\n,----\n\n`----\n"
+ },
+ "s-src-indent": {
+  "input": "#+begin_src sh\n  indented\n\ttab\ntrailing   \n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n|   indented\n|         tab\n| trailing   \n`----\n"
+ },
+ "s-src-none": {
+  "input": "#+begin_src sh :exports none\nls\n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ""
+ },
+ "s-src-results-only": {
+  "input": "#+begin_src sh :exports results\necho hi\n#+end_src\n\n#+RESULTS:\n: hi\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| hi\n`----\n"
+ },
+ "s-text-blank2": {
+  "input": "* A\ntext\n\n\n* B\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  text\n\n\n2 B\n===\n"
+ },
+ "s-unicode": {
+  "input": "éééééééééééééééééééééééééééééééééééééééé üüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "éééééééééééééééééééééééééééééééééééééééé\nüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüüü\n"
+ },
+ "s-verse-blank": {
+  "input": "#+begin_verse\nline *one*\n\n  line [[https://a.org][two]]\n#+end_verse\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      line *one*\n\n        line [two]\n\n\n[two] <https://a.org>\n"
+ },
+ "t-caption-name": {
+  "input": "#+CAPTION: One\n| a |\n\n#+CAPTION: Two\n| b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \nTable 1: One\n\n b \nTable 2: Two\n"
+ },
+ "t-caption-utf": {
+  "input": "#+CAPTION: Sizes\n| a |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "━━━\n a \n━━━\nTable 1: Sizes\n"
+ },
+ "t-empty-row": {
+  "input": "| | |\n| a | b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "      \n a  b \n"
+ },
+ "t-formula": {
+  "input": "| 1 | 2 |\n#+TBLFM: $2=$1\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " 1  2 \n"
+ },
+ "t-in-quote": {
+  "input": "#+begin_quote\n| a | b |\n#+end_quote\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "       a  b \n"
+ },
+ "t-long": {
+  "input": "| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \n"
+ },
+ "t-nohead-utf": {
+  "input": "| a | b |\n| 1 | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "━━━━━━\n a  b \n 1  2 \n━━━━━━\n"
+ },
+ "t-nums-mixed": {
+  "input": "| x | 1 |\n| y | z |\n| w | 3 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " x  1 \n y  z \n w  3 \n"
+ },
+ "t-nums": {
+  "input": "| a | 1 |\n| bb | 22 |\n| ccc | 333 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a      1 \n bb    22 \n ccc  333 \n"
+ },
+ "t-org-link": {
+  "input": "| [[https://a.org][long description here]] |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " [long description here] \n\n\n[long description here] <https://a.org>\n"
+ },
+ "t-rule-first": {
+  "input": "|---|\n| a |\n|---|\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "---\n a \n---\n"
+ },
+ "t-rule-utf": {
+  "input": "| h |\n|---|\n| a |\n|---|\n| b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "━━━\n h \n───\n a \n───\n b \n━━━\n"
+ },
+ "t-single": {
+  "input": "| a |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \n"
+ },
+ "t-two-rules": {
+  "input": "| h |\n|---|\n| a |\n|---|\n| b |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " h \n---\n a \n---\n b \n"
+ },
+ "t-wide-chars": {
+  "input": "| 日本 | b |\n| a | 長い |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " 日本  b    \n a     長い \n"
+ },
+ "t-width-cookie": {
+  "input": "| <5> | b |\n| long cell text | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " <5>             b \n long cell text  2 \n"
+ },
+ "u-cjk": {
+  "input": "日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章がここにあります。\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "日本語の文章がここにあります。日本語の文章がここにあります。日本語の文章\nがここにあります。日本語の文章がここにあります。日本語の文章がここにあり\nます。日本語の文章がここにあります。日本語の文章がここにあります。日本語\nの文章がここにあります。\n"
+ },
+ "u-emph-latin": {
+  "input": "*b* /i/ _u_ +s+ =v= ~c~\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "*b* /i/ _u_ +s+ `v' `c'\n"
+ },
+ "u-emph": {
+  "input": "*b* /i/ _u_ +s+ =v= ~c~\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "*b* /i/ _u_ +s+ `v' `c'\n"
+ },
+ "u-entities-braces": {
+  "input": "\\alpha{}beta \\alphabeta \\alpha_1 a\\\\b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "alphabeta \\alphabeta alpha_1 a\\\\b\n"
+ },
+ "u-entities-more-latin": {
+  "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "Alpha [sum] [infinity] [not equal to] <= >= <- => EUR £ \\ss ö hbar -- -\n« [checkmark] * :-) ¡\n"
+ },
+ "u-entities-more-utf": {
+  "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "Α ∑ ∞ ≠ ≤ ≥ ← ⇒ € £ \\ss ö ℏ — – « ✓ ⋆ ☺ ¡\n"
+ },
+ "u-entities-more": {
+  "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "Alpha [sum] [infinity] [not equal to] <= >= <- => EUR pound \\ss oe hbar\n-- - << [checkmark] * :-) !\n"
+ },
+ "u-example": {
+  "input": "#+begin_example\na\n#+end_example\n#+begin_src sh\nls\n#+end_src\n: fixed\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "┌────\n│ a\n└────\n┌────\n│ ls\n└────\n┌────\n│ fixed\n└────\n"
+ },
+ "u-hr": {
+  "input": "a\n-----\nb\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "a\n――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――\nb\n"
+ },
+ "u-list-deep": {
+  "input": "- a\n  - b\n    - c\n      - d\n1. x\n   1. y\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• a\n  • b\n    • c\n      • d\n1. x\n   1. y\n"
+ },
+ "u-quote": {
+  "input": "#+begin_quote\nq\n#+end_quote\n#+begin_verse\nv\n#+end_verse\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "      q\n      v\n"
+ },
+ "u-special-quotes": {
+  "input": "#+OPTIONS: '\\:t\nHe said \"hi\" and 'bye' don't\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "He said \"hi\" and 'bye' don't\n"
+ },
+ "u-special": {
+  "input": "He said \"hi\" and 'bye' -- fine --- ok ... \\- x\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "He said \"hi\" and 'bye' – fine — ok …  x\n"
+ },
+ "u-src-caption": {
+  "input": "#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "┌────\n│ ls\n└────\nListing 1: Code\n"
+ },
+ "w-100": {
+  "input": "* One :tag:\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n- This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+begin_quote\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_quote\n| a | b |\n|---+---|\n| 1 | 2 |\n-----\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One                                                                                          :tag:\n=====\n\n  This sentence is long enough that it will have to be wrapped when it is filled to the text width\n  of the exporter, which tells us the width.\n  - This sentence is long enough that it will have to be wrapped when it is filled to the text width\n    of the exporter, which tells us the width.\n        This sentence is long enough that it will have to be wrapped when it is filled to the\n        text width of the exporter, which tells us the width.\n   a  b \n  ------\n   1  2 \n  --------------------------------------------------------------------------------------------------\n",
+  "width": 100
+ },
+ "w-20": {
+  "input": "* One :tag:\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n- This sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+begin_quote\nThis sentence is long enough that it will have to be wrapped when it is filled to the text width of the exporter, which tells us the width.\n#+end_quote\n| a | b |\n|---+---|\n| 1 | 2 |\n-----\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 One          :tag:\n=====\n\n  This sentence is\n  long enough that\n  it will have to be\n  wrapped when it is\n  filled to the text\n  width of the\n  exporter, which\n  tells us the\n  width.\n  - This sentence is\n    long enough that\n    it will have to\n    be wrapped when\n    it is filled to\n    the text width\n    of the exporter,\n    which tells us\n    the width.\n        This\n        sentence\n        is\n        long\n        enough\n        that\n        it\n        will\n        have\n        to be\n        wrapped\n        when\n        it is\n        filled\n        to the\n        text\n        width\n        of the\n        exporter,\n        which\n        tells\n        us the\n        width.\n   a  b \n  ------\n   1  2 \n  ------------------\n",
+  "width": 20
+ },
+ "w-doc": {
+  "input": "#+TITLE: A title\n#+AUTHOR: Me\n#+OPTIONS: creator:t\n* One\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                    _________\n\n                     A TITLE\n\n                        Me\n                    _________\n\n\nTable of Contents\n_________________\n\n1. One\n\n\n1 One\n=====\n\n  text\n\n\n\n\t\t      Emacs 30.1 (Org mode 9.7.11)",
+  "width": 50
+ },
+ "b-star-utf": {
+  "input": "- a\n+ b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• a\n⁃ b\n"
+ },
+ "b-star": {
+  "input": "- a\n+ b\n* c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n+ b\n\n\n1 c\n===\n"
+ },
+ "c-w40": {
+  "input": "#+OPTIONS: creator:t\n#+begin_center\nmid\n#+end_center\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n\n\n\n\t\t  mid\n\n\n\n\t    Emacs 30.1 (Org mode 9.7.11)",
+  "width": 40
+ },
+ "l-all": {
+  "input": "- a\n  - b\n\n#+begin_example\nx\n#+end_example\n\n| a | b |\n|---+---|\n| 1 | 2 |\n\n-----\n#+begin_quote\nq\n#+end_quote\n*b* /i/ =v=\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "- a\n  - b\n\n,----\n| x\n`----\n\n a  b \n------\n 1  2 \n\n------------------------------------------------------------------------\n      q\n*b* /i/ `v'\n"
+ },
+ "l-low": {
+  "input": "#+OPTIONS: H:1\n* L1\ntext1\n** L2\ntext2\n*** L3\ntext3\n**** L4\ntext4\n***** L5\ntext5\n****** L6\ntext6\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "1 L1\n====\n\n  text1\n\n\n§ 1.1 L2\n\n  text2\n\n\n  ¶ 1.1.1 L3\n\n    text3\n\n\n    § 1.1.1.1 L4\n\n      text4\n\n\n      ¶ 1.1.1.1.1 L5\n\n        text5\n\n\n        § 1.1.1.1.1.1 L6\n\n          text6\n"
+ },
+ "n-links": {
+  "input": "#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+NAME: lst\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n#+NAME: fig\n#+CAPTION: Fig\n[[file:p.png]]\n\n[[tbl][t]] [[lst][l]] [[fig][f]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \nTable 1: Cap\n\n,----\n| ls\n`----\nListing 1: Code\n\n<file:p.png>\n\n[t] [l] [f]\n\n\n[t] See table 1\n\n[l] See listing 1\n\n[f] See figure 1\n"
+ },
+ "n-nocaption": {
+  "input": "#+NAME: tbl\n| a |\n\n#+NAME: lst\n#+begin_src sh\nls\n#+end_src\n\n[[tbl]] [[lst]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \n\n,----\n| ls\n`----\n\n??? ???\n"
+ },
+ "n-target-nonum": {
+  "input": "#+OPTIONS: num:nil\n[[tgt][x]]\n* A\n<<tgt>>\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "[x]\n\n\n[x] Unknown reference\n\n\nA\n=\n"
+ },
+ "n-two": {
+  "input": "#+CAPTION: One\n| a |\n\n#+CAPTION: Two\n#+NAME: t2\n| b |\n\n[[t2]] [[t2][x]]\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": " a \nTable 1: One\n\n b \nTable 2: Two\n\n2 [x]\n\n\n[x] See table 2\n"
+ },
+ "n-unnum-desc": {
+  "input": "#+OPTIONS: num:nil\n* One\n[[*Two][x]] [[#c][y]]\n* Two\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "One\n===\n\n  [x] [y]\n\n\n[x] See section Two\n\n[y] See section Two\n\n\nTwo\n===\n"
+ },
+ "t-20": {
+  "input": "#+TITLE: word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                         _____________________\n\n                          WORD WORD WORD WORD\n\n                             simmuleturner\n                         _____________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-36": {
+  "input": "#+TITLE: word word word word word word word w\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                 ______________________________________\n\n                  WORD WORD WORD WORD WORD WORD WORD W\n\n                             simmuleturner\n                 ______________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-44": {
+  "input": "#+TITLE: word word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "             ______________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n\n                             simmuleturner\n             ______________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-48": {
+  "input": "#+TITLE: word word word word word word word word word wor\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n            WORD WORD WORD WORD WORD WORD WORD WORD WORD WOR\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-49": {
+  "input": "#+TITLE: word word word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                                  WORD\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-50": {
+  "input": "#+TITLE: word word word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                                  WORD\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-51": {
+  "input": "#+TITLE: word word word word word word word word word word w\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                                 WORD W\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-52": {
+  "input": "#+TITLE: word word word word word word word word word word wo\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                                WORD WO\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-60": {
+  "input": "#+TITLE: word word word word word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "           __________________________________________________\n\n              WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                             WORD WORD WORD\n\n                             simmuleturner\n           __________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n"
+ },
+ "t-w100": {
+  "input": "#+TITLE: word word word word word word word word word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                ____________________________________________________________________\n\n                  WORD WORD WORD WORD WORD WORD WORD WORD WORD WORD WORD WORD WORD\n                                           WORD WORD WORD\n\n                                           simmuleturner\n                ____________________________________________________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n",
+  "width": 100
+ },
+ "t-w40": {
+  "input": "#+TITLE: word word word word word word word word\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "      ____________________________\n\n        WORD WORD WORD WORD WORD\n             WORD WORD WORD\n\n             simmuleturner\n      ____________________________\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n",
+  "width": 40
+ },
+ "x-drawer-nested": {
+  "input": "* H\n:MYD:\n- a\n- b\n:END:\n:LOGBOOK:\n- x\n:END:\ntext\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 H\n===\n\n  - a\n  - b\n  text\n"
+ },
+ "x-export-nested": {
+  "input": "- a\n  - b\n    #+begin_export ascii\n    raw\n    #+end_export\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  - b\n        raw\n"
+ },
+ "x-fill-mixed": {
+  "input": "abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def \n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語\ndef abc 日本語 def abc 日本語 def abc 日本語 def abc 日本語 def abc 日本\n語 def abc 日本語 def abc 日本語 def\n"
+ },
+ "x-fill-punct": {
+  "input": "日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "日本語、日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、\n日本語。日本語（日本語）日本語、日本語。日本語（日本語）日本語、日本語。\n日本語（日本語）日本語、日本語。日本語（日本語）\n"
+ },
+ "x-footnote-twice-sections": {
+  "input": "* A\ntext\n* B\nx[fn::[[https://a.org][l]]]\n* C\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A\n===\n\n  text\n\n\n2 B\n===\n\n  x[1]\n\n\n[l] <https://a.org>\n\n\n3 C\n===\n\n\n\nFootnotes\n_________\n\n[1] [l]\n"
+ },
+ "x-hr-after": {
+  "input": "a\n-----\n- b\n-----\n| c |\n-----\n#+begin_quote\nq\n#+end_quote\n-----\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "a\n------------------------------------------------------------------------\n- b\n------------------------------------------------------------------------\n c \n------------------------------------------------------------------------\n      q\n------------------------------------------------------------------------\n"
+ },
+ "x-planning-all": {
+  "input": "#+OPTIONS: p:t\n* DONE H\nCLOSED: [2026-11-26 Thu 10:00] DEADLINE: <2026-12-01 Tue> SCHEDULED: <2026-11-26 Thu>\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 DONE H\n========\n\n  CLOSED: [2026-11-26 Thu 10:00]  DEADLINE: <2026-12-01 Tue>  SCHEDULED: <2026-11-26 Thu>\n"
+ },
+ "x-tab-text": {
+  "input": "#+begin_example\na\tb\n\tc\n#+end_example\nx\ty\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": ",----\n| a\tb\n| \tc\n`----\nx y\n"
+ },
+ "x-wide-title": {
+  "input": "* 日本語 :タグ:\n| 日本 | 1 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 日本語                                                          :タグ:\n========\n\n   日本  1 \n"
+ }
+}
