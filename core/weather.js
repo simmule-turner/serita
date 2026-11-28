@@ -17,7 +17,8 @@ const CODES = new Map([
   [95, ['Thunderstorm', 'Thunderstorm', '⛈️']], [96, ['Thunderstorm with slight hail', 'Thunderstorm', '⛈️']], [97, ['Heavy thunderstorm', 'Thunderstorm', '⛈️']], [99, ['Thunderstorm with heavy hail', 'Thunderstorm', '⛈️']],
 ]);
 
-const SPEED = new Map([['mph', ['mph', 'mph']], ['km/h', ['kmh', 'km/h']], ['m/s', ['ms', 'm/s']], ['knots', ['kn', 'Knots']]]);
+/** name: [Open-Meteo's name, the sign shown, the factor from km/h] */
+const SPEED = new Map([['mph', ['mph', 'mph', 0.621371192]], ['km/h', ['kmh', 'km/h', 1]], ['m/s', ['ms', 'm/s', 1 / 3.6]], ['knots', ['kn', 'Knots', 0.539956803]]]);
 
 /** The wind-speed unit as Open-Meteo names it and as it is shown; km/h when not set. */
 export function speedUnit(name) { return SPEED.get(String(name ?? 'km/h').toLowerCase()) ?? SPEED.get('km/h'); }
@@ -28,15 +29,15 @@ export function temperatureUnit(name) {
   return f ? ['fahrenheit', '°F'] : ['celsius', '°C'];
 }
 
-/** The request for one place; the answer is read by `parseForecast`. */
-export function forecastUrl({ lat, lon, temperature, speed }) {
+/** The request for one place, always in Celsius and km/h; the units are applied when the line is made. */
+export function forecastUrl({ lat, lon }) {
   const q = new URLSearchParams({
     latitude: String(lat), longitude: String(lon),
     current: 'temperature_2m,relative_humidity_2m,apparent_temperature,surface_pressure,wind_speed_10m,weather_code',
     hourly: 'temperature_2m',
     daily: 'temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min',
     timezone: 'auto', forecast_days: '1',
-    temperature_unit: temperatureUnit(temperature)[0], wind_speed_unit: speedUnit(speed)[0],
+    temperature_unit: 'celsius', wind_speed_unit: 'kmh',
   });
   return `https://api.open-meteo.com/v1/forecast?${q}`;
 }
@@ -67,12 +68,15 @@ function age(ms) {
 export function weatherLine(snap, { format = DEFAULT_FORMAT, temperature, speed, now = Date.now() } = {}) {
   const [desc, main, icon] = CODES.get(snap.code) ?? ['Unknown', 'Unknown', ''];
   const [n, unit] = age(now - snap.dataAt);
+  const fahrenheit = temperatureUnit(temperature)[0] === 'fahrenheit';
+  const deg = (c) => round(fahrenheit ? (c * 9) / 5 + 32 : c);
+  const wind = (kmh) => round(kmh * speedUnit(speed)[2]);
   const values = {
     desc, icon, main,
-    tmorn: round(snap.tmorn), tday: round(snap.tday), teve: round(snap.teve), tnight: round(snap.tnight),
-    tcur: round(snap.tcur), tmin: round(snap.tmin), tmax: round(snap.tmax), tamin: round(snap.tamin), tamax: round(snap.tamax),
+    tmorn: deg(snap.tmorn), tday: deg(snap.tday), teve: deg(snap.teve), tnight: deg(snap.tnight),
+    tcur: deg(snap.tcur), tmin: deg(snap.tmin), tmax: deg(snap.tmax), tamin: deg(snap.tamin), tamax: deg(snap.tamax),
     tu: temperatureUnit(temperature)[1], hu: '%', pu: 'hPa', su: speedUnit(speed)[1], au: unit,
-    h: round(snap.humidity), p: round(snap.pressure), s: round(snap.wind), a: String(n),
+    h: round(snap.humidity), p: round(snap.pressure), s: wind(snap.wind), a: String(n),
   };
   const names = Object.keys(values).sort((a, b) => b.length - a.length);
   return format.replace(new RegExp(`%(${names.join('|')})`, 'g'), (_, k) => values[k]);

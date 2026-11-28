@@ -31,6 +31,10 @@ export function createMemoryInterface(opts = {}) {
       const f = files.get(key(name));
       return f ? { text: f.text, version: f.version } : null;
     },
+    async readBytes(name) {
+      need('storage');
+      return files.get(key(name))?.blob ?? null;
+    },
     async write(name, text, o = {}) {
       need('storage');
       const k = key(name);

@@ -6,7 +6,7 @@ import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
 import { alignLines } from './table.js';
 import { readForms, isSym } from './lisp-read.js';
-import { formatStamp } from './timestamp.js';
+import { formatStamp, user } from './timestamp.js';
 import { makeLisp } from './elisp.js';
 import { setTags, DEFAULT_TAGS_COLUMN } from './outline-edit.js';
 import { recalc } from './tblfm.js';
@@ -126,12 +126,13 @@ export function expand(tpl, { answers, now, link = '', selection = '' }) {
     if ((m = /^%\^(?:\{([^}]*)\}|([TtUu]))/.exec(rest))) { const a = answers[n] ?? ''; out += a === '' ? asked[n].default : a; n++; i += m[0].length - 1; }
     else if ((m = /^%\\(\d)/.exec(rest))) { const k = named[+m[1] - 1]; const a = answers[k] ?? ''; out += a === '' ? asked[k]?.default ?? '' : a; i += m[0].length - 1; }
     else if ((m = /^%<([^>]*)>/.exec(rest))) { out += strftime(m[1], now); i += m[0].length - 1; }
-    else if (/^%[UTtua?i]/.test(rest)) {
+    else if (/^%[UTtuan?i]/.test(rest)) {
       const c = rest[1];
       if (c === 'U') out += formatStamp(now, { time: true, active: false });
       else if (c === 'T') out += formatStamp(now, { time: true });
       else if (c === 't') out += formatStamp(now);
       else if (c === 'u') out += formatStamp(now, { active: false });
+      else if (c === 'n') out += user.full;
       else if (c === 'a') out += link;
       else if (c === 'i') out += selection;
       else caret = out.length;

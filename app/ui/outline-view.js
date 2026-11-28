@@ -46,14 +46,14 @@ export function renderOutline(root, { text, folds, hideStars, indent = false, ta
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
         h('span', { class: 'stars' }, indent ? `${' '.repeat((hd.level - 1) * 2)}*` : hideStars ? `${' '.repeat(hd.level - 1)}*` : '*'.repeat(hd.level)),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
-        h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios) : [hd.title])),
+        h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null) : [hd.title])),
         hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
         dots.has(line) ? h('span', { class: 'dots' }, '…') : null));
       return;
     }
     const raw = node.line.text;
     const plainLine = node.type === 'text' || node.type === 'list-item';
-    const rich = (str, base) => (on.link && plainLine ? inlineNodes(str, (c) => on.link(line, c), base, base === 0 ? (spans.get(line) ?? []) : shift(spans.get(line), base), radios, (broken.get(line) ?? []).map((p) => ({ ...p, start: p.start - base, end: p.end - base })).filter((p) => p.start >= 0)) : [str]);
+    const rich = (str, base) => (on.link && plainLine ? inlineNodes(str, (c) => on.link(line, c), base, base === 0 ? (spans.get(line) ?? []) : shift(spans.get(line), base), radios, (broken.get(line) ?? []).map((p) => ({ ...p, start: p.start - base, end: p.end - base })).filter((p) => p.start >= 0), on.image ? (o) => on.image(line, o) : null) : [str]);
     const m = CHECKBOX.exec(raw);
     const it = itemAt.get(line);
     const chev = it && it.end > it.line + 1 ? h('button', { class: 'ichev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, folds[line] ? '▸' : '▾') : null;

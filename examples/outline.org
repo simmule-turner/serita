@@ -38,5 +38,17 @@ another line of text
 * Scripts and entities
 With Show scripts and entities on (Settings → Appearance), this line reads: water is H_2O, x_{1} and x^{2}, and \alpha, \beta and \rarr.
 
+* Archived trees stay closed
+The heading below carries the ARCHIVE tag. TAB on it, TAB on a parent that holds it, and S-TAB all leave its contents folded; C-u C-u TAB shows everything. A file opens with archived trees folded, whatever its #+STARTUP line says. Set org-cycle-open-archived-trees to t (Settings → Emacs → Capture, refile and archive) to cycle it like any other heading, or use the palette command org-force-cycle-archived (C-TAB) on one tree.
+** Old project :ARCHIVE:
+*** Finished task
+Its notes stay folded until you open them on purpose.
+
+* Inline images
+#+STARTUP: inlineimages
+With Show inline images on, or the STARTUP line above in a file kept on GitHub or WebDAV, the link below shows the picture, found beside this file. C-c C-x C-v turns pictures on and off for this file. Add #+ATTR_ORG: :width 300 above the link and set Image width to nil to fix its width.
+#+ATTR_ORG: :width 300
+[[file:diagrams/overview.png]]
+
 * Notes and logging
 C-c C-z on this heading asks for a note and files it under the heading as "Note taken on [time]". With org-log-done set to note in the settings file, finishing a TODO adds CLOSED: and a closing note.

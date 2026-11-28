@@ -71,6 +71,14 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
     return { text: await res.text(), version };
   }
 
+  /** The bytes of a file as a Blob, or null when it does not exist. */
+  async function getBytes(path) {
+    const res = await call('GET', urlOf(path));
+    if (res.status === 404) return null;
+    if (res.status !== 200) throw await fail(res);
+    return res.blob();
+  }
+
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });
 
   /** Create each missing parent collection of path; an existing one (405) is fine. */
@@ -114,6 +122,7 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
 
   const provider = {
     read: getFile,
+    readBytes: getBytes,
 
     async write(path, text, { baseVersion } = {}) {
       let res = await put(path, text, baseVersion);

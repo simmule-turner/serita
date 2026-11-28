@@ -84,11 +84,27 @@ export function createGithubProvider({
     return { text: base64ToUtf8(r.json.content), version: r.json.sha, ...(r.etag ? { etag: r.etag } : {}) };
   }
 
+  /** The bytes of a file as a Blob (any size the API serves raw), or null when it does not exist. A provider without byte reads has no such call. */
+  async function getBytes(path) {
+    const token = await getToken();
+    if (!token) throw new CapabilityUnavailable('storage', 'the github provider has no access token');
+    let res;
+    try {
+      res = await fetch(`${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`, {
+        headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': API_VERSION },
+      });
+    } catch (e) { throw new NetworkUnavailable(e); }
+    if (res.status === 404) return null;
+    if (res.status !== 200) throw new GithubError(res.status, 'request failed');
+    return res.blob();
+  }
+
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });
   const repoExists = async () => (await call('GET', repoUrl)).status === 200;
 
   const provider = {
     read: getFile,
+    readBytes: getBytes,
 
     async write(path, text, { baseVersion } = {}) {
       const creating = baseVersion === undefined;

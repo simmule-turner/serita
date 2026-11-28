@@ -1,0 +1,193 @@
+{
+ "ar-content-nil": {
+  "visible": [
+   1,
+   2,
+   3,
+   5,
+   6,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-content-t": {
+  "visible": [
+   1,
+   2,
+   3,
+   5,
+   6,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-content2-nil": {
+  "visible": [
+   1,
+   2,
+   5,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-content2-t": {
+  "visible": [
+   1,
+   2,
+   5,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-gn1-nil": {
+  "visible": [
+   1,
+   8,
+   11
+  ]
+ },
+ "ar-gn1-t": {
+  "visible": [
+   1,
+   8,
+   11
+  ]
+ },
+ "ar-gn2-nil": {
+  "visible": [
+   1,
+   2,
+   5,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-gn2-t": {
+  "visible": [
+   1,
+   2,
+   5,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-gn3-nil": {
+  "visible": [
+   1,
+   2,
+   3,
+   5,
+   6,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-gn3-t": {
+  "visible": [
+   1,
+   2,
+   3,
+   5,
+   6,
+   8,
+   9,
+   11
+  ]
+ },
+ "ar-st-content-nil": {
+  "visible": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   9,
+   12
+  ]
+ },
+ "ar-st-content-t": {
+  "visible": [
+   1,
+   2,
+   3,
+   4,
+   6,
+   7,
+   9,
+   10,
+   12
+  ]
+ },
+ "ar-st-overview-nil": {
+  "visible": [
+   1,
+   2,
+   9,
+   12
+  ]
+ },
+ "ar-st-overview-t": {
+  "visible": [
+   1,
+   2,
+   9,
+   12
+  ]
+ },
+ "ar-st-show2levels-nil": {
+  "visible": [
+   1,
+   2,
+   3,
+   6,
+   9,
+   12
+  ]
+ },
+ "ar-st-show2levels-t": {
+  "visible": [
+   1,
+   2,
+   3,
+   6,
+   9,
+   10,
+   12
+  ]
+ },
+ "ar-st-showall-nil": {
+  "visible": [
+   1,
+   2,
+   3,
+   6,
+   7,
+   8,
+   9,
+   12
+  ]
+ },
+ "ar-st-showall-t": {
+  "visible": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ]
+ }
+}

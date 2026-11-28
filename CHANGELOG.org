@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.11.30
+The Outline view draws pictures for image links such as [[file:map.png]], read from the same GitHub or WebDAV storage as the file (Show inline images, #+STARTUP: inlineimages, C-c C-x C-v, Image width, and an off-by-default option for remote images). Sheets now stop above the message line so messages stay visible. Archived trees stay folded when a file opens and when you cycle (org-cycle-open-archived-trees, C-TAB to open one). Weather converts units from one fetch, and capture has %n and %^T with the time.
+
 * 0.11.29
 The Outline view can draw \alpha as α and lower or raise H_2O and x^{2} (Settings → Appearance, or org-pretty-entities in the init file), as Emacs does. %%(org-weather) shows today's forecast from Open-Meteo, and defun in the init file works in diary sexps, so (defun today-p ...) is yours to define. Scheduling or setting a deadline drops CLOSED, %u and %U use user-login-name and user-full-name, C-c / c cycles the dates of C-c / b, a and D, and C-u N C-c / d sets the days ahead. The Agenda gets a Calendar button and a × in the title row like the Calendar.
 

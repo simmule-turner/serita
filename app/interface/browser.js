@@ -61,6 +61,8 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
 
     storage: {
       async read(name, opts) { const { path, impl } = resolve(name); return impl.read(path, opts); },
+      /** The bytes of a file as a Blob; null when it does not exist or its provider has no byte reads (today every provider but GitHub and WebDAV). */
+      async readBytes(name) { const { path, impl } = resolve(name); return impl.readBytes ? impl.readBytes(path) : null; },
       async write(name, text, opts) {
         const { path, impl, full } = resolve(name);
         const r = await impl.write(path, text, opts);

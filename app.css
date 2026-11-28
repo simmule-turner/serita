@@ -27,7 +27,7 @@ main { flex: 1; min-height: 0; display: flex; position: relative; background: va
 body:has(#layer .scrim) #message { position: relative; z-index: 11; background: var(--bg); color: var(--fg); }
 body:has(#layer .scrim) #message.error { color: var(--danger); }
 #layer .scrim { z-index: 10; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
-#layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+#layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
 #layer .sheet::before { content: ''; align-self: center; width: 52px; height: 5px; border-radius: 3px; background: var(--line); flex: none; }
 .sheet .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet .head button.dismiss { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
@@ -237,3 +237,4 @@ main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; 
 .em-script { font-size: 0.7em; line-height: 0; position: relative; }
 sub.em-script { top: 0.3em; }
 sup.em-script { top: -0.3em; }
+.ol-image { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: 4px; }

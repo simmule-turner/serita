@@ -25,7 +25,7 @@
 (setq org-capture-templates
   '(("t" "Task" entry (file+headline "capture.org" "Tasks") "* TODO %?\n  %u")
     ("n" "Note" entry (file+headline "capture.org" "Inbox") "* %?\n")
-    ("j" "Journal" entry (file+olp "capture.org" "Journal") "* %U %?")
+    ("j" "Journal" entry (file+olp "capture.org" "Journal") "* %U %n: %?")
     ("l" "Log" table-line (file+headline "capture.org" "Log") "| %U | %? |")
     ("d" "Dated log" entry (file+function "capture.org" log-today) "* %^T %?\n")
     ("w" "Work")
@@ -68,6 +68,8 @@ org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info
 calendar-latitude, calendar-longitude and calendar-location-name give the place for %%(diary-sunrise-sunset) (see examples/diary.org).
 calendar-time-display-form sets how those times read, for example '(24-hours ":" minutes).
 org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or raised 1 and 2 in the Outline view; org-use-sub-superscripts is t (every _ and ^ after a letter) or {} (only x_{1} and y^{2}), and org-pretty-entities-include-sub-superscripts nil keeps the scripts as typed. user-login-name and user-full-name are what %u and %U give in org-log-note-headings.
+org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (nil keeps them closed, as in Emacs).
+org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
 org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
 org-hide-leading-stars is t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on. display-line-numbers-mode is t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent.
 ** Tables

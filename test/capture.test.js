@@ -42,3 +42,13 @@ test('add-to-list puts the new template first, as Emacs does; setq gives the lis
   assert.deepEqual(t.map((x) => x.key), ['b', 'a']);
   assert.throws(() => parseTemplates('(setq org-capture-templates \'(("a" "A" entry (function foo) "* %?")))'), /invalid capture target specification \(function\)/);
 });
+
+test('%n is user-full-name, empty when it is empty (conformance v0.1.94: cp-n-*, cp-n2-*)', async () => {
+  const { user } = await import('../core/timestamp.js');
+  const now = new Date(Date.UTC(2026, 10, 26, 9, 30));
+  const run = (tpl, full) => { user.full = full; return expand(tpl, { answers: [], now }).text; };
+  assert.equal(run('* %n\n%u\n', 'Zed Q'), '* Zed Q\n[2026-11-26 Thu]\n');
+  assert.equal(run('* %n\n%u\n', ''), '* \n[2026-11-26 Thu]\n');
+  assert.equal(run('* From %n at %U\n', 'Zed Q'), '* From Zed Q at [2026-11-26 Thu 09:30]\n');
+  user.full = '';
+});

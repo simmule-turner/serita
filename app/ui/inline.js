@@ -43,8 +43,9 @@ export const linkLabel = (o, line = '') => (o.kind === 'radio-link' ? line.slice
 /**
  * The nodes for a line (or any text): `at(col)` is called by a tapped link with the column where that link starts.
  * Text with no markup comes back as one string. `pieces` are the parts of radio links that run over a line break, as radioBreaks gives them.
+ * `imgAt(link)` answers { src, width, alt } for a link drawn as a picture, or null.
  */
-export function inlineNodes(line, onLink, base = 0, spans = undefined, radios = [], pieces = []) {
+export function inlineNodes(line, onLink, base = 0, spans = undefined, radios = [], pieces = [], imgAt = null) {
   const { links, emphasis } = objects(line, spans, radios, pieces);
   if (links.length === 0 && emphasis.length === 0) return [drawn(line)].flat();
   const items = [...links.map((o) => ({ ...o, link: true })), ...emphasis].sort((a, b) => a.start - b.start || b.end - a.end);
@@ -53,7 +54,10 @@ export function inlineNodes(line, onLink, base = 0, spans = undefined, radios = 
   for (const o of items) {
     if (o.start < pos) continue;
     if (o.start > pos) out.push(...[drawn(line.slice(pos, o.start))].flat());
-    if (o.link) {
+    const pic = o.link && imgAt ? imgAt(o) : null;
+    if (pic) {
+      out.push(h('img', { class: 'ol-image', src: pic.src, alt: pic.alt, role: 'link', style: pic.width ? `width: ${typeof pic.width === 'string' ? pic.width : `${pic.width}px`}` : undefined, onclick: (e) => { e.stopPropagation(); onLink(base + o.start); } }));
+    } else if (o.link) {
       const label = linkLabel(o, line);
       out.push(h('span', { class: 'ol-link', role: 'link', tabindex: '0', title: o.kind === 'bracket' ? unescapeLink(o.raw) : label, onclick: (e) => { e.stopPropagation(); onLink(base + o.start); } }, ...(o.kind === 'bracket' && o.desc !== undefined ? inlineNodes(label, () => onLink(base + o.start)) : [label])));
     } else {

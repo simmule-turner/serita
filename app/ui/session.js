@@ -20,7 +20,7 @@ export const SCRATCH = '*scratch*';
  */
 
 /** @param {{ app: import('../interface/contract.js').AppInterface }} opts */
-export function createSession({ app }) {
+export function createSession({ app, openArchived = () => false }) {
   /** @type {Buffer[]} */
   let buffers = [];
   let current = null;
@@ -87,7 +87,7 @@ export function createSession({ app }) {
     newScratch(name = null, text = '') {
       const id = nextId++;
       const title = name ?? scratchTitle(id);
-      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text) : {}, undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, undo: [], redo: [], group: false, at: 0 }];
       current = id;
       changed();
       return id;
@@ -100,7 +100,7 @@ export function createSession({ app }) {
       const r = await app.storage.read(name, { cached: true });
       if (!r) return { ok: false, reason: 'missing' };
       const id = nextId++;
-      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: startupFolds(r.text), undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: startupFolds(r.text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0 }];
       current = id;
       changed();
       return { ok: true, id, opened: true };
@@ -109,7 +109,7 @@ export function createSession({ app }) {
     /** Opens a file that does not exist yet as an unsaved buffer. */
     createFile(name, text) {
       const id = nextId++;
-      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: startupFolds(text), undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: startupFolds(text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0 }];
       changed();
       return id;
     },
@@ -148,7 +148,7 @@ export function createSession({ app }) {
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, folds: validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text)), undo: [], redo: [], group: false, at: 0 }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, folds: validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })), undo: [], redo: [], group: false, at: 0 }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;

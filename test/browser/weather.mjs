@@ -35,14 +35,14 @@ ok(requests.length === 0, 'without a place nothing is asked of Open-Meteo and th
 await setting({ 'calendar-latitude': '35.994', 'calendar-longitude': '-78.8986', 'org-weather-temperature-unit': 'fahrenheit', 'org-weather-speed-unit': 'mph' });
 await command('org-weather-refresh');
 await page.waitForFunction(() => /Weather refreshed/.test(document.getElementById('message').innerText));
-ok(requests.length === 1 && /temperature_unit=fahrenheit/.test(requests[0]) && /wind_speed_unit=mph/.test(requests[0]) && /latitude=35.994/.test(requests[0]), 'the request carries the place and the units');
-const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('serita.weather')));
+ok(requests.length === 1 && /temperature_unit=celsius/.test(requests[0]) && /wind_speed_unit=kmh/.test(requests[0]) && /latitude=35.994/.test(requests[0]), 'the request carries the place and is always in Celsius and km/h');
+const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('serita.weather.metric')));
 ok(saved.tcur === 12.4 && saved.code === 61 && saved.dataAt === Date.UTC(2026, 10, 26, 9, 15), 'the forecast is kept on the device with the time of its data');
 
 answer = 'fail';
 await command('org-weather-refresh');
 await page.waitForFunction(() => /Weather not refreshed/.test(document.getElementById('message').innerText));
-ok((await page.evaluate(() => JSON.parse(localStorage.getItem('serita.weather')).tcur)) === 12.4, 'a failed refresh keeps the saved forecast and says so');
+ok((await page.evaluate(() => JSON.parse(localStorage.getItem('serita.weather.metric')).tcur)) === 12.4, 'a failed refresh keeps the saved forecast and says so');
 
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();

@@ -34,11 +34,11 @@ test('units and age', () => {
   assert.equal(weatherLine(snap, { format: '%su', speed: 'm/s' }), 'm/s');
 });
 
-test('the request names the place, the units and the daily values', () => {
-  const u = new URL(forecastUrl({ lat: 40.7, lon: -74, temperature: 'F', speed: 'mph' }));
+test('the request names the place and the daily values, always in Celsius and km/h', () => {
+  const u = new URL(forecastUrl({ lat: 40.7, lon: -74 }));
   assert.equal(u.hostname, 'api.open-meteo.com');
-  assert.equal(u.searchParams.get('temperature_unit'), 'fahrenheit');
-  assert.equal(u.searchParams.get('wind_speed_unit'), 'mph');
+  assert.equal(u.searchParams.get('temperature_unit'), 'celsius');
+  assert.equal(u.searchParams.get('wind_speed_unit'), 'kmh');
   assert.equal(u.searchParams.get('timezone'), 'auto');
   assert.match(u.searchParams.get('daily'), /apparent_temperature_min/);
 });
@@ -75,4 +75,13 @@ test('%%(org-weather) shows on today only', () => {
     weather.snapshot = null;
     assert.equal(ev(form, [11, 26, 2026]), null);
   } finally { now.date = keep; weather.snapshot = null; }
+});
+
+test('the units convert the one forecast: Fahrenheit, mph, m/s and knots from Celsius and km/h', () => {
+  const c = { ...snap, tcur: 12.4, tmin: -5, wind: 36 };
+  const line = (o) => weatherLine(c, { format: '%tcur%tu %tmin%tu %s%su', now: at, ...o });
+  assert.equal(line({}), '12°C -5°C 36km/h');
+  assert.equal(line({ temperature: 'fahrenheit', speed: 'mph' }), '54°F 23°F 22mph');
+  assert.equal(line({ speed: 'm/s' }), '12°C -5°C 10m/s');
+  assert.equal(line({ speed: 'knots' }), '12°C -5°C 19Knots');
 });

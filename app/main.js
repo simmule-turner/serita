@@ -46,6 +46,8 @@ import { makeLisp, NeedFile } from '../core/elisp.js';
 import * as plot from '../core/plot.js';
 import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
+import { createImages } from './ui/images.js';
+import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
 import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
@@ -60,6 +62,14 @@ import { askVersion, watchUpdates } from './ui/update.js';
 import { exportSettings, importSettings, inspectSettingsFile, settingsFileName, SettingsFileError } from '../core/settings-file.js';
 
 const $ = (id) => document.getElementById(id);
+// Sheets stop above the message line, so a message such as "Note stored" stays visible while one is open.
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => {
+    const m = document.getElementById('message');
+    const h = m && m.offsetParent !== null ? m.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty('--message-h', `${h}px`);
+  }).observe(document.getElementById('message'));
+}
 
 /** Puts the given content in a panel, leaving out anything empty. */
 /** Set by the x on a sheet: the sheets that would open next to continue the chain do not. Cleared by the next tap or key. */
@@ -80,7 +90,7 @@ function put(sheet, ...kids) {
 const config = createConfig(localStorage);
 const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine });
 const app = createBrowserInterface({ providers, env: window });
-const session = createSession({ app });
+const session = createSession({ app, openArchived: () => openArchived() });
 const recent = createRecent(localStorage);
 
 const editor = $('editor');
@@ -102,6 +112,10 @@ Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?
 const fromInit = (k) => k in initResult.settings;
 const viewMode = () => (setting('view.mode') === 'outline' ? 'outline' : 'text');
 const emacsKeys = () => setting('view.emacsKeys') === 'true';
+const openArchived = () => setting('org-cycle-open-archived-trees') === 't';
+const imageShow = new Map(); // buffer id -> { on, linked }: what C-c C-x C-v chose for that buffer
+const imagesOn = (b) => imageShow.get(b.id)?.on ?? startupImages(b.text) ?? setting('org-startup-with-inline-images') === 't';
+const remoteImages = () => ['download', 'cache'].includes(setting('org-display-remote-inline-images'));
 const prettyEntities = () => setting('org-pretty-entities') === 't';
 const hideStars = () => setting('org-hide-leading-stars') === 't';
 const wrapCells = () => setting('org-table-widget-wrap-columns') === 't';
@@ -135,7 +149,8 @@ const headingFor = (kind, vars) => formatHeading(kind, { ...vars, now: localNow(
 const placeForSun = () => { const n = (k) => (setting(k) !== undefined && setting(k) !== '' && Number.isFinite(Number(setting(k))) ? Number(setting(k)) : null); Object.assign(solarWhere, { lat: n('calendar-latitude'), lon: n('calendar-longitude'), name: setting('calendar-location-name') || null, form: setting('calendar-time-display-form') ? readForms(setting('calendar-time-display-form'))[0] : null }); };
 
 /** %%(org-weather): the saved snapshot, the options of org-weather-format and the units. */
-const WEATHER_KEY = 'serita.weather';
+const WEATHER_KEY = 'serita.weather.metric'; // forecasts are kept in Celsius and km/h; the older key held whatever units were set
+localStorage.removeItem('serita.weather');
 const placeForWeather = () => {
   if (weather.snapshot === null && localStorage.getItem(WEATHER_KEY) !== null) weather.snapshot = JSON.parse(localStorage.getItem(WEATHER_KEY));
   weather.options = { format: setting('org-weather-format') || WEATHER_FORMAT, temperature: setting('org-weather-temperature-unit'), speed: setting('org-weather-speed-unit') };
@@ -149,7 +164,7 @@ async function refreshWeather(force = false) {
   const hours = Number(setting('org-weather-refresh-interval')) || 0;
   if (!force && !weatherDue(weather.snapshot, hours)) return false;
   try {
-    const r = await fetch(forecastUrl({ lat: solarWhere.lat, lon: solarWhere.lon, temperature: weather.options.temperature, speed: weather.options.speed }));
+    const r = await fetch(forecastUrl({ lat: solarWhere.lat, lon: solarWhere.lon }));
     if (!r.ok) throw new Error(`Open-Meteo answered ${r.status}`);
     weather.snapshot = parseForecast(await r.json(), Date.now());
     localStorage.setItem(WEATHER_KEY, JSON.stringify(weather.snapshot));
@@ -1048,6 +1063,7 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'archive', 'Archive location', () => archiveLocation(), ''],
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
+  ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
   ['Links and footnotes', 'link-abbrev', 'Link abbreviations', () => (setting('org-link-abbrev-alist') ? 'Custom' : 'None'), ''],
   ['Links and footnotes', 'link-search', 'Link text search', () => ({ '': 'Ask to create', t: 'Exact headline', nil: 'Any text' }[setting('org-link-search-must-match-exact-headline') || '']), ''],
   ['Links and footnotes', 'link-keep', 'Keep stored links', () => yesNo(setting('org-link-keep-stored-after-insertion') === 't'), ''],
@@ -1062,6 +1078,9 @@ const EMACS_ROWS = [
   ['Keys and editing', 'stars', 'Hide leading stars', () => yesNo(hideStars()), 'headings'],
   ['Keys and editing', 'indented', 'Indent files on open', () => yesNo(indentSetting()), 'org-indent-mode'],
   ['Keys and editing', 'tags-column', 'Tag column', () => String(tagsColumn()), 'tags align'],
+  ['Startup', 'inline-images', 'Show inline images', () => yesNo(setting('org-startup-with-inline-images') === 't'), 'picture image png jpg'],
+  ['Startup', 'image-width', 'Image width', () => setting('org-image-actual-width') || 'Fit to screen', 'picture size attr_org'],
+  ['Startup', 'remote-images', 'Fetch remote images', () => (remoteImages() ? 'On' : 'Off'), 'http https download'],
   ['Startup', 'restore', 'Restore open files on start', () => yesNo(restoreOn()), 'session reopen'],
   ['Startup', 'init-file', 'Init file', () => initName() || 'None', 'init.el elisp lisp']];
 
@@ -1070,7 +1089,7 @@ const LOCK = { 'agenda-files': 'org-agenda-files', archive: 'org-archive-locatio
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -1152,6 +1171,10 @@ async function emacsAction(what) {
     else if (what === 'log-repeat') await logRepeatDialog();
     else if (what === 'link-abbrev') await lineSetting({ title: 'Link abbreviations', help: 'A Lisp list of (name . replacement) pairs, for example ((\"gh\" . \"https://github.com/%s\")). %s stands for the rest of the link and %h for the rest URL-encoded.', shown: setting('org-link-abbrev-alist') ?? '', key: 'org-link-abbrev-alist', check: (v) => { if (v === '') return ''; const f = readForms(v)[0]; if (!Array.isArray(f) && !f?.quote) throw new Error('Expected a list'); return v; }, said: (v) => (v ? 'Link abbreviations set' : 'No link abbreviations') });
     else if (what === 'link-search') await choiceSetting('Link text search', 'org-link-search-must-match-exact-headline', [['', 'Ask to create', 'a missing heading is offered'], ['t', 'Exact headline', 'text must be a headline'], ['nil', 'Any text', 'any text in the file']]);
+    else if (what === 'inline-images') config.update({ settings: { 'org-startup-with-inline-images': setting('org-startup-with-inline-images') === 't' ? '' : 't' } });
+    else if (what === 'remote-images') await choiceSetting('Fetch remote images', 'org-display-remote-inline-images', [['', 'Off', 'http and https images stay as links'], ['download', 'On', 'the browser loads them from their sites']]);
+    else if (what === 'image-width') await lineSetting({ title: 'Image width', help: 'Empty fits a picture to the screen. A number such as 300 sets the width in pixels, (400) uses the #+ATTR_ORG: :width of the paragraph and 400 where there is none, and nil uses only the attribute. A picture never grows wider than the screen.', shown: setting('org-image-actual-width') ?? '', key: 'org-image-actual-width', check: (v) => { if (v !== '' && !/^(?:t|nil|\d+|\(\s*\d+\s*\))$/.test(v)) throw new Error('Expected t, nil, a number or (number)'); return v; }, said: (v) => (v === '' ? 'Images fit the screen' : `Image width: ${v}`) });
+    else if (what === 'cycle-archived') config.update({ settings: { 'org-cycle-open-archived-trees': openArchived() ? '' : 't' } });
     else if (what === 'link-keep') config.update({ settings: { 'org-link-keep-stored-after-insertion': setting('org-link-keep-stored-after-insertion') === 't' ? '' : 't' } });
     else if (what === 'link-id') await choiceSetting('Store links by ID', 'org-id-link-to-org-use-id', [['', 'Off', 'file and heading'], ['t', 'Create if missing', 'adds an :ID: property'], ['use-existing', 'Existing only', 'only entries with an :ID:']]);
     else if (what === 'fn-label') await choiceSetting('Footnote labels', 'org-footnote-auto-label', [['', 'Numbers', 'the next free number'], ['confirm', 'Ask', 'offers the next number'], ['nil', 'Always ask', 'empty makes an anonymous one']]);
@@ -1551,7 +1574,7 @@ async function pickTemplate(templates) {
 async function runCapture(tpl) {
   const answers = [];
   for (const q of promptsOf(tpl.template)) {
-    const a = q.date ? await askStamp(q.prompt, q.date.active) : q.choices.length ? await choose(q.prompt, q.choices.map((c) => ({ label: c, value: c }))) : await askText({ prompt: `${q.prompt}:`, title: q.prompt, value: q.default, ok: 'OK' });
+    const a = q.date ? await askStamp(q.prompt, q.date.active, false, null, '', '', q.date.time ? localNow().toISOString().slice(11, 16) : null) : q.choices.length ? await choose(q.prompt, q.choices.map((c) => ({ label: c, value: c }))) : await askText({ prompt: `${q.prompt}:`, title: q.prompt, value: q.default, ok: 'OK' });
     if (a === undefined || a === null) return;
     answers.push(a);
   }
@@ -2869,11 +2892,11 @@ function editHere(onHeading, onItem, atEnd = false) {
 
 // What the last TAB left a heading in: pressing TAB again on it goes on from there, as in Emacs. Anything else forgets it.
 let lastCycle = null;
-function cycleHeading(line) {
+function cycleHeading(line, force = false) {
   const b = currentBuffer();
   const again = lastCycle && lastCycle.id === b.id && lastCycle.line === line ? lastCycle.state : null;
-  const r = cycle(cur.a.foldables, b.folds, line, again);
-  if (r) { session.setFolds(b.id, r.folds); message(r.state.toUpperCase()); lastCycle = { id: b.id, line, state: r.state }; }
+  const r = cycle(cur.a.foldables, b.folds, line, again, { openArchived: force || openArchived() });
+  if (r) { session.setFolds(b.id, r.folds); message(r.state.toUpperCase()); lastCycle = { id: b.id, line, state: r.last ?? r.state }; }
 }
 
 /** The heading the cursor is on or under. */
@@ -3298,10 +3321,10 @@ function globalVisibility(a, fromTab) {
   const b = currentBuffer();
   const set = (folds, text) => { session.setFolds(b.id, folds); message(text); };
   if (!fromTab && a?.num > 0) { set(contents(cur.a.heads, a.num), `Content view to level: ${a.num}`); return; }
-  if (!fromTab && a?.list === 4) { set(startupFolds(b.text), 'Startup visibility, plus VISIBILITY properties.'); return; }
-  if (fromTab && a?.list === 16) { set(startupFolds(b.text), 'Startup visibility, plus VISIBILITY properties'); return; }
+  if (!fromTab && a?.list === 4) { set(startupFolds(b.text, { openArchived: openArchived() }), 'Startup visibility, plus VISIBILITY properties.'); return; }
+  if (fromTab && a?.list === 16) { set(startupFolds(b.text, { openArchived: openArchived() }), 'Startup visibility, plus VISIBILITY properties'); return; }
   if (fromTab && a?.list >= 64) { set({}, 'Entire buffer visible, including drawers'); return; }
-  const r = cycleGlobal(cur.a.heads, b.folds);
+  const r = cycleGlobal(cur.a.heads, b.folds, { openArchived: openArchived() });
   set(r.folds, r.state.toUpperCase());
 }
 
@@ -3386,6 +3409,15 @@ const COMMANDS = {
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line);
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
+  'toggle-inline-images': () => {
+    const b = currentBuffer();
+    if (!b) return;
+    const on = !imagesOn(b);
+    imageShow.set(b.id, { on, linked: on && !!arg?.list });
+    if (on) images.refresh();
+    render();
+  },
+  'force-cycle-archived': () => { if (inTable()) return; const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line, true); },
   'cycle-global': () => { const a = arg; if (inTable() && !a) { tableEditAuto(table.previousField); return; } globalVisibility(a, false); },
   'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : editHere((t, l) => moveSubtree(t, l, -1), (t, l) => moveItem(t, l, -1)),
   'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, 1)) : editHere((t, l) => moveSubtree(t, l, 1), (t, l) => moveItem(t, l, 1)),
@@ -3876,8 +3908,21 @@ $('outline').addEventListener('pointerup', (e) => {
 });
 $('outline').addEventListener('pointercancel', () => { swipe = null; });
 
+const images = createImages({ readBytes: (n) => app.storage.readBytes(n), changed: () => render(), report: (t) => message(t) });
+let textLines = { text: null, lines: [] };
 const outlineOn = {
   link: (line, col) => links.openAt(line, col),
+  image: (line, o) => {
+    const b = currentBuffer();
+    if (!b || !imagesOn(b)) return null;
+    const t = imageTarget(o, { linked: imageShow.get(b.id)?.linked === true, remote: remoteImages() });
+    if (!t) return null;
+    if (textLines.text !== b.text) textLines = { text: b.text, lines: b.text.split('\n') };
+    const width = drawWidth(parseActualWidth(setting('org-image-actual-width')), attrWidth(textLines.lines, line));
+    if (t.url) return { src: t.url, width, alt: t.url };
+    const st = images.get(imageName(t.file, b.name));
+    return st.state === 'ready' ? { src: st.url, width, alt: t.file } : null;
+  },
   cycle: cycleHeading,
   todo: (line) => runEdit((t) => cycleTodo(t, line, 1, tagsColumn())),
   checkbox: (line) => runEdit((t) => toggleCheckbox(t, line)),
@@ -3894,7 +3939,7 @@ const PALETTE = [
   ['org-weather-refresh', 'org-weather-refresh', 'Refresh the weather', true], ['sunrise-sunset-month', 'calendar-sunrise-sunset-month', 'Show sunrise and sunset for the month', true],
   ['unsent-saves', 'unsent-saves', 'Send queued saves', true],
   ['indent', 'org-indent-mode', 'Indent mode', true],
-  ['cycle', 'org-cycle', 'Fold or unfold'], ['cycle-global', 'org-shifttab', 'Fold or unfold everything', true],
+  ['cycle', 'org-cycle', 'Fold or unfold'], ['cycle-global', 'org-shifttab', 'Fold or unfold everything', true], ['force-cycle-archived', 'org-force-cycle-archived', 'Fold or unfold an archived tree', true], ['toggle-inline-images', 'org-toggle-inline-images', 'Show or hide inline images', true],
   ['todo', 'org-todo', 'Change TODO state'], ['todo-next', 'org-shiftright', 'Next TODO state'], ['todo-previous', 'org-shiftleft', 'Previous TODO state'],
   ['agenda', 'org-agenda-list', 'Agenda', true], ['agenda-todo', 'org-todo-list', 'TODO list', true], ['agenda-tags', 'org-tags-view', 'Agenda by tags', true], ['agenda-search', 'org-search-view', 'Agenda search', true], ['schedule', 'org-schedule', 'Schedule'], ['deadline', 'org-deadline', 'Set deadline'], ['timestamp', 'org-timestamp', 'Insert timestamp'], ['timestamp-inactive', 'org-timestamp-inactive', 'Insert inactive timestamp'], ['priority', 'org-priority', 'Set priority'], ['priority-up', 'org-priority-up', 'Raise priority'], ['priority-down', 'org-priority-down', 'Lower priority'],
   ['set-tags', 'org-set-tags-command', 'Set tags'], ['set-property', 'org-set-property', 'Set property'], ['delete-property', 'org-delete-property', 'Delete property'],

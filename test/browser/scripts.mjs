@@ -50,6 +50,13 @@ await page.evaluate(() => { const e = document.getElementById('editor'); e.focus
 await ctrl('3'); await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('d');
 ok(/deadlines past-due or due within 3 days/.test(await page.locator('#message').innerText()), 'C-3 C-c / d takes the days from the prefix (dd-3)');
 
+// org-cycle-open-archived-trees: TAB on an archived tree says CHILDREN again and leaves it closed (ar-d*)
+await page.fill('#editor', '* A\n* D :ARCHIVE:\n** D1\nbody d1\n* E\n');
+await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(4, 4); });
+await page.keyboard.press('Tab');
+await page.keyboard.press('Tab');
+ok((await page.locator('#message').innerText()) === 'CHILDREN', 'the second TAB on an archived heading still says CHILDREN');
+
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

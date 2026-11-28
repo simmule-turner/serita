@@ -10,6 +10,7 @@
  *
  * @typedef {object} Storage
  * @property {(name: string) => Promise<ReadResult | null>} read  null when the file does not exist
+ * @property {(name: string) => Promise<Blob | null>} readBytes  the bytes of a file; null when it does not exist or its storage keeps only text
  * @property {(name: string, text: string, opts?: { baseVersion?: string }) => Promise<WriteResult>} write
  *   baseVersion is the version last read; omit it only when creating a new file
  * @property {(prefix?: string) => Promise<string[]>} list  full names, sorted

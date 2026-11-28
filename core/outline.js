@@ -168,13 +168,31 @@ export function stateOf(h, folds) {
   return 'subtree';
 }
 
+/** True for a heading tagged ARCHIVE itself (a tag it only inherits does not count, as in Emacs). */
+const isArchived = (h) => !h.isDrawer && Array.isArray(h.tags) && h.tags.includes('ARCHIVE');
+
+/**
+ * Folds every archived tree under `scope` (a heading, or null for the whole buffer) back to its heading, the way
+ * org-cycle-hide-archived-subtrees does after a cycle when org-cycle-open-archived-trees is nil.
+ */
+function foldArchived(heads, folds, scope = null) {
+  const f = { ...folds };
+  for (const h of heads) {
+    if (!isArchived(h) || !hasContent(h)) continue;
+    if (scope && !(h.line >= scope.line && h.line < scope.end)) continue;
+    for (const d of heads) if (d.line > h.line && d.line < h.end) delete f[d.line];
+    f[h.line] = 'all';
+  }
+  return f;
+}
+
 /**
  * Cycles one heading: folded, then children, then the whole subtree, then folded again, as Emacs does.
  * `last` is the state the previous press of TAB on this heading left it in; without it the state is read from the folds.
  * With no sub-headings there is no children state.
  * @returns {{ folds: object, state: 'folded'|'children'|'subtree' } | null} null when nothing is under the heading
  */
-export function cycle(heads, folds, line, last = null) {
+export function cycle(heads, folds, line, last = null, { openArchived = false } = {}) {
   const h = heads.find((x) => x.line === line);
   if (!h || !hasContent(h)) return null;
   // When a sparse tree holds part of this heading's subtree open, the first TAB folds the heading and drops what the tree held open, as Emacs does.
@@ -199,7 +217,10 @@ export function cycle(heads, folds, line, last = null) {
   let at = order.indexOf(last ?? stateOf(h, folds));
   at = (at + 1) % 3;
   if (order[at] === 'children' && h.children.length === 0) at = (at + 1) % 3;
-  return { folds: apply(order[at]), state: order[at] };
+  if (openArchived) return { folds: apply(order[at]), state: order[at] };
+  // An archived tree stays closed: TAB on it says CHILDREN again and shows nothing, and an archived tree under the heading is folded after the cycle
+  if (isArchived(h) && order[at] !== 'folded') return { folds: apply('folded'), state: 'children', last: 'folded' };
+  return { folds: order[at] === 'folded' ? apply('folded') : foldArchived(heads, apply(order[at]), h), state: order[at] };
 }
 
 /** Headings only (everything folded to the top level). The text before the first heading stays visible. */
@@ -216,29 +237,31 @@ export function contents(heads, depth = Infinity) {
 }
 
 /** Buffer-wide cycle: overview, then contents, then everything shown. */
-export function cycleGlobal(heads, folds) {
+export function cycleGlobal(heads, folds, { openArchived = false } = {}) {
   const own = new Set(heads.map((h) => h.line));
   const key = (f) => JSON.stringify(Object.entries(f).filter(([k]) => own.has(Number(k))).sort((a, b) => a[0] - b[0]));
+  const shape = (f) => (openArchived ? f : foldArchived(heads, f));
   const here = key(folds);
-  if (here === key(overview(heads))) return { folds: contents(heads), state: 'contents' };
-  if (here === key(contents(heads))) return { folds: {}, state: 'show all' };
+  if (here === key(overview(heads))) return { folds: shape(contents(heads)), state: 'contents' };
+  if (here === key(shape(contents(heads)))) return { folds: shape({}), state: 'show all' };
   return { folds: overview(heads), state: 'overview' };
 }
 
 /** The folds a file asks for with #+STARTUP. Without one, everything is shown. */
-export function startupFolds(text) {
+export function startupFolds(text, { openArchived = false } = {}) {
   const { heads, drawers } = analyze(text);
+  const done = (f) => (openArchived ? f : foldArchived(heads, f));
   const closed = Object.fromEntries(drawers.map((d) => [d.line, 'all']));
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) {
-      if (w === 'overview') return { ...closed, ...overview(heads) };
-      if (w === 'content') return { ...closed, ...contents(heads) };
-      if (w === 'showall' || w === 'showeverything') return closed;
+      if (w === 'overview') return done({ ...closed, ...overview(heads) });
+      if (w === 'content') return done({ ...closed, ...contents(heads) });
+      if (w === 'showall' || w === 'showeverything') return done(closed);
       const n = /^show([2-5])levels$/.exec(w);
-      if (n) return { ...closed, ...contents(heads, Number(n[1])) };
+      if (n) return done({ ...closed, ...contents(heads, Number(n[1])) });
     }
   }
-  return closed;
+  return done(closed);
 }
 
 /** What #+STARTUP says about indentation: true for indent, false for noindent, null when it says nothing (the last one wins). */
