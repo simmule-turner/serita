@@ -60,3 +60,7 @@ DEADLINE: <2026-12-04 Fri>
 :EMAIL: ada@example.com
 :CELL: +1 555 0100
 :END:
+
+* Unresolved links :noexport:
+Add #+OPTIONS: broken-links:mark at the top of the file and export: the link below comes out as [BROKEN LINK: *Nowhere] instead of stopping the export.
+See [[*Nowhere]].

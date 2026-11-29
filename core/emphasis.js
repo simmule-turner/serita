@@ -37,6 +37,21 @@ export function scanEmphasis(line, skip = []) {
   return out.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 
+/**
+ * Code and verbatim text win over a link that starts inside it, as Org reads objects from left to right: `~doi:10.1/2~` holds
+ * no link. `found` are the objects of the line, `skip` the ranges taken from them, `emph` the emphasis already scanned; returns both lists corrected.
+ */
+export function literalOverPlain(line, found, skip, emph) {
+  const links = found.filter((o) => o.kind === 'plain' || o.kind === 'bracket' || o.kind === 'angle');
+  if (!links.length) return { found, emph };
+  const inside = (i, o) => i >= o.start && i < o.end;
+  const lit = scanEmphasis(line, skip.filter((_, i) => !links.includes(found[i])))
+    .filter((e) => (e.kind === 'code' || e.kind === 'verbatim') && links.some((o) => o.start > e.start && o.start < e.end) && !found.some((o) => inside(e.start, o)));
+  if (!lit.length) return { found, emph };
+  const covered = (a) => lit.some((e) => a >= e.start && a < e.end);
+  return { found: found.filter((o) => !(links.includes(o) && covered(o.start))), emph: [...emph.filter((e) => !covered(e.start)), ...lit].sort((a, b) => a.start - b.start || b.end - a.end) };
+}
+
 const indentOf = (t) => t.match(/^[ \t]*/)[0].length;
 
 /**

@@ -166,6 +166,22 @@ await chosen.setFiles({ name: 'friends.vcf', mimeType: 'text/vcard', buffer: Buf
 await page.waitForFunction(() => /Ada Lovelace/.test(document.querySelector('#editor')?.value ?? ''));
 ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf opens a new buffer with the contact');
 
+// The export log under Settings, Debugging
+await page.fill('#editor', '* One\nSee [[*Nowhere]] here.\n');
+await openExport();
+await sheet.getByRole('button', { name: /Format/ }).click();
+await b('HTML').click();
+await sheet.locator('h2', { hasText: 'Export' }).waitFor();
+await b('Export').click();
+await page.waitForTimeout(400);
+await page.keyboard.press('Escape');
+await page.click('#btn-menu');
+await b('Settings').click();
+await sheet.getByRole('button', { name: /^Debugging/ }).click();
+const elogText = await sheet.locator('pre[aria-label="Export log"]').innerText();
+ok(/failed after .*Nowhere.*line 2/.test(elogText), 'the export log names the link that stopped the export and its line');
+await page.keyboard.press('Escape');
+
 ok(errors.length === 0, `no page errors ${errors.join(';')}`);
 await close();
 process.exit(failed ? 1 : 0);

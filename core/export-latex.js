@@ -3,8 +3,8 @@
 
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
-import { scanEmphasis } from './emphasis.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { literalOverPlain, scanEmphasis } from './emphasis.js';
+import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 
 export { ExportError };
 
@@ -101,7 +101,12 @@ function linkLatex(l, ctx) {
     if (desc === null && isImageUrl(path)) throw new ExportError(`The remote resource "${url}" is considered unsafe, and will not be downloaded`);
     return desc === null ? `\\url{${url}}` : `\\href{${url}}{${desc}}`;
   }
-  if (type === 'mailto') return `\\href{mailto:${path}}{${desc ?? esc(path)}}`;
+  if (type === 'mailto') return desc === null ? `\\url{mailto:${path}}` : `\\href{mailto:${path}}{${desc}}`;
+  if (type === 'doi') return desc === null ? `\\url{https://doi.org/${path}}` : `\\href{https://doi.org/${path}}{${desc}}`;
+  if (type !== 'id' && type !== 'custom-id' && type !== 'fuzzy' && type !== 'file') {
+    const url = `${type}:${path}`.replace(/([#%])/g, '\\$1');
+    return desc === null ? `\\url{${url}}` : `\\href{${url}}{${desc}}`;
+  }
   if (type === 'file') {
     const file = path.replace(/^file:/, '');
     if (desc === null && isImageUrl(file)) return inlineImage(file, ctx.attr);
@@ -119,22 +124,24 @@ function linkLatex(l, ctx) {
       else if (t) label = t.ref ? `sec:${t.ref}` : t.id;
     }
   }
-  if (!label) throw new ExportError(`Unable to resolve link: "${path}"`);
+  if (!label) return brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`);
   return desc === null ? `\\ref{${label}}` : `\\hyperref[${label}]{${desc}}`;
 }
 
 /** The LaTeX for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
-  const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
-  const emph = scanEmphasis(s, skip);
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
+  const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
+  const skip = skip0;
   const items = [...found.map((o) => ({ ...o, obj: true })), ...emph].sort((a, b) => a.start - b.start || b.end - a.end);
   let out = '';
   let pos = 0;
   for (const it of items) {
     if (it.start < pos) continue;
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
+    const before = out.length;
     if (it.obj) {
       if (it.kind === 'bracket') out += linkLatex(it, ctx);
       else if (it.kind === 'angle' || it.kind === 'plain') out += linkLatex({ type: it.type, path: it.path }, ctx);
@@ -154,6 +161,7 @@ function inline(str, ctx) {
       }
     }
     pos = it.end;
+    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;

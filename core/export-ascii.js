@@ -5,9 +5,9 @@
 import { ENTITIES } from './entities.js';
 import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine } from './links.js';
-import { scanEmphasis } from './emphasis.js';
+import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
+import { ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
 
 export { ExportError };
 
@@ -141,13 +141,14 @@ const SECTION = (t) => (t.number !== undefined && t.number !== null ? t.number :
 
 /** The text of a link; a link with a description also adds an entry to the list at the end of its section. */
 function linkText(it, s, ctx) {
-  const raw = it.kind === 'bracket'
+  const raw0 = it.kind === 'bracket'
     ? s.slice(it.start + 2, it.desc !== undefined ? it.end - it.desc.length - 4 : it.end - 2)
     : `${it.type}:${it.path}`;
+  const raw = it.type === 'doi' ? `https://doi.org/${it.path}` : raw0;
   const type = it.type;
   const desc = it.kind === 'bracket' && it.desc !== undefined ? inline(it.desc, ctx) : null;
   const path = it.path ?? '';
-  if (type === 'id') throw new ExportError(`Unable to resolve link: "${path}"`);
+  if (type === 'id') return brokenLink(ctx, path);
   if (type === 'custom-id' || type === 'fuzzy') {
     let target = null; // { text, note }
     if (type === 'custom-id') { const t = ctx.byCustomId.get(path); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
@@ -161,12 +162,13 @@ function linkText(it, s, ctx) {
       else if (t) target = { text: t.number ?? '???', note: t.number == null ? tr(ctx, 'Unknown reference') : tr(ctx, 'See figure %s', `(${t.number})`) };
       else if (h) target = { text: SECTION(h), note: tr(ctx, 'See section %s', SECTION(h)) };
     }
-    if (!target) throw new ExportError(`Unable to resolve link: "${path}"`);
+    if (!target) return brokenLink(ctx, path);
     if (desc === null) return target.text;
     ctx.refs.push({ desc, text: target.note });
     return `[${desc}]`;
   }
   if (desc === null) return `<${raw}>`;
+  if (type === 'doi' || type === 'info') return `[${desc}]`; // protocols Org exports itself are not listed after the section
   if (ctx.inNote) return `[${desc}] (<${raw}>)`;
   ctx.refs.push({ desc, text: `<${raw}>` });
   return `[${desc}]`;
@@ -175,15 +177,17 @@ function linkText(it, s, ctx) {
 /** Text with its objects: links, emphasis, footnote references, targets and plain text. */
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
-  const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
-  const emph = scanEmphasis(s, skip);
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
+  const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
+  const skip = skip0;
   const items = [...found.map((o) => ({ ...o, obj: true })), ...emph].sort((a, b) => a.start - b.start || b.end - a.end);
   let out = '';
   let pos = 0;
   for (const it of items) {
     if (it.start < pos) continue;
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
+    const before = out.length;
     if (it.obj) {
       if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') out += linkText(it, s, ctx);
       else if (it.kind === 'target') out += '';
@@ -203,6 +207,7 @@ function inline(str, ctx) {
       }
     }
     pos = it.end;
+    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;

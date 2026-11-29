@@ -1,0 +1,218 @@
+{
+ "bl-ascii-mark": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "ascii",
+  "body": true,
+  "bl": "mark",
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (void-variable mark)) nil)"
+ },
+ "bl-ascii-nil": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*Missing\\\"\nSee ‘org-export-with-broken-links’\")) ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-ascii-opt": {
+  "input": "#+OPTIONS: broken-links:mark\n#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "1 One\n=====\n\n  See [BROKEN LINK: *Missing] and [BROKEN LINK: nolink] here.\n\n\n2 Two\n=====\n\n  Also [BROKEN LINK: nocid] and <file:x.org::*Head> and [BROKEN LINK:\n  abc-123].\n",
+  "result": "((ok 12 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-ascii-t": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "ascii",
+  "body": true,
+  "bl": "t",
+  "out": "1 One\n=====\n\n  See and here.\n\n\n2 Two\n=====\n\n  Also and <file:x.org::*Head> and .\n",
+  "result": "((ok 11 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-html-mark": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "html",
+  "body": true,
+  "bl": "mark",
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (void-variable mark)) nil)"
+ },
+ "bl-html-nil": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "html",
+  "body": true,
+  "bl": null,
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*Missing\\\"\nSee ‘org-export-with-broken-links’\")) ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-html-opt": {
+  "input": "#+OPTIONS: broken-links:mark\n#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "html",
+  "body": true,
+  "bl": null,
+  "out": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org5f90b71\">1. One</a></li>\n<li><a href=\"#orge6ccb69\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org5f90b71\" class=\"outline-2\">\n<h2 id=\"org5f90b71\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nSee [BROKEN LINK: *Missing] and [BROKEN LINK: nolink] here.\n</p>\n</div>\n</div>\n<div id=\"outline-container-orge6ccb69\" class=\"outline-2\">\n<h2 id=\"orge6ccb69\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n<p>\nAlso [BROKEN LINK: nocid] and [BROKEN LINK: No match for fuzzy expression: *Head] and [BROKEN LINK: abc-123].\n</p>\n</div>\n</div>\n",
+  "result": "((ok 26 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-html-t": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "html",
+  "body": true,
+  "bl": "t",
+  "out": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org25dcf13\">1. One</a></li>\n<li><a href=\"#org5ca2653\">2. Two</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org25dcf13\" class=\"outline-2\">\n<h2 id=\"org25dcf13\"><span class=\"section-number-2\">1.</span> One</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nSee and here.\n</p>\n</div>\n</div>\n<div id=\"outline-container-org5ca2653\" class=\"outline-2\">\n<h2 id=\"org5ca2653\"><span class=\"section-number-2\">2.</span> Two</h2>\n<div class=\"outline-text-2\" id=\"text-2\">\n<p>\nAlso and and .\n</p>\n</div>\n</div>\n",
+  "result": "((ok 26 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-latex-mark": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "latex",
+  "body": true,
+  "bl": "mark",
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (void-variable mark)) nil)"
+ },
+ "bl-latex-nil": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "latex",
+  "body": true,
+  "bl": null,
+  "out": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "result": "((err (user-error \"Org export aborted.  Unable to resolve link: \\\"*Missing\\\"\nSee ‘org-export-with-broken-links’\")) ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-latex-opt": {
+  "input": "#+OPTIONS: broken-links:mark\n#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "latex",
+  "body": true,
+  "bl": null,
+  "out": "\\section{One}\n\\label{sec:org7a7c3b9}\nSee {[}BROKEN LINK: *Missing] and {[}BROKEN LINK: nolink] here.\n\\section{Two}\n\\label{sec:org0c8269b}\nAlso {[}BROKEN LINK: nocid] and \\url{x.org} and {[}BROKEN LINK: abc-123].\n",
+  "result": "((ok 7 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "bl-latex-t": {
+  "input": "#+TITLE: T\n* One\nSee [[*Missing]] and [[nolink]] here.\n* Two\nAlso [[#nocid]] and [[file:x.org::*Head]] and [[id:abc-123]].\n",
+  "be": "latex",
+  "body": true,
+  "bl": "t",
+  "out": "\\section{One}\n\\label{sec:org13c4165}\nSee and here.\n\\section{Two}\n\\label{sec:orgd45715e}\nAlso and \\url{x.org} and .\n",
+  "result": "((ok 7 0 \"\") ((msg \"2 files scanned, 0 files contains IDs, and 0 IDs found.\")))"
+ },
+ "cd-ascii": {
+  "input": "* A\nx ~doi:10.1/2~ y =https://a.b/c= z ~[[*nope]]~ w\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "1 A\n===\n\n  x `doi:10.1/2' y `https://a.b/c' z `[[*nope]]' w\n",
+  "result": "((ok 5 0 \"\") nil)"
+ },
+ "cd-html": {
+  "input": "* A\nx ~doi:10.1/2~ y =https://a.b/c= z ~[[*nope]]~ w\n",
+  "be": "html",
+  "body": true,
+  "bl": null,
+  "out": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org59421c7\">1. A</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org59421c7\" class=\"outline-2\">\n<h2 id=\"org59421c7\"><span class=\"section-number-2\">1.</span> A</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nx <code>doi:10.1/2</code> y <code>https://a.b/c</code> z <code>[[*nope]]</code> w\n</p>\n</div>\n</div>\n",
+  "result": "((ok 17 0 \"\") nil)"
+ },
+ "cd-latex": {
+  "input": "* A\nx ~doi:10.1/2~ y =https://a.b/c= z ~[[*nope]]~ w\n",
+  "be": "latex",
+  "body": true,
+  "bl": null,
+  "out": "\\section{A}\n\\label{sec:org714feb5}\nx \\texttt{doi:10.1/2} y \\texttt{https://a.b/c} z \\texttt{[[*nope]]} w\n",
+  "result": "((ok 4 0 \"\") nil)"
+ },
+ "inc-badsearch": {
+  "input": "* Top\n#+INCLUDE: \"/tmp/a106.org::/BB/\"\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Top\n2. BB top\n\n\n1 Top\n=====\n\n\n2 BB top\n========\n",
+  "result": "((ok 17 0 \"\") nil)"
+ },
+ "inc-linesearch": {
+  "input": "* Top\n#+INCLUDE: \"/tmp/a106.org::2\"\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "* Top\n#+INCLUDE: \"/tmp/a106.org::2\"\n",
+  "result": "((err (error \"No match for fuzzy expression: 2 for /tmp/a106.org::2\")) nil)"
+ },
+ "inc-nested": {
+  "input": "* Top\n#+INCLUDE: \"/tmp/sub106/b106.org\"\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. BB\n..... 1. CC\n\n\n1 Top\n=====\n\n1.1 BB\n~~~~~~\n\n1.1.1 CC\n--------\n\n  text\n",
+  "result": "((ok 22 0 \"\") nil)"
+ },
+ "inc-nohead": {
+  "input": "* Top\n#+INCLUDE: \"/tmp/a106.org::*Nope\"\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "* Top\n#+INCLUDE: \"/tmp/a106.org::*Nope\"\n",
+  "result": "((err (error \"No match for fuzzy expression: *Nope for /tmp/a106.org::*Nope\")) nil)"
+ },
+ "inc-relative": {
+  "input": "* Top\n#+INCLUDE: \"b106.org\"\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. BB top\n\n\n1 Top\n=====\n\n1.1 BB top\n~~~~~~~~~~\n",
+  "result": "((ok 16 0 \"\") nil)"
+ },
+ "mac-ok": {
+  "input": "#+MACRO: g Hello $1 and $2 ($0)\n* A\n{{{g(x,y z)}}} {{{g(a\\,b)}}} {{{title}}} {{{author}}} {{{date(%Y)}}} {{{keyword(TITLE)}}} {{{n}}} {{{n(a)}}} {{{n(a)}}} {{{n}}} {{{input-file}}} {{{modification-time(%Y)}}}\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "1 A\n===\n\n  Hello x and y z (x) Hello a,b and (a,b) 1 1 2 2 oracle6VCTo8.org 2026\n",
+  "result": "((ok 5 0 \"\") nil)"
+ },
+ "mac-prop": {
+  "input": "* A\n:PROPERTIES:\n:FOO: bar\n:END:\n{{{property(FOO)}}} {{{property(NOPE)}}}\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "1 A\n===\n\n  bar\n",
+  "result": "((ok 5 0 \"\") nil)"
+ },
+ "mac-undef": {
+  "input": "* A\n{{{undefined}}} text\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "* A\n{{{undefined}}} text\n",
+  "result": "((err (error \"Undefined Org macro: undefined; aborting\")) nil)"
+ },
+ "setup-missing": {
+  "input": "#+SETUPFILE: /tmp/nosuch106.org\n* A\n",
+  "be": "ascii",
+  "body": false,
+  "bl": null,
+  "out": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. A\n\n\n1 A\n===\n",
+  "result": "((ok 12 0 \"\") ((msg \"Unable to read file \\\"/tmp/nosuch106.org\\\"\") (msg \"Unable to read file \\\"/tmp/nosuch106.org\\\"\") (msg \"Unable to read file \\\"/tmp/nosuch106.org\\\"\") (msg \"Unable to read file \\\"/tmp/nosuch106.org\\\"\")))"
+ },
+ "ty-ascii": {
+  "input": "* A\n[[doi:10.1145/1327452.1327492]] [[info:emacs#Top]] [[news:comp.emacs]] [[irc:/irc.com/#emacs]] [[shell:ls]] [[elisp:(+ 1 2)]] [[help:car]] [[mailto:a@b.c]] [[ftp://x.org/f]] [[doi:10.1/2][desc]] <doi:10.1/3>\n",
+  "be": "ascii",
+  "body": true,
+  "bl": null,
+  "out": "1 A\n===\n\n  <https://doi.org/10.1145/1327452.1327492> <info:emacs#Top>\n  <news:comp.emacs> <irc:/irc.com/#emacs> <shell:ls> <elisp:(+ 1 2)>\n  <help:car> <mailto:a@b.c> <ftp://x.org/f> [desc]\n  <https://doi.org/10.1/3>\n",
+  "result": "((ok 8 0 \"\") nil)"
+ },
+ "ty-html": {
+  "input": "* A\n[[doi:10.1145/1327452.1327492]] [[info:emacs#Top]] [[news:comp.emacs]] [[irc:/irc.com/#emacs]] [[shell:ls]] [[elisp:(+ 1 2)]] [[help:car]] [[mailto:a@b.c]] [[ftp://x.org/f]] [[doi:10.1/2][desc]] <doi:10.1/3>\n",
+  "be": "html",
+  "body": true,
+  "bl": null,
+  "out": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#org6f70df7\">1. A</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-org6f70df7\" class=\"outline-2\">\n<h2 id=\"org6f70df7\"><span class=\"section-number-2\">1.</span> A</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\n<a href=\"https://doi.org/10.1145/1327452.1327492\">https://doi.org/10.1145/1327452.1327492</a> <a href=\"https://www.gnu.org/software/emacs/manual/html_mono/emacs.html#Top\">emacs#Top</a> <a href=\"news:comp.emacs\">news:comp.emacs</a> <a href=\"irc:/irc.com/#emacs\">/irc.com/#emacs</a> <a href=\"shell:ls\">shell:ls</a> <a href=\"elisp:(+%201%202)\">elisp:(+%201%202)</a> <a href=\"help:car\">help:car</a> <a href=\"mailto:a@b.c\">mailto:a@b.c</a> <a href=\"ftp://x.org/f\">ftp://x.org/f</a> <a href=\"https://doi.org/10.1/2\">desc</a> <a href=\"https://doi.org/10.1/3\">https://doi.org/10.1/3</a>\n</p>\n</div>\n</div>\n",
+  "result": "((ok 17 0 \"\") nil)"
+ },
+ "ty-latex": {
+  "input": "* A\n[[doi:10.1145/1327452.1327492]] [[info:emacs#Top]] [[news:comp.emacs]] [[irc:/irc.com/#emacs]] [[shell:ls]] [[elisp:(+ 1 2)]] [[help:car]] [[mailto:a@b.c]] [[ftp://x.org/f]] [[doi:10.1/2][desc]] <doi:10.1/3>\n",
+  "be": "latex",
+  "body": true,
+  "bl": null,
+  "out": "\\section{A}\n\\label{sec:org5c8b9ae}\n\\url{https://doi.org/10.1145/1327452.1327492} \\url{info:emacs\\#Top} \\url{news:comp.emacs} \\url{irc:/irc.com/\\#emacs} \\url{shell:ls} \\url{elisp:(+ 1 2)} \\url{help:car} \\url{mailto:a@b.c} \\url{ftp://x.org/f} \\href{https://doi.org/10.1/2}{desc} \\url{https://doi.org/10.1/3}\n",
+  "result": "((ok 4 0 \"\") nil)"
+ }
+}

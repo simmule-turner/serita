@@ -106,7 +106,7 @@ await at('x\n', 1); await page.keyboard.press('Control+e');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); 
 const logged = await page.locator('.keylogtext').textContent();
 ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the key event log screen lists key events and the chord they became');
-ok(await btn('Copy').count() === 1 && await btn('Clear').count() === 1, 'the log can be copied and cleared');
+ok(await btn('Copy').count() === 2 && await btn('Clear').count() === 2, 'each log can be copied and cleared');
 await btn('‹ Settings').click(); await btn('Close').click();
 
 // Settings: one search over every setting, the Emacs sections, new rows, Appearance and Debugging
@@ -148,7 +148,7 @@ ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cel
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
-ok((await btn(/Record key events/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log on one panel');
+ok((await btn(/Record key events/).count()) === 1 && (await btn('Clear').count()) === 2 && (await btn('Copy').count()) === 2 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log and the export log on one panel');
 ok((await sheet.locator('.keylogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
 await btn('‹ Settings').click(); await btn('Close').click();
 

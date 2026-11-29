@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.13.1
+A link written inside code or verbatim text, such as ~[[gh:org/repo]]~ or ~doi:10.1/2~, is no longer exported as a link, so documents that describe links export again. An unresolved link now names itself and its line, and #+OPTIONS: broken-links:mark finishes the export with the link marked (broken-links:t leaves it out). doi:, info: and other link types, Org's macros ({{{n}}}, {{{input-file}}}, {{{time}}}), nested includes and a missing #+SETUPFILE follow Emacs. The menu shows Exporting while it works, and Settings, Debugging has an Export log.
+
 * 0.13.0
 Export now writes iCalendar (.ics) and vCard (.vcf) beside HTML, HTML slides, LaTeX and plain text, following Emacs's ox-icalendar and the contact layouts org-vcard reads; the new Import in the menu turns calendar and contacts files into Org. #+INCLUDE and #+SETUPFILE read files from the app's storage, plain text export gains Emacs's remaining options (d:, prop:, tasks:, arch:, tags:not-in-toc and more), and language and character-set details of the plain text export follow Emacs.
 

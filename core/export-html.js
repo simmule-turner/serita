@@ -4,9 +4,9 @@
 
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
-import { ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
-import { scanEmphasis } from './emphasis.js';
+import { literalOverPlain, scanEmphasis } from './emphasis.js';
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const NBSP = '&#xa0;';
@@ -87,9 +87,18 @@ function linkHtml(l, text, ctx) {
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(url)}">${imgOf(l.desc.slice(5))}</a>`;
     return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(url)}</a>`;
   }
-  if (type === 'mailto') return `<a href="mailto:${escapeHtml(path)}">${withDesc ? render() : escapeHtml(path)}</a>`;
+  if (type === 'mailto') return `<a href="mailto:${escapeHtml(path)}">${withDesc ? render() : escapeHtml(`mailto:${path}`)}</a>`;
+  if (type === 'doi') { const url = `https://doi.org/${path}`; return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(url)}</a>`; }
+  if (type === 'info') {
+    const [manual, node = 'Top'] = path.split('#');
+    return `<a href="${escapeHtml(`https://www.gnu.org/software/emacs/manual/html_mono/${manual}.html#${node.replace(/ /g, '-')}`)}">${withDesc ? render() : escapeHtml(path)}</a>`;
+  }
+  if (type !== 'id' && type !== 'custom-id' && type !== 'fuzzy' && type !== 'file') {
+    const url = `${type}:${path}`.replace(/ /g, '%20');
+    return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(type === 'irc' ? path : url)}</a>`;
+  }
   if (type === 'file') {
-    if (l.search !== undefined && /\.org$/i.test(path)) throw new ExportError(`Unable to resolve link: "No match for fuzzy expression: ${l.search}"`);
+    if (l.search !== undefined && /\.org$/i.test(path)) return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
     let href = path.replace(/^file:/, '');
     if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
     if (!withDesc && isImageUrl(href)) return imgOf(href);
@@ -104,7 +113,7 @@ function linkHtml(l, text, ctx) {
     if (path.startsWith('*')) target = ctx.byTitle.get(name.trim().toLowerCase());
     else target = ctx.targets.get(name.toLowerCase()) ?? ctx.byTitle.get(name.trim().toLowerCase());
   }
-  if (!target) throw new ExportError(`Unable to resolve link: "${path}"`);
+  if (!target) return brokenLink(ctx, path, escapeHtml);
   const inner = withDesc ? render() : (target.number ?? 'No description for this link');
   return `<a href="#${target.id}">${inner}</a>`;
 }
@@ -112,15 +121,17 @@ function linkHtml(l, text, ctx) {
 /** The HTML for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 export function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
-  const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
-  const emph = scanEmphasis(s, skip);
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
+  const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
+  const skip = skip0;
   const items = [...found.map((o) => ({ ...o, obj: true })), ...emph].sort((a, b) => a.start - b.start || b.end - a.end);
   let out = '';
   let pos = 0;
   for (const it of items) {
     if (it.start < pos) continue;
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
+    const before = out.length;
     if (it.obj) {
       if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') {
         const l = it.kind === 'bracket' ? it : { ...it, desc: undefined };
@@ -143,6 +154,7 @@ export function inline(str, ctx) {
       }
     }
     pos = it.end;
+    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;

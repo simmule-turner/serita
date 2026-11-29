@@ -28,7 +28,7 @@ for (const [id, c] of Object.entries(fixture)) {
   test(`export ascii: ${id}`, () => {
     let got;
     try { got = exportAscii(c.input, options(id, c)); } catch (e) { got = `ERR:${e.message}`; }
-    if (c.error) { assert.match(got, /^ERR:(Unable to resolve link|Definition not found|Cannot include file)/); return; }
+    if (c.error) { assert.match(got, /^ERR:(Org export aborted\.  Unable to resolve link|Unable to resolve link|Definition not found|Cannot include file)/); return; }
     assert.equal(plain(got), plain(c.ascii));
   });
 }

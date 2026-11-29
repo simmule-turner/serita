@@ -352,13 +352,11 @@ const exportBase = (b) => (b.name ?? b.title ?? 'untitled').replace(/^[a-z]+:/, 
 /** Files go beside the Org file only on storages that take any file name: GitHub and WebDAV. */
 const canSaveBeside = (b) => !!b.name && /^(github|webdav):/.test(b.name);
 
-/** A path inside the including file's folder, with . and .. folded; null when it climbs out or is not relative. */
-function relativeName(b, path) {
-  if (/^([/~]|[a-z]+:)/i.test(path)) return null;
-  const { provider, path: own } = b.name ? parseName(b.name) : { provider: 'local', path: '' };
-  const parts = own.split('/').slice(0, -1);
-  for (const seg of path.split('/')) { if (seg === '..') { if (!parts.length) return null; parts.pop(); } else if (seg !== '.' && seg !== '') parts.push(seg); }
-  return formatName(provider, parts.join('/'));
+/** The storage name of a file an include names (already resolved against the including file); null when it is not in the app's own storage. */
+function storageName(b, path) {
+  if (/^([/~]|[a-z]+:)/i.test(path) || path.startsWith('..')) return null;
+  const { provider } = b.name ? parseName(b.name) : { provider: 'local' };
+  return formatName(provider, path);
 }
 
 /** The reader #+INCLUDE and #+SETUPFILE use: files come only from the app's own storage, relative to the including file. */
@@ -367,21 +365,38 @@ async function includeReader(b) {
   for (let round = 0; round < 10; round++) {
     const missing = new Set();
     const read = (p) => { if (cache.has(p)) return cache.get(p) ?? undefined; missing.add(p); return ''; };
-    try { expandDocument(b.text, { readFile: read }); } catch (e) { if (!(e instanceof ExportError)) throw e; }
+    try { expandDocument(b.text, { readFile: read, base: b.name ? parseName(b.name).path : '' }); } catch (e) { if (!(e instanceof ExportError)) throw e; }
     if (!missing.size) break;
     await Promise.all([...missing].map(async (p) => {
-      const name = relativeName(b, p);
+      const name = storageName(b, p);
       let text = null;
       if (name) { try { text = (await app.storage.read(name))?.text ?? null; } catch { text = null; } }
       cache.set(p, text);
+      elog(`read ${p}: ${text === null ? (name ? 'not found' : 'not in the app storage') : 'found'}`);
     }));
   }
   return (p) => cache.get(p) ?? undefined;
 }
 
+/** What the exports did, for Settings, Debugging: the newest 300 lines, kept while the app is open. */
+const exportLines = [];
+function elog(text) {
+  exportLines.push(`${new Date().toTimeString().slice(0, 8)} ${text}`);
+  if (exportLines.length > 300) exportLines.shift();
+}
+
+/** Says where an unresolved link is: Org's message names the link but not the line. */
+function locateBrokenLink(e, text) {
+  const m = /Unable to resolve link: "([^"]*)"/.exec(e.message ?? '');
+  if (!m) return e;
+  const want = m[1].replace(/^No match for fuzzy expression: /, '');
+  const at = text.split('\n').findIndex((l) => l.includes(`[[${want}`) || l.includes(want));
+  return new Error(`${e.message.replace(/\n/g, ' ')}${at < 0 ? '' : `, line ${at + 1}`}. #+OPTIONS: broken-links:mark exports it marked.`);
+}
+
 async function runExport(b) {
   const lines = b.text.split('\n');
-  const o = { body: exportChoice.body, user: user.full, readFile: await includeReader(b) };
+  const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
   if (exportChoice.scope === 'subtree') {
     const at = kindAtCursor().line;
     let i = Math.min(at, lines.length - 1);
@@ -400,7 +415,7 @@ async function runExport(b) {
     if (o.visible) region = region.filter((_, i) => o.visible.has(base + i));
     const text = region.join('\n');
     if (exportChoice.format === 'vcf') return { text: exportVcard(text, { style: exportChoice.layout, version: exportChoice.vcard }), ext: 'vcf', type: 'text/vcard' };
-    return { text: exportIcs(text, { name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile }), ext: 'ics', type: 'text/calendar' };
+    return { text: exportIcs(text, { name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile, base: o.base }), ext: 'ics', type: 'text/calendar' };
   }
   if (exportChoice.format === 'html') return { text: exportHtml(b.text, { ...o, now: app.clock.now() }), ext: 'html', type: 'text/html' };
   if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now() }), ext: 'tex', type: 'text/x-tex' };
@@ -438,7 +453,14 @@ async function exportDispatch() {
     else if (pick === 'format') { const f = await choose('Format', EXPORT_FORMATS.map(([value, label]) => ({ label, value })), { back: '‹ Export' }); if (f && f !== BACK) c.format = f; }
     else if (pick === 'go') {
       let out;
-      try { out = await runExport(b); } catch (e) { failure(e); continue; }
+      // The export runs in one piece and cannot report a percentage; this line says it is working, and the pause lets it be drawn first.
+      const started = performance.now();
+      message(`Exporting ${b.text.split('\n').length} lines…`);
+      elog(`${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]}: ${b.name ?? b.title}, ${b.text.split('\n').length} lines, ${b.text.length.toLocaleString('en-US')} characters`);
+      await new Promise((r) => setTimeout(r, 30));
+      try { out = await runExport(b); } catch (e) { const located = locateBrokenLink(e, b.text); elog(`failed after ${((performance.now() - started) / 1000).toFixed(1)} s: ${located.message.replace(/\n/g, ' ')}`); failure(located); continue; }
+      elog(`done in ${((performance.now() - started) / 1000).toFixed(1)} s, ${out.text.length.toLocaleString('en-US')} characters`);
+      message(`Exported ${out.text.length.toLocaleString('en-US')} characters`);
       const file = `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
       const next = await exportPreview(b, out, file);
       if (next !== BACK) return;
@@ -4352,11 +4374,16 @@ async function debugging() {
         h('p', {}, keyLogOn() ? 'Recording. Press keys in the editor, then come back here to copy the log.' : 'Off. Turn it on, press keys in the editor, then come back here.'),
         h('pre', { class: 'keylogtext', 'aria-label': 'Recorded key events' }, keyLines.length ? keyLines.join('\n') : '(nothing recorded yet)'),
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'sec' }, 'Export log'),
+        h('pre', { class: 'exportlogtext', 'aria-label': 'Export log' }, exportLines.length ? exportLines.join('\n') : '(no export yet)'),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('clear-export') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy-export') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'toggle') config.update({ settings: { 'view.keyLog': String(!keyLogOn()) } });
     else if (act === 'clear') keyLines.length = 0;
+    else if (act === 'clear-export') exportLines.length = 0;
+    else if (act === 'copy-export') { try { await navigator.clipboard.writeText(exportLines.join('\n')); message('Copied the export log'); } catch { message('Could not copy to the clipboard', true); } }
     else if (act === 'copy') { try { await navigator.clipboard.writeText(keyLines.join('\n')); message('Copied the key event log'); } catch { message('Could not copy to the clipboard', true); } }
   }
 }

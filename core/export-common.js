@@ -2,10 +2,11 @@
 // Written from the observed output of Emacs 30.1 / Org 9.7.11 (conformance v0.1.95 and v0.1.96); no Emacs or Org source was read.
 
 import { scanLine, radioNames } from './links.js';
+import { scanEmphasis } from './emphasis.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
-export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false };
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false };
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
@@ -37,6 +38,7 @@ export function exportSettings(text) {
         else if (key === 'prop') o.prop = val === 'nil' ? false : val === 't' ? true : names();
         else if (key === 'd') o.drawers = val === 'nil' ? { only: [] } : val === 't' ? { not: [] } : /^\(not\b/.test(val) ? { not: names() } : { only: names() };
         else if (key === 'tags' && val === 'not-in-toc') { o.tags = true; o.notInToc = true; }
+        else if (key === 'broken-links') o.brokenLinks = val === 't' ? true : val === 'mark' ? 'mark' : false;
         else if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'toc') o.toc = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'H') o.H = Number(val) || 3;
@@ -209,15 +211,52 @@ export function parseHeadlines(lines, o) {
 }
 
 export const TS_RE = /(<|\[)(\d{4}-\d\d-\d\d(?: [^\s\]>\d-][^\s\]>]*)?(?: \d\d?:\d\d(?:-\d\d?:\d\d)?)?(?: [.+]?\+\d+[hdwmy](?:\/\d+[hdwmy])?)*(?: -\d+[hdwmy])?)(>|\])/;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** format-time-string for the common directives, on the local clock. */
+export function formatTime(fmt, d) {
+  const p = (n, w = 2) => String(n).padStart(w, '0');
+  return fmt.replace(/%([-_0^#]?)([A-Za-z%])/g, (all, flag, c) => {
+    const v = { Y: d.getFullYear(), y: p(d.getFullYear() % 100), m: p(d.getMonth() + 1), d: p(d.getDate()), e: String(d.getDate()).padStart(2, ' '), H: p(d.getHours()), M: p(d.getMinutes()), S: p(d.getSeconds()),
+      B: MONTHS[d.getMonth()], b: MONTHS[d.getMonth()].slice(0, 3), A: WEEKDAYS[d.getDay()], a: WEEKDAYS[d.getDay()].slice(0, 3), F: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, T: `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`, '%': '%' }[c];
+    if (v === undefined) return all;
+    return flag === '-' ? String(v).replace(/^[0 ]+(?=.)/, '') : String(v);
+  });
+}
+
+/**
+ * The text with {{{macros}}} replaced, outside code and verbatim. Arguments are separated by commas (\, is a comma); $1, $2 ... stand for them,
+ * and $0 for the first, as Org does. n(NAME) counts up, keyword(), property(), title, author, date(FORMAT), email, input-file,
+ * modification-time(FORMAT) and time(FORMAT) are built in; a macro that is not defined stops the export.
+ */
 export function expandMacros(s, o, cur) {
-  return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([^)]*)\))?\}\}\}/g, (all, name, args) => {
-    const a = (args ?? '').split(',').map((x) => x.trim());
-    const base = { title: o.title ?? '', author: o.author ?? '', date: o.date ?? '', email: o.email ?? '' };
+  if (!s.includes('{{{')) return s;
+  const literal = scanEmphasis(s, []).filter((e) => e.kind === 'code' || e.kind === 'verbatim');
+  const inLiteral = (i) => literal.some((e) => i >= e.start && i < e.end);
+  const when = (fmt, d) => formatTime(fmt, d);
+  return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([\s\S]*?)\))?\}\}\}/g, (all, name, args, at) => {
+    if (inLiteral(at)) return all;
+    const a = args === undefined ? [] : args.split(/(?<!\\),/).map((x) => x.replace(/\\,/g, ',').trim());
     if (name === 'property') return cur?.props?.[(a[0] ?? '').toUpperCase()] ?? '';
     if (name === 'keyword') return o.keywords[(a[0] ?? '').toUpperCase()] ?? '';
-    if (name in o.macros) return o.macros[name].replace(/\$(\d)/g, (_, n) => a[Number(n) - 1] ?? '');
-    if (name in base) return base[name];
-    return all;
+    if (name in o.macros) return o.macros[name].replace(/\$(\d+)/g, (_, n) => a[Math.max(0, Number(n) - 1)] ?? '');
+    if (name === 'title') return o.title ?? '';
+    if (name === 'author') return o.author ?? '';
+    if (name === 'email') return o.email ?? '';
+    if (name === 'date') return a[0] && /^[<[]\d{4}-\d\d-\d\d/.test(o.date ?? '') ? when(a[0], new Date(`${/\d{4}-\d\d-\d\d/.exec(o.date)[0]}T00:00:00`)) : (o.date ?? '');
+    if (name === 'time') return when(a[0] ?? '%Y-%m-%d', o.now ?? new Date());
+    if (name === 'modification-time') return when(a[0] ?? '%Y-%m-%d', o.modified ?? o.now ?? new Date());
+    if (name === 'input-file') return o.inputFile ?? '';
+    if (name === 'n') {
+      const counters = (o.counters ??= new Map());
+      const key = a[0] ?? '';
+      const act = a[1];
+      if (act === '-') return String(counters.get(key) ?? 0);
+      if (act !== undefined && /^\d+$/.test(act)) { counters.set(key, Number(act)); return act; }
+      counters.set(key, (counters.get(key) ?? 0) + 1);
+      return String(counters.get(key));
+    }
+    throw new ExportError(`Undefined Org macro: ${name}; aborting`);
   });
 }
 
@@ -270,19 +309,28 @@ export const headlineProps = (h) => {
 
 
 
+/** What a link that cannot be resolved becomes: nothing with broken-links:t, [BROKEN LINK: path] with mark, otherwise the export stops. */
+export function brokenLink(ctx, path, esc = (x) => x) {
+  const b = ctx.o.brokenLinks;
+  if (b) ctx.o.report?.(`broken link: ${path} (${b === true ? 'left out' : 'marked'})`);
+  if (b === true) return '';
+  if (b === 'mark') return esc(`[BROKEN LINK: ${path}]`);
+  throw new ExportError(`Org export aborted.  Unable to resolve link: "${path}"\nSee ‘org-export-with-broken-links’`);
+}
+
 const INCLUDE = /^([ \t]*)#\+(INCLUDE|SETUPFILE):[ \t]+(?:"([^"]*)"|(\S+))(.*)$/i;
 /** A code line as Org writes it inside a block: a leading * or #+ gets a comma in front, and the exporters take it off again. */
 export const unescapeCode = (l) => l.replace(/^([ \t]*),(,*(?:\*|#\+))/, '$1$2');
 const escapeCode = (l) => l.replace(/^([ \t]*)(,*)(\*|#\+)/, '$1$2,$3');
 
 /** The lines of one included file as :lines, a search option and :only-contents choose them. */
-function includedLines(content, search, props) {
+function includedLines(content, search, props, target) {
   let lines = content.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
   if (search?.startsWith('*')) {
     const want = search.slice(1).trim();
     const from = lines.findIndex((l) => { const m = HEADING.exec(l); return m && stripHeading(l) === want; });
-    if (from < 0) throw new ExportError(`No match for fuzzy expression: ${search}`);
+    if (from < 0) throw new ExportError(`No match for fuzzy expression: ${search} for ${target}`);
     const lvl = HEADING.exec(lines[from])[1].length;
     let end = lines.length;
     for (let i = from + 1; i < lines.length; i++) { const m = HEADING.exec(lines[i]); if (m && m[1].length <= lvl) { end = i; break; } }
@@ -293,7 +341,7 @@ function includedLines(content, search, props) {
       if (/^[ \t]*:PROPERTIES:[ \t]*$/i.test(lines[k] ?? '')) { while (k < lines.length && !/^[ \t]*:END:/i.test(lines[k])) k++; k++; }
       lines = lines.slice(k);
     }
-  } else if (search) throw new ExportError(`Unsupported search in #+INCLUDE: ${search}`);
+  } else if (search) throw new ExportError(`No match for fuzzy expression: ${search} for ${target}`);
   const range = /^(\d*)-(\d*)$/.exec(props.lines ?? '');
   if (range) lines = lines.slice(range[1] ? Number(range[1]) - 1 : 0, range[2] ? Number(range[2]) - 1 : lines.length);
   return lines;
@@ -302,15 +350,17 @@ const stripHeading = (l) => l.replace(/^\*+[ \t]+/, '').replace(/^(?:[A-Z][A-Z0-
 
 /**
  * The text with #+INCLUDE and #+SETUPFILE lines replaced by the text of the files they name, as Org does before it parses.
- * The files come from opts.readFile(path), which returns the text or nothing; this module reads nothing itself.
+ * The files come from opts.readFile(path), which gets the name from the folder of opts.base (the file being exported) and returns the text or nothing; this module reads nothing itself.
  */
-export function expandDocument(text, opts = {}, depth = 0) {
+export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '') {
   if (!/^[ \t]*#\+(?:INCLUDE|SETUPFILE):/im.test(text)) return text;
   if (depth > 10) throw new ExportError('Recursive file inclusion');
-  const read = (path) => {
-    const got = opts.readFile?.(path);
-    if (typeof got !== 'string') throw new ExportError(`Cannot include file ${path}`);
-    return got;
+  // A file is named from the folder of the file that includes it; a name from the root (/...) is kept as it is.
+  const resolve = (path) => {
+    if (/^[/~]/.test(path)) return path;
+    const parts = base.split('/').slice(0, -1);
+    for (const seg of path.split('/')) { if (seg === '..') parts.pop(); else if (seg !== '.' && seg !== '') parts.push(seg); }
+    return parts.join('/');
   };
   const out = [];
   let level = 0;
@@ -324,14 +374,21 @@ export function expandDocument(text, opts = {}, depth = 0) {
     const m = INCLUDE.exec(line);
     if (!m) { out.push(line); continue; }
     const [, , kind, quoted, bare, rest] = m;
-    const [path, search] = (quoted ?? bare).split('::');
-    const content = read(path);
-    if (kind.toUpperCase() === 'SETUPFILE') { out.push(...expandDocument(content, opts, depth + 1).replace(/\n$/, '').split('\n')); continue; }
+    const target = quoted ?? bare;
+    const [path, search] = target.split('::');
+    const full = resolve(path);
+    const got = opts.readFile?.(full);
+    if (kind.toUpperCase() === 'SETUPFILE') {
+      // Org reports a settings file it cannot read in the message line and goes on.
+      if (typeof got === 'string') out.push(...expandDocument(got, opts, depth + 1, full).replace(/\n$/, '').split('\n'));
+      continue;
+    }
+    if (typeof got !== 'string') throw new ExportError(`Cannot include file ${path}`);
     const props = {};
     for (const p of rest.matchAll(/:([\w-]+)[ \t]+(?:"([^"]*)"|(\S+))/g)) props[p[1].toLowerCase()] = p[2] ?? p[3];
     const words = rest.replace(/:[\w-]+[ \t]+(?:"[^"]*"|\S+)/g, '').trim().split(/\s+/).filter(Boolean);
     const [env, lang] = words;
-    let lines = includedLines(expandDocument(content, opts, depth + 1), search, props);
+    let lines = includedLines(expandDocument(got, opts, depth + 1, full), search, props, target);
     if (!env) {
       const min = Math.min(Infinity, ...lines.flatMap((l) => HEADING.exec(l)?.[1].length ?? []));
       const want = props.minlevel ? Number(props.minlevel) : level + 1;
@@ -348,6 +405,7 @@ export function expandDocument(text, opts = {}, depth = 0) {
 /** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
 export function loadDocument(text, opts = {}) {
   const o = exportSettings(text);
+  o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, '');
   const ctx = makeContext(o, null);
   let lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
