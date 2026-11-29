@@ -166,6 +166,7 @@ const placeForSun = () => { const n = (k) => (setting(k) !== undefined && settin
 /** %%(org-weather): the saved snapshot, the options of org-weather-format and the units. */
 const WEATHER_KEY = 'serita.weather.metric'; // forecasts are kept in Celsius and km/h; the older key held whatever units were set
 localStorage.removeItem('serita.weather');
+navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the saved forecast and files when it is short of space
 const placeForWeather = () => {
   if (weather.snapshot === null && localStorage.getItem(WEATHER_KEY) !== null) weather.snapshot = JSON.parse(localStorage.getItem(WEATHER_KEY));
   weather.options = { format: setting('org-weather-format') || WEATHER_FORMAT, temperature: setting('org-weather-temperature-unit'), speed: setting('org-weather-speed-unit') };
@@ -2300,7 +2301,9 @@ async function pickView() {
 /** The agenda over the agenda files: a full screen of rows for the dates, the TODO list, tags or a search. Tapping a row goes to that heading. */
 async function agendaScreen(loaded = null) {
   agendaState.anchor ??= todayDate();
-  await refreshWeather();
+  // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
+  placeForWeather();
+  let refreshing = weather.snapshot === null ? (await refreshWeather(), null) : refreshWeather();
   let files = loaded?.files;
   try { files ??= await agendaSources(); } catch (e) { failure(e); return; }
   let diary = loaded?.diary ?? await diaryData();
@@ -2353,6 +2356,7 @@ async function agendaScreen(loaded = null) {
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
               h('button', { onclick: async () => { const pick = await pickView(); if (pick) close({ view: pick }); } }, 'Views'), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { class: 'right', onclick: () => close({ today: true }) }, 'Today') : null])));
       count();
+      if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true }); }); }
     });
     if (onMoveKey) document.removeEventListener('keydown', onMoveKey, true);
     if (!act) return;

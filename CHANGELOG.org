@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.14.7
+The Agenda now opens at once with the saved weather and refreshes it behind the screen when org-weather-refresh-interval says it is due, so a restart no longer waits for the network; a failed refresh keeps the saved forecast. The app asks the browser to keep its saved data. In Info, the × is at the right of the title row like every other screen.
+
 * 0.14.6
 The HTML head setting has a shorter description, and the buttons along the bottom of a sheet have less padding, so the row fits on a narrow phone with every label on one line.
 

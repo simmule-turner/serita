@@ -218,7 +218,7 @@ export function createInfo(ui) {
 
       draw();
       sheet.replaceChildren(
-        h('div', { class: 'abar' }, h('button', { 'aria-label': 'Close Info', onclick: () => closeAll() }, '×'), titleEl, h('button', { 'aria-label': 'More', onclick: more }, '⋯')),
+        h('div', { class: 'abar' }, h('button', { 'aria-label': 'More', onclick: more }, '⋯'), titleEl, h('button', { 'aria-label': 'Close Info', onclick: () => closeAll() }, '×')),
         trail, body,
         h('div', { class: 'abar ifoot' }, h('button', { onclick: () => commands['Info-prev']() }, '‹ Prev'), h('button', { onclick: () => commands['Info-up']() }, '↑ Up'), h('button', { onclick: () => commands['Info-next']() }, 'Next ›')),
         h('div', { class: 'abar ifoot' }, h('button', { onclick: menuSheet }, 'Menu'), h('button', { onclick: indexSheet }, 'Index'), h('button', { onclick: () => searchSheet() }, 'Search'), h('button', { onclick: more }, '⋯')));

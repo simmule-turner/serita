@@ -303,3 +303,6 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
+
+### 0.14.7: `app/main.js` (weather refreshed behind the Agenda, storage persistence request), `app/ui/info.js` (× at the right of the title row)
+- Our own changes; no external source.
