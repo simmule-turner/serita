@@ -285,3 +285,6 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.0: `core/export-html.js` (HTML_HEAD lines, print head), `core/export-latex.js` (print layout), `core/export-common.js` (print option), `app/main.js` (HTML head setting, Export sheet rows), `sw.js`, `test/export-print.test.js`, `vendor/paged.polyfill.min.js`, `examples/export.org`, `README.org`
 - `#+HTML_HEAD:` and `#+HTML_HEAD_EXTRA:` put their text into the page head, following Org's documented keywords. The print layouts (HTML page numbers, LaTeX margins, wrapped tables and code) are Serita's own design from the user's report and sample style block; no Emacs or Org source was read and Emacs has no such option, so `test/export-print.test.js` holds hand-written expectations.
 - `vendor/paged.polyfill.min.js` is paged.js 0.4.3 (MIT, Copyright (c) 2018 Adam Hyde), copied unchanged from the npm package with its license in `vendor/LICENSE-pagedjs.md`; it is written into exported HTML when printing is on.
+
+### 0.14.1: `app/ui/config.js` (the HTML head setting is kept), `examples/config.org`, `test/browser/commands.mjs`, `test/browser/export.mjs`
+- Fixes to the 0.14.0 additions; no new source of behavior. The same provenance notes as 0.14.0 apply.

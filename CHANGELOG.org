@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.14.1
+Settings, Emacs, HTML head now keeps what you enter (0.14.0 dropped it, so the row stayed at None), and the head file you name is read at every HTML export.
+
 * 0.14.0
 HTML export reads #+HTML_HEAD: and #+HTML_HEAD_EXTRA: lines, and Settings, Emacs, HTML head adds the same to every export, from one line or a file, so a style or script can come from a file. Page numbers for printing (Export sheet, or #+OPTIONS: print:t) bundles paged.js in the page, so Print to PDF numbers the pages and the table of contents, offline. LaTeX gets a Print layout for xelatex, because large documents ran past the margins, with wrapped tables and code and fonts that have the arrows and symbols.
 
