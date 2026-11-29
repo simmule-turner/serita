@@ -294,3 +294,12 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.14.3: `app/main.js` (the preview runs scripts when printing is on), `test/browser/export.mjs`
 - A correction to the 0.14.0 print option; the same provenance notes as 0.14.0 apply.
+
+### 0.14.4: `app/ui/viewport.js` (tells when the keyboard opens or closes), `app/main.js` (the key row's keyboard button resets when the keyboard closes), `test/viewport.test.js`
+- Our own fix to the key row's keyboard state; no external source.
+
+### 0.14.5: `app/main.js` (the key row's keyboard button resets when the key row is hidden)
+- Our own fix to the key row's keyboard state; no external source.
+
+### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
+- Our own interface adjustment; no external source.

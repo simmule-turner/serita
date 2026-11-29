@@ -1,5 +1,14 @@
 #+TITLE: Changelog
 
+* 0.14.6
+The HTML head setting has a shorter description, and the buttons along the bottom of a sheet have less padding, so the row fits on a narrow phone with every label on one line.
+
+* 0.14.5
+With Emacs keys on, the key row's keyboard button now starts off again whenever the key row goes away (Emacs keys off, or the Outline view), so a keyboard button left on can no longer make every key row press raise the keyboard.
+
+* 0.14.4
+Putting the on-screen keyboard away now keeps it away: the key row's keyboard button goes back to off, and with Emacs keys off the text field lets go of the focus, so pressing a button no longer raises the keyboard again.
+
 * 0.14.3
 With Page numbers for printing on, the Export preview runs paged.js, so the table of contents shows its page numbers there too (before, only the downloaded file did).
 

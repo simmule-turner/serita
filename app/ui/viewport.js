@@ -3,14 +3,17 @@
 // screen scrolls. This follows the visual viewport (a standard browser API) and sizes the app to it, which gives iOS the Android behavior.
 
 /** Sets --vvh and --vvt on the root from the visual viewport and keeps the page from scrolling; returns a function that stops it. */
-export function followViewport(win = window) {
+export function followViewport(win = window, onKeyboard = () => {}) {
   const vv = win.visualViewport;
   if (!vv) return () => {};
   const root = win.document.documentElement;
+  let open = false;
   const fit = () => {
     root.style.setProperty('--vvh', `${vv.height}px`);
     root.style.setProperty('--vvt', `${vv.offsetTop}px`);
-    root.classList.toggle('keyboard', win.innerHeight - vv.height > 120);
+    const now = win.innerHeight - vv.height > 120;
+    root.classList.toggle('keyboard', now);
+    if (now !== open) { open = now; onKeyboard(now); }
     if (win.scrollY || win.scrollX) win.scrollTo(0, 0);
   };
   vv.addEventListener('resize', fit);

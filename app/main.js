@@ -575,6 +575,8 @@ function render() {
   showBack();
   showExtra();
   // With the key row shown, tapping the text does not raise the on-screen keyboard; the keyboard button does.
+  // The key row's keyboard button starts off again whenever the key row goes away (Emacs keys off, another view).
+  if ($('keyrow').hidden) softKeyboard = false;
   editor.inputMode = $('keyrow').hidden || softKeyboard ? 'text' : 'none';
   editor.disabled = !shown;
   if (shown) {
@@ -1365,7 +1367,7 @@ async function emacsAction(what) {
     else if (what === 'emacs') config.update({ settings: { 'view.emacsKeys': String(!emacsKeys()) } });
     else if (what === 'log-drawer') await logDrawerDialog();
     else if (what === 'log-repeat') await logRepeatDialog();
-    else if (what === 'html-head') await lineSetting({ title: 'HTML head', help: 'What goes into the head of every HTML export, such as a style or script. Give HTML on one line, or the name of a file kept next to the document or in the app, for example print-head.html. A #+HTML_HEAD: line in the document replaces it; #+HTML_HEAD_EXTRA: adds to it.', shown: setting('org-html-head') ?? '', key: 'org-html-head', check: (v) => v, said: (v) => (v ? 'HTML head set' : 'No HTML head') });
+    else if (what === 'html-head') await lineSetting({ title: 'HTML head', help: 'HTML for the head of every export, on one line, or the name of a file holding it, such as print-head.html. A #+HTML_HEAD: line in a document replaces it.', shown: setting('org-html-head') ?? '', key: 'org-html-head', check: (v) => v, said: (v) => (v ? 'HTML head set' : 'No HTML head') });
     else if (what === 'link-abbrev') await lineSetting({ title: 'Link abbreviations', help: 'A Lisp list of (name . replacement) pairs, for example ((\"gh\" . \"https://github.com/%s\")). %s stands for the rest of the link and %h for the rest URL-encoded.', shown: setting('org-link-abbrev-alist') ?? '', key: 'org-link-abbrev-alist', check: (v) => { if (v === '') return ''; const f = readForms(v)[0]; if (!Array.isArray(f) && !f?.quote) throw new Error('Expected a list'); return v; }, said: (v) => (v ? 'Link abbreviations set' : 'No link abbreviations') });
     else if (what === 'link-search') await choiceSetting('Link text search', 'org-link-search-must-match-exact-headline', [['', 'Ask to create', 'a missing heading is offered'], ['t', 'Exact headline', 'text must be a headline'], ['nil', 'Any text', 'any text in the file']]);
     else if (what === 'inline-images') config.update({ settings: { 'org-startup-with-inline-images': setting('org-startup-with-inline-images') === 't' ? '' : 't' } });
@@ -4435,7 +4437,13 @@ editor.addEventListener('beforeinput', (e) => {
 let softKeyboard = false;
 const focusEditor = () => { if (document.activeElement !== editor) editor.focus({ preventScroll: true }); };
 
-followViewport();
+// When the keyboard is put away (Back, or its own close key), the key row's keyboard button goes back to off, so pressing a key row button does not raise it again.
+// Without a key row the editor is left too, so a later tap on a button does not bring the keyboard back to the field that still holds the focus.
+followViewport(window, (open) => {
+  if (open) return;
+  if (softKeyboard) { softKeyboard = false; editor.inputMode = $('keyrow').hidden ? 'text' : 'none'; }
+  if ($('keyrow').hidden && document.activeElement === editor) editor.blur();
+});
 const keyRow = createKeyRow({
   root: $('keyrow'),
   store: localStorage,
