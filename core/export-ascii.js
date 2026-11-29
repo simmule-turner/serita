@@ -7,7 +7,7 @@ import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine } from './links.js';
 import { scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, loadDocument, parseElements } from './export-common.js';
+import { ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
 
 export { ExportError };
 
@@ -80,7 +80,7 @@ function plain(s, ctx) {
   const cs = ctx.cs;
   let out = '';
   let i = 0;
-  const skipSpaces = () => { while (s[i] === ' ') i++; };
+  const skipSpaces = () => { if (/[ \n]$/.test(out) || out === '') while (s[i] === ' ') i++; };
   while (i < s.length) {
     const rest = s.slice(i);
     const c = s[i];
@@ -90,7 +90,7 @@ function plain(s, ctx) {
       if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { out += HARD; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (s[i] === '\n') i++; continue; }
       if (rest[1] === '-' && o['-']) { out += '\\-'; i += 2; continue; }
       if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
-        const e = entity(m[1], cs.name);
+        const e = o.e ? entity(m[1], cs.name) : null;
         i += m[0].length;
         if (e !== null) out += e;
         else if (o.tex) out += m[0];
@@ -131,6 +131,12 @@ function plain(s, ctx) {
 /** A translated fixed string, with its %s or %d filled in. */
 const tr = (ctx, key, n) => translate(key, ctx.lang, ctx.cs.name === 'utf-8' ? 'utf-8' : ctx.cs.name === 'latin1' ? 'latin-1' : 'ascii').replace(/%[sd]/, n ?? '');
 
+/** A caption label that already ends in a space (CJK) is not given a second one. */
+const captionLine = (label, text) => (label.endsWith(' ') ? label + text : `${label} ${text}`);
+
+// Emacs fill joins lines without a space where a Chinese, Japanese or Korean character is on either side of the line break.
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
 const SECTION = (t) => (t.number !== undefined && t.number !== null ? t.number : t.title ?? '???');
 
 /** The text of a link; a link with a description also adds an entry to the list at the end of its section. */
@@ -168,7 +174,7 @@ function linkText(it, s, ctx) {
 
 /** Text with its objects: links, emphasis, footnote references, targets and plain text. */
 function inline(str, ctx) {
-  const s = expandMacros(str, ctx.o);
+  const s = expandMacros(str, ctx.o, ctx.cur);
   const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
   const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const emph = scanEmphasis(s, skip);
@@ -264,7 +270,7 @@ function renderTable(el, ctx) {
     else lines.push(r.map((c, j) => ` ${pad(c, widths[j], align[j])} `).join(''));
   });
   if (ctx.cs.bottom) lines.push(ctx.cs.bottom.repeat(total));
-  if (el.aff.caption) lines.push(`${tr(ctx, 'Table %d:', ++ctx.counters.table)} ${inline(el.aff.caption, ctx)}`);
+  if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Table %d:', ++ctx.counters.table), inline(el.aff.caption, ctx)));
   return lines;
 }
 
@@ -281,11 +287,13 @@ function renderItems(el, ctx, width) {
     const numbered = /^\d/.test(it.bullet);
     if (numbered) counter++; else if (!m) counter = 0;
     let box = '';
-    if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { box = `[${m[1]}] `; text = text.slice(m[0].length); }
+    if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { box = ctx.cs.name === 'utf-8' && true ? `${m[1] === 'X' ? '☑' : m[1] === '-' ? '☒' : '☐'} ` : `[${m[1]}] `; text = text.slice(m[0].length); }
     let term = null;
-    if (described && (m = TERM.exec(text))) { term = m[1]; text = m[2] ?? ''; }
+    if ((m = TERM.exec(text))) { if (described) term = m[1]; text = m[2] ?? ''; } // a tag is shown only in a list whose first item has one
     const rest = it.lines.map((l) => l.slice(Math.min(l.match(/^[ \t]*/)[0].length, el.base + it.width)));
+    const wasItem = ctx.inItem; ctx.inItem = true; // inside an item an indented star is a bullet
     const els = parseElements([text, ...rest], ctx);
+    ctx.inItem = wasItem;
     const before = ctx.itemPad;
     let lines;
     if (described) {
@@ -294,7 +302,7 @@ function renderItems(el, ctx, width) {
       if (term !== null) lines = [`${box}${fill(inline(term, ctx), width).join(' ')}${box}`, ...(inner.length ? indentLines(inner, 6) : [''])];
       else lines = ['', ...indentLines(inner, 6)];
     } else {
-      const bullet = numbered ? `${counter}. ` : `${ctx.cs.name === 'utf-8' ? ({ '-': '•', '+': '⁃' }[it.bullet] ?? it.bullet) : it.bullet} `;
+      const bullet = numbered ? `${counter}${it.bullet.slice(-1)} ` : `${ctx.cs.name === 'utf-8' ? ({ '-': '•', '+': '⁃', '*': '‣' }[it.bullet] ?? it.bullet) : it.bullet} `;
       ctx.itemPad = (before ?? 0) + bullet.length;
       if (box && els[0]?.type === 'paragraph') els[0].lines[0] = box + els[0].lines[0];
       const inner = renderElements(els, ctx, width - bullet.length);
@@ -311,7 +319,7 @@ function renderItems(el, ctx, width) {
 
 function renderBlock(el, ctx, siblings, k, width) {
   const { kind, args } = el;
-  const body = el.lines;
+  const body = /^(src|example|export)$/.test(kind) ? el.lines.map(unescapeCode) : el.lines;
   const sub = (w) => renderElements(parseElements(body, ctx), ctx, w);
   if (kind === 'src') {
     const exp = /:exports\s+(\S+)/.exec(args)?.[1] ?? 'code';
@@ -319,7 +327,7 @@ function renderBlock(el, ctx, siblings, k, width) {
     if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
     if (exp !== 'code' && exp !== 'both') return null;
     const lines = box(body.length ? srcCode(body, args) : [], ctx.cs, true);
-    if (el.aff.caption) lines.push(`${tr(ctx, 'Listing %d:', ++ctx.counters.listing)} ${inline(el.aff.caption, ctx)}`);
+    if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Listing %d:', ++ctx.counters.listing), inline(el.aff.caption, ctx)));
     return lines;
   }
   if (kind === 'example') return box(body, ctx.cs);
@@ -336,21 +344,40 @@ function renderBlock(el, ctx, siblings, k, width) {
 
 const isBox = (el) => el.type === 'fixed' || (el.type === 'block' && (el.kind === 'src' || el.kind === 'example'));
 
+/** A drawer: the properties drawer only with prop:, any other as the drawers option (d:) says. */
+function renderDrawer(el, ctx, width) {
+  const o = ctx.o;
+  if (/^PROPERTIES$/i.test(el.name)) {
+    // the first drawer under a heading is stripped before this; a later one prints its text like any drawer
+    if (!o.prop) return renderElements(parseElements(el.lines, ctx), ctx, width);
+    const out = [];
+    for (const l of el.lines) {
+      const m = /^[ \t]*:([^:\s]+):[ \t]*(.*)$/.exec(l);
+      if (m && (o.prop === true || o.prop.some((n) => n.toUpperCase() === m[1].toUpperCase()))) out.push(`${m[1]}: ${m[2]}`.trimEnd());
+    }
+    return out.length ? out : null;
+  }
+  const d = o.drawers;
+  const listed = (d.only ?? d.not).some((n) => n.toUpperCase() === el.name.toUpperCase());
+  if (d.only ? !listed : listed) return null;
+  return renderElements(parseElements(el.lines, ctx), ctx, width);
+}
+
 /** The lines of one element, or null when it is not exported. */
 function renderElement(el, ctx, siblings, k, width) {
   switch (el.type) {
     case 'paragraph': {
-      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).join('\n');
+      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).reduce((acc, l) => (acc === null ? l : acc + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
       return fill(inline(text, ctx), width).map((l) => l.replace(/\\-/g, ''));
     }
     case 'list': return renderItems(el, ctx, width);
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, width);
-    case 'fixed': return (el.keep || !el.aff.results) ? box(el.lines, ctx.cs) : null;
+    case 'fixed': return ctx.o[':'] && (el.keep || !el.aff.results) ? box(el.lines, ctx.cs) : null;
     case 'hr': return [ctx.cs.hr.repeat(width)];
     case 'latex-env': return ctx.o.tex ? el.lines : null;
     case 'keyword': return el.key === 'ascii' ? [el.value] : null;
-    case 'drawer': return /^(?:LOGBOOK|PROPERTIES)$/i.test(el.name) ? null : renderElements(parseElements(el.lines, ctx), ctx, width);
+    case 'drawer': return renderDrawer(el, ctx, width);
     default: return null;
   }
 }
@@ -363,9 +390,10 @@ function renderElements(els, ctx, width) {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     const h = renderElement(el, ctx, els, k, width);
-    if (h === null) { if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
-    if (el.type === 'hr' && before && isBox(before) && before.postBlank === 0) out.push('');
+    if (h === null) { if (out.length && el.type === 'block' && el.kind === 'comment') out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
+    if (el.type === 'hr' && before && isBox(before) && before.type !== 'fixed' && before.postBlank === 0) out.push('');
     out.push(...h);
+    if (el.type === 'fixed') out.push('');
     for (let i = 0; i < el.postBlank; i++) out.push('');
     before = el;
   });
@@ -393,6 +421,7 @@ function titleKeywords(text) {
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, email?: string, now?: Date, charset?: string, width?: number }} [opts] */
 export function exportAscii(text, opts = {}) {
+  text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   const cs = { name: CHARSETS[opts.charset] ? opts.charset : 'ascii', ...CHARSETS[CHARSETS[opts.charset] ? opts.charset : 'ascii'] };
   const width = opts.width ?? WIDTH;
@@ -435,10 +464,10 @@ export function exportAscii(text, opts = {}) {
   for (const h of numbers.keys()) for (const l of h.lines) for (const t of scanLine(l)) if (t.kind === 'target' || t.kind === 'radio') holder.set(t.name.toLowerCase(), numbers.get(h).number ?? undefined);
   for (const [name, t] of ctx.targets) t.number = holder.get(name);
 
-  const titleLine = (h) => {
+  const titleLine = (h, toc = false) => {
     const todo = h.todo && o.todo ? `${h.todo} ` : '';
     const pri = h.priority && o.pri ? `(#${h.priority}) ` : '';
-    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/\n/g, ' ')}`, tags: o.tags && h.tags.length ? `:${h.tags.join(':')}:` : '' };
+    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/\n/g, ' ')}`, tags: o.tags && !(toc && o.notInToc) && h.tags.length ? `:${h.tags.join(':')}:` : '' };
   };
   const withTags = (line, tags, w) => (tags ? line + spaces(Math.max(1, w - swidth(line) - swidth(tags))) + tags : line);
   const sectionLines = (h, w) => {
@@ -446,7 +475,8 @@ export function exportAscii(text, opts = {}) {
     let k = 0;
     const planning = [];
     if (body[k] && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(body[k])) { planning.push(body[k]); k++; }
-    if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; k++; }
+    ctx.cur = h;
+    if (!o.prop && body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; k++; }
     body = body.slice(k);
     const out = [];
     if (o.p && planning.length) {
@@ -576,8 +606,8 @@ export function exportAscii(text, opts = {}) {
       for (const h of list) {
         const v = numbers.get(h);
         if (v.depth > tocDepth || v.low) continue;
-        const { head: t, tags } = quiet(() => titleLine(h));
-        const prefix = `${'.. '.repeat(v.depth - 1)}${v.number ? `${v.index}. ` : ''}`;
+        const { head: t, tags } = quiet(() => titleLine(h, true));
+        const prefix = `${v.depth > 1 ? `${'.'.repeat(3 * (v.depth - 1) - 1)} ` : ''}${v.number ? `${v.index}. ` : ''}`;
         entries.push(withTags(prefix + t, tags, width));
         collect(kidsOf(h));
       }

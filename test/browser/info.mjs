@@ -16,7 +16,7 @@ const top = () => page.locator('#layer .sheet').last();
 const sheetTitle = () => top().locator('h2').first().innerText();
 
 await page.click('#btn-menu');
-ok((await page.locator('.sheet .item').allInnerTexts()).join('|').replace(/\s+/g, ' ') === 'Commands|Export|Settings|Info', 'the menu has Info after Settings');
+ok((await page.locator('.sheet .item').allInnerTexts()).join('|').replace(/\s+/g, ' ') === 'Commands|Export|Import|Settings|Info', 'the menu has Info after Settings');
 await page.locator('.sheet .item', { hasText: 'Info' }).click();
 await info.waitFor();
 ok(await title() === '(serita) Top', 'Info opens at the Top node of the Guide');

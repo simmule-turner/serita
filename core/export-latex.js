@@ -4,7 +4,7 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { scanEmphasis } from './emphasis.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, loadDocument, parseElements, refOf } from './export-common.js';
+import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 
 export { ExportError };
 
@@ -125,7 +125,7 @@ function linkLatex(l, ctx) {
 
 /** The LaTeX for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 function inline(str, ctx) {
-  const s = expandMacros(str, ctx.o);
+  const s = expandMacros(str, ctx.o, ctx.cur);
   const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
   const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const emph = scanEmphasis(s, skip);
@@ -270,7 +270,7 @@ function verse(lines, ctx) {
 
 function renderBlock(el, ctx, siblings, k, depth) {
   const { kind, args } = el;
-  const body = el.lines;
+  const body = /^(src|example|export)$/.test(el.kind) ? el.lines.map(unescapeCode) : el.lines;
   const a = attrsOf(el.aff.attr_latex);
   const sub = () => renderElements(parseElements(body, ctx), ctx, depth).replace(/\n+$/, '');
   if (kind === 'src') {
@@ -357,6 +357,7 @@ function latexKeywords(text) {
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date }} [opts] */
 export function exportLatex(text, opts = {}) {
+  text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   const kw = latexKeywords(text);
   const levels = CLASSES[kw.class] ?? [];

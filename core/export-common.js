@@ -5,14 +5,15 @@ import { scanLine, radioNames } from './links.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
-export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true };
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false };
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
-  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
+  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, keywords: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
   const kw = { todoOpen: [], todoDone: [] };
   for (const m of text.matchAll(/^[ \t]*#\+([A-Za-z_]+):[ \t]*(.*)$/gm)) {
     const k = m[1].toUpperCase(); const v = m[2].trim();
+    if (!(k in o.keywords)) o.keywords[k] = v;
     if (k === 'TITLE') o.title = v;
     else if (k === 'AUTHOR') o.author = v;
     else if (k === 'DATE') o.date = v;
@@ -25,17 +26,23 @@ export function exportSettings(text) {
       const strip = (s) => s.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/\(.*\)$/, ''));
       if (done === undefined) { const all = strip(open); kw.todoOpen.push(...all.slice(0, -1)); kw.todoDone.push(...all.slice(-1)); } else { kw.todoOpen.push(...strip(open)); kw.todoDone.push(...strip(done)); }
     } else if (k === 'OPTIONS') {
-      for (const w of v.split(/\s+/)) {
-        const mm = /^([^:\s]+|\\n|'|<):(.*)$/.exec(w) ?? (w.startsWith('\\n:') ? ['', '\\n', w.slice(3)] : null);
+      for (const w of v.match(/(?:[^\s(]|\((?:[^)"]|"[^"]*")*\))+/g) ?? []) {
+        const mm = /^(\\n|[^:\s]+|'|<|:):(.*)$/.exec(w);
         if (!mm) continue;
         const [, key, val] = mm;
         const on = val !== 'nil';
-        if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
+        const names = () => [...val.matchAll(/"([^"]*)"/g)].map((x) => x[1]);
+        if (key === 'tasks') o.tasks = val === 'nil' ? false : val === 't' ? true : val === 'todo' || val === 'done' ? val : names();
+        else if (key === 'arch') o.arch = val === 'nil' ? false : val === 't' ? true : val;
+        else if (key === 'prop') o.prop = val === 'nil' ? false : val === 't' ? true : names();
+        else if (key === 'd') o.drawers = val === 'nil' ? { only: [] } : val === 't' ? { not: [] } : /^\(not\b/.test(val) ? { not: names() } : { only: names() };
+        else if (key === 'tags' && val === 'not-in-toc') { o.tags = true; o.notInToc = true; }
+        else if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'toc') o.toc = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'H') o.H = Number(val) || 3;
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
         else if (key === '\\n') o.nl = on;
-        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e'].includes(key)) o[key] = on;
+        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':'].includes(key)) o[key] = on;
         else if (key.startsWith('html-')) o.htmlOpts[key] = on;
       }
     }
@@ -133,7 +140,7 @@ export function parseElements(lines, st) {
       push({ type: 'latex-env', lines: lines.slice(i, Math.min(j + 1, lines.length)) });
       i = Math.min(j + 1, lines.length); continue;
     }
-    if ((m = BULLET.exec(line)) && !(m[2] === '*' && m[1] === '')) {
+    if ((m = BULLET.exec(line)) && !(m[2] === '*' && m[1] === '' && !st.inItem)) {
       const base = m[1].length;
       const items = [];
       let cur = null;
@@ -143,8 +150,8 @@ export function parseElements(lines, st) {
         if (isBlank(l)) { blank++; if (blank >= 2) break; if (cur) cur.lines.push(l); i++; continue; }
         const b = BULLET.exec(l);
         const ind = indentOf(l);
-        if (ind < base || (ind === base && !b) || (/^\*+[ \t]/.test(l) && ind === 0)) break;
-        if (ind === base && b && !(b[2] === '*' && ind === 0)) { cur = { bullet: b[2], text: l.slice(b[0].length), lines: [], width: b[0].length, blankBefore: blank }; items.push(cur); blank = 0; i++; continue; }
+        if (ind < base || (ind === base && !b) || (/^\*+[ \t]/.test(l) && ind === 0 && !st.inItem)) break;
+        if (ind === base && b && !(b[2] === '*' && ind === 0 && !st.inItem)) { cur = { bullet: b[2], text: l.slice(b[0].length), lines: [], width: b[0].length, blankBefore: blank }; items.push(cur); blank = 0; i++; continue; }
         if (!cur) break;
         blank = 0; cur.lines.push(l); i++;
       }
@@ -166,7 +173,7 @@ export function parseElements(lines, st) {
     const para = [];
     while (i < lines.length && !isBlank(lines[i])) {
       const l = lines[i];
-      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l))) break;
+      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
       para.push(l); i++;
     }
     push({ type: 'paragraph', lines: para });
@@ -202,10 +209,12 @@ export function parseHeadlines(lines, o) {
 }
 
 export const TS_RE = /(<|\[)(\d{4}-\d\d-\d\d(?: [^\s\]>\d-][^\s\]>]*)?(?: \d\d?:\d\d(?:-\d\d?:\d\d)?)?(?: [.+]?\+\d+[hdwmy](?:\/\d+[hdwmy])?)*(?: -\d+[hdwmy])?)(>|\])/;
-export function expandMacros(s, o) {
+export function expandMacros(s, o, cur) {
   return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([^)]*)\))?\}\}\}/g, (all, name, args) => {
     const a = (args ?? '').split(',').map((x) => x.trim());
     const base = { title: o.title ?? '', author: o.author ?? '', date: o.date ?? '', email: o.email ?? '' };
+    if (name === 'property') return cur?.props?.[(a[0] ?? '').toUpperCase()] ?? '';
+    if (name === 'keyword') return o.keywords[(a[0] ?? '').toUpperCase()] ?? '';
     if (name in o.macros) return o.macros[name].replace(/\$(\d)/g, (_, n) => a[Number(n) - 1] ?? '');
     if (name in base) return base[name];
     return all;
@@ -243,10 +252,11 @@ export function prepare(lines, o, ctx) {
     stack.push(h);
   }
   const roots = heads.filter((h) => !h.parent);
-  const selecting = o.selectTags.length > 0;
+  const selecting = heads.some((h) => h.tags.some((t) => o.selectTags.includes(t)));
   const marked = new Set();
   if (selecting) for (const h of heads) if (h.tags.some((t) => o.selectTags.includes(t))) { for (let p = h; p; p = p.parent) marked.add(p); const down = (x) => { marked.add(x); x.children.forEach(down); }; down(h); }
-  const drop = (h) => excluded(h) || (selecting && !marked.has(h)) || (h.parent && drop(h.parent));
+  const task = (h) => h.todo && (o.tasks === false || (o.tasks === 'todo' && o.doneKw.includes(h.todo)) || (o.tasks === 'done' && !o.doneKw.includes(h.todo)) || (Array.isArray(o.tasks) && !o.tasks.includes(h.todo)));
+  const drop = (h) => excluded(h) || task(h) || (o.arch === false && h.tags.includes('ARCHIVE')) || (selecting && !marked.has(h)) || (h.parent && drop(h.parent));
   heads.forEach((h) => { h.dropped = drop(h); });
   return { pre, heads, roots };
 }
@@ -258,6 +268,82 @@ export const headlineProps = (h) => {
   return props;
 };
 
+
+
+const INCLUDE = /^([ \t]*)#\+(INCLUDE|SETUPFILE):[ \t]+(?:"([^"]*)"|(\S+))(.*)$/i;
+/** A code line as Org writes it inside a block: a leading * or #+ gets a comma in front, and the exporters take it off again. */
+export const unescapeCode = (l) => l.replace(/^([ \t]*),(,*(?:\*|#\+))/, '$1$2');
+const escapeCode = (l) => l.replace(/^([ \t]*)(,*)(\*|#\+)/, '$1$2,$3');
+
+/** The lines of one included file as :lines, a search option and :only-contents choose them. */
+function includedLines(content, search, props) {
+  let lines = content.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  if (search?.startsWith('*')) {
+    const want = search.slice(1).trim();
+    const from = lines.findIndex((l) => { const m = HEADING.exec(l); return m && stripHeading(l) === want; });
+    if (from < 0) throw new ExportError(`No match for fuzzy expression: ${search}`);
+    const lvl = HEADING.exec(lines[from])[1].length;
+    let end = lines.length;
+    for (let i = from + 1; i < lines.length; i++) { const m = HEADING.exec(lines[i]); if (m && m[1].length <= lvl) { end = i; break; } }
+    lines = lines.slice(from, end);
+    if (/^(t|yes)$/i.test(props['only-contents'] ?? '')) {
+      let k = 1;
+      if (/^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(lines[k] ?? '')) k++;
+      if (/^[ \t]*:PROPERTIES:[ \t]*$/i.test(lines[k] ?? '')) { while (k < lines.length && !/^[ \t]*:END:/i.test(lines[k])) k++; k++; }
+      lines = lines.slice(k);
+    }
+  } else if (search) throw new ExportError(`Unsupported search in #+INCLUDE: ${search}`);
+  const range = /^(\d*)-(\d*)$/.exec(props.lines ?? '');
+  if (range) lines = lines.slice(range[1] ? Number(range[1]) - 1 : 0, range[2] ? Number(range[2]) - 1 : lines.length);
+  return lines;
+}
+const stripHeading = (l) => l.replace(/^\*+[ \t]+/, '').replace(/^(?:[A-Z][A-Z0-9_-]*[ \t]+)?(?:\[#[A-Z]\][ \t]+)?/, '').replace(/[ \t]+:[\w@#%:]+:[ \t]*$/, '').trim();
+
+/**
+ * The text with #+INCLUDE and #+SETUPFILE lines replaced by the text of the files they name, as Org does before it parses.
+ * The files come from opts.readFile(path), which returns the text or nothing; this module reads nothing itself.
+ */
+export function expandDocument(text, opts = {}, depth = 0) {
+  if (!/^[ \t]*#\+(?:INCLUDE|SETUPFILE):/im.test(text)) return text;
+  if (depth > 10) throw new ExportError('Recursive file inclusion');
+  const read = (path) => {
+    const got = opts.readFile?.(path);
+    if (typeof got !== 'string') throw new ExportError(`Cannot include file ${path}`);
+    return got;
+  };
+  const out = [];
+  let level = 0;
+  let block = null;
+  for (const line of text.split('\n')) {
+    const h = HEADING.exec(line);
+    if (block) { if (new RegExp(`^[ \\t]*#\\+END_${block}\\b`, 'i').test(line)) block = null; out.push(line); continue; }
+    const b = /^[ \t]*#\+BEGIN_(\S+)/i.exec(line);
+    if (b) { block = b[1]; out.push(line); continue; }
+    if (h) { level = h[1].length; out.push(line); continue; }
+    const m = INCLUDE.exec(line);
+    if (!m) { out.push(line); continue; }
+    const [, , kind, quoted, bare, rest] = m;
+    const [path, search] = (quoted ?? bare).split('::');
+    const content = read(path);
+    if (kind.toUpperCase() === 'SETUPFILE') { out.push(...expandDocument(content, opts, depth + 1).replace(/\n$/, '').split('\n')); continue; }
+    const props = {};
+    for (const p of rest.matchAll(/:([\w-]+)[ \t]+(?:"([^"]*)"|(\S+))/g)) props[p[1].toLowerCase()] = p[2] ?? p[3];
+    const words = rest.replace(/:[\w-]+[ \t]+(?:"[^"]*"|\S+)/g, '').trim().split(/\s+/).filter(Boolean);
+    const [env, lang] = words;
+    let lines = includedLines(expandDocument(content, opts, depth + 1), search, props);
+    if (!env) {
+      const min = Math.min(Infinity, ...lines.flatMap((l) => HEADING.exec(l)?.[1].length ?? []));
+      const want = props.minlevel ? Number(props.minlevel) : level + 1;
+      if (min !== Infinity && want !== min) lines = lines.map((l) => { const x = HEADING.exec(l); return x ? '*'.repeat(Math.max(1, x[1].length + want - min)) + l.slice(x[1].length) : l; });
+      out.push(...lines);
+    } else {
+      const raw = /^(src|example|export)$/i.test(env);
+      out.push(`#+BEGIN_${env}${lang ? ` ${lang}` : ''}`, ...(raw ? lines.map(escapeCode) : lines), `#+END_${env}`);
+    }
+  }
+  return out.join('\n');
+}
 
 /** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
 export function loadDocument(text, opts = {}) {
@@ -294,7 +380,7 @@ export function loadDocument(text, opts = {}) {
       } else { h.low = true; }
       h.ref = refOf(`h:${h.index}:${h.title}`);
       h.id = h.props.CUSTOM_ID || h.ref;
-      h.archived = h.tags.includes('ARCHIVE');
+      h.archived = o.arch === 'headline' && h.tags.includes('ARCHIVE');
       walk(h.children, depth + 1, h.numPath ?? numPath);
     }
   };

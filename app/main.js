@@ -50,6 +50,10 @@ import { createImages } from './ui/images.js';
 import { exportHtml } from '../core/export-html.js';
 import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
+import { exportIcs } from '../core/export-ics.js';
+import { exportVcard, importVcf } from '../core/vcard.js';
+import { importIcs } from '../core/import-ics.js';
+import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
@@ -339,16 +343,45 @@ function ask(title, text, buttons) {
 // ---- Export (C-c C-e) -----------------------------------------------------------------
 
 /** What the dispatcher remembers between uses, as Emacs does with its last export options. */
-const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, charset: 'ascii' };
-const EXPORT_FORMATS = [['html', 'HTML'], ['latex', 'LaTeX'], ['slides', 'HTML slides'], ['ascii', 'Plain text']];
+const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, charset: 'ascii', layout: 'tree', vcard: '3.0' };
+const EXPORT_FORMATS = [['html', 'HTML'], ['slides', 'HTML slides'], ['latex', 'LaTeX'], ['ascii', 'Plain text'], ['ics', 'iCalendar (.ics)'], ['vcf', 'vCard (.vcf)']];
+const CONTACT_LAYOUTS = [['tree', 'Tree'], ['flat', 'Flat']];
+const VCARD_VERSIONS = ['3.0', '4.0', '2.1'];
 const EXPORT_CHARSETS = [['ascii', 'ASCII'], ['latin1', 'Latin-1'], ['utf-8', 'UTF-8']];
 const exportBase = (b) => (b.name ?? b.title ?? 'untitled').replace(/^[a-z]+:/, '').replace(/^.*\//, '').replace(/\.org$/i, '');
 /** Files go beside the Org file only on storages that take any file name: GitHub and WebDAV. */
 const canSaveBeside = (b) => !!b.name && /^(github|webdav):/.test(b.name);
 
-function runExport(b) {
+/** A path inside the including file's folder, with . and .. folded; null when it climbs out or is not relative. */
+function relativeName(b, path) {
+  if (/^([/~]|[a-z]+:)/i.test(path)) return null;
+  const { provider, path: own } = b.name ? parseName(b.name) : { provider: 'local', path: '' };
+  const parts = own.split('/').slice(0, -1);
+  for (const seg of path.split('/')) { if (seg === '..') { if (!parts.length) return null; parts.pop(); } else if (seg !== '.' && seg !== '') parts.push(seg); }
+  return formatName(provider, parts.join('/'));
+}
+
+/** The reader #+INCLUDE and #+SETUPFILE use: files come only from the app's own storage, relative to the including file. */
+async function includeReader(b) {
+  const cache = new Map();
+  for (let round = 0; round < 10; round++) {
+    const missing = new Set();
+    const read = (p) => { if (cache.has(p)) return cache.get(p) ?? undefined; missing.add(p); return ''; };
+    try { expandDocument(b.text, { readFile: read }); } catch (e) { if (!(e instanceof ExportError)) throw e; }
+    if (!missing.size) break;
+    await Promise.all([...missing].map(async (p) => {
+      const name = relativeName(b, p);
+      let text = null;
+      if (name) { try { text = (await app.storage.read(name))?.text ?? null; } catch { text = null; } }
+      cache.set(p, text);
+    }));
+  }
+  return (p) => cache.get(p) ?? undefined;
+}
+
+async function runExport(b) {
   const lines = b.text.split('\n');
-  const o = { body: exportChoice.body, user: user.full };
+  const o = { body: exportChoice.body, user: user.full, readFile: await includeReader(b) };
   if (exportChoice.scope === 'subtree') {
     const at = kindAtCursor().line;
     let i = Math.min(at, lines.length - 1);
@@ -359,6 +392,15 @@ function runExport(b) {
   if (exportChoice.visible) {
     const hidden = hiddenLines(analyze(b.text).foldables, b.folds);
     o.visible = new Set(lines.map((_, i) => i).filter((i) => !hidden.has(i)));
+  }
+  if (exportChoice.format === 'ics' || exportChoice.format === 'vcf') {
+    let region = lines;
+    if (o.subtree !== undefined) { const lvl = /^\*+/.exec(lines[o.subtree])[0].length; let end = lines.length; for (let i = o.subtree + 1; i < lines.length; i++) { const m = /^(\*+)[ \t]/.exec(lines[i]); if (m && m[1].length <= lvl) { end = i; break; } } region = lines.slice(o.subtree, end); }
+    const base = o.subtree ?? 0;
+    if (o.visible) region = region.filter((_, i) => o.visible.has(base + i));
+    const text = region.join('\n');
+    if (exportChoice.format === 'vcf') return { text: exportVcard(text, { style: exportChoice.layout, version: exportChoice.vcard }), ext: 'vcf', type: 'text/vcard' };
+    return { text: exportIcs(text, { name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile }), ext: 'ics', type: 'text/calendar' };
   }
   if (exportChoice.format === 'html') return { text: exportHtml(b.text, { ...o, now: app.clock.now() }), ext: 'html', type: 'text/html' };
   if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now() }), ext: 'tex', type: 'text/x-tex' };
@@ -377,8 +419,10 @@ async function exportDispatch() {
       put(sheet, h('h2', {}, 'Export'),
         row('Format', `${EXPORT_FORMATS.find((f) => f[0] === c.format)[1]} ›`, 'format'),
         row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
-        c.format === 'slides' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
+        c.format === 'slides' || c.format === 'ics' || c.format === 'vcf' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
         c.format === 'ascii' ? row('Character set', EXPORT_CHARSETS.find((x) => x[0] === c.charset)[1], 'charset') : null,
+        c.format === 'vcf' ? row('Contact layout', CONTACT_LAYOUTS.find((x) => x[0] === c.layout)[1], 'layout') : null,
+        c.format === 'vcf' ? row('vCard version', c.vcard, 'vcard') : null,
         row('Visible part only', c.visible ? 'On' : 'Off', 'visible'),
         canSaveBeside(b) ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null,
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close('go') }, 'Export')));
@@ -388,11 +432,13 @@ async function exportDispatch() {
     else if (pick === 'body') c.body = !c.body;
     else if (pick === 'visible') c.visible = !c.visible;
     else if (pick === 'beside') c.beside = !c.beside;
+    else if (pick === 'layout') c.layout = c.layout === 'tree' ? 'flat' : 'tree';
+    else if (pick === 'vcard') c.vcard = VCARD_VERSIONS[(VCARD_VERSIONS.indexOf(c.vcard) + 1) % VCARD_VERSIONS.length];
     else if (pick === 'charset') c.charset = EXPORT_CHARSETS[(EXPORT_CHARSETS.findIndex((x) => x[0] === c.charset) + 1) % EXPORT_CHARSETS.length][0];
     else if (pick === 'format') { const f = await choose('Format', EXPORT_FORMATS.map(([value, label]) => ({ label, value })), { back: '‹ Export' }); if (f && f !== BACK) c.format = f; }
     else if (pick === 'go') {
       let out;
-      try { out = runExport(b); } catch (e) { failure(e); continue; }
+      try { out = await runExport(b); } catch (e) { failure(e); continue; }
       const file = `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
       const next = await exportPreview(b, out, file);
       if (next !== BACK) return;
@@ -1392,6 +1438,36 @@ async function appearance() {
 }
 const custom0 = () => (['monospace', 'sans-serif', 'serif', 'system'].includes(fontChoice()) ? '' : fontChoice());
 
+/** The menu's Import: a calendar or contacts file becomes a new buffer of Org text. Returns true when a buffer was made. */
+async function importData() {
+  for (;;) {
+    const kind = await choose('Import', [{ label: 'iCalendar (.ics)', value: 'ics' }, { label: 'vCard (.vcf)', value: 'vcf' }], { back: '‹ Menu' });
+    if (!kind || kind === BACK) return false;
+    let style = 'tree';
+    if (kind === 'vcf') {
+      const l = await choose('Contact layout', CONTACT_LAYOUTS.map(([value, label]) => ({ label, value })), { back: '‹ Import' });
+      if (!l) return false;
+      if (l === BACK) continue;
+      style = l;
+    }
+    const file = await new Promise((resolve) => {
+      const input = h('input', { type: 'file', accept: kind === 'ics' ? '.ics,text/calendar' : '.vcf,text/vcard', hidden: 'hidden' });
+      input.addEventListener('change', () => { resolve(input.files[0] ?? null); input.remove(); });
+      input.addEventListener('cancel', () => { resolve(null); input.remove(); });
+      document.body.append(input); input.click();
+    });
+    if (!file) continue;
+    try {
+      const text = kind === 'ics' ? importIcs(await file.text()) : importVcf(await file.text(), { style });
+      const count = (text.match(/^\* /gm) ?? []).length;
+      if (!count) { message(`${file.name} has no entries`, true); continue; }
+      session.newScratch(file.name.replace(/\.[^.]*$/, '') + '.org', text);
+      message(`Imported ${countOf(count, 'entry', 'entries')}`);
+      return true;
+    } catch (e) { failure(e); }
+  }
+}
+
 async function exportDialog() {
   const pass = await panel((sheet, close) => {
     const input = h('input', { type: 'password', placeholder: 'Leave empty for none', autocomplete: 'new-password', 'aria-label': 'Passphrase' });
@@ -1525,11 +1601,13 @@ async function builtinMenu() {
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
     { label: 'Export', value: 'export' },
+    { label: 'Import', value: 'import' },
     { label: 'Settings', value: 'settings' },
     { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean));
   if (what === 'restart') restart();
   else if (what === 'commands') await commandPalette();
   else if (what === 'export') await exportDispatch();
+  else if (what === 'import') await importData();
   else if (what === 'settings') await settings();
   else if (what === 'info') await openInfo();
 }
@@ -4104,7 +4182,7 @@ async function commandPalette() {
         said.textContent = argLabel(argState) ? `Next command runs with ${argLabel(argState)}.` : 'No prefix.';
       };
       redraw();
-      const helpBtn = h('button', { class: 'cu', onclick: () => { helping = !helping; helpBtn.classList.toggle('on', helping); said.textContent = helping ? 'Tap a command for its help.' : ''; if (!helping) redraw(); } }, 'Help');
+      const helpBtn = h('button', { class: 'helpbtn', onclick: () => { helping = !helping; helpBtn.classList.toggle('on', helping); said.textContent = helping ? 'Tap a command for its help.' : ''; if (!helping) redraw(); } }, 'Help');
       put(sheet, h('h2', {}, 'Commands'), said, input, list, h('div', { class: 'row prefix' }, helpBtn, cu, h('div', { class: 'digits' }, ...Object.values(digits))));
       input.focus();
     });

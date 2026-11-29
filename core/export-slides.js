@@ -2,7 +2,7 @@
 // not set), BEAMER_ENV, BEAMER_COL, BEAMER_OPT, BEAMER_ACT, notes, themes and the title and outline slides. The page has its own style and its own small
 // script (arrow keys, swipe, tap, steps, notes); it prints one slide to a page. No Emacs or Org source was read.
 
-import { ExportError, isBlank, loadDocument, parseElements } from './export-common.js';
+import { ExportError, expandDocument, isBlank, loadDocument, parseElements } from './export-common.js';
 import { inline, renderElements } from './export-html.js';
 
 export { ExportError };
@@ -39,6 +39,7 @@ const step = (act) => { const m = /<\s*\+?(\d+)?/.exec(act ?? ''); return m && m
  * @returns {string} the whole page
  */
 export function exportSlides(text, opts = {}) {
+  text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   ctx.fnDefs = new Map();
   for (const lns of [pre, ...live.map((h) => h.lines)]) for (const e of parseElements(lns, ctx)) if (e.type === 'fndef') ctx.fnDefs.set(e.label, e);

@@ -1,0 +1,570 @@
+;; org-vcard-contacts-styles-mappings
+nil
+
+
+;; org-vcard-default-version
+"4.0"
+
+
+;; org-vcard-default-language
+"en"
+
+
+;; org-vcard-default-style
+"flat"
+
+
+;; org-vcard-include-import-unknowns
+nil
+
+
+
+;;;;;; export flat all 4.0  (export style=flat version=4.0)
+;; input:
+* Cy One
+:PROPERTIES:
+:N: One;Cy;;;
+:EMAIL: e@x.org
+:EMAIL_HOME: eh@x.org
+:EMAIL_WORK: ew@x.org
+:PHONE: 1
+:CELL: 2
+:LANDLINE: 3
+:WORK_PHONE: 4
+:HOME_PHONE: 5
+:FAX: 6
+:ADDRESS: 7
+:ADDRESS_HOME: 8
+:ADDRESS_WORK: 9
+:ORG: Acme
+:TITLE: Boss
+:URL: http://x.org
+:CATEGORIES: a,b
+:NICKNAME: Cyc
+:BIRTHDAY: 2000-01-02
+:ANNIVERSARY: 2001-02-03
+:NOTE: n
+:PHOTO: http://x/p.png
+:GEO: 1;2
+:TZ: UTC
+:ROLE: r
+:UID: u1
+:CUSTOM: z
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:4.0
+FN:Cy One
+ROLE:r
+PHOTO:http://x/p.png
+NOTE:n
+ANNIVERSARY:2001-02-03
+BDAY:2000-01-02
+NICKNAME:Cyc
+CATEGORIES:a,b
+URL:http://x.org
+TITLE:Boss
+ORG:Acme
+ADR;TYPE="work":9
+ADR;TYPE="home":8
+ADR:7
+TEL;TYPE="fax":6
+TEL;TYPE="voice":3
+TEL;TYPE="cell":2
+TEL:1
+EMAIL;TYPE="work":ew@x.org
+EMAIL;TYPE="home":eh@x.org
+EMAIL:e@x.org
+N:One;Cy;;;
+END:VCARD
+
+
+;;;;;; export flat all 3.0  (export style=flat version=3.0)
+;; input:
+* Cy One
+:PROPERTIES:
+:N: One;Cy;;;
+:EMAIL: e@x.org
+:EMAIL_HOME: eh@x.org
+:EMAIL_WORK: ew@x.org
+:PHONE: 1
+:CELL: 2
+:LANDLINE: 3
+:WORK_PHONE: 4
+:HOME_PHONE: 5
+:FAX: 6
+:ADDRESS: 7
+:ADDRESS_HOME: 8
+:ADDRESS_WORK: 9
+:ORG: Acme
+:TITLE: Boss
+:URL: http://x.org
+:CATEGORIES: a,b
+:NICKNAME: Cyc
+:BIRTHDAY: 2000-01-02
+:ANNIVERSARY: 2001-02-03
+:NOTE: n
+:PHOTO: http://x/p.png
+:GEO: 1;2
+:TZ: UTC
+:ROLE: r
+:UID: u1
+:CUSTOM: z
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Cy One
+N:
+ROLE:r
+PHOTO:http://x/p.png
+NOTE:n
+BDAY:2000-01-02
+NICKNAME:Cyc
+CATEGORIES:a,b
+URL:http://x.org
+TITLE:Boss
+ORG:Acme
+ADR;TYPE=work:9
+ADR;TYPE=home:8
+ADR:7
+TEL;TYPE=fax:6
+TEL;TYPE=voice:3
+TEL;TYPE=cell:2
+TEL:1
+EMAIL;TYPE=work:ew@x.org
+EMAIL;TYPE=home:eh@x.org
+EMAIL:e@x.org
+N:One;Cy;;;
+END:VCARD
+
+
+;;;;;; export flat all 2.1  (export style=flat version=2.1)
+;; input:
+* Cy One
+:PROPERTIES:
+:N: One;Cy;;;
+:EMAIL: e@x.org
+:EMAIL_HOME: eh@x.org
+:EMAIL_WORK: ew@x.org
+:PHONE: 1
+:CELL: 2
+:LANDLINE: 3
+:WORK_PHONE: 4
+:HOME_PHONE: 5
+:FAX: 6
+:ADDRESS: 7
+:ADDRESS_HOME: 8
+:ADDRESS_WORK: 9
+:ORG: Acme
+:TITLE: Boss
+:URL: http://x.org
+:CATEGORIES: a,b
+:NICKNAME: Cyc
+:BIRTHDAY: 2000-01-02
+:ANNIVERSARY: 2001-02-03
+:NOTE: n
+:PHOTO: http://x/p.png
+:GEO: 1;2
+:TZ: UTC
+:ROLE: r
+:UID: u1
+:CUSTOM: z
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:2.1
+FN;CHARSET=US-ASCII:Cy One
+N;CHARSET=US-ASCII:
+ROLE;CHARSET=US-ASCII:r
+PHOTO;CHARSET=US-ASCII:http://x/p.png
+NOTE;CHARSET=US-ASCII:n
+BDAY;CHARSET=US-ASCII:2000-01-02
+CATEGORIES;CHARSET=US-ASCII:a,b
+URL;CHARSET=US-ASCII:http://x.org
+TITLE;CHARSET=US-ASCII:Boss
+ORG;CHARSET=US-ASCII:Acme
+ADR;WORK;CHARSET=US-ASCII:9
+ADR;HOME;CHARSET=US-ASCII:8
+ADR;CHARSET=US-ASCII:7
+TEL;FAX;CHARSET=US-ASCII:6
+TEL;VOICE;CHARSET=US-ASCII:3
+TEL;CELL;CHARSET=US-ASCII:2
+TEL;CHARSET=US-ASCII:1
+EMAIL;WORK;CHARSET=US-ASCII:ew@x.org
+EMAIL;HOME;CHARSET=US-ASCII:eh@x.org
+EMAIL;CHARSET=US-ASCII:e@x.org
+N;CHARSET=US-ASCII:One;Cy;;;
+END:VCARD
+
+
+;;;;;; export tree two 4.0  (export style=tree version=4.0)
+;; input:
+* People
+** Dee Two
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+*** Phones
+**** 555-1
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+**** 555-2
+:PROPERTIES:
+:FIELDTYPE: phone
+:END:
+*** Mail
+**** d@x.org
+:PROPERTIES:
+:FIELDTYPE: email-home
+:END:
+*** Two;Dee;;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Eve Three
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** Acme Corp
+:PROPERTIES:
+:KIND: org
+:FIELDTYPE: name
+:END:
+*** acme@x.org
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+** Not a contact
+*** x@y.z
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:4.0
+FN:Dee Two
+TEL;TYPE="cell":555-1
+TEL:555-2
+EMAIL;TYPE="home":d@x.org
+N:Two;Dee;;;
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Eve Three
+END:VCARD
+BEGIN:VCARD
+VERSION:4.0
+FN:Acme Corp
+EMAIL:acme@x.org
+EMAIL:x@y.z
+END:VCARD
+
+
+;;;;;; export tree two 3.0  (export style=tree version=3.0)
+;; input:
+* People
+** Dee Two
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+*** Phones
+**** 555-1
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+**** 555-2
+:PROPERTIES:
+:FIELDTYPE: phone
+:END:
+*** Mail
+**** d@x.org
+:PROPERTIES:
+:FIELDTYPE: email-home
+:END:
+*** Two;Dee;;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Eve Three
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** Acme Corp
+:PROPERTIES:
+:KIND: org
+:FIELDTYPE: name
+:END:
+*** acme@x.org
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+** Not a contact
+*** x@y.z
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Dee Two
+N:
+TEL;TYPE=cell:555-1
+TEL:555-2
+EMAIL;TYPE=home:d@x.org
+N:Two;Dee;;;
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Eve Three
+N:
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Acme Corp
+N:
+EMAIL:acme@x.org
+EMAIL:x@y.z
+END:VCARD
+
+
+;;;;;; export tree all types 3.0  (export style=tree version=3.0)
+;; input:
+* Fy Four
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** v-n
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** v-email
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+** v-email-home
+:PROPERTIES:
+:FIELDTYPE: email-home
+:END:
+** v-email-work
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+** v-phone
+:PROPERTIES:
+:FIELDTYPE: phone
+:END:
+** v-cell
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+** v-landline
+:PROPERTIES:
+:FIELDTYPE: landline
+:END:
+** v-work-phone
+:PROPERTIES:
+:FIELDTYPE: work-phone
+:END:
+** v-home-phone
+:PROPERTIES:
+:FIELDTYPE: home-phone
+:END:
+** v-fax
+:PROPERTIES:
+:FIELDTYPE: fax
+:END:
+** v-address
+:PROPERTIES:
+:FIELDTYPE: address
+:END:
+** v-address-home
+:PROPERTIES:
+:FIELDTYPE: address-home
+:END:
+** v-address-work
+:PROPERTIES:
+:FIELDTYPE: address-work
+:END:
+** v-org
+:PROPERTIES:
+:FIELDTYPE: org
+:END:
+** v-title
+:PROPERTIES:
+:FIELDTYPE: title
+:END:
+** v-url
+:PROPERTIES:
+:FIELDTYPE: url
+:END:
+** v-categories
+:PROPERTIES:
+:FIELDTYPE: categories
+:END:
+** v-nickname
+:PROPERTIES:
+:FIELDTYPE: nickname
+:END:
+** v-birthday
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** v-anniversary
+:PROPERTIES:
+:FIELDTYPE: anniversary
+:END:
+** v-note
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** v-photo
+:PROPERTIES:
+:FIELDTYPE: photo
+:END:
+** v-geo
+:PROPERTIES:
+:FIELDTYPE: geo
+:END:
+** v-tz
+:PROPERTIES:
+:FIELDTYPE: tz
+:END:
+** v-role
+:PROPERTIES:
+:FIELDTYPE: role
+:END:
+** v-uid
+:PROPERTIES:
+:FIELDTYPE: uid
+:END:
+** v-custom
+:PROPERTIES:
+:FIELDTYPE: custom
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Fy Four
+N:
+N:v-n
+EMAIL:v-email
+EMAIL;TYPE=home:v-email-home
+EMAIL;TYPE=work:v-email-work
+TEL:v-phone
+TEL;TYPE=cell:v-cell
+TEL;TYPE=voice:v-landline
+TEL;TYPE=fax:v-fax
+ADR:v-address
+ADR;TYPE=home:v-address-home
+ADR;TYPE=work:v-address-work
+ORG:v-org
+TITLE:v-title
+URL:v-url
+CATEGORIES:v-categories
+NICKNAME:v-nickname
+BDAY:v-birthday
+NOTE:v-note
+PHOTO:v-photo
+ROLE:v-role
+END:VCARD
+
+
+;;;;;; import all types flat 3.0  (import style=flat version=3.0)
+;; input:
+BEGIN:VCARD
+VERSION:3.0
+FN:G H
+N:H;G;;;
+EMAIL:e@x
+EMAIL;TYPE=INTERNET:e2@x
+TEL:1
+TEL;TYPE=work:2
+TEL;TYPE=home:3
+TEL;TYPE=fax:4
+ADR:;;a;b;c;d;e
+ADR;TYPE=work:;;a;b;c;d;e
+NICKNAME:nn
+BDAY:2000-01-02
+BDAY:20000102
+ANNIVERSARY:2001-02-03
+PHOTO;VALUE=uri:http://x/p.png
+GEO:1;2
+TZ:UTC
+ROLE:r
+UID:u1
+REV:2020
+NOTE:line1\nline2\, ok
+END:VCARD
+
+;; result:
+* G H
+:PROPERTIES:
+:VERSION: 3.0
+:N: H;G;;;
+:EMAIL: e@x
+:EMAIL: e2@x
+:PHONE: 1
+:LANDLINE_WORK: 2
+:LANDLINE_HOME: 3
+:FAX: 4
+:ADDRESS: ;;a;b;c;d;e
+:ADDRESS_WORK: ;;a;b;c;d;e
+:ALIAS: nn
+:BIRTHDAY: 2000-01-02
+:BIRTHDAY: 20000102
+:ROLE: r
+:NOTE: line1\nline2\, ok
+:END:
+
+
+;;;;;; import tree 3.0 two  (import style=tree version=3.0)
+;; input:
+BEGIN:VCARD
+VERSION:3.0
+FN:A B
+N:B;A;;;
+EMAIL;TYPE=home:a@x.org
+ORG:Acme
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:C D
+END:VCARD
+
+;; result:
+* A B
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** a@x.org
+:PROPERTIES:
+:FIELDTYPE: email-home
+:END:
+** B;A;;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Acme
+:PROPERTIES:
+:FIELDTYPE: org
+:END:
+* C D
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+

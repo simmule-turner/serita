@@ -1,0 +1,638 @@
+{
+ "ics-alarm": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-alarm-time 15)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nBEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Meeting\nTRIGGER:-P0DT0H15M0S\nEND:VALARM\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-cats-none": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-categories nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-cats": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-categories '(all-tags category todo-state))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-default": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-desc": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-store-UID nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-escape": {
+  "input": "* A, b; c\\d\n<2026-11-27 Fri 14:00>\nbody, with; special\\chars\nsecond line\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\\, b\\; c\\\\d\nDESCRIPTION:<2026-11-27 Fri 14:00> body\\, with\\; special\\\\chars second line\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-exclude": {
+  "input": "* A :noexport:\n<2026-11-27 Fri 14:00>\n* B :ARCHIVE:\n<2026-11-28 Sat 14:00>\n* C\n<2026-11-29 Sun 14:00>\n** Child\n<2026-11-30 Mon 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:noexport,NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261129T140000\nDTEND:20261129T160000\nSUMMARY:C\nDESCRIPTION:<2026-11-29 Sun 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261130T140000\nDTEND:20261130T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-30 Mon 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-fold": {
+  "input": "* A very long heading word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n<2026-11-27 Fri 14:00>\nlong body text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A very long heading word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\nDESCRIPTION:<2026-11-27 Fri 14:00> long body text text text text text text text\\ntext text text text text text text text text text text text text text\\ntext text text text text text text text text text text text text text\\ntext text text text text\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-inactive": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-with-timestamps 'active)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-nots": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-with-timestamps nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "ics-prio": {
+  "input": "* TODO [#A] A\nDEADLINE: <2026-12-01 Tue>\n* TODO [#C] B\nDEADLINE: <2026-12-02 Wed>\n* TODO C\nDEADLINE: <2026-12-03 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "ics-props": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\n:PROPERTIES:\n:LOCATION: Here\n:ORDERED: t\n:CLASS: PRIVATE\n:TRANSP: TRANSPARENT\n:STATUS: CONFIRMED\n:SUMMARY: Over\n:DESCRIPTION: Desc prop\n:CATEGORIES: a b\n:END:\nbody\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\\n:LOCATION: Here :ORDERED: t :CLASS: PRIVATE :TRANSP: TRANSPARENT\\n:STATUS: CONFIRMED :SUMMARY: Over :DESCRIPTION: Desc prop :CATEGORIES:\\na b\\nbody\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-repeat": {
+  "input": "* D\n<2026-11-26 Thu +1d>\n* W\n<2026-11-26 Thu +2w>\n* M\n<2026-11-26 Thu .+1m>\n* Y\n<2026-11-26 Thu ++1y>\n* H\nSCHEDULED: <2026-11-26 Thu 10:00 +1h>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=DAILY;INTERVAL=1\nSUMMARY:D\nDESCRIPTION:<2026-11-26 Thu +1d>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=WEEKLY;INTERVAL=2\nSUMMARY:W\nDESCRIPTION:<2026-11-26 Thu +2w>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=MONTHLY;INTERVAL=1\nSUMMARY:M\nDESCRIPTION:<2026-11-26 Thu .+1m>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=YEARLY;INTERVAL=1\nSUMMARY:Y\nDESCRIPTION:<2026-11-26 Thu ++1y>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-todo-all": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-abc-1\nDUE:20261201T100000\nSUMMARY:Task one\nLOCATION:Room 1\nDESCRIPTION:Description text.\nCATEGORIES:work,NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDTSTART;VALUE=DATE:20261119\nSUMMARY:Finished\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:COMPLETED\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ics-todo-nil": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-include-todo nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-todo-t": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-abc-1\nDUE:20261201T100000\nSUMMARY:Task one\nLOCATION:Room 1\nDESCRIPTION:Description text.\nCATEGORIES:work,NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-todo-unblocked": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-include-todo 'unblocked)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-abc-1\nDUE:20261201T100000\nSUMMARY:Task one\nLOCATION:Room 1\nDESCRIPTION:Description text.\nCATEGORIES:work,NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDTSTART;VALUE=DATE:20261119\nSUMMARY:Finished\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:COMPLETED\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ics-ts-active": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-use-deadline '(event-if-todo-not-done todo-due) org-icalendar-use-scheduled '(todo-start event-if-todo-not-done))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-abc-1\nDTSTART:20261201T100000\nDTEND:20261201T110000\nSUMMARY:DL: Task one\nLOCATION:Room 1\nDESCRIPTION:Description text.\nCATEGORIES:work,NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-ts-event": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-use-deadline '(event-if-not-todo) org-icalendar-use-scheduled '(event-if-not-todo))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:SC-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:S: Repeating\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-ts-none": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-use-deadline nil org-icalendar-use-scheduled nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-tz-utc": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-timezone \"UTC\")",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-tz": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-timezone \"Europe/Paris\")",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:Europe/Paris\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-utc-ts": {
+  "input": "#+TITLE: Cal\n* TODO Task one :work:\nDEADLINE: <2026-12-01 Tue 10:00-11:00>\n:PROPERTIES:\n:LOCATION: Room 1\n:ID: abc-1\n:END:\nDescription text.\n* Meeting\n<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\n* Repeating\nSCHEDULED: <2026-11-26 Thu +1w>\n* All day span\n<2026-12-24 Thu>--<2026-12-26 Sat>\n* DONE Finished\nCLOSED: [2026-11-20 Fri 10:00] SCHEDULED: <2026-11-19 Thu>\n* Plain heading\nno timestamps\n* Inactive\n[2026-11-26 Thu 09:00]\n* Diary\n<%%(diary-anniversary 1990 11 26)> Anniv\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T153000\nSUMMARY:Meeting\nDESCRIPTION:<2026-11-27 Fri 14:00>--<2026-11-27 Fri 15:30>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nSUMMARY:All day span\nDESCRIPTION:<2026-12-24 Thu>--<2026-12-26 Sat>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261126T090000\nDTEND:20261126T110000\nSUMMARY:Inactive\nDESCRIPTION:[2026-11-26 Thu 09:00]\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:19911126\nDTEND;VALUE=DATE:19911127\nRRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=11;BYMONTHDAY=26\nSUMMARY:Diary\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ics-warn": {
+  "input": "* A\nDEADLINE: <2026-12-01 Tue -3d>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-ascii) (require 'ox-icalendar) (with-temp-file \"/tmp/inc103.org\" (insert \"* Inc\\nline one\\n** Sub\\nline two\\n#+begin_src sh\\nls\\n#+end_src\\n\")) (with-temp-file \"/tmp/set103.org\" (insert \"#+TITLE: FromSetup\\n#+OPTIONS: toc:nil\\n#+MACRO: m MM\\n\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (let ((org-icalendar-uid-prefix nil)) ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART;VALUE=DATE:20261201\nDTEND;VALUE=DATE:20261202\nSUMMARY:DL: A\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "al-0": {
+  "input": "* T\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-alarm-time 0)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:T\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "al-ev": {
+  "input": "* T\n<2026-11-27 Fri 14:00>\n* D\n<2026-11-27 Fri>\n* TODO V\nDEADLINE: <2026-12-01 Tue 10:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-alarm-time 30 org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:T\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nBEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:T\nTRIGGER:-P0DT0H30M0S\nEND:VALARM\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261127\nDTEND;VALUE=DATE:20261128\nSUMMARY:D\nDESCRIPTION:<2026-11-27 Fri>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE:20261201T100000\nSUMMARY:V\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "al-prop": {
+  "input": "* TODO V\nDEADLINE: <2026-12-01 Tue 10:00 -2d>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-alarm-time 15 org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE:20261201T100000\nSUMMARY:V\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "bd-drawer": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\n:LOGBOOK:\n- note\n:END:\nafter\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\\nafter\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "bd-long": {
+  "input": "* B\n<2026-11-27 Fri 14:00>\n\nPara one is here and goes on for a while to need a fill at seventy two columns wide.\n\nPara two.\n- item a\n- item b\n#+begin_src sh\nls -l\n#+end_src\n#+begin_quote\nquoted\n#+end_quote\n| a | b |\n|---+---|\n| 1 | 2 |\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-27 Fri 14:00>\\n\\nPara one is here and goes on for a while to need a fill at seventy two\\ncolumns wide.\\n\\nPara two.\\n- item a\\n- item b\\n\\,----\\n| ls -l\\n`----\\n      quoted\\n a  b\\n------\\n 1  2\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "bd-markup": {
+  "input": "* A *bold* [[https://x.org][link]] \\alpha\n<2026-11-27 Fri 14:00>\nsome /italic/ =code= [[https://y.org]] \\beta\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A *bold* [link] alpha\nDESCRIPTION:<2026-11-27 Fri 14:00> some /italic/ `code' <https://y.org> beta\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "bd-nonascii": {
+  "input": "* éééééééééééééééééééééééééééééééééééééééé\n<2026-11-27 Fri 14:00>\n日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:éééééééééééééééééééééééééééééééééééééééé\nDESCRIPTION:<2026-11-27 Fri 14:00>日本語日本語日本語日本語日本語日本語日本語日本語\\n日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本\\n語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "bd-sub": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\ntext\n** B\nchild text\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00> text\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ct-all": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories '(all-tags category todo-state) org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:p,mycat,TODO\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:p,c,mycat,TODO\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:p,c,mycat,TODO\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ct-cat": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories '(category) org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:mycat\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:mycat\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:mycat\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ct-local": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories '(local-tags) org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:p\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:c\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:c\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ct-nil": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories nil org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ct-prop": {
+  "input": "* A\n:PROPERTIES:\n:CATEGORY: propcat\n:END:\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:propcat\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ct-str": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories '(\"fixed\" local-tags) org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:p\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:c\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:c\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ct-ts": {
+  "input": "#+CATEGORY: mycat\n* TODO Parent :p:\n** TODO Child :c:\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-categories '(todo-state) org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Parent\nCATEGORIES:TODO\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:TODO\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:TODO\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ex-arch-nil": {
+  "input": "* A :ARCHIVE:\n<2026-11-27 Fri 14:00>\n* B\n<2026-11-29 Sun 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-export-with-archived-trees nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261129T140000\nDTEND:20261129T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-29 Sun 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-arch": {
+  "input": "* A :ARCHIVE:\n<2026-11-27 Fri 14:00>\n** Child\n<2026-11-28 Sat 14:00>\n* B\n<2026-11-29 Sun 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-export-with-archived-trees t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:ARCHIVE,NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261128T140000\nDTEND:20261128T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-28 Sat 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261129T140000\nDTEND:20261129T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-29 Sun 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-comment-line": {
+  "input": "* A\n# comment <2026-11-27 Fri 14:00>\n#+begin_comment\n<2026-11-28 Sat 14:00>\n#+end_comment\n<2026-11-29 Sun 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261129T140000\nDTEND:20261129T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-29 Sun 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-opts": {
+  "input": "#+OPTIONS: tasks:nil\n* TODO A\n<2026-11-27 Fri 14:00>\n* B\n<2026-11-28 Sat 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261128T140000\nDTEND:20261128T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-28 Sat 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-order": {
+  "input": "* B\nDEADLINE: <2026-12-01 Tue>\n<2026-11-27 Fri 14:00>\n* A\n<2026-11-26 Thu 14:00>\nSCHEDULED: <2026-11-25 Wed>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-use-deadline '(event-if-not-todo) org-icalendar-use-scheduled '(event-if-not-todo))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART;VALUE=DATE:20261201\nDTEND;VALUE=DATE:20261202\nSUMMARY:DL: B\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261126T140000\nDTEND:20261126T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-26 Thu 14:00> SCHEDULED: <2026-11-25 Wed>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS2-<uuid>\nDTSTART;VALUE=DATE:20261125\nDTEND;VALUE=DATE:20261126\nSUMMARY:A\nDESCRIPTION:<2026-11-26 Thu 14:00> SCHEDULED: <2026-11-25 Wed>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-planning-only": {
+  "input": "* A\nCLOSED: [2026-11-20 Fri 10:00]\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "ex-select": {
+  "input": "#+SELECT_TAGS: pick\n* A :pick:\n<2026-11-27 Fri 14:00>\n* B\n<2026-11-28 Sat 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:pick,NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-src": {
+  "input": "* A\n#+begin_src sh\n<2026-11-27 Fri 14:00>\n#+end_src\n#+begin_example\n<2026-11-28 Sat 14:00>\n#+end_example\n: <2026-11-29 Sun 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "ex-store": {
+  "input": "* A\n:PROPERTIES:\n:ID: a-id\n:END:\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-store-UID t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-a-id\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-tags": {
+  "input": "#+EXCLUDE_TAGS: skip\n* A :skip:\n<2026-11-27 Fri 14:00>\n* B :noexport:\n<2026-11-28 Sat 14:00>\n* COMMENT C\n<2026-11-29 Sun 14:00>\n** Child of B\n<2026-11-30 Mon 14:00>\n* D\n<2026-12-01 Tue 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261128T140000\nDTEND:20261128T160000\nSUMMARY:B\nDESCRIPTION:<2026-11-28 Sat 14:00>\nCATEGORIES:noexport,NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261201T140000\nDTEND:20261201T160000\nSUMMARY:D\nDESCRIPTION:<2026-12-01 Tue 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ex-uid-prefix": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-uid-prefix \"myprefix-\")",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "hd-calname": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-combined-name \"Named\" org-icalendar-combined-description \"CDesc\")",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "hd-empty": {
+  "input": "#+TITLE: T\n* A\ntext\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:T\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "hd-notitle": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "hd-pre": {
+  "input": "<2026-11-27 Fri 14:00> in the preamble\n* A\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "hd-title": {
+  "input": "#+TITLE: My Cal\n#+AUTHOR: Au\n#+DESCRIPTION: Desc text\n#+EMAIL: a@b.c\n* A\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:My Cal\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ib-0": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\nsome body text that is long enough to be cut at some point maybe here we go\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-body 0)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ib-100": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\nsome body text that is long enough to be cut at some point maybe here we go\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-body 100)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00> some body text that is long enough to be cut at\\nsome point maybe here we go\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ib-20": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\nsome body text that is long enough to be cut at some point maybe here we go\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-body 20)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:0\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ib-nil": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\nsome body text that is long enough to be cut at some point maybe here we go\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-body nil)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ib-t": {
+  "input": "* A\n<2026-11-27 Fri 14:00>\nsome body text that is long enough to be cut at some point maybe here we go\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-body t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 14:00> some body text that is long enough to be cut at\\nsome point maybe here we go\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "pr-a": {
+  "input": "* TODO [#A] A\nDEADLINE: <2026-12-01 Tue>\n* TODO [#B] B\nDEADLINE: <2026-12-02 Wed>\n* TODO [#C] C\nDEADLINE: <2026-12-03 Thu>\n* TODO D\nDEADLINE: <2026-12-04 Fri>\n* TODO [#E] E\nDEADLINE: <2026-12-05 Sat>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:A\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:1\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261202\nSUMMARY:B\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261203\nSUMMARY:C\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:9\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261204\nSUMMARY:D\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261205\nSUMMARY:E\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:17\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "pr-ev": {
+  "input": "* Ev\n:PROPERTIES:\n:LOCATION: Here\n:ORDERED: t\n:CLASS: PRIVATE\n:TRANSP: TRANSPARENT\n:STATUS: CONFIRMED\n:SUMMARY: Over\n:DESCRIPTION: Desc prop\n:CATEGORIES: a b\n:ID: myid-1\n:END:\n<2026-11-27 Fri 14:00>\nbody\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-myid-1\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Over\nLOCATION:Here\nCLASS:PRIVATE\nDESCRIPTION:Desc prop\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "pr-id": {
+  "input": "* Ev\n:PROPERTIES:\n:ID: ev-id-9\n:END:\n<2026-11-27 Fri 14:00> and <2026-11-28 Sat 10:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-ev-id-9\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Ev\nDESCRIPTION:<2026-11-27 Fri 14:00> and <2026-11-28 Sat 10:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS2-ev-id-9\nDTSTART:20261128T100000\nDTEND:20261128T120000\nSUMMARY:Ev\nDESCRIPTION:<2026-11-27 Fri 14:00> and <2026-11-28 Sat 10:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "pr-inh": {
+  "input": "* Parent\n:PROPERTIES:\n:LOCATION: Upstairs\n:END:\n** Child\n<2026-11-27 Fri 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Child\nDESCRIPTION:<2026-11-27 Fri 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "pr-todo": {
+  "input": "* TODO Td\nDEADLINE: <2026-12-01 Tue>\n:PROPERTIES:\n:LOCATION: Here\n:CLASS: PRIVATE\n:STATUS: CONFIRMED\n:SUMMARY: Over\n:DESCRIPTION: Desc prop\n:CATEGORIES: a b\n:ID: myid-2\n:END:\nbody\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-myid-2\nDUE;VALUE=DATE:20261201\nSUMMARY:Over\nLOCATION:Here\nCLASS:PRIVATE\nDESCRIPTION:Desc prop\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "sx-anniv-nm": {
+  "input": "* S\n<%%(diary-anniversary 1990 11 26 \"Name\")> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:19911126\nDTEND;VALUE=DATE:19911127\nRRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=11;BYMONTHDAY=26\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-anniv": {
+  "input": "* S\n<%%(diary-anniversary 1990 11 26)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:19911126\nDTEND;VALUE=DATE:19911127\nRRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=11;BYMONTHDAY=26\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-anniv2": {
+  "input": "* S\n<%%(diary-anniversary 11 26 1990)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:19911126\nDTEND;VALUE=DATE:19911127\nRRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=11;BYMONTHDAY=26\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-block": {
+  "input": "* S\n<%%(diary-block 2026 12 1 2026 12 3)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261201\nDTEND;VALUE=DATE:20261204\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-cyclic": {
+  "input": "* S\n<%%(diary-cyclic 3 2026 11 26)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261126\nDTEND;VALUE=DATE:20261127\nRRULE:FREQ=DAILY;INTERVAL=3\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-date": {
+  "input": "* S\n<%%(diary-date 11 26 2026)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "sx-float": {
+  "input": "* S\n<%%(diary-float 11 4 4)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261129\nEXDATE;VALUE=DATE:20261129\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "sx-other": {
+  "input": "* S\n<%%(org-contacts-anniversaries)> text after\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "sx-plain-line": {
+  "input": "<%%(diary-anniversary 1990 11 26)> Bday\n* A\ntext\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nEND:VCALENDAR\n"
+ },
+ "sx-time": {
+  "input": "* S\n<%%(diary-anniversary 1990 11 26)> 14:00 Timed\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:19911126\nDTEND;VALUE=DATE:19911127\nRRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=11;BYMONTHDAY=26\nSUMMARY:S\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "td-both": {
+  "input": "* TODO Both\nSCHEDULED: <2026-11-30 Mon 09:00> DEADLINE: <2026-12-01 Tue 17:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDTSTART:20261130T090000\nDUE:20261201T170000\nSUMMARY:Both\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-dl-date": {
+  "input": "* TODO D only\nDEADLINE: <2026-12-01 Tue>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:D only\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-dlsched-plain": {
+  "input": "* N\nSCHEDULED: <2026-11-30 Mon 09:00> DEADLINE: <2026-12-01 Tue 17:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-use-deadline '(event-if-not-todo) org-icalendar-use-scheduled '(event-if-not-todo))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART:20261201T170000\nDTEND:20261201T190000\nSUMMARY:DL: N\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:SC-<uuid>\nDTSTART:20261130T090000\nDTEND:20261130T110000\nSUMMARY:S: N\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "td-doing": {
+  "input": "#+TODO: TODO DOING | DONE\n* DOING Working\nDEADLINE: <2026-12-01 Tue>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Working\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-done": {
+  "input": "* DONE Fin\nCLOSED: [2026-11-20 Fri 10:00] DEADLINE: <2026-11-19 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261119\nSUMMARY:Fin\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:COMPLETED\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-ev": {
+  "input": "* TODO T\nSCHEDULED: <2026-11-30 Mon 09:00> DEADLINE: <2026-12-01 Tue 17:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t org-icalendar-use-deadline '(event-if-todo) org-icalendar-use-scheduled '(event-if-todo))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART:20261201T170000\nDTEND:20261201T190000\nSUMMARY:DL: T\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:SC-<uuid>\nDTSTART:20261130T090000\nDTEND:20261130T110000\nSUMMARY:S: T\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:T\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-evnd": {
+  "input": "* DONE T\nSCHEDULED: <2026-11-30 Mon> DEADLINE: <2026-12-01 Tue>\n* TODO U\nSCHEDULED: <2026-11-30 Mon> DEADLINE: <2026-12-01 Tue>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo nil org-icalendar-use-deadline '(event-if-todo-not-done) org-icalendar-use-scheduled '(event-if-todo-not-done))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART;VALUE=DATE:20261201\nDTEND;VALUE=DATE:20261202\nSUMMARY:DL: U\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:SC-<uuid>\nDTSTART;VALUE=DATE:20261130\nDTEND;VALUE=DATE:20261201\nSUMMARY:S: U\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "td-evnt": {
+  "input": "* TODO T\nSCHEDULED: <2026-11-30 Mon> DEADLINE: <2026-12-01 Tue>\n* N\nSCHEDULED: <2026-11-30 Mon> DEADLINE: <2026-12-01 Tue>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo nil org-icalendar-use-deadline '(event-if-not-todo) org-icalendar-use-scheduled '(event-if-not-todo))",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:DL-<uuid>\nDTSTART;VALUE=DATE:20261201\nDTEND;VALUE=DATE:20261202\nSUMMARY:DL: N\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:SC-<uuid>\nDTSTART;VALUE=DATE:20261130\nDTEND;VALUE=DATE:20261201\nSUMMARY:S: N\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "td-nested": {
+  "input": "* TODO Parent\nDEADLINE: <2026-12-01 Tue>\n** TODO Child\nDEADLINE: <2026-12-02 Wed>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Parent\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261202\nSUMMARY:Child\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-none": {
+  "input": "* TODO Nothing\nbody\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nSUMMARY:Nothing\nDESCRIPTION:body\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-sched": {
+  "input": "* TODO S only\nSCHEDULED: <2026-11-30 Mon>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDTSTART;VALUE=DATE:20261130\nSUMMARY:S only\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-tags": {
+  "input": "* Parent :ptag:\n** TODO Child :ctag:\nDEADLINE: <2026-12-01 Tue>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo 'all)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child\nCATEGORIES:ctag,NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "td-unblocked": {
+  "input": "* TODO Parent\n** TODO Child 1\nDEADLINE: <2026-12-01 Tue>\n** TODO Child 2\nDEADLINE: <2026-12-02 Wed>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-include-todo 'unblocked)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261201\nSUMMARY:Child 1\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nUID:TODO-<uuid>\nDUE;VALUE=DATE:20261202\nSUMMARY:Child 2\nCATEGORIES:NAME\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+ },
+ "ts-all": {
+  "input": "* A\n<2026-11-27 Fri 10:00> [2026-11-28 Sat 10:00]\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 10:00> [2026-11-28 Sat 10:00]\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS2-<uuid>\nDTSTART:20261128T100000\nDTEND:20261128T120000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 10:00> [2026-11-28 Sat 10:00]\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-dateless": {
+  "input": "* A\n<2026-11-27 xx 10:00>\n* B\n<2026-11-27 10:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nSUMMARY:A\nDESCRIPTION:<2026-11-27 Fri 10:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nSUMMARY:B\nDESCRIPTION:<2026-11-27 Fri 10:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-endofyear": {
+  "input": "* A\n<2026-12-31 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261231\nDTEND;VALUE=DATE:20270101\nSUMMARY:A\nDESCRIPTION:<2026-12-31 Thu>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-hourrep": {
+  "input": "* H\n<2026-11-27 Fri 10:00 +1h>\n* D\n<2026-11-27 Fri 10:00 +3d>\n* W\n<2026-11-27 Fri 10:00 ++1w>\n* Y\n<2026-11-27 Fri 10:00 .+2y>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nRRULE:FREQ=HOURLY;INTERVAL=1\nSUMMARY:H\nDESCRIPTION:<2026-11-27 Fri 10:00 +1h>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nRRULE:FREQ=DAILY;INTERVAL=3\nSUMMARY:D\nDESCRIPTION:<2026-11-27 Fri 10:00 +3d>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:W\nDESCRIPTION:<2026-11-27 Fri 10:00 ++1w>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nRRULE:FREQ=YEARLY;INTERVAL=2\nSUMMARY:Y\nDESCRIPTION:<2026-11-27 Fri 10:00 .+2y>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-inactive-range": {
+  "input": "* I\n[2026-11-27 Fri 10:00]--[2026-11-28 Sat 12:00]\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-with-timestamps t)",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261128T120000\nSUMMARY:I\nDESCRIPTION:[2026-11-27 Fri 10:00]--[2026-11-28 Sat 12:00]\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-longrange": {
+  "input": "* A\n<2026-11-29 Sun>--<2026-12-02 Wed>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20261129\nDTEND;VALUE=DATE:20261203\nSUMMARY:A\nDESCRIPTION:<2026-11-29 Sun>--<2026-12-02 Wed>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-midnight": {
+  "input": "* L\n<2026-11-27 Fri 23:30>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T233000\nDTEND:20261128T013000\nSUMMARY:L\nDESCRIPTION:<2026-11-27 Fri 23:30>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-multi": {
+  "input": "* M\nfirst <2026-11-27 Fri 14:00> second <2026-11-28 Sat> third [2026-11-29 Sun]\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:M\nDESCRIPTION:first <2026-11-27 Fri 14:00> second <2026-11-28 Sat> third [2026-11-29\\nSun]\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS2-<uuid>\nDTSTART;VALUE=DATE:20261128\nDTEND;VALUE=DATE:20261129\nSUMMARY:M\nDESCRIPTION:first <2026-11-27 Fri 14:00> second <2026-11-28 Sat> third [2026-11-29\\nSun]\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-range-days": {
+  "input": "* R\n<2026-11-27 Fri 22:00>--<2026-11-28 Sat 02:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T220000\nDTEND:20261128T020000\nSUMMARY:R\nDESCRIPTION:<2026-11-27 Fri 22:00>--<2026-11-28 Sat 02:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-range-same": {
+  "input": "* R\n<2026-11-27 Fri 22:00-23:30>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T220000\nDTEND:20261127T233000\nSUMMARY:R\nDESCRIPTION:<2026-11-27 Fri 22:00-23:30>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-rep-range": {
+  "input": "* R\n<2026-11-27 Fri 10:00 +1w>--<2026-11-27 Fri 11:00 +1w>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T110000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:R\nDESCRIPTION:<2026-11-27 Fri 10:00 +1w>--<2026-11-27 Fri 11:00 +1w>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-title": {
+  "input": "* Meet <2026-11-27 Fri 14:00> now\nbody\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T140000\nDTEND:20261127T160000\nSUMMARY:Meet <2026-11-27 Fri 14:00>  now\nDESCRIPTION:body\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "ts-warn": {
+  "input": "* W\n<2026-11-27 Fri 10:00 +1w -2d>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "UTC",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261127T100000\nDTEND:20261127T120000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:W\nDESCRIPTION:<2026-11-27 Fri 10:00 +1w -2d>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "tz-def": {
+  "input": "* Meet\n<2026-07-01 Wed 14:00>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn ",
+  "tz": "Europe/Paris",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:Europe/Paris\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20260701T140000\nDTEND:20260701T160000\nSUMMARY:Meet\nDESCRIPTION:<2026-07-01 Wed 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "tzn": {
+  "input": "#+TITLE: Z\n* Meet\n<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\n* Winter\n<2026-12-01 Tue 14:00>\n* Day\n<2026-07-02 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-timezone nil)",
+  "tz": "America/New_York",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:EST\nX-WR-CALDESC:Z\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20260701T140000\nDTEND:20260701T150000\nSUMMARY:Meet\nDESCRIPTION:<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261201T140000\nDTEND:20261201T160000\nSUMMARY:Winter\nDESCRIPTION:<2026-12-01 Tue 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20260702\nDTEND;VALUE=DATE:20260703\nSUMMARY:Day\nDESCRIPTION:<2026-07-02 Thu>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "tzny": {
+  "input": "#+TITLE: Z\n* Meet\n<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\n* Winter\n<2026-12-01 Tue 14:00>\n* Day\n<2026-07-02 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-timezone \"America/New_York\")",
+  "tz": "America/New_York",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:America/New_York\nX-WR-CALDESC:Z\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20260701T140000\nDTEND:20260701T150000\nSUMMARY:Meet\nDESCRIPTION:<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261201T140000\nDTEND:20261201T160000\nSUMMARY:Winter\nDESCRIPTION:<2026-12-01 Tue 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20260702\nDTEND;VALUE=DATE:20260703\nSUMMARY:Day\nDESCRIPTION:<2026-07-02 Thu>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "tzp": {
+  "input": "#+TITLE: Z\n* Meet\n<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\n* Winter\n<2026-12-01 Tue 14:00>\n* Day\n<2026-07-02 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-timezone \"Europe/Paris\")",
+  "tz": "America/New_York",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:Europe/Paris\nX-WR-CALDESC:Z\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20260701T140000\nDTEND:20260701T150000\nSUMMARY:Meet\nDESCRIPTION:<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261201T140000\nDTEND:20261201T160000\nSUMMARY:Winter\nDESCRIPTION:<2026-12-01 Tue 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20260702\nDTEND;VALUE=DATE:20260703\nSUMMARY:Day\nDESCRIPTION:<2026-07-02 Thu>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ },
+ "tzu": {
+  "input": "#+TITLE: Z\n* Meet\n<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\n* Winter\n<2026-12-01 Tue 14:00>\n* Day\n<2026-07-02 Thu>\n",
+  "forms": "(insert a) (org-store-log-note)) (org-kill-note-or-show-branches))))))\n  (org-element-cache-reset)\n  (require 'ox-icalendar) (with-temp-file \"/tmp/inc105.org\" (insert \"x\"))\n  (goto-char (point-min)) (forward-line 0) (move-to-column 0)\n  (setq res (condition-case e (progn (progn (setq org-icalendar-timezone \"UTC\")",
+  "tz": "America/New_York",
+  "ics": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:NAME\nX-WR-TIMEZONE:UTC\nX-WR-CALDESC:Z\nCALSCALE:GREGORIAN\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20260701T140000\nDTEND:20260701T150000\nSUMMARY:Meet\nDESCRIPTION:<2026-07-01 Wed 14:00>--<2026-07-01 Wed 15:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART:20261201T140000\nDTEND:20261201T160000\nSUMMARY:Winter\nDESCRIPTION:<2026-12-01 Tue 14:00>\nCATEGORIES:NAME\nEND:VEVENT\nBEGIN:VEVENT\nUID:TS1-<uuid>\nDTSTART;VALUE=DATE:20260702\nDTEND;VALUE=DATE:20260703\nSUMMARY:Day\nDESCRIPTION:<2026-07-02 Thu>\nCATEGORIES:NAME\nEND:VEVENT\nEND:VCALENDAR\n"
+ }
+}

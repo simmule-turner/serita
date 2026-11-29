@@ -32,7 +32,7 @@ await openExport();
 ok(await sheet.locator('h2').innerText() === 'Export', 'the Commands palette opens the dispatcher');
 await page.keyboard.press('Escape');
 await page.click('#btn-menu');
-ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'Commands|Export|Settings|Info', 'the menu lists Commands, Export, Settings and Info in that order');
+ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'Commands|Export|Import|Settings|Info', 'the menu lists Commands, Export, Import, Settings and Info in that order');
 await b('Export').click();
 await sheet.locator('h2', { hasText: 'Export' }).waitFor();
 ok(true, 'Menu, Export opens the dispatcher');
@@ -124,6 +124,47 @@ const txt = await sheet.locator('pre.export-text').innerText();
 ok(/[═─]{3}/.test(txt), 'plain text shows as text with the UTF-8 rules under its headlines');
 ok(/^Plain text · .*\.txt$/.test(await sheet.locator('h2').innerText()), 'the file is named .txt');
 await page.keyboard.press('Escape');
+
+// iCalendar and vCard: the formats come in the order Settings promises, with their own rows; an included file is read from the app's storage
+files.set('inc.org', '* Meet\n<2026-12-01 Tue 10:00>\n');
+await page.fill('#editor', '#+TITLE: Cal\n#+INCLUDE: "inc.org"\n');
+await openExport();
+await sheet.getByRole('button', { name: /Format/ }).click();
+ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'HTML|HTML slides|LaTeX|Plain text|iCalendar (.ics)|vCard (.vcf)', 'the formats are listed HTML, HTML slides, LaTeX, Plain text, iCalendar, vCard');
+await b('iCalendar (.ics)').click();
+await sheet.locator('h2', { hasText: 'Export' }).waitFor();
+ok(await sheet.getByRole('button', { name: /Body only/ }).count() === 0 && await sheet.getByRole('button', { name: /Contact layout/ }).count() === 0, 'iCalendar shows neither body only nor the contact rows');
+await b('Export').click();
+await sheet.locator('pre.export-text').waitFor();
+const ics = await sheet.locator('pre.export-text').innerText();
+ok(/BEGIN:VCALENDAR/.test(ics) && /SUMMARY:Meet/.test(ics) && /\.ics$/.test(await sheet.locator('h2').innerText()), 'iCalendar shows the calendar; the included file is part of it');
+await page.keyboard.press('Escape');
+await page.fill('#editor', '* Ada Lovelace\n:PROPERTIES:\n:EMAIL: ada@example.com\n:END:\n');
+await openExport();
+await sheet.getByRole('button', { name: /Format/ }).click();
+await b('vCard (.vcf)').click();
+await sheet.locator('h2', { hasText: 'Export' }).waitFor();
+await sheet.getByRole('button', { name: /vCard version/ }).click();
+ok(/4\.0/.test(await sheet.getByRole('button', { name: /vCard version/ }).innerText()), 'tapping the vCard version steps from 3.0 to 4.0');
+await sheet.getByRole('button', { name: /vCard version/ }).click();
+await sheet.getByRole('button', { name: /vCard version/ }).click();
+await sheet.getByRole('button', { name: /Contact layout/ }).click();
+await b('Export').click();
+await sheet.locator('pre.export-text').waitFor();
+const vcf = await sheet.locator('pre.export-text').innerText();
+ok(/BEGIN:VCARD/.test(vcf) && /VERSION:3\.0/.test(vcf) && /EMAIL.*ada@example\.com/.test(vcf), 'vCard shows the card in version 3.0');
+await page.keyboard.press('Escape');
+
+// Menu, Import
+await page.click('#btn-menu');
+await b('Import').click();
+await sheet.getByRole('button', { name: 'vCard (.vcf)' }).click();
+const chooser = page.waitForEvent('filechooser');
+await sheet.getByRole('button', { name: 'Tree' }).click();
+const chosen = await chooser;
+await chosen.setFiles({ name: 'friends.vcf', mimeType: 'text/vcard', buffer: Buffer.from('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\nN:Lovelace;Ada;;;\r\nEMAIL:ada@example.com\r\nEND:VCARD\r\n') });
+await page.waitForFunction(() => /Ada Lovelace/.test(document.querySelector('#editor')?.value ?? ''));
+ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf opens a new buffer with the contact');
 
 ok(errors.length === 0, `no page errors ${errors.join(';')}`);
 await close();

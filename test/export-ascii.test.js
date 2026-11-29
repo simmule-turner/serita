@@ -10,6 +10,7 @@ const options = (id, c) => {
   const cs = /:ascii-charset (\S+)\)?/.exec(c.opts);
   if (cs) o.charset = cs[1];
   if (c.width) o.width = c.width;
+  if (c.files) o.readFile = (p) => c.files[p];
   if (id === 'af-visible') o.visible = new Set([0, 2]);
   if (id === 'd-visible-text') o.visible = new Set([0, 1, 2, 4]);
   if (c.sub) { const hs = c.input.split('\n').flatMap((l, k) => (/^\*/.test(l) ? [k] : [])); o.subtree = hs[Math.min(2, hs.length - 1)]; }
@@ -27,7 +28,7 @@ for (const [id, c] of Object.entries(fixture)) {
   test(`export ascii: ${id}`, () => {
     let got;
     try { got = exportAscii(c.input, options(id, c)); } catch (e) { got = `ERR:${e.message}`; }
-    if (c.error) { assert.match(got, /^ERR:(Unable to resolve link|Definition not found)/); return; }
+    if (c.error) { assert.match(got, /^ERR:(Unable to resolve link|Definition not found|Cannot include file)/); return; }
     assert.equal(plain(got), plain(c.ascii));
   });
 }

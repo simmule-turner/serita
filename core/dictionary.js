@@ -1402,6 +1402,6 @@ export const DICTIONARY = {
 
 /** The text of `key` in `lang` for an encoding ('ascii', 'latin-1', 'utf-8'); the key itself, which is English, when there is none. */
 export function translate(key, lang, encoding) {
-  const e = DICTIONARY[key]?.[Object.keys(DICTIONARY[key]).find((k) => k.toLowerCase() === String(lang).toLowerCase())];
+  const e = DICTIONARY[key]?.[Object.keys(DICTIONARY[key]).find((k) => k === lang)];
   return e?.[encoding] ?? e?.default ?? key;
 }

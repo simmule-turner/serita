@@ -4,7 +4,7 @@
 
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
-import { ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, loadDocument, parseElements, refOf } from './export-common.js';
+import { ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { scanEmphasis } from './emphasis.js';
 
@@ -111,7 +111,7 @@ function linkHtml(l, text, ctx) {
 
 /** The HTML for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 export function inline(str, ctx) {
-  const s = expandMacros(str, ctx.o);
+  const s = expandMacros(str, ctx.o, ctx.cur);
   const found = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
   const skip = found.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const emph = scanEmphasis(s, skip);
@@ -226,7 +226,7 @@ function srcCode(lines, args, ctx) {
 
 function renderBlock(el, ctx, siblings, k) {
   const { kind, args } = el;
-  const body = el.lines;
+  const body = /^(src|example|export)$/.test(el.kind) ? el.lines.map(unescapeCode) : el.lines;
   const sub = (lines) => renderElements(parseElements(lines, ctx), ctx);
   if (kind === 'src') {
     const lang = args.split(/\s+/)[0];
@@ -298,6 +298,7 @@ export function renderElements(els, ctx) {
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date, name?: string }} [opts] */
 export function exportHtml(text, opts = {}) {
+  text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   const sectionHtml = (lns, h) => {
     let body = lns;

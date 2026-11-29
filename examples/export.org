@@ -42,3 +42,21 @@ Plain text export (Format, Plain text) draws the table below with dashes[fn:1] a
 #+ASCII: This line is copied as it is into the plain text export.
 
 [fn:1] Footnotes come at the end.
+
+* Included file
+#+INCLUDE: reads a file saved beside this one. Save a file named parts.org next to your copy of this one, and add this line where its text should appear:
+#+begin_example
+#+INCLUDE: "parts.org" :minlevel 2
+#+end_example
+
+* Calendar and contacts :noexport:
+Export, Format, iCalendar writes the timestamp below as an event (use the Export sheet on a file with these headings).
+** Dentist
+<2026-12-01 Tue 10:00-11:00>
+** TODO Send the report
+DEADLINE: <2026-12-04 Fri>
+** Ada Lovelace
+:PROPERTIES:
+:EMAIL: ada@example.com
+:CELL: +1 555 0100
+:END:

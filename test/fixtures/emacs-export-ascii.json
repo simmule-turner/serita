@@ -2289,5 +2289,1294 @@
   "body": true,
   "opts": "",
   "ascii": "1 日本語                                                          :タグ:\n========\n\n   日本  1 \n"
+ },
+ "b-list-a": {
+  "input": "- a\n+ b\n  * c\n    - d\n1. x\n   1. y\n- [ ] t\n- [X] u\n- term :: desc\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n+ b\n  * c\n    - d\n1. x\n   1. y\n- [ ] t\n- [X] u\n- desc\n"
+ },
+ "b-list-l": {
+  "input": "- a\n+ b\n  * c\n    - d\n1. x\n   1. y\n- [ ] t\n- [X] u\n- term :: desc\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "- a\n+ b\n  * c\n    - d\n1. x\n   1. y\n- [ ] t\n- [X] u\n- desc\n"
+ },
+ "b-list-u": {
+  "input": "- a\n+ b\n  * c\n    - d\n1. x\n   1. y\n- [ ] t\n- [X] u\n- term :: desc\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• a\n⁃ b\n  ‣ c\n    • d\n1. x\n   1. y\n• ☐ t\n• ☑ u\n• desc\n"
+ },
+ "b-ord-paren": {
+  "input": "1) a\n2) b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1) a\n2) b\n"
+ },
+ "b-plus-top": {
+  "input": "+ a\n+ b\n  + c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "⁃ a\n⁃ b\n  ⁃ c\n"
+ },
+ "b-star-item-a": {
+  "input": "- a\n  * b\n  * c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- a\n  * b\n  * c\n"
+ },
+ "b-star-item-l": {
+  "input": "- a\n  * b\n  * c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "- a\n  * b\n  * c\n"
+ },
+ "b-star-item": {
+  "input": "- a\n  * b\n  * c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• a\n  ‣ b\n  ‣ c\n"
+ },
+ "b-star-u8": {
+  "input": "* c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 c\n═══\n"
+ },
+ "ent-l1": {
+  "input": "\\alpha \\copy \\nbsp x \\rarr \\ldquo y\\rdquo \\euro \\hellip\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "alpha ©   x -> \" y\" EUR ...\n"
+ },
+ "ent-u8": {
+  "input": "\\alpha \\copy \\nbsp x \\rarr \\ldquo y\\rdquo \\euro \\hellip\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "α ©   x → “ y” € …\n"
+ },
+ "fn-u8": {
+  "input": "a[fn:1] b[fn::inline]\n\n[fn:1] def\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "a[1] b[2]\n\n\n\nFootnotes\n─────────\n\n[1] def\n\n[2] inline\n"
+ },
+ "g-DE-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: DE\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-DE-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: DE\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-DE-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: DE\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nTable of Contents\n─────────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Table 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n─────────\n\n[1] d\n"
+ },
+ "g-es-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nIndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabla 1 Cap\n\n  ,----\n  | ls\n  `----\n  Listado de programa 1 Code\n\n\n[x] Vea seccion 1\n\n[t] See table 1\n\n[c] Vea seccion 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de pagina\n______________________\n\n[1] d\n"
+ },
+ "g-es-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nÍndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabla 1 Cap\n\n  ,----\n  | ls\n  `----\n  Listado de programa 1 Code\n\n\n[x] Vea sección 1\n\n[t] See table 1\n\n[c] Vea sección 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de página\n______________________\n\n[1] d\n"
+ },
+ "g-es-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nÍndice\n──────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabla 1 Cap\n\n  ┌────\n  │ ls\n  └────\n  Listado de programa 1 Code\n\n\n[x] Vea sección 1\n\n[t] See table 1\n\n[c] Vea sección 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de página\n──────────────────────\n\n[1] d\n"
+ },
+ "g-fr-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nSommaire\n________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tableau 1 : Cap\n\n  ,----\n  | ls\n  `----\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n____________________\n\n[1] d\n"
+ },
+ "g-fr-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable des matières\n__________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tableau 1 : Cap\n\n  ,----\n  | ls\n  `----\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n____________________\n\n[1] d\n"
+ },
+ "g-fr-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nTable des matières\n──────────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tableau 1 : Cap\n\n  ┌────\n  │ ls\n  └────\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n────────────────────\n\n[1] d\n"
+ },
+ "g-ja-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n目次\n____\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  表1: Cap\n\n  ,----\n  | ls\n  `----\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n____\n\n[1] d\n"
+ },
+ "g-ja-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n目次\n____\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  表1: Cap\n\n  ,----\n  | ls\n  `----\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n____\n\n[1] d\n"
+ },
+ "g-ja-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\n目次\n────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  表1: Cap\n\n  ┌────\n  │ ls\n  └────\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n────\n\n[1] d\n"
+ },
+ "g-nl-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nInhoudsopgave\n_____________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabel 1: Cap\n\n  ,----\n  | ls\n  `----\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n_________\n\n[1] d\n"
+ },
+ "g-nl-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nInhoudsopgave\n_____________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabel 1: Cap\n\n  ,----\n  | ls\n  `----\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n_________\n\n[1] d\n"
+ },
+ "g-nl-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nInhoudsopgave\n─────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabel 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n─────────\n\n[1] d\n"
+ },
+ "g-pt_BR-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nIndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabela 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listagem 1: Code\n\n\n[x] Veja a secao 1\n\n[t] Veja a tabela 1\n\n[c] Veja a secao 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodape\n_______________\n\n[1] d\n"
+ },
+ "g-pt_BR-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabela 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listagem 1: Code\n\n\n[x] Veja a seção 1\n\n[t] Veja a tabela 1\n\n[c] Veja a seção 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodapé\n_______________\n\n[1] d\n"
+ },
+ "g-pt_BR-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nÍndice\n──────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabela 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listagem 1: Code\n\n\n[x] Veja a seção 1\n\n[t] Veja a tabela 1\n\n[c] Veja a seção 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodapé\n───────────────\n\n[1] d\n"
+ },
+ "g-ru-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ru\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-ru-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ru\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-ru-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: ru\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nСодержание\n──────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Таблица 1.: Cap\n\n  ┌────\n  │ ls\n  └────\n  Распечатка 1.: Code\n\n\n[x] См. раздел 1\n\n[t] See table 1\n\n[c] См. раздел 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nСноски\n──────\n\n[1] d\n"
+ },
+ "g-uk-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: uk\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-uk-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: uk\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-uk-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: uk\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nЗміст\n─────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Table 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nПримітки\n────────\n\n[1] d\n"
+ },
+ "g-xx-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: xx\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-xx-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: xx\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-xx-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: xx\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nTable of Contents\n─────────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Table 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n─────────\n\n[1] d\n"
+ },
+ "g-zh-CN-a": {
+  "input": "#+TITLE: T\n#+LANGUAGE: zh-CN\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-zh-CN-l": {
+  "input": "#+TITLE: T\n#+LANGUAGE: zh-CN\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset latin1",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
+ },
+ "g-zh-CN-u": {
+  "input": "#+TITLE: T\n#+LANGUAGE: zh-CN\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\n目录\n────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  表1 Cap\n\n  ┌────\n  │ ls\n  └────\n  代码1 Code\n\n\n[x] 参见第1节\n\n[t] See table 1\n\n[c] 参见第2节\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n────\n\n[1] d\n"
+ },
+ "h-l1-deep": {
+  "input": "* A\n** B\n*** C\n**** D\n***** E\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": "1 A\n===\n\n1.1 B\n~~~~~\n\n1.1.1 C\n-------\n\n§ 1.1.1.1 D\n\n  ¶ 1.1.1.1.1 E\n"
+ },
+ "h-u8-deep": {
+  "input": "* A\n** B\n*** C\n**** D\n***** E\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "1 A\n═══\n\n1.1 B\n─────\n\n1.1.1 C\n╌╌╌╌╌╌╌\n\n◊ 1.1.1.1 D\n\n  ◊ 1.1.1.1.1 E\n"
+ },
+ "q-u8": {
+  "input": "#+begin_quote\nq\n#+end_quote\n#+begin_verse\nv\n w\n#+end_verse\n#+begin_example\nx\n#+end_example\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "      q\n      v\n       w\n┌────\n│ x\n└────\n"
+ },
+ "t-latin1": {
+  "input": "| a | b |\n|---+---|\n| 1 | 2 |\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset latin1",
+  "ascii": " a  b \n------\n 1  2 \n"
+ },
+ "cb-a": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "- [ ] a\n- [X] b\n- [-] c\n"
+ },
+ "cb-u": {
+  "input": "- [ ] a\n- [X] b\n- [-] c\n  - [X] d\n  - [ ] e\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": ":ascii-charset utf-8",
+  "ascii": "• ☐ a\n• ☑ b\n• ☒ c\n  • ☑ d\n  • ☐ e\n"
+ },
+ "exp-fname": {
+  "input": "#+EXPORT_FILE_NAME: out103\n#+EXPORT_SELECT_TAGS: keep\n#+EXPORT_EXCLUDE_TAGS: drop\n#+SELECT_TAGS: s\n* A :keep:\nx\n* B :drop:\ny\n* C\nz\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A                                                               :keep:\n===\n\n  x\n\n\n2 B                                                               :drop:\n===\n\n  y\n\n\n3 C\n===\n\n  z\n"
+ },
+ "mac-title": {
+  "input": "#+TITLE: Ti\n#+AUTHOR: Au\n#+DATE: 2026-11-26\n* A :FOO:\n:PROPERTIES:\n:FOO: pv\n:END:\n{{{title}}} {{{author}}} {{{date(%Y)}}} {{{property(FOO)}}} {{{keyword(TITLE)}}}\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 A                                                                :FOO:\n===\n\n  Ti Au 2026-11-26 pv Ti\n"
+ },
+ "o-H_1": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: H:1\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n* 1.1 DONE Sub\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-__nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: ::nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-arch_headline": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: arch:headline\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-arch_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: arch:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-author_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: author:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ___\n\n                                   T\n                                  ___\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-bar_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: |:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-brokenmlinks_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: broken-links:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-c_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: c:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-creator_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: creator:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n\n\n\n\t\t\t\t\t    Emacs 30.1 (Org mode 9.7.11)"
+ },
+ "o-d_MYDRAW": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: d:(\"MYDRAW\")\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-d_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: d:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-d_not_LOGBOOK": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: d:(not \"LOGBOOK\")\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-d_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: d:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  - note\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-date_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: date:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-date_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: date:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-e_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: e:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n"
+ },
+ "o-ealb_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: ealb:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-email_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: email:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                _______\n\n                                   T\n\n                                   Au\n                                 a@b.c\n                                _______\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-entities_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: entities:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-f_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: f:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-inline_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: inline:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-lt_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: <:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-m_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: -:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-n_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: \\\\n:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-num_1": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: num:1\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\nDONE Sub\n~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-p_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: p:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  CLOSED: [2026-11-25 Wed 10:00] SCHEDULED: <2026-11-26 Thu> \n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-pri_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: pri:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO (#A) Head one                                             :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO (#A) Head one                                              :tag1:\n====================\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-prop_FOO": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: prop:(\"FOO\")\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  FOO: bar\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-prop_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: prop:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  FOO: bar\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-q_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: ':nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-q_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: ':t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-skip_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: skip:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-st_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: *:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-stat_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: stat:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tags_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tags:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one\n.. 1. DONE Sub\n2. Arch\n3. Com\n\n\n1 TODO Head one\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tags_notminmtoc": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tags:not-in-toc\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one\n.. 1. DONE Sub\n2. Arch\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tasks_done": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tasks:done\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. Arch                                                        :ARCHIVE:\n2. Com\n\n\n1 Arch                                                         :ARCHIVE:\n======\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tasks_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tasks:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. Arch                                                        :ARCHIVE:\n2. Com\n\n\n1 Arch                                                         :ARCHIVE:\n======\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tasks_todo": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tasks:todo\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-tex_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tex:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\ a_b^c alpha\n"
+ },
+ "o-tex_verbatim": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: tex:verbatim\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-timestamp_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: timestamp:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-title_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: title:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "Au\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-toc_1": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: toc:1\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-toc_t_num_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: toc:t num:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\nTODO Head one                                                     :tag1:\n.. DONE Sub\nArch                                                           :ARCHIVE:\nCom\n\n\nTODO Head one                                                     :tag1:\n=============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\nDONE Sub\n~~~~~~~~\n\n\nArch                                                           :ARCHIVE:\n====\n\n\nCom\n===\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-toc_t_tags_t_todo_t": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: toc:t tags:t todo:t\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-todo_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: todo:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. Head one                                                       :tag1:\n.. 1. Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 Head one                                                        :tag1:\n==========\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 Sub\n~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-todo_nil_tasks_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: todo:nil tasks:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. Arch                                                        :ARCHIVE:\n2. Com\n\n\n1 Arch                                                         :ARCHIVE:\n======\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-up_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: ^:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "o-withmtimestamps_nil": {
+  "input": "#+TITLE: T\n#+AUTHOR: Au\n#+EMAIL: a@b.c\n#+OPTIONS: with-timestamps:nil\n* TODO [#A] Head one :tag1:\nSCHEDULED: <2026-11-26 Thu> CLOSED: [2026-11-25 Wed 10:00]\n:PROPERTIES:\n:FOO: bar\n:END:\n:LOGBOOK:\n- note\n:END:\n:MYDRAW:\ndraw text\n:END:\nBody with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n- [ ] one\n- [X] two\n** DONE Sub\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                                  ____\n\n                                   T\n\n                                   Au\n                                  ____\n\n\nTable of Contents\n_________________\n\n1. TODO Head one                                                  :tag1:\n.. 1. DONE Sub\n2. Arch                                                        :ARCHIVE:\n3. Com\n\n\n1 TODO Head one                                                   :tag1:\n===============\n\n  draw text\n  Body with <2026-11-26 Thu> stamp and [2026-11-25 Wed] inactive.\n  - [ ] one\n  - [X] two\n\n\n1.1 DONE Sub\n~~~~~~~~~~~~\n\n\n2 Arch                                                         :ARCHIVE:\n======\n\n\n3 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "subtree-props": {
+  "input": "* A\n:PROPERTIES:\n:EXPORT_TITLE: PT\n:EXPORT_OPTIONS: toc:nil num:nil\n:END:\ntext\n** Sub\nmore\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": ":ascii-charset ascii",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. A\n.. 1. Sub\n\n\n1 A\n===\n\n  text\n\n\n1.1 Sub\n~~~~~~~\n\n  more\n"
+ },
+ "b-cl": {
+  "input": "* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "b-com1": {
+  "input": "* Com\n# comment line\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-com2": {
+  "input": "* Com\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-com3": {
+  "input": "* Com\n#+begin_comment\nhidden\n#+end_comment\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  A b\n"
+ },
+ "b-com4": {
+  "input": "* Com\n# comment line\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  A b\n"
+ },
+ "b-com5": {
+  "input": "* Com\nT\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  T\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-full": {
+  "input": "#+TITLE: T\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Arch                                                         :ARCHIVE:\n======\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "b-full2": {
+  "input": "* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "b-fx1": {
+  "input": "* Com\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-fx2": {
+  "input": "* Com\n: fixed\n\nA b\n\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-fx3": {
+  "input": "* Com\ntext\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  text\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "b-min": {
+  "input": "* Com\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "b-pa": {
+  "input": "* Com\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "b-pb": {
+  "input": "* Com\n: fixed\n\nA -- B\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B\n"
+ },
+ "b-pc": {
+  "input": "* Com\n: fixed\n\nx\\\\y a\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  x\\\\y a\n"
+ },
+ "b-pd": {
+  "input": "* Com\n: fixed\n\na_b^c\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  a_b^c\n"
+ },
+ "b-pe": {
+  "input": "* Com\n: fixed\n\n\\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  alpha\n"
+ },
+ "b-pf": {
+  "input": "* Com\n: fixed\n\nA 'q' \"dq\" ... x\n",
+  "sub": false,
+  "vis": false,
+  "body": true,
+  "opts": "",
+  "ascii": "1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A 'q' \"dq\" ... x\n"
+ },
+ "bf-cl": {
+  "input": "* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "bf-com1": {
+  "input": "* Com\n# comment line\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-com2": {
+  "input": "* Com\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-com3": {
+  "input": "* Com\n#+begin_comment\nhidden\n#+end_comment\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  A b\n"
+ },
+ "bf-com4": {
+  "input": "* Com\n# comment line\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  A b\n"
+ },
+ "bf-com5": {
+  "input": "* Com\nT\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  T\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-full": {
+  "input": "#+TITLE: T\n* Arch :ARCHIVE:\narchived body\n* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Arch                                                        :ARCHIVE:\n2. Com\n\n\n1 Arch                                                         :ARCHIVE:\n======\n\n\n2 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "bf-full2": {
+  "input": "* Com\n# comment line\n#+begin_comment\nhidden\n#+end_comment\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "bf-fx1": {
+  "input": "* Com\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-fx2": {
+  "input": "* Com\n: fixed\n\nA b\n\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-fx3": {
+  "input": "* Com\ntext\n: fixed\n\nA b\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  text\n  ,----\n  | fixed\n  `----\n\n\n  A b\n"
+ },
+ "bf-min": {
+  "input": "* Com\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "bf-pa": {
+  "input": "* Com\n: fixed\n\nA -- B --- C ... 'q' \"dq\" x\\\\y a_b^c \\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B --- C ... 'q' \"dq\" x\\\\y a_b^c alpha\n"
+ },
+ "bf-pb": {
+  "input": "* Com\n: fixed\n\nA -- B\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A -- B\n"
+ },
+ "bf-pc": {
+  "input": "* Com\n: fixed\n\nx\\\\y a\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  x\\\\y a\n"
+ },
+ "bf-pd": {
+  "input": "* Com\n: fixed\n\na_b^c\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  a_b^c\n"
+ },
+ "bf-pe": {
+  "input": "* Com\n: fixed\n\n\\alpha\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  alpha\n"
+ },
+ "bf-pf": {
+  "input": "* Com\n: fixed\n\nA 'q' \"dq\" ... x\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "simmuleturner\n\n\nTable of Contents\n_________________\n\n1. Com\n\n\n1 Com\n=====\n\n  ,----\n  | fixed\n  `----\n\n\n  A 'q' \"dq\" ... x\n"
+ },
+ "inc-caption": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" src sh :lines \"5-6\"\n\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  ,----\n  | #+begin_src sh\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-example": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" example\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  ,----\n  | * Inc\n  | line one\n  | ** Sub\n  | line two\n  | #+begin_src sh\n  | ls\n  | #+end_src\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-export": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" export ascii\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  * Inc\n  line one\n  ** Sub\n  line two\n  #+begin_src sh\n  ls\n  #+end_src\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-heading": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org::*Sub\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Sub\n\n\n1 Top\n=====\n\n1.1 Sub\n~~~~~~~\n\n  line two\n  ,----\n  | ls\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-inlist": {
+  "input": "#+TITLE: T\n* Top\n- item\n  #+INCLUDE: \"/tmp/inc103.org\" example\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  - item\n  ,----\n  | * Inc\n  | line one\n  | ** Sub\n  | line two\n  | #+begin_src sh\n  | ls\n  | #+end_src\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-lines": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" :lines \"2-4\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Sub\n\n\n1 Top\n=====\n\n  line one\n\n\n1.1 Sub\n~~~~~~~\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-linesfrom": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" :lines \"3-\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Sub\n\n\n1 Top\n=====\n\n1.1 Sub\n~~~~~~~\n\n  line two\n  ,----\n  | ls\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-linesto": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" :lines \"-2\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Inc\n\n\n1 Top\n=====\n\n1.1 Inc\n~~~~~~~\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-minlevel": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" :minlevel 2\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Inc\n..... 1. Sub\n\n\n1 Top\n=====\n\n1.1 Inc\n~~~~~~~\n\n  line one\n\n\n1.1.1 Sub\n---------\n\n  line two\n  ,----\n  | ls\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-missing": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/nonexist103.org\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  },
+  "error": "((err (error \"Cannot include file /tmp/nonexist103.org\")) nil)"
+ },
+ "inc-onlycont": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org::*Sub\" :only-contents t\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  line two\n  ,----\n  | ls\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-plain": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\"\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n.. 1. Inc\n..... 1. Sub\n\n\n1 Top\n=====\n\n1.1 Inc\n~~~~~~~\n\n  line one\n\n\n1.1.1 Sub\n---------\n\n  line two\n  ,----\n  | ls\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-quote": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" quote\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n2. Inc\n.. 1. Sub\n\n\n1 Top\n=====\n\n  #+BEGIN_quote\n\n\n2 Inc\n=====\n\n  line one\n\n\n2.1 Sub\n~~~~~~~\n\n  line two\n  ,----\n  | ls\n  `----\n  #+END_quote\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "inc-src": {
+  "input": "#+TITLE: T\n* Top\n#+INCLUDE: \"/tmp/inc103.org\" src org\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. Top\n\n\n1 Top\n=====\n\n  ,----\n  | * Inc\n  | line one\n  | ** Sub\n  | line two\n  | #+begin_src sh\n  | ls\n  | #+end_src\n  `----\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "setup-title": {
+  "input": "#+TITLE: Own\n#+SETUPFILE: /tmp/set103.org\n* A\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                             OWN FROMSETUP\n\n                             simmuleturner\n                            _______________\n\n\n1 A\n===\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
+ },
+ "setup": {
+  "input": "#+SETUPFILE: /tmp/set103.org\n* A\n{{{m}}}\n",
+  "sub": false,
+  "vis": false,
+  "body": false,
+  "opts": "",
+  "ascii": "                            _______________\n\n                               FROMSETUP\n\n                             simmuleturner\n                            _______________\n\n\n1 A\n===\n\n  MM\n",
+  "files": {
+   "/tmp/inc103.org": "* Inc\nline one\n** Sub\nline two\n#+begin_src sh\nls\n#+end_src\n",
+   "/tmp/set103.org": "#+TITLE: FromSetup\n#+OPTIONS: toc:nil\n#+MACRO: m MM\n"
+  }
  }
 }

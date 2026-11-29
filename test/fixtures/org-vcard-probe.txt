@@ -1,0 +1,523 @@
+;; org-vcard interface
+org-vcard-transfer-helper arglist: (source destination style language version direction)
+Dispatch export and import requests to the appropriate functions.
+
+Appropriate values for SOURCE and DESTINATION are determined by
+the functions called.  Appropriate values for STYLE and VERSION are
+determined by the contents of the ‘org-vcard-contacts-styles-mappings’
+variable.  LANGUAGE determines the language used for vCard files.
+DIRECTION must be either =’export or =’import.
+
+(fn SOURCE DESTINATION STYLE LANGUAGE VERSION DIRECTION)
+
+org-vcard-export arglist: (arg)
+User command to export to vCard.  Intended only for interactive use.
+
+With no prefix ARG, use the values of ‘org-vcard-default-version’,
+‘org-vcard-default-language’ and ‘org-vcard-default-style’.  With prefix
+argument of:
+
+1 : prompt for version;
+2 : prompt for language;
+3 : prompt for style;
+4 : prompt for version, language and style.
+
+(fn ARG)
+
+org-vcard-import arglist: (arg)
+User command to import from vCard.  Intended only for interactive use.
+
+With no prefix ARG, use the values of ‘org-vcard-default-version’,
+‘org-vcard-default-language’ and ‘org-vcard-default-style’.  With prefix
+argument of:
+
+1 : prompt for version;
+2 : prompt for language;
+3 : prompt for style;
+4 : prompt for version, language and style.
+
+(fn ARG)
+
+;; org-vcard-styles-languages-mappings
+nil
+
+
+;; org-vcard-include-import-unknowns
+nil
+
+
+;; org-vcard-append-to-existing-export-buffer
+t
+
+
+;; org-vcard-append-to-existing-import-buffer
+t
+
+
+
+;;;;;; import flat 4.0  (import buffer->buffer style=flat version=4.0)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:EMAIL_WORK: ada@analytical-labs.example.org
+:CELL: +44 7700 900077
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+
+;;;;;; import flat 3.0  (import buffer->buffer style=flat version=3.0)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+
+;;;;;; import flat 2.1  (import buffer->buffer style=flat version=2.1)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+
+;;;;;; import tree 4.0  (import buffer->buffer style=tree version=4.0)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+
+
+;;;;;; import tree 3.0  (import buffer->buffer style=tree version=3.0)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: phone
+:END:
+
+
+;;;;;; import tree 2.1  (import buffer->buffer style=tree version=2.1)
+;; input:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+N:Lovelace;Ada;Augusta;;
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+TEL;TYPE=cell:+44 7700 900077
+BDAY:1815-12-10
+NOTE:Early computing pioneer.
+END:VCARD
+
+;; result:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: phone
+:END:
+
+
+;;;;;; export flat 4.0  (export buffer->buffer style=flat version=4.0)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:EMAIL_WORK: ada@analytical-labs.example.org
+:CELL: +44 7700 900077
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+NOTE:Early computing pioneer.
+BDAY:1815-12-10
+TEL;TYPE="cell":+44 7700 900077
+EMAIL;TYPE="work":ada@analytical-labs.example.org
+N:Lovelace;Ada;Augusta;;
+END:VCARD
+
+
+;;;;;; export tree 4.0  (export buffer->buffer style=tree version=4.0)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:4.0
+FN:Ada Lovelace
+BDAY:1815-12-10
+EMAIL;TYPE="work":ada@analytical-labs.example.org
+N:Lovelace;Ada;Augusta;;
+NOTE:Early computing pioneer.
+TEL;TYPE="cell":+44 7700 900077
+END:VCARD
+
+
+;;;;;; export flat 3.0  (export buffer->buffer style=flat version=3.0)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:EMAIL_WORK: ada@analytical-labs.example.org
+:CELL: +44 7700 900077
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Ada Lovelace
+N:
+NOTE:Early computing pioneer.
+BDAY:1815-12-10
+TEL;TYPE=cell:+44 7700 900077
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+N:Lovelace;Ada;Augusta;;
+END:VCARD
+
+
+;;;;;; export tree 3.0  (export buffer->buffer style=tree version=3.0)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Ada Lovelace
+N:
+BDAY:1815-12-10
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+N:Lovelace;Ada;Augusta;;
+NOTE:Early computing pioneer.
+TEL;TYPE=cell:+44 7700 900077
+END:VCARD
+
+
+;;;;;; export flat 2.1  (export buffer->buffer style=flat version=2.1)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:VERSION: 4.0
+:N: Lovelace;Ada;Augusta;;
+:EMAIL_WORK: ada@analytical-labs.example.org
+:CELL: +44 7700 900077
+:BIRTHDAY: 1815-12-10
+:NOTE: Early computing pioneer.
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:2.1
+FN;CHARSET=US-ASCII:Ada Lovelace
+N;CHARSET=US-ASCII:
+NOTE;CHARSET=US-ASCII:Early computing pioneer.
+BDAY;CHARSET=US-ASCII:1815-12-10
+TEL;CELL;CHARSET=US-ASCII:+44 7700 900077
+EMAIL;WORK;CHARSET=US-ASCII:ada@analytical-labs.example.org
+N;CHARSET=US-ASCII:Lovelace;Ada;Augusta;;
+END:VCARD
+
+
+;;;;;; export tree 2.1  (export buffer->buffer style=tree version=2.1)
+;; input:
+* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+** Lovelace;Ada;Augusta;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** Early computing pioneer.
+:PROPERTIES:
+:FIELDTYPE: note
+:END:
+** +44 7700 900077
+:PROPERTIES:
+:FIELDTYPE: cell
+:END:
+
+;; result:
+BEGIN:VCARD
+VERSION:2.1
+FN;CHARSET=US-ASCII:Ada Lovelace
+N;CHARSET=US-ASCII:
+BDAY;CHARSET=US-ASCII:1815-12-10
+EMAIL;WORK;CHARSET=US-ASCII:ada@analytical-labs.example.org
+N;CHARSET=US-ASCII:Lovelace;Ada;Augusta;;
+NOTE;CHARSET=US-ASCII:Early computing pioneer.
+TEL;CELL;CHARSET=US-ASCII:+44 7700 900077
+END:VCARD
+
+
+;;;;;; export flat more  (export buffer->buffer style=flat version=3.0)
+;; input:
+* Bob Example :friends:
+:PROPERTIES:
+:EMAIL: bob@example.org
+:PHONE: 555-0100
+:WORK_PHONE: 555-0101
+:ADDRESS: 1 Main St;Town;;12345;Land
+:NICKNAME: Bobby
+:ANNIVERSARY: 2001-02-03
+:IGNORE: nil
+:END:
+body text
+* Skipped
+:PROPERTIES:
+:IGNORE: t
+:EMAIL: skip@example.org
+:END:
+* No fields
+
+;; result:
+BEGIN:VCARD
+VERSION:3.0
+FN:Bob Example
+N:
+NICKNAME:Bobby
+ADR:1 Main St;Town;;12345;Land
+TEL:555-0100
+EMAIL:bob@example.org
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Skipped
+N:
+EMAIL:skip@example.org
+END:VCARD
+
+
+;;;;;; import two cards flat  (import buffer->buffer style=flat version=3.0)
+;; input:
+BEGIN:VCARD
+VERSION:3.0
+FN:A B
+N:B;A;;;
+EMAIL;TYPE=home:a@x.org
+EMAIL;TYPE=work:a2@x.org
+TEL;TYPE=voice:1
+TEL;TYPE=cell:2
+ADR;TYPE=home:;;1 St;City;ST;123;Land
+ORG:Acme
+TITLE:Boss
+URL:http://x.org
+CATEGORIES:a,b
+X-CUSTOM:zzz
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:C D
+N:D;C;;;
+END:VCARD
+
+;; result:
+* A B
+:PROPERTIES:
+:VERSION: 3.0
+:N: B;A;;;
+:EMAIL_HOME: a@x.org
+:EMAIL_WORK: a2@x.org
+:LANDLINE: 1
+:CELL: 2
+:ADDRESS_HOME: ;;1 St;City;ST;123;Land
+:ORG: Acme
+:TITLE: Boss
+:URL: http://x.org
+:CATEGORIES: a,b
+:END:
+* C D
+:PROPERTIES:
+:VERSION: 3.0
+:N: D;C;;;
+:END:
+

@@ -44,7 +44,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .item.dim { color: var(--muted); }
 .sheet p.argsaid { flex: none; font-size: 12px; }
 .sheet .row.prefix { align-items: stretch; }
-.sheet .row.prefix > button.cu { flex: 0 0 80px; }
+.sheet .row.prefix > button.cu, .sheet .row.prefix > button.helpbtn { flex: 0 0 80px; }
 .sheet .row.prefix > .digits { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .sheet .row.prefix > .digits::-webkit-scrollbar { display: none; }
 .sheet .row.prefix > .digits > button { flex: none; min-width: 44px; }

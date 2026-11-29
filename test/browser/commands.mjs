@@ -556,7 +556,7 @@ else ok(/Not at a heading/.test(await page.locator('#message').textContent()), '
 // Menu: Commands
 await page.click('#btn-menu');
 const items = await sheet.locator('.item').allTextContents();
-ok(items[0].startsWith('Commands') && items[2].startsWith('Settings') && items.length === 4, 'the menu has Commands, Export, Settings and Info; Capture is in the palette and on C-c c');
+ok(items[0].startsWith('Commands') && items[3].startsWith('Settings') && items.length === 5, 'the menu has Commands, Export, Import, Settings and Info; Capture is in the palette and on C-c c');
 await btn(/Commands/).click(); await page.keyboard.type('flip');
 await page.keyboard.press('Escape');
 // The diary: a file of entries, shown in the calendar and the agenda when the setting is on
@@ -739,7 +739,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   const ex = await p3.locator('#extra').boundingBox();
   ok(ex.x + ex.width > 393 - 20 && ex.y > 600, 'the Extra button is at the bottom right');
   await p3.click('#btn-menu');
-  ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Commands|Export|Settings|Info', 'the Menu button shows the built-in menu as before');
+  ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Commands|Export|Import|Settings|Info', 'the Menu button shows the built-in menu as before');
   await p3.keyboard.press('Escape');
   await p3.click('#extra');
   ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Journal|Sub›', 'the extra menu shows its rows');
