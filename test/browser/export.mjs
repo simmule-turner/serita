@@ -107,6 +107,28 @@ await deck.locator('html').evaluate((w) => w.ownerDocument.defaultView.dispatchE
 ok((await deck.locator('#count').innerText()).startsWith('2 /') && first !== await deck.locator('.slide.current').innerText(), 'the arrow key moves to the next slide inside the preview');
 await page.keyboard.press('Escape');
 
+// Printing: the HTML page gets paged.js and the page style, LaTeX gets the print layout
+await openExport();
+await sheet.getByRole('button', { name: /Format/ }).click();
+await b('HTML').click();
+await sheet.locator('h2', { hasText: 'Export' }).waitFor();
+await sheet.getByRole('button', { name: /Page numbers for printing/ }).click();
+ok(/On/.test(await sheet.getByRole('button', { name: /Page numbers for printing/ }).innerText()), 'Page numbers for printing turns on');
+if (!/Whole buffer/.test(await sheet.getByRole('button', { name: /Scope/ }).textContent())) await sheet.getByRole('button', { name: /Scope/ }).click();
+if (/On/.test(await sheet.getByRole('button', { name: /Body only/ }).innerText())) await sheet.getByRole('button', { name: /Body only/ }).click();
+await b('Export').click();
+await page.locator('iframe.export-preview').waitFor();
+const printed = await page.locator('iframe.export-preview').getAttribute('srcdoc');
+ok(printed.includes('@page') && printed.includes('Paged'), 'the exported HTML carries the page style and paged.js');
+await page.keyboard.press('Escape');
+await openExport();
+await sheet.getByRole('button', { name: /Format/ }).click();
+await b('LaTeX').click();
+await sheet.locator('h2', { hasText: 'Export' }).waitFor();
+ok(/On/.test(await sheet.getByRole('button', { name: /Print layout/ }).innerText()), 'Print layout is on for LaTeX as well');
+await sheet.getByRole('button', { name: /Print layout/ }).click();
+await page.keyboard.press('Escape');
+
 // Plain text
 await openExport();
 await sheet.getByRole('button', { name: /Format/ }).click();
@@ -173,8 +195,9 @@ await sheet.getByRole('button', { name: /Format/ }).click();
 await b('HTML').click();
 await sheet.locator('h2', { hasText: 'Export' }).waitFor();
 await b('Export').click();
-await page.waitForTimeout(400);
+await page.waitForFunction(() => /Unable to resolve link/.test(document.querySelector('#message')?.textContent ?? ''));
 await page.keyboard.press('Escape');
+await sheet.waitFor({ state: 'detached' });
 await page.click('#btn-menu');
 await b('Settings').click();
 await sheet.getByRole('button', { name: /^Debugging/ }).click();

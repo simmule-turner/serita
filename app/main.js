@@ -47,7 +47,7 @@ import * as plot from '../core/plot.js';
 import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
 import { createImages } from './ui/images.js';
-import { exportHtml } from '../core/export-html.js';
+import { exportHtml, exportSettings as documentExportSettings } from '../core/export-html.js';
 import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
 import { exportIcs } from '../core/export-ics.js';
@@ -342,8 +342,22 @@ function ask(title, text, buttons) {
 
 // ---- Export (C-c C-e) -----------------------------------------------------------------
 
+/** The HTML head setting is a file name when it holds no markup. */
+const headIsFile = (v) => v !== '' && !v.includes('<');
+
+/** The text of the HTML head setting: the HTML itself, or the file it names. */
+async function htmlHeadText(b) {
+  const v = (setting('org-html-head') ?? '').trim();
+  if (!headIsFile(v)) return v;
+  const name = storageName(b, v);
+  const got = name ? await app.storage.read(name).catch(() => null) : null;
+  if (!got) throw new Error(`Cannot read the HTML head file ${v}. Settings, Emacs, HTML head`);
+  elog(`read HTML head ${v}`);
+  return got.text;
+}
+
 /** What the dispatcher remembers between uses, as Emacs does with its last export options. */
-const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, charset: 'ascii', layout: 'tree', vcard: '3.0' };
+const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, print: false, charset: 'ascii', layout: 'tree', vcard: '3.0' };
 const EXPORT_FORMATS = [['html', 'HTML'], ['slides', 'HTML slides'], ['latex', 'LaTeX'], ['ascii', 'Plain text'], ['ics', 'iCalendar (.ics)'], ['vcf', 'vCard (.vcf)']];
 const CONTACT_LAYOUTS = [['tree', 'Tree'], ['flat', 'Flat']];
 const VCARD_VERSIONS = ['3.0', '4.0', '2.1'];
@@ -417,8 +431,12 @@ async function runExport(b) {
     if (exportChoice.format === 'vcf') return { text: exportVcard(text, { style: exportChoice.layout, version: exportChoice.vcard }), ext: 'vcf', type: 'text/vcard' };
     return { text: exportIcs(text, { name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile, base: o.base }), ext: 'ics', type: 'text/calendar' };
   }
-  if (exportChoice.format === 'html') return { text: exportHtml(b.text, { ...o, now: app.clock.now() }), ext: 'html', type: 'text/html' };
-  if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now() }), ext: 'tex', type: 'text/x-tex' };
+  if (exportChoice.format === 'html') {
+    const printing = exportChoice.print || documentExportSettings(b.text).print;
+    const pagedJs = printing ? await (await fetch('vendor/paged.polyfill.min.js')).text() : undefined;
+    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html' };
+  }
+  if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now(), print: exportChoice.print }), ext: 'tex', type: 'text/x-tex' };
   if (exportChoice.format === 'slides') return { text: exportSlides(b.text, { ...o, user: user.full, now: app.clock.now() }), ext: 'html', type: 'text/html', suffix: '-slides', scripts: true };
   if (exportChoice.format === 'ascii') return { text: exportAscii(b.text, { ...o, charset: exportChoice.charset, now: app.clock.now() }), ext: 'txt', type: 'text/plain' };
   throw new Error('Unknown export format');
@@ -435,6 +453,8 @@ async function exportDispatch() {
         row('Format', `${EXPORT_FORMATS.find((f) => f[0] === c.format)[1]} ›`, 'format'),
         row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
         c.format === 'slides' || c.format === 'ics' || c.format === 'vcf' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
+        c.format === 'html' ? row('Page numbers for printing', c.print ? 'On' : 'Off', 'print') : null,
+        c.format === 'latex' ? row('Print layout', c.print ? 'On' : 'Off', 'print') : null,
         c.format === 'ascii' ? row('Character set', EXPORT_CHARSETS.find((x) => x[0] === c.charset)[1], 'charset') : null,
         c.format === 'vcf' ? row('Contact layout', CONTACT_LAYOUTS.find((x) => x[0] === c.layout)[1], 'layout') : null,
         c.format === 'vcf' ? row('vCard version', c.vcard, 'vcard') : null,
@@ -445,6 +465,7 @@ async function exportDispatch() {
     if (pick === undefined) return;
     if (pick === 'scope') c.scope = c.scope === 'buffer' ? 'subtree' : 'buffer';
     else if (pick === 'body') c.body = !c.body;
+    else if (pick === 'print') c.print = !c.print;
     else if (pick === 'visible') c.visible = !c.visible;
     else if (pick === 'beside') c.beside = !c.beside;
     else if (pick === 'layout') c.layout = c.layout === 'tree' ? 'flat' : 'tree';
@@ -1237,6 +1258,7 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
   ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
+  ['Export', 'html-head', 'HTML head', () => (setting('org-html-head') ? (headIsFile(setting('org-html-head')) ? setting('org-html-head') : 'Custom') : 'None'), 'style script paged print pdf'],
   ['Links and footnotes', 'link-abbrev', 'Link abbreviations', () => (setting('org-link-abbrev-alist') ? 'Custom' : 'None'), ''],
   ['Links and footnotes', 'link-search', 'Link text search', () => ({ '': 'Ask to create', t: 'Exact headline', nil: 'Any text' }[setting('org-link-search-must-match-exact-headline') || '']), ''],
   ['Links and footnotes', 'link-keep', 'Keep stored links', () => yesNo(setting('org-link-keep-stored-after-insertion') === 't'), ''],
@@ -1263,7 +1285,7 @@ const LOCK = { 'agenda-files': 'org-agenda-files', archive: 'org-archive-locatio
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -1343,6 +1365,7 @@ async function emacsAction(what) {
     else if (what === 'emacs') config.update({ settings: { 'view.emacsKeys': String(!emacsKeys()) } });
     else if (what === 'log-drawer') await logDrawerDialog();
     else if (what === 'log-repeat') await logRepeatDialog();
+    else if (what === 'html-head') await lineSetting({ title: 'HTML head', help: 'What goes into the head of every HTML export, such as a style or script. Give HTML on one line, or the name of a file kept next to the document or in the app, for example print-head.html. A #+HTML_HEAD: line in the document replaces it; #+HTML_HEAD_EXTRA: adds to it.', shown: setting('org-html-head') ?? '', key: 'org-html-head', check: (v) => v, said: (v) => (v ? 'HTML head set' : 'No HTML head') });
     else if (what === 'link-abbrev') await lineSetting({ title: 'Link abbreviations', help: 'A Lisp list of (name . replacement) pairs, for example ((\"gh\" . \"https://github.com/%s\")). %s stands for the rest of the link and %h for the rest URL-encoded.', shown: setting('org-link-abbrev-alist') ?? '', key: 'org-link-abbrev-alist', check: (v) => { if (v === '') return ''; const f = readForms(v)[0]; if (!Array.isArray(f) && !f?.quote) throw new Error('Expected a list'); return v; }, said: (v) => (v ? 'Link abbreviations set' : 'No link abbreviations') });
     else if (what === 'link-search') await choiceSetting('Link text search', 'org-link-search-must-match-exact-headline', [['', 'Ask to create', 'a missing heading is offered'], ['t', 'Exact headline', 'text must be a headline'], ['nil', 'Any text', 'any text in the file']]);
     else if (what === 'inline-images') config.update({ settings: { 'org-startup-with-inline-images': setting('org-startup-with-inline-images') === 't' ? '' : 't' } });

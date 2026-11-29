@@ -309,6 +309,22 @@ export function renderElements(els, ctx) {
 // ---- The document -------------------------------------------------------------------------------------------------------------
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date, name?: string }} [opts] */
+/** The page set-up that makes a browser's Print to PDF number the pages and put page numbers in the table of contents (paged.js reads it). */
+export const PRINT_STYLE = `<style>
+#text-table-of-contents li { break-inside: auto; page-break-inside: auto }
+@page { size: Letter; margin: 0.6in; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9pt } }
+html { font-size: 70% }
+#text-table-of-contents a { display: flex; border-bottom: 1px dotted #999; margin-top: 2px; text-decoration: none; color: inherit }
+#text-table-of-contents a::after { content: target-counter(attr(href url), page); margin-left: auto; padding-left: 1em }
+#text-table-of-contents ul { list-style: none }
+#table-of-contents { break-after: page }
+</style>`;
+
+/** The #+HTML_HEAD and #+HTML_HEAD_EXTRA lines of a buffer, each kept as written. */
+function headLines(text, key) {
+  return [...text.matchAll(new RegExp(`^[ \\t]*#\\+${key}:[ \\t]?(.*)$`, 'gim'))].map((m) => m[1]);
+}
+
 export function exportHtml(text, opts = {}) {
   text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
@@ -408,13 +424,13 @@ export function exportHtml(text, opts = {}) {
   const trimmed = content === '' ? '' : `${content.replace(/\n+$/, '')}\n`;
   const inner = `${toc}${trimmed}${notes}`;
   if (opts.body) return inner;
-  return page(inner, o, opts);
+  return page(inner, o, opts, text);
 }
 
 // The page draws formulas with MathJax when it is online; without it the LaTeX shows as written.
 const MATHJAX = '<script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>\n';
 
-function page(inner, o, opts) {
+function page(inner, o, opts, text) {
   const title = o.title ?? '';
   const author = o.author ?? opts.user ?? '';
   const date = o.date ?? '';
@@ -441,6 +457,12 @@ dt { font-weight: bold; }
 .figure p { text-align: center; }
 img { max-width: 100%; }
 </style>`;
+  // Emacs builds the head from org-html-head (the setting, or the #+HTML_HEAD lines instead of it) and then #+HTML_HEAD_EXTRA.
+  const print = opts.print || o.print;
+  if (print && typeof opts.pagedJs !== 'string') throw new ExportError('Printing needs the paged.js script (opts.pagedJs)');
+  const keyHead = headLines(text, 'HTML_HEAD');
+  const head = [keyHead.length ? keyHead.join('\n') : (opts.head ?? ''), headLines(text, 'HTML_HEAD_EXTRA').join('\n')].filter((x) => x.trim() !== '');
+  const headBlock = [...(print ? [`<script>${opts.pagedJs.replace(/<\/script/gi, '<\\/script')}</script>`, PRINT_STYLE] : []), ...head].join('\n');
   const post = o.htmlOpts['html-postamble'] === false ? '' : `<div id="postamble" class="status">\n${date ? `<p class="date">Date: ${escapeHtml(date)}</p>\n` : ''}${o.author !== false && o.author !== undefined && author ? `<p class="author">Author: ${escapeHtml(author)}</p>\n` : ''}${stamp ? `<p class="date">Created: ${stamp}</p>\n` : ''}</div>\n`;
   const heading = o.title === false || o.title === null && !title ? '' : title ? `<h1 class="title">${escapeHtml(title)}</h1>\n` : '';
   return `<?xml version="1.0" encoding="utf-8"?>
@@ -453,7 +475,7 @@ img { max-width: 100%; }
 <title>${escapeHtml(title)}</title>
 ${author ? `<meta name="author" content="${escapeHtml(author)}" />\n` : ''}<meta name="generator" content="Serita" />
 ${style}
-${o.tex && /\\[(\[]/.test(inner) ? MATHJAX : ''}
+${headBlock ? `${headBlock}\n` : ''}${o.tex && /\\[(\[]/.test(inner) ? MATHJAX : ''}
 </head>
 <body>
 <div id="content" class="content">

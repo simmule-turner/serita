@@ -6,7 +6,7 @@ import { scanEmphasis } from './emphasis.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
-export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false };
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false, print: false };
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
@@ -44,7 +44,7 @@ export function exportSettings(text) {
         else if (key === 'H') o.H = Number(val) || 3;
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
         else if (key === '\\n') o.nl = on;
-        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':'].includes(key)) o[key] = on;
+        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print'].includes(key)) o[key] = on;
         else if (key.startsWith('html-')) o.htmlOpts[key] = on;
       }
     }

@@ -64,3 +64,9 @@ DEADLINE: <2026-12-04 Fri>
 * Unresolved links :noexport:
 Add #+OPTIONS: broken-links:mark at the top of the file and export: the link below comes out as [BROKEN LINK: *Nowhere] instead of stopping the export.
 See [[*Nowhere]].
+
+* Printing :noexport:
+Export, Format, HTML, then Page numbers for printing: On, and open the file in a browser and Print to PDF; the table of contents shows page numbers. For LaTeX, Export, Format, LaTeX, then Print layout: On, and compile with xelatex. The same switch in the file is #+OPTIONS: print:t. To add your own head lines, put them at the top of the file:
+#+begin_example
+#+HTML_HEAD: <style>body { max-width: 40em }</style>
+#+end_example

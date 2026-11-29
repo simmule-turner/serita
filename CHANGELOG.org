@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.14.0
+HTML export reads #+HTML_HEAD: and #+HTML_HEAD_EXTRA: lines, and Settings, Emacs, HTML head adds the same to every export, from one line or a file, so a style or script can come from a file. Page numbers for printing (Export sheet, or #+OPTIONS: print:t) bundles paged.js in the page, so Print to PDF numbers the pages and the table of contents, offline. LaTeX gets a Print layout for xelatex, because large documents ran past the margins, with wrapped tables and code and fonts that have the arrows and symbols.
+
 * 0.13.1
 A link written inside code or verbatim text, such as ~[[gh:org/repo]]~ or ~doi:10.1/2~, is no longer exported as a link, so documents that describe links export again. An unresolved link now names itself and its line, and #+OPTIONS: broken-links:mark finishes the export with the link marked (broken-links:t leaves it out). doi:, info: and other link types, Org's macros ({{{n}}}, {{{input-file}}}, {{{time}}}), nested includes and a missing #+SETUPFILE follow Emacs. The menu shows Exporting while it works, and Settings, Debugging has an Export log.
 

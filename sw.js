@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.13.1';
+const VERSION = '0.14.0';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -126,6 +126,7 @@ const FILES = [
   'core/plot.js',
   'core/units.js',
   'core/tblisp.js',
+  'vendor/paged.polyfill.min.js',
 ];
 
 self.addEventListener('install', (event) => {

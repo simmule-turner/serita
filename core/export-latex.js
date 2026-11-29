@@ -11,6 +11,14 @@ export { ExportError };
 const ESC = { '&': '\\&', '%': '\\%', $: '\\$', '#': '\\#', _: '\\_', '{': '\\{', '}': '\\}', '~': '\\textasciitilde{}', '^': '\\^{}', '\\': '$\\backslash$' };
 const esc = (s) => s.replace(/[&%$#_{}~^\\]/g, (c) => ESC[c]);
 
+/** Code words in the print layout may break after - / . and _ so that long identifiers stay inside the margins. */
+const tt = (s, ctx) => {
+  const e = esc(s);
+  return `\\texttt{${ctx.print ? e.replace(/(\\_|[-/.;,:=])/g, '$1\\allowbreak{}') : e}}`;
+};
+/** Verbatim text; the print layout wraps lines that are longer than the page (fvextra's Verbatim). */
+const verbatim = (body, ctx) => (ctx.print ? `\\begin{Verbatim}\n${body}\n\\end{Verbatim}` : `\\begin{verbatim}\n${body}\n\\end{verbatim}`);
+
 // The sectioning commands of each class; a class that is not listed has none, so every headline becomes a list item.
 const CLASSES = {
   article: ['section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph'],
@@ -73,7 +81,7 @@ function plain(s, ctx) {
     if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
       flush(); i += m[0].length;
       const keep = /:exports\s+(?:code|both)/.test(m[2] ?? '');
-      if (keep) out += `\\texttt{${esc(m[3])}}`; else skipSpaces();
+      if (keep) out += tt(m[3], ctx); else skipSpaces();
       continue;
     }
     if (c === '\n' && o.nl) { flush(); out += '\\\\\n'; i++; continue; }
@@ -154,7 +162,7 @@ function inline(str, ctx) {
       }
     } else {
       const body = s.slice(it.inner[0], it.inner[1]);
-      if (it.kind === 'verbatim' || it.kind === 'code') out += `\\texttt{${esc(body)}}`;
+      if (it.kind === 'verbatim' || it.kind === 'code') out += tt(body, ctx);
       else {
         const inner = inline(body, ctx);
         out += it.kind === 'bold' ? `\\textbf{${inner}}` : it.kind === 'italic' ? `\\emph{${inner}}` : it.kind === 'underline' ? `\\uline{${inner}}` : `\\sout{${inner}}`;
@@ -183,6 +191,26 @@ function footnote(it, ctx) {
 
 const ALIGN = { left: 'l', right: 'r', center: 'c' };
 
+/** The print layout's table: a longtable whose columns share the line in proportion to their text, wrap their cells and repeat the header on each page. */
+function printTable(el, ctx, { spec, n, body, cells, data, isCookie }) {
+  const longest = Array.from({ length: n }, (_, j) => Math.max(...data.filter((r) => !isCookie(r)).map((r) => (r[j] ?? '').length), 0));
+  const weight = longest.map((w) => Math.min(Math.max(w, 4), 48));
+  const sum = weight.reduce((x, y) => x + y, 0) || 1;
+  const cols = weight.map((w, j) => {
+    const frac = (w / sum).toFixed(4);
+    const align = spec[j] === 'r' ? '\\raggedleft' : spec[j] === 'c' ? '\\centering' : '\\raggedright';
+    return `>{${align}\\arraybackslash}p{\\dimexpr ${frac}\\linewidth-2\\tabcolsep\\relax}`;
+  }).join('');
+  const row = (r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`);
+  const rule = body.indexOf('hline');
+  const cap = el.aff.caption ? `\\caption{${el.aff.name ? `\\label{tab:${refOf(`name:${el.aff.name}`)}}` : ''}${inline(el.aff.caption, ctx)}}\\\\\n` : '';
+  if (rule > 0) {
+    const head = body.slice(0, rule).map(row).join('\n');
+    return `\\begin{longtable}{${cols}}\n${cap}${head}\n\\hline\n\\endfirsthead\n${head}\n\\hline\n\\endhead\n${body.slice(rule + 1).map(row).join('\n')}\n\\end{longtable}`;
+  }
+  return `\\begin{longtable}{${cols}}\n${cap}${body.map(row).join('\n')}\n\\end{longtable}`;
+}
+
 function renderTable(el, ctx) {
   if (!ctx.o['|']) return null;
   const a = attrsOf(el.aff.attr_latex);
@@ -209,6 +237,7 @@ function renderTable(el, ctx) {
     return `\\[\n\\begin{${env}}\n${inner}\n\\end{${env}}\n\\]`;
   }
   let table;
+  if (ctx.print && !a.align && !a.environment && !a.mode) return printTable(el, ctx, { spec, n, body, cells, data, isCookie });
   if (env === 'longtable') {
     const firstRule = body.indexOf('hline');
     if (firstRule > 0) {
@@ -287,9 +316,9 @@ function renderBlock(el, ctx, siblings, k, depth) {
     if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
     if (exp !== 'code' && exp !== 'both') return null;
     const cap = el.aff.caption ? `\n\\captionof{figure}{${el.aff.name ? `\\label{lst:${refOf(`name:${el.aff.name}`)}}` : ''}${inline(el.aff.caption, ctx)}}` : '';
-    return `\\begin{verbatim}\n${srcCode(body, args)}\n\\end{verbatim}${cap}`;
+    return `${verbatim(srcCode(body, args), ctx)}${cap}`;
   }
-  if (kind === 'example') return `\\begin{verbatim}\n${body.join('\n')}\n\\end{verbatim}`;
+  if (kind === 'example') return verbatim(body.join('\n'), ctx);
   if (kind === 'verse') return `\\begin{verse}\n${verse(body, ctx)}\n\\end{verse}`;
   if (kind === 'export') return /^latex$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
@@ -326,7 +355,7 @@ function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false)
     case 'list': return renderItems(el, ctx, depth);
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, depth);
-    case 'fixed': return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}\\begin{verbatim}\n${el.lines.join('\n')}\n\\end{verbatim}` : null;
+    case 'fixed': return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}${verbatim(el.lines.join('\n'), ctx)}` : null;
     case 'hr': return '\n\\noindent\\rule{\\textwidth}{0.5pt}';
     case 'latex-env': return ctx.o.tex ? el.lines.join('\n') : null;
     case 'keyword': return el.key === 'latex' ? el.value : null;
@@ -363,11 +392,18 @@ function latexKeywords(text) {
   return k;
 }
 
+// The print layout: page margins, a font with the arrows and symbols, wrapped code, breakable URLs (compile with xelatex or lualatex).
+const PRINT_FONTS = '\\usepackage[margin=1in]{geometry}\n\\usepackage{fontspec}\n\\setmainfont{DejaVu Serif}\n\\setsansfont{DejaVu Sans}\n\\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]\n';
+const PRINT_SETUP = '\\usepackage{array}\n\\usepackage{xurl}\n\\usepackage{fvextra}\n\\fvset{breaklines=true,breakanywhere=true,fontsize=\\small}\n\\setlength{\\emergencystretch}{3em}\n';
+
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date }} [opts] */
 export function exportLatex(text, opts = {}) {
   text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   const kw = latexKeywords(text);
+  ctx.print = Boolean(opts.print || o.print);
+  if (ctx.print && (kw.class === 'report' || kw.class === 'book')) kw.class = 'article';
+  if (ctx.print && kw.compiler === 'pdflatex') kw.compiler = 'xelatex';
   const levels = CLASSES[kw.class] ?? [];
   ctx.named = new Map(); ctx.fnShown = new Set(); ctx.fnCount = new Map(); ctx.defs = new Map();
   // named elements and what they are, footnote definitions, and how often each footnote is referenced
@@ -458,9 +494,7 @@ export function exportLatex(text, opts = {}) {
   return `% Created ${stamp}
 % Intended LaTeX compiler: ${kw.compiler}
 \\documentclass${classOptions}{${kw.class}}
-\\usepackage[utf8]{inputenc}
-\\usepackage[T1]{fontenc}
-\\usepackage{graphicx}
+${ctx.print ? PRINT_FONTS : '\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n'}\\usepackage{graphicx}
 \\usepackage{longtable}
 \\usepackage{wrapfig}
 \\usepackage{rotating}
@@ -469,7 +503,7 @@ export function exportLatex(text, opts = {}) {
 \\usepackage{amssymb}
 \\usepackage{capt-of}
 \\usepackage{hyperref}
-${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}}
+${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}}
 \\hypersetup{
  pdfauthor={${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}},
  pdftitle={${esc(docTitle)}},
