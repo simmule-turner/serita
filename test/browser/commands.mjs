@@ -118,7 +118,7 @@ const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fi
 await btn(/\d+ settings/).click();
 ok((await sheet.getByRole('searchbox').count()) === 0, 'the Emacs screen has no search field of its own');
 const secs = await sheet.locator('.sec').allTextContents();
-ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Capture, refile and archive', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
+ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Capture, refile and archive', 'Export', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
 const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
