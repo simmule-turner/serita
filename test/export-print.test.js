@@ -13,6 +13,11 @@ test('html: #+HTML_HEAD lines replace the head setting and #+HTML_HEAD_EXTRA lin
   assert.ok(!/<body>[\s\S]*HTML_HEAD/.test(out));
 });
 
+test('html: an #+HTML_HEAD line inside a block is text, not a head line', () => {
+  const out = exportHtml('#+HTML_HEAD: <b>real</b>\n* A\n#+begin_example\n#+HTML_HEAD: <b>shown</b>\n#+end_example\n');
+  assert.ok(head(out).includes('<b>real</b>') && !head(out).includes('shown'));
+});
+
 test('html: the head setting is used when the document has no #+HTML_HEAD', () => {
   assert.match(head(exportHtml('* A\n', { head: '<b>setting</b>' })), /<b>setting<\/b>/);
   assert.ok(!head(exportHtml('* A\n')).includes('<b>'));

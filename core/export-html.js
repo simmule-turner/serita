@@ -320,9 +320,18 @@ html { font-size: 70% }
 #table-of-contents { break-after: page }
 </style>`;
 
-/** The #+HTML_HEAD and #+HTML_HEAD_EXTRA lines of a buffer, each kept as written. */
+/** The #+HTML_HEAD and #+HTML_HEAD_EXTRA lines of a buffer, each kept as written; lines inside a block (an example that shows them) are text, not keywords. */
 function headLines(text, key) {
-  return [...text.matchAll(new RegExp(`^[ \\t]*#\\+${key}:[ \\t]?(.*)$`, 'gim'))].map((m) => m[1]);
+  const out = [];
+  let block = null;
+  for (const line of text.split('\n')) {
+    const b = /^[ \t]*#\+(begin|end)_(\S+)/i.exec(line);
+    if (b) { if (block === null && /^begin$/i.test(b[1])) block = b[2].toLowerCase(); else if (block !== null && /^end$/i.test(b[1]) && b[2].toLowerCase() === block) block = null; continue; }
+    if (block !== null) continue;
+    const m = new RegExp(`^[ \\t]*#\\+${key}:[ \\t]?(.*)$`, 'i').exec(line);
+    if (m) out.push(m[1]);
+  }
+  return out;
 }
 
 export function exportHtml(text, opts = {}) {

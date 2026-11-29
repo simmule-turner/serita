@@ -434,7 +434,7 @@ async function runExport(b) {
   if (exportChoice.format === 'html') {
     const printing = exportChoice.print || documentExportSettings(b.text).print;
     const pagedJs = printing ? await (await fetch('vendor/paged.polyfill.min.js')).text() : undefined;
-    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html' };
+    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html', scripts: Boolean(printing) };
   }
   if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now(), print: exportChoice.print }), ext: 'tex', type: 'text/x-tex' };
   if (exportChoice.format === 'slides') return { text: exportSlides(b.text, { ...o, user: user.full, now: app.clock.now() }), ext: 'html', type: 'text/html', suffix: '-slides', scripts: true };

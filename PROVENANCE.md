@@ -288,3 +288,9 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.14.1: `app/ui/config.js` (the HTML head setting is kept), `examples/config.org`, `test/browser/commands.mjs`, `test/browser/export.mjs`
 - Fixes to the 0.14.0 additions; no new source of behavior. The same provenance notes as 0.14.0 apply.
+
+### 0.14.2: `core/export-html.js` (head lines outside blocks only), `test/export-print.test.js`
+- A correction to the 0.14.1 keyword reading; the same provenance notes as 0.14.0 apply.
+
+### 0.14.3: `app/main.js` (the preview runs scripts when printing is on), `test/browser/export.mjs`
+- A correction to the 0.14.0 print option; the same provenance notes as 0.14.0 apply.

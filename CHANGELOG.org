@@ -1,5 +1,11 @@
 #+TITLE: Changelog
 
+* 0.14.3
+With Page numbers for printing on, the Export preview runs paged.js, so the table of contents shows its page numbers there too (before, only the downloaded file did).
+
+* 0.14.2
+An #+HTML_HEAD: line shown inside an example or source block is text again; only the lines outside blocks go into the head of the page.
+
 * 0.14.1
 Settings, Emacs, HTML head now keeps what you enter (0.14.0 dropped it, so the row stayed at None), and the head file you name is read at every HTML export.
 

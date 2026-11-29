@@ -119,6 +119,7 @@ if (/On/.test(await sheet.getByRole('button', { name: /Body only/ }).innerText()
 await b('Export').click();
 await page.locator('iframe.export-preview').waitFor();
 const printed = await page.locator('iframe.export-preview').getAttribute('srcdoc');
+ok(await page.locator('iframe.export-preview').getAttribute('sandbox') === 'allow-scripts', 'the preview may run paged.js when printing is on');
 ok(printed.includes('@page') && printed.includes('Paged'), 'the exported HTML carries the page style and paged.js');
 await page.keyboard.press('Escape');
 await openExport();
