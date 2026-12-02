@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.1
+Attachments now match Emacs 30.1 in the cases checked against it: ID folders follow the uuid, ts and fallback layouts for any ID, Set DIR asks "Attachment directory:" and leaves tagging to the first file, n opens a new buffer in the folder, b attaches an open buffer, D reports the folder removed, the new-folder question offers ID [1] or DIR [2], a missing text attachment opens as a new buffer, the stored link defaults to attachment:, and attachment links export as file links.
+Verified: oracle results for 76 attachment cases, then unit and browser tests.
+
 * 0.17.0
 Attachments, as org-attach does them. C-c C-a opens the menu (attach, copy, move, link, photo, record, URL, new text file, open, folder, delete, DIR, sync); the Outline heading sheet has an Attach group and a chip that opens the Folder view, where you open, save, delete, or copy and move files between headings. Files live in a folder named from the heading's ID, with the ATTACH tag; [[attachment:name]] links open the file or show the picture. The org-attach settings are in Settings, Emacs, Attachments and the init file. Needs GitHub or WebDAV.
 Verified: unit tests for the folder rules and byte writes; a browser test against a WebDAV stand-in.

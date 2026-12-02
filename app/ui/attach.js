@@ -2,9 +2,10 @@
 // The text and name rules are in core/attach.js; this file asks the questions and does the storage work.
 // `ctx` is what main.js lends: the buffer, prompts, storage, and a way to open a file as a buffer.
 
-import { attachConfig, attachProps, prepare, idFolders, folderName, insideName, dirProblem, safeFileName, baseName, attachmentLink, linkName, appendToBody } from '../../core/attach.js';
+import { attachConfig, attachProps, prepare, idFolders, folderName, insideName, dirProblem, safeFileName, baseName, attachmentLink, linkName, appendToBody, relName } from '../../core/attach.js';
 import { parseName } from '../../core/names.js';
 import { analyze } from '../../core/outline.js';
+import { scanLine } from '../../core/links.js';
 import { setProperty, deleteProperty } from '../../core/properties.js';
 import { setTags } from '../../core/outline-edit.js';
 
@@ -64,10 +65,10 @@ export function createAttach(ctx) {
     let p = attachProps(ctx.text(), line, { inherit: c.inherit });
     if (!p.dir && !p.id) {
       let how = c.newMethod;
-      if (how === 'ask') how = await ctx.choose('New attachment folder', [{ label: 'By ID', meta: 'a folder named from the ID', value: 'id' }, { label: 'By DIR', meta: 'a folder you name', value: 'dir' }]);
+      if (how === 'ask') how = await ctx.choose('Create new ID [1] property or DIR [2] property for attachments?', [{ label: 'ID', meta: 'a folder named from a new ID', value: 'id', key: '1' }, { label: 'DIR', meta: 'a folder you name', value: 'dir', key: '2' }]);
       if (how === undefined) return undefined;
-      if (how === 'nil') fail('This heading has no attachment folder; set DIR or an ID');
-      if (how === 'dir') { if (!(await setDir(line))) return undefined; } else commitPrepare(line, true);
+      if (how === 'nil') fail('No existing directory.  DIR or ID property has to be explicitly created');
+      if (how === 'dir') { if (!(await setDir(line))) return undefined; commitPrepare(line, false); } else commitPrepare(line, true);
     } else commitPrepare(line, !p.dir && !p.id);
     return folderOf(line);
   }
@@ -103,7 +104,7 @@ export function createAttach(ctx) {
   const storeLinkFor = (name, line) => {
     const how = cfg().storeLink;
     if (how === 'nil') return;
-    ctx.keepLink(attachmentLink(name), name);
+    ctx.keepLink(how === 'file' ? `file:${folderNameFor(line)}/${name}` : attachmentLink(name), name);
   };
 
   /** The files the person picks. `capture` asks for the camera. */
@@ -126,8 +127,8 @@ export function createAttach(ctx) {
       if (n) { done.push(n); storeLinkFor(n, line); }
     }
     counts.delete(line);
-    if (done.length) ctx.message(`Attached ${done.length === 1 ? done[0] : `${done.length} files`}`);
-    if (move && done.length) ctx.message(`Attached ${done.length === 1 ? done[0] : `${done.length} files`}. The original stays on your device; delete it there.`);
+    if (done.length) ctx.message(done.length === 1 ? `File "${done[0]}" is now an attachment` : `${done.length} files are now attachments`);
+    if (move && done.length) ctx.message('The original stays on your device; delete it there.');
   }
 
   async function fromUrl(line) {
@@ -177,11 +178,22 @@ export function createAttach(ctx) {
     if (!inside) { ctx.message('That name cannot be used inside the folder', true); return; }
     const folder = await folderForNew(line);
     if (!folder) return;
-    const n = await putFile(folder, inside, new Blob([''], { type: 'text/plain' }));
-    if (!n) return;
-    counts.delete(line);
-    ctx.message(`Created ${n}`);
-    if (TEXT.test(n)) await ctx.visit(`${folder}/${n}`);
+    ctx.message(`New attachment ${inside}`);
+    await ctx.visit(`${folder}/${inside}`);
+  }
+
+  /** C-c C-a b: the contents of an open buffer become an attachment. */
+  async function attachBuffer(line) {
+    const open = ctx.buffers();
+    const pick = await ctx.choose('Attach which buffer?', open.map((x) => ({ label: x.name ?? x.title, value: x.id })));
+    if (pick === undefined) return;
+    const buf = open.find((x) => x.id === pick);
+    const name = await ctx.ask({ prompt: 'File name: ', title: 'Attach a buffer', value: (buf.name ?? buf.title).replace(/^[a-z]+:/, '').split('/').pop(), require: true });
+    if (!name) return;
+    const folder = await folderForNew(line);
+    if (!folder) return;
+    const n = await putFile(folder, name.trim(), new Blob([buf.text], { type: 'text/plain' }));
+    if (n) { storeLinkFor(n, line); counts.delete(line); ctx.message(`File "${n}" is now an attachment`); }
   }
 
   async function linkFile(line) {
@@ -235,11 +247,11 @@ export function createAttach(ctx) {
     }
     const { files: list } = await files(line);
     if (!list.length) { ctx.message('No attachments'); return; }
-    if (!(await ctx.confirm(`Delete all ${list.length} attachments of this heading?`))) return;
+    if (!(await ctx.confirm('Really remove all attachments of this entry? '))) return;
     for (const f of list) await store().remove(f.full);
     counts.delete(line);
     setTagOff(line);
-    ctx.message(`Deleted ${list.length} ${list.length === 1 ? 'attachment' : 'attachments'}`);
+    ctx.message('Attachment directory removed');
   }
 
   const setTagOff = (line) => {
@@ -266,14 +278,13 @@ export function createAttach(ctx) {
     providerOk();
     const c = cfg();
     const now = attachProps(ctx.text(), line).dir?.value ?? '';
-    const answer = await ctx.ask({ prompt: 'Attachment folder:', title: 'Set DIR', help: 'A folder name, relative to this file, or starting with / from the top of the storage. It is created when the first file arrives.', value: now, require: true });
+    const answer = await ctx.ask({ prompt: 'Attachment directory: ', title: 'Attachment directory: ', help: 'A folder name, relative to this file, or starting with / from the top of the storage. It is created when the first file arrives.', value: now, require: true });
     if (answer === undefined || answer.trim() === '') return false;
-    let dir = answer.trim().replace(/\/+$/, '') || answer.trim();
+    let dir = answer.trim();
     const bad = dirProblem(dir);
     if (bad) { ctx.message(bad, true); return false; }
     if (!c.relative && !dir.startsWith('/')) dir = `/${folderName(dir, ctx.bufferName()).replace(/^[a-z]+:/, '')}`;
     ctx.apply(setProperty(ctx.text(), line, 'DIR', dir).text);
-    commitPrepare(line, false);
     ctx.message(`DIR set to ${dir}`);
     return true;
   }
@@ -358,7 +369,7 @@ export function createAttach(ctx) {
   const KEYS = [
     ['a', 'Attach a file', 'attach'], ['c', 'Copy a file in', 'copy'], ['m', 'Move a file in', 'move'], ['l', 'Link to a file', 'link'],
     ['p', 'Photo or video', 'photo'], ['r', 'Record audio', 'record'], ['u', 'From a URL', 'url'], ['n', 'New text file', 'new'],
-    ['b', 'Open as buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['f', 'Folder', 'folder'],
+    ['b', 'Attach a buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['f', 'Folder', 'folder'],
     ['d', 'Delete one', 'delete'], ['D', 'Delete all', 'delete-all'], ['s', 'Set DIR', 'set-dir'], ['S', 'Unset DIR', 'unset-dir'], ['z', 'Sync', 'sync'],
   ];
 
@@ -372,7 +383,8 @@ export function createAttach(ctx) {
       case 'record': return record(line);
       case 'url': return fromUrl(line);
       case 'new': return newTextFile(line);
-      case 'buffer': case 'app': { const f = await pickOne(line, 'Open which attachment?'); return f && inApp(f.full, f.name); }
+      case 'buffer': return attachBuffer(line);
+      case 'app': { const f = await pickOne(line, 'Open which attachment?'); return f && inApp(f.full, f.name); }
       case 'open': { const f = await pickOne(line, 'Open which attachment?'); return f && view(f.full, f.name); }
       case 'folder': return folderView(line);
       case 'delete': return remove(line, true);
@@ -390,7 +402,7 @@ export function createAttach(ctx) {
       const input = h('input', { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Attach command', maxlength: '1' });
       const take = () => { const k = KEYS.find((x) => x[0] === input.value); input.value = ''; if (k) close(k[2]); };
       input.addEventListener('input', take);
-      ctx.put(sheet, h('h2', {}, 'Attach command'), h('p', { class: 'note' }, KEYS.map((k) => k[0]).join(' ')), input, h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel')));
+      ctx.put(sheet, h('h2', {}, 'Select command'), h('p', { class: 'note' }, `[${KEYS.map((k) => k[0]).join('')}q]`), input, h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel')));
       input.focus();
     });
   }
@@ -426,8 +438,9 @@ export function createAttach(ctx) {
     const folder = await folderOf(hd.line);
     if (!folder) { ctx.message('This entry has no attachment folder', true); return; }
     const full = `${folder}/${inside}`;
-    if (!(await listFolder(folder)).some((f) => f.name === inside)) { ctx.message(`No such attachment: ${inside}`, true); return; }
-    if (TEXT.test(inside)) { await ctx.visit(full, search); return; }
+    const there = (await listFolder(folder)).some((f) => f.name === inside);
+    if (TEXT.test(inside) || !there && /\.[^./]+$/.test(inside) === false) { await ctx.visit(full, search); return; }
+    if (!there) { ctx.message(`No such attachment: ${inside}`, true); return; }
     await view(full, inside);
   }
 
@@ -460,6 +473,37 @@ export function createAttach(ctx) {
     setTagOff(line);
   }
 
+  const folderNameFor = (line) => {
+    const p = attachProps(ctx.text(), line, { inherit: cfg().inherit });
+    return p.dir ? folderName(p.dir.value, ctx.bufferName()) : (known.get(p.id?.value) ?? '');
+  };
+
+  /** The text with each [[attachment:NAME]] written as a [[file:…]] link to the file, relative to the buffer, for export. */
+  async function expandLinks(text) {
+    if (!text.includes('attachment:')) return text;
+    const lines = text.split('\n');
+    const heads = analyze(text).heads;
+    const folders = new Map();
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i].includes('attachment:')) continue;
+      const hd = heads.filter((x) => x.line <= i).pop();
+      if (!hd) continue;
+      if (!folders.has(hd.line)) folders.set(hd.line, await folderOf(hd.line).catch(() => null));
+      const folder = folders.get(hd.line);
+      if (!folder) continue;
+      const objs = scanLine(lines[i]).filter((o) => o.type === 'attachment' && o.kind === 'bracket').reverse();
+      for (const o of objs) {
+        const { name, search } = linkName(o.path);
+        const inside = insideName(name);
+        if (!inside) continue;
+        const path = relName(`${folder}/${inside}`, ctx.bufferName());
+        const link = `[[file:${path}${search ? `::${search}` : ''}]${o.desc === undefined ? '' : `[${o.desc}]`}]`;
+        lines[i] = lines[i].slice(0, o.start) + link + lines[i].slice(o.end);
+      }
+    }
+    return lines.join('\n');
+  }
+
   const countOf = (line) => counts.get(line);
-  return { beforeArchive, dispatch, folderView, setDir, unsetDir, run, followLink, nameFor, countOf, files, KEYS };
+  return { expandLinks, beforeArchive, dispatch, folderView, setDir, unsetDir, run, followLink, nameFor, countOf, files, KEYS };
 }

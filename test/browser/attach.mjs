@@ -78,7 +78,7 @@ await page.locator('#outline .ol-head', { hasText: 'Meeting' }).locator('.title'
 let p = await pick('a.txt', 'hello');
 await b('Attach a file').click();
 await p.give();
-await page.waitForFunction(() => /Attached a.txt/.test(document.getElementById('message').innerText));
+await page.waitForFunction(() => /File "a.txt" is now an attachment/.test(document.getElementById('message').innerText));
 const dirOf = [...puts].find((x) => x.endsWith('/a.txt'));
 ok(/^data\/[0-9a-f]{2}\/[0-9a-f-]{34}\/a\.txt$/.test(dirOf ?? ''), `the file is in the uuid layout (${dirOf})`);
 ok(files.get(dirOf)?.toString() === 'hello', 'the bytes arrived');
@@ -116,7 +116,7 @@ await b('Folder').click();
 await sheet.getByText(/No attachments|in data\//).first().waitFor();
 ok(await sheet.getByLabel('old.txt').count() === 0, 'the org-pwa folder is not found by default (Emacs layouts only)');
 await page.locator('.sheet .dismiss').click();
-await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid fallback prefix-id' });
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
 await b('Folder').click();
 await sheet.getByText(/in data\//).waitFor();
@@ -126,9 +126,9 @@ await page.locator('.sheet .dismiss').click();
 // a picture attachment is drawn in the Outline view
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 files.set(`data/8d/${OLD}/pic.png`, PNG);
-await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid fallback prefix-id', 'org-startup-with-inline-images': 't' });
+await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id', 'org-startup-with-inline-images': 't' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n[[attachment:pic.png]]\n`);
-await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid fallback prefix-id', 'org-startup-with-inline-images': 't' });
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id', 'org-startup-with-inline-images': 't' });
 await page.waitForSelector('#outline img.ol-image');
 ok(await page.locator('#outline img.ol-image').count() === 1, '[[attachment:pic.png]] is drawn as a picture');
 
@@ -143,12 +143,12 @@ await page.locator('.sheet input').first().fill('handouts');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => /DIR set to/.test(document.getElementById('message').innerText));
 await settings({ 'view.mode': 'text' });
-ok(/:DIR: +\/handouts\n/.test(await page.inputValue('#editor')) && /:ATTACH:/.test(await page.inputValue('#editor')), 'Set DIR writes the property and tags the heading');
+ok(/:DIR: +\/handouts\n/.test(await page.inputValue('#editor')) && !/:ATTACH:/.test(await page.inputValue('#editor')), 'Set DIR writes the property and leaves the tag for the first attachment');
 // a link to a text attachment opens it as a buffer
 files.set(`data/8d/${OLD}/note.org`, Buffer.from('* From attachment\n'));
-await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid fallback prefix-id' });
+await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n[[attachment:note.org]]\n[[attachment:nothere.txt]]\n`);
-await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid fallback prefix-id' });
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.locator('#outline .ol-link').first().click();
 await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org'));
 ok(true, 'following [[attachment:note.org]] opens the file as a buffer');

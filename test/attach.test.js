@@ -14,9 +14,10 @@ const ID = '8de8ca1c-c362-4a74-a3af-278ed5dac015';
 const HEAD = `* meeting <2026-10-08 Thu 20:10> :ATTACH:\n:PROPERTIES:\n:ID: ${ID}\n:END:\ntext\n** child\n`;
 
 test('attach: an ID becomes a folder in each layout, in the order of the list', () => {
-  assert.deepEqual(idFolders(ID, 'data/', ['uuid', 'fallback', 'prefix-id']),
-    ['data/8d/e8ca1c-c362-4a74-a3af-278ed5dac015', `data/__/8/${ID}`, `data/8d/${ID}`]);
-  assert.deepEqual(idFolders('my id', 'files', ['uuid', 'fallback']), ['files/__/m/my id']);
+  assert.deepEqual(idFolders(ID, 'data/', ['uuid', 'ts', 'fallback', 'prefix-id']),
+    ['data/8d/e8ca1c-c362-4a74-a3af-278ed5dac015', 'data/8de8ca/1c-c362-4a74-a3af-278ed5dac015', `data/__/8/${ID}`, `data/8d/${ID}`]);
+  assert.deepEqual(idFolders('my id', 'files', ['uuid', 'ts', 'fallback']), ['files/my/ id', 'files/__/m/my id']);
+  assert.deepEqual(idFolders('ab', 'files', ['uuid', 'ts', 'fallback']), ['files/__/a/ab']);
   assert.deepEqual(idFolders(ID, '', ['prefix-id']), [`8d/${ID}`]);
 });
 
@@ -60,11 +61,11 @@ test('attach: a line goes after the property drawer, at the end of the file too'
 
 test('attach: settings take the Emacs defaults, and the init file symbols map to layouts', async () => {
   const c = attachConfig(() => undefined);
-  assert.deepEqual({ ...c, layouts: undefined }, { idDir: 'data/', method: 'cp', newMethod: 'id', autoTag: 'ATTACH', relative: false, inherit: false, storeLink: 'nil', archiveDelete: 'nil', expert: false, layouts: undefined, warnBytes: 20 * 1048576, maxBytes: 95 * 1048576 });
-  assert.deepEqual(c.layouts, ['uuid', 'fallback']);
+  assert.deepEqual({ ...c, layouts: undefined }, { idDir: 'data/', method: 'cp', newMethod: 'id', autoTag: 'ATTACH', relative: false, inherit: false, storeLink: 'attached', archiveDelete: 'nil', expert: false, layouts: undefined, warnBytes: 20 * 1048576, maxBytes: 95 * 1048576 });
+  assert.deepEqual(c.layouts, ['uuid', 'ts', 'fallback']);
   assert.equal(attachConfig((k) => ({ 'org-attach-auto-tag': 'nil' })[k]).autoTag, null);
   assert.equal(attachConfig((k) => ({ 'org-attach-use-inheritance': 't' })[k]).inherit, true);
-  assert.deepEqual(Object.values(LAYOUT_SYMBOLS), ['uuid', 'fallback', 'prefix-id']);
+  assert.deepEqual(Object.values(LAYOUT_SYMBOLS), ['uuid', 'ts', 'fallback', 'prefix-id']);
   const r = await loadInit({ file: 'local:init.el', trusted: async () => true, read: async () => '(setq org-attach-id-dir "files/" org-attach-auto-tag nil org-attach-id-to-path-function-list (quote (org-attach-id-uuid-folder-format serita-attach-id-prefix-folder-format)) org-attach-expert t)' });
   assert.equal(r.settings['org-attach-id-dir'], 'files/');
   assert.equal(r.settings['org-attach-auto-tag'], 'nil');

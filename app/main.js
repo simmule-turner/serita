@@ -448,7 +448,8 @@ function locateBrokenLink(e, text) {
   return new Error(`${e.message.replace(/\n/g, ' ')}${at < 0 ? '' : `, line ${at + 1}`}. #+OPTIONS: broken-links:mark exports it marked.`);
 }
 
-async function runExport(b) {
+async function runExport(b0) {
+  const b = { ...b0, text: await attach.expandLinks(b0.text).catch(() => b0.text) };
   if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
   const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
@@ -1291,24 +1292,24 @@ const ATTACH_SETTINGS = [
   ['attach-archive', 'Archive deletes attachments', 'org-attach-archive-delete', 'choice', [['nil', 'No', 'the files stay'], ['t', 'Yes', 'the files go with the entry'], ['query', 'Ask', 'asks each time']], 'archive delete'],
   ['attach-tag', 'Attachment tag', 'org-attach-auto-tag', 'line', 'The tag a heading gets when it has attachments. nil adds none.', 'ATTACH auto tag'],
   ['attach-folder', 'Attachment folder', 'org-attach-id-dir', 'line', 'Where the folders named from IDs go, relative to the file. The default is data/.', 'data id directory'],
-  ['attach-layouts', 'Attachment folder layouts', 'org-attach-id-to-path-function-list', 'line', 'How an ID becomes a folder, tried in order: uuid (8d/e8ca1c-…), fallback (__/X/ID) and prefix-id (8d/8de8ca1c-…, the org-pwa layout). New folders use the first. In the init file the symbols are org-attach-id-uuid-folder-format, org-attach-id-fallback-folder-format and serita-attach-id-prefix-folder-format.', 'uuid id path'],
+  ['attach-layouts', 'Attachment folder layouts', 'org-attach-id-to-path-function-list', 'line', 'How an ID becomes a folder, tried in order: uuid (8d/e8ca1c-…), ts (first six characters, then the rest), fallback (__/X/ID) and prefix-id (8d/8de8ca1c-…, the org-pwa layout). New folders use the first. In the init file the symbols are org-attach-id-uuid-folder-format, org-attach-id-ts-folder-format, org-attach-id-fallback-folder-format and serita-attach-id-prefix-folder-format.', 'uuid id path'],
   ['attach-inherit', 'Inherit folder from parents', 'org-attach-use-inheritance', 'choice', [['selective', 'Selective', 'only as org-use-property-inheritance says, which is never'], ['t', 'Always', 'the nearest parent with an ID or DIR'], ['nil', 'Never', 'only the heading itself']], 'parent heading'],
   ['attach-method', 'Attach method', 'org-attach-method', 'choice', [['cp', 'Copy', 'the original stays'], ['mv', 'Move', 'asks to delete the original']], 'copy move'],
   ['attach-relative', 'Relative DIR', 'org-attach-dir-relative', 'toggle', null, 'directory path'],
   ['attach-new', 'New attachment folder', 'org-attach-preferred-new-method', 'choice', [['id', 'By ID', 'a folder named from the ID'], ['dir', 'By DIR', 'asks for a folder'], ['ask', 'Ask', 'asks which'], ['nil', 'None', 'attaching needs an ID or DIR']], 'id dir'],
   ['attach-expert', 'Attach prompt without menu', 'org-attach-expert', 'toggle', null, 'expert dispatcher'],
-  ['attach-link', 'Store link when attaching', 'org-attach-store-link-p', 'choice', [['nil', 'No', ''], ['t', 'Yes', 'an attachment: link'], ['file', 'File', 'treated as t'], ['attached', 'Attached', 'treated as t']], 'link stored'],
+  ['attach-link', 'Store link when attaching', 'org-attach-store-link-p', 'choice', [['nil', 'No', ''], ['t', 'Yes', 'an attachment: link'], ['file', 'File', 'a file: link'], ['attached', 'Attached', 'an attachment: link']], 'link stored'],
   ['attach-warn', 'Warn above (MB)', 'attach.warnMb', 'line', 'A file this large asks before it is attached. The default is 20.', 'size limit'],
   ['attach-max', 'Refuse above (MB)', 'attach.maxMb', 'line', 'A file this large is not attached. GitHub allows 100 MB; the default is 95.', 'size limit'],
 ];
-const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inheritance': 'selective', 'org-attach-method': 'cp', 'org-attach-preferred-new-method': 'id', 'org-attach-store-link-p': 'nil' };
+const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inheritance': 'selective', 'org-attach-method': 'cp', 'org-attach-preferred-new-method': 'id', 'org-attach-store-link-p': 'attached' };
 
 const EMACS_ROWS = [
   ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
     const v = setting(variable);
     if (kind === 'toggle') return yesNo(v === 't');
     if (kind === 'choice') return (opts.find((o) => o[0] === (v || ATTACH_DEFAULT[variable]))?.[1]) ?? v;
-    return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
+    return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid ts fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
   }, words]),
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
@@ -2191,7 +2192,7 @@ async function attachSetting(key) {
   await lineSetting({ title: label, help: opts, shown, key: variable,
     check: (v) => {
       if (variable.startsWith('attach.')) { if (!(Number(v) > 0)) throw new Error('Enter a number of megabytes above 0'); return String(Number(v)); }
-      if (variable === 'org-attach-id-to-path-function-list') { const l = v.split(/\s+/).filter(Boolean); const bad = l.find((x) => !['uuid', 'fallback', 'prefix-id'].includes(x)); if (bad) throw new Error(`${bad} is not one of uuid fallback prefix-id`); return l.join(' ') || 'nil'; }
+      if (variable === 'org-attach-id-to-path-function-list') { const l = v.split(/\s+/).filter(Boolean); const bad = l.find((x) => !['uuid', 'ts', 'fallback', 'prefix-id'].includes(x)); if (bad) throw new Error(`${bad} is not one of uuid ts fallback prefix-id`); return l.join(' ') || 'nil'; }
       return v;
     },
     said: (v) => `${label}: ${v || 'default'}` });
@@ -3752,6 +3753,7 @@ const attach = createAttach({
   keepLink: (link, title) => links.keepLink(link, title),
   visit: async (name, search) => { const ok = await visitFile(name); if (ok && search) await links.searchHere(search); return ok; },
   pickHeading: () => pickHeading(),
+  buffers: () => session.state().buffers,
   changed: () => render(),
 });
 

@@ -11,14 +11,17 @@ import { parseName, formatName } from './names.js';
 /** The folder layouts an ID can have, as org-attach-id-to-path-function-list names them. */
 export const LAYOUT_SYMBOLS = Object.freeze({
   'org-attach-id-uuid-folder-format': 'uuid',
+  'org-attach-id-ts-folder-format': 'ts',
   'org-attach-id-fallback-folder-format': 'fallback',
   'serita-attach-id-prefix-folder-format': 'prefix-id',
 });
-export const DEFAULT_LAYOUTS = Object.freeze(['uuid', 'fallback']);
+export const DEFAULT_LAYOUTS = Object.freeze(['uuid', 'ts', 'fallback']);
 
 const LAYOUT_FN = {
-  /** 8de8ca1c-c362-… is 8d/e8ca1c-c362-…: the first two characters, then the rest. */
-  uuid: (id) => { const m = /^([0-9a-fA-F]{2})([0-9a-fA-F-]+)$/.exec(id); return m ? `${m[1]}/${m[2]}` : null; },
+  /** 8de8ca1c-c362-… is 8d/e8ca1c-c362-…: the first two characters, then the rest, for any ID of three characters or more. */
+  uuid: (id) => (id.length > 2 ? `${id.slice(0, 2)}/${id.slice(2)}` : null),
+  /** The first six characters, then the rest, for an ID of more than six. */
+  ts: (id) => (id.length > 6 ? `${id.slice(0, 6)}/${id.slice(6)}` : null),
   /** Any other ID: __/X/ID, X being its first character. */
   fallback: (id) => (id ? `__/${id[0]}/${id}` : null),
   /** 8de8ca1c-c362-… is 8d/8de8ca1c-c362-…: the first two characters, then the whole ID. */
@@ -30,7 +33,7 @@ export function idFolders(id, idDir = 'data/', layouts = DEFAULT_LAYOUTS) {
   const base = idDir.endsWith('/') || idDir === '' ? idDir : `${idDir}/`;
   const out = [];
   for (const l of layouts) {
-    const rel = LAYOUT_FN[l]?.(id);
+    const rel = LAYOUT_FN[l]?.(String(id));
     if (rel && !out.includes(base + rel)) out.push(base + rel);
   }
   return out;
@@ -58,6 +61,15 @@ export function folderName(rel, from) {
     if (part === '..') dir.pop(); else dir.push(part);
   }
   return formatName(p.provider, dir.join('/'));
+}
+
+/** The name `target` as a path relative to the folder of the buffer `from` (both storage names of one provider). */
+export function relName(target, from) {
+  const t = parseName(target).path.split('/').filter(Boolean);
+  const f = parseName(from).path.split('/').slice(0, -1).filter(Boolean);
+  let i = 0;
+  while (i < t.length && i < f.length && t[i] === f[i]) i++;
+  return [...f.slice(i).map(() => '..'), ...t.slice(i)].join('/');
 }
 
 /** A name written in a link or typed for a file inside a folder: refused when it could leave the folder. Sub-folders are allowed. */
@@ -141,7 +153,7 @@ export function attachConfig(get) {
     autoTag: ((t) => (t === 'nil' ? null : t))(w('org-attach-auto-tag', 'ATTACH')),
     relative: get('org-attach-dir-relative') === 't',
     inherit: get('org-attach-use-inheritance') === 't',
-    storeLink: w('org-attach-store-link-p', 'nil'),
+    storeLink: w('org-attach-store-link-p', 'attached'),
     archiveDelete: w('org-attach-archive-delete', 'nil'),
     expert: get('org-attach-expert') === 't',
     layouts: layouts.length ? layouts : [],

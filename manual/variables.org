@@ -82,7 +82,7 @@ The tag a heading gets when it has attachments; ~nil~ adds none. Default: ~ATTAC
 The folder that holds the attachment folders named from IDs, relative to the file. Default: ~data/~. Settings: Attachment folder.
 
 ** org-attach-id-to-path-function-list
-How an ID becomes a folder, tried in order; the first layout that has files is used and a new folder gets the first. ~uuid~ is ~8d/e8ca1c-…~, ~fallback~ is ~__/8/8de8ca1c-…~ and ~prefix-id~ is ~8d/8de8ca1c-…~ (the layout of org-pwa). In the init file the symbols are ~org-attach-id-uuid-folder-format~, ~org-attach-id-fallback-folder-format~ and ~serita-attach-id-prefix-folder-format~. Default: ~uuid fallback~. Settings: Attachment folder layouts.
+How an ID becomes a folder, tried in order; the first layout that has files is used and a new folder gets the first. ~uuid~ is ~8d/e8ca1c-…~, ~ts~ is the first six characters and then the rest (~8de8ca/1c-c362-…~), ~fallback~ is ~__/8/8de8ca1c-…~ and ~prefix-id~ is ~8d/8de8ca1c-…~ (the layout of org-pwa). In the init file the symbols are ~org-attach-id-uuid-folder-format~, ~org-attach-id-ts-folder-format~, ~org-attach-id-fallback-folder-format~ and ~serita-attach-id-prefix-folder-format~. Default: ~uuid ts fallback~. Settings: Attachment folder layouts.
 
 ** org-attach-method
 ~cp~ copies a picked file in; ~mv~ copies it and offers to delete the original. ~ln~ and ~lns~ behave as ~cp~. Default: ~cp~. Settings: Attach method.
@@ -91,7 +91,7 @@ How an ID becomes a folder, tried in order; the first layout that has files is u
 How a heading with no folder gets one: ~id~ (from an ID it is given), ~dir~ (asks for a folder), ~ask~ (asks which) or ~nil~ (attaching fails until DIR or an ID is set). Default: ~id~. Settings: New attachment folder.
 
 ** org-attach-store-link-p
-~nil~ stores no link when a file is attached; any other value stores an ~attachment:~ link for C-c C-l. ~file~ and ~attached~ act as ~t~. Default: ~nil~. Settings: Store link when attaching.
+~nil~ stores no link when a file is attached; ~t~ and ~attached~ store an ~attachment:~ link for C-c C-l; ~file~ stores a ~file:~ link. Default: ~attached~. Settings: Store link when attaching.
 
 ** org-attach-use-inheritance
 ~t~ takes ID and DIR from the nearest parent that has them; ~nil~ and ~selective~ use only the heading itself (~selective~ follows org-use-property-inheritance, which is ~nil~ by default). Default: ~selective~. Settings: Inherit folder from parents.

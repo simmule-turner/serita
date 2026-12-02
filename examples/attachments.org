@@ -12,7 +12,7 @@ Press C-c C-a, then a, and pick a file. The heading gets an ID, the ATTACH tag a
 A picture shows in the Outline view: [[attachment:whiteboard.jpg]]
 
 * Keys in the menu
-a attach files, c copy, m move, l link, p photo or video, r record audio, u from a URL, n new text file, b or O open as a buffer, o open, f Folder view, d delete one, D delete all, s set DIR, S unset DIR, z sync the tag.
+a attach files, c copy, m move, l link, p photo or video, r record audio, u from a URL, n new text file, b attach a buffer, O open in the app, o open, f Folder view, d delete one, D delete all, s set DIR, S unset DIR, z sync the tag.
 
 * A heading with its own folder
 :PROPERTIES:
