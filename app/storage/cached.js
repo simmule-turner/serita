@@ -55,6 +55,9 @@ export function createCachedProvider({ remote, cache, isOnline = () => true }) {
     /** Bytes are never cached here (the app keeps pictures in its own cache); offline is an error. */
     readBytes: (path) => attempt(() => remote.readBytes(path)),
 
+    /** Bytes go straight to the remote; offline is an error. */
+    writeBytes: (path, blob) => attempt(() => remote.writeBytes(path, blob)),
+
     async write(path, text, { baseVersion } = {}) {
       const rec = await cache.get(path);
       if (rec?.local !== undefined && baseVersion !== rec.token) {

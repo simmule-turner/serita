@@ -98,6 +98,10 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
     });
   }
 
+  async function putBytes(path, blob) {
+    return call('PUT', urlOf(path), { headers: { 'Content-Type': blob.type || 'application/octet-stream', 'If-None-Match': '*' }, body: blob });
+  }
+
   /** Entries of one collection (Depth 1): relative paths, with a flag for collections. */
   async function propfind(dir) {
     const res = await call('PROPFIND', urlOf(dir), { headers: { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' }, body: PROPFIND_BODY });
@@ -172,6 +176,18 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
 
     async list(pathPrefix = '') {
       return (await provider.entries(pathPrefix)).map((e) => e.path);
+    },
+
+    /** Creates a file from bytes. An existing file is never replaced: { ok: false, exists: true }. */
+    async writeBytes(path, blob) {
+      let res = await putBytes(path, blob);
+      if (res.status === 409) {
+        await makeParents(path);
+        res = await putBytes(path, blob);
+      }
+      if (res.status === 412) return { ok: false, exists: true };
+      if (ok2xx(res.status)) return { ok: true };
+      throw await fail(res);
     },
 
     async remove(path) {

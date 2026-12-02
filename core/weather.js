@@ -23,10 +23,9 @@ const SPEED = new Map([['mph', ['mph', 'mph', 0.621371192]], ['km/h', ['kmh', 'k
 /** The wind-speed unit as Open-Meteo names it and as it is shown; km/h when not set. */
 export function speedUnit(name) { return SPEED.get(String(name ?? 'km/h').toLowerCase()) ?? SPEED.get('km/h'); }
 
-/** Open-Meteo's name for the temperature unit, and its sign. */
+/** Open-Meteo's name for the temperature unit, and its sign: org-weather-temperature-unit is "°C" or "°F". */
 export function temperatureUnit(name) {
-  const f = /^(f|fahrenheit)$/i.test(String(name ?? ''));
-  return f ? ['fahrenheit', '°F'] : ['celsius', '°C'];
+  return String(name ?? '') === '°F' ? ['fahrenheit', '°F'] : ['celsius', '°C'];
 }
 
 /** The request for one place, always in Celsius and km/h; the units are applied when the line is made. */

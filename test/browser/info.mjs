@@ -10,7 +10,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
-const info = page.locator('.sheet.info');
+const info = page.locator('#infopane .infoview');
 const title = () => info.locator('.atitlebar').innerText();
 const top = () => page.locator('#layer .sheet').last();
 const sheetTitle = () => top().locator('h2').first().innerText();
@@ -24,21 +24,20 @@ ok(await info.locator('.imenu .item').count() > 20, 'the Top node has a menu of 
 await info.locator('.imenu .item', { has: page.locator('span:first-child', { hasText: /^\d*\s*Tables$/ }) }).first().click();
 ok((await title()).includes('Tables'), 'a menu item goes to its node');
 ok((await info.locator('.itrail').innerText()).includes('Up: Top'), 'the node shows Next, Prev and Up');
-await info.getByRole('button', { name: '↑ Up' }).click();
+await info.getByRole('button', { name: /^Up:/ }).click();
 ok(await title() === '(serita) Top', 'Up goes to the parent');
-await info.getByRole('button', { name: 'Next ›' }).click();
-ok(await title() === '(serita) Top', 'Top has no Next');
+ok(await info.getByRole('button', { name: /^Next:/ }).count() === 0, 'Top has no Next');
 await info.locator('.imenu .item', { hasText: 'Files' }).first().click();
-await info.getByRole('button', { name: 'Next ›' }).click();
+await info.getByRole('button', { name: /^Next:/ }).click();
 ok((await title()).includes('Views'), 'Next goes to the next node at the same level');
-await info.getByRole('button', { name: '‹ Prev' }).click();
+await info.getByRole('button', { name: /^Prev:/ }).click();
 ok((await title()).includes('Files'), 'Prev goes back');
 
 // the ⋯ sheet lists its rows in alphabetical order
 await info.getByRole('button', { name: 'More' }).click();
 ok((await top().locator('.item span:first-child').allInnerTexts()).join('|') === 'Bookmarks|Contents|History|Manuals|Search', 'the more sheet is in alphabetical order');
 await top().getByRole('button', { name: 'Manuals' }).click();
-ok((await top().locator('.item').allInnerTexts()).length === 3, 'Manuals lists the three manuals');
+ok((await top().locator('.item').allInnerTexts()).length === 4, 'Manuals lists the four manuals');
 await top().locator('.item', { hasText: 'Serita Keys and Commands' }).click();
 ok(await title() === '(keys) Top', 'a manual opens at its Top node');
 
@@ -72,13 +71,14 @@ await top().getByRole('button', { name: 'Bookmarks' }).click();
 ok((await top().locator('.item').allInnerTexts()).join().includes('Agenda and calendar'), 'a bookmark is kept');
 await page.keyboard.press('Escape');
 
-// links that run a command close Info and run it
-await info.getByRole('button', { name: 'Close Info' }).click();
-await info.waitFor({ state: 'detached' });
-ok(true, 'the x closes Info');
+// the x of the tab closes Info
+await page.getByRole('button', { name: 'Close *Info*' }).click();
+await info.waitFor({ state: 'hidden' });
+ok(true, 'the tab x closes Info');
 
 // Emacs keys: the keys of Info move
 await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.evaluate(() => localStorage.removeItem('serita.info.place.info'));
 await page.reload(); await page.waitForSelector('.tab.current');
 await page.click('#btn-menu');
 ok((await page.locator('.sheet .item').allInnerTexts()).join('|').includes('C-h i'), 'with Emacs keys the menu shows C-h i');
@@ -104,7 +104,7 @@ await top().locator('input').fill('org-cycle');
 await top().locator('input').press('Enter');
 ok(await title() === '(keys) Folding and visibility', 'i asks for a topic and goes to its node');
 await page.keyboard.press('q');
-await info.waitFor({ state: 'detached' });
+await info.waitFor({ state: 'hidden' });
 ok(true, 'q leaves Info');
 
 // Help from the Commands list: Help on, then a tap shows the entry in Info instead of running the command
@@ -117,7 +117,7 @@ await top().getByPlaceholder('Search commands').fill('org-agenda-list');
 await top().locator('.item', { hasText: 'org-agenda-list' }).first().click();
 await info.waitFor();
 ok(await title() === '(keys) Agenda and calendar', 'Help in the Commands list opens the entry of the command');
-await info.getByRole('button', { name: 'Close Info' }).click();
+await page.getByRole('button', { name: 'Close *Help*' }).click();
 
 // Help on a setting's sheet
 await page.click('#btn-menu'); await page.locator('.sheet .item', { hasText: 'Settings' }).click();
@@ -129,9 +129,17 @@ await top().locator('.item', { hasText: 'Image width' }).click();
 ok((await top().locator('.row button').allInnerTexts()).join('|') === '‹ Emacs|Reset|Help|Set', 'a setting sheet has [‹ Emacs][Reset][Help][Set]');
 await top().getByRole('button', { name: 'Help', exact: true }).click();
 await info.waitFor();
-ok((await title()).startsWith('(serita)'), 'Help on a setting opens the Guide');
+ok((await title()).startsWith('(variables)'), 'Help on a setting opens its entry in the Variables manual');
 ok(/org-image-actual-width/.test(await info.locator('.ibody').innerText()), 'at the node that names its Emacs variable');
 await page.keyboard.press('Escape');
 ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+
+// Info reopens where it was left, also after the page is reloaded
+await page.evaluate(() => localStorage.setItem('serita.info.place.info', JSON.stringify({ file: 'serita', node: 'Tables' })));
+await page.reload();
+await page.waitForSelector('.tab.current');
+await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: 'Info', exact: true }).click();
+await info.waitFor();
+ok((await title()) === '(serita) Tables', 'Info opens at the node it was left at, after a reload');
 await close();
 process.exit(failed ? 1 : 0);

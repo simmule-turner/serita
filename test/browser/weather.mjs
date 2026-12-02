@@ -32,7 +32,7 @@ await command('org-weather-refresh');
 await page.waitForFunction(() => /calendar-latitude/.test(document.getElementById('message').innerText));
 ok(requests.length === 0, 'without a place nothing is asked of Open-Meteo and the message says how to set one');
 
-await setting({ 'calendar-latitude': '35.994', 'calendar-longitude': '-78.8986', 'org-weather-temperature-unit': 'fahrenheit', 'org-weather-speed-unit': 'mph' });
+await setting({ 'calendar-latitude': '35.994', 'calendar-longitude': '-78.8986', 'org-weather-temperature-unit': '°F', 'org-weather-speed-unit': 'mph' });
 await command('org-weather-refresh');
 await page.waitForFunction(() => /Weather refreshed/.test(document.getElementById('message').innerText));
 ok(requests.length === 1 && /temperature_unit=celsius/.test(requests[0]) && /wind_speed_unit=kmh/.test(requests[0]) && /latitude=35.994/.test(requests[0]), 'the request carries the place and is always in Celsius and km/h');

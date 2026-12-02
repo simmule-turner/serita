@@ -9,8 +9,12 @@
 
 import { merge3, resolve } from '../storage/conflict.js';
 import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
+import { fileReadOnly } from '../../core/filevars.js';
 
 export const SCRATCH = '*scratch*';
+
+/** What a change to a read-only buffer raises; the app shows its message, as Emacs's echo area does. */
+export class ReadOnlyError extends Error {}
 
 /**
  * @typedef {{ id: number, name: string|null, text: string, saved: string, version: string|null }} Buffer
@@ -30,6 +34,12 @@ export function createSession({ app, openArchived = () => false }) {
   const find = (id) => {
     const b = buffers.find((x) => x.id === id);
     if (!b) throw new Error(`no buffer ${id}`);
+    return b;
+  };
+  /** The buffer to change: it must not be read-only. */
+  const writable = (id) => {
+    const b = find(id);
+    if (b.readOnly) throw new ReadOnlyError(`Buffer is read-only: #<buffer ${b.name === null ? b.title : baseName(b.name)}>`);
     return b;
   };
   const replace = (id, patch) => { buffers = buffers.map((b) => (b.id === id ? { ...b, ...patch } : b)); };
@@ -59,7 +69,7 @@ export function createSession({ app, openArchived = () => false }) {
   };
   /** Moves one step along `from` (undo or redo); the other list gets the text we leave. Returns where the cursor goes, or null when there is no step. */
   const step = (id, from, to) => {
-    const b = find(id);
+    const b = writable(id);
     if (b[from].length === 0) return null;
     const text = b[from][b[from].length - 1];
     const d = diff(b.text, text);
@@ -78,7 +88,7 @@ export function createSession({ app, openArchived = () => false }) {
         buffers: buffers.map((b) => ({
           id: b.id, name: b.name, text: b.text, version: b.version, folds: b.folds,
           title: b.name === null ? b.title : baseName(b.name),
-          dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
+          kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
       };
     },
@@ -87,7 +97,7 @@ export function createSession({ app, openArchived = () => false }) {
     newScratch(name = null, text = '') {
       const id = nextId++;
       const title = name ?? scratchTitle(id);
-      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
       current = id;
       changed();
       return id;
@@ -100,7 +110,7 @@ export function createSession({ app, openArchived = () => false }) {
       const r = await app.storage.read(name, { cached: true });
       if (!r) return { ok: false, reason: 'missing' };
       const id = nextId++;
-      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: startupFolds(r.text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: startupFolds(r.text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
       current = id;
       changed();
       return { ok: true, id, opened: true };
@@ -109,7 +119,18 @@ export function createSession({ app, openArchived = () => false }) {
     /** Opens a file that does not exist yet as an unsaved buffer. */
     createFile(name, text) {
       const id = nextId++;
-      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: startupFolds(text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0 }];
+      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: startupFolds(text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      changed();
+      return id;
+    },
+
+    /** The *Info* and *Help* tabs: read-only buffers the app draws itself, with no file and nothing to save. Opens the one that exists, or makes it. */
+    openSpecial(kind, title) {
+      const open = buffers.find((b) => b.kind === kind);
+      if (open) { current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, kind, title, text: '', saved: '', version: null, folds: {}, undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
       changed();
       return id;
     },
@@ -118,10 +139,11 @@ export function createSession({ app, openArchived = () => false }) {
 
     /** What to keep across a reload: the buffers in order, the current one, and the text of buffers that are scratch or unsaved. */
     snapshot() {
-      const at = buffers.findIndex((b) => b.id === current);
+      const kept = buffers.filter((b) => !b.kind);
+      const at = kept.findIndex((b) => b.id === current);
       return {
         current: at < 0 ? 0 : at,
-        buffers: buffers.map((b) => ({
+        buffers: kept.map((b) => ({
           name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
         })),
@@ -141,14 +163,14 @@ export function createSession({ app, openArchived = () => false }) {
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), undo: [], redo: [], group: false, at: 0 }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, folds: validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })), undo: [], redo: [], group: false, at: 0 }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, folds: validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -157,14 +179,17 @@ export function createSession({ app, openArchived = () => false }) {
     },
 
     /** Typing: quick changes join one undo step. */
-    setText(id, text) { const b = find(id); replace(id, record(b, retext(b, text), true)); changed(); },
+    setText(id, text) { const b = writable(id); replace(id, record(b, retext(b, text), true)); changed(); },
 
     /** @returns {number|null} where the cursor goes (an offset in the text), or null when there is nothing to undo */
     undo(id) { return step(id, 'undo', 'redo'); },
     redo(id) { return step(id, 'redo', 'undo'); },
 
     /** Takes the result of a structure edit (core/outline-edit.js); folds move with the lines. */
-    apply(id, result) { const b = find(id); replace(id, record(b, retext(b, result.text, result.remap), false)); changed(); },
+    apply(id, result) { const b = writable(id); replace(id, record(b, retext(b, result.text, result.remap), false)); changed(); },
+
+    /** C-x C-q: read-only or not; returns the new state. */
+    setReadOnly(id, value) { find(id); replace(id, { readOnly: value }); changed(); return value; },
 
     setFolds(id, folds) { find(id); replace(id, { folds }); changed(); },
 

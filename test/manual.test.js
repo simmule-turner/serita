@@ -13,7 +13,7 @@ const keysManual = built.manuals.find((m) => m.file === 'keys');
 test('manual: the build finds no problem and core/manuals.js is current', () => {
   assert.deepEqual(built.problems, []);
   assert.equal(fs.readFileSync(new URL('../core/manuals.js', import.meta.url), 'utf8'), render(built.manuals));
-  assert.equal(MANUALS.length, 3);
+  assert.equal(MANUALS.length, 4);
 });
 
 test('manual: every command of the palette and every key is described', () => {
@@ -114,4 +114,11 @@ test('manual: every Emacs setting has an entry that its Help button finds', () =
     if (!hit) miss.push(`${row.label} (${row.key})`);
   }
   assert.deepEqual(miss, []);
+});
+
+test('manual: no text shows a stray ~ marker (code that Org would not mark stays as written)', () => {
+  const stray = [];
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.t === 'text' && /~/.test(o.text)) stray.push(o.text.slice(0, 60)); Object.values(o).forEach(walk); } };
+  walk(MANUALS);
+  assert.deepEqual(stray, []);
 });

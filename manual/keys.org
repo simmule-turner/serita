@@ -131,6 +131,20 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-footnote-action :: adds a footnote, or jumps between a reference and its definition.
 - org-emphasize :: wraps the selection or the word in emphasis markers such as * or =.
 
+* Attachments
+- org-attach :: C-c C-a opens the attachment menu; a key picks a command (the same letters as in Emacs, plus p and r).
+- org-attach-attach :: a picks files and copies them into the heading's folder (m moves, c copies, l stores a file: link, p takes a photo or video, r records audio).
+- org-attach-new :: n creates an empty text file in the folder and opens it.
+- org-attach-url :: u fetches a URL into the folder, when the site allows it.
+- org-attach-open :: o opens an attachment in the browser's viewer, or saves it.
+- org-attach-buffer :: b and O open a text attachment as a buffer.
+- org-attach-reveal-in-emacs :: f shows the folder: pick files to open, save, delete, or copy or move to another heading.
+- org-attach-delete-one :: d deletes one attachment.
+- org-attach-delete-all :: D deletes every attachment of the heading.
+- org-attach-set-directory :: s sets the DIR property.
+- org-attach-unset-directory :: S removes DIR, moving, deleting or leaving its files.
+- org-attach-sync :: z makes the ATTACH tag match whether the folder has files.
+
 * Capture, refile and archive
 - org-capture :: records a new entry from a template, at its target.
 - org-refile :: moves the entry under another heading, in this file or another.
@@ -170,8 +184,14 @@ Emacs's own keys, in the Text view.
 
 * Files and the app
 - info :: opens the Info reader at the Serita Guide. [[info:info#Starting][The reader's manual]] says how it works.
-- describe-function :: asks for a command by name and shows its entry in Info.
+- describe-function :: asks for a command by name and shows its entry in the Help tab.
+- describe-variable :: asks for a variable by name or by words of what it does, with its value beside each name, and shows its entry in the Help tab with the value and who set it.
+- describe-key :: waits for a key and shows the entry of the command it runs; a key can also be typed in Emacs notation, such as C-c C-s, and accepted with RET. An unbound key is reported as undefined.
+- apropos-command :: searches commands, then keys, then variables, for the words you type.
+- read-only-mode :: toggles read-only for the buffer; the mode line shows %% when it is read-only. A file whose first line is # -*- buffer-read-only: t; -*- opens read-only.
 - org-export-dispatch :: exports to HTML, LaTeX, slides or plain text.
+- org-icalendar-export-to-ics :: exports the buffer as an iCalendar file.
+- org-icalendar-export-agenda-files :: exports each agenda file as its own iCalendar file.
 - serita-keep-files-offline :: lists your GitHub and WebDAV Org files and keeps the ones you choose on this device.
 - serita-reload-init-file :: reads the init file again.
 - unsent-saves :: sends the saves that waited for a connection.

@@ -338,6 +338,7 @@ The app exports calendars as `.ics` and contacts as `.vcf`, and imports both. Th
 - **Flat:** every heading with at least one recognized contact property exports: `:EMAIL:`, `:PHONE:`, `:CELL:`, `:WORK_PHONE:`, `:ADDRESS:`, `:ADR:`, `:NICKNAME:`, `:NOTE:`, `:ANNIVERSARY:` or the birthday property. `:IGNORE: t` excludes a heading. A heading with none of them is skipped.
 - **Tree:** a contact heading (`:KIND: individual`, `:FIELDTYPE: name`) with each field as a descendant heading carrying its own `:FIELDTYPE:`, at any depth. A contact with no fields still exports a minimal vCard (FN and N).
 - Import turns `.vcf` and `.ics` files into Org text in the chosen style, into a chosen file and heading.
+- **iCalendar export follows Emacs.** `org-icalendar-export-to-ics` writes the buffer, subtree or visible part; `org-icalendar-export-agenda-files` writes one calendar for each agenda file. Settings, Emacs, iCalendar holds `org-icalendar-use-scheduled`, `-use-deadline`, `-include-todo`, `-include-body`, `-include-sexps` and `-exclude-tags` (an init file sets them too). Everything is exported, with no date range; birthdays and holidays are written only where an Org file has their sexps.
 
 Open until the contacts work package starts: the birthday property's name; the full set of `:FIELDTYPE:` values and how each maps to a vCard property; how import chooses between styles; how `.ics` import maps VEVENT and VTODO to headings and timestamps; how repeats and time zones map. These are asked of the author then; nothing is guessed.
 

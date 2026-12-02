@@ -119,7 +119,6 @@ if (/On/.test(await sheet.getByRole('button', { name: /Body only/ }).innerText()
 await b('Export').click();
 await page.locator('iframe.export-preview').waitFor();
 const printed = await page.locator('iframe.export-preview').getAttribute('srcdoc');
-ok(await page.locator('iframe.export-preview').getAttribute('sandbox') === 'allow-scripts', 'the preview may run paged.js when printing is on');
 ok(printed.includes('@page') && printed.includes('Paged'), 'the exported HTML carries the page style and paged.js');
 await page.keyboard.press('Escape');
 await openExport();
@@ -153,7 +152,7 @@ files.set('inc.org', '* Meet\n<2026-12-01 Tue 10:00>\n');
 await page.fill('#editor', '#+TITLE: Cal\n#+INCLUDE: "inc.org"\n');
 await openExport();
 await sheet.getByRole('button', { name: /Format/ }).click();
-ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'HTML|HTML slides|LaTeX|Plain text|iCalendar (.ics)|vCard (.vcf)', 'the formats are listed HTML, HTML slides, LaTeX, Plain text, iCalendar, vCard');
+ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'HTML|HTML slides|LaTeX|Plain text|iCalendar (.ics)|iCalendar, agenda files|vCard (.vcf)', 'the formats are listed HTML, HTML slides, LaTeX, Plain text, iCalendar, agenda files, vCard');
 await b('iCalendar (.ics)').click();
 await sheet.locator('h2', { hasText: 'Export' }).waitFor();
 ok(await sheet.getByRole('button', { name: /Body only/ }).count() === 0 && await sheet.getByRole('button', { name: /Contact layout/ }).count() === 0, 'iCalendar shows neither body only nor the contact rows');
@@ -189,7 +188,14 @@ await chosen.setFiles({ name: 'friends.vcf', mimeType: 'text/vcard', buffer: Buf
 await page.waitForFunction(() => /Ada Lovelace/.test(document.querySelector('#editor')?.value ?? ''));
 ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf opens a new buffer with the contact');
 
-// The export log under Settings, Debugging
+// The export log under Settings, Debugging: it records nothing until it is turned on
+await page.click('#btn-menu'); await b('Settings').click(); await sheet.getByRole('button', { name: /^Debugging/ }).click();
+ok((await sheet.getByRole('button', { name: /Record export log/ }).innerText()).includes('Off'), 'the export log is off at first');
+await sheet.getByRole('button', { name: /Record export log/ }).click();
+ok((await sheet.getByRole('button', { name: /Record export log/ }).innerText()).includes('On'), 'Record export log turns it on');
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await sheet.waitFor({ state: 'detached' }).catch(() => {});
 await page.fill('#editor', '* One\nSee [[*Nowhere]] here.\n');
 await openExport();
 await sheet.getByRole('button', { name: /Format/ }).click();

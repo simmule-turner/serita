@@ -1,0 +1,79 @@
+// The Outline view's heading, table-cell and list sheets: the same commands as the Text view, in two columns.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}sheets: ${m}`); if (!c) failed++; };
+const context = await browser.newContext({ viewport: { width: 393, height: 800 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const view = async (name) => { await page.click('#btn-view'); await page.getByRole('button', { name, exact: true }).click(); };
+const text = async () => { await view('Text'); const v = await page.inputValue('#editor'); await view('Outline'); return v; };
+const sheet = page.locator('#layer .sheet').last();
+const item = (name) => sheet.getByRole('button', { name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( .*)?$') });
+await page.fill('#editor', '* TODO One\n- first\n- second\n\n| a | b |\n|---+---|\n| 1 | 2 |\n* Two\n');
+await view('Outline');
+
+await page.locator('.ol-head .title').first().click();
+ok(await sheet.locator('.cols2 .col').count() === 2, 'the heading sheet has two columns');
+for (const n of ['Add note', 'TODO heading', 'Heading ↔ text', 'Clock in', 'Clock out', 'Cancel clock', 'Promote tree', 'Cut', 'Copy', 'Refile', 'Archive']) ok(await item(n).count() === 1, `heading sheet has ${n}`);
+await item('Archive').click();
+await item('ARCHIVE tag').click();
+ok(/^\* TODO One\s+:ARCHIVE:/m.test(await text()), 'Archive, ARCHIVE tag tags the heading');
+
+await page.locator('.ol-head .title').first().click();
+await item('+ Add').click().catch(() => {});
+await page.locator('#layer .chip.add').click().catch(() => {});
+for (const n of ['Property', 'Delete property', 'Timestamp', 'Note']) ok(await item(n).count() === 1, `Add has ${n}`);
+await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+
+await page.locator('.cell', { hasText: '1' }).first().click();
+for (const n of ['Blank field', 'Copy down', 'Field info', 'Copy cells', 'Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
+await item('Blank field').click();
+ok(/\|\s*\|\s*2\s*\|/.test(await text()), 'Blank field clears the cell');
+
+await page.locator('.ol-line', { hasText: 'second' }).click({ position: { x: 150, y: 8 } });
+for (const n of ['Edit item', 'New item below', 'Change bullet', 'Repair numbers']) ok(await item(n).count() === 1, `list sheet has ${n}`);
+await item('Change bullet').click();
+ok(!/^- second$/m.test(await text()) && /second/.test(await text()), 'Change bullet changes the list bullet');
+
+await page.click('#btn-menu'); await page.locator('.sheet').getByRole('button', { name: 'Commands', exact: true }).click();
+await page.keyboard.type('add-note');
+ok(await page.locator('.sheet .item', { hasText: 'add-note' }).count() > 0, 'Commands lists org-add-note in the Outline view');
+await page.locator('.sheet .item', { hasText: 'add-note' }).first().click();
+ok(await page.locator('.sheet h2', { hasText: 'Which heading?' }).count() === 1, 'and asks which heading');
+
+// every heading and list command of the Commands list works from the Outline view, after asking which heading or item
+for (let i = 0; i < 5; i++) { if (await page.locator('#layer .sheet').count()) await page.keyboard.press('Escape'); }
+await view('Text');
+await page.fill('#editor', '* TODO One\n- [ ] first\n- second\n* Two\n');
+await view('Outline');
+const runCommand = async (name) => {
+  await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: 'Commands', exact: true }).click();
+  await page.keyboard.type(name);
+  await page.locator('#layer .sheet .item', { hasText: new RegExp(`${name}(\\s|$)`) }).first().click({ timeout: 4000 });
+  await page.waitForTimeout(120);
+  const heading = await page.locator('#layer .sheet h2', { hasText: 'Which heading?' }).count();
+  const itemAsk = await page.locator('#layer .sheet h2', { hasText: 'Which item?' }).count();
+  if (heading || itemAsk) await page.locator('#layer .sheet .item').first().click();
+  await page.waitForTimeout(250);
+  const said = await page.locator('#message').innerText();
+  for (let i = 0; i < 4; i++) if (await page.locator('#layer .sheet').count()) await page.keyboard.press('Escape');
+  return { asked: heading + itemAsk, said };
+};
+for (const n of ['org-cycle', 'org-todo', 'org-shiftright', 'org-priority-up', 'org-metaright', 'org-metadown', 'org-copy-subtree', 'org-set-effort', 'org-schedule', 'org-set-tags-command', 'org-set-property', 'org-clock-in', 'org-archive-subtree', 'org-add-note', 'org-delete-property']) {
+  const r = await runCommand(n);
+  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Outline view after asking which heading (${r.said.slice(0, 30)})`);
+}
+for (const n of ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-list-repair', 'org-sort']) {
+  const r = await runCommand(n);
+  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Outline view after asking which item (${r.said.slice(0, 30)})`);
+}
+
+console.log(errors.length ? errors.join('\n') : '');
+ok(errors.length === 0, 'no page errors');
+await close();
+process.exit(failed ? 1 : 0);

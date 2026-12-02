@@ -13,6 +13,8 @@ export const ICS_DEFAULTS = {
   categories: ['local-tags', 'category'], // also 'all-tags' and 'todo-state'
   alarmTime: 0, // minutes before a timed event; 0 means none
   includeBody: true, // false, true or a number of characters
+  includeSexps: true, // false leaves out diary sexp entries
+  excludeTags: [], // headings with one of these tags are left out, with their subtrees
   archived: 'headline', // true exports archived trees in full, false and 'headline' leave them out
 };
 
@@ -122,12 +124,12 @@ function stampEvent(item, today) {
 }
 
 /** The timestamps of some lines, in order: ranges as one item, inactive ones only when asked for, sexps only when all are asked for. */
-function stampsOf(lines, withTimestamps) {
+function stampsOf(lines, withTimestamps, includeSexps = true) {
   const out = [];
   const re = /<%%\(([^>]*)\)>|(<|\[)(\d{4}-\d\d-\d\d[^>\]]*)(>|\])(?:--(<|\[)(\d{4}-\d\d-\d\d[^>\]]*)(>|\]))?/g;
   for (const l of lines) {
     for (const m of l.matchAll(re)) {
-      if (m[1] !== undefined) { if (withTimestamps === true) out.push({ sexp: `%%(${m[1]})` }); continue; }
+      if (m[1] !== undefined) { if (withTimestamps === true && includeSexps) out.push({ sexp: `%%(${m[1]})` }); continue; }
       const active = m[2] === '<';
       if (!active && withTimestamps !== true) continue;
       out.push({ from: m[3], to: m[6] });
@@ -153,7 +155,7 @@ export function exportIcs(text, opts = {}) {
   text = expandDocument(text, opts);
   const o = exportSettings(text);
   const explicit = [...text.matchAll(/^[ \t]*#\+EXCLUDE_TAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].trim().split(/\s+/).filter(Boolean));
-  o.excludeTags = explicit; // ox-icalendar leaves noexport alone (Org 9.7.11)
+  o.excludeTags = [...explicit, ...c.excludeTags]; // ox-icalendar leaves noexport alone (Org 9.7.11)
   if (c.archived === true || o.arch === true) o.arch = true;
   const { heads } = prepare(text.split('\n'), o, {});
   const now = c.now ?? new Date(0);
@@ -236,7 +238,7 @@ export function exportIcs(text, opts = {}) {
 
     // timestamps in the title and the text
     if (c.withTimestamps) {
-      const items = stampsOf([h.title, ...scannable(lines)], c.withTimestamps);
+      const items = stampsOf([h.title, ...scannable(lines)], c.withTimestamps, c.includeSexps);
       items.forEach((item, n) => {
         const ev = stampEvent(item, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())));
         if (!ev) return;

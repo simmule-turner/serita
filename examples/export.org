@@ -23,7 +23,7 @@ This is version {{{version}}}. Text can be *bold*, /italic/, =verbatim= and have
 | Pear  |  12 |
 
 * TODO [#A] A task :work:
-Math is kept as LaTeX: \(E = mc^2\). Water is H_2O.
+Math is kept as LaTeX: \(E = mc^2\). Water is H_{2}O.
 
 #+begin_src emacs-lisp
 (+ 1 2)
@@ -50,7 +50,7 @@ Plain text export (Format, Plain text) draws the table below with dashes[fn:1] a
 #+end_example
 
 * Calendar and contacts :noexport:
-Export, Format, iCalendar writes the timestamp below as an event (use the Export sheet on a file with these headings).
+Export, Format, iCalendar writes the timestamp below as an event (use the Export sheet on a file with these headings). Settings, Emacs, iCalendar, Tasks set to Open adds the TODO below as a task; Commands, org-icalendar-export-agenda-files writes a calendar for each agenda file.
 ** Dentist
 <2026-12-01 Tue 10:00-11:00>
 ** TODO Send the report

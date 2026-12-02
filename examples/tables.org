@@ -178,7 +178,7 @@ Export table as HTML, LaTeX or Texinfo turns markup in the cells into that forma
 | Name   | Note                           |
 |--------+--------------------------------|
 | *Pear* | [[https://example.org][Shop]]   |
-| \pi    | x^2 and H_2O                   |
+| \pi    | x^2 and H_{2}O                 |
 
 * Rows and columns from the palette
 Without Meta, open the Commands palette in a table and run ~org-table-kill-row~ to delete the row at the cursor, ~org-table-insert-row~ for a new one, ~org-table-move-row-up~ to reorder, or ~org-table-delete-column~ and ~org-table-insert-column~ for columns. With the cursor on Pear, kill the row:
@@ -187,3 +187,5 @@ Without Meta, open the Commands palette in a table and run ~org-table-kill-row~ 
 |-------+-----|
 | Apple |   3 |
 | Pear  |   5 |
+
+Tap a cell in the Outline view for the table sheet: Blank field, Copy down, Transpose, Sum column and Import text work from there as in the Text view.

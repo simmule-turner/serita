@@ -30,7 +30,7 @@ test('every placeholder', () => {
 });
 
 test('units and age', () => {
-  assert.equal(weatherLine(snap, { format: '%tu %su %a%au', temperature: 'fahrenheit', speed: 'knots', now: dataAt + 2 * 86400000 }), '°F Knots 2d');
+  assert.equal(weatherLine(snap, { format: '%tu %su %a%au', temperature: '°F', speed: 'knots', now: dataAt + 2 * 86400000 }), '°F Knots 2d');
   assert.equal(weatherLine(snap, { format: '%su', speed: 'm/s' }), 'm/s');
 });
 
@@ -81,7 +81,7 @@ test('the units convert the one forecast: Fahrenheit, mph, m/s and knots from Ce
   const c = { ...snap, tcur: 12.4, tmin: -5, wind: 36 };
   const line = (o) => weatherLine(c, { format: '%tcur%tu %tmin%tu %s%su', now: at, ...o });
   assert.equal(line({}), '12°C -5°C 36km/h');
-  assert.equal(line({ temperature: 'fahrenheit', speed: 'mph' }), '54°F 23°F 22mph');
+  assert.equal(line({ temperature: '°F', speed: 'mph' }), '54°F 23°F 22mph');
   assert.equal(line({ speed: 'm/s' }), '12°C -5°C 10m/s');
   assert.equal(line({ speed: 'knots' }), '12°C -5°C 19Knots');
 });

@@ -8,6 +8,7 @@ import { makeLisp } from './elisp.js';
 import { parseName, formatName, PROVIDERS } from './names.js';
 import { formatStringList } from './lisp-list.js';
 import { parseTemplates } from './capture.js';
+import { LAYOUT_SYMBOLS } from './attach.js';
 
 const sym = (x) => (isSym(x) ? x.sym : null);
 const MAX_DEPTH = 8;
@@ -65,10 +66,31 @@ const SIMPLE = {
   'org-pretty-entities': ['org-pretty-entities', bool],
   'org-pretty-entities-include-sub-superscripts': ['org-pretty-entities-include-sub-superscripts', bool],
   'org-use-sub-superscripts': ['org-use-sub-superscripts', word],
+  'org-icalendar-use-scheduled': ['org-icalendar-use-scheduled', (v) => { const l = symbols(v); return l.length ? l.join(' ') : 'nil'; }],
+  'org-icalendar-use-deadline': ['org-icalendar-use-deadline', (v) => { const l = symbols(v); return l.length ? l.join(' ') : 'nil'; }],
+  'org-icalendar-include-todo': ['org-icalendar-include-todo', word],
+  'org-icalendar-include-body': ['org-icalendar-include-body', (v) => (typeof v === 'number' ? String(v) : word(v))],
+  'org-icalendar-include-sexps': ['org-icalendar-include-sexps', bool],
+  'org-icalendar-exclude-tags': ['org-icalendar-exclude-tags', (v) => strings(v).join(' ')],
   'org-cycle-open-archived-trees': ['org-cycle-open-archived-trees', bool],
   'org-startup-with-inline-images': ['org-startup-with-inline-images', bool],
   'org-image-actual-width': ['org-image-actual-width', (v) => (v === null ? 'nil' : v === true ? 't' : printLisp(v.quote ?? v))],
   'org-display-remote-inline-images': ['org-display-remote-inline-images', word],
+  'org-attach-id-dir': ['org-attach-id-dir', text],
+  'org-attach-method': ['org-attach-method', word],
+  'org-attach-preferred-new-method': ['org-attach-preferred-new-method', word],
+  'org-attach-auto-tag': ['org-attach-auto-tag', (v) => (typeof v === 'string' ? v : 'nil')],
+  'org-attach-dir-relative': ['org-attach-dir-relative', bool],
+  'org-attach-use-inheritance': ['org-attach-use-inheritance', word],
+  'org-attach-store-link-p': ['org-attach-store-link-p', word],
+  'org-attach-archive-delete': ['org-attach-archive-delete', word],
+  'org-attach-expert': ['org-attach-expert', bool],
+  'org-attach-id-to-path-function-list': ['org-attach-id-to-path-function-list', (v) => {
+    const l = symbols(v);
+    const bad = l.find((s) => !LAYOUT_SYMBOLS[s]);
+    if (bad) throw new Error(`${bad} is not an attachment folder layout (${Object.keys(LAYOUT_SYMBOLS).join(', ')})`);
+    return l.map((s) => LAYOUT_SYMBOLS[s]).join(' ') || 'nil';
+  }],
   'user-login-name': ['user-login-name', text],
   'user-full-name': ['user-full-name', text],
   'calendar-time-display-form': ['calendar-time-display-form', (v) => { if (!Array.isArray(v)) throw new Error('Expected a list'); return printLisp(v); }],

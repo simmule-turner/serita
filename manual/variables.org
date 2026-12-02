@@ -1,0 +1,299 @@
+#+TITLE: Serita Variables
+
+Every Emacs variable Serita keeps, with what it does, the values it takes, its default and where to set it. Names are Emacs's own, so ~C-h v~ (describe-variable) finds them. Set a variable in Settings, Emacs (the section is named in each entry) or in the init file with ~setq~; a value the init file sets shows as ~(init file)~ in Settings and is changed there, not in Settings.
+#+CINDEX: variables
+#+CINDEX: settings
+
+* Agenda and calendar
+Settings, Emacs, Agenda and calendar.
+** calendar-date-style
+How dates are written and read in the Calendar, the diary and prompts: ~american~ (Nov 5, 2026), ~european~ (5 Nov 2026) or ~iso~ (2026-11-05). Default: ~american~. Settings: Date style.
+
+** calendar-holidays
+Which holiday categories the Calendar lists: ~general~, ~christian~ and ~solar~. Empty means all three; ~nil~ means none. Settings: Holidays.
+
+** calendar-latitude
+The latitude, in degrees, for sunrise and sunset. Set it in the init file. Needed by ~%%(diary-sunrise-sunset)~ and ~sunrise-sunset~.
+
+** calendar-location-name
+The name of the place for sunrise and sunset, such as Durham, NC. Set it in the init file.
+
+** calendar-longitude
+The longitude, in degrees, for sunrise and sunset. West is negative. Set it in the init file.
+
+** calendar-time-display-form
+How the times of sunrise and sunset read, as a list such as ~(24-hours ":" minutes)~. Set it in the init file.
+
+** diary-file
+The file of diary entries, as a storage name. Default: none. Settings: Diary file.
+
+** diary-show-holidays-flag
+~t~ shows the holidays in the agenda as Diary lines. Default: ~t~. Settings: Holidays in the agenda.
+
+** holiday-christian-holidays
+The Christian holidays the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
+** holiday-general-holidays
+The general holidays (the national ones) the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
+** holiday-local-holidays
+Your own holidays, as Emacs forms such as ~(holiday-fixed 3 14 "Pi Day")~. Settings: Local holidays.
+
+** holiday-solar-holidays
+The equinoxes, solstices and daylight saving changes in your time zone. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
+** org-agenda-category-icon-alist
+Icons shown for categories in agenda lines through ~%i~ in ~org-agenda-prefix-format~. Settings: Agenda line format.
+
+** org-agenda-files
+The files the agenda reads, as storage names. Settings: Agenda files.
+
+** org-agenda-include-diary
+~t~ includes the diary file's entries in the agenda, with the category Diary. Default: ~nil~. Settings: Diary in the agenda.
+
+** org-agenda-prefix-format
+The start of each agenda line: ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs, ~%T~ last tag. Settings: Agenda line format.
+
+** org-agenda-use-time-grid
+~t~ shows the time grid of the day's hours in the daily agenda. Default: ~t~. Settings: Agenda time grid.
+
+** org-contacts-birthday-property
+The property that holds a contact's birthday. Default: ~BIRTHDAY~. Settings: Birthday property.
+
+** org-contacts-files
+The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar read for birthdays. Settings: Contacts files.
+
+
+* Attachments
+Settings, Emacs, Attachments.
+** org-attach-archive-delete
+~nil~ keeps a heading's attachments when it is archived, ~t~ deletes them, ~query~ asks. Default: ~nil~. Settings: Archive deletes attachments.
+
+** org-attach-auto-tag
+The tag a heading gets when it has attachments; ~nil~ adds none. Default: ~ATTACH~. Settings: Attachment tag.
+
+** org-attach-dir-relative
+~t~ stores the DIR you set relative to the file; ~nil~ stores it from the top of the storage. Default: ~nil~. Settings: Relative DIR.
+
+** org-attach-expert
+~t~ shows only a prompt for the attach key instead of the menu. Default: ~nil~. Settings: Attach prompt without menu.
+
+** org-attach-id-dir
+The folder that holds the attachment folders named from IDs, relative to the file. Default: ~data/~. Settings: Attachment folder.
+
+** org-attach-id-to-path-function-list
+How an ID becomes a folder, tried in order; the first layout that has files is used and a new folder gets the first. ~uuid~ is ~8d/e8ca1c-…~, ~fallback~ is ~__/8/8de8ca1c-…~ and ~prefix-id~ is ~8d/8de8ca1c-…~ (the layout of org-pwa). In the init file the symbols are ~org-attach-id-uuid-folder-format~, ~org-attach-id-fallback-folder-format~ and ~serita-attach-id-prefix-folder-format~. Default: ~uuid fallback~. Settings: Attachment folder layouts.
+
+** org-attach-method
+~cp~ copies a picked file in; ~mv~ copies it and offers to delete the original. ~ln~ and ~lns~ behave as ~cp~. Default: ~cp~. Settings: Attach method.
+
+** org-attach-preferred-new-method
+How a heading with no folder gets one: ~id~ (from an ID it is given), ~dir~ (asks for a folder), ~ask~ (asks which) or ~nil~ (attaching fails until DIR or an ID is set). Default: ~id~. Settings: New attachment folder.
+
+** org-attach-store-link-p
+~nil~ stores no link when a file is attached; any other value stores an ~attachment:~ link for C-c C-l. ~file~ and ~attached~ act as ~t~. Default: ~nil~. Settings: Store link when attaching.
+
+** org-attach-use-inheritance
+~t~ takes ID and DIR from the nearest parent that has them; ~nil~ and ~selective~ use only the heading itself (~selective~ follows org-use-property-inheritance, which is ~nil~ by default). Default: ~selective~. Settings: Inherit folder from parents.
+
+** attach.maxMb
+The size in megabytes above which a file is not attached. Default: 95. Settings: Refuse above (MB).
+
+** attach.warnMb
+The size in megabytes above which attaching a file asks first. Default: 20. Settings: Warn above (MB).
+
+
+* Capture, refile and archive
+Settings, Emacs, Capture, refile and archive.
+** org-archive-location
+Where an archived subtree goes: ~file::heading~, with ~%s~ for the name of the current file. Default: ~%s_archive::~. Settings: Archive location.
+
+** org-archive-mark-done
+~nil~ leaves the state alone, ~t~ marks an archived TODO heading with the first done keyword, a keyword such as ~CANCELLED~ uses that one. Default: ~nil~. Settings: Archive marks done.
+
+** org-archive-save-context-info
+The properties kept on an archived entry: ~time~, ~file~, ~olpath~, ~category~, ~todo~, ~itags~. ~nil~ keeps none. Settings: Archive saves.
+
+** org-capture-templates
+The templates of capture, as Emacs writes them. With none set, Emacs's own Task template files into ~.notes~ under Tasks. Settings: Capture templates.
+
+** org-cycle-open-archived-trees
+~t~ lets TAB open archived trees. Default: ~nil~. Settings: Open archived trees when cycling.
+
+** org-refile-allow-creating-parent-nodes
+~nil~ refuses a missing parent heading, ~confirm~ asks, ~t~ makes it. Default: ~nil~. Settings: Refile new headings.
+
+** org-refile-targets
+Where refile can send a subtree: files with ~:maxlevel~, ~:level~, ~:tag~, ~:todo~ or ~:regexp~. Settings: Refile targets.
+
+** org-refile-use-cache
+~t~ keeps the list of targets until you run Clear refile cache. Settings: Refile targets.
+
+** org-refile-use-outline-path
+~t~ shows the whole path of each target heading. Settings: Refile targets.
+
+** org-reverse-note-order
+~t~ puts a refiled subtree first under its parent instead of last. Settings: Refile targets.
+
+
+* Export
+Settings, Emacs, Export.
+** org-html-head
+HTML for the head of every HTML export, on one line, or the name of a file that holds it. A ~#+HTML_HEAD:~ line in a document replaces it. Default: none. Settings: HTML head.
+
+
+* iCalendar
+Settings, Emacs, iCalendar. They apply to the iCalendar export of a buffer and of the agenda files.
+** org-icalendar-exclude-tags
+Headings with one of these tags are left out with their subtrees. Default: none. Settings: Excluded tags.
+
+** org-icalendar-include-body
+How much of an entry's text goes into its description: ~t~ all of it, ~nil~ none, or a number of characters. Default: ~t~. Settings: Include text.
+
+** org-icalendar-include-sexps
+~t~ exports diary sexp entries. Default: ~t~. Settings: Diary sexps.
+
+** org-icalendar-include-todo
+Which TODO headings become tasks: ~nil~ none, ~t~ the ones not done, ~all~ every one, ~unblocked~ the open ones with no open subtasks. Default: ~nil~. Settings: Tasks.
+
+** org-icalendar-use-deadline
+How a DEADLINE is written, a list of ~event-if-todo~, ~event-if-todo-not-done~, ~event-if-not-todo~ and ~todo-due~. Default: ~(event-if-not-todo todo-due)~. Settings: Deadlines.
+
+** org-icalendar-use-scheduled
+How a SCHEDULED date is written, a list of ~event-if-todo~, ~event-if-todo-not-done~, ~event-if-not-todo~ and ~todo-start~. Default: ~(todo-start event-if-todo-not-done)~. Settings: Scheduled dates.
+
+
+* Keys and editing
+Settings, Emacs, Keys and editing.
+** org-hide-leading-stars
+~t~ hides all stars of a heading but the last. Default: ~nil~. Settings: Hide leading stars.
+
+** org-startup-indented
+~t~ shows deeper headings indented when a file is opened. Default: ~nil~. Settings: Indent files on open.
+
+** org-support-shift-select
+~t~ lets S-left and S-right select text where Org has no use for them. Default: ~nil~. Settings: Shift-selection.
+
+** org-tags-column
+The column the tags of a heading are aligned to; negative aligns the last character. Settings: Tag column.
+
+
+* Links and footnotes
+Settings, Emacs, Links and footnotes.
+** org-footnote-auto-adjust
+~t~ renumbers footnotes automatically. Default: ~nil~. Settings: Renumber footnotes automatically.
+
+** org-footnote-auto-label
+How a new footnote is labeled: numbers, ~confirm~ asks, ~nil~ always asks. Settings: Footnote labels.
+
+** org-footnote-define-inline
+~t~ defines footnotes where they are referenced. Default: ~nil~. Settings: Define footnotes inline.
+
+** org-footnote-section
+The heading that holds footnote definitions. Default: ~Footnotes~; ~nil~ puts them at the end of the file. Settings: Footnote section.
+
+** org-id-link-to-org-use-id
+Whether a stored link uses the heading's ~:ID:~: ~nil~ no, ~t~ create one when missing, ~use-existing~ only when it has one. Settings: Store links by ID.
+
+** org-link-abbrev-alist
+Abbreviations for links, as ~(("gh" . "https://github.com/%s"))~. Settings: Link abbreviations.
+
+** org-link-keep-stored-after-insertion
+~t~ keeps a stored link after it is inserted. Default: ~nil~. Settings: Keep stored links.
+
+** org-link-search-must-match-exact-headline
+~nil~ a text link may match any text, ~t~ only a headline, otherwise a missing heading is offered. Settings: Link text search.
+
+
+* Startup
+Settings, Emacs, Startup.
+** org-display-remote-inline-images
+~skip~ leaves http and https images as links, ~download~ loads them. Default: ~skip~. Settings: Fetch remote images.
+
+** org-image-actual-width
+The width of inline pictures: a number of pixels, ~nil~ to use ~#+ATTR_ORG: :width~, or ~(400)~ for the attribute and 400 where there is none. Empty fits the screen. Settings: Image width.
+
+** org-startup-with-inline-images
+~t~ shows image links as pictures when a file is opened. Default: ~nil~. Settings: Show inline images.
+
+** serita-init-file
+The init file Serita reads, as a storage name. Settings: Init file.
+
+** serita-offline-files
+The files kept on this device, as storage names separated by spaces. Set it with Keep files offline in the Commands list.
+
+
+* Tasks and logging
+Settings, Emacs, Tasks and logging.
+** org-log-done
+What finishing a task records: ~nil~ nothing, ~time~ a ~CLOSED:~ stamp, ~note~ the stamp and a note. Settings: When a task is done.
+
+** org-log-into-drawer
+The drawer for log lines, such as ~LOGBOOK~. ~nil~ puts them under the heading. Settings: Log into drawer.
+
+** org-log-note-clock-out
+~t~ asks for a note when a clock stops. Default: ~nil~. Settings: Note when a clock stops.
+
+** org-log-note-headings
+The text of each kind of log line, with ~%t~, ~%T~, ~%d~, ~%D~, ~%s~, ~%S~, ~%u~, ~%U~. Set it in the init file.
+
+** org-log-redeadline
+What changing a deadline records: ~nil~, ~time~ or ~note~. Settings: When a deadline changes.
+
+** org-log-refile
+What refiling records: ~nil~, ~time~ or ~note~. Settings: When refiled.
+
+** org-log-repeat
+What finishing a repeating task records: ~time~, ~note~ or ~nil~. Default: ~time~. Settings: Log repeats.
+
+** org-log-reschedule
+What rescheduling records: ~nil~, ~time~ or ~note~. Settings: When rescheduled.
+
+
+* Tables and scripts
+Set in Settings, Appearance, or in the init file.
+** org-pretty-entities
+~t~ shows ~\alpha~ as α and draws scripts lowered or raised in the Outline view. Default: ~nil~. Settings: Show scripts and entities.
+
+** org-pretty-entities-include-sub-superscripts
+~nil~ keeps scripts as typed even when ~org-pretty-entities~ is on. Default: ~t~.
+
+** org-table-widget-max-width-fraction
+The share of the screen a table in the Outline view may use, from 0.3 to 1. Settings: Table width.
+
+** org-table-widget-wrap-columns
+~t~ wraps long cells in the Outline view so rows grow taller. Settings: Wrap table cells.
+
+** org-table-widget-zebra-stripe
+~t~ shades every other row of a table in the Outline view. Settings: Stripe table rows.
+
+** org-use-sub-superscripts
+~t~ makes every ~_~ and ~^~ after a letter a script; ~{}~ only the braced ones (~x_{1}~). Default: ~t~. Settings: Scripts.
+
+
+* User and Serita
+Set in the init file.
+** serita-extra-menu
+An ~easy-menu-define~ form that fills the extra menu, a floating button with your own commands.
+
+** user-full-name
+Your name, which ~%n~ and ~%U~ give in capture templates and log headings.
+
+** user-login-name
+Your login name, which ~%u~ gives in a log heading.
+
+
+* Weather
+Set in the init file. The weather line is ~%%(org-weather)~ in the agenda.
+** org-weather-format
+The weather line: ~%desc~, ~%icon~, ~%main~, ~%tmorn~, ~%tday~, ~%teve~, ~%tnight~, ~%tcur~, ~%tmin~, ~%tmax~, ~%tamin~, ~%tamax~, ~%h~, ~%p~, ~%s~, ~%a~ and the units ~%tu~, ~%hu~, ~%pu~, ~%su~, ~%au~.
+
+** org-weather-refresh-interval
+The hours between refreshes of the forecast; 0 refreshes every time. A refresh that fails keeps the last forecast.
+
+** org-weather-speed-unit
+The unit of wind speed: ~mph~, ~km/h~, ~m/s~ or ~knots~. Default: ~km/h~.
+
+** org-weather-temperature-unit
+~°C~ or ~°F~. Default: ~°C~.
+

@@ -35,7 +35,7 @@ await view('Outline');
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Dx'), 'the edit is in the document the Outline view shows');
 
 await page.locator('.ol-head .title').first().click();
-ok((await sheet.textContent()).includes('Promote subtree') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
+ok((await sheet.textContent()).includes('Promote tree') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
 await sheet.locator('.chip', { hasText: 'State' }).click();
 ok((await page.locator('.ol-head .st').first().textContent()) === 'DONE', 'the State chip moves TODO to DONE');
 
@@ -51,22 +51,22 @@ await page.locator('.sheet textarea').press('Enter');
 ok((await page.locator('.ol-head .title').first().textContent()) === 'Done list' && (await page.locator('#editor').isHidden()), 'Enter accepts it, and the Outline view stays');
 
 await page.locator('.ol-head .title').first().click();
-await btn('Insert heading below').click();
+await btn('Heading below').click();
 await page.locator('.sheet textarea').fill('Fresh');
 await sheet.getByRole('button', { name: 'OK', exact: true }).click();
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Outline view');
 
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-await btn(/^Cut subtree/).click();
+await btn(/^Cut$/).click();
 ok(!(await page.locator('.ol-head .title').allTextContents()).includes('Fresh'), 'Cut subtree in the heading sheet removes the heading');
 await page.locator('.ol-head .title').first().click();
-ok(await btn(/^Paste subtree after/).isVisible(), 'Paste subtree after shows once something is cut');
-await btn(/^Paste subtree after/).click();
+ok(await btn(/^Paste after/).isVisible(), 'Paste subtree after shows once something is cut');
+await btn(/^Paste after/).click();
 ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Paste subtree after puts it after the heading');
 
 // The heading actions are chips for what is set, then Text and Structure; Edit body edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Structure"]', 'the heading actions are grouped Text, Structure, with the values that are set as chips above');
+ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Insert","Clock","Level and place","Subtree · 1 heading"]', 'the heading actions are grouped Text, Attach, Insert, Clock, Level and place, Subtree, with the values that are set as chips above');
 await btn('Edit body').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
@@ -230,6 +230,7 @@ await sheet.locator('.item', { hasText: 'org-refile  ' }).first().click();
 ok((await page.locator('#message').textContent()).includes('Tap a heading, then Refile'), 'Refile from the Commands list without a prefix says to tap a heading');
 await page.getByText('Beta', { exact: true }).first().click();
 await sheet.locator('.item', { hasText: /^Refile/ }).first().click();
+await sheet.locator('.item', { hasText: /^Refile$/ }).first().click();
 await sheet.locator('.item', { hasText: 'Gamma' }).first().click();
 await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.row.prefix button.cu').click(); await sheet.locator('.row.prefix button.cu').click();
@@ -281,7 +282,7 @@ await page.fill('#editor', '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 
 await view('Outline');
 await page.locator('.ol-table td button.cell', { hasText: 'y' }).first().click();
 ok(!(await sheet.locator('.item', { hasText: 'Recalculate' }).getAttribute('class')).includes('dim'), 'Recalculate in the cell sheet is live');
-await sheet.locator('.item', { hasText: 'Formulas' }).click();
+await sheet.locator('.item', { hasText: /^Formulas/ }).click();
 ok((await sheet.locator('h2').textContent()) === 'Formulas' && (await sheet.textContent()).includes('Column formula for C'), 'Formulas lists the ways to add one');
 await sheet.locator('.item', { hasText: 'Column formula for C' }).click();
 await sheet.locator('input').fill('$1+$2');

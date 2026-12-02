@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSession, SCRATCH } from '../app/ui/session.js';
+import { createSession, ReadOnlyError, SCRATCH } from '../app/ui/session.js';
 import { createMemoryInterface } from '../app/interface/memory.js';
 
 const make = () => { const app = createMemoryInterface(); return { app, s: createSession({ app }) }; };
@@ -214,4 +214,28 @@ test('check reloads a changed file, keeps unsaved edits, and notices a deleted f
   assert.equal(await s.check(s.newScratch()), 'new');
   await app.storage.remove('a.org');
   assert.equal(await s.check(r.id), 'gone');
+});
+
+test('a read-only buffer refuses edits, undo and structure changes, and can be switched back', () => {
+  const { s } = make();
+  const a = s.newScratch();
+  s.setText(a, '* One\n');
+  s.setReadOnly(a, true);
+  assert.equal(s.state().buffers[0].readOnly, true);
+  assert.throws(() => s.setText(a, 'x'), (e) => e instanceof ReadOnlyError && /^Buffer is read-only: #<buffer \*scratch\*>$/.test(e.message));
+  assert.throws(() => s.apply(a, { text: 'y' }), ReadOnlyError);
+  assert.throws(() => s.undo(a), ReadOnlyError);
+  s.setFolds(a, {});
+  s.setReadOnly(a, false);
+  s.setText(a, 'z');
+  assert.equal(s.state().buffers[0].text, 'z');
+});
+
+test('a file whose first line says buffer-read-only opens read-only', async () => {
+  const { app, s } = make();
+  await app.storage.write('local:r.org', '# -*- buffer-read-only: t; -*-\n* A\n');
+  await app.storage.write('local:w.org', '* A\n');
+  await s.openFile('local:r.org');
+  await s.openFile('local:w.org');
+  assert.deepEqual(s.state().buffers.map((b) => b.readOnly), [true, false]);
 });

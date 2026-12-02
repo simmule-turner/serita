@@ -12,14 +12,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Try Device files on a real Chromebook, including reopening a device file from Recents after a restart (the tests use fake file handles).
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
-* Decisions pending
-- Whether LaTeX export stays after HTML, Slides and ASCII.
-- What format Slides produces.
-- Contacts and calendar exchange details (SPEC.md 13.6).
-
 * Later: screen and views
 - Empty folders are not shown when browsing, because storage lists files only.
-- The extras menu, a floating button filled from the config's Menu list, once links and capture exist.
 - Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines, and god-mode for the C-c prefix.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
@@ -41,7 +35,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 
 * Later: capture, refile and archive
-- Export: no HTML or other export of whole documents yet; when there is, #+OPTIONS: ^: (t, nil or {}) decides scripts and org-use-sub-superscripts does not (v0.1.88 exo-*, exv-*).
 - Refile: ~org-refile-use-cache~ as a setting (the list is built each time here).
 
 * Later: Appearance

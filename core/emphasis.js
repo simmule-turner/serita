@@ -27,7 +27,7 @@ export function scanEmphasis(line, skip = []) {
         if (j + 1 < to && !POST.test(line[j + 1])) continue;
         break;
       }
-      if (j >= to || /^[*/_+=~]+$/.test(line.slice(i + 1, j))) continue;
+      if (j >= to || (KINDS[m] !== 'code' && KINDS[m] !== 'verbatim' && /^[*/_+=~]+$/.test(line.slice(i + 1, j)))) continue;
       out.push({ start: i, end: j + 1, kind: KINDS[m], inner: [i + 1, j] });
       if (m !== '=' && m !== '~') find(i + 1, j);
       i = j;

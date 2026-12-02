@@ -33,3 +33,12 @@ for (const [id, c] of Object.entries(fixtures)) {
     assert.equal(got, c.ics);
   });
 }
+
+test('ics: exclude-tags leaves a tagged tree out, and include-sexps nil leaves sexps out', () => {
+  const text = '* Keep\n<2026-12-01 Tue 10:00>\n* Skip :private:\n<2026-12-02 Wed 10:00>\n* Diary\n<%%(diary-anniversary 2000 1 1)> x\n';
+  const now = new Date(Date.UTC(2026, 11, 1));
+  const all = exportIcs(text, { now, withTimestamps: true });
+  assert.ok(all.includes('SUMMARY:Skip') && all.includes('RRULE'));
+  const some = exportIcs(text, { now, withTimestamps: true, excludeTags: ['private'], includeSexps: false });
+  assert.ok(some.includes('SUMMARY:Keep') && !some.includes('SUMMARY:Skip') && !some.includes('RRULE'));
+});

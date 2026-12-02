@@ -28,6 +28,7 @@ export function startupImages(text) {
  */
 export function imageTarget(o, { linked = false, remote = false } = {}) {
   if (o.kind !== 'bracket') return null;
+  if (o.type === 'attachment' && isImagePath(o.path) && (o.desc === undefined || linked)) return { attachment: o.path };
   if (o.desc === undefined) {
     if (o.type === 'file' && isImagePath(o.path)) return { file: o.path };
     if (remote && (o.type === 'http' || o.type === 'https') && isImagePath(o.path)) return { url: `${o.type}:${o.path}` };

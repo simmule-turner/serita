@@ -304,5 +304,23 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
 
+### 0.17.0: `core/attach.js` (attachment folders, DIR rules, names, ID and tag), `core/init.js` (org-attach-* variables), `core/links.js` (attachment link type), `core/images.js` (attachment pictures), `core/manuals.js` (generated), `app/ui/attach.js` (dispatcher, Folder view, Set and Unset DIR, URL, camera, recorder, attachment links), `app/ui/linkcmds.js`, `app/ui/palette.js`, `app/ui/keys.js`, `app/ui/config.js`, `app/main.js` (Attach group, Settings, Attachments, archive hook, pictures), `app/interface/contract.js`, `app/interface/browser.js`, `app/interface/memory.js` (writeBytes), `app/storage/github.js`, `app/storage/webdav.js`, `app/storage/cached.js` (writeBytes), `manual/keys.org`, `manual/variables.org`, `README.org`, `examples/attachments.org`, `examples/config.org`, `test/attach.test.js`, `test/browser/attach.mjs`, `test/browser/views.mjs`, `test/browser/commands.mjs`, `sw.js`, `app/version.js`, `package.json`
+- Our own changes. Written from the Org manual's chapter on attachments and the documentation of the org-attach variables, as that manual describes the dispatcher keys, the ID and DIR properties, the attachment: link and the variables; no GNU Emacs, Org or org-pwa source was read. The folder layouts (uuid, and the fallback __/X/ID) are from recollection of the documented defaults and are to be confirmed by an Emacs 30.1 case; the prefix-id layout is the folder layout of the author's existing files.
+
+### 0.16.3: `app/main.js` (Outline Commands entries with heading and item pickers, variable search by description), `app/ui/info.js` (saved place), `app/ui/palette.js`, `app.css` (× of the Agenda and Calendar title bars), `README.org`, `manual/keys.org`, `core/manuals.js` (generated), `test/browser/sheets.mjs`, `test/browser/help.mjs`, `test/browser/info.mjs`, `test/browser/views.mjs`, `sw.js`, `app/version.js`, `package.json`
+- Our own changes; no external source.
+
+### 0.16.2: `app/main.js` (heading, table-cell and list sheets in the Outline view, sheet focus), `app/ui/outline-view.js` (list item tap), `app/ui/palette.js`, `app.css`, `README.org`, `examples/outline.org`, `examples/tables.org`, `test/browser/sheets.mjs`, `sw.js`, `app/version.js`, `package.json`
+- Our own changes; no external source.
+
+### 0.16.1: `app/main.js` (describe commands as dialogs in the Outline view), `app/ui/palette.js`, `app/ui/config.js` (view.exportLog), `README.org`, `examples/config.org`, `test/browser/help.mjs`, `test/browser/export.mjs`, `test/browser/commands.mjs`, `sw.js`, `app/version.js`, `package.json`
+- Our own changes; no external source.
+
+### 0.16.0: `core/filevars.js` (file-local variables), `core/manuals.js` (generated), `app/ui/session.js` (read-only buffers, special buffers), `app/ui/info.js` (Info and Help as tabs, notes), `app/ui/keys.js`, `app/ui/palette.js`, `app/main.js` (read-only, C-h v, C-h k, C-h a, sample list), `app.css`, `index.html`, `sw.js`, `tools/build-manual.mjs` (variables manual check), `manual/variables.org`, `manual/keys.org`, `README.org`, `examples/read-only.org`, `examples/info.org`, `examples/tables.org`, `examples/export.org`, `examples/outline.org`, `test/filevars.test.js`, `test/session.test.js`, `test/manual.test.js`, `test/browser/readonly.mjs`, `test/browser/help.mjs`, `test/browser/info.mjs`
+- Our own changes; no external source. The first-line variable and the %% mode line follow the behavior Emacs 30.1 documents.
+
+### 0.15.0: `core/export-ics.js` (includeSexps, excludeTags), `core/init.js` (org-icalendar-* variables), `core/emphasis.js` (code and verbatim may hold marker characters), `core/weather.js` (°C and °F only), `app/main.js` (iCalendar settings, agenda-files export, init file values shown, Calendar weather, current tab in view), `app/ui/config.js`, `app/ui/palette.js`, `app.css` (outline spacing), `README.org`, `manual/keys.org`, `ROADMAP.org`, `SPEC.md`, `examples/config.org`, `examples/export.org`, `test/export-ics.test.js`, `test/init.test.js`, `test/browser/commands.mjs`, `test/browser/export.mjs`, `test/weather.test.js`, `test/browser/weather.mjs`
+- Our own changes; no external source. The iCalendar options follow the behavior Emacs 30.1 showed.
+
 ### 0.14.7: `app/main.js` (weather refreshed behind the Agenda, storage persistence request), `app/ui/info.js` (× at the right of the title row)
 - Our own changes; no external source.

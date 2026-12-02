@@ -11,6 +11,7 @@
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.
 - view.beep :: beep on errors (on).
 - view.keyLog :: the key event log (off).
+- view.exportLog :: the export log (off).
 - org.tagsColumn :: the column tags align to (-77).
 - session.restore :: reopen the files that were open (on).
 - serita-init-file :: the init file run at startup, a storage name such as github:org/init.el (none).
@@ -64,6 +65,8 @@ org-support-shift-select is t to let S-left and S-right select text where Org ha
 org-html-head is what goes into the head of every HTML export: HTML on one line, or the name of a file next to the document, such as print-head.html.
 
 org-link-abbrev-alist is a list of (name . replacement) pairs; %s stands for the rest of the link: ~(setq org-link-abbrev-alist '(("gh" . "https://github.com/%s")))~. org-link-search-must-match-exact-headline is query-to-create (offer to make the heading), t or nil; org-link-keep-stored-after-insertion keeps a stored link after C-c C-l uses it; org-id-link-to-org-use-id is nil, t (add an :ID: when missing) or use-existing. org-footnote-auto-label is t, confirm or nil; org-footnote-section is the heading for definitions (nil for none); org-footnote-define-inline and org-footnote-auto-adjust are t or nil.
+** iCalendar
+org-icalendar-use-scheduled and org-icalendar-use-deadline are lists of event-if-todo, event-if-todo-not-done, event-if-not-todo and todo-start (todo-due for deadlines): ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due))~. org-icalendar-include-todo is nil, t, all or unblocked and decides which TODO headings become tasks. org-icalendar-include-body is t, nil or a number of characters, org-icalendar-include-sexps is t or nil, and org-icalendar-exclude-tags is a list such as ~(setq org-icalendar-exclude-tags '("private"))~. Use Export, Format, iCalendar or iCalendar, agenda files with them.
 ** Archive and refile options
 org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info lists the properties kept on an archived entry; org-refile-allow-creating-parent-nodes is nil, confirm or t; org-agenda-use-time-grid is on unless set to nil.
 ** Stars and indentation
@@ -74,6 +77,9 @@ org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (ni
 org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
 org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
 org-hide-leading-stars is t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on. display-line-numbers-mode is t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent.
+** Attachments
+org-attach-id-dir is the folder for attachment folders named from IDs (data/ by default). org-attach-id-to-path-function-list is the layouts tried in order: '(org-attach-id-uuid-folder-format org-attach-id-fallback-folder-format), or add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-…. org-attach-method is cp or mv, org-attach-preferred-new-method is id, dir, ask or nil, org-attach-auto-tag is "ATTACH" or nil, org-attach-use-inheritance is t, nil or selective, org-attach-dir-relative t stores DIR relative to the file, org-attach-store-link-p stores an attachment: link for C-c C-l, org-attach-archive-delete is nil, t or query, and org-attach-expert t shows a prompt instead of the menu. attach.warnMb and attach.maxMb are the sizes in megabytes (20 and 95) above which a file asks first or is refused.
+(setq org-attach-id-dir "data/" org-attach-method 'cp org-attach-auto-tag "ATTACH")
 ** Tables
 org-table-widget-wrap-columns is t to wrap long cells in the Outline view's table grid, org-table-widget-max-width-fraction is the share of the screen a table may use (0.3 to 1), and org-table-widget-zebra-stripe, serita-extra-menu is t to shade every other row.
 ** Diary

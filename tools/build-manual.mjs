@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { INFO_KEYS, check, parseManual } from '../core/info.js';
 import { KEY_ONLY, PALETTE, emacsName } from '../app/ui/palette.js';
 import { TEXT_KEYS } from '../app/ui/keys.js';
+import { SETTING_KEYS } from '../app/ui/config.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MANUALS = [['serita', null], ['keys', 'keys.org'], ['info', 'info.org']];
+const MANUALS = [['serita', null], ['keys', 'keys.org'], ['variables', 'variables.org'], ['info', 'info.org']];
 
 /** The guide is the Use section of README.org: its sections become the nodes, so the manual and the README never say two things. */
 function guideText() {
@@ -28,6 +29,11 @@ function chordsByName() {
     if (name) by.set(name, [...(by.get(name) ?? []), chord]);
   }
   return by;
+}
+
+/** The variables manual: each variable has a node of its own, and its name goes in the index. */
+function variableIndex(text) {
+  return text.split('\n').flatMap((l) => { const m = /^\*\* ([a-z0-9-]+)\s*$/.exec(l); return m ? [{ kind: 'vindex', term: m[1], node: m[1] }] : []; });
 }
 
 /** The keys manual: each `- name :: text` item of a command gets its keys, and the keys and names go in the index; the key list is appended as a node. */
@@ -51,6 +57,16 @@ function expandKeys(text) {
   return { text: `${lines.join('\n').replace(/\n*$/, '\n')}\n${keyNode.join('\n')}`, extra, rows };
 }
 
+/** The Emacs variables the app keeps: the setting keys that are Emacs names, and the variables of each Settings row. The two keys that hold whole init-file texts are the app's own. */
+const OWN_KEYS = new Set(['org-agenda-prefix-settings', 'org-refile-settings']);
+export function appVariables() {
+  const src = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
+  const obj = (name) => { const a = src.indexOf(`const ${name} = {`); let d = 0, i = src.indexOf('{', a); const s = i; for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && --d === 0) break; } return Function(`return (${src.slice(s, i + 1)})`)(); };
+  const names = new Set(SETTING_KEYS);
+  for (const v of [...Object.values(obj('LOCK')), ...Object.values(obj('NAMES')).flatMap((x) => x.split(/\s+/))]) names.add(v);
+  return [...names].filter((v) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(v) && !OWN_KEYS.has(v)).sort();
+}
+
 export function buildManuals() {
   const problems = [];
   const manuals = [];
@@ -58,11 +74,12 @@ export function buildManuals() {
     let text = src ? fs.readFileSync(path.join(root, 'manual', src), 'utf8') : guideText();
     let extra = [];
     if (file === 'keys') ({ text, extra } = expandKeys(text));
+    if (file === 'variables') extra = variableIndex(text);
     const m = parseManual(text, file);
     m.index.push(...extra);
     manuals.push(m);
   }
-  const needs = [...new Set([...PALETTE.map((e) => e.name), ...Object.values(KEY_ONLY)])];
+  const needs = [...new Set([...PALETTE.map((e) => e.name), ...Object.values(KEY_ONLY), ...appVariables()])];
   problems.push(...check(manuals, { commands: PALETTE.map((e) => e.name), needs }));
   // every key of the Text view runs a command a manual describes, and every key of the reader is described by the reader's manual
   for (const [chord, command] of Object.entries(TEXT_KEYS)) if (!emacsName(command)) problems.push(`undocumented key: ${chord} (${command})`);

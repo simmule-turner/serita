@@ -115,6 +115,7 @@ export function createLinkCommands(ctx) {
     const { type, path } = c;
     if (type === 'fuzzy' || type === 'custom-id') { await searchHere(type === 'custom-id' ? `#${path}` : path); return; }
     if (type === 'id') { await openId(path); return; }
+    if (type === 'attachment') { await ctx.attachment(obj.line ?? here().line, path); return; }
     if (type.startsWith('file')) { await openFileLink(c); return; }
     if (type === 'http' || type === 'https' || type === 'ftp' || type === 'news') { ctx.openUrl(`${type}:${path}`); return; }
     if (type === 'mailto') { ctx.openUrl(`mailto:${path}`); return; }
@@ -246,5 +247,7 @@ export function createLinkCommands(ctx) {
     ctx.place(r.offset);
   }
 
-  return { openAtPoint, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
+  /** A link stored without a place in a buffer to describe it (org-attach-store-link-p). */
+  const keepLink = (link, title) => { stored = [{ link, title }, ...stored.filter((x) => x.link !== link)]; };
+  return { searchHere, keepLink, openAtPoint, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
 }

@@ -20,3 +20,6 @@ l goes back through the nodes you have read, r forward, L lists them. C-x r m ke
 
 * Help from a command
 In the Commands list, Help, then tap a command to read its entry. In Settings, Emacs, a setting's sheet has Help too. Try it on Image width.
+- [ ] Press C-h k, then C-c C-s: the ~*Help*~ tab says the key runs org-schedule
+- [ ] Press C-h v, type org-tag and press RET: the entry shows the value and who set it
+- [ ] Press C-h a and type schedule to find commands, keys and variables

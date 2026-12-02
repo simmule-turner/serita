@@ -36,7 +36,7 @@ a line of text
 another line of text
 
 * Scripts and entities
-With Show scripts and entities on (Settings → Appearance), this line reads: water is H_2O, x_{1} and x^{2}, and \alpha, \beta and \rarr.
+With Show scripts and entities on (Settings → Appearance), this line reads: water is H_{2}O, x_{1} and x^{2}, and \alpha, \beta and \rarr.
 
 * Archived trees stay closed
 The heading below carries the ARCHIVE tag. TAB on it, TAB on a parent that holds it, and S-TAB all leave its contents folded; C-u C-u TAB shows everything. A file opens with archived trees folded, whatever its #+STARTUP line says. Set org-cycle-open-archived-trees to t (Settings → Emacs → Capture, refile and archive) to cycle it like any other heading, or use the palette command org-force-cycle-archived (C-TAB) on one tree.
@@ -52,3 +52,8 @@ With Show inline images on, or the STARTUP line above in a file kept on GitHub o
 
 * Notes and logging
 C-c C-z on this heading asks for a note and files it under the heading as "Note taken on [time]". With org-log-done set to note in the settings file, finishing a TODO adds CLOSED: and a closing note.
+
+* Sheets in the Outline view
+Tap this heading's title for its sheet: Add note, Clock in and out, Archive, the ARCHIVE tag and more sit in two columns.
+- tap this item's text for the list sheet: Change bullet, New item below, Sort
+- [ ] tap the box to toggle it; the text opens the sheet

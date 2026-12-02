@@ -25,6 +25,12 @@ const utf8ToBase64 = (text) => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
+const bytesToBase64 = async (blob) => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
 const base64ToUtf8 = (b64) => {
   const s = atob(b64);
   return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
@@ -119,6 +125,17 @@ export function createGithubProvider({
         const cur = await getFile(path);
         if (cur && cur.version !== baseVersion) return conflict(cur);
         if (!cur && !creating && await repoExists()) return conflict(null);
+      }
+      throw fail(r);
+    },
+
+    /** Creates a file from bytes. An existing file is never replaced: { ok: false, exists: true }. */
+    async writeBytes(path, blob) {
+      const r = await call('PUT', contentsUrl(path), { message: message(path, 'create'), content: await bytesToBase64(blob), branch });
+      if (r.status === 200 || r.status === 201) return { ok: true };
+      if (r.status === 409 || r.status === 422) {
+        const head = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`);
+        if (head.status === 200) return { ok: false, exists: true };
       }
       throw fail(r);
     },

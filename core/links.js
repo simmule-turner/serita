@@ -7,7 +7,7 @@ import { scanEmphasis } from './emphasis.js';
 import { propertiesOf, setProperty } from './properties.js';
 
 /** The link types Emacs 30.1 knows with no extra packages (org-link-types). */
-export const LINK_TYPES = ['id', 'eww', 'rmail', 'mhe', 'irc', 'info', 'gnus', 'docview', 'bibtex', 'bbdb', 'w3m', 'doi', 'file+sys', 'file+emacs', 'shell', 'news', 'mailto', 'https', 'http', 'ftp', 'help', 'file', 'elisp'];
+export const LINK_TYPES = ['id', 'attachment', 'eww', 'rmail', 'mhe', 'irc', 'info', 'gnus', 'docview', 'bibtex', 'bbdb', 'w3m', 'doi', 'file+sys', 'file+emacs', 'shell', 'news', 'mailto', 'https', 'http', 'ftp', 'help', 'file', 'elisp'];
 
 export const unescapeLink = (s) => s.replace(/\\(\\*)([[\]])/g, '$1$2');
 const unescape = unescapeLink;

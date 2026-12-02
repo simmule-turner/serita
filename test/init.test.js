@@ -90,3 +90,13 @@ test('printLisp gives text the reader reads back', () => {
   const form = readForms(src)[0].quote;
   assert.deepEqual(readForms(`'${printLisp(form)}`)[0].quote, form);
 });
+
+test('the iCalendar variables of an init file become settings', async () => {
+  const r = await run({ 'local:init.el': "(setq org-icalendar-use-scheduled '(event-if-todo todo-start) org-icalendar-use-deadline nil org-icalendar-include-todo 'all org-icalendar-include-body 200 org-icalendar-include-sexps nil org-icalendar-exclude-tags '(\"private\" \"x\"))" });
+  assert.equal(r.settings['org-icalendar-use-scheduled'], 'event-if-todo todo-start');
+  assert.equal(r.settings['org-icalendar-use-deadline'], 'nil');
+  assert.equal(r.settings['org-icalendar-include-todo'], 'all');
+  assert.equal(r.settings['org-icalendar-include-body'], '200');
+  assert.equal(r.settings['org-icalendar-include-sexps'], 'nil');
+  assert.equal(r.settings['org-icalendar-exclude-tags'], 'private x');
+});

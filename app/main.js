@@ -2,7 +2,8 @@
 // What happens to buffers and files lives in ui/session.js; this file only draws and listens.
 
 import { createBrowserInterface } from './interface/browser.js';
-import { createSession } from './ui/session.js';
+import { MANUALS } from '../core/manuals.js';
+import { createSession, ReadOnlyError } from './ui/session.js';
 import { createConfig } from './ui/config.js';
 import { createProviders } from './ui/providers.js';
 import { search } from './ui/find.js';
@@ -50,17 +51,18 @@ import { createImages } from './ui/images.js';
 import { exportHtml, exportSettings as documentExportSettings } from '../core/export-html.js';
 import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
-import { exportIcs } from '../core/export-ics.js';
+import { exportIcs, ICS_DEFAULTS } from '../core/export-ics.js';
 import { exportVcard, importVcf } from '../core/vcard.js';
 import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
-import { PALETTE } from './ui/palette.js';
+import { PALETTE, emacsName } from './ui/palette.js';
 import { createInfo } from './ui/info.js';
 import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
+import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
 import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DEFAULT_FORMAT as WEATHER_FORMAT } from '../core/weather.js';
 import { where as solarWhere, sunriseSunset, monthSunTimes, dateLabel, localZone } from '../core/solar.js';
@@ -155,6 +157,7 @@ const fontFamily = () => FONTS[fontChoice()] ?? `"${fontChoice().replace(/["\\]/
 const paragraphSpacing = () => Math.min(32, Math.max(0, Number(setting('view.paragraphSpacing') ?? 10) || 0));
 const tagsColumn = () => { const n = Number(setting('org.tagsColumn')); return Number.isInteger(n) && setting('org.tagsColumn') !== undefined && setting('org.tagsColumn') !== '' ? n : DEFAULT_TAGS_COLUMN; };
 const keyLogOn = () => setting('view.keyLog') === 'true';
+const exportLogOn = () => setting('view.exportLog') === 'true';
 const beepOn = () => setting('view.beep') !== 'false';
 /** org-log-into-drawer: the drawer's name, or null for none. org-log-repeat: on (time) unless set off. */
 /** org-log-note-headings: the headings the init file replaced, by kind. */
@@ -258,6 +261,10 @@ function beep() {
     osc.stop(audio.currentTime + 0.12);
   } catch (e) { console.error(e); }
 }
+// A change to a read-only buffer stops wherever it is, as in Emacs, and the echo area says so.
+const readOnlyStop = (e) => { if (e instanceof ReadOnlyError) { message(e.message, true); return true; } return false; };
+window.addEventListener('error', (ev) => { if (readOnlyStop(ev.error)) ev.preventDefault(); });
+window.addEventListener('unhandledrejection', (ev) => { if (readOnlyStop(ev.reason)) ev.preventDefault(); });
 const failure = (e) => message(e?.message ?? String(e), true);
 
 // ---- Panels ---------------------------------------------------------------------------
@@ -357,9 +364,40 @@ async function htmlHeadText(b) {
   return got.text;
 }
 
+/** The iCalendar options the settings hold; an empty setting is Emacs's default. */
+const ICS_WORDS = { scheduled: ['event-if-todo', 'event-if-todo-not-done', 'event-if-not-todo', 'todo-start'], deadline: ['event-if-todo', 'event-if-todo-not-done', 'event-if-not-todo', 'todo-due'] };
+function icsOptions() {
+  const list = (k, dflt) => { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); return v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); };
+  const todo = (setting('org-icalendar-include-todo') ?? '').trim();
+  const body = (setting('org-icalendar-include-body') ?? '').trim();
+  return {
+    useScheduled: list('use-scheduled', ICS_DEFAULTS.useScheduled), useDeadline: list('use-deadline', ICS_DEFAULTS.useDeadline),
+    includeTodo: todo === '' || todo === 'nil' ? null : todo === 't' ? true : todo,
+    includeBody: body === '' || body === 't' ? true : body === 'nil' ? false : Number(body),
+    includeSexps: (setting('org-icalendar-include-sexps') ?? '') !== 'nil',
+    excludeTags: list('exclude-tags', []),
+  };
+}
+
+/** A list setting as the Settings screen shows it. */
+function icsList(k, dflt) { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); const l = v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); return l.length ? l.join(' ') : 'None'; }
+
+/** One of the symbol-list settings, chosen by words separated by spaces. */
+const icsWords = (title, key, all, dflt) => lineSetting({ title, key: `org-icalendar-${key}`, shown: icsList(key, dflt) === 'None' ? 'nil' : icsList(key, dflt),
+  help: `Any of ${all.join(' ')}, separated by spaces; nil for none.`,
+  check: (v) => { if (v === 'nil') return 'nil'; const w = v.split(/\s+/).filter(Boolean); const bad = w.find((x) => !all.includes(x)); if (bad) throw new Error(`${bad} is not one of ${all.join(' ')}`); return w.join(' '); },
+  said: (v) => `${title}: ${v || 'default'}` });
+
+/** The agenda files as calendars, one per file, named as the file with .ics. */
+async function agendaCalendars() {
+  const files = await agendaSources();
+  if (!files.length) throw new Error('No agenda files. Settings, Emacs, Agenda files');
+  return files.map((f) => ({ name: `${f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, '')}.ics`, text: exportIcs(f.text, { ...icsOptions(), name: f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, ''), user: user.full, now: app.clock.now(), timezone: null }) }));
+}
+
 /** What the dispatcher remembers between uses, as Emacs does with its last export options. */
 const exportChoice = { format: 'html', scope: 'buffer', body: false, visible: false, beside: false, print: false, charset: 'ascii', layout: 'tree', vcard: '3.0' };
-const EXPORT_FORMATS = [['html', 'HTML'], ['slides', 'HTML slides'], ['latex', 'LaTeX'], ['ascii', 'Plain text'], ['ics', 'iCalendar (.ics)'], ['vcf', 'vCard (.vcf)']];
+const EXPORT_FORMATS = [['html', 'HTML'], ['slides', 'HTML slides'], ['latex', 'LaTeX'], ['ascii', 'Plain text'], ['ics', 'iCalendar (.ics)'], ['ics-agenda', 'iCalendar, agenda files'], ['vcf', 'vCard (.vcf)']];
 const CONTACT_LAYOUTS = [['tree', 'Tree'], ['flat', 'Flat']];
 const VCARD_VERSIONS = ['3.0', '4.0', '2.1'];
 const EXPORT_CHARSETS = [['ascii', 'ASCII'], ['latin1', 'Latin-1'], ['utf-8', 'UTF-8']];
@@ -393,9 +431,10 @@ async function includeReader(b) {
   return (p) => cache.get(p) ?? undefined;
 }
 
-/** What the exports did, for Settings, Debugging: the newest 300 lines, kept while the app is open. */
+/** What the exports did, for Settings, Debugging: the newest 300 lines, kept while the app is open, and only while Record export log is on. */
 const exportLines = [];
 function elog(text) {
+  if (!exportLogOn()) return;
   exportLines.push(`${new Date().toTimeString().slice(0, 8)} ${text}`);
   if (exportLines.length > 300) exportLines.shift();
 }
@@ -410,6 +449,7 @@ function locateBrokenLink(e, text) {
 }
 
 async function runExport(b) {
+  if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
   const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
   if (exportChoice.scope === 'subtree') {
@@ -430,12 +470,12 @@ async function runExport(b) {
     if (o.visible) region = region.filter((_, i) => o.visible.has(base + i));
     const text = region.join('\n');
     if (exportChoice.format === 'vcf') return { text: exportVcard(text, { style: exportChoice.layout, version: exportChoice.vcard }), ext: 'vcf', type: 'text/vcard' };
-    return { text: exportIcs(text, { name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile, base: o.base }), ext: 'ics', type: 'text/calendar' };
+    return { text: exportIcs(text, { ...icsOptions(), name: exportBase(b), user: user.full, now: app.clock.now(), timezone: null, readFile: o.readFile, base: o.base }), ext: 'ics', type: 'text/calendar' };
   }
   if (exportChoice.format === 'html') {
     const printing = exportChoice.print || documentExportSettings(b.text).print;
     const pagedJs = printing ? await (await fetch('vendor/paged.polyfill.min.js')).text() : undefined;
-    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html', scripts: Boolean(printing) };
+    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html' };
   }
   if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now(), print: exportChoice.print }), ext: 'tex', type: 'text/x-tex' };
   if (exportChoice.format === 'slides') return { text: exportSlides(b.text, { ...o, user: user.full, now: app.clock.now() }), ext: 'html', type: 'text/html', suffix: '-slides', scripts: true };
@@ -452,15 +492,15 @@ async function exportDispatch() {
       const row = (label, value, act) => h('button', { class: 'item', onclick: () => close(act) }, h('span', {}, label), h('span', { class: 'meta' }, value));
       put(sheet, h('h2', {}, 'Export'),
         row('Format', `${EXPORT_FORMATS.find((f) => f[0] === c.format)[1]} ›`, 'format'),
-        row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
-        c.format === 'slides' || c.format === 'ics' || c.format === 'vcf' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
+        c.format === 'ics-agenda' ? null : row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
+        c.format === 'slides' || c.format === 'ics' || c.format === 'ics-agenda' || c.format === 'vcf' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
         c.format === 'html' ? row('Page numbers for printing', c.print ? 'On' : 'Off', 'print') : null,
         c.format === 'latex' ? row('Print layout', c.print ? 'On' : 'Off', 'print') : null,
         c.format === 'ascii' ? row('Character set', EXPORT_CHARSETS.find((x) => x[0] === c.charset)[1], 'charset') : null,
         c.format === 'vcf' ? row('Contact layout', CONTACT_LAYOUTS.find((x) => x[0] === c.layout)[1], 'layout') : null,
         c.format === 'vcf' ? row('vCard version', c.vcard, 'vcard') : null,
-        row('Visible part only', c.visible ? 'On' : 'Off', 'visible'),
-        canSaveBeside(b) ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null,
+        c.format === 'ics-agenda' ? null : row('Visible part only', c.visible ? 'On' : 'Off', 'visible'),
+        canSaveBeside(b) && c.format !== 'ics-agenda' ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null,
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close('go') }, 'Export')));
     }, { keep: 'export' });
     if (pick === undefined) return;
@@ -483,7 +523,7 @@ async function exportDispatch() {
       try { out = await runExport(b); } catch (e) { const located = locateBrokenLink(e, b.text); elog(`failed after ${((performance.now() - started) / 1000).toFixed(1)} s: ${located.message.replace(/\n/g, ' ')}`); failure(located); continue; }
       elog(`done in ${((performance.now() - started) / 1000).toFixed(1)} s, ${out.text.length.toLocaleString('en-US')} characters`);
       message(`Exported ${out.text.length.toLocaleString('en-US')} characters`);
-      const file = `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
+      const file = out.files ? countOf(out.files.length, 'file', 'files') : `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
       const next = await exportPreview(b, out, file);
       if (next !== BACK) return;
     }
@@ -504,10 +544,12 @@ async function exportPreview(b, out, file) {
       } catch (e) { failure(e); }
     };
     const download = () => {
-      const url = URL.createObjectURL(new Blob([out.text], { type: out.type }));
-      const a = h('a', { href: url, download: file });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      for (const f of out.files ?? [{ name: file, text: out.text }]) {
+        const url = URL.createObjectURL(new Blob([f.text], { type: out.type }));
+        const a = h('a', { href: url, download: f.name });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
       message(`Downloaded ${file}`);
     };
     put(sheet, h('h2', {}, `${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]} · ${file}`), frame,
@@ -548,8 +590,8 @@ function renderModeLine() {
   if (!b) { $('modeline').textContent = ''; return; }
   const { line, col } = cursorPosition();
   const where = b.name === null ? b.title : `${parseName(b.name).path} (${STORAGE_LABEL[parseName(b.name).provider]})`;
-  const place = viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}`;
-  $('modeline').textContent = `${b.dirty ? '**' : '--'}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
+  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}`;
+  $('modeline').textContent = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
 }
 
 function render() {
@@ -558,6 +600,7 @@ function render() {
   $('tabs').replaceChildren(...s.buffers.map((b) => h('span', { class: `tab${b.id === s.current ? ' current' : ''}` },
     h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, b.title + (b.dirty ? ' *' : '')),
     h('button', { 'aria-label': `Close ${b.title}`, onclick: () => closeBuffer(b.id) }, '×'))));
+  $('tabs').querySelector('.tab.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // the current buffer's tab is always in view
   const shown = s.buffers.find((x) => x.id === s.current);
   const mode = viewMode();
   const before = cur && cur.id === s.current && editor.value === cur.proj.value
@@ -570,17 +613,24 @@ function render() {
   $('main').classList.toggle('nums', lineNumbers());
   $('main').classList.toggle('nowrap', !wrapOn());
   editor.wrap = wrapOn() ? 'soft' : 'off';
-  editor.hidden = mode !== 'text';
-  $('outline').hidden = mode !== 'outline';
-  $('keyrow').hidden = !(mode === 'text' && emacsKeys() && shown);
+  const special = shown?.kind ?? null; // the *Info* and *Help* tabs are drawn by the Info reader, not the editor
+  editor.hidden = mode !== 'text' || special !== null;
+  $('outline').hidden = mode !== 'outline' || special !== null;
+  $('infopane').hidden = special === null;
+  if (special) $('infopane').replaceChildren(info.element(special));
+  $('keyrow').hidden = !(mode === 'text' && emacsKeys() && shown && !special);
   showBack();
   showExtra();
   // With the key row shown, tapping the text does not raise the on-screen keyboard; the keyboard button does.
   // The key row's keyboard button starts off again whenever the key row goes away (Emacs keys off, another view).
   if ($('keyrow').hidden) softKeyboard = false;
   editor.inputMode = $('keyrow').hidden || softKeyboard ? 'text' : 'none';
-  editor.disabled = !shown;
-  if (shown) {
+  editor.disabled = !shown || special !== null;
+  if (special) {
+    cur = null;
+    editor.value = '';
+    $('outline').replaceChildren();
+  } else if (shown) {
     const a = analyze(shown.text);
     const proj = project(shown.text, hiddenLines(a.foldables, shown.folds), ellipsisLines(a.foldables, shown.folds), { hideStars: hideStars(), indent: indentOn(shown) });
     cur = { id: shown.id, a, proj };
@@ -608,6 +658,7 @@ editor.addEventListener('input', () => {
   lastCycle = null;
   const b = currentBuffer();
   if (!b || !cur) return;
+  if (b.readOnly) { const at = editor.selectionStart - (editor.value.length - cur.proj.value.length); editor.value = cur.proj.value; editor.setSelectionRange(at, at); message(`Buffer is read-only: #<buffer ${b.title}>`, true); return; }
   const d = diff(cur.proj.value, editor.value);
   const open = touchedFold(cur.proj, d.from, d.to, d.insert);
   const from = toFull(cur.proj, d.from);
@@ -903,7 +954,7 @@ const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
-  ['diary', 'Diary entries', 'Dates and sexps'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
+  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -1235,7 +1286,30 @@ async function settings() {
 const yesNo = (on) => (on ? 'On' : 'Off');
 const modeName = (name) => ({ off: 'Off', time: 'Time', note: 'Note' }[logMode(name)]);
 const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const ATTACH_SETTINGS = [
+  // [key, label, variable, kind, choices or help, words]
+  ['attach-archive', 'Archive deletes attachments', 'org-attach-archive-delete', 'choice', [['nil', 'No', 'the files stay'], ['t', 'Yes', 'the files go with the entry'], ['query', 'Ask', 'asks each time']], 'archive delete'],
+  ['attach-tag', 'Attachment tag', 'org-attach-auto-tag', 'line', 'The tag a heading gets when it has attachments. nil adds none.', 'ATTACH auto tag'],
+  ['attach-folder', 'Attachment folder', 'org-attach-id-dir', 'line', 'Where the folders named from IDs go, relative to the file. The default is data/.', 'data id directory'],
+  ['attach-layouts', 'Attachment folder layouts', 'org-attach-id-to-path-function-list', 'line', 'How an ID becomes a folder, tried in order: uuid (8d/e8ca1c-…), fallback (__/X/ID) and prefix-id (8d/8de8ca1c-…, the org-pwa layout). New folders use the first. In the init file the symbols are org-attach-id-uuid-folder-format, org-attach-id-fallback-folder-format and serita-attach-id-prefix-folder-format.', 'uuid id path'],
+  ['attach-inherit', 'Inherit folder from parents', 'org-attach-use-inheritance', 'choice', [['selective', 'Selective', 'only as org-use-property-inheritance says, which is never'], ['t', 'Always', 'the nearest parent with an ID or DIR'], ['nil', 'Never', 'only the heading itself']], 'parent heading'],
+  ['attach-method', 'Attach method', 'org-attach-method', 'choice', [['cp', 'Copy', 'the original stays'], ['mv', 'Move', 'asks to delete the original']], 'copy move'],
+  ['attach-relative', 'Relative DIR', 'org-attach-dir-relative', 'toggle', null, 'directory path'],
+  ['attach-new', 'New attachment folder', 'org-attach-preferred-new-method', 'choice', [['id', 'By ID', 'a folder named from the ID'], ['dir', 'By DIR', 'asks for a folder'], ['ask', 'Ask', 'asks which'], ['nil', 'None', 'attaching needs an ID or DIR']], 'id dir'],
+  ['attach-expert', 'Attach prompt without menu', 'org-attach-expert', 'toggle', null, 'expert dispatcher'],
+  ['attach-link', 'Store link when attaching', 'org-attach-store-link-p', 'choice', [['nil', 'No', ''], ['t', 'Yes', 'an attachment: link'], ['file', 'File', 'treated as t'], ['attached', 'Attached', 'treated as t']], 'link stored'],
+  ['attach-warn', 'Warn above (MB)', 'attach.warnMb', 'line', 'A file this large asks before it is attached. The default is 20.', 'size limit'],
+  ['attach-max', 'Refuse above (MB)', 'attach.maxMb', 'line', 'A file this large is not attached. GitHub allows 100 MB; the default is 95.', 'size limit'],
+];
+const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inheritance': 'selective', 'org-attach-method': 'cp', 'org-attach-preferred-new-method': 'id', 'org-attach-store-link-p': 'nil' };
+
 const EMACS_ROWS = [
+  ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
+    const v = setting(variable);
+    if (kind === 'toggle') return yesNo(v === 't');
+    if (kind === 'choice') return (opts.find((o) => o[0] === (v || ATTACH_DEFAULT[variable]))?.[1]) ?? v;
+    return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
+  }, words]),
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
   ['Tasks and logging', 'log-redeadline', 'When a deadline changes', () => modeName('org-log-redeadline'), 'deadline log note'],
@@ -1262,6 +1336,12 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
   ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
   ['Export', 'html-head', 'HTML head', () => (setting('org-html-head') ? (headIsFile(setting('org-html-head')) ? setting('org-html-head') : 'Custom') : 'None'), 'style script paged print pdf'],
+  ['iCalendar', 'ics-body', 'Include text', () => ({ '': 'All', t: 'All', nil: 'None' }[setting('org-icalendar-include-body') ?? ''] ?? `${setting('org-icalendar-include-body')} characters`), 'description body'],
+  ['iCalendar', 'ics-deadline', 'Deadlines', () => icsList('use-deadline', ICS_DEFAULTS.useDeadline), 'org-icalendar-use-deadline due event'],
+  ['iCalendar', 'ics-exclude', 'Excluded tags', () => icsList('exclude-tags', []) || 'None', 'exclude'],
+  ['iCalendar', 'ics-scheduled', 'Scheduled dates', () => icsList('use-scheduled', ICS_DEFAULTS.useScheduled), 'start event'],
+  ['iCalendar', 'ics-sexps', 'Diary sexps', () => yesNo(icsOptions().includeSexps), 'anniversary'],
+  ['iCalendar', 'ics-todo', 'Tasks', () => ({ '': 'None', t: 'Open', all: 'All', unblocked: 'Unblocked' }[setting('org-icalendar-include-todo') || ''] ?? 'None'), 'todo vtodo'],
   ['Links and footnotes', 'link-abbrev', 'Link abbreviations', () => (setting('org-link-abbrev-alist') ? 'Custom' : 'None'), ''],
   ['Links and footnotes', 'link-search', 'Link text search', () => ({ '': 'Ask to create', t: 'Exact headline', nil: 'Any text' }[setting('org-link-search-must-match-exact-headline') || '']), ''],
   ['Links and footnotes', 'link-keep', 'Keep stored links', () => yesNo(setting('org-link-keep-stored-after-insertion') === 't'), ''],
@@ -1284,7 +1364,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'agenda-files': 'org-agenda-files', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -1303,7 +1383,7 @@ const rowAnswers = (r, q) => { const hay = `${r.label} ${r.where} ${r.names} ${r
 function settingsIndex() {
   const cap = (x) => `${x[0].toUpperCase()}${x.slice(1)}`;
   const onOff = (b) => (b ? 'On' : 'Off');
-  const rows = EMACS_ROWS.map(([sec, key, label, meta, words]) => ({ where: `Emacs · ${sec}`, label, meta: fromInit(LOCK[key]) ? 'Init file' : meta(), names: emacsNames(key), words, run: () => emacsAction(key) }));
+  const rows = EMACS_ROWS.map(([sec, key, label, meta, words]) => ({ where: `Emacs · ${sec}`, label, meta: fromInit(LOCK[key]) ? `${meta()} (init file)` : meta(), names: emacsNames(key), words, run: () => emacsAction(key) }));
   const look = (label, meta, words) => ({ where: 'Appearance', label, meta, names: '', words, run: () => appearance() });
   const appearanceRows = [['tools-text', 'Tool row in the Text view', onOff(toolRowOn('text')), 'buttons undo redo', 'view.toolRowText'], ['tools-outline', 'Tool row in the Outline view', onOff(toolRowOn('outline')), 'buttons undo redo', 'view.toolRowOutline'],
     ['table-wrap', 'Wrap table cells', onOff(wrapCells()), 'grid', 'org-table-widget-wrap-columns'], ['table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`, 'grid', 'org-table-widget-max-width-fraction'],
@@ -1324,7 +1404,7 @@ async function emacsSettings() {
       let last = '';
       for (const row of EMACS_ROWS) {
         if (row[0] !== last) { list.append(h('div', { class: 'sec' }, row[0])); last = row[0]; }
-        list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2]), h('span', { class: 'meta' }, `${fromInit(LOCK[row[1]]) ? 'Init file' : row[3]()} ›`)));
+        list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2]), h('span', { class: 'meta' }, `${row[3]()}${fromInit(LOCK[row[1]]) ? ' (init file)' : ''} ›`)));
       }
       put(sheet, h('h2', {}, 'Emacs'), note ? h('p', {}, note) : null, list,
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
@@ -1349,6 +1429,7 @@ async function emacsAction(what) {
     else if (what === 'holidays-agenda') config.update({ settings: { 'diary-show-holidays-flag': holidaysInAgenda() ? '' : 't' } });
     else if (what === 'holidays-local') await localHolidaysDialog();
     else if (what === 'diary-file') await diaryFileDialog();
+    else if (what.startsWith('attach-')) await attachSetting(what);
     else if (what === 'diary-on') config.update({ settings: { 'org-agenda-include-diary': diaryOn() ? '' : 't' } });
     else if (what === 'time-grid') config.update({ settings: { 'org-agenda-use-time-grid': timeGridOn() ? 'nil' : '' } });
     else if (what === 'archive-done') await archiveDoneDialog();
@@ -1368,6 +1449,12 @@ async function emacsAction(what) {
     else if (what === 'emacs') config.update({ settings: { 'view.emacsKeys': String(!emacsKeys()) } });
     else if (what === 'log-drawer') await logDrawerDialog();
     else if (what === 'log-repeat') await logRepeatDialog();
+    else if (what === 'ics-scheduled') await icsWords('Scheduled dates', 'use-scheduled', ICS_WORDS.scheduled, ICS_DEFAULTS.useScheduled);
+    else if (what === 'ics-deadline') await icsWords('Deadlines', 'use-deadline', ICS_WORDS.deadline, ICS_DEFAULTS.useDeadline);
+    else if (what === 'ics-todo') await choiceSetting('Tasks', 'org-icalendar-include-todo', [['', 'None', 'only events'], ['t', 'Open', 'TODO headings that are not done'], ['all', 'All', 'every TODO heading'], ['unblocked', 'Unblocked', 'open ones with no open subtasks']]);
+    else if (what === 'ics-sexps') config.update({ settings: { 'org-icalendar-include-sexps': icsOptions().includeSexps ? 'nil' : '' } });
+    else if (what === 'ics-body') await lineSetting({ title: 'Include text', help: 'Whether an entry carries its text: t for all of it, nil for none, or a number of characters.', shown: setting('org-icalendar-include-body') || 't', key: 'org-icalendar-include-body', check: (v) => { if (v === 't' || v === '') return ''; if (v === 'nil' || /^\d+$/.test(v)) return v; throw new Error('Use t, nil or a number'); }, said: (v) => `Include text: ${v || 't'}` });
+    else if (what === 'ics-exclude') await lineSetting({ title: 'Excluded tags', help: 'Headings with one of these tags, separated by spaces, are left out with their subtrees. Empty leaves none out.', shown: setting('org-icalendar-exclude-tags') ?? '', key: 'org-icalendar-exclude-tags', check: (v) => v.split(/\s+/).filter(Boolean).join(' '), said: (v) => `Excluded tags: ${v || 'none'}` });
     else if (what === 'html-head') await lineSetting({ title: 'HTML head', help: 'HTML for the head of every export, on one line, or the name of a file holding it, such as print-head.html. A #+HTML_HEAD: line in a document replaces it.', shown: setting('org-html-head') ?? '', key: 'org-html-head', check: (v) => v, said: (v) => (v ? 'HTML head set' : 'No HTML head') });
     else if (what === 'link-abbrev') await lineSetting({ title: 'Link abbreviations', help: 'A Lisp list of (name . replacement) pairs, for example ((\"gh\" . \"https://github.com/%s\")). %s stands for the rest of the link and %h for the rest URL-encoded.', shown: setting('org-link-abbrev-alist') ?? '', key: 'org-link-abbrev-alist', check: (v) => { if (v === '') return ''; const f = readForms(v)[0]; if (!Array.isArray(f) && !f?.quote) throw new Error('Expected a list'); return v; }, said: (v) => (v ? 'Link abbreviations set' : 'No link abbreviations') });
     else if (what === 'link-search') await choiceSetting('Link text search', 'org-link-search-must-match-exact-headline', [['', 'Ask to create', 'a missing heading is offered'], ['t', 'Exact headline', 'text must be a headline'], ['nil', 'Any text', 'any text in the file']]);
@@ -1529,7 +1616,7 @@ async function exportDialog() {
   try {
     const d = app.clock.now();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const text = await exportSettings({ settings: config.settings(), secrets: config.secrets(), passphrase: pass, date });
+    const text = await exportSettings({ settings: settingsNow(), secrets: config.secrets(), passphrase: pass, date });
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const a = h('a', { href: url, download: settingsFileName(date) });
     document.body.append(a); a.click(); a.remove();
@@ -1628,13 +1715,17 @@ $('btn-view').addEventListener('click', async () => {
   else if (what === 'calendar') await calendarScreen();
   else if (what) setView(what);
 });
-const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message });
+const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
+const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
+  show: (kind) => { leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
+  isShown: (kind) => currentBuffer()?.kind === kind,
+  closeTab: (kind) => { const b = session.state().buffers.find((x) => x.kind === kind); if (b) closeBuffer(b.id); },
+  run: async (name) => { const e = PALETTE.find((x) => x.name === name); if (e) await invoke(e.command); },
+  openExample: (name) => openSample(name) });
 
 /** Opens the Info reader (at a node, or at the entry of a command or setting) and carries out what a link in it asks: running a command or opening an example. */
 async function openInfo(at = null) {
-  const r = await info.open(at);
-  if (r?.run) { const e = PALETTE.find((x) => x.name === r.run); if (e) await invoke(e.command); }
-  else if (r?.open) await openSample(r.open);
+  info.open(at);
 }
 
 /** The Help button of a setting's sheet: the Info entry for its Emacs variables, or else for its label. */
@@ -2011,6 +2102,7 @@ async function refileHere(copy0 = false, hd0 = enclosingHead()) {
 async function archiveHere(hd = enclosingHead()) {
   if (!hd) { message('Not at a heading'); return; }
   try {
+    await attach.beforeArchive(hd.line);
     const b = currentBuffer();
     const cname = bufferName(b);
     const loc = archiveLocation();
@@ -2087,6 +2179,24 @@ async function logDrawerDialog() {
 }
 
 /** A setting with a few named values; the first is the default and is stored as an empty setting. */
+async function attachSetting(key) {
+  const [, label, variable, kind, opts] = ATTACH_SETTINGS.find((r) => r[0] === key);
+  if (kind === 'toggle') { config.update({ settings: { [variable]: setting(variable) === 't' ? '' : 't' } }); return; }
+  if (kind === 'choice') {
+    const dflt = ATTACH_DEFAULT[variable];
+    await choiceSetting(label, variable, opts.map(([v, l, meta]) => [v === dflt ? '' : v, l, meta]));
+    return;
+  }
+  const shown = setting(variable) ?? '';
+  await lineSetting({ title: label, help: opts, shown, key: variable,
+    check: (v) => {
+      if (variable.startsWith('attach.')) { if (!(Number(v) > 0)) throw new Error('Enter a number of megabytes above 0'); return String(Number(v)); }
+      if (variable === 'org-attach-id-to-path-function-list') { const l = v.split(/\s+/).filter(Boolean); const bad = l.find((x) => !['uuid', 'fallback', 'prefix-id'].includes(x)); if (bad) throw new Error(`${bad} is not one of uuid fallback prefix-id`); return l.join(' ') || 'nil'; }
+      return v;
+    },
+    said: (v) => `${label}: ${v || 'default'}` });
+}
+
 async function choiceSetting(title, key, rows) {
   const v = await choose(title, rows.map(([value, label, meta]) => ({ label, meta, value })));
   if (v === undefined) return;
@@ -2405,6 +2515,7 @@ async function calendarScreen() {
   calendarState.y ??= t.getUTCFullYear(); calendarState.m ??= t.getUTCMonth() + 1; calendarState.day ??= isoOf(t);
   let files;
   try { files = await agendaSources(); } catch (e) { failure(e); return; }
+  placeForWeather(); // the saved forecast, so the diary line shows without the Agenda having been opened
   const diary = await diaryData();
   for (;;) {
     const { y, m } = calendarState;
@@ -2588,18 +2699,26 @@ function runEdit(fn) {
 }
 
 /** The line at the cursor and what it is: a heading, a list item, or neither. */
+let sheetFocus = null;
+/** Runs `fn` with a sheet's target (a heading, cell or item of the Outline view) standing in for the cursor, so one implementation of each command serves both views. */
+async function withFocus(at, fn) {
+  const prev = sheetFocus;
+  sheetFocus = at;
+  try { return await fn(); } finally { sheetFocus = prev; }
+}
+
 const kindAtCursor = () => {
-  const line = lineAt(cur.proj, editor.selectionStart);
+  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, editor.selectionStart);
   return { line, kind: cur.a.heads.some((x) => x.line === line) ? 'heading' : cur.a.items.some((x) => x.line === line) ? 'item' : cur.a.drawers.some((x) => x.line === line) ? 'drawer' : null };
 };
 
 
 /** The table line the cursor is on and its column, or null. Table lines inside blocks are not table lines. */
 const tableHere = () => {
-  const line = lineAt(cur.proj, editor.selectionStart);
+  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, editor.selectionStart);
   const t = cur.a.nodes[line]?.type;
   if (t !== 'table-row' && t !== 'table-rule') return null;
-  return { line, col: cursorOffset() - lineOffset(currentBuffer().text, line) };
+  return { line, col: sheetFocus ? sheetFocus.col ?? 0 : cursorOffset() - lineOffset(currentBuffer().text, line) };
 };
 
 /** The table commands that move or align first apply the formulas again to a row marked # (Org says so in the echo area). */
@@ -2610,7 +2729,7 @@ function tableEditAuto(fn) {
 }
 
 /** Runs a table edit `fn(text, line, col)` at a line and column and puts the cursor where it says (in the Text view); an error is shown after the edit. */
-function tableEditAt(line, col, fn, { place = true } = {}) {
+function tableEditAt(line, col, fn, { place = !sheetFocus } = {}) {
   const text = currentBuffer().text;
   let r;
   try { r = fn(text, line, col); } catch (e) { failure(e); return; }
@@ -2624,6 +2743,7 @@ let rectClip = null;
 
 /** The corners of the selection as table positions, for the rectangle commands. */
 function rectCorners() {
+  if (sheetFocus) { const at = { line: sheetFocus.line, col: sheetFocus.col ?? 0 }; return [at, at]; }
   if (editor.selectionStart === editor.selectionEnd) return null;
   const b = currentBuffer();
   const pos = (o) => { const f = toFull(cur.proj, o); const line = lineAt(cur.proj, o); return { line, col: f - lineOffset(b.text, line) }; };
@@ -2674,7 +2794,7 @@ function subtreePaste() {
 /** The cursor as a line and column of the text, and the lines a selection covers (the Outline view has the focused line and no column). */
 function listPoint() {
   const text = currentBuffer().text;
-  if (viewMode() !== 'text') return { line: kindAtCursor().line, col: 0, region: null };
+  if (viewMode() !== 'text') { const line = kindAtCursor().line; return { line, col: (text.split('\n')[line] ?? '').length, region: null }; }
   const at = cursorOffset();
   const upTo = (o) => text.slice(0, o).split('\n').length - 1;
   const line = upTo(at);
@@ -2725,7 +2845,7 @@ function tableEdit(fn) {
   tableEditAt(at.line, at.col, fn);
 }
 
-const inTable = () => viewMode() === 'text' && tableHere() !== null;
+const inTable = () => (viewMode() === 'text' || sheetFocus !== null) && tableHere() !== null;
 
 /** C-c ^: asks how to sort, then sorts the rows of the section at the cursor. */
 async function tableSort() {
@@ -2987,9 +3107,10 @@ async function tableImport() {
   if (text === undefined) return;
   const b = currentBuffer();
   let r;
-  try { r = table.importText(b.text, toFull(cur.proj, editor.selectionStart), text); } catch (e) { failure(e); return; }
+  const at = sheetFocus ? lineOffset(b.text, sheetFocus.line) + (sheetFocus.col ?? 0) : toFull(cur.proj, editor.selectionStart);
+  try { r = table.importText(b.text, at, text); } catch (e) { failure(e); return; }
   session.apply(b.id, { text: r.text });
-  placeOffset(lineOffset(r.text, r.line) + r.col);
+  if (!sheetFocus) placeOffset(lineOffset(r.text, r.line) + r.col);
 }
 
 /** C-c ' : all of the table's formulas in one sheet. */
@@ -3067,24 +3188,21 @@ async function cellSheet(line, j) {
     const value = row.cells[j] ?? '';
     const at = () => table.cellCol(currentBuffer().text, line, j);
     const run = (fn) => tableEditAt(line, at(), fn, { place: false });
-    const what = await panel((sheet, close) => {
-      put(sheet, h('h2', {}, `${columnName(j)}${rowNo}${value ? ` · ${value}` : ''}`),
-        h('div', { class: 'list' },
-          h('button', { class: 'item', onclick: () => close('edit') }, h('span', {}, 'Edit cell')),
-          h('button', { class: 'item', onclick: () => close('row') }, h('span', {}, 'Row'), h('span', { class: 'meta' }, '▾')),
-          h('button', { class: 'item', onclick: () => close('column') }, h('span', {}, 'Column'), h('span', { class: 'meta' }, '▾')),
-          h('button', { class: 'item', onclick: () => close('sort') }, h('span', {}, 'Sort'), h('span', { class: 'meta' }, '▾')),
-          h('button', { class: 'item', onclick: () => close('recalculate') }, h('span', {}, 'Recalculate'), h('span', { class: 'meta' }, '▾')),
-          h('button', { class: 'item', onclick: () => close('plot') }, h('span', {}, 'Plot')),
-          h('button', { class: 'item', onclick: () => close('formulas') }, h('span', {}, 'Formulas'), h('span', { class: 'meta' }, formulaCount(b.text, line))),
-          h('button', { class: 'item', onclick: () => close('export') }, h('span', {}, 'Export'))),
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Close')));
-    });
+    const what = await colSheet(`${columnName(j)}${rowNo}${value ? ` · ${value}` : ''}`, [
+      [{ group: 'Cell', items: [['Edit cell', 'edit'], ['Blank field', 'blank'], ['Copy down', 'copy-down'], ['Field info', 'field-info']] },
+        { group: 'Cells', items: [['Copy cells', 'copy-cells'], ['Cut cells', 'cut-cells'], ['Paste cells', 'paste-cells']] },
+        { group: 'Table', items: [['Import text', 'import'], ['Export', 'export'], ['Transpose', 'transpose']] }],
+      [{ group: 'Structure', items: [['Row', 'row', '▾'], ['Column', 'column', '▾'], ['Sort', 'sort', '▾']] },
+        { group: 'Calculate', items: [['Recalculate', 'recalculate', '▾'], ['Sum column', 'sum'], ['Formulas', 'formulas', formulaCount(b.text, line)], ['Debug formulas', 'debug', formulaDebug ? 'on' : 'off'], ['Recalc mark', 'mark'], ['Plot', 'plot']] }],
+    ]);
     if (what === undefined) return;
     if (what === 'recalculate') { if (await recalculateSheet(line, at(), 'outline')) return; continue; }
     if (what === 'plot') { await plotTable(line); if (dismissed) return; continue; }
     if (what === 'export') { await tableExport(line); if (dismissed) return; continue; }
     if (what === 'formulas') { if (await formulasSheet(line, j, rowNo)) return; continue; }
+    const direct = { blank: 'table-blank-field', 'copy-down': 'table-copy-down', 'field-info': 'table-field-info', 'copy-cells': 'table-copy-region', 'cut-cells': 'table-cut-region', 'paste-cells': 'table-paste-rectangle',
+      import: 'table-import', transpose: 'table-transpose', sum: 'table-sum', debug: 'table-toggle-debug', mark: 'table-rotate-recalc-marks' };
+    if (direct[what]) { await withFocus({ line, col: at() }, () => COMMANDS[direct[what]]()); if (what === 'field-info' || what === 'debug') continue; return; }
     if (what === 'edit') {
       const v2 = await askText({ prompt: 'Cell:', title: `Edit ${columnName(j)}${rowNo}`, value, ok: 'Save' });
       if (v2 !== undefined) run((t, l) => table.setField(t, l, j, v2));
@@ -3583,6 +3701,14 @@ function globalVisibility(a, fromTab) {
 }
 
 /** What the link, footnote and emphasis commands (app/ui/linkcmds.js) use of the app. */
+async function visitFile(name) {
+  let x = session.state().buffers.find((b) => bufferName(b) === name) ?? (await bufferFor(name));
+  if (!x) { session.createFile(name, ''); x = session.state().buffers.find((b) => bufferName(b) === name); }
+  if (!x) return false;
+  if (x.id !== shownId) { leaveHere(); session.select(x.id); }
+  return true;
+}
+
 const links = createLinkCommands({
   buffer: () => currentBuffer(),
   buffers: () => session.state().buffers,
@@ -3603,22 +3729,41 @@ const links = createLinkCommands({
   chooseChar: ({ title, items }) => choose(title, items),
   confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
   pickFile: () => askText({ prompt: 'File:', title: 'Link to a file', help: 'The name of the file, for example notes.org or ../other/notes.org.', ok: 'Next' }),
-  visit: async (name) => {
-    let x = session.state().buffers.find((b) => bufferName(b) === name) ?? (await bufferFor(name));
-    if (!x) { session.createFile(name, ''); x = session.state().buffers.find((b) => bufferName(b) === name); }
-    if (!x) return false;
-    if (x.id !== shownId) { leaveHere(); session.select(x.id); }
-    return true;
-  },
+  visit: (name) => visitFile(name),
   orgFiles: async () => (await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
   openUrl: (u) => { window.open(u, '_blank', 'noopener'); },
   sparse: (re) => sparse('regexp', re),
   setting: (k) => setting(k),
+  attachment: (line, path) => attach.followLink(line, path),
   arg: () => arg,
   message: (t, e) => message(t, !!e),
 });
 
+const attach = createAttach({
+  h, panel, put, choose, setting,
+  ask: (o) => askText(o),
+  confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
+  message: (t, e) => message(t, !!e),
+  storage: app.storage,
+  text: () => currentBuffer().text,
+  bufferName: () => bufferName(currentBuffer()),
+  apply: (text) => { lastCycle = null; session.apply(currentBuffer().id, { text }); },
+  tagsColumn: () => tagsColumn(),
+  keepLink: (link, title) => links.keepLink(link, title),
+  visit: async (name, search) => { const ok = await visitFile(name); if (ok && search) await links.searchHere(search); return ok; },
+  pickHeading: () => pickHeading(),
+  changed: () => render(),
+});
+
+const ATTACH_COMMANDS = { attach: null, 'attach-file': 'attach', 'attach-new': 'new', 'attach-url': 'url', 'attach-open': 'open', 'attach-buffer': 'buffer', 'attach-folder': 'folder',
+  'attach-delete-one': 'delete', 'attach-delete-all': 'delete-all', 'attach-set-dir': 'set-dir', 'attach-unset-dir': 'unset-dir', 'attach-sync': 'sync' };
+
 const COMMANDS = {
+  ...Object.fromEntries(Object.entries(ATTACH_COMMANDS).map(([cmd, what]) => [cmd, async () => {
+    const hd = enclosingHead();
+    if (!hd) { message('Not at a heading', true); return; }
+    try { await (what === null ? attach.dispatch(hd.line) : attach.run(what, hd.line)); } catch (e) { message(e.message, true); }
+  }])),
   'universal-argument': () => { argState = pressU(argState); echoArg(); },
   'negative-argument': () => { argState = pressDigit(argState, '-'); echoArg(); },
   ...Object.fromEntries([...'0123456789'].map((d) => [`argument-${d}`, () => { argState = pressDigit(argState, d); echoArg(); }])),
@@ -3636,6 +3781,9 @@ const COMMANDS = {
   'end-of-buffer': () => { leaveHere(); goTo(editor.value.length); },
   'back': () => goBack(),
   'info': () => openInfo(),
+  'describe-variable': () => describeVariable(),
+  'describe-key': () => describeKey(),
+  'apropos-command': () => aproposAll(),
   'describe-function': async () => { const e = await pickCommand('Describe command'); if (e) await openInfo({ help: e.name }); },
   'open-link': () => links.openAtPoint(),
   'store-link': () => links.storeLink(),
@@ -3666,6 +3814,8 @@ const COMMANDS = {
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
   'export': () => exportDispatch(),
+  'ics-buffer': () => { exportChoice.format = 'ics'; return exportDispatch(); },
+  'ics-agenda': () => { exportChoice.format = 'ics-agenda'; return exportDispatch(); },
   'toggle-inline-images': () => {
     const b = currentBuffer();
     if (!b) return;
@@ -3815,6 +3965,7 @@ const COMMANDS = {
   'table-transpose': () => tableEdit(table.transpose),
   'undo': () => stepHistory('undo'),
   'redo': () => stepHistory('redo'),
+  'read-only-mode': () => { const b = currentBuffer(); if (!b) return; message(session.setReadOnly(b.id, !b.readOnly) ? 'Read-only mode enabled' : 'Read-only mode disabled'); },
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
   'kill-line': () => killWith(killLine, { append: wasKill }),
@@ -3895,14 +4046,21 @@ function killWith(fn, { append = false }) {
  * One line of input. In the Text view the minibuffer asks, as Emacs does; in the Outline view a touch dialog does.
  * Resolves with the text, or undefined when cancelled.
  */
-function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', ok = 'OK', key = null, showAll = false }) {
-  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, key, showAll });
+function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', ok = 'OK', key = null, showAll = false, require = false, historyKey = null }) {
+  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, key, showAll, require, historyKey });
   return panel((sheet, close) => {
     const input = h('input', { inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
     input.value = value;
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, title), help ? h('p', {}, help) : null, input,
+    const list = h('div', { class: 'choices' });
+    const showList = () => {
+      const items = complete ? complete(input.value).slice(0, 8) : [];
+      list.replaceChildren(...items.map((it) => h('button', { class: 'choice', onclick: () => close(it.value) }, h('span', {}, it.label), it.hint ? h('span', { class: 'meta' }, it.hint) : null)));
+    };
+    input.addEventListener('input', showList);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = complete ? complete(input.value)[0] : null; close(first ? first.value : input.value); } });
+    put(sheet, h('h2', {}, title), help ? h('p', {}, help) : null, input, list,
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close(input.value) }, ok)));
+    showList();
     input.focus();
   });
 }
@@ -3961,7 +4119,7 @@ function renderTools(mode) {
     onpointerdown: keep, onmousedown: keep,
   }, label);
   const text = mode === 'text';
-  $('tools').hidden = currentBuffer() === undefined || !toolRowOn(mode);
+  $('tools').hidden = currentBuffer() === undefined || currentBuffer().kind !== null || !toolRowOn(mode);
   $('tools').replaceChildren(...kept([
     tool('↶', 'Undo', () => COMMANDS.undo()),
     tool('↷', 'Redo', () => COMMANDS.redo()),
@@ -4041,6 +4199,15 @@ async function deletePropertyDialog(line) {
   if (name !== undefined) runEdit((t) => deleteProperty(t, line, name));
 }
 
+/** A sheet of items in two columns, each under a group name: [label, value, meta] rows. Resolves to the value tapped. */
+function colSheet(title, columns, { head = null, note = null } = {}) {
+  return panel((sheet, close) => {
+    const col = (groups) => h('div', { class: 'col' }, ...groups.flatMap((g) => [g.group ? h('div', { class: 'group' }, g.group) : null,
+      ...g.items.filter(Boolean).map(([l, v, m]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l), m ? h('span', { class: 'meta' }, m) : null))]));
+    put(sheet, h('h2', {}, title), head, h('div', { class: 'cols2' }, ...columns.map(col)), note ? h('p', { class: 'note' }, note) : null);
+  });
+}
+
 async function headingActions(line) {
   const b = currentBuffer();
   const hd = cur.a.heads.find((x) => x.line === line);
@@ -4055,6 +4222,7 @@ async function headingActions(line) {
   const kill = killRing.get();
   const killed = kill ? kill.split('\n').filter((l) => /^\*+ /.test(l)) : [];
   const pending = killed.length ? `${killed[0].replace(/^\*+ /, '').slice(0, 24)}${killed.length > 1 ? ` and ${killed.length - 1} more` : ''}` : null;
+  const attachCount = (n => (n === undefined ? null : `${n} ${n === 1 ? 'file' : 'files'}`))(attach.countOf(line));
   const fields = [
     { value: 'todo', label: 'State', now: hd.todo, set: 'TODO state', meta: `${hd.todo ?? 'none'} to ${next ?? 'none'}` },
     { value: 'priority', label: 'Priority', now: hd.priority ? `[#${hd.priority}]` : null, set: 'Priority' },
@@ -4068,32 +4236,32 @@ async function headingActions(line) {
       h('h2', {}, hd.title || '(empty heading)'),
       h('div', { class: 'chips' }, [
         ...fields.filter((f) => f.now).map((f) => h('button', { class: 'chip', onclick: () => close(f.value) }, h('small', {}, f.label), f.now)),
+        hd.tags.includes('ATTACH') ? h('button', { class: 'chip', onclick: () => close('attach-folder') }, h('small', {}, 'Attach'), attachCount ?? 'files') : null,
         h('button', { class: 'chip add', onclick: () => close('add') }, '+ Add'),
       ]),
-      h('div', { class: 'list' }, [
-        h('div', { class: 'group' }, 'Text'),
-        ...[['Edit title', 'edit'], ['Edit body', 'body']].map(([l, v]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l))),
-        h('div', { class: 'group' }, 'Structure'),
-        ...[['Insert heading below', 'insert'], ['Archive', 'archive'], ['Refile', 'refile'], ['Move up', 'move-up'], ['Move down', 'move-down'],
-          ['Promote', 'promote', hd.level > 1 ? `to level ${hd.level - 1}` : null], ['Demote', 'demote', `to level ${hd.level + 1}`], ['Promote subtree', 'promote-subtree'], ['Demote subtree', 'demote-subtree'],
-          ['Cut subtree', 'cut-subtree', subtreeSize], ['Copy subtree', 'copy-subtree', subtreeSize], ...(pending ? [['Paste subtree after', 'paste-after', pending]] : [])]
-          .map(([l, v, m]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l), m ? h('span', { class: 'meta' }, m) : null)),
-      ]),
+      h('div', { class: 'cols2' }, ...[
+        [{ group: 'Text', items: [['Edit title', 'edit'], ['Edit body', 'body'], ['Add note', 'note']] },
+          { group: 'Attach', items: [['Attach a file', 'attach-file'], ['Folder', 'attach-folder', attachCount], ['More…', 'attach-menu', '▾']] },
+          { group: 'Insert', items: [['Heading below', 'insert'], ['TODO heading', 'insert-todo'], ['Heading ↔ text', 'heading-text']] },
+          { group: 'Clock', items: [['Clock in', 'clock-in'], ['Clock out', 'clock-out'], ['Cancel clock', 'clock-cancel']] }],
+        [{ group: 'Level and place', items: [['Promote', 'promote', hd.level > 1 ? `to ${hd.level - 1}` : null], ['Demote', 'demote', `to ${hd.level + 1}`], ['Promote tree', 'promote-subtree'], ['Demote tree', 'demote-subtree'], ['Move up', 'move-up'], ['Move down', 'move-down']] },
+          { group: `Subtree · ${subtreeSize}`, items: [['Cut', 'cut-subtree'], ['Copy', 'copy-subtree'], pending ? ['Paste after', 'paste-after', pending] : null, ['Refile', 'refile-menu', '▾'], ['Archive', 'archive-menu', '▾']] }],
+      ].map((groups) => h('div', { class: 'col' }, ...groups.flatMap((g) => [h('div', { class: 'group' }, g.group),
+        ...g.items.filter(Boolean).map(([l, v, m]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l), m ? h('span', { class: 'meta' }, m) : null))])))),
       h('p', { class: 'note' }, 'Tap a chip to change it. + Add lists what is not set.'),
     );
   });
   if (what === 'add') {
-    const more = await choose('Add', [
-      ...fields.filter((f) => !f.now).map((f) => ({ label: f.set, value: f.value })),
-      { label: 'Property', value: 'property' }, { label: 'Clock in', value: 'clock-in' }, { label: 'Timestamp', value: 'timestamp' },
-    ]);
+    const unset = fields.filter((f) => !f.now).map((f) => [f.set, f.value]);
+    const more = await colSheet('Add', [[{ items: [...unset, ['Note', 'note']] }], [{ items: [['Property', 'property'], ['Delete property', 'delete-property'], ['Timestamp', 'timestamp']] }]]);
     if (more === undefined) return;
     return headingDo(more, hd, line, next);
   }
   return headingDo(what, hd, line, next);
 }
 
-async function headingDo(what, hd, line, next) {
+async function headingDo(what0, hd, line, next) {
+  let what = what0;
   const b = currentBuffer();
   const run = {
     todo: () => (t, l) => cycleTodo(t, l, 1, tagsColumn()), promote: () => (t, l) => changeLevel(t, l, -1, false), demote: () => (t, l) => changeLevel(t, l, 1, false),
@@ -4101,6 +4269,8 @@ async function headingDo(what, hd, line, next) {
     'move-up': () => (t, l) => moveSubtree(t, l, -1), 'move-down': () => (t, l) => moveSubtree(t, l, 1),
   };
   if (what === undefined) return;
+  if (what === 'refile-menu') { what = await colSheet('Refile', [[{ items: [['Refile', 'refile'], ['Refile copy', 'refile-copy']] }]]); if (what === undefined) return; }
+  if (what === 'archive-menu') { what = await colSheet('Archive', [[{ items: [['Archive', 'archive'], ['To sibling', 'archive-sibling'], ['ARCHIVE tag', 'archive-tag']] }]]); if (what === undefined) return; }
   if (run[what]) runEdit((t) => run[what]()(t, line));
   else if (what === 'tags') await setTagsDialog(line);
   else if (what === 'priority') await priorityDialog(line);
@@ -4108,7 +4278,22 @@ async function headingDo(what, hd, line, next) {
   else if (what === 'effort') await setEffort(hd);
   else if (what === 'schedule') await planHere('SCHEDULED', 'SCHEDULED', 'Scheduled to', hd);
   else if (what === 'deadline') await planHere('DEADLINE', 'DEADLINE', 'Deadline on', hd);
-  else if (what === 'clock-in') clockInHere(hd);
+  else if (what === 'clock-in') await clockInHere(hd);
+  else if (what === 'clock-out') await clockOutNow();
+  else if (what === 'clock-cancel') clockCancel();
+  else if (what === 'note') await withFocus({ line }, () => COMMANDS['add-note']());
+  else if (what === 'attach-file') await withFocus({ line }, () => COMMANDS['attach-file']());
+  else if (what === 'attach-folder') await withFocus({ line }, () => COMMANDS['attach-folder']());
+  else if (what === 'attach-menu') await withFocus({ line }, () => COMMANDS.attach());
+  else if (what === 'delete-property') await deletePropertyDialog(line);
+  else if (what === 'refile-copy') await refileHere(true, hd);
+  else if (what === 'archive-sibling') archiveSibling(hd);
+  else if (what === 'archive-tag') archiveTag(hd);
+  else if (what === 'heading-text') await withFocus({ line }, () => listEdit(lists.toggleHeading));
+  else if (what === 'insert-todo') {
+    const title = await askTitle('New TODO heading', '');
+    if (title !== undefined) runEdit((t) => insertHeadingAfter(t, line, `TODO ${title}`));
+  }
   else if (what === 'timestamp') await addTimestampBody(hd);
   else if (what === 'cut-subtree') subtreeKill(true, line);
   else if (what === 'copy-subtree') subtreeKill(false, line);
@@ -4167,7 +4352,51 @@ $('outline').addEventListener('pointercancel', () => { swipe = null; });
 
 const images = createImages({ readBytes: (n) => app.storage.readBytes(n), changed: () => render(), report: (t) => message(t) });
 let textLines = { text: null, lines: [] };
+/** What a tap on a list item of the Outline view opens (its checkbox toggles from the box itself). */
+async function itemSheet(line) {
+  const b = currentBuffer();
+  const m = /^(\s*(?:[-+*]|\d+[.)])\s+(?:\[[ X-]\]\s+)?)(.*)$/.exec(b.text.split('\n')[line] ?? '');
+  if (!m) return;
+  const what = await colSheet(m[2].slice(0, 40) || '(empty item)', [
+    [{ group: 'Item', items: [['Edit item', 'edit'], ['New item below', 'new'], ['With checkbox', 'new-box'], ['Item ↔ heading', 'heading']] }],
+    [{ group: 'List', items: [['Change bullet', 'bullet'], ['Sort', 'sort', '▾'], ['Repair numbers', 'repair']] }],
+  ]);
+  if (what === undefined) return;
+  if (what === 'edit') {
+    const v = await askText({ prompt: 'Item:', title: 'Edit item', value: m[2], ok: 'Save' });
+    if (v !== undefined) runEdit((t) => { const ls = t.split('\n'); ls[line] = m[1] + v; return { text: ls.join('\n'), line }; });
+    return;
+  }
+  await withFocus({ line }, async () => {
+    if (what === 'new') listEdit((t, l, c) => lists.insertItem(t, l, c, {}));
+    else if (what === 'new-box') COMMANDS['insert-todo-item']();
+    else if (what === 'heading') listEdit(lists.toggleHeading);
+    else if (what === 'bullet') COMMANDS['ctrl-c-minus']();
+    else if (what === 'sort') await sortHere();
+    else if (what === 'repair') COMMANDS['list-repair']();
+  });
+}
+
+/** The heading a command from the Commands list acts on in the Outline view, chosen from the outline. */
+async function pickHeading() {
+  return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
+}
+const HEADING_NAMES = ['org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
+  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in',
+  'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
+  'org-attach', 'org-attach-attach', 'org-attach-new', 'org-attach-url', 'org-attach-open', 'org-attach-buffer', 'org-attach-reveal-in-emacs', 'org-attach-delete-one', 'org-attach-delete-all', 'org-attach-set-directory', 'org-attach-unset-directory', 'org-attach-sync'];
+const ITEM_NAMES = ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-ctrl-c-star', 'org-sort', 'org-list-repair', 'org-insert-todo-heading'];
+const byName = (names) => new Set(PALETTE.filter((e) => names.includes(e.name)).map((e) => e.command));
+const HEADING_COMMANDS = byName(HEADING_NAMES);
+const ITEM_COMMANDS = byName(ITEM_NAMES);
+/** The list item a command from the Commands list acts on in the Outline view, chosen from the outline. */
+async function pickItem() {
+  const lines = currentBuffer().text.split('\n');
+  return choose('Which item?', cur.a.items.map((x) => ({ label: (lines[x.line] ?? '').trim().slice(0, 40), value: x.line })));
+}
+
 const outlineOn = {
+  item: itemSheet,
   link: (line, col) => links.openAt(line, col),
   image: (line, o) => {
     const b = currentBuffer();
@@ -4177,6 +4406,11 @@ const outlineOn = {
     if (textLines.text !== b.text) textLines = { text: b.text, lines: b.text.split('\n') };
     const width = drawWidth(parseActualWidth(setting('org-image-actual-width')), attrWidth(textLines.lines, line));
     if (t.url) return { src: t.url, width, alt: t.url };
+    if (t.attachment) {
+      const full = attach.nameFor(line, t.attachment);
+      const got = full ? images.get(full) : null;
+      return got?.state === 'ready' ? { src: got.url, width, alt: t.attachment } : null;
+    }
     const st = images.get(imageName(t.file, b.name));
     return st.state === 'ready' ? { src: st.url, width, alt: t.file } : null;
   },
@@ -4193,12 +4427,110 @@ const outlineOn = {
 
 /** A command named in the minibuffer, with completion, as M-x asks; undefined when cancelled. */
 async function pickCommand(prompt) {
-  const name = await mini.ask({ prompt: `${prompt}:`, historyKey: 'M-x', require: true,
+  const name = await askText({ prompt: `${prompt}:`, title: prompt, historyKey: 'M-x', require: true, showAll: true,
     complete: (t) => (t.trim() === '' ? [] : PALETTE.filter((e) => matchWords(t, e.label, e.name)).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) });
   if (name === undefined || name.trim() === '') return undefined;
   const entry = PALETTE.find((e) => e.name === name);
   if (!entry) { message('[No match]', true); beep(); }
   return entry;
+}
+
+// ---- Describe a variable, a key, or find one (C-h v, C-h k, C-h a) ----------------------------------------------------
+
+/** The variables the manual describes, sorted, each with the words of its entry so a search can match what it does. */
+const variableList = () => {
+  const m = MANUALS.find((x) => x.file === 'variables');
+  const nodes = new Map(m.nodes.map((n) => [n.name, n]));
+  const words = (n) => (n?.blocks ?? []).flatMap((b) => (b.segs ?? []).map((g) => g.text ?? '')).join(' ');
+  return m.index.filter((i) => i.kind === 'vindex').map((i) => ({ name: i.term, desc: words(nodes.get(i.node)) })).sort((a, b) => (a.name < b.name ? -1 : 1));
+};
+const variableNames = () => variableList().map((v) => v.name);
+
+/** What a variable holds now, as the *Help* tab says it: the value, and who set it. */
+function variableNote(name) {
+  const own = settingsNow()[name];
+  const value = own === undefined || own === '' ? 'default' : own;
+  const by = fromInit(name) ? 'the init file' : own === undefined || own === '' ? 'nothing' : 'Settings';
+  return [`Value: ${value}`, `Set by: ${by}`];
+}
+
+async function describeVariable() {
+  const list = variableList();
+  const names = list.map((v) => v.name);
+  const name = await askText({ prompt: 'Describe variable:', title: 'Describe variable', help: 'Type part of a name, or words of what it does.', historyKey: 'C-h v', require: true, showAll: true,
+    complete: (t) => list.filter((v) => matchWords(t, v.name, v.desc)).map((v) => ({ label: v.name, value: v.name, hint: variableNote(v.name)[0].slice(7) })) });
+  if (name === undefined || name.trim() === '') return;
+  if (!names.includes(name)) { message(`${name} is not a variable here`, true); beep(); return; }
+  info.open({ help: name, note: variableNote(name) });
+}
+
+/** Describes what a key sequence runs: the entry of its command. `seq` is chords such as ['C-c', 'C-s']. */
+function describeChords(seq) {
+  const shown = seq.join(' ');
+  const r = createKeymap(TEXT_KEYS);
+  let res = { kind: 'none' };
+  for (const c of seq) res = r.press(c);
+  if (res.kind === 'run') {
+    const name = emacsName(res.command);
+    if (!name) { message(`${shown} runs ${res.command}`); return; }
+    info.open({ help: name, note: [`${shown} runs the command ${name}`] });
+  } else if (res.kind === 'prefix') message(`${shown} is a prefix key`);
+  else message(`${shown} is undefined`, true);
+}
+
+/** Waits for a key: a chord is described as soon as it is complete. Modified and special keys count at once; plain letters go into the field, so a key can also be typed in Emacs notation (C-c C-s) and described with RET. */
+function describeKey() {
+  return new Promise((resolve) => {
+    const km = createKeymap(TEXT_KEYS);
+    const pending = [];
+    let input; let setPrompt; let finish;
+    const done = (seq) => { finish(); resolve(); if (seq) describeChords(seq); };
+    const onKey = (e) => {
+      if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); done(null); return true; }
+      const typed = input.value.trim();
+      if (e.key === 'Enter' && typed !== '') { e.preventDefault(); done(typed.split(/\s+/)); return true; }
+      const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
+      const plain = !chord || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey);
+      if (plain || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
+      e.preventDefault(); e.stopPropagation();
+      const r = km.press(chord);
+      if (r.kind === 'prefix') { setPrompt(`Describe key: ${r.echo}`); pending.push(chord); return true; }
+      done([...pending.splice(0), chord]);
+      return true;
+    };
+    if (viewMode() === 'text') {
+      const mb = mini.open({ prompt: 'Describe key:', buttons: [{ label: '✕', aria: 'Cancel', onclick: () => done(null) }], onKey });
+      input = mb.input; setPrompt = (t) => mb.setPrompt(t); finish = () => mb.close();
+      return;
+    }
+    panel((sheet, close) => {
+      input = h('input', { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Describe key' });
+      const prompt = h('p', {}, 'Press a key, or type it (C-c C-s) and tap Describe.');
+      setPrompt = (t) => { prompt.textContent = t; };
+      finish = () => close(undefined);
+      input.addEventListener('keydown', onKey);
+      put(sheet, h('h2', {}, 'Describe key'), prompt, input,
+        h('div', { class: 'row' }, h('button', { onclick: () => done(null) }, 'Cancel'), h('button', { class: 'primary', onclick: () => { const t = input.value.trim(); done(t ? t.split(/\s+/) : null); } }, 'Describe')));
+      input.focus();
+    });
+  });
+}
+
+/** C-h a: commands, keys and variables whose name or words match. */
+async function aproposAll() {
+  const keys = Object.entries(TEXT_KEYS).filter(([, c]) => emacsName(c)).map(([chord, c]) => ({ label: chord, value: `key:${chord}`, hint: emacsName(c), words: [chord, emacsName(c)] }));
+  const variables = variableList().map((v) => ({ label: v.name, value: `var:${v.name}`, hint: 'variable', words: [v.name, v.desc] }));
+  const commands = PALETTE.map((e) => ({ label: e.name, value: `cmd:${e.name}`, hint: e.label, words: [e.name, e.label] }));
+  const all = [...commands, ...keys, ...variables];
+  const pick = await askText({ prompt: 'Find:', title: 'Find commands, keys and variables', historyKey: 'C-h a', require: true, showAll: true,
+    complete: (t) => (t.trim() === '' ? [] : all.filter((x) => matchWords(t, ...x.words)).map(({ label, value, hint }) => ({ label, value, hint }))) });
+  if (pick === undefined || pick.trim() === '') return;
+  const [kind, ...rest] = pick.split(':');
+  const what = rest.join(':');
+  if (kind === 'cmd') info.open({ help: what });
+  else if (kind === 'var') info.open({ help: what, note: variableNote(what) });
+  else if (kind === 'key') describeChords(what.split(' '));
+  else { message('[No match]', true); beep(); }
 }
 
 async function commandPalette() {
@@ -4241,6 +4573,18 @@ async function commandPalette() {
     if (entry.help) { argState = NO_ARG; await openInfo({ help: entry.help.name }); return; }
   }
   goal = null;
+  if (viewMode() === 'outline' && HEADING_COMMANDS.has(entry.command)) {
+    const line = await pickHeading();
+    if (line === undefined) return;
+    await withFocus({ line }, () => invoke(entry.command));
+    return;
+  }
+  if (viewMode() === 'outline' && ITEM_COMMANDS.has(entry.command)) {
+    const line = await pickItem();
+    if (line === undefined) return;
+    await withFocus({ line }, () => invoke(entry.command));
+    return;
+  }
   await invoke(entry.command);
 }
 
@@ -4393,7 +4737,7 @@ function klog(...parts) {
 }
 
 /** The key event log as a screen of its own: what was recorded, with Copy, Clear and On or Off. */
-/** Settings, Debugging: tools for finding out why something does not work; for now the key event log, all on this panel. */
+/** Settings, Debugging: tools for finding out why something does not work: the key event log and the export log, each off until turned on. */
 async function debugging() {
   for (;;) {
     const act = await panel((sheet, close) => {
@@ -4404,12 +4748,15 @@ async function debugging() {
         h('pre', { class: 'keylogtext', 'aria-label': 'Recorded key events' }, keyLines.length ? keyLines.join('\n') : '(nothing recorded yet)'),
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         h('div', { class: 'sec' }, 'Export log'),
-        h('pre', { class: 'exportlogtext', 'aria-label': 'Export log' }, exportLines.length ? exportLines.join('\n') : '(no export yet)'),
+        h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle-export') }, h('span', {}, 'Record export log'), h('span', { class: 'meta' }, exportLogOn() ? 'On' : 'Off'))),
+        h('p', {}, exportLogOn() ? 'Recording. Export, then come back here to copy the log.' : 'Off. Turn it on, export, then come back here.'),
+        h('pre', { class: 'exportlogtext', 'aria-label': 'Export log' }, exportLines.length ? exportLines.join('\n') : '(nothing recorded yet)'),
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear-export') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy-export') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'toggle') config.update({ settings: { 'view.keyLog': String(!keyLogOn()) } });
+    else if (act === 'toggle-export') config.update({ settings: { 'view.exportLog': String(!exportLogOn()) } });
     else if (act === 'clear') keyLines.length = 0;
     else if (act === 'clear-export') exportLines.length = 0;
     else if (act === 'copy-export') { try { await navigator.clipboard.writeText(exportLines.join('\n')); message('Copied the export log'); } catch { message('Could not copy to the clipboard', true); } }

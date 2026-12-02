@@ -118,7 +118,7 @@ const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fi
 await btn(/\d+ settings/).click();
 ok((await sheet.getByRole('searchbox').count()) === 0, 'the Emacs screen has no search field of its own');
 const secs = await sheet.locator('.sec').allTextContents();
-ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Capture, refile and archive', 'Export', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
+ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Attachments', 'Capture, refile and archive', 'Export', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
 const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
@@ -148,7 +148,7 @@ ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cel
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
-ok((await btn(/Record key events/).count()) === 1 && (await btn('Clear').count()) === 2 && (await btn('Copy').count()) === 2 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log and the export log on one panel');
+ok((await btn(/Record key events/).count()) === 1 && (await btn(/Record export log/).count()) === 1 && (await btn('Clear').count()) === 2 && (await btn('Copy').count()) === 2 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log and the export log on one panel');
 ok((await sheet.locator('.keylogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
 await btn('‹ Settings').click(); await btn('Close').click();
 
@@ -717,7 +717,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Init file: 1 file'));
   ok((await p2.locator('#message').textContent()) === 'Init file: 1 file, 1 settings, 1 problem', 'the init file runs after you trust it and says how it went');
   await p2.click('#btn-menu'); await p2.getByRole('button', { name: 'Settings', exact: true }).click(); await p2.getByRole('button', { name: /\d+ settings/ }).click();
-  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('Init file'), 'a setting the init file sets shows that it comes from there');
+  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('(init file)'), 'a setting the init file sets shows that it comes from there');
   await p2.locator('.sheet .item', { hasText: 'Tag column' }).click();
   ok((await p2.locator('.sheet p').first().textContent()) === 'The init file sets this. Edit it there.', 'such a setting cannot be changed on the Settings screen');
   await p2.getByRole('button', { name: /^Init file local/ }).click();
