@@ -1,0 +1,557 @@
+[
+ {
+  "id": "x16-el-1+",
+  "expr": "(list (1+ 1) (1- 1))",
+  "expect": "(2 0)"
+ },
+ {
+  "id": "x16-el-abs",
+  "expr": "(list (abs -3) (abs -3.5))",
+  "expect": "(3 3.5)"
+ },
+ {
+  "id": "x16-el-acos",
+  "expr": "(list (acos 1) (acos 0) (acos 0.5))",
+  "expect": "(0.0 1.5707963267948966 1.0471975511965979)"
+ },
+ {
+  "id": "x16-el-add",
+  "expr": "(+ 1 2 3)",
+  "expect": "6"
+ },
+ {
+  "id": "x16-el-addf",
+  "expr": "(+ 1 2.5)",
+  "expect": "3.5"
+ },
+ {
+  "id": "x16-el-asin",
+  "expr": "(list (asin 0) (asin 1) (asin 0.5))",
+  "expect": "(0.0 1.5707963267948966 0.5235987755982989)"
+ },
+ {
+  "id": "x16-el-assoc",
+  "expr": "(list (assoc 'b '((a . 1) (b . 2))) (assq 'c '((a . 1))) (assoc \"b\" '((\"a\" . 1) (\"b\" . 2))) (alist-get 'b '((a . 1) (b . 2))) (cdr (assq 'a '((a . 1)))) (rassq 2 '((a . 1) (b . 2))) (assoc-default \"a\" '((\"a\" . 5))))",
+  "expect": "((b . 2) nil (\"b\" . 2) 2 1 (b . 2) 5)"
+ },
+ {
+  "id": "x16-el-atan",
+  "expr": "(list (atan 1) (atan 0) (atan 1 2) (atan -1 -1) (atan 0 -1) (atan 1 0))",
+  "expect": "(0.7853981633974483 0.0 0.4636476090008061 -2.356194490192345 3.141592653589793 1.5707963267948966)"
+ },
+ {
+  "id": "x16-el-bits",
+  "expr": "(list (logand 12 10) (logior 12 10) (logxor 12 10) (ash 1 4) (ash 16 -2) (lsh 16 -2) (lognot 5))",
+  "expect": "(8 14 6 16 4 4 -6)"
+ },
+ {
+  "id": "x16-el-car",
+  "expr": "(list (car '(1 2)) (cdr '(1 2)) (car nil) (cdr nil) (cadr '(1 2 3)) (cddr '(1 2 3)) (caar '((1) 2)) (car-safe 1) (cdr-safe '(1 . 2)))",
+  "expect": "(1 (2) nil nil 2 (3) 1 nil 2)"
+ },
+ {
+  "id": "x16-el-closure",
+  "expr": "(let ((n 0)) (let ((f (lambda () (setq n (1+ n))))) (funcall f) (funcall f) (list n (funcall f))))",
+  "expect": "(2 3)"
+ },
+ {
+  "id": "x16-el-concat",
+  "expr": "(list (concat \"a\" \"b\") (concat) (concat \"a\" '(?b ?c)) (concat \"a\" [?d]) (substring \"hello\" 1 3) (substring \"hello\" 2) (substring \"hello\" -3) (substring \"hello\" 1 -1) (string-trim \"  x \") (string-trim-left \" x\") (string-trim-right \"x \") (string-join '(\"a\" \"b\") \"-\") (string-pad \"a\" 3) (string-pad \"a\" 3 ?. t) (make-string 3 ?x) (string ?a ?b) (string-to-char \"a\") (char-to-string 97))",
+  "expect": "(\"ab\" \"\" \"abc\" \"ad\" \"el\" \"llo\" \"llo\" \"ell\" \"x\" \"x\" \"x\" \"a-b\" \"a  \" \"..a\" \"xxx\" \"ab\" 97 \"a\")"
+ },
+ {
+  "id": "x16-el-cond",
+  "expr": "(list (cond ((= 1 2) 'a) ((= 1 1) 'b) (t 'c)) (cond (nil 1)) (cond (5)) (cond ((+ 1 1) 'x 'y)) (if nil 1 2 3) (if t 1) (when nil 1) (when t 1 2) (unless nil 1 2) (unless t 1) (and) (or) (and 1 2) (or nil 3) (not nil) (not 0) (null nil) (null '()))",
+  "expect": "(b nil 5 y 3 1 nil 2 2 nil t nil 2 3 t nil t t)"
+ },
+ {
+  "id": "x16-el-cons",
+  "expr": "(list (cons 1 2) (cons 1 '(2)) (list 1 2) (append '(1) '(2) '(3)) (append '(1) 2) (append nil nil) (append '(1 2) nil) (vconcat [1] [2]) (make-list 2 'a))",
+  "expect": "((1 . 2) (1 2) (1 2) (1 2 3) (1 . 2) nil (1 2) [1 2] (a a))"
+ },
+ {
+  "id": "x16-el-cos",
+  "expr": "(list (cos 0) (cos 1) (cos float-pi))",
+  "expect": "(1.0 0.5403023058681398 -1.0)"
+ },
+ {
+  "id": "x16-el-defun",
+  "expr": "(progn (defun x16-sq (x) (* x x)) (defun x16-fact (n) (if (<= n 1) 1 (* n (x16-fact (1- n))))) (defun x16-opt (a &optional b) (list a b)) (list (x16-sq 5) (x16-fact 10) (x16-opt 1) (x16-opt 1 2) (x16-fact 25)))",
+  "expect": "(25 3628800 (1 nil) (1 2) 15511210043330985984000000)"
+ },
+ {
+  "id": "x16-el-defvar",
+  "expr": "(progn (defvar x16-v 5) (setq x16-v (1+ x16-v)) (defconst x16-c 1) (list x16-v x16-c (boundp 'x16-v) (boundp 'x16-nonexist) (symbol-value 'x16-v) (let ((x16-v 99)) x16-v) x16-v))",
+  "expect": "(6 1 t nil 6 99 6)"
+ },
+ {
+  "id": "x16-el-div",
+  "expr": "(/ 7 2)",
+  "expect": "3"
+ },
+ {
+  "id": "x16-el-div3",
+  "expr": "(/ 100 5 2)",
+  "expect": "10"
+ },
+ {
+  "id": "x16-el-divf",
+  "expr": "(/ 7 2.0)",
+  "expect": "3.5"
+ },
+ {
+  "id": "x16-el-divf2",
+  "expr": "(/ 1.0 3)",
+  "expect": "0.3333333333333333"
+ },
+ {
+  "id": "x16-el-dolist",
+  "expr": "(let ((s 0) (l nil)) (dolist (x '(1 2 3) s) (setq s (+ s x)) (push x l)) (dotimes (i 3) (push i l)) (list s l (let ((r nil)) (dotimes (i 3 r) (push (* i i) r)))))",
+  "expect": "(6 (2 1 0 3 2 1) (4 1 0))"
+ },
+ {
+  "id": "x16-el-exp",
+  "expr": "(list (exp 0) (exp 1) (exp 2.5))",
+  "expect": "(1.0 2.718281828459045 12.182493960703473)"
+ },
+ {
+  "id": "x16-el-expt",
+  "expr": "(list (expt 2 10) (expt 2 0.5) (expt 2.0 3) (expt 2 -1) (expt 2 100))",
+  "expect": "(1024 1.4142135623730951 8.0 0.5 1267650600228229401496703205376)"
+ },
+ {
+  "id": "x16-el-ffloor",
+  "expr": "(list (ffloor 3.7) (fceiling 3.2) (fround 3.5) (ftruncate -3.7))",
+  "expect": "(3.0 4.0 4.0 -3.0)"
+ },
+ {
+  "id": "x16-el-float",
+  "expr": "(list (float 3) (truncate 3.7) (floor 3.7) (ceiling 3.2) (round 3.5) (round 2.5) (round -3.5))",
+  "expect": "(3.0 3 3 4 4 2 -4)"
+ },
+ {
+  "id": "x16-el-floor2",
+  "expr": "(list (floor 7 2) (floor -7 2) (ceiling 7 2) (round 7 2) (truncate -7 2))",
+  "expect": "(3 -4 4 4 -3)"
+ },
+ {
+  "id": "x16-el-fmt-d",
+  "expr": "(list (format \"%d\" 42) (format \"%5d|\" 42) (format \"%-5d|\" 42) (format \"%05d\" 42) (format \"%+d\" 42) (format \"%d\" 3.9))",
+  "expect": "(\"42\" \"   42|\" \"42   |\" \"00042\" \"+42\" \"3\")"
+ },
+ {
+  "id": "x16-el-fmt-f",
+  "expr": "(list (format \"%f\" 1.5) (format \"%.2f\" 3.14159) (format \"%8.3f\" 3.14159) (format \"%e\" 12345.678) (format \"%g\" 0.0001) (format \"%g\" 1234567.0) (format \"%.0f\" 2.5) (format \"%.0f\" 3.5))",
+  "expect": "(\"1.500000\" \"3.14\" \"   3.142\" \"1.234568e+04\" \"0.0001\" \"1.23457e+06\" \"2\" \"4\")"
+ },
+ {
+  "id": "x16-el-fmt-num",
+  "expr": "(list (number-to-string 1.5) (number-to-string 10) (number-to-string 0.1) (number-to-string (/ 1.0 3)) (number-to-string 1e-5) (number-to-string 123456789.123) (number-to-string 100.0))",
+  "expect": "(\"1.5\" \"10\" \"0.1\" \"0.3333333333333333\" \"1e-05\" \"123456789.123\" \"100.0\")"
+ },
+ {
+  "id": "x16-el-fmt-s",
+  "expr": "(list (format \"%s\" \"a\") (format \"%S\" \"a\") (format \"%s\" 'sym) (format \"%s\" '(1 \"b\")) (format \"%S\" '(1 \"b\")) (format \"%5s|\" \"ab\") (format \"%-5s|\" \"ab\") (format \"%.2s\" \"abcdef\"))",
+  "expect": "(\"a\" \"\\\"a\\\"\" \"sym\" \"(1 b)\" \"(1 \\\"b\\\")\" \"   ab|\" \"ab   |\" \"ab\")"
+ },
+ {
+  "id": "x16-el-fmt-x",
+  "expr": "(list (format \"%x\" 255) (format \"%X\" 255) (format \"%o\" 8) (format \"%c\" 65) (format \"%%\") (format \"%02d:%02d\" 5 7) (format \"%s\" 1.5) (format \"%s\" 100.0) (format \"%s\" 1e10) (format \"%s\" 1e21))",
+  "expect": "(\"ff\" \"FF\" \"10\" \"A\" \"%\" \"05:07\" \"1.5\" \"100.0\" \"10000000000.0\" \"1e+21\")"
+ },
+ {
+  "id": "x16-el-hash",
+  "expr": "(let ((h (make-hash-table :test 'equal))) (puthash \"a\" 1 h) (puthash \"b\" 2 h) (list (gethash \"a\" h) (gethash \"z\" h 'none) (hash-table-count h) (let (k) (maphash (lambda (key v) (push key k)) h) (sort k #'string<)) (hash-table-keys h) (hash-table-values h) (progn (remhash \"a\" h) (hash-table-count h))))",
+  "expect": "(1 none 2 (\"a\" \"b\") (\"b\" \"a\") (2 1) 1)"
+ },
+ {
+  "id": "x16-el-isnan",
+  "expr": "(list (isnan 0.0e+NaN) (isnan 1.0) 1.0e+INF)",
+  "expect": "(t nil 1.0e+INF)"
+ },
+ {
+  "id": "x16-el-lambda",
+  "expr": "(list (funcall (lambda (x) (* x 2)) 4) (funcall #'+ 1 2) (apply #'+ '(1 2 3)) (apply #'+ 1 2 '(3)) (apply '+ '(1)) (funcall (lambda (&optional a b) (list a b)) 1) (funcall (lambda (a &rest r) (list a r)) 1 2 3) (let ((f (lambda (x) (+ x 1)))) (funcall f 1)))",
+  "expect": "(8 3 6 6 1 (1 nil) (1 (2 3)) 2)"
+ },
+ {
+  "id": "x16-el-let",
+  "expr": "(list (let ((a 1) (b 2)) (+ a b)) (let* ((a 1) (b (+ a 1))) b) (let ((a 1)) (let ((a 2) (b a)) (list a b))) (let (a) a) (let ((a 1)) (setq a 2 a (+ a 1)) a) (progn 1 2) (prog1 1 2) (prog2 1 2 3))",
+  "expect": "(3 2 (2 1) nil 3 2 1 2)"
+ },
+ {
+  "id": "x16-el-log",
+  "expr": "(list (log 10) (log 100 10) (log 8 2) (log 1))",
+  "expect": "(2.302585092994046 2.0 3.0 0.0)"
+ },
+ {
+  "id": "x16-el-mapc",
+  "expr": "(let (acc) (mapc (lambda (x) (push x acc)) '(1 2 3)) (list acc (mapcan (lambda (x) (list x x)) '(1 2)) (mapconcat #'identity '(\"a\" \"b\") \",\") (mapconcat #'number-to-string '(1 2) \"-\") (mapconcat #'identity '(\"a\" \"b\")) (cl-mapcar #'+ '(1 2) '(3 4))))",
+  "expect": "((3 2 1) (1 1 2 2) \"a,b\" \"1-2\" \"ab\" (4 6))"
+ },
+ {
+  "id": "x16-el-mapcar",
+  "expr": "(list (mapcar #'1+ '(1 2 3)) (mapcar (lambda (x) (* x x)) '(1 2 3)) (mapcar #'car '((1) (2))) (mapcar #'identity \"ab\") (mapcar #'1+ [1 2]) (mapcar #'1+ nil))",
+  "expect": "((2 3 4) (1 4 9) (1 2) (97 98) (2 3) nil)"
+ },
+ {
+  "id": "x16-el-match",
+  "expr": "(list (string-match \"b+\" \"abbc\") (match-string 0 \"abbc\") (progn (string-match \"\\\\([a-z]+\\\\)-\\\\([0-9]+\\\\)\" \"xx foo-42 yy\") (list (match-string 1 \"xx foo-42 yy\") (match-string 2 \"xx foo-42 yy\") (match-beginning 0) (match-end 2))) (string-match \"z\" \"abc\") (string-match-p \"b\" \"abc\") (string-match \"^[0-9]+$\" \"123\") (string-match \"\\\\`a\" \"abc\") (string-match \"c\\\\'\" \"abc\") (string-match \"a\\\\|b\" \"xb\") (string-match \"\\\\<foo\\\\>\" \"a foo b\") (string-match \"\\\\(?:ab\\\\)+\" \"xababy\") (string-match \"[[:digit:]]+\" \"ab12\") (string-match \"a\\\\{2\\\\}\" \"baab\") (let ((case-fold-search nil)) (string-match \"A\" \"a\")) (string-match \"A\" \"a\") (regexp-quote \"a.b*\") (regexp-opt '(\"cat\" \"dog\")))",
+  "expect": "(1 \"bb\" (\"foo\" \"42\" 3 9) nil 1 0 0 2 1 2 1 2 1 nil 0 \"a\\\\.b\\\\*\" \"\\\\(?:cat\\\\|dog\\\\)\")"
+ },
+ {
+  "id": "x16-el-member",
+  "expr": "(list (member 2 '(1 2 3)) (memq 'b '(a b c)) (member \"b\" '(\"a\" \"b\")) (memql 2 '(1 2)) (delete 2 (list 1 2 3 2)) (remove 2 '(1 2 3)) (delq nil (list 1 nil 2)) (remq 'a '(a b a)) (delete-dups (list 1 2 1)) (seq-uniq '(1 2 1)))",
+  "expect": "((2 3) (b c) (\"b\") (2) (1 3) (1 3) (1 2) (b) (1 2) (1 2))"
+ },
+ {
+  "id": "x16-el-min",
+  "expr": "(list (min 3 1 2) (max 3 1 2) (min 1 2.0) (max 1 2.0))",
+  "expect": "(1 3 1 2.0)"
+ },
+ {
+  "id": "x16-el-mod",
+  "expr": "(mod 7 3)",
+  "expect": "1"
+ },
+ {
+  "id": "x16-el-modf",
+  "expr": "(mod 7.5 2)",
+  "expect": "1.5"
+ },
+ {
+  "id": "x16-el-modneg",
+  "expr": "(mod -7 3)",
+  "expect": "2"
+ },
+ {
+  "id": "x16-el-mul",
+  "expr": "(* 2 3 4)",
+  "expect": "24"
+ },
+ {
+  "id": "x16-el-neg",
+  "expr": "(- 5)",
+  "expect": "-5"
+ },
+ {
+  "id": "x16-el-nth",
+  "expr": "(list (nth 0 '(a b)) (nth 5 '(a b)) (nthcdr 1 '(a b c)) (last '(1 2 3)) (butlast '(1 2 3)) (take 2 '(1 2 3)) (length '(1 2 3)) (length \"abc\") (length nil) (safe-length '(1 2)) (elt '(a b) 1) (elt [1 2] 0))",
+  "expect": "(a nil (b c) (3) (1 2) (1 2) 3 3 0 2 b 1)"
+ },
+ {
+  "id": "x16-el-numeq",
+  "expr": "(list (= 1 1.0) (/= 1 2) (< 1 2 3) (<= 1 1) (> 3 2 1) (>= 1 2) (eql 1 1.0) (equal 1.0 1.0) (eq 1 1))",
+  "expect": "(t t t t t nil nil t t)"
+ },
+ {
+  "id": "x16-el-overflow",
+  "expr": "(list (* 99999999999 99999999999) most-positive-fixnum (1+ most-positive-fixnum))",
+  "expect": "(9999999999800000000001 2305843009213693951 2305843009213693952)"
+ },
+ {
+  "id": "x16-el-pi",
+  "expr": "(list float-pi pi (* 2 float-pi))",
+  "expect": "(3.141592653589793 3.141592653589793 6.283185307179586)"
+ },
+ {
+  "id": "x16-el-print-floats",
+  "expr": "(mapcar #'number-to-string (list 0.5 1e6 1e7 1e15 1e16 1e17 123456789.0 1.0e-4 1.0e-5 3.14159 (/ 2.0 3) (sqrt 3) (exp 10) (exp 20) (exp 50) 299792458.0 6.02e23 (acos -1) (* 100 1.1)))",
+  "expect": "(\"0.5\" \"1000000.0\" \"10000000.0\" \"1e+15\" \"1e+16\" \"1e+17\" \"123456789.0\" \"0.0001\" \"1e-05\" \"3.14159\" \"0.6666666666666666\" \"1.7320508075688772\" \"22026.465794806718\" \"485165195.4097903\" \"5.184705528587072e+21\" \"299792458.0\" \"6.02e+23\" \"3.141592653589793\" \"110.00000000000001\")"
+ },
+ {
+  "id": "x16-el-random",
+  "expr": "(integerp (random 10))",
+  "expect": "t"
+ },
+ {
+  "id": "x16-el-rem",
+  "expr": "(% -7 3)",
+  "expect": "-1"
+ },
+ {
+  "id": "x16-el-replace",
+  "expr": "(list (replace-regexp-in-string \"[aeiou]\" \"_\" \"education\") (replace-regexp-in-string \"\\\\([a-z]\\\\)\\\\([0-9]\\\\)\" \"\\\\2\\\\1\" \"a1 b2\") (replace-regexp-in-string \"a\" (lambda (m) (upcase m)) \"banana\") (replace-regexp-in-string \"^\" \"> \" \"a\\nb\") (replace-regexp-in-string \"x\" \"y\" \"abc\") (replace-regexp-in-string \"a\" \"\\\\&\\\\&\" \"cat\") (replace-regexp-in-string \"\\\\s-+\" \" \" \"a   b\\t c\") (replace-regexp-in-string \"a\" \"b\" \"aaa\" nil nil nil 1) (replace-regexp-in-string \"a\" \"b\" \"aaa\" t))",
+  "expect": "(\"_d_c_t__n\" \"1a 2b\" \"bAnAnA\" \"> a\n> b\" \"abc\" \"caat\" \"a b c\" \"bb\" \"bbb\")"
+ },
+ {
+  "id": "x16-el-rev",
+  "expr": "(list (reverse '(1 2 3)) (nreverse (list 1 2 3)) (reverse \"abc\") (reverse [1 2]))",
+  "expect": "((3 2 1) (3 2 1) \"cba\" [2 1])"
+ },
+ {
+  "id": "x16-el-s00",
+  "expr": "(sin 1)",
+  "expect": "0.8414709848078965"
+ },
+ {
+  "id": "x16-el-s01",
+  "expr": "(cos 1)",
+  "expect": "0.5403023058681398"
+ },
+ {
+  "id": "x16-el-s02",
+  "expr": "(tan 1)",
+  "expect": "1.5574077246549023"
+ },
+ {
+  "id": "x16-el-s03",
+  "expr": "(asin 0.5)",
+  "expect": "0.5235987755982989"
+ },
+ {
+  "id": "x16-el-s04",
+  "expr": "(acos 0.5)",
+  "expect": "1.0471975511965979"
+ },
+ {
+  "id": "x16-el-s05",
+  "expr": "(atan 1)",
+  "expect": "0.7853981633974483"
+ },
+ {
+  "id": "x16-el-s06",
+  "expr": "(atan 1 2)",
+  "expect": "0.4636476090008061"
+ },
+ {
+  "id": "x16-el-s07",
+  "expr": "(atan -1 -2)",
+  "expect": "-2.677945044588987"
+ },
+ {
+  "id": "x16-el-s08",
+  "expr": "(atan 2 -1)",
+  "expect": "2.0344439357957027"
+ },
+ {
+  "id": "x16-el-s09",
+  "expr": "(sqrt 2)",
+  "expect": "1.4142135623730951"
+ },
+ {
+  "id": "x16-el-s10",
+  "expr": "(exp 1)",
+  "expect": "2.718281828459045"
+ },
+ {
+  "id": "x16-el-s11",
+  "expr": "(log 10)",
+  "expect": "2.302585092994046"
+ },
+ {
+  "id": "x16-el-s12",
+  "expr": "(expt 2 0.5)",
+  "expect": "1.4142135623730951"
+ },
+ {
+  "id": "x16-el-s13",
+  "expr": "(* 180 (/ (acos -1) float-pi))",
+  "expect": "180.0"
+ },
+ {
+  "id": "x16-el-s14",
+  "expr": "(/ 1.0 3)",
+  "expect": "0.3333333333333333"
+ },
+ {
+  "id": "x16-el-s15",
+  "expr": "(* 1.0 (/ 7 3))",
+  "expect": "2.0"
+ },
+ {
+  "id": "x16-el-s16",
+  "expr": "(round 1234.5678)",
+  "expect": "1235"
+ },
+ {
+  "id": "x16-el-s17",
+  "expr": "(/ (round (* 100 1.23456)) 100.0)",
+  "expect": "1.23"
+ },
+ {
+  "id": "x16-el-s18",
+  "expr": "(abs (- 1.5 3))",
+  "expect": "1.5"
+ },
+ {
+  "id": "x16-el-s19",
+  "expr": "(floor -0.5)",
+  "expect": "-1"
+ },
+ {
+  "id": "x16-el-s20",
+  "expr": "(round -0.5)",
+  "expect": "0"
+ },
+ {
+  "id": "x16-el-s21",
+  "expr": "(round 0.5)",
+  "expect": "0"
+ },
+ {
+  "id": "x16-el-s22",
+  "expr": "(round 1.5)",
+  "expect": "2"
+ },
+ {
+  "id": "x16-el-s23",
+  "expr": "(truncate 1e10)",
+  "expect": "10000000000"
+ },
+ {
+  "id": "x16-el-s24",
+  "expr": "(floor 1e18)",
+  "expect": "1000000000000000000"
+ },
+ {
+  "id": "x16-el-s25",
+  "expr": "(format \"%.3f\" 2.0005)",
+  "expect": "\"2.001\""
+ },
+ {
+  "id": "x16-el-s26",
+  "expr": "(format \"%.1f\" 0.05)",
+  "expect": "\"0.1\""
+ },
+ {
+  "id": "x16-el-s27",
+  "expr": "(format \"%.2f\" 1.005)",
+  "expect": "\"1.00\""
+ },
+ {
+  "id": "x16-el-s28",
+  "expr": "(format \"%d\" -0.5)",
+  "expect": "\"0\""
+ },
+ {
+  "id": "x16-el-s29",
+  "expr": "(format \"%5.1f|\" 3.14159)",
+  "expect": "\"  3.1|\""
+ },
+ {
+  "id": "x16-el-s30",
+  "expr": "(format \"%s\" (/ 1.0 3))",
+  "expect": "\"0.3333333333333333\""
+ },
+ {
+  "id": "x16-el-s31",
+  "expr": "(format \"%s\" 1e-10)",
+  "expect": "\"1e-10\""
+ },
+ {
+  "id": "x16-el-s32",
+  "expr": "(format \"%.10g\" 0.1)",
+  "expect": "\"0.1\""
+ },
+ {
+  "id": "x16-el-s33",
+  "expr": "(format \"%-8s|%8s|\" \"ab\" \"cd\")",
+  "expect": "\"ab      |      cd|\""
+ },
+ {
+  "id": "x16-el-sin",
+  "expr": "(list (sin 0) (sin 1) (sin (/ float-pi 2)))",
+  "expect": "(0.0 0.8414709848078965 1.0)"
+ },
+ {
+  "id": "x16-el-sort",
+  "expr": "(list (sort (list 3 1 2) #'<) (sort (list 3 1 2) #'>) (sort (list \"b\" \"a\") #'string<) (sort '(3 1 2) (lambda (a b) (> a b))) (sort [3 1 2] #'<))",
+  "expect": "((1 2 3) (3 2 1) (\"a\" \"b\") (3 2 1) [1 2 3])"
+ },
+ {
+  "id": "x16-el-split",
+  "expr": "(list (split-string \"a b  c\") (split-string \"a,b,,c\" \",\") (split-string \"a,b,,c\" \",\" t) (split-string \"  a b \") (split-string \" a b \" \" \") (split-string \"a1b22c\" \"[0-9]+\") (split-string \"abc\" \"\") (split-string \"abc\" \"\" t) (split-string \" a , b \" \",\" t \" \") (split-string \"\") (split-string \"\" \",\"))",
+  "expect": "((\"a\" \"b\" \"c\") (\"a\" \"b\" \"\" \"c\") (\"a\" \"b\" \"c\") (\"a\" \"b\") (\"\" \"a\" \"b\" \"\") (\"a\" \"b\" \"c\") (\"\" \"a\" \"b\" \"c\" \"\") (\"a\" \"b\" \"c\") (\"a\" \"b\") nil (\"\"))"
+ },
+ {
+  "id": "x16-el-sqrt",
+  "expr": "(list (sqrt 16) (sqrt 2) (sqrt -1))",
+  "expect": "(4.0 1.4142135623730951 -0.0e+NaN)"
+ },
+ {
+  "id": "x16-el-str2num",
+  "expr": "(list (string-to-number \"12\") (string-to-number \"1.5\") (string-to-number \"abc\") (string-to-number \" 7\") (string-to-number \"1e3\") (string-to-number \"ff\" 16) (string-to-number \"-3\") (string-to-number \"12abc\"))",
+  "expect": "(12 1.5 0 7 1000.0 255 -3 12)"
+ },
+ {
+  "id": "x16-el-sub",
+  "expr": "(- 10 3 2)",
+  "expect": "5"
+ },
+ {
+  "id": "x16-el-tan",
+  "expr": "(list (tan 0) (tan 1))",
+  "expect": "(0.0 1.5574077246549023)"
+ },
+ {
+  "id": "x16-el-vec",
+  "expr": "(list (vector 1 2) (make-vector 2 0) (aref [1 2 3] 1) (let ((v (make-vector 3 0))) (aset v 1 5) v) (length [1 2]) (vectorp [1]) (append [1 2] nil) (copy-sequence '(1 2)) (copy-tree '((1)))  (listp nil) (consp nil) (atom 1) (proper-list-p '(1 2)) (type-of 1) (type-of 1.0) (type-of \"a\") (type-of 'a) (type-of nil) (type-of '(1)) (type-of [1]) (type-of (lambda ()))  (type-of (make-hash-table)))",
+  "expect": "([1 2] [0 0] 2 [0 5 0] 2 t (1 2) (1 2) ((1)) t nil t 2 integer float string symbol symbol cons vector interpreted-function hash-table)"
+ },
+ {
+  "id": "x16-el-while",
+  "expr": "(let ((i 0) (s 0)) (while (< i 5) (setq s (+ s i) i (1+ i))) (list i s (let ((n 3) r) (while (> n 0) (push n r) (setq n (1- n))) r)))",
+  "expect": "(5 10 (1 2 3))"
+ },
+ {
+  "id": "x17-el-moonvars",
+  "expr": "(progn (let ((k 3)) (defun x17-f (a) (+ a k))) (x17-f 1))",
+  "expect": "4"
+ },
+ {
+  "id": "x17-el-plist",
+  "expr": "(list (plist-get '(:a 1 :b 2) :b) (plist-put (list :a 1) :b 2) (plist-member '(:a 1) :a) (let ((al (list (cons 'a 1)))) (setf (alist-get 'b al) 2) al) (let ((l (list 1 2 3))) (setf (nth 1 l) 'x) l) (let ((l (list 1 2))) (push 0 l) (pop l) l) (let ((l (list 1))) (cl-incf (car l) 4) l) (let ((n 1)) (cl-incf n) (cl-decf n 5) n))",
+  "expect": "(2 (:a 1 :b 2) (:a 1) ((b . 2) (a . 1)) (1 x 3) (1 2) (5) -3)"
+ },
+ {
+  "id": "x17-el-pred",
+  "expr": "(list (numberp 1) (integerp 1.0) (floatp 1.0) (zerop 0) (zerop 0.0) (natnump 0) (cl-plusp 1) (cl-minusp -1) (cl-evenp 2) (cl-oddp 3))",
+  "expect": "(t nil t t t t t t t t)"
+ },
+ {
+  "id": "x17-el-setq-undefined",
+  "expr": "(progn (setq x17-new 5) (list x17-new (boundp 'x17-new)))",
+  "expect": "(5 t)"
+ },
+ {
+  "id": "x17-err-asin2",
+  "expr": "(condition-case e (asin 2) (error (list 'err e (error-message-string e))))",
+  "expect": "0.0e+NaN"
+ },
+ {
+  "id": "x17-err-expt0",
+  "expr": "(condition-case e (expt 0 -1) (error (list 'err e (error-message-string e))))",
+  "expect": "1.0e+INF"
+ },
+ {
+  "id": "x17-err-fdiv",
+  "expr": "(condition-case e (/ 1.0 0) (error (list 'err e (error-message-string e))))",
+  "expect": "1.0e+INF"
+ },
+ {
+  "id": "x17-err-fdiv2",
+  "expr": "(condition-case e (/ 0.0 0) (error (list 'err e (error-message-string e))))",
+  "expect": "-0.0e+NaN"
+ },
+ {
+  "id": "x17-err-fdiv3",
+  "expr": "(condition-case e (/ 5 0.0) (error (list 'err e (error-message-string e))))",
+  "expect": "1.0e+INF"
+ },
+ {
+  "id": "x17-err-log0",
+  "expr": "(condition-case e (log 0) (error (list 'err e (error-message-string e))))",
+  "expect": "-1.0e+INF"
+ },
+ {
+  "id": "x17-err-logneg",
+  "expr": "(condition-case e (log -1) (error (list 'err e (error-message-string e))))",
+  "expect": "-0.0e+NaN"
+ },
+ {
+  "id": "x17-err-nthcdr",
+  "expr": "(condition-case e (nthcdr -1 '(1)) (error (list 'err e (error-message-string e))))",
+  "expect": "(1)"
+ }
+]

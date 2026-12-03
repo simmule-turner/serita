@@ -32,6 +32,8 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {} }) 
       list.replaceChildren(...items.slice(0, showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => (onPick ? onPick(it) : (input.value = it.value, showList(), input.focus())) },
         h('span', {}, it.label), it.hint ? h('span', { class: 'hint' }, it.hint) : null)));
       list.hidden = items.length === 0;
+      const on = list.querySelector('.on');
+      if (on) { if (on.offsetTop < list.scrollTop) list.scrollTop = on.offsetTop; else if (on.offsetTop + on.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = on.offsetTop + on.offsetHeight - list.clientHeight; }
     };
     const keepFocus = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     list.onpointerdown = keepFocus;

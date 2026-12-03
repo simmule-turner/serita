@@ -34,11 +34,11 @@ Folding is the same in the Outline and Text views.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
 - org-next-visible-heading :: ~C-c C-n~ moves to the next heading that is showing; past the last one it goes to the end of the buffer.
 - org-previous-visible-heading :: ~C-c C-p~ moves to the previous heading that is showing.
-- org-forward-heading-same-level :: ~C-c C-f~ moves to the next heading with the same parent ("No following same-level heading" at the last).
+- org-forward-heading-same-level :: ~C-c C-f~ moves to the next heading with the same parent; with none, the cursor goes to the start of its own heading and nothing is said.
 - org-backward-heading-same-level :: ~C-c C-b~ moves to the previous heading with the same parent.
-- outline-up-heading :: ~C-c C-u~ moves to the parent of the heading the cursor is in ("Already at top level of the outline").
-- org-toggle-comment :: ~C-c ;~ puts COMMENT in front of the heading's title, after the TODO keyword and priority, or takes it out. A commented heading is not exported.
-- org-insert-structure-template :: ~C-c C-,~ asks for a block type (a ascii, c center, C comment, e example, E export, h html, l latex, q quote, s src, v verse) and wraps the selected lines in ~#+begin_~ and ~#+end_~, or inserts an empty block with the cursor inside; for src and export the cursor is after the type, ready for the language.
+- outline-up-heading :: ~C-c C-u~ moves to the parent of the heading the cursor is in ("Already at top level of the outline" at the top, "Before first heading" above the first).
+- org-toggle-comment :: ~C-c ;~ puts COMMENT in front of the heading's title, after the TODO keyword and priority, or takes it out. A commented heading is not exported. Above the first heading it says "Before first headline at position N in buffer NAME".
+- org-insert-structure-template :: ~C-c C-,~ asks for a block type (a ascii, c center, C comment, e example, E export, h html, l latex, q quote, s src, v verse) and wraps the lines of the selection in ~#+begin_~ and ~#+end_~, or, with no selection, splits the line at the cursor and puts an empty block there. For src and export the cursor ends after the type, ready for the language; for the others it ends on the ~#+end_~ line.
 - org-cut-subtree :: cuts the subtree at the cursor.
 - org-copy-subtree :: copies the subtree at the cursor.
 - org-paste-subtree :: pastes a subtree at the level of the cursor.
@@ -73,9 +73,20 @@ Folding is the same in the Outline and Text views.
 
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
-- completion-at-point :: ~M-TAB~ completes what is at the cursor: a tag after ~:~ on a heading, a keyword after ~#+~, a property name inside a drawer, an entity after ~\~. A sole match is inserted; otherwise the shared prefix is, and the matches are listed to pick from.
+- completion-at-point :: ~M-TAB~ completes what is at the cursor: a tag after ~:~ on a heading, a keyword after ~#+~ (written as ~#+title: ~, in the case you typed), a property name inside a drawer, an entity after ~\~. A sole match is inserted; otherwise the shared prefix is, and the matches are listed to pick from.
 - org-set-property :: sets a property of the entry.
 - org-delete-property :: removes a property from the entry.
+
+* Babel
+Source blocks run in the Text view; each run first asks, unless Settings, Emacs, Babel turns the question off.
+- org-ctrl-c-ctrl-c :: on a source block, a #+CALL: line or an inline src_ or call_ runs it and writes the result.
+- org-babel-execute-src-block :: runs the source block at the cursor and writes its results under it.
+- org-babel-execute-buffer :: runs every source block and #+CALL: line of the document.
+- org-babel-execute-subtree :: runs the source blocks and #+CALL: lines under the heading at the cursor.
+- org-babel-remove-result-one-or-many :: removes the results of the block at the cursor.
+- org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
+- org-edit-special :: opens the source block at the cursor in an edit buffer, and in that buffer puts the code back; in a table it edits the formulas.
+- org-edit-src-abort :: leaves the edit buffer and keeps the block as it was.
 
 * Tables
 Commands for a table act on the table at the cursor. In the Outline view, tap a cell for its sheet.

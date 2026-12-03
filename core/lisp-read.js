@@ -1,15 +1,18 @@
 // A reader for the data in an init file: lists, strings, keywords and symbols, numbers, 't' and 'nil', and the quote marks ' and #'.
 // A dotted tail is kept as the `tail` property of the array. It only reads; nothing is evaluated. Strings take \n, \t, \" and \\. Comments start with ; and run to the end of the line.
 
+import { Flo, norm } from './lisp-num.js';
+
 /** A symbol or keyword. */
 export const sym = (name) => ({ sym: name });
 export const isSym = (x, name) => x !== null && typeof x === 'object' && !Array.isArray(x) && 'sym' in x && (name === undefined || x.sym === name);
 
 /**
- * @param {string} text @param {{ integers?: boolean, spans?: boolean }} [opts] with `integers`, a number written without a point is a BigInt, so it stays apart from a float
+ * @param {string} text @param {{ integers?: boolean, floats?: boolean, spans?: boolean }} [opts] with `integers`, a number written without a point is a BigInt, so it stays apart from a float;
+ * with `floats`, a float is a Flo and an integer a number (a BigInt when it is too large), and `?a` reads as the character's code
  * @returns {any[]} every form in the text
  */
-export function readForms(text, { integers = false, spans = false } = {}) {
+export function readForms(text, { integers = false, floats = false, spans = false } = {}) {
   let i = 0;
   const fail = (msg) => { throw new Error(`${msg} at character ${i + 1}`); };
   const skip = () => { for (;;) { while (i < text.length && /\s/.test(text[i])) i++; if (text[i] === ';') { while (i < text.length && text[i] !== '\n') i++; } else return; } };
@@ -18,6 +21,8 @@ export function readForms(text, { integers = false, spans = false } = {}) {
     if (i >= text.length) fail('Unexpected end');
     const c = text[i];
     if (c === "'") { i++; return { quote: read() }; }
+    if (floats && c === '`') { i++; return [sym('`'), read()]; }
+    if (floats && c === ',') { i++; const splice = text[i] === '@'; if (splice) i++; return [sym(splice ? ',@' : ','), read()]; }
     if (c === '#' && text[i + 1] === "'") { i += 2; return { quote: read() }; }
     if (c === '(') {
       i++;
@@ -46,7 +51,7 @@ export function readForms(text, { integers = false, spans = false } = {}) {
       let s = '';
       for (i++; ; i++) {
         if (i >= text.length) fail('A string is not closed');
-        if (text[i] === '\\') { i++; const e = text[i]; s += e === 'n' ? '\n' : e === 't' ? '\t' : e ?? ''; continue; }
+        if (text[i] === '\\') { i++; const e = text[i]; s += e === 'n' ? '\n' : e === 't' ? '\t' : e === 'e' ? '\x1b' : e === 'r' ? '\r' : e === '\n' ? '' : e ?? ''; continue; }
         if (text[i] === '"') { i++; return s; }
         s += text[i];
       }
@@ -56,7 +61,19 @@ export function readForms(text, { integers = false, spans = false } = {}) {
     i += m[0].length;
     if (m[0] === 't') return true;
     if (m[0] === 'nil') return null;
-    if (/^[-+]?\d+(\.\d+)?$/.test(m[0])) return integers && !m[0].includes('.') ? BigInt(m[0]) : Number(m[0]);
+    if (floats && m[0][0] === '?' && m[0].length > 1) {
+      const e = m[0].slice(1);
+      const named = { '\\n': 10, '\\t': 9, '\\r': 13, '\\s': 32, '\\e': 27, '\\\\': 92, '\\"': 34, "\\'": 39, '\\(': 40, '\\)': 41 };
+      if (e in named) return named[e];
+      if (/^\\u[0-9a-f]{4}$/i.test(e)) return parseInt(e.slice(2), 16);
+      if ([...e].length === 1) return e.codePointAt(0);
+    }
+    if (floats) {
+      const sp = /^([-+]?)\d+\.\d+e\+(INF|NaN)$/.exec(m[0]);
+      if (sp) return sp[2] === 'INF' ? new Flo(sp[1] === '-' ? -Infinity : Infinity) : new Flo(NaN, sp[1] === '-');
+      if (/^[-+]?\d+\.?$/.test(m[0])) return norm(BigInt(m[0].replace(/^\+|\.$/g, '')));
+      if (/^[-+]?(\d+\.\d+|\.\d+|\d+)(e[-+]?\d+)?$/i.test(m[0])) return new Flo(Number(m[0]));
+    } else if (/^[-+]?\d+(\.\d+)?$/.test(m[0])) return integers && !m[0].includes('.') ? BigInt(m[0]) : Number(m[0]);
     return sym(m[0]);
   };
   const forms = [];

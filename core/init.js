@@ -5,6 +5,8 @@
 
 import { readForms, isSym } from './lisp-read.js';
 import { makeLisp } from './elisp.js';
+import { isFlo, floatText } from './lisp-num.js';
+import { Pair, show } from './lisp-lib.js';
 import { parseName, formatName, PROVIDERS } from './names.js';
 import { formatStringList } from './lisp-list.js';
 import { parseTemplates } from './capture.js';
@@ -18,10 +20,13 @@ const MAX_DEPTH = 8;
 export function printLisp(x) {
   if (x === null) return 'nil';
   if (x === true) return 't';
-  if (typeof x === 'number') return String(x);
+  if (typeof x === 'number' || typeof x === 'bigint') return String(x);
+  if (isFlo(x)) return floatText(x.f);
   if (typeof x === 'string') return `"${x.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\n').replace(/\t/g, '\\t')}"`;
   if (isSym(x)) return x.sym;
   if (x && x.quote !== undefined) return `'${printLisp(x.quote)}`;
+  if (Array.isArray(x) && !x.vector && x.length === 2 && isSym(x[0], 'quote')) return `'${printLisp(x[1])}`;
+  if (x instanceof Pair) return show(x, true);
   if (Array.isArray(x)) return `(${x.map(printLisp).join(' ')}${x.tail !== undefined ? ` . ${printLisp(x.tail)}` : ''})`;
   throw new Error('Cannot show this value');
 }
@@ -59,11 +64,11 @@ const SIMPLE = {
   'org-log-redeadline': ['org-log-redeadline', word],
   'org-log-refile': ['org-log-refile', word],
   'org-weather-format': ['org-weather-format', (v) => { if (typeof v !== 'string') throw new Error('Expected a string'); return v; }],
-  'org-weather-refresh-interval': ['org-weather-refresh-interval', (v) => { if (v !== null && typeof v !== 'number') throw new Error('Expected a number of hours or nil'); return v === null ? '' : String(v); }],
+  'org-weather-refresh-interval': ['org-weather-refresh-interval', (v) => { if (v !== null && typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number of hours or nil'); return v === null ? '' : String(isFlo(v) ? v.f : v); }],
   'org-weather-temperature-unit': ['org-weather-temperature-unit', (v) => String(v?.sym ?? v)],
   'org-weather-speed-unit': ['org-weather-speed-unit', (v) => String(v?.sym ?? v)],
-  'calendar-latitude': ['calendar-latitude', (v) => { if (typeof v !== 'number') throw new Error('Expected a number'); return String(v); }],
-  'calendar-longitude': ['calendar-longitude', (v) => { if (typeof v !== 'number') throw new Error('Expected a number'); return String(v); }],
+  'calendar-latitude': ['calendar-latitude', (v) => { if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
+  'calendar-longitude': ['calendar-longitude', (v) => { if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
   'calendar-location-name': ['calendar-location-name', text],
   'org-pretty-entities': ['org-pretty-entities', bool],
   'org-pretty-entities-include-sub-superscripts': ['org-pretty-entities-include-sub-superscripts', bool],
@@ -106,6 +111,7 @@ const SIMPLE = {
   'org-clock-clocked-in-display': ['org-clock-clocked-in-display', word],
   'org-clock-string-limit': ['org-clock-string-limit', (v) => { if (!Number.isInteger(v) || v < 0) throw new Error('Expected a non-negative integer'); return String(v); }],
   'org-clock-goto-may-find-recent-task': ['org-clock-goto-may-find-recent-task', bool],
+  'org-confirm-babel-evaluate': ['org-confirm-babel-evaluate', bool],
   'org-clock-out-remove-zero-time-clocks': ['org-clock-out-remove-zero-time-clocks', bool],
   'org-clock-into-drawer': ['org-clock-into-drawer', (v) => (typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : v === null ? 'nil' : ''), ],
   'org-duration-format': ['org-duration-format', (v) => printLisp(v)],

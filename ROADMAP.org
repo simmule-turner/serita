@@ -46,9 +46,15 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Check against interactive Emacs, since batch Emacs has no window: C-n and C-p by screen line on wrapped lines, C-v and M-v by screen, and C-p on the first line away from column 0.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
 
+* Later: Babel
+- Fast follow, and important: highlight the code of source blocks in the Text view (Emacs Lisp first, then the languages Org Mode knows) and format it as the language's mode does (indentation of Emacs Lisp on TAB and in the C-c ' edit buffer).
+- More of Emacs Lisp for blocks: ~cl-loop~, ~pcase~, ~seq-let~, ~let-alist~, ~decode-time~, ~symbol-function~ and the other functions that now stop a block with a void-function error.
+- ~org-babel-expand-src-block~ (C-c C-v v) and ~C-c C-v d~ (demarcate a block); noweb options beyond ~yes~, ~tangle~, ~eval~ and ~no-export~.
+- Check against Emacs, with the next conformance round: the line count at which long output goes into a ~#+begin_example~ block, and the link comment ~:comments link~ writes for a block under no heading.
+- Export of a subtree or of visible text shifts line numbers when a block's results are written into the page; Emacs does this on a copy of the buffer.
+
 * Later: documentation
 - A Babel reference for the Info reader (~manual/babel.org~), written when Babel comes, with its keys and commands in the same test that checks the others.
-- Examples for the chapters not built yet (Babel in Lisp and JavaScript) as each arrives.
 
 * Later: links and markup
 - Emphasis over a line break shows unstyled; Emacs finds it across line breaks.

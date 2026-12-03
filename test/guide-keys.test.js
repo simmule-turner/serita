@@ -34,7 +34,7 @@ const GUIDE = [
   ['C-c .', 'org-timestamp', 'bound'], ['C-c !', 'org-timestamp-inactive', 'bound'], ['C-c C-d', 'org-deadline', 'bound'], ['C-c C-s', 'org-schedule', 'bound'],
   ['C-c C-x C-i', 'org-clock-in', 'bound'], ['C-c C-x C-o', 'org-clock-out', 'bound'], ['C-c C-x C-e', 'org-clock-modify-effort-estimate', 'bound'],
   ['C-c C-x C-q', 'org-clock-cancel', 'bound'], ['C-c C-x C-j', 'org-clock-goto', 'bound'],
-  ['C-c C-k', 'org-capture-kill', 'touch', 'Cancel in the capture sheet'],
+  ['C-c C-k', 'org-capture-kill', 'bound', 'Cancel in the capture sheet; in the Text view it abandons a source edit (org-edit-src-abort)'],
   ['C-c M-w', 'org-refile-copy', 'bound'],
   ['C-c C-x C-a', 'org-archive-subtree-default', 'bound'], ['C-c C-x C-s', 'org-archive-subtree', 'bound', 'the same as C-c $'], ['C-c $', 'org-archive-subtree', 'bound'],
   ['C-c [', 'org-agenda-file-to-front', 'bound'], ['C-c ]', 'org-remove-file', 'bound'],

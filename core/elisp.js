@@ -3,15 +3,16 @@
 // conditionals, format, searching and inserting. A function or form it does not have is an error that names it.
 // Written from the Emacs Lisp manual's description; no Emacs source was read.
 
-import { isSym } from './lisp-read.js';
+import { isSym, readForms } from './lisp-read.js';
 import { emacsRegexp, hasUpper } from './regexp.js';
 import { analyze } from './outline.js';
+import { Flo, isFlo, isInt, norm, ElispError } from './lisp-num.js';
+import { makeLib, show, format, fail, truthy, datum, errorMessage, eq, cons, car, cdr, CONSTANTS } from './lisp-lib.js';
 
-export class ElispError extends Error {}
+export { ElispError };
 /** find-file for a file whose text the caller has not given yet; the caller reads it and runs the form again. */
 export class NeedFile extends Error { constructor(file) { super(`Need ${file}`); this.file = file; } }
 const bad = (m) => { throw new ElispError(m); };
-const truthy = (x) => x !== null && x !== false;
 const sym = (x) => (isSym(x) ? x.sym : null);
 const two = (n) => String(n).padStart(2, '0');
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -25,42 +26,6 @@ function strftime(fmt, d) {
   return fmt.replace(/%(.)/g, (all, c) => (c in f ? String(f[c]) : all));
 }
 
-const fnum = (x) => (typeof x === 'number' ? x : bad(`wrong-type-argument number-or-marker-p ${show(x, true)}`));
-/** format: %s %S %d %o %x %X %c %e %f %g and %% with the - + space 0 flags, a width and a precision. */
-function format(fmt, args) {
-  if (typeof fmt !== 'string') bad('wrong-type-argument stringp');
-  let n = 0;
-  const exp = (v, d) => v.toExponential(d).replace(/e([+-])(\d)$/, 'e$10$2');
-  return fmt.replace(/%([-+ 0#]*)(\d*)(?:\.(\d+))?([sSdoxXcefg%])/g, (all, flags, width, prec, c) => {
-    if (c === '%') return '%';
-    if (n >= args.length) bad('error Not enough arguments for format string');
-    const a = args[n++];
-    const numeric = 'doxXefg'.includes(c);
-    let s;
-    if (c === 's') s = typeof a === 'string' ? a : show(a, false);
-    else if (c === 'S') s = show(a, true);
-    else if (c === 'c') s = String.fromCodePoint(fnum(a));
-    else {
-      const v = fnum(a);
-      const mag = Math.abs(v);
-      if (c === 'd') s = String(Math.trunc(mag));
-      else if (c === 'o') s = Math.trunc(mag).toString(8);
-      else if (c === 'x') s = Math.trunc(mag).toString(16);
-      else if (c === 'X') s = Math.trunc(mag).toString(16).toUpperCase();
-      else if (c === 'e') s = exp(mag, prec === undefined ? 6 : +prec);
-      else if (c === 'f') s = mag.toFixed(prec === undefined ? 6 : +prec);
-      else s = String(Number(mag.toPrecision(prec === undefined ? 6 : Math.max(1, +prec))));
-      const sign = v < 0 ? '-' : flags.includes('+') ? '+' : flags.includes(' ') ? ' ' : '';
-      const w = Number(width) || 0;
-      if (flags.includes('0') && !flags.includes('-')) s = sign + s.padStart(Math.max(0, w - sign.length), '0');
-      else s = sign + s;
-    }
-    if (!numeric && prec !== undefined && c !== 'c') s = s.slice(0, +prec);
-    const w = Number(width) || 0;
-    return flags.includes('-') ? s.padEnd(w) : s.padStart(w);
-  });
-}
-const show = (x, quote) => (x === null ? 'nil' : x === true ? 't' : typeof x === 'string' ? (quote ? JSON.stringify(x) : x) : Array.isArray(x) ? `(${x.map((y) => show(y, quote)).join(' ')})` : isSym(x) ? x.sym : String(x));
 const regexpQuote = (s) => s.replace(/[[*.\\?+^$]/g, (c) => `\\${c}`);
 
 /**
@@ -71,7 +36,7 @@ const regexpQuote = (s) => s.replace(/[[*.\\?+^$]/g, (c) => `\\${c}`);
 /** The local date and time as a Date whose UTC fields hold them. */
 const localNow = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds())); };
 
-export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
+export function makeLisp(forms, { now = localNow, files = new Map(), onMessage = () => {} } = {}) {
   const defs = new Map();
   let visiting = null; // the file find-file opened
   for (const f of forms) if (Array.isArray(f) && sym(f[0]) === 'defun') defs.set(sym(f[1]), { params: f[2].map(sym), body: f.slice(3) });
@@ -88,8 +53,8 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
   const at = (p) => buf.text.length + 1 < p || p < 1 ? bad('args-out-of-range') : p - 1;
   const lineStart = (p) => buf.text.lastIndexOf('\n', p - 2) + 2;
   const lineEnd = (p) => { const i = buf.text.indexOf('\n', p - 1); return (i < 0 ? buf.text.length : i) + 1; };
-  const num = (x) => (typeof x === 'number' ? x : bad(`wrong-type-argument number-or-marker-p ${show(x, true)}`));
-  const str = (x) => (typeof x === 'string' ? x : bad('wrong-type-argument stringp'));
+  const num = (x) => (typeof x === 'number' ? x : typeof x === 'bigint' ? Number(x) : fail('wrong-type-argument', { sym: 'number-or-marker-p' }, x));
+  const str = (x) => (typeof x === 'string' ? x : fail('wrong-type-argument', { sym: 'stringp' }, x));
   const edit = (from, to, s) => { buf.text = buf.text.slice(0, from - 1) + s + buf.text.slice(to - 1); };
 
   const folding = () => { const v = dynamic('case-fold-search'); return v === undefined ? true : truthy(v); }; // searches ignore case unless case-fold-search is nil
@@ -122,7 +87,7 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
         if (noerror === null || noerror === undefined || noerror === false) bad(`search-failed ${pattern}`);
         return null;
       }
-      match = [[found.s, found.e]];
+      match = [[found.s, found.e]]; matchString = null;
       if (found.m.indices) found.m.indices.slice(1).forEach((g) => match.push(g ? [g[0] + 1, g[1] + 1] : null));
       buf.pt = forward ? found.e : found.s;
       from = forward ? found.e : found.s;
@@ -139,12 +104,7 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
   };
 
   const FUNCS = {
-    '+': (...a) => a.reduce((x, y) => num(x) + num(y), 0), '*': (...a) => a.reduce((x, y) => num(x) * num(y), 1),
-    '-': (...a) => (a.length === 1 ? -num(a[0]) : a.reduce((x, y) => num(x) - num(y))), '/': (...a) => a.reduce((x, y) => Math.trunc(num(x) / num(y))),
-    '1+': (a) => num(a) + 1, '1-': (a) => num(a) - 1,
-    '=': (a, b) => num(a) === num(b), '<': (a, b) => num(a) < num(b), '>': (a, b) => num(a) > num(b), '<=': (a, b) => num(a) <= num(b), '>=': (a, b) => num(a) >= num(b), '/=': (a, b) => num(a) !== num(b),
-    not: (a) => !truthy(a), null: (a) => !truthy(a), equal: (a, b) => show(a, true) === show(b, true), eq: (a, b) => (isSym(a) && isSym(b) ? a.sym === b.sym : a === b), 'string=': (a, b) => str(a) === str(b),
-    cons: (a, b) => (b === null ? [a] : Array.isArray(b) ? [a, ...b] : bad('error Improper lists are not supported')),
+    ...makeLib({ callFn: (f, a) => callFn(f, a), folding: () => folding() }),
     'find-file': (n) => { const name = str(n); if (!files.has(name)) throw new NeedFile(name); buf = { text: files.get(name), pt: 1 }; match = null; visiting = name; return null; },
     'org-find-olp': (path, thisBuffer) => {
       if (!Array.isArray(path) || path.some((x) => typeof x !== 'string')) bad('wrong-type-argument listp');
@@ -162,21 +122,13 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
       return lines.slice(0, found.line).reduce((n, l) => n + l.length + 1, 0) + 1;
     },
     funcall: (f, ...a) => callFn(f, a), apply: (f, ...a) => callFn(f, [...a.slice(0, -1), ...(a[a.length - 1] ?? [])]),
-    mapcar: (f, l) => (l ?? []).map((x) => callFn(f, [x])), mapconcat: (f, l, sep = '') => (l ?? []).map((x) => str(callFn(f, [x]))).join(sep), identity: (x) => x, ignore: () => null,
-    substring: (t, from = 0, to = null) => { const x = str(t); const n = [...x].length; const f = from < 0 ? n + from : from; const e = to === null ? n : to < 0 ? n + to : to; if (f < 0 || e > n || f > e) bad(`args-out-of-range ${show(t, true)} ${from} ${to}`); return [...x].slice(f, e).join(''); },
     'string-match': (re, t, start = 0) => { const r0 = emacsRegexp(str(re), folding()); const r = new RegExp(r0.source, `${r0.flags}d`); r.lastIndex = start ?? 0; const m = r.exec(str(t)); if (!m) { match = null; return null; } match = [[m.index + 1, m.index + 1 + m[0].length], ...m.indices.slice(1).map((g) => (g ? [g[0] + 1, g[1] + 1] : null))]; matchString = t; return m.index; },
-    capitalize: (t) => str(t).toLowerCase().replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (all, p, c) => p + c.toUpperCase()), 'string-to-number': (t) => { const m = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(str(t)); return m ? Number(m[0]) : 0; }, 'number-to-string': (n) => String(num(n)),
-    'symbol-name': (x) => (isSym(x) ? x.sym : bad(`wrong-type-argument symbolp ${show(x, true)}`)), intern: (t) => ({ sym: str(t) }),
-    'string-trim': (t) => str(t).replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, ''), 'string-prefix-p': (p, t) => str(t).startsWith(str(p)), 'string-suffix-p': (p, t) => str(t).endsWith(str(p)), 'string-join': (l, sep = '') => (l ?? []).map(str).join(sep),
-    'split-string': (t, sep = null, omit = null) => { const x = str(t); const re = new RegExp(sep === null ? '[ \\f\\t\\n\\r\\v]+' : emacsRegexp(str(sep)).source, 'u'); const parts = x.split(re); const keep = sep === null || truthy(omit) ? parts.filter((p) => p !== '') : parts; return keep; },
-    numberp: (x) => typeof x === 'number', stringp: (x) => typeof x === 'string', listp: (x) => x === null || Array.isArray(x), symbolp: (x) => x === null || x === true || isSym(x), consp: (x) => Array.isArray(x) && x.length > 0, zerop: (x) => num(x) === 0,
-    cadr: (a) => (Array.isArray(a) ? a[1] ?? null : null), cddr: (a) => (Array.isArray(a) ? a.slice(2) : null), reverse: (a) => [...(a ?? [])].reverse(), append: (...l) => l.flat(), min: (...a) => Math.min(...a.map(num)), max: (...a) => Math.max(...a.map(num)), abs: (a) => Math.abs(num(a)), mod: (a, b) => ((num(a) % num(b)) + num(b)) % num(b), '%': (a, b) => num(a) % num(b),
+    'string-match-p': (re, t, start = 0) => { const r0 = emacsRegexp(str(re), folding()); const r = new RegExp(r0.source, r0.flags.replace('g', '')); const from = start ?? 0; const m = r.exec(str(t).slice(from)); return m ? m.index + from : null; },
     'encode-time': (...a) => { const l = a.length === 1 && Array.isArray(a[0]) ? a[0] : a; return Date.UTC(l[5], l[4] - 1, l[3], l[2], l[1], l[0]) / 1000; }, 'current-time': () => Math.floor((typeof now === 'function' ? now() : now).getTime() / 1000),
     'buffer-string': () => buf.text.slice((narrow?.[0] ?? 1) - 1, (narrow?.[1] ?? buf.text.length + 1) - 1), 'narrow-to-region': (x, y) => { narrow = [Math.min(x, y), Math.max(x, y)]; return null; }, widen: () => { narrow = null; return null; },
-    error: (f, ...a) => bad(`error ${format(f, a)}`), 'user-error': (f, ...a) => bad(`user-error ${format(f, a)}`), signal: (name, data) => bad(`${sym(name)} ${(data ?? []).map((x) => show(x, false)).join(' ')}`.trim()),
-    list: (...a) => a, car: (a) => (a === null ? null : Array.isArray(a) ? a[0] ?? null : bad(`wrong-type-argument listp ${show(a, true)}`)), cdr: (a) => (a === null ? null : Array.isArray(a) ? a.slice(1) : bad(`wrong-type-argument listp ${show(a, true)}`)), nth: (n, a) => a?.[n] ?? null, length: (a) => (typeof a === 'string' || Array.isArray(a) ? a.length : 0),
-    concat: (...a) => a.map(str).join(''), format: (f, ...a) => format(f, a), 'regexp-quote': (s) => regexpQuote(str(s)), 'make-string': (n, c) => String.fromCodePoint(num(c)).repeat(num(n)),
-    'format-time-string': (f, t = null) => strftime(str(f), t === null ? (typeof now === 'function' ? now() : now) : new Date(num(t) * 1000)), upcase: (s) => str(s).toUpperCase(), downcase: (s) => str(s).toLowerCase(), 'string-empty-p': (s) => str(s) === '',
+    error: (f, ...a) => fail('error', format(f, a)), 'user-error': (f, ...a) => fail('user-error', format(f, a)), signal: (name, data) => fail(sym(name), ...(Array.isArray(data) ? data : [])),
+    'regexp-quote': (s) => regexpQuote(str(s)),
+    'format-time-string': (f, t = null) => strftime(str(f), t === null ? (typeof now === 'function' ? now() : now) : new Date(num(t) * 1000)),
     point: () => buf.pt, 'point-min': () => narrow?.[0] ?? 1, 'point-max': () => narrow?.[1] ?? buf.text.length + 1,
     'goto-char': (p) => { at(num(p)); buf.pt = p; return p; },
     'forward-line': (n) => forwardLine(n ?? 1), 'beginning-of-line': () => { buf.pt = lineStart(buf.pt); return null; }, 'end-of-line': () => { buf.pt = lineEnd(buf.pt); return null; },
@@ -189,8 +141,8 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
     'char-after': (p = buf.pt) => (p >= 1 && p <= buf.text.length ? buf.text.codePointAt(p - 1) : null),
     're-search-forward': (...a) => search(true, a), 're-search-backward': (...a) => search(false, a),
     'search-forward': (s, ...r) => search(true, [regexpQuote(str(s)), ...r]), 'search-backward': (s, ...r) => search(false, [regexpQuote(str(s)), ...r]),
-    'looking-at': (p) => { const re0 = emacsRegexp(str(p), folding()); const re = new RegExp(re0.source, `${re0.flags.replace('g', '')}yd`); re.lastIndex = buf.pt - 1; const m = re.exec(buf.text); if (m) { match = [[buf.pt, buf.pt + m[0].length]]; return true; } return null; },
-    'match-beginning': (n) => match?.[n]?.[0] ?? null, 'match-end': (n) => match?.[n]?.[1] ?? null,
+    'looking-at': (p) => { const re0 = emacsRegexp(str(p), folding()); const re = new RegExp(re0.source, `${re0.flags.replace('g', '')}yd`); re.lastIndex = buf.pt - 1; const m = re.exec(buf.text); if (m) { match = [[buf.pt, buf.pt + m[0].length]]; matchString = null; return true; } return null; },
+    'match-beginning': (n) => (match?.[n] ? match[n][0] - (matchString !== null ? 1 : 0) : null), 'match-end': (n) => (match?.[n] ? match[n][1] - (matchString !== null ? 1 : 0) : null),
     'match-string': (n, t = null) => (match?.[n] ? (t !== null ? str(t) : matchString !== null ? matchString : buf.text).slice(match[n][0] - 1, match[n][1] - 1) : null),
     'replace-match': (s, fixed = null, literal = null) => { if (!match) bad('error replace-match called before any match found'); const [a, b] = match[0]; const src = buf.text; const r = truthy(literal) ? str(s) : str(s).replace(/\\(&|\d|\\)/g, (all, c) => (c === '\\' ? '\\' : c === '&' ? src.slice(a - 1, b - 1) : match[+c] ? src.slice(match[+c][0] - 1, match[+c][1] - 1) : '')); edit(a, b, r); buf.pt = a + r.length; match = [[a, a + r.length]]; return null; },
     'flush-lines': (p) => {
@@ -206,6 +158,22 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
       }
     },
   };
+
+  // Output: princ, prin1, print and terpri write to the innermost with-output-to-string, and nowhere otherwise.
+  const outputs = [];
+  const out = (t) => { if (outputs.length) outputs[outputs.length - 1] += t; };
+  Object.assign(FUNCS, {
+    princ: (x) => { out(show(x, false)); return x; }, prin1: (x) => { out(show(x, true)); return x; }, print: (x) => { out(`\n${show(x, true)}\n`); return x; }, terpri: () => { out('\n'); return true; },
+    message: (f, ...a) => { if (f === null) return null; const t = lisp.format(f, a); onMessage(t); return t; },
+    'error-message-string': (e) => (Array.isArray(e) ? errorMessage({ cond: sym(e[0]), data: e.slice(1) }) : show(e, true)),
+    boundp: (x) => { const n = sym(x); return n === 'nil' || n === 't' || globals.has(n) || specials.has(n); }, fboundp: (x) => { const n = sym(x); return !!(FUNCS[n] || defs.has(n) || SPECIAL[n]); },
+    eval: (form) => ev(form, null), read: (t) => { let f; try { f = readForms(str(t), { floats: true }); } catch (e) { return fail('end-of-file'); } if (!f.length) fail('end-of-file'); return datum(f[0]); },
+    'symbol-value': (x) => { const n = sym(x); if (globals.has(n)) return globals.get(n); return fail('void-variable', x); },
+    'org-babel-ref': undefined,
+  });
+  delete FUNCS['org-babel-ref'];
+  for (const [k, v] of Object.entries(CONSTANTS)) globals.set(k, v);
+  const lisp = { format };
 
   const evalBody = (forms, env) => { let r = null; for (const f of forms) r = ev(f, env); return r; };
   const lookup = (name, env) => { for (let e = env; e; e = e.up) if (e.vars.has(name)) return e; return null; };
@@ -226,20 +194,23 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
   /** Calls a function value: a symbol (builtin or defun), a lambda, or the name of one. */
   const callFn = (fn, args) => {
     if (fn && fn.lambda) {
-      const vars = new Map(); let mode = 'req'; let k = 0;
+      const vars = new Map(); let mode = 'req'; let k = 0; let required = 0; let optional = 0; let rest = false;
+      for (const p of fn.lambda) { if (p === '&optional' || p === '&rest') { mode = p; if (p === '&rest') rest = true; continue; } if (mode === 'req') required++; else if (mode === '&optional') optional++; }
+      if (args.length < required || (!rest && args.length > required + optional)) fail('wrong-number-of-arguments', { sym: fn.name ?? '#<lambda>' }, args.length);
+      mode = 'req';
       for (const p of fn.lambda) { if (p === '&optional' || p === '&rest') { mode = p; continue; } if (mode === '&rest') { vars.set(p, args.slice(k).length ? args.slice(k) : null); k = args.length; } else vars.set(p, args[k++] ?? null); }
       return evalBody(fn.body, { vars, up: fn.env });
     }
     const name = sym(fn);
-    if (name === null) return bad(`invalid-function ${show(fn, true)}`);
+    if (name === null) return fail('invalid-function', fn);
     if (FUNCS[name]) return FUNCS[name](...args);
     const d = defs.get(name);
-    if (d) return callFn({ lambda: d.params, body: d.body.filter((x, i) => !(i === 0 && typeof x === 'string' && d.body.length > 1)), env: null }, args);
-    return bad(`void-function ${name}`);
+    if (d) return callFn({ lambda: d.params, body: d.body.filter((x, i) => !(i === 0 && typeof x === 'string' && d.body.length > 1)), env: d.env ?? null, name }, args);
+    return fail('void-function', fn);
   };
-  const errorParts = (e) => { const m = String(e.message); const i = m.indexOf(' '); return i < 0 ? [{ sym: m }] : [{ sym: m.slice(0, i) }, m.slice(i + 1)]; };
+  const errorParts = (e) => { if (e.cond !== undefined) return [{ sym: e.cond }, ...(e.data ?? [])]; const m = String(e.message); const i = m.indexOf(' '); return i < 0 ? [{ sym: m }] : [{ sym: m.slice(0, i) }, m.slice(i + 1)]; };
   const SPECIAL = {
-    quote: (a) => a[0], progn: (a, env) => evalBody(a, env),
+    quote: (a) => datum(a[0]), progn: (a, env) => evalBody(a, env),
     if: (a, env) => (truthy(ev(a[0], env)) ? ev(a[1], env) : evalBody(a.slice(2), env)),
     when: (a, env) => (truthy(ev(a[0], env)) ? evalBody(a.slice(1), env) : null), unless: (a, env) => (truthy(ev(a[0], env)) ? null : evalBody(a.slice(1), env)),
     and: (a, env) => { let r = true; for (const f of a) { r = ev(f, env); if (!truthy(r)) return null; } return r; },
@@ -273,7 +244,7 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
     },
     'save-excursion': (a, env) => { const pt = buf.pt; try { return evalBody(a, env); } finally { buf.pt = Math.min(pt, buf.text.length + 1); } },
     'save-restriction': (a, env) => { const n = narrow; try { return evalBody(a, env); } finally { narrow = n; } }, 'save-match-data': (a, env) => evalBody(a, env),
-    defun: (a) => { defs.set(sym(a[0]), { params: a[1].map(sym), body: a.slice(2) }); return a[0]; },
+    defun: (a, env) => { defs.set(sym(a[0]), { params: a[1].map(sym), body: a.slice(2), env }); return a[0]; },
     defvar: (a, env) => { const n = sym(a[0]); if (a.length > 1 && !globals.has(n)) globals.set(n, ev(a[1], env)); return a[0]; },
     'add-to-list': (a, env) => {
       const n = sym(ev(a[0], env)); const el = ev(a[1], env); const append = a[2] === undefined ? null : ev(a[2], env);
@@ -285,6 +256,61 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
       return next;
     },
   };
+  SPECIAL.prog1 = (a, env) => { const r = ev(a[0], env); evalBody(a.slice(1), env); return r; };
+  SPECIAL.prog2 = (a, env) => { ev(a[0], env); const r = ev(a[1], env); evalBody(a.slice(2), env); return r; };
+  SPECIAL.defconst = (a, env) => { globals.set(sym(a[0]), ev(a[1], env)); return a[0]; };
+  // Places: a variable, or (car x), (cdr x), (nth n x), (aref v i), (gethash k h), (alist-get k alist). A place reads and writes one value.
+  const placeOf = (form, env) => {
+    const n = sym(form);
+    if (n !== null) { const m = lookup(n, env)?.vars ?? globals; return { get: () => (m.has(n) ? m.get(n) : fail('void-variable', form)), set: (v) => { m.set(n, v); return v; } }; }
+    if (!Array.isArray(form) || sym(form[0]) === null) return bad('error Not a place we can set');
+    const head = sym(form[0]); const args = form.slice(1);
+    if (head === 'car') { const c = ev(args[0], env); return { get: () => car(c), set: (v) => FUNCS.setcar(c, v) }; }
+    if (head === 'cdr') { const c = ev(args[0], env); return { get: () => cdr(c), set: (v) => FUNCS.setcdr(c, v) }; }
+    if (head === 'nth') { const i = ev(args[0], env); const l = ev(args[1], env); return { get: () => FUNCS.nth(i, l), set: (v) => { if (!Array.isArray(l) || i >= l.length) fail('args-out-of-range', l, i); l[i] = v; return v; } }; }
+    if (head === 'aref') { const v = ev(args[0], env); const i = ev(args[1], env); return { get: () => FUNCS.aref(v, i), set: (x) => FUNCS.aset(v, i, x) }; }
+    if (head === 'gethash') { const k = ev(args[0], env); const h = ev(args[1], env); return { get: () => FUNCS.gethash(k, h), set: (v) => FUNCS.puthash(k, v, h) }; }
+    if (head === 'alist-get') {
+      const k = ev(args[0], env); const holder = placeOf(args[1], env); const testfn = args[4] === undefined ? null : ev(args[4], env);
+      const find = () => FUNCS.assoc(k, holder.get(), testfn ?? { sym: 'eq' });
+      return { get: () => { const e = find(); return e === null ? null : cdr(e); }, set: (v) => { const e = find(); if (e === null) holder.set(cons(cons(k, v), holder.get())); else FUNCS.setcdr(e, v); return v; } };
+    }
+    return bad(`error Not a place we can set: ${head}`);
+  };
+  SPECIAL.setf = (a, env) => { let v = null; for (let i = 0; i < a.length; i += 2) v = placeOf(a[i], env).set(ev(a[i + 1], env)); return v; };
+  SPECIAL.push = (a, env) => { const v = ev(a[0], env); const p = placeOf(a[1], env); return p.set(cons(v, p.get() ?? null)); };
+  SPECIAL.pop = (a, env) => { const p = placeOf(a[0], env); const cur = p.get() ?? null; if (cur === null) return null; p.set(cdr(cur)); return car(cur); };
+  const bump = (sign) => (a, env) => { const p = placeOf(a[0], env); const by = a.length > 1 ? ev(a[1], env) : 1; return p.set(FUNCS[sign](p.get() ?? null, by)); };
+  SPECIAL['cl-incf'] = bump('+'); SPECIAL['cl-decf'] = bump('-'); SPECIAL.incf = SPECIAL['cl-incf']; SPECIAL.decf = SPECIAL['cl-decf'];
+  const catches = [];
+  class Throw { constructor(tag, value) { this.tag = tag; this.value = value; } }
+  SPECIAL.catch = (a, env) => { const tag = ev(a[0], env); catches.push(tag); try { return evalBody(a.slice(1), env); } catch (e) { if (e instanceof Throw && eq(e.tag, tag)) return e.value; throw e; } finally { catches.pop(); } };
+  FUNCS.throw = (tag, value) => { if (!catches.some((t) => eq(t, tag))) fail('no-catch', tag, value); throw new Throw(tag, value); };
+  SPECIAL['unwind-protect'] = (a, env) => { try { return ev(a[0], env); } finally { evalBody(a.slice(1), env); } };
+  SPECIAL['with-output-to-string'] = (a, env) => { outputs.push(''); try { evalBody(a, env); } catch (e) { outputs.pop(); throw e; } return outputs.pop(); };
+  SPECIAL['cl-block'] = (a, env) => evalBody(a.slice(1), env);
+  SPECIAL['named-let'] = (a, env) => {
+    const name = sym(a[0]); const params = (a[1] ?? []).map((b) => (Array.isArray(b) ? sym(b[0]) : sym(b)));
+    const inits = (a[1] ?? []).map((b) => (Array.isArray(b) ? ev(b[1], env) : null));
+    const frame = { vars: new Map(), up: env, funs: new Map() };
+    const fn = { lambda: params, body: a.slice(2), env: frame, name };
+    frame.funs.set(name, fn);
+    return callFn(fn, inits);
+  };
+  const BQ = (form, env, depthLevel = 1) => {
+    if (!Array.isArray(form) || form.vector) return form.vector ? datum(form) : datum(form);
+    if (sym(form[0]) === ',') return depthLevel === 1 ? ev(form[1], env) : [form[0], BQ(form[1], env, depthLevel - 1)];
+    const out = [];
+    for (const x of form) {
+      if (Array.isArray(x) && sym(x[0]) === ',@' && depthLevel === 1) { const v = ev(x[1], env); if (v !== null) out.push(...(Array.isArray(v) ? v : fail('wrong-type-argument', { sym: 'listp' }, v))); } else out.push(BQ(x, env, depthLevel));
+    }
+    if (form.tail !== undefined) { let r = BQ(form.tail, env, depthLevel); for (let i = out.length - 1; i >= 0; i--) r = cons(out[i], r); return r; }
+    return out;
+  };
+  SPECIAL['`'] = (a, env) => BQ(a[0], env);
+  SPECIAL['cl-assert'] = (a, env) => (truthy(ev(a[0], env)) ? null : fail('cl-assertion-failed', a[0]));
+  SPECIAL['when-let'] = (a, env) => { const inner = { vars: new Map(), up: env }; for (const b of a[0]) { const v = ev(b[1], inner); if (!truthy(v)) return null; inner.vars.set(sym(b[0]), v); } return evalBody(a.slice(1), inner); };
+  SPECIAL['if-let'] = (a, env) => { const inner = { vars: new Map(), up: env }; for (const b of a[0]) { const v = ev(b[1], inner); if (!truthy(v)) return ev(a[2], env) ?? null; inner.vars.set(sym(b[0]), v); } return ev(a[1], inner); };
   SPECIAL['setq-default'] = SPECIAL.setq;
   // easy-menu-define SYMBOL MAPS DOC MENU: the menu is kept as data; it is not attached to a keymap
   // Features the app implements load silently; any other feature is reported as not supported
@@ -292,8 +318,13 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
   SPECIAL.require = (a, env) => { const f = sym(ev(a[0], env)); if (!FEATURES.has(f)) throw new Error(`void-function ${f === 'transient' ? 'require transient' : `require ${f}`}`); return ev(a[0], env); };
   SPECIAL['easy-menu-define'] = (a, env) => { const n = sym(a[0]); globals.set(n, ev(a[3], env)); return a[0]; };
 
+  let depth = 0;
+  /** Runs `f`, turning a JavaScript stack overflow into Emacs's nesting error. */
+  const guard = (f) => { try { return f(); } catch (e) { if (e instanceof RangeError) return fail('excessive-lisp-nesting', 1601); throw e; } };
   function ev(form, env) {
-    if (form === null || form === true || typeof form === 'number' || typeof form === 'string') return form;
+    if (form === null || form === true || typeof form === 'string' || isFlo(form)) return form;
+    if (typeof form === 'number') return Number.isInteger(form) ? form : new Flo(form);
+    if (typeof form === 'bigint') return norm(form);
     if (isSym(form)) {
       const n = form.sym;
       if (n.startsWith(':')) return form;
@@ -302,33 +333,35 @@ export function makeLisp(forms, { now = localNow, files = new Map() } = {}) {
       if (e) return e.vars.get(n);
       if (globals.has(n)) return globals.get(n);
       if (n === 'nil') return null;
-      return bad(`void-variable ${n}`);
+      return fail('void-variable', form);
     }
-    if (form.quote !== undefined) return form.quote;
-    if (!Array.isArray(form)) return bad('invalid-function');
+    if (form.quote !== undefined) return datum(form.quote);
+    if (!Array.isArray(form)) return fail('invalid-function', form);
+    if (form.vector) return datum(form);
+    if (form.length === 0) return null;
     if (Array.isArray(form[0]) && sym(form[0][0]) === 'lambda') return callFn({ lambda: form[0][1].map(sym), body: form[0].slice(2), env }, form.slice(1).map((x) => ev(x, env)));
     const head = sym(form[0]);
-    if (head === null) return bad('invalid-function');
+    if (head === null) return fail('invalid-function', form[0]);
     if (++steps > 200000) bad('error Too many steps');
-    if (SPECIAL[head]) return SPECIAL[head](form.slice(1), env);
-    const args = form.slice(1).map((x) => ev(x, env));
-    if (FUNCS[head]) return FUNCS[head](...args);
-    const d = defs.get(head);
-    if (d) {
-      const vars = new Map(); let mode = 'req'; let k = 0;
-      for (const p of d.params) { if (p === '&optional' || p === '&rest') { mode = p; continue; } if (mode === '&rest') { vars.set(p, args.slice(k).length ? args.slice(k) : null); k = args.length; } else vars.set(p, args[k++] ?? null); }
-      const frame = { vars, up: null };
-      return evalBody(d.body.filter((x, i) => !(i === 0 && typeof x === 'string' && d.body.length > 1)), frame);
-    }
-    return bad(`void-function ${head}`);
+    if (++depth > 1600) { depth--; return fail('excessive-lisp-nesting', 1601); }
+    try {
+      for (let e = env; e; e = e.up) if (e.funs?.has(head)) return callFn(e.funs.get(head), form.slice(1).map((x) => ev(x, env)));
+      if (SPECIAL[head]) return SPECIAL[head](form.slice(1), env);
+      const args = form.slice(1).map((x) => ev(x, env));
+      if (FUNCS[head]) return FUNCS[head](...args);
+      if (defs.has(head)) return callFn(form[0], args);
+      return fail('void-function', form[0]);
+    } finally { depth--; }
   }
 
   return {
     has: (name) => defs.has(name),
     /** Evaluates one top-level form (setq, defun, add-to-list and the rest) with variables kept between calls. */
-    evaluate(form) { steps = 0; return ev(form, null); },
+    evaluate(form) { steps = 0; depth = 0; return guard(() => ev(form, null)); },
+    /** Evaluates forms in order with `vars` (a Map of name to value) bound; the value of the last. Definitions and globals persist. */
+    evaluateIn(forms, vars = new Map()) { steps = 0; depth = 0; return guard(() => evalBody(forms, { vars, up: null })); },
     /** Runs a form in a buffer that find-file may switch; returns its value and the file and point it ended at. May throw NeedFile. */
-    run(form) { steps = 0; visiting = null; buf = { text: '', pt: 1 }; match = null; const value = ev(form, null); return { value, file: visiting, point: buf.pt, text: buf.text }; },
+    run(form) { steps = 0; depth = 0; visiting = null; buf = { text: '', pt: 1 }; match = null; const value = guard(() => ev(form, null)); return { value, file: visiting, point: buf.pt, text: buf.text }; },
     /** The value of a global variable, or undefined when nothing has set it. */
     get: (name) => globals.get(name),
     /** Runs the function NAME (no arguments) in a buffer; returns the new text and where point is, 1-based. */

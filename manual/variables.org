@@ -70,6 +70,11 @@ Tags a heading's children do not inherit, as a list. Default: none. Settings: Ta
 ** org-use-tag-inheritance
 ~t~ lets a heading inherit the tags of its parents, ~nil~ turns inheritance off, a regexp limits it to the tags that match. Default: ~t~. Settings: Tag inheritance.
 
+* Babel
+Settings, Emacs, Babel.
+** org-confirm-babel-evaluate
+~t~ asks before a source block runs; ~nil~ runs it without asking. A block with ~:eval query~ always asks and one with ~:eval no~ never runs. Default: ~t~. Settings: Ask before running code.
+
 * Attachments
 Settings, Emacs, Attachments.
 ** org-attach-archive-delete
@@ -286,7 +291,7 @@ The text of each kind of log line, with ~%t~, ~%T~, ~%d~, ~%D~, ~%s~, ~%S~, ~%u~
 What changing a deadline records: ~nil~, ~time~ or ~note~. Settings: When a deadline changes.
 
 ** org-log-refile
-What refiling records: ~nil~, ~time~ or ~note~. Settings: When refiled.
+What refiling records: ~nil~ (nothing), ~time~ (a Refiled on line) or ~note~, which also asks for a note; ~t~ and any other value ask for a note too. Settings: When refiled.
 
 ** org-log-repeat
 What finishing a repeating task records: ~time~, ~note~ or ~nil~. Default: ~time~. Settings: Log repeats.

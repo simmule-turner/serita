@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.11
+Babel runs source blocks. C-c C-c on an Emacs Lisp or Calc block, a #+CALL: line or an inline src_ or call_ asks first (Settings, Emacs, Babel turns the question off) and writes #+RESULTS: under it; :var, :results, :cache, noweb, :tangle (C-c C-v t) and export of :exports both blocks work as in Emacs, and C-c ' edits a block in its own buffer. The Emacs Lisp interpreter gained integers of any size, floats and about two hundred functions, and completion offers exactly what Emacs's does. examples/babel.org shows moonrise and moonset for any place.
+Verified: Emacs 30.1 oracle results for 147 Babel and 111 Emacs Lisp cases; unit tests and the babel, keyboard, sheets, views, help and export browser tests.
+
+* 0.17.10
+Keys added in 0.17.9 now match Emacs 30.1 results. C-c C-f and C-c C-b stay on the heading when there is no sibling instead of failing, C-c ; writes `* COMMENT` on an empty heading, C-c C-, splits the line at the cursor and puts the cursor where Emacs does, and M-TAB writes keywords as `#+title: ` in the case you typed. org-log-refile t asks for a note, as Emacs does. Bars above the editor, including the completion list, are opaque, and the list scrolls instead of covering the tool row.
+Verified: Emacs 30.1 oracle results for 390 cases; unit tests and the motion and commands browser tests.
+
 * 0.17.9
 Org Compact Guide keys are now complete except tag groups and the agenda-file cycling keys. C-c C-n, C-c C-p, C-c C-f, C-c C-b and C-c C-u move between headings; C-x n s narrows to a subtree and C-x n w widens; C-c ; toggles COMMENT; C-c C-, wraps lines in a block; M-TAB completes tags, #+ keywords, property names and entities; C-c %, C-c \ and C-c C-x C-s join C-c &, C-c / m and C-c $. A test lists every Guide key as bound or unbound with a reason.
 Verified: unit tests for the new logic and the motion browser tests.

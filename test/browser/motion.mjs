@@ -70,7 +70,7 @@ ok((await pos()) === '3:0', 'C-c C-n goes to the next heading');
 await ctrl('c'); await ctrl('f');
 ok((await pos()) === '4:0', 'C-c C-f goes to the next heading with the same parent');
 await ctrl('c'); await ctrl('f');
-ok((await msg()).includes('No following same-level heading'), 'C-c C-f at the last sibling says so');
+ok((await pos()) === '4:0', 'C-c C-f at the last sibling stays on the heading, as Emacs does');
 await ctrl('c'); await ctrl('b');
 ok((await pos()) === '3:0', 'C-c C-b goes back to the previous sibling');
 await ctrl('c'); await ctrl('u');
@@ -92,7 +92,7 @@ ok((await msg()).includes('No match'), 'M-TAB with no matching tag says No match
 await at('* H\n#+ti', 8);
 await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(e.value.length, e.value.length); });
 await meta('Tab');
-ok((await text()).endsWith('#+TITLE:'), 'M-TAB completes #+ti to #+TITLE:');
+ok((await text()).endsWith('#+title: '), 'M-TAB completes #+ti to #+title: (the case typed is kept)');
 
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();

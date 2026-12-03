@@ -50,6 +50,7 @@ import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
 import { rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
+import { createBabel } from './ui/babel.js';
 import * as plot from '../core/plot.js';
 import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
@@ -134,7 +135,7 @@ const setting = (k) => settingsNow()[k];
 Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?? '' }, full: { get: () => setting('user-full-name') ?? '' } });
 const fromInit = (k) => k in initResult.settings;
 tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
-const viewMode = () => (setting('view.mode') === 'outline' ? 'outline' : 'text');
+const viewMode = () => (setting('view.mode') === 'outline' && !babelUI?.inEdit(shownId) ? 'outline' : 'text'); // a source edit buffer is always drawn as text
 const emacsKeys = () => setting('view.emacsKeys') === 'true';
 const openArchived = () => setting('org-cycle-open-archived-trees') === 't';
 const imageShow = new Map(); // buffer id -> { on, linked }: what C-c C-x C-v chose for that buffer
@@ -240,7 +241,7 @@ const logRepeatOn = () => logRepeatMode() !== 'off';
 /** What a change of TODO state logs through the markers of its keywords (WAIT(w@/!)): the new state's enter mark, else the old state's leave mark. */
 const stateMark = (marks, from, to) => marks[to]?.enter ?? marks[from]?.leave ?? null;
 /** org-log-done, org-log-reschedule and org-log-redeadline: off, a time stamp, or a note. */
-const logMode = (name) => { const v = startupOf(name) ?? setting(name); if (['org-log-reschedule', 'org-log-redeadline'].includes(name) && v && v !== 'nil') return v === 'time' ? 'time' : 'note'; return ['time', 'note'].includes(v) ? v : 'off'; }; // as Emacs: reschedule and redeadline take any value but time as note
+const logMode = (name) => { const v = startupOf(name) ?? setting(name); if (['org-log-reschedule', 'org-log-redeadline', 'org-log-refile'].includes(name) && v && v !== 'nil') return v === 'time' ? 'time' : 'note'; return ['time', 'note'].includes(v) ? v : 'off'; }; // as Emacs: reschedule, redeadline and refile take any value but time as note
 const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-log-done'); return !v || v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; }; // as Emacs: any other value than note records the time
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
@@ -447,7 +448,7 @@ function locateBrokenLink(e, text) {
 }
 
 async function runExport(b0) {
-  const b = { ...b0, text: await attach.expandLinks(b0.text).catch(() => b0.text) };
+  const b = { ...b0, text: await babelUI.prepareExport(await attach.expandLinks(b0.text).catch(() => b0.text)) };
   if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
   const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
@@ -625,6 +626,8 @@ function render() {
   $('outline').hidden = mode !== 'outline' || special !== null;
   $('infopane').hidden = special === null;
   if (special) $('infopane').replaceChildren(info.element(special));
+  $('srcbar').hidden = !(shown && babelUI.inEdit(shown.id));
+  for (const id of babelUI.edits()) if (!s.buffers.some((x) => x.id === id)) babelUI.forget(id);
   $('keyrow').hidden = !(mode === 'text' && emacsKeys() && shown && !special);
   showBack();
   showExtra();
@@ -743,6 +746,7 @@ async function handleSave(r, id) {
 }
 
 async function saveBuffer(id) {
+  if (babelUI.inEdit(id)) { session.select(id); babelUI.finishEdit(); return true; } // saving a source edit buffer writes the code back to its block
   try { return await handleSave(await session.save(id), id); } catch (e) { failure(e); return false; }
 }
 
@@ -763,6 +767,11 @@ async function saveAs(id) {
 }
 
 async function closeBuffer(id) {
+  if (babelUI.inEdit(id)) {
+    const b = session.state().buffers.find((x) => x.id === id);
+    if (b.dirty && await ask('Abandon the edit?', 'The block keeps its old code.', [{ label: 'Abandon', value: 'abandon', primary: true }, { label: 'Cancel', value: undefined }]) !== 'abandon') return;
+    session.select(id); babelUI.abandonEdit(); return;
+  }
   if (session.close(id)) return;
   const b = session.state().buffers.find((x) => x.id === id);
   const answer = await ask(`Save ${b.title}?`, 'It has changes that are not saved.', [
@@ -961,7 +970,7 @@ const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
-  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
+  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -1310,6 +1319,7 @@ const ATTACH_SETTINGS = [
 const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inheritance': 'selective', 'org-attach-method': 'cp', 'org-attach-preferred-new-method': 'id', 'org-attach-store-link-p': 'attached' };
 
 const EMACS_ROWS = [
+  ['Babel', 'babel-confirm', 'Ask before running code', () => (setting('org-confirm-babel-evaluate') === 'nil' ? 'Run' : 'Ask'), 'babel evaluate confirm eval code block'],
   ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
     const v = setting(variable);
     if (kind === 'toggle') return yesNo(v === 't');
@@ -1384,7 +1394,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'babel-confirm': 'org-confirm-babel-evaluate', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -1738,6 +1748,11 @@ async function filesMenu() {
 
 $('btn-files').addEventListener('click', filesMenu);
 $('btn-save').addEventListener('click', () => { if (shownId !== null) saveBuffer(shownId); });
+// The source edit bar: its buttons leave the focus where it is, so an open keyboard stays open.
+$('srcbar').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+$('srcbar').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+$('src-save').addEventListener('click', () => COMMANDS['edit-special']());
+$('src-abort').addEventListener('click', () => COMMANDS['src-edit-abort']());
 $('btn-find').addEventListener('click', () => startFind());
 $('btn-view').addEventListener('click', async () => {
   const what = await choose(null, [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
@@ -1746,6 +1761,10 @@ $('btn-view').addEventListener('click', async () => {
   else if (what) setView(what);
 });
 const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
+const babelUI = createBabel({ h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset: () => cursorOffset(),
+  baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
+  targetName: (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, path.slice(0, path.lastIndexOf('/') + 1) + file); },
+  write: (name, text) => app.storage.write(name, text) });
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
   show: (kind) => { leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
@@ -2530,7 +2549,7 @@ function withoutOutsideNarrowing(id, a, hidden) {
 function narrowToSubtree() {
   if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
   const hd = enclosingHead();
-  if (!hd) { message('Before first headline', true); return; }
+  if (!hd) { beforeFirstHeadline(); return; }
   narrowed.set(currentBuffer().id, hd.line);
   render();
 }
@@ -2543,19 +2562,19 @@ function widen() {
   placeOffset(at);
 }
 
-/** M-TAB: completes the tag, #+ keyword, property name or entity at the cursor. A sole match is inserted; otherwise the longest shared prefix is, and the rest are listed. */
+/** M-TAB: completes the tag, #+ keyword, #+OPTIONS key, #+STARTUP value, TODO keyword, property name or entity at the cursor. A sole match is inserted; otherwise the longest shared prefix is, and the rest are listed. */
 async function completeAtPoint() {
   if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
   const b = currentBuffer();
   const at = cursorOffset();
-  const r = completionAt(b.text, at, { tags: unique(cur.a.heads.flatMap((x) => x.tags ?? [])) });
+  const r = completionAt(b.text, at, { tags: unique(cur.a.heads.flatMap((x) => x.tags ?? [])), todo: [...cur.a.todo.open, ...cur.a.todo.done] });
   if (!r || r.candidates.length === 0) { message('No match'); return; }
   const put = (str) => { runEdit((t) => ({ text: t.slice(0, r.from) + str + t.slice(r.to) })); placeOffset(r.from + str.length); r.to = r.from + str.length; };
   const w = completeWith(r);
   if (r.candidates.length === 1) { if (b.text.slice(r.from, r.to) === w) message('Sole completion'); else put(w); return; }
   if (w.length > r.to - r.from) put(w);
   const pick = await choose('Completions', r.candidates.map((c) => ({ label: c, value: c })));
-  if (pick) put(pick + r.suffix);
+  if (pick) put(pick);
 }
 
 // ---- Heading motion, COMMENT and structure templates ----------------------------------------------------
@@ -2569,28 +2588,31 @@ function headingMotion(how, dir = 1) {
     if (how === 'visible') {
       const r = visibleHeading(heads, hiddenLines(cur.a.foldables, currentBuffer().folds), line, dir);
       if (r.edge) goTo(r.edge === 'end' ? editor.value.length : 0); else placeCursor(r.line);
-    } else placeCursor(how === 'same' ? sameLevelHeading(heads, line, dir) : upHeading(heads, line));
+    } else if (how === 'same') { const to = sameLevelHeading(heads, line, dir); placeCursor(to ?? line); } else placeCursor(upHeading(heads, line));
   } catch (e) { failure(e); }
 }
+
+/** Org's message when a command needs a heading and the cursor is above the first one. */
+function beforeFirstHeadline() { message(`Before first headline at position ${cursorOffset() + 1} in buffer ${currentBuffer().title}`, true); }
 
 /** C-c ;: toggles COMMENT on the heading the cursor is in. */
 function toggleCommentHere() {
   const hd = enclosingHead();
-  if (!hd) { message('Before first headline', true); return; }
+  if (!hd) { beforeFirstHeadline(); return; }
   runEdit((t) => toggleComment(t, hd.line, hd.todo));
 }
 
 /** C-c C-,: asks for a block type and wraps the selected lines in it, or inserts an empty block at the cursor. */
 async function structureTemplateHere() {
   if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  const region = editor.selectionStart !== editor.selectionEnd;
+  const from = toFull(cur.proj, editor.selectionStart);
+  const to = toFull(cur.proj, editor.selectionEnd);
+  const at = cursorOffset();
   const type = await choose('Select a structure template', STRUCTURE_TEMPLATES.map(([key, text]) => ({ key, label: `${key}  ${text}`, value: text })));
   if (!type) return;
-  const a = lineAt(cur.proj, editor.selectionStart);
-  const region = editor.selectionStart !== editor.selectionEnd;
-  let to = lineAt(cur.proj, editor.selectionEnd);
-  if (region && toFull(cur.proj, editor.selectionEnd) === lineOffset(currentBuffer().text, to) && to > a) to--;
-  const r = runEdit((t) => structureTemplate(t, type, region ? { line: a, from: a, to } : { line: a }));
-  if (r) placeOffset(lineOffset(r.text, r.line) + r.col);
+  const r = runEdit((t) => structureTemplate(t, type, region ? { at, from, to } : { at }));
+  if (r) placeOffset(r.point);
 }
 
 // ---- Structure commands, the Outline view's taps, and the Emacs keys ------------------------------------
@@ -3987,6 +4009,7 @@ const COMMANDS = {
   'sparse-tree-between': () => sparseDates('between'),
   'toggle-checkbox': () => {
     if (viewMode() === 'text' && /^[ \t]*#\+TBLFM:/i.test(currentBuffer().text.split('\n')[lineAt(cur.proj, editor.selectionStart)] ?? '') && formulaHere()) { recalculateCommand(); return; }
+    if (viewMode() === 'text' && !inTable() && babelUI.ctrlCC()) return;
     if (inTable()) {
       // a field that starts with = is evaluated; any other field only aligns the table
       const here = tableHere();
@@ -4057,6 +4080,13 @@ const COMMANDS = {
   'table-toggle-numbers': () => { if (!tableHere()) { message('Not in table', true); return; } tableNumbers = !tableNumbers; message(`Tables Row/Column numbers display turned ${tableNumbers ? 'on' : 'off'}`); render(); },
   'table-toggle-debug': () => { formulaDebug = !formulaDebug; message(`Formula debugging has been turned ${formulaDebug ? 'on' : 'off'}`); },
   'table-edit-formulas': () => editFormulas(),
+  'edit-special': () => { if (babelUI.inEdit(shownId)) babelUI.finishEdit(); else if (!(viewMode() === 'text' && babelUI.editSpecial())) editFormulas(); },
+  'src-edit-abort': () => { if (babelUI.inEdit(shownId)) babelUI.abandonEdit(); else message('Not in a source edit buffer', true); },
+  'babel-execute-src-block': () => babelUI.executeBlock(),
+  'babel-execute-buffer': () => babelUI.executeBuffer(),
+  'babel-execute-subtree': () => babelUI.executeSubtree(),
+  'babel-tangle': () => babelUI.tangle(),
+  'babel-remove-result': () => babelUI.removeResult(),
   'table-plot': () => plotTable(),
   'table-recalculate-buffer': () => recalculateBuffer(),
   'table-iterate-buffer': () => iterateBuffer(),

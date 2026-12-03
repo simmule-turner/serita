@@ -1,0 +1,883 @@
+[
+ {
+  "id": "call-ctrlcc",
+  "input": "#+NAME: dbl\n#+begin_src emacs-lisp :var n=1\n(* n 2)\n#+end_src\n\n#+CALL: dbl(n=4)\n",
+  "expect": "#+NAME: dbl\n#+begin_src emacs-lisp :var n=1\n(* n 2)\n#+end_src\n\n#+CALL: dbl(n=4)\n\n#+RESULTS:\n: 8\n",
+  "second": false,
+  "ev": "os) (current-column) (buffer-substring-no-properties (line-beginning-position) (line-end-position)))) (error (list 'err e))))\n  (let ((text (buffer-string))) (set-buffer orig) (goto-char (point-max)) (insert \"\\n--\\n\" (format \"%S\" (list res (reverse xlog)))) ))"
+ },
+ {
+  "id": "ctrlcc",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false,
+  "ev": "os) (current-column) (buffer-substring-no-properties (line-beginning-position) (line-end-position)))) (error (list 'err e))))\n  (let ((text (buffer-string))) (set-buffer orig) (goto-char (point-max)) (insert \"\\n--\\n\" (format \"%S\" (list res (reverse xlog)))) ))"
+ },
+ {
+  "id": "ctrlcc-end",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false,
+  "ev": "os) (current-column) (buffer-substring-no-properties (line-beginning-position) (line-end-position)))) (error (list 'err e))))\n  (let ((text (buffer-string))) (set-buffer orig) (goto-char (point-max)) (insert \"\\n--\\n\" (format \"%S\" (list res (reverse xlog)))) ))"
+ },
+ {
+  "id": "ctrlcc-line",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false,
+  "ev": "os) (current-column) (buffer-substring-no-properties (line-beginning-position) (line-end-position)))) (error (list 'err e))))\n  (let ((text (buffer-string))) (set-buffer orig) (goto-char (point-max)) (insert \"\\n--\\n\" (format \"%S\" (list res (reverse xlog)))) ))"
+ },
+ {
+  "id": "ctrlcc-results",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false,
+  "ev": "os) (current-column) (buffer-substring-no-properties (line-beginning-position) (line-end-position)))) (error (list 'err e))))\n  (let ((text (buffer-string))) (set-buffer orig) (goto-char (point-max)) (insert \"\\n--\\n\" (format \"%S\" (list res (reverse xlog)))) ))"
+ },
+ {
+  "id": "hdr-crlf",
+  "input": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n\n\n\n",
+  "expect": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n\n\n\n",
+  "second": false
+ },
+ {
+  "id": "hdr-elisp",
+  "input": "#+begin_src elisp\n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src elisp\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "hdr-flags",
+  "input": "#+begin_src emacs-lisp -n 5 +n :results output\n(princ 1)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp -n 5 +n :results output\n(princ 1)\n#+end_src\n\n#+RESULTS:\n: 1\n",
+  "second": false
+ },
+ {
+  "id": "hdr-hdr-line",
+  "input": "#+HEADER: :results output\n#+begin_src emacs-lisp\n(princ 1)\n#+end_src\n",
+  "expect": "#+HEADER: :results output\n#+begin_src emacs-lisp\n(princ 1)\n#+end_src\n\n#+RESULTS:\n: 1\n",
+  "second": false
+ },
+ {
+  "id": "hdr-hdr-plus",
+  "input": "#+header: :var x=2\n#+begin_src emacs-lisp :var y=3\n(+ x y)\n#+end_src\n",
+  "expect": "#+header: :var x=2\n#+begin_src emacs-lisp :var y=3\n(+ x y)\n#+end_src\n\n#+RESULTS:\n: 5\n",
+  "second": false
+ },
+ {
+  "id": "hdr-hdr-two",
+  "input": "#+HEADER: :var x=1\n#+HEADER: :results output\n#+begin_src emacs-lisp\n(princ x)\n#+end_src\n",
+  "expect": "#+HEADER: :var x=1\n#+HEADER: :results output\n#+begin_src emacs-lisp\n(princ x)\n#+end_src\n\n#+RESULTS:\n: 1\n",
+  "second": false
+ },
+ {
+  "id": "hdr-indent",
+  "input": "  #+begin_src emacs-lisp\n    (+ 1 2)\n  #+end_src\n",
+  "expect": "  #+begin_src emacs-lisp\n    (+ 1 2)\n  #+end_src\n\n  #+RESULTS:\n  : 3\n",
+  "second": false
+ },
+ {
+  "id": "hdr-quoted",
+  "input": "#+begin_src emacs-lisp :var s=\"a b\"\n s\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :var s=\"a b\"\n s\n#+end_src\n\n#+RESULTS:\n: a b\n",
+  "second": false
+ },
+ {
+  "id": "hdr-upper",
+  "input": "#+BEGIN_SRC emacs-lisp :results output\n(princ 1)\n#+END_SRC\n",
+  "expect": "#+BEGIN_SRC emacs-lisp :results output\n(princ 1)\n#+END_SRC\n\n#+RESULTS:\n: 1\n",
+  "second": false
+ },
+ {
+  "id": "minlines",
+  "input": "#+begin_src emacs-lisp :results output\n(princ \"1\\n2\\n3\\n4\\n5\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ \"1\\n2\\n3\\n4\\n5\\n\")\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n",
+  "second": false
+ },
+ {
+  "id": "minlines-val",
+  "input": "#+begin_src emacs-lisp \n\"1\\n2\\n3\\n4\\n5\\n\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"1\\n2\\n3\\n4\\n5\\n\"\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n",
+  "second": false
+ },
+ {
+  "id": "out-format",
+  "input": "#+begin_src emacs-lisp :results output\n(princ (format \"%d\" 3))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ (format \"%d\" 3))\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "out-message",
+  "input": "#+begin_src emacs-lisp :results output\n(message \"m\") 1\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(message \"m\") 1\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "out-multi",
+  "input": "#+begin_src emacs-lisp :results output\n(princ \"a\\nb\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ \"a\\nb\\n\")\n#+end_src\n\n#+RESULTS:\n: a\n: b\n",
+  "second": false
+ },
+ {
+  "id": "out-prin1",
+  "input": "#+begin_src emacs-lisp :results output\n(prin1 '(1 \"b\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(prin1 '(1 \"b\"))\n#+end_src\n\n#+RESULTS:\n: (1 \"b\")\n",
+  "second": false
+ },
+ {
+  "id": "out-princ",
+  "input": "#+begin_src emacs-lisp :results output\n(princ \"a\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ \"a\")\n#+end_src\n\n#+RESULTS:\n: a\n",
+  "second": false
+ },
+ {
+  "id": "out-print",
+  "input": "#+begin_src emacs-lisp :results output\n(print \"a\") (print 5)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(print \"a\") (print 5)\n#+end_src\n\n#+RESULTS:\n: \n: \"a\"\n: \n: 5\n",
+  "second": false
+ },
+ {
+  "id": "pl-append",
+  "input": "#+begin_src emacs-lisp :results append\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: old\n",
+  "expect": "#+begin_src emacs-lisp :results append\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: old\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-cache",
+  "input": "#+begin_src emacs-lisp :cache yes\n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :cache yes\n(+ 1 2)\n#+end_src\n\n#+RESULTS[586a44a2338b46beaa9b995888fe5b88f6bab392]:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-cache2",
+  "input": "#+begin_src emacs-lisp :cache yes\n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :cache yes\n(+ 1 2)\n#+end_src\n\n#+RESULTS[586a44a2338b46beaa9b995888fe5b88f6bab392]:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-comment",
+  "input": "#+begin_src emacs-lisp \n; comment\n(+ 1 2) ; trailing\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n; comment\n(+ 1 2) ; trailing\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-defun",
+  "input": "#+begin_src emacs-lisp \n(defun xsq (x) (* x x))\n#+end_src\n#+begin_src emacs-lisp \n(xsq 5)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(defun xsq (x) (* x x))\n#+end_src\n\n#+RESULTS:\n: xsq\n\n#+begin_src emacs-lisp \n(xsq 5)\n#+end_src\n\n#+RESULTS:\n: 25\n",
+  "second": true
+ },
+ {
+  "id": "pl-empty",
+  "input": "#+begin_src emacs-lisp \n\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "pl-end",
+  "input": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src",
+  "expect": "#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-indent",
+  "input": "* H\n#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\ntext\n* I\n",
+  "expect": "* H\n#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n\ntext\n* I\n",
+  "second": false
+ },
+ {
+  "id": "pl-let",
+  "input": "#+begin_src emacs-lisp \n(mapcar (lambda (x) (* x x)) (number-sequence 1 4))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapcar (lambda (x) (* x x)) (number-sequence 1 4))\n#+end_src\n\n#+RESULTS:\n| 1 | 4 | 9 | 16 |\n",
+  "second": false
+ },
+ {
+  "id": "pl-list-item",
+  "input": "- item\n  #+begin_src emacs-lisp\n  (+ 1 2)\n  #+end_src\n- next\n",
+  "expect": "- item\n  #+begin_src emacs-lisp\n  (+ 1 2)\n  #+end_src\n\n  #+RESULTS:\n  : 3\n\n- next\n",
+  "second": false
+ },
+ {
+  "id": "pl-multi",
+  "input": "#+begin_src emacs-lisp \n(setq a 1)\n(setq b 2)\n(+ a b)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(setq a 1)\n(setq b 2)\n(+ a b)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-named",
+  "input": "#+NAME: foo\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+NAME: foo\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS: foo\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-named-existing",
+  "input": "#+NAME: foo\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS: foo\n: old\n",
+  "expect": "#+NAME: foo\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS: foo\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-noblank",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n#+RESULTS:\n: old\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-noeval",
+  "input": "#+begin_src emacs-lisp :eval no\n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :eval no\n(+ 1 2)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "pl-prepend",
+  "input": "#+begin_src emacs-lisp :results prepend\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: old\n",
+  "expect": "#+begin_src emacs-lisp :results prepend\n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n: old\n",
+  "second": false
+ },
+ {
+  "id": "pl-replace",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: old\n: older\n\nafter\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n\nafter\n",
+  "second": false
+ },
+ {
+  "id": "pl-sec",
+  "input": "#+CAPTION: cap\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+CAPTION: cap\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "pl-two",
+  "input": "#+begin_src emacs-lisp \n1\n#+end_src\n\n#+begin_src emacs-lisp \n2\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n1\n#+end_src\n\n#+begin_src emacs-lisp \n2\n#+end_src\n\n#+RESULTS:\n: 2\n",
+  "second": true
+ },
+ {
+  "id": "res-append",
+  "input": "#+begin_src emacs-lisp :results append\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results append\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-bogus",
+  "input": "#+begin_src emacs-lisp :results bogus\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results bogus\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-code",
+  "input": "#+begin_src emacs-lisp :results code\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results code\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n#+begin_src emacs-lisp\n(1 2 3)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res-drawer",
+  "input": "#+begin_src emacs-lisp :results drawer\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results drawer\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n:results:\n(1 2 3)\n:end:\n",
+  "second": false
+ },
+ {
+  "id": "res-file",
+  "input": "#+begin_src emacs-lisp :results file :file out.txt\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results file :file out.txt\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n[[file:c111/out.txt]]\n",
+  "second": false
+ },
+ {
+  "id": "res-fileout",
+  "input": "#+begin_src emacs-lisp :results output file :file out.txt\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output file :file out.txt\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n[[file:c111/out.txt]]\n",
+  "second": false
+ },
+ {
+  "id": "res-graphics",
+  "input": "#+begin_src emacs-lisp :results graphics :file x.png\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results graphics :file x.png\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-html",
+  "input": "#+begin_src emacs-lisp :results html\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results html\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n#+begin_export html\n(1 2 3)\n#+end_export\n",
+  "second": false
+ },
+ {
+  "id": "res-latex",
+  "input": "#+begin_src emacs-lisp :results latex\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results latex\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n#+begin_export latex\n| 1 | 2 | 3 |\n#+end_export\n",
+  "second": false
+ },
+ {
+  "id": "res-list",
+  "input": "#+begin_src emacs-lisp :results list\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results list\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n- 1\n- 2\n- 3\n",
+  "second": false
+ },
+ {
+  "id": "res-none",
+  "input": "#+begin_src emacs-lisp :results none\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results none\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res-org",
+  "input": "#+begin_src emacs-lisp :results org\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results org\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n#+begin_src org\n(1 2 3)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res-output",
+  "input": "#+begin_src emacs-lisp :results output\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n: x\n",
+  "second": false
+ },
+ {
+  "id": "res-output-raw",
+  "input": "#+begin_src emacs-lisp :results output raw\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\nx\n",
+  "second": false
+ },
+ {
+  "id": "res-output-table",
+  "input": "#+begin_src emacs-lisp :results output table\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output table\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n: x\n",
+  "second": false
+ },
+ {
+  "id": "res-pp",
+  "input": "#+begin_src emacs-lisp :results pp\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results pp\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n",
+  "second": false
+ },
+ {
+  "id": "res-prepend",
+  "input": "#+begin_src emacs-lisp :results prepend\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results prepend\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-raw",
+  "input": "#+begin_src emacs-lisp :results raw\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results raw\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n(1 2 3)\n",
+  "second": false
+ },
+ {
+  "id": "res-replace",
+  "input": "#+begin_src emacs-lisp :results replace\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results replace\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-scalar",
+  "input": "#+begin_src emacs-lisp :results scalar\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results scalar\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n",
+  "second": false
+ },
+ {
+  "id": "res-silent",
+  "input": "#+begin_src emacs-lisp :results silent\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results silent\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res-table",
+  "input": "#+begin_src emacs-lisp :results table\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results table\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-value",
+  "input": "#+begin_src emacs-lisp :results value\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results value\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-value-list",
+  "input": "#+begin_src emacs-lisp :results value list\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results value list\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n- 1\n- 2\n- 3\n",
+  "second": false
+ },
+ {
+  "id": "res-vector",
+  "input": "#+begin_src emacs-lisp :results vector\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results vector\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "res-verbatim",
+  "input": "#+begin_src emacs-lisp :results verbatim\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results verbatim\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n",
+  "second": false
+ },
+ {
+  "id": "res-wrap",
+  "input": "#+begin_src emacs-lisp :results wrap\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results wrap\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n:results:\n| 1 | 2 | 3 |\n:end:\n",
+  "second": false
+ },
+ {
+  "id": "res-wrapq",
+  "input": "#+begin_src emacs-lisp :results wrap :wrap quote\n(princ \"x\") (list 1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results wrap :wrap quote\n(princ \"x\") (list 1 2 3)\n#+end_src\n\n#+RESULTS:\n#+begin_quote\n| 1 | 2 | 3 |\n#+end_quote\n",
+  "second": false
+ },
+ {
+  "id": "res1-append",
+  "input": "#+begin_src emacs-lisp :results append\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results append\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-bogus",
+  "input": "#+begin_src emacs-lisp :results bogus\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results bogus\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-code",
+  "input": "#+begin_src emacs-lisp :results code\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results code\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n#+begin_src emacs-lisp\n\"val\"\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res1-drawer",
+  "input": "#+begin_src emacs-lisp :results drawer\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results drawer\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n:results:\nval\n:end:\n",
+  "second": false
+ },
+ {
+  "id": "res1-file",
+  "input": "#+begin_src emacs-lisp :results file :file out.txt\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results file :file out.txt\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n[[file:c111/out.txt]]\n",
+  "second": false
+ },
+ {
+  "id": "res1-fileout",
+  "input": "#+begin_src emacs-lisp :results output file :file out.txt\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output file :file out.txt\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n[[file:c111/out.txt]]\n",
+  "second": false
+ },
+ {
+  "id": "res1-graphics",
+  "input": "#+begin_src emacs-lisp :results graphics :file x.png\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results graphics :file x.png\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-html",
+  "input": "#+begin_src emacs-lisp :results html\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results html\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n#+begin_export html\nval\n#+end_export\n",
+  "second": false
+ },
+ {
+  "id": "res1-latex",
+  "input": "#+begin_src emacs-lisp :results latex\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results latex\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n#+begin_export latex\nval\n#+end_export\n",
+  "second": false
+ },
+ {
+  "id": "res1-list",
+  "input": "#+begin_src emacs-lisp :results list\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results list\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: - val\n",
+  "second": false
+ },
+ {
+  "id": "res1-none",
+  "input": "#+begin_src emacs-lisp :results none\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results none\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res1-org",
+  "input": "#+begin_src emacs-lisp :results org\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results org\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n#+begin_src org\nval\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res1-output",
+  "input": "#+begin_src emacs-lisp :results output\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: out\n",
+  "second": false
+ },
+ {
+  "id": "res1-output-raw",
+  "input": "#+begin_src emacs-lisp :results output raw\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\nout\n",
+  "second": false
+ },
+ {
+  "id": "res1-output-table",
+  "input": "#+begin_src emacs-lisp :results output table\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output table\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: out\n",
+  "second": false
+ },
+ {
+  "id": "res1-pp",
+  "input": "#+begin_src emacs-lisp :results pp\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results pp\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: \"val\"\n",
+  "second": false
+ },
+ {
+  "id": "res1-prepend",
+  "input": "#+begin_src emacs-lisp :results prepend\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results prepend\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-raw",
+  "input": "#+begin_src emacs-lisp :results raw\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results raw\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\nval\n",
+  "second": false
+ },
+ {
+  "id": "res1-replace",
+  "input": "#+begin_src emacs-lisp :results replace\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results replace\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-scalar",
+  "input": "#+begin_src emacs-lisp :results scalar\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results scalar\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: \"val\"\n",
+  "second": false
+ },
+ {
+  "id": "res1-silent",
+  "input": "#+begin_src emacs-lisp :results silent\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results silent\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "res1-table",
+  "input": "#+begin_src emacs-lisp :results table\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results table\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n| val |\n",
+  "second": false
+ },
+ {
+  "id": "res1-value",
+  "input": "#+begin_src emacs-lisp :results value\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results value\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: val\n",
+  "second": false
+ },
+ {
+  "id": "res1-value-list",
+  "input": "#+begin_src emacs-lisp :results value list\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results value list\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: - val\n",
+  "second": false
+ },
+ {
+  "id": "res1-vector",
+  "input": "#+begin_src emacs-lisp :results vector\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results vector\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n| val |\n",
+  "second": false
+ },
+ {
+  "id": "res1-verbatim",
+  "input": "#+begin_src emacs-lisp :results verbatim\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results verbatim\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n: \"val\"\n",
+  "second": false
+ },
+ {
+  "id": "res1-wrap",
+  "input": "#+begin_src emacs-lisp :results wrap\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results wrap\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n:results:\nval\n:end:\n",
+  "second": false
+ },
+ {
+  "id": "res1-wrapq",
+  "input": "#+begin_src emacs-lisp :results wrap :wrap quote\n(princ \"out\\n\") \"val\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results wrap :wrap quote\n(princ \"out\\n\") \"val\"\n#+end_src\n\n#+RESULTS:\n#+begin_quote\nval\n#+end_quote\n",
+  "second": false
+ },
+ {
+  "id": "val-big",
+  "input": "#+begin_src emacs-lisp \n(expt 2 70)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(expt 2 70)\n#+end_src\n\n#+RESULTS:\n: 1180591620717411303424\n",
+  "second": false
+ },
+ {
+  "id": "val-char",
+  "input": "#+begin_src emacs-lisp \n?a\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n?a\n#+end_src\n\n#+RESULTS:\n: 97\n",
+  "second": false
+ },
+ {
+  "id": "val-colonstr",
+  "input": "#+begin_src emacs-lisp \n\": x\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\": x\"\n#+end_src\n\n#+RESULTS:\n: : x\n",
+  "second": false
+ },
+ {
+  "id": "val-cons",
+  "input": "#+begin_src emacs-lisp \n'(1 . 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'(1 . 2)\n#+end_src\n\n#+RESULTS:\n: (1 . 2)\n",
+  "second": false
+ },
+ {
+  "id": "val-emptylist",
+  "input": "#+begin_src emacs-lisp \n'()\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'()\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "val-emptystr",
+  "input": "#+begin_src emacs-lisp \n\"\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"\"\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "val-float",
+  "input": "#+begin_src emacs-lisp \n(/ 1.0 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(/ 1.0 3)\n#+end_src\n\n#+RESULTS:\n: 0.3333333333333333\n",
+  "second": false
+ },
+ {
+  "id": "val-hline",
+  "input": "#+begin_src emacs-lisp \n'((1 2) hline (3 4))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'((1 2) hline (3 4))\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n|---+---|\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "val-int",
+  "input": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "val-keyword",
+  "input": "#+begin_src emacs-lisp \n:foo\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n:foo\n#+end_src\n\n#+RESULTS:\n: :foo\n",
+  "second": false
+ },
+ {
+  "id": "val-leadingspace",
+  "input": "#+begin_src emacs-lisp \n\" x\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\" x\"\n#+end_src\n\n#+RESULTS:\n:  x\n",
+  "second": false
+ },
+ {
+  "id": "val-list",
+  "input": "#+begin_src emacs-lisp \n'(1 2 3)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'(1 2 3)\n#+end_src\n\n#+RESULTS:\n| 1 | 2 | 3 |\n",
+  "second": false
+ },
+ {
+  "id": "val-listnil",
+  "input": "#+begin_src emacs-lisp \n'(nil 1)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'(nil 1)\n#+end_src\n\n#+RESULTS:\n| nil | 1 |\n",
+  "second": false
+ },
+ {
+  "id": "val-liststr",
+  "input": "#+begin_src emacs-lisp \n'(\"a b\" \"c\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'(\"a b\" \"c\")\n#+end_src\n\n#+RESULTS:\n| a b | c |\n",
+  "second": false
+ },
+ {
+  "id": "val-mixed",
+  "input": "#+begin_src emacs-lisp \n'((a 1) (b \"x y\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'((a 1) (b \"x y\"))\n#+end_src\n\n#+RESULTS:\n| a |   1 |\n| b | x y |\n",
+  "second": false
+ },
+ {
+  "id": "val-multiline",
+  "input": "#+begin_src emacs-lisp \n\"a\\nb\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"a\\nb\"\n#+end_src\n\n#+RESULTS:\n: a\n: b\n",
+  "second": false
+ },
+ {
+  "id": "val-nested",
+  "input": "#+begin_src emacs-lisp \n'((1 2) (3 4))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'((1 2) (3 4))\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "val-nil",
+  "input": "#+begin_src emacs-lisp \nnil\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nnil\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "val-nlstr",
+  "input": "#+begin_src emacs-lisp \n\"line1\\nline2\\n\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"line1\\nline2\\n\"\n#+end_src\n\n#+RESULTS:\n: line1\n: line2\n",
+  "second": false
+ },
+ {
+  "id": "val-number-str",
+  "input": "#+begin_src emacs-lisp \n\"12\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"12\"\n#+end_src\n\n#+RESULTS:\n: 12\n",
+  "second": false
+ },
+ {
+  "id": "val-pipe",
+  "input": "#+begin_src emacs-lisp \n\"a|b\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"a|b\"\n#+end_src\n\n#+RESULTS:\n: a|b\n",
+  "second": false
+ },
+ {
+  "id": "val-quote",
+  "input": "#+begin_src emacs-lisp \n\"say \\\"x\\\"\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"say \\\"x\\\"\"\n#+end_src\n\n#+RESULTS:\n: say \"x\"\n",
+  "second": false
+ },
+ {
+  "id": "val-ratio",
+  "input": "#+begin_src emacs-lisp \n(/ 7 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(/ 7 2)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ },
+ {
+  "id": "val-star",
+  "input": "#+begin_src emacs-lisp \n\"* not a heading\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"* not a heading\"\n#+end_src\n\n#+RESULTS:\n: * not a heading\n",
+  "second": false
+ },
+ {
+  "id": "val-string",
+  "input": "#+begin_src emacs-lisp \n\"hi there\"\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n\"hi there\"\n#+end_src\n\n#+RESULTS:\n: hi there\n",
+  "second": false
+ },
+ {
+  "id": "val-sym",
+  "input": "#+begin_src emacs-lisp \n'foo\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'foo\n#+end_src\n\n#+RESULTS:\n: foo\n",
+  "second": false
+ },
+ {
+  "id": "val-t",
+  "input": "#+begin_src emacs-lisp \nt\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nt\n#+end_src\n\n#+RESULTS:\n: t\n",
+  "second": false
+ },
+ {
+  "id": "val-tablestr",
+  "input": "#+begin_src emacs-lisp \n'((\"a\" \"b\") (\"1\" \"2\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n'((\"a\" \"b\") (\"1\" \"2\"))\n#+end_src\n\n#+RESULTS:\n| a | b |\n| 1 | 2 |\n",
+  "second": false
+ },
+ {
+  "id": "val-vector",
+  "input": "#+begin_src emacs-lisp \n[1 2 3]\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n[1 2 3]\n#+end_src\n\n#+RESULTS:\n: [1 2 3]\n",
+  "second": false
+ },
+ {
+  "id": "var-block",
+  "input": "#+NAME: one\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n#+begin_src emacs-lisp :var v=one()\n(* v 10)\n#+end_src\n",
+  "expect": "#+NAME: one\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n\n#+RESULTS: one\n: 3\n\n#+begin_src emacs-lisp :var v=one()\n(* v 10)\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "var-block-arg",
+  "input": "#+NAME: trip\n#+begin_src emacs-lisp :var n=1\n(* n 3)\n#+end_src\n#+begin_src emacs-lisp :var v=trip(n=4)\nv\n#+end_src\n",
+  "expect": "#+NAME: trip\n#+begin_src emacs-lisp :var n=1\n(* n 3)\n#+end_src\n\n#+RESULTS: trip\n: 3\n\n#+begin_src emacs-lisp :var v=trip(n=4)\nv\n#+end_src\n",
+  "second": false
+ },
+ {
+  "id": "var-cell",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[1,1]\nc\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[1,1]\nc\n#+end_src\n\n#+RESULTS:\n: hline\n",
+  "second": false
+ },
+ {
+  "id": "var-file",
+  "input": "#+PROPERTY: header-args :results output\n#+begin_src emacs-lisp \n(princ \"z\")\n#+end_src\n",
+  "expect": "#+PROPERTY: header-args :results output\n#+begin_src emacs-lisp \n(princ \"z\")\n#+end_src\n\n#+RESULTS:\n: z\n",
+  "second": false
+ },
+ {
+  "id": "var-file-lang",
+  "input": "#+PROPERTY: header-args:emacs-lisp :var x=3\n#+begin_src emacs-lisp \n(* x 2)\n#+end_src\n",
+  "expect": "#+PROPERTY: header-args:emacs-lisp :var x=3\n#+begin_src emacs-lisp \n(* x 2)\n#+end_src\n\n#+RESULTS:\n: 6\n",
+  "second": false
+ },
+ {
+  "id": "var-heading",
+  "input": "* H\n:PROPERTIES:\n:header-args: :var x=7\n:END:\n#+begin_src emacs-lisp \n(* x 2)\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:header-args: :var x=7\n:END:\n#+begin_src emacs-lisp \n(* x 2)\n#+end_src\n\n#+RESULTS:\n: 14\n",
+  "second": false
+ },
+ {
+  "id": "var-int",
+  "input": "#+begin_src emacs-lisp :var x=5\n(* x 2)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :var x=5\n(* x 2)\n#+end_src\n\n#+RESULTS:\n: 10\n",
+  "second": false
+ },
+ {
+  "id": "var-list",
+  "input": "#+begin_src emacs-lisp :var x='(1 2)\nx\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :var x='(1 2)\nx\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n",
+  "second": false
+ },
+ {
+  "id": "var-list-named",
+  "input": "#+NAME: lst\n- a\n- b\n- c\n\n#+begin_src emacs-lisp :var l=lst\nl\n#+end_src\n",
+  "expect": "#+NAME: lst\n- a\n- b\n- c\n\n#+begin_src emacs-lisp :var l=lst\nl\n#+end_src\n\n#+RESULTS:\n| a | b | c |\n",
+  "second": false
+ },
+ {
+  "id": "var-override",
+  "input": "#+PROPERTY: header-args :var x=3\n#+begin_src emacs-lisp :var x=4\nx\n#+end_src\n",
+  "expect": "#+PROPERTY: header-args :var x=3\n#+begin_src emacs-lisp :var x=4\nx\n#+end_src\n\n#+RESULTS:\n: 4\n",
+  "second": false
+ },
+ {
+  "id": "var-prop",
+  "input": "* H\n:PROPERTIES:\n:header-args: :results output\n:END:\n#+begin_src emacs-lisp \n(princ \"z\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:header-args: :results output\n:END:\n#+begin_src emacs-lisp \n(princ \"z\")\n#+end_src\n\n#+RESULTS:\n: z\n",
+  "second": false
+ },
+ {
+  "id": "var-range",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[0:1,0]\nc\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[0:1,0]\nc\n#+end_src\n\n#+RESULTS:\n",
+  "second": false
+ },
+ {
+  "id": "var-row",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[1]\nc\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var c=tbl[1]\nc\n#+end_src\n\n#+RESULTS:\n: hline\n",
+  "second": false
+ },
+ {
+  "id": "var-str",
+  "input": "#+begin_src emacs-lisp :var x=\"foo\"\n(concat x \"!\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :var x=\"foo\"\n(concat x \"!\")\n#+end_src\n\n#+RESULTS:\n: foo!\n",
+  "second": false
+ },
+ {
+  "id": "var-table",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl\nt1\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl\nt1\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "var-table-both",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :colnames yes :rownames yes :hlines yes\nt1\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :colnames yes :rownames yes :hlines yes\nt1\n#+end_src\n\n#+RESULTS:\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "var-table-col",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :colnames yes\nt1\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :colnames yes\nt1\n#+end_src\n\n#+RESULTS:\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "var-table-hlines",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :hlines yes\nt1\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :hlines yes\nt1\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "var-table-row",
+  "input": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :rownames yes\nt1\n#+end_src\n",
+  "expect": "#+NAME: tbl\n| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n\n#+begin_src emacs-lisp :var t1=tbl :rownames yes\nt1\n#+end_src\n\n#+RESULTS:\n| 1 | 2 |\n| 3 | 4 |\n",
+  "second": false
+ },
+ {
+  "id": "var-two",
+  "input": "#+begin_src emacs-lisp :var a=1 :var b=2\n(+ a b)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :var a=1 :var b=2\n(+ a b)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "second": false
+ }
+]

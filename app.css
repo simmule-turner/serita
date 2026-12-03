@@ -58,6 +58,9 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
 .sheet .tag { color: var(--danger); font-size: 13px; }
 #findbar { display: flex; gap: 8px; align-items: center; padding: 6px 9px; border-top: 1px solid var(--line); background: var(--panel); }
+#srcbar { display: flex; gap: 8px; padding: 6px 9px; border-top: 1px solid var(--line); background: var(--panel); }
+#srcbar[hidden] { display: none; }
+#srcbar button { flex: 1; height: 36px; }
 #findbar[hidden], #completions[hidden] { display: none; }
 #findbar:not([hidden]) + #message { display: none; }
 #findbar .field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
@@ -66,7 +69,10 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #findbar .field.failing .prompt { color: var(--danger); }
 #findbar input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: none; font-size: 16px; }
 #findbar button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 8px; flex: none; }
-#completions { display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--panel); }
+#completions { display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--panel); max-height: min(36vh, 15rem); overflow-y: auto; }
+/* The editor sits above its background layers (z-index 1), so every bar around it is raised above it, with a background of its own: the editor's text never shows through them */
+#tools, #findbar, #completions, #modeline, #message, #keyrow { position: relative; z-index: 2; }
+#message { background: var(--bg); }
 #completions .choice { display: flex; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 15px; }
 #completions .choice.on { background: var(--accent); color: var(--accent-fg); }
 #completions .hint { color: var(--muted); font-size: 13px; }
@@ -243,6 +249,7 @@ sup.em-script { top: -0.3em; }
 .ol-image { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: 4px; }
 
 .sheet iframe.export-preview { flex: 1 1 auto; min-height: 220px; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.sheet pre.babel-code { margin: 0; padding: 8px; overflow: auto; max-height: 40vh; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre; }
 .sheet pre.export-text { flex: 1 1 auto; min-height: 220px; margin: 0; padding: 8px; overflow: auto; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre; }
 
 /* The Info reader */

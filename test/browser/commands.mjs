@@ -834,6 +834,22 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   ok((await p4.getByText('target body').count()) === 1 && (await p4.getByText('old body').count()) === 0 && (await p4.getByText('side body').count()) === 0 && (await p4.getByText('Filler 3', { exact: true }).count()) === 1, 'only the heading it finds opens: its text shows, its siblings and the rest stay folded');
   await p4.close();
 }
+// Bars over the editor are opaque: the editor's text never shows through the completion list
+await at('line one\nline two\nline three\nline four\nline five\nline six\n', 1);
+await page.keyboard.press('Alt+x'); await page.keyboard.type('o');
+const over = await page.evaluate(() => {
+  const list = document.getElementById('completions');
+  const ed = document.getElementById('editor');
+  list.style.transform = `translateY(-${Math.round(list.getBoundingClientRect().top - ed.getBoundingClientRect().top - 20)}px)`;
+  const r = list.querySelector('.on').getBoundingClientRect();
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const out = { hit: list.contains(top), z: +getComputedStyle(list).zIndex, ez: +getComputedStyle(ed).zIndex, h: list.getBoundingClientRect().height, vh: innerHeight };
+  list.style.transform = '';
+  return out;
+});
+ok(over.hit && over.z > over.ez, 'the completion list paints above the editor text');
+ok(over.h <= over.vh * 0.36 + 1, 'the completion list is at most 36% of the screen high');
+await page.keyboard.press('Escape');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);
