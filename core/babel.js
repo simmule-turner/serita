@@ -306,10 +306,13 @@ async function noweb(text, body, params, ctx, mode, depth, seen = []) {
   const expands = { yes: ['eval', 'tangle', 'export'], tangle: ['tangle'], eval: ['eval'], 'no-export': ['eval', 'tangle'], 'strip-export': ['eval', 'tangle'], 'strip-tangle': ['eval', 'export'] }[how] ?? [];
   const strip = (how === 'strip-export' && mode === 'export') || (how === 'strip-tangle' && mode === 'tangle');
   if (!expands.includes(mode) && !strip) return body;
-  const re = /^([ \t]*)(.*?)<<([^\s<>()]+?)(?:\((.*?)\))?>>/gm;
+  const re = /<<([^\s<>()]+?)(?:\((.*?)\))?>>/g;
   let out = ''; let last = 0;
   for (let m; (m = re.exec(body));) {
-    const [all, indent, before, name, args] = m;
+    const [all, name, args] = m;
+    const ls = body.lastIndexOf('\n', m.index - 1) + 1;
+    const lead = /^[ \t]*/.exec(body.slice(ls))[0];
+    const before = body.slice(ls + lead.length, Math.max(m.index, ls + lead.length));
     let rep;
     if (strip) rep = '';
     else if (args !== undefined) {
@@ -319,11 +322,14 @@ async function noweb(text, body, params, ctx, mode, depth, seen = []) {
     } else {
       if (seen.includes(name)) fail(`Recursive noweb reference ‘${name}’`);
       const parts = blocks(text).filter((b) => b.name === name || (headerArgs(text, b).get(':noweb-ref') === name));
-      const sep = (parts.map((b) => headerArgs(text, b).get(':noweb-sep')).find((x) => x !== undefined && x !== null) ?? '"\n"').replace(/^"(.*)"$/, '$1').replace(/\\n/g, '\n');
-      rep = (await Promise.all(parts.map(async (b) => (await noweb(text, b.body, headerArgs(text, b), ctx, mode, depth, [...seen, name])).replace(/\n$/, '')))).join(sep);
+      // each part is followed by its own :noweb-sep (a newline by default), except the last
+      const sepOf = (b) => { const v = headerArgs(text, b).get(':noweb-sep'); return v === undefined ? '\n' : v.replace(/^"(.*)"$/, '$1').replace(/\\n/g, '\n'); };
+      const texts = await Promise.all(parts.map(async (b) => (await noweb(text, b.body, headerArgs(text, b), ctx, mode, depth, [...seen, name])).replace(/\n$/, '')));
+      rep = texts.map((t, k) => (k < parts.length - 1 ? t + sepOf(parts[k]) : t)).join('');
     }
-    const pad = `${indent}${before.replace(/\S/g, ' ')}`;
-    out += body.slice(last, m.index) + indent + before + rep.split('\n').map((l, i) => (i ? pad + l : l)).join('\n');
+    const pad = `${lead}${before.replace(/\S/g, ' ')}`;
+    const pre = body.slice(last, m.index);
+    out += (strip && mode === 'tangle' ? pre.replace(/[ \t]+$/, '') : pre) + rep.split('\n').map((l, i) => (i ? pad + l : l)).join('\n');
     last = m.index + all.length;
   }
   return out + body.slice(last);
@@ -424,10 +430,13 @@ export function resultLines(value, params, b, { inline = false } = {}) {
   if (f.includes('html')) lines = block('export html', textOf(value));
   else if (f.includes('latex')) lines = block('export latex', (!out && tableLines(value)) || textOf(value));
   else if (f.includes('org')) lines = block('src org', textOf(value));
-  else if (f.includes('code')) lines = block(`src ${lang}`, show(value, true).split('\n'));
+  else if (f.includes('code')) lines = block(`src ${lang}`, [show(value, true).replace(/\n/g, '\\n')]);
   else if (f.includes('drawer')) lines = [':results:', ...textOf(value), ':end:'];
   else if (f.includes('raw')) lines = textOf(value);
-  else if (f.includes('pp') || f.includes('scalar') || f.includes('verbatim')) lines = prefixed(show(value, true));
+  else if (f.includes('pp') || f.includes('scalar') || f.includes('verbatim')) {
+    const t = show(value, true).replace(/\n$/, '').split('\n');
+    lines = t.length >= 10 ? block('example', t) : prefixed(show(value, true));
+  }
   else if (f.includes('list') && !out) lines = isList(value) ? value.map((x) => `- ${cellText(x)}`) : prefixed(`- ${plain(value)}`);
   else if (f.includes('list')) lines = prefixed(`- ${plain(value)}`);
   else if (!out && (f.includes('table') || f.includes('vector') || f.includes('wrap') || !f.length) && (isList(value) || f.includes('table') || f.includes('vector'))) {
@@ -712,7 +721,8 @@ export async function tangle(text, file, ctx) {
   const base = file.replace(/\.[^./]*$/, '');
   const files = new Map();
   const counts = new Map();
-  for (const b of blocks(text)) {
+  const all = blocks(text);
+  for (const [k, b] of all.entries()) {
     const params = headerArgs(text, b);
     const t = params.get(':tangle') ?? 'no';
     if (t === 'no') continue;
@@ -729,7 +739,13 @@ export async function tangle(text, file, ctx) {
       const search = b.name ?? (h ? `*${h.title}` : lines[b.begin].replace(/^\s*#/, '').trim());
       body = `${mark} [[file:${file}::${search}][${label}]]\n${body}${mark} ${label} ends here\n`;
     }
-    if (['org', 'both'].includes(c) && h) body = `${mark} ${h.title}\n\n${body}`;
+    if (['org', 'both'].includes(c)) {
+      // the text since the heading, or since the end of the block before it, as comments
+      const prev = all[k - 1];
+      const from = prev && (!h || prev.end > h.line) ? prev.end : h ? h.line : null;
+      const ctext = from === null ? [] : [...(from === prev?.end ? [''] : []), ...lines.slice(from === prev?.end ? from + 1 : from, b.first)].map((l) => l.replace(/^\*+[ \t]+/, ''));
+      if (ctext.length) body = `${ctext.map((l) => (l ? `${mark} ${l}` : l)).join('\n')}\n\n${body}`;
+    }
     if (params.get(':shebang')) body = `${params.get(':shebang').replace(/^"(.*)"$/, '$1')}\n${body}`;
     const padded = params.get(':padline') !== 'no';
     files.set(target, [...(files.get(target) ?? []), { body, padded }]);
@@ -746,12 +762,18 @@ export function tabLine(text, line) {
   const b = blockAt(text, line);
   if (!b || line <= b.begin || line >= b.end || languageOf(b.lang) !== 'emacs-lisp') return null;
   const lines = text.split('\n');
-  const old = /^[ \t]*/.exec(lines[line])[0].length;
-  const want = indentOf(lines.slice(b.begin + 1, b.end).join('\n'), line - b.begin - 1);
-  if (want === null) return { text, old, indent: old };
-  const indent = b.indent.length + 2 + want;
-  lines[line] = ' '.repeat(indent) + lines[line].slice(old);
-  return { text: lines.join('\n'), old, indent };
+  const body = lines.slice(b.begin + 1, b.end);
+  const rel = line - b.begin - 1;
+  const strip = Math.min(...body.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length), Infinity);
+  const edit = body.map((l) => (l.trim() ? l.slice(strip) : ''));
+  const old = /^[ \t]*/.exec(edit[rel])[0].length;
+  const want = indentOf(edit.join('\n'), rel);
+  if (want !== null) edit[rel] = ' '.repeat(want) + edit[rel].replace(/^[ \t]*/, '');
+  // the whole block goes back the way C-c ' writes it: the block's indentation and two more on every line
+  const pad = `${b.indent}  `;
+  const out = edit.map((l, i) => (l.trim() || i === rel ? pad + l : ''));
+  const now = /^[ \t]*/.exec(out[rel])[0].length;
+  return { text: [...lines.slice(0, b.begin + 1), ...out, ...lines.slice(b.end)].join('\n'), old: /^[ \t]*/.exec(body[rel])[0].length, indent: now };
 }
 
 // ---- C-c ' -------------------------------------------------------------------------------------------------------------------------------

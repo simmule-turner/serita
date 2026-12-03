@@ -1,0 +1,336 @@
+[
+ {
+  "id": "x20-thr-raw-8",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 8) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 8) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n4\n5\n6\n7\n8\n"
+ },
+ {
+  "id": "x20-thr-out-9",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 9) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 9) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n: 6\n: 7\n: 8\n: 9\n"
+ },
+ {
+  "id": "x20-thr-out-3",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 3) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 3) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n"
+ },
+ {
+  "id": "x20-thr-raw-9",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 9) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 9) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n"
+ },
+ {
+  "id": "x20-thr-val-10",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 10) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 10) \"\\n\")\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-val-11",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 11) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 11) \"\\n\")\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-code",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output code\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output code\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n#+begin_src emacs-lisp\n\"1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n\"\n#+end_src\n"
+ },
+ {
+  "id": "x20-thr-raw-10",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 10) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 10) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"
+ },
+ {
+  "id": "x20-thr-val-3",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 3) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 3) \"\\n\")\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n"
+ },
+ {
+  "id": "x20-thr-raw-3",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 3) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 3) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n"
+ },
+ {
+  "id": "x20-thr-val-9",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 9) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 9) \"\\n\")\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n: 6\n: 7\n: 8\n: 9\n"
+ },
+ {
+  "id": "x20-thr-out-10",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 10) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 10) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-verb",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output verbatim\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output verbatim\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n#+begin_example\n\"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n\"\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-raw-12",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n"
+ },
+ {
+  "id": "x20-thr-val-12",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 12) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 12) \"\\n\")\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-list",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results list\n(number-sequence 1 12)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results list\n(number-sequence 1 12)\n#+end_src\n\n#+RESULTS:\n- 1\n- 2\n- 3\n- 4\n- 5\n- 6\n- 7\n- 8\n- 9\n- 10\n- 11\n- 12\n"
+ },
+ {
+  "id": "x20-thr-out-12",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 12) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-out-11",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 11) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 11) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n#+begin_example\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n#+end_example\n"
+ },
+ {
+  "id": "x20-thr-val-8",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 8) \"\\n\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(mapconcat (function number-to-string) (number-sequence 1 8) \"\\n\")\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n: 6\n: 7\n: 8\n"
+ },
+ {
+  "id": "x20-thr-raw-11",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 11) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output raw\n(dotimes (i 11) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n"
+ },
+ {
+  "id": "x20-thr-out-8",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(dotimes (i 8) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(dotimes (i 8) (princ (format \"%d\\n\" (1+ i))))\n#+end_src\n\n#+RESULTS:\n: 1\n: 2\n: 3\n: 4\n: 5\n: 6\n: 7\n: 8\n"
+ },
+ {
+  "id": "x20-thr-one",
+  "kind": "run",
+  "input": "#+begin_src emacs-lisp :results output\n(princ (make-string 200 ?x))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(princ (make-string 200 ?x))\n#+end_src\n\n#+RESULTS:\n: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+ },
+ {
+  "id": "x20-nw-striptangle",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb strip-tangle\nx <<p>> y\n#+end_src\n",
+  "last": true,
+  "expect": "x (a) y\n"
+ },
+ {
+  "id": "x20-tg-co-todo",
+  "kind": "tangle",
+  "input": "* TODO H :t:\n#+begin_src emacs-lisp :tangle /tmp/c111/co125d.el :comments org\n(+ 1 2)\n#+end_src\n",
+  "expect": ";; TODO H :t:\n\n(+ 1 2)\n"
+ },
+ {
+  "id": "x20-tg-co-both-prose",
+  "kind": "tangle",
+  "input": "* H\nsome text\n#+begin_src emacs-lisp :tangle /tmp/c111/co125f.el :comments both\n(+ 1 2)\n#+end_src\n",
+  "expect": ";; H\n;; some text\n\n;; [[file:tgsrc125.org::*H][H:1]]\n(+ 1 2)\n;; H:1 ends here\n"
+ },
+ {
+  "id": "x20-tg-co-nohead",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :tangle /tmp/c111/co125e.el :comments org\n(+ 1 2)\n#+end_src\n",
+  "expect": "(+ 1 2)\n"
+ },
+ {
+  "id": "x20-nw-sep-userpart",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-A-\"\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes :noweb-sep \"-U-\"\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)-A-(b)\n"
+ },
+ {
+  "id": "x20-tg-co-two",
+  "kind": "tangle",
+  "input": "* H\n#+begin_src emacs-lisp :tangle /tmp/c111/co125b.el :comments org\n(+ 1 2)\n#+end_src\ntext\n#+begin_src emacs-lisp :tangle /tmp/c111/co125b.el :comments org\n(* 2 3)\n#+end_src\n",
+  "expect": ";; H\n\n(+ 1 2)\n\n\n;; text\n\n(* 2 3)\n"
+ },
+ {
+  "id": "x20-nw-sep-three",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-M-\"\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p\n(c)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n(b)-M-(c)\n"
+ },
+ {
+  "id": "x20-nw-stripexport",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb strip-export\nx <<p>> y\n#+end_src\n",
+  "last": true,
+  "expect": "x (a) y\n"
+ },
+ {
+  "id": "x20-tg-nw-strip-export",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1251.el :noweb strip-export\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n(a)\n(y) (a)\n"
+ },
+ {
+  "id": "x20-nw-named",
+  "kind": "expand",
+  "input": "#+NAME: one\n#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n(list <<one>> <<one>>)\n#+end_src\n",
+  "last": true,
+  "expect": "(list (+ 1 2) (+ 1 2))\n"
+ },
+ {
+  "id": "x20-nw-eval",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb eval\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n"
+ },
+ {
+  "id": "x20-nw-sep-second",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-B-\"\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n(b)\n"
+ },
+ {
+  "id": "x20-tg-co-py",
+  "kind": "tangle",
+  "input": "* H\n#+begin_src python :tangle /tmp/c111/co125h.py :comments link\nprint(1)\n#+end_src\n",
+  "expect": "# [[file:tgsrc125.org::*H][H:1]]\nprint(1)\n# H:1 ends here\n"
+ },
+ {
+  "id": "x20-nw-sep-first",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-A-\"\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)-A-(b)\n"
+ },
+ {
+  "id": "x20-nw-noexport",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb no-export\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n"
+ },
+ {
+  "id": "x20-tg-nw-yes",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1254.el :noweb yes\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n(a)\n(y) (a)\n"
+ },
+ {
+  "id": "x20-nw-sep-both",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-A-\"\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p :noweb-sep \"-B-\"\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)-A-(b)\n"
+ },
+ {
+  "id": "x20-tg-nw-tangle",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1253.el :noweb tangle\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n(a)\n(y) (a)\n"
+ },
+ {
+  "id": "x20-tg-co-prose",
+  "kind": "tangle",
+  "input": "* H\nsome text\nmore\n#+begin_src emacs-lisp :tangle /tmp/c111/co125a.el :comments org\n(+ 1 2)\n#+end_src\n",
+  "expect": ";; H\n;; some text\n;; more\n\n(+ 1 2)\n"
+ },
+ {
+  "id": "x20-nw-tangle",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb tangle\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "<<p>>\n"
+ },
+ {
+  "id": "x20-tg-nw-eval",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1256.el :noweb eval\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n<<p>>\n(y) <<p>>\n"
+ },
+ {
+  "id": "x20-tg-nw-strip-tangle",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1250.el :noweb strip-tangle\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n\n(y)\n"
+ },
+ {
+  "id": "x20-nw-args",
+  "kind": "expand",
+  "input": "#+NAME: f\n#+begin_src emacs-lisp :var x=1\n(* x 2)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<f(x=4)>>\n#+end_src\n",
+  "last": true,
+  "expect": "8\n"
+ },
+ {
+  "id": "x20-tg-nw-no",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1255.el :noweb no\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n<<p>>\n(y) <<p>>\n"
+ },
+ {
+  "id": "x20-nw-indent",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n(progn\n  <<p>>)\n#+end_src\n",
+  "last": true,
+  "expect": "(progn\n  (a)\n  (b))\n"
+ },
+ {
+  "id": "x20-tg-co-two-h",
+  "kind": "tangle",
+  "input": "* H\n#+begin_src emacs-lisp :tangle /tmp/c111/co125c.el :comments org\n(+ 1 2)\n#+end_src\n* G\n#+begin_src emacs-lisp :tangle /tmp/c111/co125c.el :comments org\n(* 2 3)\n#+end_src\n",
+  "expect": ";; H\n\n(+ 1 2)\n\n;; G\n\n(* 2 3)\n"
+ },
+ {
+  "id": "x20-nw-missing",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb yes\nx <<nope>> y\n#+end_src\n",
+  "last": false,
+  "expect": "x  y\n"
+ },
+ {
+  "id": "x20-tg-co-sub",
+  "kind": "tangle",
+  "input": "* A\n** B\n#+begin_src emacs-lisp :tangle /tmp/c111/co125g.el :comments org\n(+ 1 2)\n#+end_src\n",
+  "expect": ";; B\n\n(+ 1 2)\n"
+ },
+ {
+  "id": "x20-nw-sep-none",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n(b)\n"
+ },
+ {
+  "id": "x20-nw-sep-user",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :noweb-ref p\n(b)\n#+end_src\n#+begin_src emacs-lisp :noweb yes :noweb-sep \"-U-\"\n<<p>>\n#+end_src\n",
+  "last": true,
+  "expect": "(a)\n(b)\n"
+ },
+ {
+  "id": "x20-tg-nw-no-export",
+  "kind": "tangle",
+  "input": "#+begin_src emacs-lisp :noweb-ref p\n(a)\n#+end_src\n#+begin_src emacs-lisp :tangle /tmp/c111/nw1252.el :noweb no-export\n(x)\n<<p>>\n(y) <<p>>\n#+end_src\n",
+  "expect": "(x)\n(a)\n(y) (a)\n"
+ }
+]

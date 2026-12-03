@@ -1,0 +1,80 @@
+[
+ {
+  "id": "x20-tab-begin",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 0,
+  "expect": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-blank",
+  "input": "#+begin_src emacs-lisp\n(a)\n\n(b)\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n  (a)\n  \n  (b)\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-col0",
+  "input": "#+begin_src emacs-lisp\n    (a)\n(b)\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n      (a)\n  (b)\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-comment",
+  "input": "#+begin_src emacs-lisp\n(a\n;; c\nb)\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n  (a\n   ;; c\n  b)\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-end",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 4,
+  "expect": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-indented",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n          (a))\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n  (defun f (x)\n    (a))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-l1",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 1,
+  "expect": "#+begin_src emacs-lisp\n  (defun f (x)\n  (let ((a 1))\n  (+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-l2",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n  (defun f (x)\n    (let ((a 1))\n  (+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-l3",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 3,
+  "expect": "#+begin_src emacs-lisp\n  (defun f (x)\n  (let ((a 1))\n    (+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-l3m",
+  "input": "#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n",
+  "line": 3,
+  "expect": "#+begin_src emacs-lisp\n  (defun f (x)\n  (let ((a 1))\n    (+ a x)))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-list",
+  "input": "- item\n  #+begin_src emacs-lisp\n  (a\n  b)\n  #+end_src\n",
+  "line": 3,
+  "expect": "- item\n  #+begin_src emacs-lisp\n    (a\n     b)\n  #+end_src\n"
+ },
+ {
+  "id": "x20-tab-region",
+  "input": "#+begin_src emacs-lisp\n(defun f ()\n      (a)\n(b))\n#+end_src\n",
+  "line": 3,
+  "expect": "#+begin_src emacs-lisp\n  (defun f ()\n        (a)\n        (b))\n#+end_src\n"
+ },
+ {
+  "id": "x20-tab-str",
+  "input": "#+begin_src emacs-lisp\n(a \"x\ny\" b)\n#+end_src\n",
+  "line": 2,
+  "expect": "#+begin_src emacs-lisp\n  (a \"x\n  y\" b)\n#+end_src\n"
+ }
+]

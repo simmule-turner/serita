@@ -22,7 +22,7 @@ const DELIM = /[\s()[\]";]/;
  * The indentation, in columns, each line of `text` should have; null for a line that starts inside a string (it is left alone) and for blank lines.
  * @returns {(number|null)[]}
  */
-function indents(text) {
+function indents(text, { keep = false, force = -1 } = {}) {
   const out = [];
   const stack = []; // open forms: { col, elems: [{ col, line }], head }
   let line = 0; let col = 0; let i = 0; let inString = false;
@@ -36,7 +36,7 @@ function indents(text) {
   const decide = () => {
     // called at the first non-blank character of a line, when not in a string
     const c = text[i];
-    if (c === undefined || c === '\n') { out.push(null); return; }
+    if (c === undefined || c === '\n') { out.push(line === force ? indentFor() : null); return; }
     if (c === ';' && text[i + 1] === ';' && text[i + 2] === ';') { out.push(0); return; }
     if (c === ';' && text[i + 1] !== ';') { out.push(undefined); return; } // a single ; comment: left as it is
     out.push(indentFor());
@@ -50,7 +50,12 @@ function indents(text) {
     const spec = SPECIAL[top.head];
     if (spec !== undefined) {
       const k = n - 1; // the index of the argument this line starts
-      if (spec === 'defun') return k >= 1 ? top.col + 2 : top.col + 4;
+      if (spec === 'defun') { // the line after the form's first line is indented two; later ones line up with the sibling above
+        if (k < 1) return top.col + 4;
+        if (top.elems.every((e) => e.line === top.elems[0].line)) return top.col + 2;
+        const prev = top.elems[n - 1];
+        return top.elems.find((e) => e.line === prev.line).col;
+      }
       if (k < spec) {
         if (k <= 1) return top.col + 4;
         const prev = [...top.elems].reverse().find((e) => e.line < line && top.elems.findIndex((x) => x.line === e.line) === top.elems.indexOf(e));
@@ -70,7 +75,7 @@ function indents(text) {
         let j = i; while (text[j] === ' ' || text[j] === '\t') j++;
         const save = i; i = j; decide(); i = j;
         const t = out[out.length - 1];
-        col = typeof t === 'number' ? t : j - save;
+        col = keep || typeof t !== 'number' ? j - save : t;
       }
     }
     if (i >= text.length) break;
@@ -118,8 +123,11 @@ export function indentLisp(text) {
   return text.split('\n').map((l, k) => (levels[k] === null || levels[k] === undefined ? l : ' '.repeat(levels[k]) + l.replace(/^[ \t]+/, ''))).join('\n');
 }
 
-/** The indentation line `n` (0-based) of `text` should have, or null when it is left alone. */
+/**
+ * The indentation line `n` (0-based) of `text` should have as TAB gives it: the lines above stay as they are. Null when the line is left alone.
+ * Blank lines get the indentation a line there would have.
+ */
 export function indentOf(text, n) {
-  const v = indents(text)[n];
+  const v = indents(text, { keep: true, force: n })[n];
   return v === undefined ? null : v;
 }

@@ -47,9 +47,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
 
 * Later: Babel
-- Color and format the code of source blocks in languages other than Emacs Lisp (the languages Org Mode knows), as their modes do.
-- Check against Emacs, with the next conformance round: the line count at which long output goes into a ~#+begin_example~ block; ~strip-tangle~ and ~strip-export~ for :noweb and which block's ~:noweb-sep~ is used; ~:comments org~ with text between the heading and the block; which words Emacs colors as keywords in Emacs Lisp; TAB in the body of a block in the middle of a list item.
-- Emacs Lisp functions a block still cannot call: files and the environment, JSON and base64, ~calc-eval~, bool-vectors, ~rx~ and the exact output of ~regexp-opt~, the ~org-*~ functions inside Lisp (~org-mode~, ~org-version~, ~org-get-heading~), ~buffer-name~, ~major-mode~, ~pp~, ~time-convert~, ~aset~ on a string, the wrong-number-of-arguments error of a built-in, the exact printed form of byte-compiled functions, ~(setf (cdr (last l)))~, ~func-arity~ of a built-in.
+- Emacs Lisp functions a block cannot call yet that blocks commonly use: ~pp~, ~buffer-name~, ~time-convert~, and ~org-version~ and ~org-get-heading~.
 
 * Later: documentation
 - A Babel reference for the Info reader (~manual/babel.org~), written when Babel comes, with its keys and commands in the same test that checks the others.

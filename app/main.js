@@ -699,14 +699,22 @@ function sourceLayer(text) {
   if (sourceLayerMemo.key === key) return sourceLayerMemo.layer;
   const rows = new Map();
   let colored = false;
-  if (on && /#\+begin_src/i.test(text)) {
+  if (/#\+begin_(src|example)/i.test(text)) {
     const lines = text.split('\n');
     for (const b of sourceBlocks(text)) {
       rows.set(b.begin, { line: 'tv-blockline' }); rows.set(b.end, { line: 'tv-blockline' });
-      const lisp = babelLanguage(b.lang) === 'emacs-lisp';
+      const lisp = on && babelLanguage(b.lang) === 'emacs-lisp';
       const spans = lisp ? fontify(lines.slice(b.begin + 1, b.end).join('\n')) : [];
       colored ||= lisp;
       for (let r = b.begin + 1; r < b.end; r++) rows.set(r, { line: 'tv-block', spans: spans[r - b.begin - 1] ?? [] });
+    }
+    for (let r = 0; r < lines.length; r++) { // #+begin_example blocks have the same background and begin and end lines, and no coloring
+      if (rows.has(r) || !/^[ \t]*#\+begin_example\b/i.test(lines[r])) continue;
+      const end = lines.findIndex((l, n) => n > r && /^[ \t]*#\+end_example\b/i.test(l));
+      if (end < 0) continue;
+      rows.set(r, { line: 'tv-blockline' }); rows.set(end, { line: 'tv-blockline' });
+      for (let n = r + 1; n < end; n++) rows.set(n, { line: 'tv-block', spans: [] });
+      r = end;
     }
   }
   sourceLayerMemo = { key, layer: { rows, colored } };

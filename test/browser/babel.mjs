@@ -69,7 +69,8 @@ await at(LISP, 4);
 ok(await page.locator('main.colored').count() === 1 && await page.locator('#hl .fl-keyword').count() >= 2 && await page.locator('#hl .fl-string').count() === 1, 'Emacs Lisp in a block is colored');
 ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'and the block has its own background');
 await page.keyboard.press('Tab');
-ok((await page.inputValue('#editor')).split('\n')[4] === '      (+ a x)))', 'TAB indents a line of the block as Emacs Lisp does, with spaces');
+const tabbed = (await page.inputValue('#editor')).split('\n');
+ok(tabbed[4] === '    (+ a x)))' && tabbed[1] === '  (defun f (x)', 'TAB indents the line as Emacs Lisp does and writes the block back two spaces in');
 await at(LISP, 2);
 await palette('org-babel-expand-src-block');
 ok((await page.locator('.tab.current .title').innerText()).startsWith('*Org-Babel Preview ') && (await page.inputValue('#editor')).startsWith("(let ((x '5))"), 'expand shows the code with its variables in a buffer of its own');
@@ -81,6 +82,7 @@ await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify
 await page.reload(); await page.waitForSelector('.tab.current');
 await at(LISP, 4);
 ok(await page.locator('main.colored').count() === 0 && await page.locator('#hl .fl-keyword').count() === 0, 'Highlight source blocks off leaves the code plain');
+ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'but the block keeps its background and begin and end lines');
 
 console.log(errors.length ? errors.join('\n') : '');
 ok(errors.length === 0, 'no page errors');

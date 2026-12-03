@@ -6,33 +6,26 @@ import { readFileSync } from 'node:fs';
 import { indentLisp } from '../core/lisp-indent.js';
 import { fontify } from '../core/lisp-font.js';
 import { tabLine } from '../core/babel.js';
+import { readForms } from '../core/lisp-read.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/oracle/lisp-indent.json', import.meta.url), 'utf8'));
 for (const c of cases) test(`oracle: ${c.id}`, () => assert.equal(indentLisp(c.input), c.expect));
 
-test('TAB in an emacs-lisp block indents under the block and two spaces', () => {
-  const t = '#+begin_src emacs-lisp\n(defun f (x)\n(let ((a 1))\n(+ a x)))\n#+end_src\n';
-  const r = tabLine(t, 3);
-  assert.equal(r.text.split('\n')[3], '      (+ a x)))');
-  assert.equal(r.indent, 6);
-  assert.equal(tabLine(t, 0), null);
-  assert.equal(tabLine('#+begin_src python\nx\n#+end_src\n', 1), null);
-});
+const tabs = JSON.parse(readFileSync(new URL('./fixtures/oracle/lisp-tab.json', import.meta.url), 'utf8'));
+for (const c of tabs) test(`oracle TAB: ${c.id}`, () => assert.equal(tabLine(c.input, c.line)?.text ?? c.input, c.expect));
+test('TAB is for Emacs Lisp blocks only', () => assert.equal(tabLine('#+begin_src python\nx\n#+end_src\n', 1), null));
 
-test('TAB in an indented block keeps the block indentation', () => {
-  const t = '- item\n  #+begin_src emacs-lisp\n  (if a\n  b)\n  #+end_src\n';
-  assert.equal(tabLine(t, 3).indent, 8);
-});
-
-test('fontify finds comments, strings, keywords, names and constants', () => {
-  const f = fontify(';; c\n(defun f (x)\n  "d"\n  (if x :k nil))');
-  const cls = (n) => f[n].map((x) => x.cls);
-  assert.deepEqual(cls(0), ['fl-comment']);
-  assert.deepEqual(cls(1), ['fl-keyword', 'fl-function']);
-  assert.deepEqual(cls(2), ['fl-string']);
-  assert.deepEqual(cls(3), ['fl-keyword', 'fl-constant', 'fl-constant']);
-});
-
-test('fontify leaves quoted lists as data', () => {
-  assert.deepEqual(fontify("'(if a b)")[0], []);
-});
+// font-lock: the faces as Emacs names them, string and doc faces counted as one, comment and comment-delimiter faces as one
+const FACE = { 'fl-keyword': 'font-lock-keyword-face', 'fl-function': 'font-lock-function-name-face', 'fl-variable': 'font-lock-variable-name-face', 'fl-constant': 'font-lock-constant-face', 'fl-builtin': 'font-lock-builtin-face', 'fl-type': 'font-lock-type-face', 'fl-warning': 'font-lock-warning-face', 'fl-string': 'font-lock-string-face', 'fl-comment': 'font-lock-comment-face' };
+const NORM = { 'font-lock-doc-face': 'font-lock-string-face', 'font-lock-comment-delimiter-face': 'font-lock-comment-face' };
+const merge = (a) => { const r = []; for (const [t, f] of a) { const s = t.replace(/\s+/g, ''); if (!s) continue; if (r.length && r[r.length - 1][1] === f) r[r.length - 1][0] += s; else r.push([s, f]); } return r; };
+const fonts = JSON.parse(readFileSync(new URL('./fixtures/oracle/lisp-font.json', import.meta.url), 'utf8'));
+for (const c of fonts) {
+  test(`oracle font-lock: ${c.id}`, () => {
+    const want = merge(readForms(c.oracle, { floats: true })[0].map(([t, f]) => [t, NORM[f.sym] ?? f.sym]));
+    const lines = c.code.split('\n');
+    const got = [];
+    fontify(c.code).forEach((sp, i) => sp.slice().sort((a, b) => a.from - b.from).forEach((x) => got.push([lines[i].slice(x.from, x.to), FACE[x.cls]])));
+    assert.deepEqual(merge(got), want);
+  });
+}

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.13
+Source blocks now match more Emacs results. TAB in an Emacs Lisp block indents the line you are on and writes the block back with its two-space indentation, as C-c ' does; Lisp coloring follows Emacs's keyword, type and warning faces; the block background and begin/end lines stay when coloring is off. Output of ten or more lines goes in an example block, noweb separators and the strip-export, strip-tangle, tangle and eval modes follow Emacs, and :comments org takes the heading or the text before the block.
+Verified: Emacs 30.1 oracle results for 13 TAB, 20 font-lock, 22 result-threshold and 31 noweb and tangle cases.
+
 * 0.17.12
 Source blocks look and behave more like Emacs. The code of an Emacs Lisp block is colored and TAB indents it as emacs-lisp-mode does, with spaces; the Lisp setting boxes show their code indented the same way. C-c C-v v shows the code a block would run, C-c C-v d splits a block or makes a new one, and C-u C-c C-v k removes every result. Blocks can now use cl-loop, pcase, seq-let, cl-defstruct and decode-time, :noweb has its other values, and :tangle writes comments. Subtree and visible-part exports keep their place when results are written in.
 Verified: Emacs 30.1 oracle results for 240 Emacs Lisp, 14 tangle, 12 demarcate, 9 expand and 51 indentation cases; unit tests and the babel browser test.
