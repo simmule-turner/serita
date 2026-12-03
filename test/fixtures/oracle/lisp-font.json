@@ -98,5 +98,205 @@
   "id": "x20-fl-let-star",
   "code": "(let* ((a 1)) (progn a))\n(when-let ((x 1)) x)",
   "oracle": "((\"let*\" font-lock-keyword-face) (\"progn\" font-lock-keyword-face) (\"when-let\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-bq",
+  "code": "`(let ,x)\n(a (if b c) (when d e))\n'(a (if b c))\n(a . (if b c))\n#'(lambda (x) x)\n(function (lambda (x) x))",
+  "oracle": "((\"let\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"when\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face) (\"function\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-cl-keywords",
+  "code": "(cl-loop for i from 1 to 10 collect i)\n(cl-loop for x in l when x do (f x) finally return 1)\n(cl-loop with a = 1 while a repeat 3 append '(1) sum 1 maximize 2)\n(loop for i below 3 collect i)",
+  "oracle": "((\"cl-loop\" font-lock-keyword-face) (\"cl-loop\" font-lock-keyword-face) (\"cl-loop\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-comments",
+  "code": ";; one\n;;; two\n;;;; three\n; four\n(a) ; trailing\n(b ;; mid\n c)\n#| not a comment |#\n(c \"; in string\")\n?\\; (d)\n#!shebang",
+  "oracle": "((\";; \" font-lock-comment-delimiter-face) (\"one\n\" font-lock-comment-face) (\";;; \" font-lock-comment-delimiter-face) (\"two\n\" font-lock-comment-face) (\";;;; \" font-lock-comment-delimiter-face) (\"three\n\" font-lock-comment-face) (\"; \" font-lock-comment-delimiter-face) (\"four\n\" font-lock-comment-face) (\"; \" font-lock-comment-delimiter-face) (\"trailing\n\" font-lock-comment-face) (\";; \" font-lock-comment-delimiter-face) (\"mid\n\" font-lock-comment-face) (\"\\\"; in string\\\"\" font-lock-string-face))"
+ },
+ {
+  "id": "x21-fl-conditions",
+  "code": "(condition-case e (a) (error 1) (user-error 2) (quit 3) (wrong-type-argument 4) ((error quit) 5) (t 6) (file-error 7) (args-out-of-range 8) (arith-error 9) (void-variable 10) (void-function 11))\n(condition-case nil (a) (error nil))\n(condition-case-unless-debug e (a) (error 1))\n(ignore-error wrong-type-argument (a))",
+  "oracle": "((\"condition-case\" font-lock-keyword-face) (\"error\" font-lock-warning-face) (\"user-error\" font-lock-warning-face) (\"error\" font-lock-warning-face) (\"condition-case\" font-lock-keyword-face) (\"error\" font-lock-warning-face) (\"condition-case-unless-debug\" font-lock-keyword-face) (\"error\" font-lock-warning-face) (\"ignore-error\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-constants",
+  "code": "(a :k :key-two 'nil t nil 'foo ?a ?\\n ?\\C-a 1 1.5 #x10 \"s\" 'quoted [v 1 2] #s(h) #b101 -1 +1 .5)\n(featurep 'foo)\n(require 'foo nil t)\n(provide 'bar)\n(declare-function f \"file\")",
+  "oracle": "((\":k\" font-lock-builtin-face) (\":key-two\" font-lock-builtin-face) (\"\\\"s\\\"\" font-lock-string-face) (\"featurep\" font-lock-keyword-face) (\"foo\" font-lock-constant-face) (\"require\" font-lock-keyword-face) (\"foo\" font-lock-constant-face) (\"provide\" font-lock-keyword-face) (\"bar\" font-lock-constant-face) (\"declare-function\" font-lock-keyword-face) (\"\\\"file\\\"\" font-lock-string-face))"
+ },
+ {
+  "id": "x21-fl-defs",
+  "code": "(defun a-fn (x) x)\n(defmacro a-mac (x) x)\n(defsubst a-sub (x) x)\n(defvar a-var 1)\n(defconst a-const 1)\n(defcustom a-cus 1 \"d\")\n(defgroup a-grp nil \"d\")\n(defface a-face '((t)) \"d\")\n(defalias 'a-alias 'car)\n(defvar-local a-loc 1)\n(define-minor-mode a-mode \"d\")\n(define-derived-mode a-dm text-mode \"d\")\n(define-error 'a-err \"d\")\n(cl-defun a-cl (x) x)\n(cl-defmacro a-clm (x) x)\n(cl-defmethod a-meth ((x integer)) x)\n(cl-defgeneric a-gen (x))\n(cl-defstruct a-struct x)\n(ert-deftest a-test () t)\n(defadvice a-adv (around x))\n(define-inline a-inl (x) x)\n(defsetf a-set (x) (y) y)",
+  "oracle": "((\"defun\" font-lock-keyword-face) (\"a-fn\" font-lock-function-name-face) (\"defmacro\" font-lock-keyword-face) (\"a-mac\" font-lock-function-name-face) (\"defsubst\" font-lock-keyword-face) (\"a-sub\" font-lock-function-name-face) (\"defvar\" font-lock-keyword-face) (\"a-var\" font-lock-variable-name-face) (\"defconst\" font-lock-keyword-face) (\"a-const\" font-lock-variable-name-face) (\"defcustom\" font-lock-keyword-face) (\"a-cus\" font-lock-variable-name-face) (\"\\\"d\\\"\" font-lock-doc-face) (\"defgroup\" font-lock-keyword-face) (\"a-grp\" font-lock-type-face) (\"\\\"d\\\"\" font-lock-doc-face) (\"defface\" font-lock-keyword-face) (\"a-face\" font-lock-variable-name-face) (\"\\\"d\\\"\" font-lock-doc-face) (\"defalias\" font-lock-keyword-face) (\"a-alias\" font-lock-function-name-face) (\"defvar-local\" font-lock-keyword-face) (\"a-loc\" font-lock-variable-name-face) (\"define-minor-mode\" font-lock-keyword-face) (\"a-mode\" font-lock-function-name-face) (\"\\\"d\\\"\" font-lock-doc-face) (\"define-derived-mode\" font-lock-keyword-face) (\"a-dm\" font-lock-function-name-face) (\"\\\"d\\\"\" font-lock-string-face) (\"define-error\" font-lock-keyword-face) (\"a-err\" font-lock-variable-name-face) (\"\\\"d\\\"\" font-lock-string-face) (\"cl-defun\" font-lock-keyword-face) (\"a-cl\" font-lock-function-name-face) (\"cl-defmacro\" font-lock-keyword-face) (\"a-clm\" font-lock-function-name-face) (\"cl-defmethod\" font-lock-keyword-face) (\"a-meth\" font-lock-function-name-face) (\"cl-defgeneric\" font-lock-keyword-face) (\"a-gen\" font-lock-function-name-face) (\"cl-defstruct\" font-lock-keyword-face) (\"a-struct\" font-lock-type-face) (\"ert-deftest\" font-lock-keyword-face) (\"a-test\" font-lock-function-name-face) (\"defadvice\" font-lock-keyword-face) (\"a-adv\" font-lock-function-name-face) (\"define-inline\" font-lock-keyword-face) (\"a-inl\" font-lock-function-name-face))"
+ },
+ {
+  "id": "x21-fl-docs",
+  "code": "(defun f (x)\n  \"Doc.\"\n  (interactive)\n  \"not doc\" x)\n(defvar v 1 \"doc for v\")\n(defcustom c 1 \"doc c\" :type 'integer :group 'g)\n(defconst k 1 \"doc k\")\n(defmacro m (x) \"doc m\" x)\n(cl-defun g () \"doc g\" 1)\n(defun h () \"multi\nline doc\" 1)\n(lambda () \"in lambda\" 1)",
+  "oracle": "((\"defun\" font-lock-keyword-face) (\"f\" font-lock-function-name-face) (\"\\\"Doc.\\\"\" font-lock-doc-face) (\"interactive\" font-lock-keyword-face) (\"\\\"not doc\\\"\" font-lock-string-face) (\"defvar\" font-lock-keyword-face) (\"v\" font-lock-variable-name-face) (\"\\\"doc for v\\\"\" font-lock-doc-face) (\"defcustom\" font-lock-keyword-face) (\"c\" font-lock-variable-name-face) (\"\\\"doc c\\\"\" font-lock-doc-face) (\":type\" font-lock-builtin-face) (\":group\" font-lock-builtin-face) (\"defconst\" font-lock-keyword-face) (\"k\" font-lock-variable-name-face) (\"\\\"doc k\\\"\" font-lock-doc-face) (\"defmacro\" font-lock-keyword-face) (\"m\" font-lock-function-name-face) (\"\\\"doc m\\\"\" font-lock-doc-face) (\"cl-defun\" font-lock-keyword-face) (\"g\" font-lock-function-name-face) (\"\\\"doc g\\\"\" font-lock-doc-face) (\"defun\" font-lock-keyword-face) (\"h\" font-lock-function-name-face) (\"\\\"multi\nline doc\\\"\" font-lock-doc-face) (\"lambda\" font-lock-keyword-face) (\"\\\"in lambda\\\"\" font-lock-doc-face))"
+ },
+ {
+  "id": "x21-fl-lambda-forms",
+  "code": "(lambda (x) x)\n#'(lambda (x) x)\n(function (lambda (x) x))\n(function car)\n#'car\n(funcall #'identity 1)\n(apply 'f '(1))",
+  "oracle": "((\"lambda\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face) (\"function\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face) (\"function\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-nested",
+  "code": "(let ((x (if a b c))) (when x (unless y (progn (and a (or b c))))))\n(list (if a b) (let ((q 1)) q))\n(mapcar (lambda (x) (when x x)) l)\n(setq a (cond ((x) 1) (t 2)))",
+  "oracle": "((\"let\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"when\" font-lock-keyword-face) (\"unless\" font-lock-keyword-face) (\"progn\" font-lock-keyword-face) (\"and\" font-lock-keyword-face) (\"or\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"let\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face) (\"when\" font-lock-keyword-face) (\"setq\" font-lock-keyword-face) (\"cond\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-q00",
+  "code": "'(and a)\n'(or a)\n'(not a)\n'(if a)\n'(when a)\n'(unless a)\n'(cond a)\n'(case a)\n'(pcase a)\n'(while a)\n'(dolist a)\n'(dotimes a)\n'(let a)\n'(let* a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-q01",
+  "code": "'(letrec a)\n'(progn a)\n'(prog1 a)\n'(prog2 a)\n'(catch a)\n'(throw a)\n'(condition-case a)\n'(ignore-errors a)\n'(unwind-protect a)\n'(save-excursion a)\n'(save-restriction a)\n'(save-match-data a)\n'(with-current-buffer a)\n'(with-temp-buffer a)",
+  "oracle": "((\"catch\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"throw\" font-lock-keyword-face) (\"a\" font-lock-constant-face))"
+ },
+ {
+  "id": "x21-fl-q02",
+  "code": "'(with-output-to-string a)\n'(lambda a)\n'(function a)\n'(quote a)\n'(setq a)\n'(setq-local a)\n'(setq-default a)\n'(defun a)\n'(defmacro a)\n'(defsubst a)\n'(defvar a)\n'(defconst a)\n'(defcustom a)\n'(defgroup a)",
+  "oracle": "((\"defun\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defmacro\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defsubst\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defvar\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defconst\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defcustom\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defgroup\" font-lock-keyword-face) (\"a\" font-lock-type-face))"
+ },
+ {
+  "id": "x21-fl-q03",
+  "code": "'(defface a)\n'(defalias a)\n'(defvar-local a)\n'(define-minor-mode a)\n'(define-derived-mode a)\n'(define-error a)\n'(cl-defun a)\n'(cl-defmacro a)\n'(cl-defgeneric a)\n'(cl-defmethod a)\n'(cl-defstruct a)\n'(cl-loop a)\n'(cl-case a)\n'(cl-flet a)",
+  "oracle": "((\"defface\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defalias\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defvar-local\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"define-minor-mode\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"define-derived-mode\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"define-error\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"cl-defun\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defmacro\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defgeneric\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defmethod\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defstruct\" font-lock-keyword-face) (\"a\" font-lock-type-face))"
+ },
+ {
+  "id": "x21-fl-q04",
+  "code": "'(cl-labels a)\n'(cl-block a)\n'(cl-return a)\n'(cl-return-from a)\n'(cl-dolist a)\n'(cl-dotimes a)\n'(cl-incf a)\n'(cl-decf a)\n'(cl-letf a)\n'(cl-assert a)\n'(cl-destructuring-bind a)\n'(cl-remove-if a)\n'(incf a)\n'(push a)",
+  "oracle": "((\"cl-assert\" font-lock-warning-face))"
+ },
+ {
+  "id": "x21-fl-q05",
+  "code": "'(pop a)\n'(add-to-list a)\n'(add-hook a)\n'(remove-hook a)\n'(require a)\n'(provide a)\n'(declare-function a)\n'(eval-when-compile a)\n'(eval-and-compile a)\n'(declare a)\n'(interactive a)\n'(when-let a)\n'(if-let a)\n'(when-let* a)",
+  "oracle": "((\"require\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"provide\" font-lock-keyword-face) (\"a\" font-lock-constant-face))"
+ },
+ {
+  "id": "x21-fl-q06",
+  "code": "'(if-let* a)\n'(and-let* a)\n'(named-let a)\n'(pcase-let a)\n'(pcase-let* a)\n'(pcase-dolist a)\n'(pcase-lambda a)\n'(seq-let a)\n'(let-alist a)\n'(dlet a)\n'(thread-first a)\n'(thread-last a)\n'(list a)\n'(cons a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-q07",
+  "code": "'(car a)\n'(cdr a)\n'(mapcar a)\n'(mapc a)\n'(message a)\n'(format a)\n'(insert a)\n'(concat a)\n'(apply a)\n'(funcall a)\n'(error a)\n'(signal a)\n'(user-error a)\n'(warn a)",
+  "oracle": "((\"error\" font-lock-warning-face) (\"signal\" font-lock-warning-face) (\"user-error\" font-lock-warning-face) (\"warn\" font-lock-warning-face))"
+ },
+ {
+  "id": "x21-fl-q08",
+  "code": "'(print a)\n'(princ a)\n'(identity a)\n'(ignore a)\n'(nil a)\n'(t a)\n'(autoload a)\n'(load a)\n'(eval a)\n'(macroexpand a)\n'(ert-deftest a)\n'(should a)\n'(with-eval-after-load a)\n'(use-package a)",
+  "oracle": "((\"ert-deftest\" font-lock-keyword-face) (\"a\" font-lock-function-name-face))"
+ },
+ {
+  "id": "x21-fl-q09",
+  "code": "'(setf a)\n'(cl-pushnew a)\n'(cl-first a)\n'(cl-remove a)\n'(file-name-directory a)\n'(buffer-string a)\n'(goto-char a)\n'(point a)\n'(forward-line a)\n'(looking-at a)\n'(string-match a)\n'(org-todo a)\n'(org-element-at-point a)\n'(save-current-buffer a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-special",
+  "code": "(setq load-path nil)\n(let ((case-fold-search t) (buffer-file-name nil)) (a))\n(a most-positive-fixnum)\n(a emacs-version)\n(a this-command)\n(a major-mode)\n(a lexical-binding)\n(a debug-on-error)\n(a default-directory)",
+  "oracle": "((\"setq\" font-lock-keyword-face) (\"let\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-strings",
+  "code": "\"a\\\"b\" \"c\\\\\" \"multi\nline\" \"\" \"\\n\\t\" \"%s %d\" ?\\\" (f \"unterminated",
+  "oracle": "((\"\\\"a\\\\\\\"b\\\"\" font-lock-string-face) (\"\\\"c\\\\\\\\\\\"\" font-lock-string-face) (\"\\\"multi\nline\\\"\" font-lock-string-face) (\"\\\"\\\"\" font-lock-string-face) (\"\\\"\\\\n\\\\t\\\"\" font-lock-string-face) (\"\\\"%s %d\\\"\" font-lock-string-face) (\"\\\"unterminated\" font-lock-string-face))"
+ },
+ {
+  "id": "x21-fl-symbols",
+  "code": "(my-if a)\n(if-foo a)\n(foo-if a)\n(if* a)\n(let-foo a)\n(letx a)\n(IF a)\n(If a)\n(when- a)\n(-when a)\n(progn1 a)\n(defun-x a)\n(my/defun a)\nif\nlet\n(a if)\n(a let b)\n(if)\n(let)",
+  "oracle": "((\"if\" font-lock-keyword-face) (\"let\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-types",
+  "code": "(defun f (a &optional b &rest c &key d &aux e &body f &environment g &whole h) nil)\n(cl-defun g (&key a &allow-other-keys) nil)\n(cl-defstruct (pt (:constructor mk)) x y)\n(cl-defstruct pt2 x)\n(cl-defgeneric h (a b))",
+  "oracle": "((\"defun\" font-lock-keyword-face) (\"f\" font-lock-function-name-face) (\"&optional\" font-lock-type-face) (\"&rest\" font-lock-type-face) (\"&key\" font-lock-type-face) (\"&aux\" font-lock-type-face) (\"&body\" font-lock-type-face) (\"&environment\" font-lock-type-face) (\"&whole\" font-lock-type-face) (\"cl-defun\" font-lock-keyword-face) (\"g\" font-lock-function-name-face) (\"&key\" font-lock-type-face) (\"&allow-other-keys\" font-lock-type-face) (\"cl-defstruct\" font-lock-keyword-face) (\"pt\" font-lock-type-face) (\":constructor\" font-lock-builtin-face) (\"cl-defstruct\" font-lock-keyword-face) (\"pt2\" font-lock-type-face) (\"cl-defgeneric\" font-lock-keyword-face) (\"h\" font-lock-function-name-face))"
+ },
+ {
+  "id": "x21-fl-w00",
+  "code": "(and a)\n(or a)\n(not a)\n(if a)\n(when a)\n(unless a)\n(cond a)\n(case a)\n(pcase a)\n(while a)\n(dolist a)\n(dotimes a)",
+  "oracle": "((\"and\" font-lock-keyword-face) (\"or\" font-lock-keyword-face) (\"if\" font-lock-keyword-face) (\"when\" font-lock-keyword-face) (\"unless\" font-lock-keyword-face) (\"cond\" font-lock-keyword-face) (\"pcase\" font-lock-keyword-face) (\"while\" font-lock-keyword-face) (\"dolist\" font-lock-keyword-face) (\"dotimes\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w01",
+  "code": "(let a)\n(let* a)\n(letrec a)\n(progn a)\n(prog1 a)\n(prog2 a)\n(catch a)\n(throw a)\n(condition-case a)\n(ignore-errors a)\n(unwind-protect a)\n(save-excursion a)",
+  "oracle": "((\"let\" font-lock-keyword-face) (\"let*\" font-lock-keyword-face) (\"letrec\" font-lock-keyword-face) (\"progn\" font-lock-keyword-face) (\"prog1\" font-lock-keyword-face) (\"prog2\" font-lock-keyword-face) (\"catch\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"throw\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"condition-case\" font-lock-keyword-face) (\"ignore-errors\" font-lock-keyword-face) (\"unwind-protect\" font-lock-keyword-face) (\"save-excursion\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w02",
+  "code": "(save-restriction a)\n(save-match-data a)\n(with-current-buffer a)\n(with-temp-buffer a)\n(with-output-to-string a)\n(lambda a)\n(function a)\n(quote a)\n(setq a)\n(setq-local a)\n(setq-default a)\n(defun a)",
+  "oracle": "((\"save-restriction\" font-lock-keyword-face) (\"save-match-data\" font-lock-keyword-face) (\"with-current-buffer\" font-lock-keyword-face) (\"with-temp-buffer\" font-lock-keyword-face) (\"with-output-to-string\" font-lock-keyword-face) (\"lambda\" font-lock-keyword-face) (\"function\" font-lock-keyword-face) (\"quote\" font-lock-keyword-face) (\"setq\" font-lock-keyword-face) (\"setq-local\" font-lock-keyword-face) (\"setq-default\" font-lock-keyword-face) (\"defun\" font-lock-keyword-face) (\"a\" font-lock-function-name-face))"
+ },
+ {
+  "id": "x21-fl-w03",
+  "code": "(defmacro a)\n(defsubst a)\n(defvar a)\n(defconst a)\n(defcustom a)\n(defgroup a)\n(defface a)\n(defalias a)\n(defvar-local a)\n(define-minor-mode a)\n(define-derived-mode a)\n(define-error a)",
+  "oracle": "((\"defmacro\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defsubst\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defvar\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defconst\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defcustom\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defgroup\" font-lock-keyword-face) (\"a\" font-lock-type-face) (\"defface\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"defalias\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defvar-local\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face) (\"define-minor-mode\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"define-derived-mode\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"define-error\" font-lock-keyword-face) (\"a\" font-lock-variable-name-face))"
+ },
+ {
+  "id": "x21-fl-w04",
+  "code": "(cl-defun a)\n(cl-defmacro a)\n(cl-defgeneric a)\n(cl-defmethod a)\n(cl-defstruct a)\n(cl-loop a)\n(cl-case a)\n(cl-flet a)\n(cl-labels a)\n(cl-block a)\n(cl-return a)\n(cl-return-from a)",
+  "oracle": "((\"cl-defun\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defmacro\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defgeneric\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defmethod\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"cl-defstruct\" font-lock-keyword-face) (\"a\" font-lock-type-face) (\"cl-loop\" font-lock-keyword-face) (\"cl-case\" font-lock-keyword-face) (\"cl-flet\" font-lock-keyword-face) (\"cl-labels\" font-lock-keyword-face) (\"cl-block\" font-lock-keyword-face) (\"cl-return\" font-lock-keyword-face) (\"cl-return-from\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w05",
+  "code": "(cl-dolist a)\n(cl-dotimes a)\n(cl-incf a)\n(cl-decf a)\n(cl-letf a)\n(cl-assert a)\n(cl-destructuring-bind a)\n(cl-remove-if a)\n(incf a)\n(push a)\n(pop a)\n(add-to-list a)",
+  "oracle": "((\"cl-dolist\" font-lock-keyword-face) (\"cl-dotimes\" font-lock-keyword-face) (\"cl-incf\" font-lock-keyword-face) (\"cl-decf\" font-lock-keyword-face) (\"cl-letf\" font-lock-keyword-face) (\"cl-assert\" font-lock-warning-face) (\"cl-destructuring-bind\" font-lock-keyword-face) (\"push\" font-lock-keyword-face) (\"pop\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w06",
+  "code": "(add-hook a)\n(remove-hook a)\n(require a)\n(provide a)\n(declare-function a)\n(eval-when-compile a)\n(eval-and-compile a)\n(declare a)\n(interactive a)\n(when-let a)\n(if-let a)\n(when-let* a)",
+  "oracle": "((\"require\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"provide\" font-lock-keyword-face) (\"a\" font-lock-constant-face) (\"declare-function\" font-lock-keyword-face) (\"eval-when-compile\" font-lock-keyword-face) (\"eval-and-compile\" font-lock-keyword-face) (\"declare\" font-lock-keyword-face) (\"interactive\" font-lock-keyword-face) (\"when-let\" font-lock-keyword-face) (\"if-let\" font-lock-keyword-face) (\"when-let*\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w07",
+  "code": "(if-let* a)\n(and-let* a)\n(named-let a)\n(pcase-let a)\n(pcase-let* a)\n(pcase-dolist a)\n(pcase-lambda a)\n(seq-let a)\n(let-alist a)\n(dlet a)\n(thread-first a)\n(thread-last a)",
+  "oracle": "((\"if-let*\" font-lock-keyword-face) (\"and-let*\" font-lock-keyword-face) (\"named-let\" font-lock-keyword-face) (\"pcase-let\" font-lock-keyword-face) (\"pcase-let*\" font-lock-keyword-face) (\"pcase-dolist\" font-lock-keyword-face) (\"pcase-lambda\" font-lock-keyword-face) (\"seq-let\" font-lock-keyword-face) (\"let-alist\" font-lock-keyword-face) (\"dlet\" font-lock-keyword-face) (\"thread-first\" font-lock-keyword-face) (\"thread-last\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w08",
+  "code": "(list a)\n(cons a)\n(car a)\n(cdr a)\n(mapcar a)\n(mapc a)\n(message a)\n(format a)\n(insert a)\n(concat a)\n(apply a)\n(funcall a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-w09",
+  "code": "(error a)\n(signal a)\n(user-error a)\n(warn a)\n(print a)\n(princ a)\n(identity a)\n(ignore a)\n(nil a)\n(t a)\n(autoload a)\n(load a)",
+  "oracle": "((\"error\" font-lock-warning-face) (\"signal\" font-lock-warning-face) (\"user-error\" font-lock-warning-face) (\"warn\" font-lock-warning-face))"
+ },
+ {
+  "id": "x21-fl-w10",
+  "code": "(eval a)\n(macroexpand a)\n(ert-deftest a)\n(should a)\n(with-eval-after-load a)\n(use-package a)\n(setf a)\n(cl-pushnew a)\n(cl-first a)\n(cl-remove a)\n(file-name-directory a)\n(buffer-string a)",
+  "oracle": "((\"ert-deftest\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"with-eval-after-load\" font-lock-keyword-face) (\"use-package\" font-lock-keyword-face) (\"setf\" font-lock-keyword-face) (\"cl-pushnew\" font-lock-keyword-face))"
+ },
+ {
+  "id": "x21-fl-w11",
+  "code": "(goto-char a)\n(point a)\n(forward-line a)\n(looking-at a)\n(string-match a)\n(org-todo a)\n(org-element-at-point a)\n(save-current-buffer a)\n(with-silent-modifications a)\n(inline a)\n(defsetf a)\n(define-inline a)",
+  "oracle": "((\"save-current-buffer\" font-lock-keyword-face) (\"with-silent-modifications\" font-lock-keyword-face) (\"inline\" font-lock-keyword-face) (\"define-inline\" font-lock-keyword-face) (\"a\" font-lock-function-name-face))"
+ },
+ {
+  "id": "x21-fl-w12",
+  "code": "(gv-define-setter a)\n(cl-defsubst a)\n(defadvice a)\n(advice-add a)\n(define-key a)\n(global-set-key a)\n(kbd a)\n(run-hooks a)\n(bound-and-true-p a)\n(boundp a)\n(fboundp a)\n(featurep a)",
+  "oracle": "((\"gv-define-setter\" font-lock-keyword-face) (\"cl-defsubst\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"defadvice\" font-lock-keyword-face) (\"a\" font-lock-function-name-face) (\"bound-and-true-p\" font-lock-keyword-face) (\"featurep\" font-lock-keyword-face) (\"a\" font-lock-constant-face))"
+ },
+ {
+  "id": "x21-fl-w13",
+  "code": "(numberp a)\n(stringp a)\n(symbolp a)\n(listp a)\n(null a)\n(eq a)\n(equal a)\n(memq a)\n(assq a)\n(assoc a)\n(nth a)\n(length a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-w14",
+  "code": "(reverse a)\n(nreverse a)\n(sort a)\n(append a)\n(delq a)\n(remove a)\n(delete a)\n(mapconcat a)\n(string-join a)\n(split-string a)\n(substring a)\n(upcase a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-w15",
+  "code": "(downcase a)\n(number-to-string a)\n(string-to-number a)\n(zerop a)\n(plusp a)\n(1+ a)\n(1- a)\n(+ a)\n(- a)\n(* a)\n(/ a)\n(= a)",
+  "oracle": "nil"
+ },
+ {
+  "id": "x21-fl-w16",
+  "code": "(< a)\n(> a)\n(max a)\n(min a)\n(abs a)",
+  "oracle": "nil"
  }
 ]

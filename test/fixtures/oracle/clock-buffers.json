@@ -1,0 +1,345 @@
+[
+ {
+  "id": "in",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "in-out",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    45
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:15\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "in-out-long",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "out",
+    14,
+    5
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  4:35\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "in-out-zero",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:00\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "zero-remove",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    30,
+    true
+   ]
+  ],
+  "expect": "* TODO Task\nbody\n* Other\n"
+ },
+ {
+  "id": "cancel",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "cancel"
+   ]
+  ],
+  "expect": "* TODO Task\nbody\n* Other\n"
+ },
+ {
+  "id": "cancel-after-prev",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    40
+   ],
+   [
+    "in",
+    0,
+    10,
+    0
+   ],
+   [
+    "cancel"
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:10\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "drawer-t",
+  "text": "* TODO Task\n:LOGBOOK:\n- Note taken on [2026-11-20 Fri 10:00] \\\\\n  hello\n:END:\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\n- Note taken on [DATE] \\\\\n  hello\n:END:\n"
+ },
+ {
+  "id": "drawer-clock-existing",
+  "text": "* TODO Task\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 10:00]--[2026-11-20 Fri 11:00] =>  1:00\n:END:\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\nCLOCK: [DATE]--[DATE] =>  1:00\n:END:\n"
+ },
+ {
+  "id": "drawer-planning",
+  "text": "* TODO Task\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:A: 1\n:END:\nbody\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\nSCHEDULED: <DATE>\n:PROPERTIES:\n:A: 1\n:END:\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\nbody\n"
+ },
+ {
+  "id": "drawer-nil-body",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30,
+    null
+   ]
+  ],
+  "expect": "* TODO Task\nCLOCK: [DATE]\nbody\n* Other\n"
+ },
+ {
+  "id": "drawer-nil-two",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30,
+    null
+   ],
+   [
+    "out",
+    9,
+    40
+   ],
+   [
+    "in",
+    0,
+    10,
+    0,
+    null
+   ]
+  ],
+  "expect": "* TODO Task\nCLOCK: [DATE]\nCLOCK: [DATE]--[DATE] =>  0:10\nbody\n* Other\n"
+ },
+ {
+  "id": "drawer-num",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30,
+    2
+   ],
+   [
+    "out",
+    9,
+    40
+   ],
+   [
+    "in",
+    0,
+    10,
+    0,
+    2
+   ],
+   [
+    "out",
+    10,
+    10
+   ],
+   [
+    "in",
+    0,
+    10,
+    20,
+    2
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\nCLOCK: [DATE]--[DATE] =>  0:10\nCLOCK: [DATE]--[DATE] =>  0:10\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "drawer-name",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30,
+    "CLOCKING"
+   ]
+  ],
+  "expect": "* TODO Task\n:CLOCKING:\nCLOCK: [DATE]\n:END:\nbody\n* Other\n"
+ },
+ {
+  "id": "drawer-after-note",
+  "text": "* TODO Task\n- Note taken on [2026-11-20 Fri 10:00] \\\\\n  hello\n",
+  "ops": [
+   [
+    "in",
+    0,
+    9,
+    30
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\n- Note taken on [DATE] \\\\\n  hello\n"
+ },
+ {
+  "id": "in-subheading",
+  "text": "* A\n** B\n*** C\n",
+  "ops": [
+   [
+    "in",
+    2,
+    9,
+    30
+   ]
+  ],
+  "expect": "* A\n** B\n*** C\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\n"
+ },
+ {
+  "id": "update-line",
+  "text": "* TODO Task\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 10:00]--[2026-11-20 Fri 11:30] =>  9:99\n:END:\n",
+  "ops": [
+   [
+    "upd",
+    2
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  1:30\n:END:\n"
+ },
+ {
+  "id": "update-line-ok",
+  "text": "* TODO Task\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 10:00]--[2026-11-20 Fri 11:30] =>  1:30\n:END:\n",
+  "ops": [
+   [
+    "upd",
+    2
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  1:30\n:END:\n"
+ },
+ {
+  "id": "update-line-range",
+  "text": "* TODO Task\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 10:00]--[2026-11-20 Fri 12:00] =>  1:30\n:END:\n",
+  "ops": [
+   [
+    "upd",
+    2
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  2:00\n:END:\n"
+ },
+ {
+  "id": "update-running",
+  "text": "* TODO Task\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 09:00]\n:END:\n",
+  "ops": [
+   [
+    "upd",
+    2
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\n"
+ },
+ {
+  "id": "timestamps-12h",
+  "text": "* TODO Task\nbody\n* Other\n",
+  "ops": [
+   [
+    "in",
+    0,
+    0,
+    5
+   ]
+  ],
+  "expect": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]\n:END:\nbody\n* Other\n"
+ }
+]

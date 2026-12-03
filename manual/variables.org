@@ -253,10 +253,10 @@ How durations, such as clock sums and effort, are written: ~h:mm~, ~h:mm:ss~, or
 Where clock lines go: ~t~ (the default) in a ~LOGBOOK~ drawer, ~nil~ right under the heading, a string for a drawer of that name, or a number N for a drawer made once the heading has N clock lines. Settings: Clock lines go in.
 
 ** org-clock-in-switch-to-state
-A TODO keyword such as ~STARTED~ that a heading with a TODO keyword is given when it is clocked in. Default: ~nil~. Settings: Clock in changes state to.
+A TODO keyword such as ~STARTED~ that the heading is given when it is clocked in. Default: ~nil~. Settings: Clock in changes state to.
 
 ** org-clock-out-switch-to-state
-A TODO keyword such as ~DONE~ that a heading with a TODO keyword is given when its clock stops. Default: ~nil~. Settings: Clock out changes state to.
+A TODO keyword such as ~DONE~ that the heading is given when its clock stops. Default: ~nil~. Settings: Clock out changes state to.
 
 ** org-clock-out-when-done
 ~t~ (the default) stops the clock when its heading is set to a done state. Settings: Stop the clock when a task is done.

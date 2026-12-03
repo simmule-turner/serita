@@ -3,6 +3,7 @@
 // the text carry the file, the line and the parts, so a screen can draw them as rows. No DOM here.
 // Written from the Org manual's description and observed Emacs results; no Emacs or Org source was read.
 
+import { emacsRegexp } from './regexp.js';
 import { analyze } from './outline.js';
 import { splitLines } from './parse.js';
 import { propertiesOf } from './properties.js';
@@ -32,6 +33,7 @@ export function weekOf(d) {
   return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
 }
 
+const RANGE = /(<\d{4}-\d\d-\d\d[^>]*>)--(<\d{4}-\d\d-\d\d[^>]*>)/g;
 const STAMP = /([<[])(\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d)(?:-(\d{1,2}):(\d\d))?)?(?: ((?:\+\+|\.\+|\+)(\d+)([hdwmy])))?[^>\]]*([>\]])/g;
 const PLAN = /(SCHEDULED|DEADLINE|CLOSED):\s*([<[][^>\]]*[>\]])/g;
 
@@ -39,8 +41,14 @@ const parseStamp = (s) => {
   const m = new RegExp(STAMP.source).exec(s);
   if (!m) return null;
   return { active: m[1] === '<', date: utc(+m[2], +m[3], +m[4]), time: m[5] !== undefined ? `${two(+m[5])}:${m[6]}` : null, until: m[7] !== undefined ? `${two(+m[7])}:${m[8]}` : null,
-    repeat: m[9] ? { n: +m[10], unit: m[11], kind: m[9].replace(/\d.*/, '') } : null };
+    repeat: m[9] ? { n: +m[10], unit: m[11], kind: m[9].replace(/\d.*/, '') } : null, delay: delayDays(s), warn: warnPeriod(s) };
 };
+
+/** The days of a delay (`--2d`) in a scheduling stamp: the task does not show before its date plus the delay. */
+const periodDays = (m) => (m ? Number(m[1]) * { h: 0, d: 1, w: 7, m: 30, y: 365 }[m[2]] : 0);
+const delayDays = (s) => periodDays(/\s--(\d+)([hdwmy])/.exec(s));
+/** The warning period of a deadline (`-3d`), or null when it has none and the default applies. */
+const warnPeriod = (s) => { const m = /\s-(\d+)([hdwmy])/.exec(s); return m ? periodDays(m) : null; };
 
 const step = (d, r, k) => {
   const y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
@@ -49,10 +57,11 @@ const step = (d, r, k) => {
 };
 
 /** The dates of a stamp that fall in [from, to]: its own, and with a repeater every repeat. */
-function occurrences(st, from, to) {
+function occurrences(st, from, to, since = null) {
   const out = [];
   if (!st.repeat || st.repeat.unit === 'h') { if (st.date >= from && st.date <= to) out.push(st.date); return out; }
-  for (let k = 0; k < 4000; k++) { const d = step(st.date, st.repeat, k); if (d > to) break; if (d >= from) out.push(d); }
+  // Before `since` (today) only the day of the stamp itself shows, not its repeats.
+  for (let k = 0; k < 4000; k++) { const d = step(st.date, st.repeat, k); if (d > to) break; if (d >= from && (!since || d >= since || k === 0)) out.push(d); }
   return out;
 }
 
@@ -74,9 +83,11 @@ function sexpStamps(text) {
   return out;
 }
 
-const PRIORITY_VALUE = { A: 3, B: 2, C: 1 };
-const KIND_RANK = { scheduled: 0, deadline: 1, stamp: 2 };
-const prioOf = (e) => PRIORITY_VALUE[e.priority ?? 'B'];
+const KIND_RANK = { scheduled: 0, deadline: 1, range: 1.5, stamp: 2 };
+/** Priority letters count down from the lowest (C): A is 3, B 2, C 1, and a letter past the lowest is below it. */
+/** How late an entry is for the sort. An overdue deadline counts for less than a day late, so it stays below scheduled entries that are late and above one due today. */
+const urgency = (e) => (e.kind === 'deadline' && e.late > 0 ? e.late / 100 : e.late);
+const prioOf = (e) => 'C'.charCodeAt(0) - (e.priority ?? 'B').charCodeAt(0) + 1;
 
 /** Every heading of every file as the pieces the views use. */
 function headings(files) {
@@ -88,6 +99,10 @@ function headings(files) {
     const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(f.text)?.[1] ?? f.category;
     const categoryOf = (h) => { for (let x = h; x; x = x.parent) { const p = propertiesOf(f.text, x.line, lines).find(([n]) => n.toUpperCase() === 'CATEGORY'); if (p) return p[1]; } return fileCategory; };
     for (const h of a.heads) {
+      // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view.
+      let skipped = false;
+      for (let x = h; x; x = x.parent) if (x.comment || x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')) skipped = true;
+      if (skipped) continue;
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
       out.push({ file: fi, category: categoryOf(h), line: h.line, h, a, own, text: f.text, lines, order: out.length });
@@ -99,7 +114,7 @@ function headings(files) {
 const done = (hd) => hd.h.todo && hd.a.todo.done.includes(hd.h.todo);
 
 const clockText = (t) => t.replace(/^0/, ' ');
-const timeLabel = (st) => (st.until ? `${clockText(st.time)}-${st.until}` : `${clockText(st.time)}......`);
+const timeLabel = (st) => (st.until ? `${clockText(st.time)}-${st.until.replace(/^0/, '')}` : `${clockText(st.time)}......`);
 const GRID = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
 /** The lines of a day: its timed entries with the time grid among them, then the untimed ones. */
 const gridLines = (entries, now, prefix) => {
@@ -116,16 +131,20 @@ const NO_PREFIX = { formats: DEFAULT_FORMATS, icons: [] };
 
 /** One line of an agenda buffer: the prefix of the view's format (the default has two spaces, the category and a colon padded to 12, the time, the label), the headline, the tags at the right. */
 export function entryText(e, view, prefix = NO_PREFIX) {
-  const head = [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ');
   const agenda = view === 'agenda';
+  // The time of day written in a heading leaves its text only when the prefix shows the time (a %t field).
+  const timeShown = /%\??[-+0-9.]*[ .;,:!?=|/<>]?t/.test(prefix.formats[view]);
+  const head = [e.todo, e.priority ? `[#${e.priority}]` : null, e.fullTitle && !timeShown ? e.fullTitle : e.title].filter(Boolean).join(' ');
   const left = `${formatPrefix(prefix.formats[view], {
-    category: e.category, icon: iconFor(prefix.icons, e.category) ? ' ' : '', time: agenda ? e.clock : '', label: agenda ? e.label : '',
+    category: e.category, icon: iconFor(prefix.icons, e.category) ? ' ' : '', time: agenda ? e.clock : '', label: agenda ? e.label : '', exact: e.exact,
     level: e.level, effort: view === 'search' ? '' : e.effortText, crumbs: e.crumbs, tag: e.itags?.at(-1),
   })}${head}`;
-  const shown = e.tags.length ? e.tags : (e.itags ?? []);
-  if (!shown.length) return left;
-  const tags = `:${shown.join(':')}:${e.tags.length ? '' : ':'}`;
-  return left.length + tags.length + 1 > 79 ? `${left} ${tags}` : `${left}${' '.repeat(79 - left.length - tags.length)}${tags}`;
+  const inherited = (e.itags ?? []).filter((t) => !e.tags.includes(t)); // the inherited tags come first: :work::home: with the heading's own, :work:: without
+  if (!e.tags.length && !inherited.length) return left;
+  const tags = `${inherited.length ? `:${inherited.join(':')}:` : ''}${e.tags.length ? `:${e.tags.join(':')}:` : ':'}`;
+  // Links show as their description (or their target), so that is the width the tags column is aligned by.
+  const shown = left.replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/\[\[([^\]]*)\]\]/g, '$1').length;
+  return shown + tags.length + 1 > 79 ? `${left} ${tags}` : `${left}${' '.repeat(79 - shown - tags.length)}${tags}`;
 }
 
 const crumbsOf = (h) => { const out = []; for (let x = h.parent; x; x = x.parent) out.unshift(`${x.title}->`); return out.join(''); };
@@ -145,8 +164,9 @@ const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: 
 export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX }) {
   let from = start;
   let days = typeof span === 'number' ? span : { day: 1, week: 7, fortnight: 14 }[span];
-  if (span === 'month') { from = utc(start.getUTCFullYear(), start.getUTCMonth() + 1, 1); days = Math.round((utc(start.getUTCFullYear(), start.getUTCMonth() + 2, 1) - from) / DAY); }
-  if (span === 'year') { from = utc(start.getUTCFullYear(), 1, 1); days = Math.round((utc(start.getUTCFullYear() + 1, 1, 1) - from) / DAY); }
+  // A month or a year starts on the given day and runs for as many days as that month or year has.
+  if (span === 'month') days = Math.round((utc(start.getUTCFullYear(), start.getUTCMonth() + 2, 1) - utc(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)) / DAY);
+  if (span === 'year') days = Math.round((utc(start.getUTCFullYear() + 1, 1, 1) - utc(start.getUTCFullYear(), 1, 1)) / DAY);
   const to = addDays(from, days - 1);
   const todayIn = today >= from && today <= to;
   const byDay = new Map();
@@ -160,19 +180,19 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       if (!st || !st.active) continue;
       if (m[1] === 'SCHEDULED') {
         // A task that was due before today shows again on today, counted in days late; each repeat also shows on its own day.
-        const overdue = todayIn && st.date < today && !done(hd);
-        if (overdue) put(today, { ...base(hd), kind: 'scheduled', label: `Sched. ${diffDays(today, st.date)}x:`, late: diffDays(today, st.date) });
-        for (const d of occurrences(st, from, to)) {
+        const overdue = todayIn && st.date < today && !done(hd) && diffDays(today, st.date) >= st.delay;
+        if (overdue) put(today, { ...base(hd), kind: 'scheduled', label: `Sched.${String(diffDays(today, st.date)).padStart(2)}x:`, late: diffDays(today, st.date) });
+        for (const d of st.delay ? [] : occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today)) {
           if (overdue && st.repeat && d.getTime() === today.getTime()) continue;
           const own = d.getTime() === st.date.getTime();
-          put(d, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', clock: own && st.time ? timeLabel(st) : '', late: Math.max(0, diffDays(today, d)), time: own ? st.time : null });
+          put(d, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', clock: own && st.time ? timeLabel(st) : '', late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)), time: own ? st.time : null });
         }
       } else if (m[1] === 'DEADLINE') {
-        for (const d of occurrences({ ...st, repeat: null }, from, to)) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: diffDays(today, d), time: st.time });
+        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today)) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: 0, time: st.time });
         if (todayIn && !done(hd)) {
           const ahead = diffDays(st.date, today);
-          if (ahead > 0 && ahead <= warn) put(today, { ...base(hd), kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
-          else if (ahead < 0) put(today, { ...base(hd), kind: 'deadline', label: `${String(-ahead).padStart(2)} d. ago:`, late: -ahead, sortLate: -0.5 });
+          if (ahead > 0 && warn > 0 && ahead <= (st.warn ?? warn)) put(today, { ...base(hd), kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
+          else if (ahead < 0) put(today, { ...base(hd), kind: 'deadline', label: `${String(-ahead).padStart(2)} d. ago:`, late: -ahead });
         }
       }
     }
@@ -186,11 +206,32 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       }
     }
     for (const text of hd.own.slice(plan ? 1 : 0)) {
-      if (/^\s*:[A-Za-z_]+:/.test(text)) continue;
-      for (const m of text.matchAll(STAMP)) {
+      // A range <a>--<b> shows on every day of it, numbered (n/total); the first day has the start time and the last the end time.
+      let rest = text;
+      for (const r of text.matchAll(RANGE)) {
+        const a = parseStamp(r[1]), b = parseStamp(r[2]);
+        rest = rest.replace(r[0], ' '.repeat(r[0].length));
+        if (!a?.active || !b?.active || b.date < a.date) continue;
+        const total = diffDays(b.date, a.date) + 1;
+        if (total === 1 && a.time && b.time) { // one day with two times is a time range
+          for (const d of occurrences(a, from, to)) put(d, { ...base(hd), kind: 'range', label: '', clock: timeLabel({ ...a, until: b.time }), late: 0, time: a.time });
+          continue;
+        }
+        for (let i = 0; i < total; i++) {
+          const d = addDays(a.date, i);
+          if (d < from || d > to) continue;
+          const at = i === 0 && a.time ? a : i === total - 1 && b.time ? b : null;
+          put(d, { ...base(hd), kind: 'range', label: `(${i + 1}/${total}):`, exact: true, clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
+        }
+      }
+      for (const m of rest.matchAll(STAMP)) {
         const st = parseStamp(m[0]);
         if (!st || !st.active) continue;
-        for (const d of occurrences(st, from, to)) put(d, { ...base(hd), kind: 'stamp', label: '', clock: st.time ? timeLabel(st) : '', late: 0, time: st.time });
+        // A plain day takes the time of day written in the heading ("Call 15:00 Bob"), which then leaves the text.
+        const inTitle = !st.time ? /(?:^|\s)(\d{1,2}):(\d\d)(?=\s|$)/.exec(hd.h.title) : null;
+        const at = inTitle ? { ...st, time: `${two(+inTitle[1])}:${inTitle[2]}` } : st;
+        const shown = inTitle ? { ...titled(hd, hd.h.title.replace(inTitle[0], inTitle[0].startsWith(' ') ? '' : '').replace(/^\s+/, '')), fullTitle: hd.h.title } : base(hd);
+        for (const d of occurrences(st, from, to)) put(d, { ...shown, kind: 'stamp', label: '', clock: at.time ? timeLabel(at) : '', late: 0, time: at.time });
       }
     }
   }
@@ -271,7 +312,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   }
   const lines = [];
   const weeks = (a, b) => `W${two(weekOf(a))}-W${two(weekOf(b))}`;
-  const name = typeof span === 'number' ? ({ 1: 'Day', 7: 'Week', 14: 'Fortnight' }[span] ?? `${span}-day`) : span[0].toUpperCase() + span.slice(1);
+  const name = typeof span === 'number' ? ({ 1: 'Day', 7: 'Week', 14: 'Fortnight' }[span] ?? `${span} days`) : span[0].toUpperCase() + span.slice(1);
   const w1 = two(weekOf(from)), w2 = two(weekOf(to));
   lines.push(`${name}-agenda${span === 'year' ? '' : ` (${w1 === w2 ? `W${w1}` : weeks(from, to)})`}:`);
   const outDays = [];
@@ -279,7 +320,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
     const d = addDays(from, i);
     const entries = byDay.get(key(d)).filter((e) => keeps(e, filter)).map((e, i2) => ({ ...e, order: i2 })).sort((a, b) =>
       (a.time && !b.time ? -1 : !a.time && b.time ? 1 : a.time && b.time && a.time !== b.time ? (a.time < b.time ? -1 : 1) : 0)
-      || prioOf(b) - prioOf(a) || (b.sortLate ?? b.late) - (a.sortLate ?? a.late) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
+      || prioOf(b) - prioOf(a) || urgency(b) - urgency(a) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
     const head = `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
     // The time grid shows on every day of a day agenda, and on today only in longer ones, and only for a day that has an entry with a time.
     const isToday = key(d) === key(today);
@@ -295,8 +336,15 @@ const sortByPriority = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => p
 /** The global list of TODO items: every open state, or only `keyword`. */
 export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX } = {}) {
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].sort();
-  const entries = sortByPriority(headings(files).filter((hd) => hd.h.todo && (keyword ? hd.h.todo === keyword : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)));
-  const head = [`Global list of TODO items of type: ${keyword ?? 'ALL'}`, `Press ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] ${words.map((w, i) => `(${i + 1})${w}`).join(' ')}`];
+  const kinds = keyword ? keyword.split('|') : null;
+  const entries = sortByPriority(headings(files).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)));
+  const lead = 'Press ‘N r’ (e.g. ‘0 r’) to search again:';
+  const rows = [lead]; // filled to 80 columns, the lines after the first indented 22
+  for (const item of ['(0)[ALL]', ...words.map((w, i) => `(${i + 1})${w}`)]) {
+    const last = rows.length - 1;
+    if (rows[last].length + 1 + item.length > 80) rows.push(`${' '.repeat(22)}${item}`); else rows[last] += ` ${item}`;
+  }
+  const head = [`Global list of TODO items of type: ${keyword ?? 'ALL'}`, ...rows];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'todo', prefix))].join('\n')}\n` };
 }
 
@@ -305,20 +353,33 @@ export function tagsView(files, { match, todoOnly = false, filter = null, prefix
   const entries = [];
   for (const hd of headings(files)) {
     if (todoOnly && (!hd.h.todo || done(hd))) continue;
-    if (matcher(match, hd.a)(hd.h, files[hd.file].text)) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
+    if (matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
   }
   const head = [`Headlines with TAGS match: ${match}`, 'Press ‘C-u r’ to search again'];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
 
-/** The headings whose own text has every word (case ignored). */
-export function searchView(files, { words, filter = null, prefix = NO_PREFIX }) {
-  const wanted = words.toLowerCase().split(/\s+/).filter(Boolean);
+/**
+ * The entries whose text (heading line, tags and body) fits `words`. A string that starts with +, - or { is a boolean search: each
+ * word, "phrase" or {regexp} must be present (+, or no sign) or absent (-), as a substring in any case. Any other string is one phrase,
+ * each space in it standing for any run of white space.
+ */
+export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX }) {
+  // A leading * limits the search to the headings: the rest of the string is read as usual.
+  const headlines = asked.length > 1 && asked.startsWith('*');
+  const words = headlines ? asked.slice(1) : asked;
+  const fold = (re) => emacsRegexp(re, true);
+  const phrase = (w) => new RegExp(w.trim().split(/\s+/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'i');
+  const tests = /^[+\-{]/.test(words.trim())
+    ? [...words.matchAll(/([+-]?)("[^"]*"|\{[^}]*\}|\S+)/g)].map(([, sign, w]) => ({
+      not: sign === '-', re: w.startsWith('{') ? fold(w.slice(1, w.endsWith('}') ? -1 : undefined)) : phrase(w.replace(/^"|"$/g, '')) }))
+    : words.trim() ? [{ not: false, re: phrase(words) }] : [];
   const entries = [];
   for (const hd of headings(files)) {
-    const text = [`${'*'.repeat(hd.h.level)} ${hd.h.todo ?? ''} ${hd.h.title}`, ...hd.own].join('\n').toLowerCase();
-    if (wanted.length && wanted.every((w) => text.includes(w))) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
+    if (todoOnly && (!hd.h.todo || done(hd))) continue;
+    const text = (headlines ? [hd.lines[hd.line].text] : [hd.lines[hd.line].text, ...hd.own]).join('\n');
+    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
   }
-  const head = [`Search words: ${words}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];
+  const head = [`Search words: ${asked}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'search', prefix))].join('\n')}\n` };
 }

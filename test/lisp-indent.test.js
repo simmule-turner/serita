@@ -22,7 +22,7 @@ const merge = (a) => { const r = []; for (const [t, f] of a) { const s = t.repla
 const fonts = JSON.parse(readFileSync(new URL('./fixtures/oracle/lisp-font.json', import.meta.url), 'utf8'));
 for (const c of fonts) {
   test(`oracle font-lock: ${c.id}`, () => {
-    const want = merge(readForms(c.oracle, { floats: true })[0].map(([t, f]) => [t, NORM[f.sym] ?? f.sym]));
+    const want = merge((readForms(c.oracle, { floats: true })[0] ?? []).map(([t, f]) => [t, NORM[f.sym] ?? f.sym]));
     const lines = c.code.split('\n');
     const got = [];
     fontify(c.code).forEach((sp, i) => sp.slice().sort((a, b) => a.from - b.from).forEach((x) => got.push([lines[i].slice(x.from, x.to), FACE[x.cls]])));

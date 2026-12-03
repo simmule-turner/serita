@@ -304,6 +304,9 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
 
+### 0.17.14: `core/agenda.js`, `core/sparse.js`, `core/outline.js`, `core/inherit.js`, `core/prefix.js`, `core/lisp-font.js`, `core/manuals.js`, `manual/variables.org`, `app/main.js` (clock state switch, block lines), `README.org`, `examples/dates.org`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/agenda-dates.test.js`, `test/agenda-views.test.js`, `test/clock-oracle.test.js`, `test/lisp-indent.test.js`, `test/fixtures/oracle/agenda-dates.json`, `test/fixtures/oracle/agenda-views.json`, `test/fixtures/oracle/clock-buffers.json`, `test/fixtures/oracle/lisp-font.json`, `test/browser/commands.mjs`
+- Original code. The agenda spans, repeaters, delays, ranges, warning periods, ordering, search, todo and tags views, FILETAGS and the clock state switch follow Emacs 30.1 / Org 9.7.11 results from conformance v0.1.126 and v0.1.127; the fixtures are those results (the oracle's `now` line follows the real clock and is left out). No Emacs source was read.
+
 ### 0.17.13: `core/babel.js`, `core/lisp-indent.js`, `core/lisp-font.js`, `app/main.js` (block background when coloring is off, example blocks), `app/ui/babel.js`, `app.css`, `ROADMAP.org`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/lisp-indent.test.js`, `test/babel-results.test.js`, `test/fixtures/oracle/lisp-tab.json`, `test/fixtures/oracle/lisp-font.json`, `test/fixtures/oracle/babel-results.json`, `test/browser/babel.mjs`
 - Original code. TAB in a block, the faces and keyword words, the ten-line result threshold, the noweb separator and strip modes, and tangle comments follow Emacs 30.1 / Org 9.7.11 results from conformance v0.1.125; the fixtures are those results (tab characters written as spaces). No Emacs source was read.
 

@@ -31,6 +31,7 @@ export function tagsOf(h) {
   const up = [];
   for (let x = h.parent; x; x = x.parent) up.unshift(x);
   const out = [];
+  for (const t of h.fileTags ?? []) if (!out.includes(t) && !own.includes(t) && allowed(t)) out.push(t);
   for (const x of up) for (const t of x.tags ?? []) if (!out.includes(t) && !own.includes(t) && allowed(t)) out.push(t);
   return [...out, ...own];
 }

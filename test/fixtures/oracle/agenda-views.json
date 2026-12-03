@@ -1,0 +1,886 @@
+[
+ {
+  "id": "search-0",
+  "kind": "search",
+  "arg": "rent",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: rent\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n"
+ },
+ {
+  "id": "search-1",
+  "kind": "search",
+  "arg": "rent report",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: rent report\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-10",
+  "kind": "search",
+  "arg": "child",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: child\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "search-11",
+  "kind": "search",
+  "arg": "*",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: *\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "search-12",
+  "kind": "search",
+  "arg": "Report -work",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: Report -work\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-13",
+  "kind": "search",
+  "arg": "REPORT",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: REPORT\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Report                                                :work:\n"
+ },
+ {
+  "id": "search-14",
+  "kind": "search",
+  "arg": "plants|rent",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: plants|rent\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-15",
+  "kind": "search",
+  "arg": "old",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: old\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         DONE Old thing                                             :home:\n"
+ },
+ {
+  "id": "search-16",
+  "kind": "search",
+  "arg": "cal*",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: cal*\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-18",
+  "kind": "search",
+  "arg": "bob",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: bob\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         NEXT Call Bob                                        :work:phone:\n"
+ },
+ {
+  "id": "search-19",
+  "kind": "search",
+  "arg": "-bob",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: -bob\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "search-2",
+  "kind": "search",
+  "arg": "+rent -report",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: +rent -report\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n"
+ },
+ {
+  "id": "search-20",
+  "kind": "search",
+  "arg": "+bob +call",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: +bob +call\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         NEXT Call Bob                                        :work:phone:\n"
+ },
+ {
+  "id": "search-3",
+  "kind": "search",
+  "arg": "pay rent",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: pay rent\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n"
+ },
+ {
+  "id": "search-4",
+  "kind": "search",
+  "arg": "\"pay rent\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: \"pay rent\"\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-5",
+  "kind": "search",
+  "arg": "r.nt",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: r.nt\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-6",
+  "kind": "search",
+  "arg": "{r.nt}",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: {r.nt}\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n"
+ },
+ {
+  "id": "search-7",
+  "kind": "search",
+  "arg": "+{^Pay}",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: +{^Pay}\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n"
+ },
+ {
+  "id": "search-8",
+  "kind": "search",
+  "arg": "water",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: water\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Water plants\n"
+ },
+ {
+  "id": "search-9",
+  "kind": "search",
+  "arg": "work",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: work\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n"
+ },
+ {
+  "id": "search-body",
+  "kind": "search",
+  "arg": "banana",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO One\nbody has banana\n* TODO Two\nSCHEDULED: <2026-11-26 Thu>\nbanana here too\n* Three\nnothing\n"
+   }
+  ],
+  "expect": "Search words: banana\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO One\n  ag:         TODO Two\n"
+ },
+ {
+  "id": "search-case",
+  "kind": "search",
+  "arg": "mixed case",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO Mixed Case\n"
+   }
+  ],
+  "expect": "Search words: mixed case\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Mixed Case\n"
+ },
+ {
+  "id": "search-fold",
+  "kind": "search",
+  "arg": "Mixed",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO Mixed Case\n"
+   }
+  ],
+  "expect": "Search words: Mixed\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Mixed Case\n"
+ },
+ {
+  "id": "search-regexp-special",
+  "kind": "search",
+  "arg": "a.b",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO a.b (c) [d]\n"
+   }
+  ],
+  "expect": "Search words: a.b\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO a.b (c) [d]\n"
+ },
+ {
+  "id": "search-todo-state",
+  "kind": "search",
+  "arg": "o",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: o\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "search-todo",
+  "kind": "search",
+  "arg": "work",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Search words: work\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n"
+ },
+ {
+  "id": "tags-0",
+  "kind": "tags",
+  "arg": "work",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-1",
+  "kind": "tags",
+  "arg": "home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: home\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         DONE Old thing                                             :home:\n  ag:         TODO [#C] Low                                              :home:\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-10",
+  "kind": "tags",
+  "arg": "LEVEL=2",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: LEVEL=2\nPress ‘C-u r’ to search again\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n"
+ },
+ {
+  "id": "tags-11",
+  "kind": "tags",
+  "arg": "LEVEL>1",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: LEVEL>1\nPress ‘C-u r’ to search again\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-12",
+  "kind": "tags",
+  "arg": "Effort<\"1:00\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: Effort<\"1:00\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-13",
+  "kind": "tags",
+  "arg": "Effort>\"0:10\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: Effort>\"0:10\"\nPress ‘C-u r’ to search again\n  ag:         TODO Water plants\n"
+ },
+ {
+  "id": "tags-14",
+  "kind": "tags",
+  "arg": "SCHEDULED<\"<2026-11-27>\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: SCHEDULED<\"<2026-11-27>\"\nPress ‘C-u r’ to search again\n  ag:         TODO Water plants\n"
+ },
+ {
+  "id": "tags-15",
+  "kind": "tags",
+  "arg": "SCHEDULED>=\"<2026-11-27>\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: SCHEDULED>=\"<2026-11-27>\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n"
+ },
+ {
+  "id": "tags-16",
+  "kind": "tags",
+  "arg": "DEADLINE<\"<2026-12-31>\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: DEADLINE<\"<2026-12-31>\"\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n"
+ },
+ {
+  "id": "tags-17",
+  "kind": "tags",
+  "arg": "work&home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work&home\nPress ‘C-u r’ to search again\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-18",
+  "kind": "tags",
+  "arg": "work+home|phone",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work+home|phone\nPress ‘C-u r’ to search again\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-19",
+  "kind": "tags",
+  "arg": "{^wo}",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: {^wo}\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-2",
+  "kind": "tags",
+  "arg": "work+home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work+home\nPress ‘C-u r’ to search again\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-20",
+  "kind": "tags",
+  "arg": "{^wo}-home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: {^wo}-home\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n"
+ },
+ {
+  "id": "tags-21",
+  "kind": "tags",
+  "arg": "CATEGORY=\"ag\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: CATEGORY=\"ag\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-22",
+  "kind": "tags",
+  "arg": "TAGS={w.*k}",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: TAGS={w.*k}\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n"
+ },
+ {
+  "id": "tags-23",
+  "kind": "tags",
+  "arg": "ITEM=\"Report\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: ITEM=\"Report\"\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n"
+ },
+ {
+  "id": "tags-24",
+  "kind": "tags",
+  "arg": "ITEM={^Pay}",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: ITEM={^Pay}\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n"
+ },
+ {
+  "id": "tags-25",
+  "kind": "tags",
+  "arg": "TODO=\"NEXT\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: TODO=\"NEXT\"\nPress ‘C-u r’ to search again\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         NEXT Child two                                       :work::home:\n"
+ },
+ {
+  "id": "tags-26",
+  "kind": "tags",
+  "arg": "TODO<>\"DONE\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: TODO<>\"DONE\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-27",
+  "kind": "tags",
+  "arg": "-work",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: -work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         DONE Old thing                                             :home:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n"
+ },
+ {
+  "id": "tags-29",
+  "kind": "tags",
+  "arg": "work/TODO",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work/TODO\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-3",
+  "kind": "tags",
+  "arg": "work-home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work-home\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n"
+ },
+ {
+  "id": "tags-31",
+  "kind": "tags",
+  "arg": "/TODO",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: /TODO\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         TODO Child of parent                                      :work::\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-32",
+  "kind": "tags",
+  "arg": "/!",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: /!\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-33",
+  "kind": "tags",
+  "arg": "/DONE",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: /DONE\nPress ‘C-u r’ to search again\n  ag:         DONE Old thing                                             :home:\n"
+ },
+ {
+  "id": "tags-34",
+  "kind": "tags",
+  "arg": "PRIORITY=\"B\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: PRIORITY=\"B\"\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-35",
+  "kind": "tags",
+  "arg": "nothere",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: nothere\nPress ‘C-u r’ to search again\n"
+ },
+ {
+  "id": "tags-4",
+  "kind": "tags",
+  "arg": "+work-phone",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: +work-phone\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         Meeting                                                    :work:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-5",
+  "kind": "tags",
+  "arg": "work|home",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work|home\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-6",
+  "kind": "tags",
+  "arg": "TODO=\"TODO\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: TODO=\"TODO\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         TODO Child of parent                                      :work::\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-7",
+  "kind": "tags",
+  "arg": "PRIORITY=\"A\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: PRIORITY=\"A\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n"
+ },
+ {
+  "id": "tags-8",
+  "kind": "tags",
+  "arg": "PRIORITY<\"C\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: PRIORITY<\"C\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tags-9",
+  "kind": "tags",
+  "arg": "PRIORITY>\"A\"",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: PRIORITY>\"A\"\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         DONE Old thing                                             :home:\n  ag:         Meeting                                                    :work:\n  ag:         TODO Water plants\n  ag:         TODO [#C] Low                                              :home:\n  ag:         CANCELED Gone                                              :work:\n  ag:         Parent                                                     :work:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tagsT-0",
+  "kind": "tags",
+  "arg": "work",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tagsT-1",
+  "kind": "tags",
+  "arg": "work+home",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: work+home\nPress ‘C-u r’ to search again\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tagsT-2",
+  "kind": "tags",
+  "arg": "home|work",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: home|work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO [#C] Low                                              :home:\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n"
+ },
+ {
+  "id": "tagsT-3",
+  "kind": "tags",
+  "arg": "/NEXT",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: /NEXT\nPress ‘C-u r’ to search again\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         NEXT Child two                                       :work::home:\n"
+ },
+ {
+  "id": "tagsT-4",
+  "kind": "tags",
+  "arg": "PRIORITY=\"A\"",
+  "flag": true,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Headlines with TAGS match: PRIORITY=\"A\"\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Pay rent                                         :home:\n"
+ },
+ {
+  "id": "todo-all",
+  "kind": "todo",
+  "arg": null,
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)CANCELED (2)DONE (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO Water plants\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n  ag:         TODO [#C] Low                                              :home:\n"
+ },
+ {
+  "id": "todo-or",
+  "kind": "todo",
+  "arg": "TODO|NEXT",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Global list of TODO items of type: TODO|NEXT\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)CANCELED (2)DONE (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Pay rent                                         :home:\n  ag:         TODO Report                                                :work:\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         TODO Water plants\n  ag:         TODO Child of parent                                      :work::\n  ag:         NEXT Child two                                       :work::home:\n  ag:         TODO Grandchild                                      :work:home::\n  ag:         TODO [#C] Low                                              :home:\n"
+ },
+ {
+  "id": "todo-str",
+  "kind": "todo",
+  "arg": "NEXT",
+  "flag": false,
+  "files": [
+   {
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE CANCELED\n* TODO [#A] Pay rent :home:\nSCHEDULED: <2026-11-30 Mon>\n* TODO Report :work:\nDEADLINE: <2026-12-03 Thu>\n* NEXT Call Bob :work:phone:\nSCHEDULED: <2026-11-27 Fri 14:30>\n* DONE Old thing :home:\nSCHEDULED: <2026-11-30 Mon>\n* Meeting :work:\n<2026-12-01 Tue 10:00-11:00>\n* TODO Water plants\nSCHEDULED: <2026-11-23 Mon +1w>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO [#C] Low :home:\n* CANCELED Gone :work:\n* Parent :work:\n** TODO Child of parent\n** NEXT Child two :home:\n*** TODO Grandchild\n"
+   }
+  ],
+  "expect": "Global list of TODO items of type: NEXT\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)CANCELED (2)DONE (3)NEXT\n                      (4)TODO\n  ag:         NEXT Call Bob                                        :work:phone:\n  ag:         NEXT Child two                                       :work::home:\n"
+ }
+]

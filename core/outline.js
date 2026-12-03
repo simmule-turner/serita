@@ -71,6 +71,8 @@ function analyzeText(text) {
     }
   };
   walk(root.children, null);
+  const fileTags = [...text.matchAll(/^#\+FILETAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].split(/[:\s]+/).filter(Boolean));
+  if (fileTags.length) for (const h of heads) h.fileTags = fileTags;
   const items = listItems(nodes);
   const drawers = drawersOf(nodes);
   return { heads, items, drawers, foldables: [...heads, ...items, ...drawers].sort((a, b) => a.line - b.line), nodes, total: nodes.length, todo };

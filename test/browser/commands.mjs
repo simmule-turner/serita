@@ -348,6 +348,11 @@ ok(!(await page.locator('#message').textContent()).includes('most recently'), 'o
 await page.locator('#modeline .clock-string').click();
 await run('org-clock-out');
 ok(!(await page.evaluate(() => document.querySelector('#modeline .clock-string'))), 'the clock string leaves the mode line when the clock stops');
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await lisp(/Clock in changes state/, '(setq org-clock-in-switch-to-state "TODO")'); await sheet.getByLabel('Dismiss').click();
+await at('* C\n', 1); await run('org-clock-in');
+ok(/^\* TODO C\n/.test(await text()), 'clocking in gives a heading without a keyword the state org-clock-in-switch-to-state names');
+await run('org-clock-out');
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await lisp(/Clock in changes state/, '(setq org-clock-in-switch-to-state nil)'); await sheet.getByLabel('Dismiss').click();
 await run('org-clock-goto');
 ok((await page.locator('#message').textContent()).startsWith('No running clock, this is the most recently clocked task'), 'org-clock-goto after the clock stops names the most recent task');
 await run('org-clock-in'); await run('org-clock-out');

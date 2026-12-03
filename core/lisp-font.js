@@ -1,17 +1,24 @@
 // Coloring of Emacs Lisp code: the ranges of each line that emacs-lisp-mode's font-lock gives a face, checked against Emacs 30.1 with the
 // conformance probes x20-fl-* (what is not in the probes' word lists is still to be probed).
 
-const KEYWORDS = new Set([
-  'and', 'catch', 'cond', 'condition-case', 'dolist', 'dotimes', 'if', 'ignore-errors', 'lambda', 'let', 'let*', 'letrec', 'or', 'pcase', 'pcase-let', 'pcase-let*',
-  'prog1', 'prog2', 'progn', 'save-excursion', 'save-restriction', 'save-match-data', 'setq', 'setq-local', 'throw', 'unless', 'unwind-protect', 'when', 'while',
-  'with-current-buffer', 'with-temp-buffer', 'cl-loop', 'cl-case', 'cl-flet', 'cl-labels', 'cl-block', 'cl-return', 'cl-return-from', 'cl-dolist', 'cl-dotimes',
-  'when-let', 'if-let', 'when-let*', 'if-let*', 'and-let*', 'pcase-dolist', 'pcase-lambda', 'seq-let', 'let-alist', 'named-let', 'dlet',
-  'cl-incf', 'push', 'interactive', 'require', 'provide', 'declare-function', 'quote',
+const KEYWORDS = new Set([ // keywords that a quote in front of the list switches off
+  'and', 'or', 'if', 'when', 'unless', 'cond', 'pcase', 'while', 'dolist', 'dotimes', 'let', 'let*', 'letrec', 'progn', 'prog1', 'prog2', 'condition-case',
+  'condition-case-unless-debug', 'ignore-error', 'ignore-errors', 'unwind-protect', 'save-excursion', 'save-restriction', 'save-match-data', 'save-current-buffer',
+  'with-current-buffer', 'with-temp-buffer', 'with-output-to-string', 'with-silent-modifications', 'with-eval-after-load', 'lambda', 'function', 'quote',
+  'setq', 'setq-local', 'setq-default', 'setf', 'push', 'pop', 'cl-loop', 'cl-case', 'cl-flet', 'cl-labels', 'cl-block', 'cl-return', 'cl-return-from',
+  'cl-dolist', 'cl-dotimes', 'cl-incf', 'cl-decf', 'cl-letf', 'cl-destructuring-bind', 'cl-pushnew', 'declare-function', 'eval-when-compile', 'eval-and-compile',
+  'declare', 'interactive', 'when-let', 'if-let', 'when-let*', 'if-let*', 'and-let*', 'named-let', 'pcase-let', 'pcase-let*', 'pcase-dolist', 'pcase-lambda',
+  'seq-let', 'let-alist', 'dlet', 'thread-first', 'thread-last', 'use-package', 'inline', 'gv-define-setter', 'bound-and-true-p', 'featurep',
+  'define-inline', 'cl-defsubst', 'defadvice',
 ]);
-const TYPES = new Set(['&optional', '&rest', '&key']);
-const DEFINERS = new Set(['defun', 'defmacro', 'defsubst', 'cl-defun', 'cl-defmacro', 'cl-defgeneric', 'cl-defmethod', 'define-minor-mode', 'define-derived-mode', 'define-error', 'cl-defstruct']);
-const VARIABLES = new Set(['defvar', 'defconst', 'defcustom', 'defvar-local', 'defgroup', 'defface']);
-const DEFINING = new Set([...DEFINERS, ...VARIABLES]);
+const SYMBOL_ARG = new Set(['catch', 'throw', 'require', 'provide', 'featurep']); // the word after these has the constant face
+const WARNINGS = new Set(['cl-assert', 'error', 'signal', 'user-error', 'warn']);
+const FUNCTION_NAMES = new Set(['defun', 'defmacro', 'defsubst', 'defalias', 'define-minor-mode', 'define-derived-mode', 'cl-defun', 'cl-defmacro', 'cl-defgeneric', 'cl-defmethod', 'ert-deftest', 'define-inline', 'cl-defsubst', 'defadvice']);
+const VARIABLE_NAMES = new Set(['defvar', 'defconst', 'defcustom', 'defface', 'defvar-local', 'define-error']);
+const TYPE_NAMES = new Set(['defgroup', 'cl-defstruct']);
+const KEPT_AFTER_QUOTE = new Set([...FUNCTION_NAMES, ...VARIABLE_NAMES, ...TYPE_NAMES, ...WARNINGS, 'catch', 'throw', 'require', 'provide']);
+for (const w of ['define-inline', 'cl-defsubst', 'defadvice', 'featurep']) KEPT_AFTER_QUOTE.delete(w);
+const TYPES = new Set(['&optional', '&rest', '&key', '&aux', '&body', '&environment', '&whole', '&allow-other-keys']);
 const DELIM = /[\s()[\]";']/;
 
 /**
@@ -36,6 +43,7 @@ export function fontify(text) {
   let i = 0; let quote = null; // the ' or ` just read
   while (i < text.length) {
     const c = text[i];
+    if (c === "'" && text[i - 1] === '#') { i++; continue; } // #'(lambda ...) is the function form, not a quoted list
     if (c === "'" || c === '`') { quote = c; i++; continue; }
     if (c === ';') { let j = i; while (j < text.length && text[j] !== '\n') j++; put(i, j, 'fl-comment'); i = j; continue; }
     if (c === '"') {
@@ -57,12 +65,17 @@ export function fontify(text) {
     if (top) {
       if (top.n === 0) {
         top.word = word;
-        if (DEFINING.has(word) || (KEYWORDS.has(word) && !top.quoted)) put(i, j, 'fl-keyword');
-        else if (word === 'error' && heads[heads.length - 2]?.word === 'condition-case') put(i, j, 'fl-warning');
-      } else if (top.n === 1 && top.word === 'cl-defstruct') put(i, j, 'fl-type');
-      else if (top.n === 1 && DEFINERS.has(top.word)) put(i, j, 'fl-function');
-      else if (top.n === 1 && VARIABLES.has(top.word)) put(i, j, 'fl-variable');
-      else if (top.n === 1 && quote === "'" && (top.word === 'require' || top.word === 'provide')) put(i, j, 'fl-constant');
+        const named = FUNCTION_NAMES.has(word) || VARIABLE_NAMES.has(word) || TYPE_NAMES.has(word);
+        if (WARNINGS.has(word)) { if (!top.quoted || KEPT_AFTER_QUOTE.has(word)) put(i, j, 'fl-warning'); }
+        else if (KEYWORDS.has(word) || named || SYMBOL_ARG.has(word)) { if (!top.quoted || KEPT_AFTER_QUOTE.has(word)) put(i, j, 'fl-keyword'); }
+        else if (heads[heads.length - 2]?.word === 'cl-defstruct' && heads[heads.length - 2].n === 2) put(i, j, 'fl-type');
+      } else if (top.n === 1 && (!top.quoted || KEPT_AFTER_QUOTE.has(top.word))) {
+        if (top.word === 'cl-defstruct') put(i, j, 'fl-type');
+        else if (TYPE_NAMES.has(top.word)) put(i, j, 'fl-type');
+        else if (FUNCTION_NAMES.has(top.word)) put(i, j, 'fl-function');
+        else if (VARIABLE_NAMES.has(top.word)) put(i, j, 'fl-variable');
+        else if (SYMBOL_ARG.has(top.word)) put(i, j, 'fl-constant');
+      }
       top.n++;
     }
     quote = null; i = j;

@@ -699,7 +699,7 @@ function sourceLayer(text) {
   if (sourceLayerMemo.key === key) return sourceLayerMemo.layer;
   const rows = new Map();
   let colored = false;
-  if (/#\+begin_(src|example)/i.test(text)) {
+  if (/#\+begin_/i.test(text)) {
     const lines = text.split('\n');
     for (const b of sourceBlocks(text)) {
       rows.set(b.begin, { line: 'tv-blockline' }); rows.set(b.end, { line: 'tv-blockline' });
@@ -708,12 +708,13 @@ function sourceLayer(text) {
       colored ||= lisp;
       for (let r = b.begin + 1; r < b.end; r++) rows.set(r, { line: 'tv-block', spans: spans[r - b.begin - 1] ?? [] });
     }
-    for (let r = 0; r < lines.length; r++) { // #+begin_example blocks have the same background and begin and end lines, and no coloring
-      if (rows.has(r) || !/^[ \t]*#\+begin_example\b/i.test(lines[r])) continue;
-      const end = lines.findIndex((l, n) => n > r && /^[ \t]*#\+end_example\b/i.test(l));
+    for (let r = 0; r < lines.length; r++) { // every other block has the begin and end line faces; example and export blocks also the block background
+      const m = !rows.has(r) && /^[ \t]*#\+begin_(\S+)/i.exec(lines[r]);
+      if (!m) continue;
+      const end = lines.findIndex((l, n) => n > r && new RegExp(`^[ \\t]*#\\+end_${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(l));
       if (end < 0) continue;
       rows.set(r, { line: 'tv-blockline' }); rows.set(end, { line: 'tv-blockline' });
-      for (let n = r + 1; n < end; n++) rows.set(n, { line: 'tv-block', spans: [] });
+      if (/^(example|export)$/i.test(m[1])) for (let n = r + 1; n < end; n++) rows.set(n, { line: 'tv-block', spans: [] });
       r = end;
     }
   }
@@ -3580,13 +3581,13 @@ async function clockGoto(pick = false) {
 }
 
 
-/** org-clock-in-switch-to-state and org-clock-out-switch-to-state: gives the heading that TODO keyword (only a heading that has one) and returns the message, or ''. */
+/** org-clock-in-switch-to-state and org-clock-out-switch-to-state: gives the heading that TODO keyword, whether or not it has one, and returns the message, or ''. */
 function switchState(id, line, target) {
   if (!target) return '';
   const b = session.state().buffers.find((x) => x.id === id);
   const an = analyze(b.text);
   const cur = an.heads.find((x) => x.line === line)?.todo ?? null;
-  if (cur === null || cur === target || ![...an.todo.open, ...an.todo.done].includes(target)) return '';
+  if (cur === target || ![...an.todo.open, ...an.todo.done].includes(target)) return '';
   session.apply(id, { text: cycleTodo(b.text, line, 0, tagsColumn(), target).text });
   return `TODO state changed to ${target}`;
 }

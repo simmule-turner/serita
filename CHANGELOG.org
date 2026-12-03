@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.14
+The agenda, tag searches and clock now match Emacs more closely. Repeating tasks show only their written date before today, and on each repeat after it; a scheduled ~--2d~ delays a task, a deadline's own warning period is honored, and ~<a>--<b>~ shows on every day as (1/3):. Times, priorities, the Month and Year spans, FILETAGS, commented and archived trees, ALLTAGS, TIMESTAMP and ~-TODO-NEXT~ follow Emacs, search takes a leading ~*~ for headings, and clocking in or out switches the state of a heading with no keyword.
+Verified: Emacs 30.1 oracle results for 188 agenda, todo, tags and search cases, 21 clock cases and 40 font-lock cases.
+
 * 0.17.13
 Source blocks now match more Emacs results. TAB in an Emacs Lisp block indents the line you are on and writes the block back with its two-space indentation, as C-c ' does; Lisp coloring follows Emacs's keyword, type and warning faces; the block background and begin/end lines stay when coloring is off. Output of ten or more lines goes in an example block, noweb separators and the strip-export, strip-tangle, tangle and eval modes follow Emacs, and :comments org takes the heading or the text before the block.
 Verified: Emacs 30.1 oracle results for 13 TAB, 20 font-lock, 22 result-threshold and 31 noweb and tangle cases.

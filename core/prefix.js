@@ -27,7 +27,7 @@ function fit(s, modifier) {
  */
 export function formatPrefix(format, f) {
   const value = {
-    c: f.category ?? '', i: f.icon ?? '', t: f.time ?? '', s: f.label ? f.label.padEnd(11) : '', l: ' '.repeat(f.level ?? 0),
+    c: f.category ?? '', i: f.icon ?? '', t: f.time ?? '', s: f.label ? (f.exact ? `${f.label} ` : `${f.label.padEnd(10)} `) : '', l: ' '.repeat(f.level ?? 0),
     e: f.effort ?? '', b: f.crumbs ?? '', T: f.tag ?? '',
   };
   let out = '';

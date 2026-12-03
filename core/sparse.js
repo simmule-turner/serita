@@ -11,7 +11,7 @@ const COMPARE = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '<': (a, b) =
 /**
  * A match expression as Emacs's tag search reads it: tags joined with | (or), and + or & (and), - (not); LEVEL=2 and Property="value"
  * comparisons; and after a /, TODO keywords separated by | (a leading ! negates). Tags are inherited from the headings above.
- * @returns {(h: any, text: string) => boolean}
+ * @returns {(h: any, text: string, category?: string) => boolean}
  */
 export function matcher(expr, a) {
   if (expr.trim() === '') throw new Error(`Invalid match tag: "${expr}"`);
@@ -31,29 +31,43 @@ export function matcher(expr, a) {
   const ors = tagPart.split(/[|,]/).map(terms);
   // After the /: a leading ! keeps only unfinished TODO entries; the keywords follow, separated by |, each with an optional - to exclude it.
   const todoOnly = (todoPart ?? '').startsWith('!');
-  const words = (todoPart ?? '').replace(/^!/, '').split('|').map((x) => x.trim()).filter(Boolean).map((w) => ({ not: w.startsWith('-'), word: w.replace(/^[-+]/, '') }));
+  // Alternatives separated by |; in each, keywords joined by + or - (a - excludes the keyword): TODO|NEXT, -TODO-NEXT.
+  const alts = (todoPart ?? '').replace(/^!/, '').split('|').map((x) => [...x.matchAll(/([-+]?)([^-+\s]+)/g)].map((m) => ({ not: m[1] === '-', word: m[2] }))).filter((x) => x.length);
   const tagsOf = (h) => new Set(inheritedTagsOf(h));
-  const special = { LEVEL: (h) => h.level, TODO: (h) => h.todo ?? '', PRIORITY: (h) => h.priority ?? 'B', ITEM: (h) => h.title };
+  const special = { LEVEL: (h) => h.level, TODO: (h) => h.todo ?? '', PRIORITY: (h) => h.priority ?? 'B', ITEM: (h) => h.title, TAGS: (h) => (h.tags?.length ? `:${h.tags.join(':')}:` : ''), ALLTAGS: (h) => { const all = inheritedTagsOf(h); return all.length ? `:${all.join(':')}:` : ''; } };
+  // TIMESTAMP and TIMESTAMP_IA: the first active (or inactive) timestamp of the entry that has no SCHEDULED, DEADLINE or CLOSED before it.
+  const STAMPS = { TIMESTAMP: '<', TIMESTAMP_IA: '[' };
   const PLANNING = ['SCHEDULED', 'DEADLINE', 'CLOSED'];
   // A heading's own properties by upper-case name; a P+ line adds to P with a space between.
   const cache = new Map();
   const propsOf = (h) => { const c = cache.get(h); if (c) return c; const o = {}; for (const [k, v] of propertiesOf(curText, h.line)) { const K = k.toUpperCase(); if (K.endsWith('+')) { const b = K.slice(0, -1); o[b] = o[b] === undefined ? v : `${o[b]} ${v}`; } else o[K] = v; } cache.set(h, o); return o; };
   let curText = '';
-  const test = (h, text, term) => {
+  const test = (h, text, term, category) => {
     curText = text;
     let ok;
     if (term.op) {
       const name = term.name.toUpperCase();
       let have;
       if (special[name]) have = special[name](h);
+      else if (STAMPS[name]) {
+        const lines = text.split('\n').slice(h.line + 1, h.bodyEnd ?? h.end).map((l) => l.replace(/(?:SCHEDULED|DEADLINE|CLOSED):\s*[<[][^>\]]*[>\]]/g, ''));
+        const close = STAMPS[name] === '<' ? '>' : ']';
+        have = lines.map((l) => new RegExp(`\\${STAMPS[name]}(\\d{4}-\\d\\d-\\d\\d[^${close}]*)\\${close}`).exec(l)?.[1]).find((x) => x !== undefined);
+        if (have === undefined) return !!term.not;
+        const iso = (x) => /\d{4}-\d\d-\d\d(?: [^\s\d]+)?(?: \d\d?:\d\d)?/.exec(x)?.[0].replace(/ [^\s\d]+(?= |$)/, '') ?? x;
+        ok = COMPARE[term.op](iso(have), iso(term.value));
+        return term.not ? !ok : ok;
+      }
       else if (PLANNING.includes(name)) {
         have = new RegExp(`${name}:\\s*[<[]([^>\\]]*)[>\\]]`).exec(text.split('\n')[h.line + 1] ?? '')?.[1];
         if (have === undefined) return term.not ? true : false; // an entry without that date never matches
         const iso = (x) => /\d{4}-\d\d-\d\d(?: [^\s\d]+)?(?: \d\d?:\d\d)?/.exec(x)?.[0].replace(/ [^\s\d]+(?= |$)/, '') ?? x;
         ok = COMPARE[term.op](iso(have), iso(term.value));
         return term.not ? !ok : ok;
-      } else if (name === 'CATEGORY') { for (let x = h; x && have === undefined; x = x.parent) have = propsOf(x).CATEGORY; have ??= ''; }
+      } else if (name === 'CATEGORY') { if (category !== undefined) have = category; else { for (let x = h; x && have === undefined; x = x.parent) have = propsOf(x).CATEGORY; have ??= ''; } }
       else have = propsOf(h)[name] ?? '';
+      const braced = /^\{.*\}$/.test(term.value ?? '') && (term.op === '=' || term.op === '<>'); // PROP={regexp}
+      if (braced) { const re = emacsRegexp(term.value.slice(1, -1)); ok = re.test(String(have)); return term.not !== ((term.op === '<>') !== ok); }
       const numeric = name === 'LEVEL' || (!term.quoted && /^[-+]?\d*\.?\d+$/.test(term.value));
       const n = (x) => { const v = parseFloat(x); return Number.isNaN(v) ? 0 : v; };
       ok = COMPARE[term.op](numeric ? n(have) : String(have), numeric ? n(term.value) : term.value);
@@ -61,14 +75,12 @@ export function matcher(expr, a) {
     else ok = tagsOf(h).has(term.name);
     return term.not ? !ok : ok;
   };
-  return (h, text) => {
-    const tagOk = ors.every((o) => o.length === 0) || ors.some((o) => o.length > 0 && o.every((t) => test(h, text, t)));
+  return (h, text, category) => {
+    const tagOk = ors.every((o) => o.length === 0) || ors.some((o) => o.length > 0 && o.every((t) => test(h, text, t, category)));
     if (!tagOk) return false;
     if (todoOnly && !(h.todo && !a.todo.done.includes(h.todo))) return false;
-    if (words.length === 0) return true;
-    const pos = words.filter((w) => !w.not).map((w) => w.word);
-    const neg = words.filter((w) => w.not).map((w) => w.word);
-    return (pos.length === 0 || pos.includes(h.todo)) && !neg.includes(h.todo);
+    if (alts.length === 0) return true;
+    return alts.some((alt) => alt.every((w) => (w.not ? h.todo !== w.word : h.todo === w.word)));
   };
 }
 
