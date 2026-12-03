@@ -36,13 +36,13 @@ test('archive to the default file, to a heading in the same file, and to a headi
   const o = { fileName: '/tmp/f.org', category: 'f', now: NOW, archiveText: null };
   const props = (olp) => `:PROPERTIES:\n:ARCHIVE_TIME: 2026-11-22 Sun 18:54\n:ARCHIVE_FILE: /tmp/f.org\n${olp ? `:ARCHIVE_OLPATH: ${olp}\n` : ''}:ARCHIVE_CATEGORY: f\n:END:\n`;
   const a = archiveSubtree(T, at(T, 'A'), { ...o, location: '%s_archive::' });
-  assert.equal(a.archive.text, `#    -*- mode: org -*-\n\n\nArchived entries from file /tmp/f.org\n\n\n* A\n${props()}** A1\n*** A1a\n** A2\n`);
+  assert.equal(a.archive.text, `\nArchived entries from file /tmp/f.org\n\n\n* A\n${props()}** A1\n*** A1a\n** A2\n`);
   assert.equal(a.message, 'Subtree archived in file: /tmp/f.org_archive');
   const s = archiveSubtree(T, at(T, 'A2'), { ...o, location: '::* Archived' });
   assert.equal(s.text, '* A\n** A1\n*** A1a\n* B\nbody b\n** B1\n* C :x:\n\n* Archived\n\n** A2\n' + props('A'));
   assert.equal(s.message, 'Subtree archived under heading: * Archived');
   const d = archiveSubtree(T, at(T, 'A2'), { ...o, location: '/tmp/f.org_archive::* Done' });
-  assert.equal(d.archive.text, `#    -*- mode: org -*-\n\n\nArchived entries from file /tmp/f.org\n\n\n* Done\n\n** A2\n${props('A')}`);
+  assert.equal(d.archive.text, `\nArchived entries from file /tmp/f.org\n\n\n* Done\n\n** A2\n${props('A')}`);
   const second = archiveSubtree(T, at(T, 'B'), { ...o, location: '%s_archive::', archiveText: a.archive.text });
   assert.ok(second.archive.text.includes('** A2\n\n* B\n'));
 });
@@ -62,7 +62,7 @@ test('archive records the TODO word, inherited tags and the entry\'s own categor
   const kid = '* P :work:home:\n** TODO Kid :own:\n* B\n';
   const a = archiveSubtree(kid, 1, o);
   assert.equal(a.text, '* P :work:home:\n* B\n');
-  assert.equal(a.archive.text, '#    -*- mode: org -*-\n\n\nArchived entries from file /tmp/f.org\n\n\n* TODO Kid                                                              :own:\n:PROPERTIES:\n:ARCHIVE_TIME: 2026-11-22 Sun 18:54\n:ARCHIVE_FILE: /tmp/f.org\n:ARCHIVE_OLPATH: P\n:ARCHIVE_CATEGORY: f\n:ARCHIVE_TODO: TODO\n:ARCHIVE_ITAGS: work home\n:END:\n');
+  assert.equal(a.archive.text, '\nArchived entries from file /tmp/f.org\n\n\n* TODO Kid                                                              :own:\n:PROPERTIES:\n:ARCHIVE_TIME: 2026-11-22 Sun 18:54\n:ARCHIVE_FILE: /tmp/f.org\n:ARCHIVE_OLPATH: P\n:ARCHIVE_CATEGORY: f\n:ARCHIVE_TODO: TODO\n:ARCHIVE_ITAGS: work home\n:END:\n');
   const keep = archiveSubtree('* A\n:PROPERTIES:\n:ID: 1\n:CATEGORY: own\n:END:\ntext\n* B\n', 0, o).archive.text;
   assert.ok(keep.endsWith('* A\n:PROPERTIES:\n:ID: 1\n:CATEGORY: own\n:ARCHIVE_TIME: 2026-11-22 Sun 18:54\n:ARCHIVE_FILE: /tmp/f.org\n:ARCHIVE_CATEGORY: own\n:END:\ntext\n'));
   const plan = archiveSubtree('* TODO A :t:\nSCHEDULED: <2026-12-01 Tue>\ntext\n* B\n', 0, o).archive.text;
@@ -138,3 +138,14 @@ import { RefileCache, checkTarget, STALE_TARGET } from '../core/refile.js';
     assert.equal(C['rc-pos-stale'].texts[2], `ERR ${STALE_TARGET}`);
   });
 }
+
+test('archive: %s in the heading, a datetree location, reversed order and mark-done as Emacs 30.1 writes them', () => {
+  const now = new Date(Date.UTC(2026, 11, 2, 17, 3));
+  const o = { fileName: 'f.org', category: 'f', now, contextInfo: [] };
+  const input = '* Keep\n* TODO Task\n';
+  assert.match(archiveSubtree(input, 1, { ...o, location: 'a.org::* From %s', archiveText: null }).archive.text, /^\nArchived entries from file f.org\n\n\n\* From f.org\n\n\*\* TODO Task\n$/);
+  assert.equal(archiveSubtree(input, 1, { ...o, location: 'a.org::datetree/', archiveText: null }).archive.text, '\nArchived entries from file f.org\n* 2026\n** 2026-12 December\n*** 2026-12-02 Wednesday\n**** TODO Task\n');
+  assert.equal(archiveSubtree(input, 1, { ...o, location: 'a.org::datetree/* Done', archiveText: null }).archive.text, '\nArchived entries from file f.org\n* 2026\n** 2026-12 December\n*** 2026-12-02 Wednesday\n**** Done\n***** TODO Task\n');
+  assert.equal(archiveSubtree(input, 1, { ...o, location: 'a.org::* Archive', archiveText: '* Archive\n** Prev\n', reverse: true }).archive.text, '* Archive\n\n** TODO Task\n** Prev\n');
+  assert.match(archiveSubtree(input, 1, { ...o, location: 'a.org::* Archive', archiveText: '* Archive\n', markDone: 'CANCEL' }).archive.text, /\*\* DONE Task/);
+});

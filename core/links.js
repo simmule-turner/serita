@@ -159,7 +159,7 @@ function scanObjects(line) {
     if (rest.startsWith('<<') && (m = /^<<([^<>\n\s](?:[^<>\n]*[^<>\n\s])?)>>/.exec(rest))) { out.push({ start: i, end: i + m[0].length, kind: 'target', name: m[1] }); i += m[0].length; continue; }
     if (rest[0] === '<' && (m = new RegExp(`^<(${PLAIN_TYPES}):([^<>\\n]*)>`).exec(rest))) { out.push({ start: i, end: i + m[0].length, kind: 'angle', type: m[1], path: m[2], format: 'angle' }); i += m[0].length; continue; }
     if (rest.startsWith('[fn:') && (m = /^\[fn:([-\w]*)(?::((?:[^[\]]|\[[^[\]]*\]|\[\[[^\]]*\](?:\[[^\]]*\])?\])*))?\]/.exec(rest)) && (m[1] !== '' || m[2] !== undefined)) {
-      out.push({ start: i, end: i + m[0].length, kind: 'footnote', label: m[1] || null, inline: m[2] !== undefined, def: m[2] });
+      out.push({ start: i, end: i + m[0].length, kind: 'footnote', label: m[1] || null, inline: m[2] !== undefined, def: m[2]?.trim() });
       if (m[2]) { const off = i + m[0].length - 1 - m[2].length; for (const o of scanLine(m[2])) out.push({ ...o, start: o.start + off, end: o.end + off }); }
       i += m[0].length; continue;
     }

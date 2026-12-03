@@ -4,7 +4,7 @@
 
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
-import { ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 
@@ -33,9 +33,11 @@ function plain(s, ctx) {
       if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
       if (rest[1] === '-' && o['-']) { flush(); out += '&#x00ad;'; i += 2; continue; }
     }
+    if (c === '$' && o.tex !== undefined && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.tex) out += escapeHtml(`\\[${m[1]}\\]`); i += m[0].length; continue; }
     if (c === '$' && o.tex !== undefined && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
       flush(); if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
     }
+    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); out += `<code>${m[0]}</code>`; i += m[0].length; continue; }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let stamp = m[0];
       let tail = rest.slice(m[0].length);
@@ -85,7 +87,7 @@ function linkHtml(l, text, ctx) {
     const url = `${type}:${path}`;
     if (!withDesc && isImageUrl(path)) return imgOf(url);
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(url)}">${imgOf(l.desc.slice(5))}</a>`;
-    return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(url)}</a>`;
+    return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(url)}</a>`;
   }
   if (type === 'mailto') return `<a href="mailto:${escapeHtml(path)}">${withDesc ? render() : escapeHtml(`mailto:${path}`)}</a>`;
   if (type === 'doi') { const url = `https://doi.org/${path}`; return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(url)}</a>`; }
@@ -95,7 +97,7 @@ function linkHtml(l, text, ctx) {
   }
   if (type !== 'id' && type !== 'custom-id' && type !== 'fuzzy' && type !== 'file') {
     const url = `${type}:${path}`.replace(/ /g, '%20');
-    return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(type === 'irc' ? path : url)}</a>`;
+    return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(type === 'irc' ? path : url)}</a>`;
   }
   if (type === 'file') {
     if (l.search !== undefined && /\.org$/i.test(path)) return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
@@ -106,6 +108,12 @@ function linkHtml(l, text, ctx) {
     return `<a href="${escapeHtml(href)}">${withDesc ? render() : escapeHtml(href)}</a>`;
   }
   // internal links
+  if (type === 'fuzzy' && /^\(.+\)$/.test(path)) {
+    const ref = coderefText(ctx, path);
+    if (!ref) return brokenLink(ctx, path, escapeHtml);
+    const id = `coderef-${escapeHtml(ref.label)}`;
+    return `<a href="#${id}" class="coderef" onmouseover="CodeHighlightOn(this, '${id}');" onmouseout="CodeHighlightOff(this, '${id}');">${withDesc ? render() : escapeHtml(ref.text)}</a>`;
+  }
   let target;
   if (type === 'custom-id') target = ctx.byCustomId.get(path);
   else if (type === 'fuzzy') {
@@ -190,8 +198,8 @@ function renderTable(el, ctx) {
   const rowHtml = (r, tag) => `<tr>\n${Array.from({ length: n }, (_, j) => cell(r[j] ?? '', tag, j)).join('\n')}\n</tr>`;
   const a = attrsOf(el.aff.attr_html);
   const caption = el.aff.caption;
-  const id = el.aff.name ? ` id="${refOf(`name:${el.aff.name}`)}"` : '';
-  let out = `<table${id} border="${a.border ?? 2}" cellspacing="${a.cellspacing ?? 0}" cellpadding="${a.cellpadding ?? 6}" rules="${a.rules ?? 'groups'}" frame="${a.frame ?? 'hsides'}"${attrString(a, ['border', 'cellspacing', 'cellpadding', 'rules', 'frame'])}>\n`;
+  const id = a.id ? ` id="${escapeHtml(a.id)}"` : el.aff.name ? ` id="${refOf(`name:${el.aff.name}`)}"` : '';
+  let out = `<table${id} border="${a.border ?? 2}" cellspacing="${a.cellspacing ?? 0}" cellpadding="${a.cellpadding ?? 6}" rules="${a.rules ?? 'groups'}" frame="${a.frame ?? 'hsides'}"${attrString(a, ['id', 'border', 'cellspacing', 'cellpadding', 'rules', 'frame'])}>\n`;
   out += caption ? `<caption class="t-above"><span class="table-number">Table ${++ctx.counters.table}:</span> ${inline(caption, ctx)}</caption>` : '';
   out += `\n\n<colgroup>\n${align.map((x) => `<col  class="org-${x}" />`).join('\n\n')}\n</colgroup>\n`;
   groups.forEach((g, k) => {
@@ -212,7 +220,7 @@ function renderItems(el, ctx, depth) {
     if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { value = ` value="${m[1]}"`; text = text.slice(m[0].length); }
     if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { cls = m[1] === 'X' ? ' class="on"' : m[1] === '-' ? ' class="trans"' : ' class="off"'; box = `<code>[${m[1] === ' ' ? NBSP : m[1]}]</code> `; text = text.slice(m[0].length); }
     let term = null;
-    if (kind === 'dl' && (m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(text))) { term = m[1]; text = m[2] ?? ''; }
+    if ((m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(text))) { term = m[1]; text = m[2] ?? ''; }
     const strip = it.width;
     const rest = it.lines.map((l) => l.slice(Math.min(indentOf(l), el.base + strip)));
     const bodyLines = [text, ...rest];
@@ -225,15 +233,17 @@ function renderItems(el, ctx, depth) {
     });
     inner = inner.replace(/\s+$/, '');
     const pb = it.post ? '\n'.repeat(it.post) : '';
-    if (kind === 'dl') out += `<dt>${term !== null ? inline(term, ctx) : ''}</dt><dd>${inner}</dd>\n${pb}`;
-    else out += `<li${cls}${value}>${box}${inner}</li>\n${pb}`;
+    if (kind === 'dl') out += `<dt>${term !== null ? inline(term, ctx) : '(no term)'}</dt><dd>${inner}</dd>\n${pb}`;
+    else out += `<li${term !== null ? ` id="${escapeHtml(term)}"` : ''}${cls}${value}>${box}${inner}</li>\n${pb}`;
   }
   return `${out}</${kind}>`;
 }
 
 function srcCode(lines, args, ctx) {
-  const numbered = /(?:^|\s)[-+]n(?:\s|$)/.test(args);
-  return lines.map((l, k) => (numbered ? `<span class="linenr">${k + 1}: </span>` : '') + escapeHtml(l)).join('\n') + '\n';
+  return codeLines(lines, args, ctx.codeState).map((l) => {
+    const inner = (l.no !== null ? `<span class="linenr">${l.no}: </span>` : '') + escapeHtml(l.text);
+    return l.removed ? `<span id="coderef-${escapeHtml(l.label)}" class="coderef-off">${inner}</span>` : inner;
+  }).join('\n') + '\n';
 }
 
 function renderBlock(el, ctx, siblings, k) {
@@ -259,7 +269,8 @@ function renderBlock(el, ctx, siblings, k) {
   if (kind === 'verse') return `<p class="verse">\n${body.map((l) => inline(l.replace(/^[ ]+/, (sp) => '\u0001'.repeat(sp.length)), ctx).replace(/\u0001/g, NBSP) + '<br />').join('\n')}\n</p>`;
   if (kind === 'export') return /^html$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
-  return `<div class="${escapeHtml(kind)}" id="${refOf(`sp:${kind}:${body.join('\n')}`)}">\n${sub(body)}\n</div>`;
+  const sa = attrsOf(el.aff.attr_html);
+  return `<div class="${escapeHtml(sa.class ? `${sa.class} ${kind}` : kind)}" id="${refOf(`sp:${kind}:${body.join('\n')}`)}"${attrString(sa, ['class', 'id'])}>\n${sub(body)}\n</div>`;
 }
 
 function renderElement(el, ctx, siblings = [], k = 0) {
@@ -280,7 +291,10 @@ function renderElement(el, ctx, siblings = [], k = 0) {
           return `\n<div id="${refOf(`fig:${src}`)}" class="figure">\n<p>${img}\n</p>\n${cap}</div>`;
         }
       }
-      return `<p${attrString(a)}>\n${inline(ctx.o.nl ? `${text}\n` : text, ctx)}${ctx.o.nl ? '' : '\n'}</p>`;
+      ctx.pAttr = a;
+      const body = inline(ctx.o.nl ? `${text}\n` : text, ctx);
+      ctx.pAttr = null;
+      return `<p${attrString(a)}>\n${body}${ctx.o.nl ? '' : '\n'}</p>`;
     }
     case 'list': return renderItems(el, ctx, 0);
     case 'table': return renderTable(el, ctx);
@@ -344,8 +358,10 @@ export function exportHtml(text, opts = {}) {
       let k = 0;
       const planning = [];
       if (body[k] && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(body[k])) { planning.push(body[k]); k++; }
-      if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; k++; }
+      let props = [];
+      if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { const from = k + 1; while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; if (o.prop) props = exportedProperties(body.slice(from, k), o.prop); k++; }
       body = body.slice(k);
+      if (props.length) body = ['#+BEGIN_EXPORT html', `<pre class="example">\n${props.map(escapeHtml).join('\n')}\n</pre>`, '#+END_EXPORT', ...body];
       if (o.p && planning.length) {
         const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])/g)];
         const spans = parts.map((p) => `<span class="timestamp-wrapper"><span class="timestamp-kwd">${p[1]}:</span> <span class="timestamp">${escapeHtml(p[2])}</span></span>`);
@@ -375,20 +391,21 @@ export function exportHtml(text, opts = {}) {
     const hasText = h.lines.some((l) => !isBlank(l)) && !(textHtml === '' && !kids.length);
     const tid = h.props.CUSTOM_ID ? h.props.CUSTOM_ID : h.numPath ? h.numPath.join('-') : h.id;
     let out = `<div id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numSpan}${titleHtml(h)}</h${lvl}>\n`;
-    const lowHtml = lowKids.length ? lowList(lowKids) : '';
+    const lowHtml = lowKids.length ? lowList(lowKids, h.numPath ? h.numPath.join('-') : h.id, lvl) : '';
     if (h.lines.some((l) => !isBlank(l)) || kids.length) out += `<div class="outline-text-${lvl}" id="text-${tid}">\n${textHtml}</div>\n`;
     out += lowHtml;
     for (const c of highKids) out += headlineHtml(c);
     return `${out}</div>\n`;
   };
-  const lowList = (list) => {
+  const lowList = (list, parentTid, parentLvl) => {
     const tag = o.num === true ? 'ol' : 'ul';
     let out = `<${tag} class="org-${tag}">\n`;
-    for (const c of list) {
+    list.filter((x) => !x.dropped).forEach((c, k) => {
       const own = sectionHtml(c.lines, c).replace(/\s+$/, '');
       const subs = c.children.filter((x) => !x.dropped);
-      out += `<li><a id="${c.id}"></a>${titleHtml(c)}<br />${own ? `\n${own}` : ''}${subs.length ? `\n${lowList(subs)}` : ''}</li>\n`;
-    }
+      const tid = `${parentTid}-${k + 1}`;
+      out += `<li><a id="${c.id}"></a>${titleHtml(c)}<br />${own ? `\n<div class="outline-text-${parentLvl + 1}" id="text-${tid}">\n${own}\n</div>\n` : subs.length ? '\n' : ''}${subs.length ? lowList(subs, tid, parentLvl + 1) : ''}</li>\n`;
+    });
     return `${out}</${tag}>\n`;
   };
 

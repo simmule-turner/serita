@@ -134,6 +134,8 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-x C-i': 'clock-in',
   'C-c C-x C-o': 'clock-out',
   'C-c C-x C-q': 'clock-cancel',
+  'C-c C-x C-u': 'update-dblock',
+  'C-c C-x C-r': 'clock-report',
   'C-c [': 'agenda-file-add',
   'C-c ]': 'agenda-file-remove',
   'C-k': 'kill-line',

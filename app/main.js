@@ -17,7 +17,9 @@ import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
-import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture } from '../core/clock.js';
+import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine } from '../core/clock.js';
+import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles } from '../core/clocktable.js';
+import { parseFormat as parseDurationFormat } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
@@ -39,6 +41,8 @@ import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClos
 import { createMinibuffer } from './ui/minibuffer.js';
 import { duplicateLine, indentLine, killLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
+import { tagInheritanceFrom } from '../core/inherit.js';
+import { emacsRegexp } from '../core/regexp.js';
 import * as table from '../core/table.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
@@ -127,6 +131,7 @@ const settingsNow = () => ({ ...config.settings(), ...initResult.settings });
 const setting = (k) => settingsNow()[k];
 Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?? '' }, full: { get: () => setting('user-full-name') ?? '' } });
 const fromInit = (k) => k in initResult.settings;
+tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
 const viewMode = () => (setting('view.mode') === 'outline' ? 'outline' : 'text');
 const emacsKeys = () => setting('view.emacsKeys') === 'true';
 const openArchived = () => setting('org-cycle-open-archived-trees') === 't';
@@ -1311,6 +1316,7 @@ const EMACS_ROWS = [
     if (kind === 'choice') return (opts.find((o) => o[0] === (v || ATTACH_DEFAULT[variable]))?.[1]) ?? v;
     return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid ts fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
   }, words]),
+  ['Tasks and logging', 'duration', 'Duration format', () => setting('org-duration-format') || 'h:mm', 'clock time hours minutes clocktable'],
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
   ['Tasks and logging', 'log-redeadline', 'When a deadline changes', () => modeName('org-log-redeadline'), 'deadline log note'],
@@ -1318,6 +1324,8 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'log-repeat', 'Log repeats', () => ({ time: 'Time', note: 'Note', off: 'Off' }[logRepeatMode()]), 'repeating habit'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
   ['Tasks and logging', 'log-drawer', 'Log into drawer', () => logDrawer() ?? 'Off', 'logbook'],
+  ['Agenda and calendar', 'tag-inherit', 'Tag inheritance', () => setting('org-use-tag-inheritance') || 'Always', 'tags parent match inherit'],
+  ['Agenda and calendar', 'tag-inherit-exclude', 'Tags that are not inherited', () => (setting('org-tags-exclude-from-inheritance') || 'None'), 'tags parent match inherit'],
   ['Agenda and calendar', 'agenda-files', 'Agenda files', () => countOf(agendaFileNames().length, 'file', 'files'), ''],
   ['Agenda and calendar', 'time-grid', 'Agenda time grid', () => yesNo(timeGridOn()), ''],
   ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => (prefixText() ? 'Custom' : 'Default'), 'prefix category'],
@@ -1333,6 +1341,7 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'refile', 'Refile targets', () => (refileText() ? 'Custom' : 'Top level'), 'move'],
   ['Capture, refile and archive', 'refile-new', 'Refile new headings', () => ({ nil: 'Not allowed', confirm: 'Ask', t: 'Allowed' }[refileNew()]), 'create parent'],
   ['Capture, refile and archive', 'archive', 'Archive location', () => archiveLocation(), ''],
+  ['Capture, refile and archive', 'archive-reversed', 'Archive newest first', () => yesNo(archiveReversed()), 'reverse order'],
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
   ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
@@ -1365,7 +1374,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -1376,6 +1385,32 @@ const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-p
   holidays: 'calendar-holidays holiday-general-holidays holiday-christian-holidays holiday-solar-holidays', 'init-file': 'serita-init-file' };
 const emacsNames = (key) => NAMES[key] ?? LOCK[key] ?? '';
 
+/** The entries of a row whose value is a list; the row shows the first and how many more, and the init file view shows each on its own line. */
+const ENTRIES = {
+  'agenda-files': () => agendaFileNames(),
+  'contacts-files': () => contactFiles(),
+  holidays: () => holidayKinds().map((k) => HOLIDAY_KINDS.find((x) => x[0] === k)?.[1] ?? k),
+  'archive-context': () => archiveContext(),
+  'ics-deadline': () => icsList('use-deadline', ICS_DEFAULTS.useDeadline).split(' '),
+  'ics-exclude': () => icsList('exclude-tags', []).split(' '),
+  'ics-scheduled': () => icsList('use-scheduled', ICS_DEFAULTS.useScheduled).split(' '),
+  'tag-inherit-exclude': () => (setting('org-tags-exclude-from-inheritance') || '').split(/\s+/).filter(Boolean),
+};
+const rowEntries = (key, meta) => { const l = ENTRIES[key]?.() ?? []; return l.length && !(l.length === 1 && (l[0] === 'None' || l[0] === '')) ? l : [meta]; };
+const ellipsize = (t, n = 26) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+/** What a row shows: its first entry, +N for the rest, and a long value cut short. */
+const shownValue = (key, meta) => { const l = rowEntries(key, meta); return `${ellipsize(String(l[0]))}${l.length > 1 ? ` +${l.length - 1}` : ''}`; };
+
+/** The read-only view of a setting the init file sets: its full value, one entry to a line. */
+async function initValueView(key) {
+  const row = EMACS_ROWS.find((r) => r[1] === key);
+  const lines = rowEntries(key, row[3]());
+  await panel((sheet, close) => put(sheet, h('h2', {}, row[2]),
+    h('p', {}, `Set by the init file (${emacsNames(key).split(' ')[0]}). Edit it there.`),
+    h('div', { class: 'list' }, ...lines.map((l) => h('div', { class: 'item' }, h('span', { class: 'value' }, l)))),
+    h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'))));
+}
+
 /** Whether a search answers a row: every word typed is part of its label, section, Emacs variables or other words; - and _ count as spaces. */
 const searchWords = (q) => q.toLowerCase().replace(/[-_]/g, ' ').split(/\s+/).filter(Boolean);
 const rowAnswers = (r, q) => { const hay = `${r.label} ${r.where} ${r.names} ${r.words}`.toLowerCase().replace(/[-_]/g, ' '); return searchWords(q).every((w) => hay.includes(w)); };
@@ -1384,7 +1419,7 @@ const rowAnswers = (r, q) => { const hay = `${r.label} ${r.where} ${r.names} ${r
 function settingsIndex() {
   const cap = (x) => `${x[0].toUpperCase()}${x.slice(1)}`;
   const onOff = (b) => (b ? 'On' : 'Off');
-  const rows = EMACS_ROWS.map(([sec, key, label, meta, words]) => ({ where: `Emacs · ${sec}`, label, meta: fromInit(LOCK[key]) ? `${meta()} (init file)` : meta(), names: emacsNames(key), words, run: () => emacsAction(key) }));
+  const rows = EMACS_ROWS.map(([sec, key, label, meta, words]) => ({ where: `Emacs · ${sec}`, label, meta: `${shownValue(key, meta())}${fromInit(LOCK[key]) ? ' (init file)' : ''}`, names: emacsNames(key), words, run: () => emacsAction(key) }));
   const look = (label, meta, words) => ({ where: 'Appearance', label, meta, names: '', words, run: () => appearance() });
   const appearanceRows = [['tools-text', 'Tool row in the Text view', onOff(toolRowOn('text')), 'buttons undo redo', 'view.toolRowText'], ['tools-outline', 'Tool row in the Outline view', onOff(toolRowOn('outline')), 'buttons undo redo', 'view.toolRowOutline'],
     ['table-wrap', 'Wrap table cells', onOff(wrapCells()), 'grid', 'org-table-widget-wrap-columns'], ['table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`, 'grid', 'org-table-widget-max-width-fraction'],
@@ -1405,7 +1440,7 @@ async function emacsSettings() {
       let last = '';
       for (const row of EMACS_ROWS) {
         if (row[0] !== last) { list.append(h('div', { class: 'sec' }, row[0])); last = row[0]; }
-        list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2]), h('span', { class: 'meta' }, `${row[3]()}${fromInit(LOCK[row[1]]) ? ' (init file)' : ''} ›`)));
+        list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2], fromInit(LOCK[row[1]]) ? h('small', { class: 'tag-init' }, ' init file') : null), h('span', { class: 'meta' }, `${shownValue(row[1], row[3]())} ›`)));
       }
       put(sheet, h('h2', {}, 'Emacs'), note ? h('p', {}, note) : null, list,
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
@@ -1419,7 +1454,7 @@ async function emacsSettings() {
 async function emacsAction(what) {
   {
     $('message').textContent = '';
-    if (fromInit(LOCK[what])) return 'The init file sets this. Edit it there.';
+    if (fromInit(LOCK[what])) { await initValueView(what); return ''; }
     if (what === 'init-file') await initFileDialog();
     else if (what === 'agenda-files') await agendaFilesDialog();
     else if (what === 'archive') await archiveLocationDialog();
@@ -1434,6 +1469,10 @@ async function emacsAction(what) {
     else if (what === 'diary-on') config.update({ settings: { 'org-agenda-include-diary': diaryOn() ? '' : 't' } });
     else if (what === 'time-grid') config.update({ settings: { 'org-agenda-use-time-grid': timeGridOn() ? 'nil' : '' } });
     else if (what === 'archive-done') await archiveDoneDialog();
+    else if (what === 'duration') await durationDialog();
+    else if (what === 'archive-reversed') config.update({ settings: { 'org-archive-reversed-order': archiveReversed() ? '' : 't' } });
+    else if (what === 'tag-inherit') await tagInheritDialog();
+    else if (what === 'tag-inherit-exclude') await tagExcludeDialog();
     else if (what === 'archive-context') await archiveContextDialog();
     else if (what === 'refile-new') await refileNewDialog();
     else if (what === 'agenda-prefix') await prefixSettingsDialog();
@@ -1934,7 +1973,15 @@ async function runCapture(tpl) {
   const above = b ? editor.value.split('\n')[kindAtCursor().line] ?? '' : '';
   const link = b?.name ? (hd ? `[[file:${b.name}::*${hd.title}][${hd.title}]]` : above.trim() ? `[[file:${b.name}::${above.trim()}]]` : `[[file:${b.name}]]`) : '';
   const sel = viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? editor.value.slice(editor.selectionStart, editor.selectionEnd) : '';
-  const e = expand(tpl.template, { answers, now: when, link, selection: sel });
+  const files = new Map(); // %[file] reads files of the app's own storage
+  for (const m of tpl.template.matchAll(/%\[([^\]]*)\]/g)) {
+    const name = storageName(b ?? { name: '' }, m[1]);
+    try { files.set(m[1], name ? (await app.storage.read(name))?.text ?? null : null); } catch { files.set(m[1], null); }
+  }
+  const run = runningClock();
+  const runHead = run ? analyze(run.buffer.text).heads.find((x) => x.line === run.headLine) : null;
+  const clocked = runHead ? { title: runHead.title, link: `[[file:${run.buffer.name ?? ''}::*${runHead.title}][${runHead.title}]]` } : null;
+  const e = expand(tpl.template, { answers, now: when, link, selection: sel, clipboard: killRing.get() ?? '', file: b?.name ?? '', clocked, lisp: tpl.lisp, files });
   const where = tpl.target.path?.length ? `${tpl.target.file} › ${tpl.target.path.join(' › ')}` : tpl.target.file;
   // :clock-in starts when the capture does and stops any running clock; an aborted capture leaves that clock stopped
   const started = localNow();
@@ -1984,6 +2031,7 @@ const prefixOpts = () => { try { return parseAgendaSettings(prefixText() || DEFA
 const refileText = () => settingsNow()['org-refile-settings'] ?? '';
 /** org-archive-mark-done: null (nil), true (t) or a keyword. org-archive-save-context-info: the names saved. */
 const archiveMarkDone = () => { const v = setting('org-archive-mark-done'); return !v || v === 'nil' ? null : v === 't' ? true : v; };
+const archiveReversed = () => setting('org-archive-reversed-order') === 't';
 const archiveContext = () => { const v = setting('org-archive-save-context-info'); return !v ? ARCHIVE_CONTEXT : v === 'nil' ? [] : v.split(/\s+/); };
 const refileNew = () => setting('org-refile-allow-creating-parent-nodes') || 'nil';
 const diaryOn = () => setting('org-agenda-include-diary') === 't';
@@ -2111,7 +2159,7 @@ async function archiveHere(hd = enclosingHead()) {
     const file = loc.slice(0, loc.indexOf('::')).replace('%s', cname);
     const ab = file && file !== cname ? await (async () => { const x = session.state().buffers.find((y) => y.name === file); if (x) return x; const o = await openFile(file); return o.ok ? session.state().buffers.find((y) => y.id === o.id) : null; })() : null;
     const category = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(b.text)?.[1] ?? cname.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
-    const r = archiveSubtree(b.text, hd.line, { fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext() });
+    const r = archiveSubtree(b.text, hd.line, { fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
     session.apply(b.id, { text: r.text });
     if (r.archive) {
       if (ab) session.apply(ab.id, { text: r.archive.text });
@@ -2233,6 +2281,19 @@ const archiveDoneDialog = () => lineSetting({ title: 'Archive marks done', key: 
   help: 'nil leaves the state alone. t marks a TODO heading with the first done keyword before it is archived; a keyword such as CANCELLED uses that one.',
   check: (v) => { if (v === 'nil' || v === '') return ''; if (v === 't' || /^[A-Z][A-Z0-9_-]*$/.test(v)) return v; throw new Error('Use nil, t or a keyword such as DONE'); },
   said: (v) => `Archive marks done: ${v || 'nil'}` });
+
+const durationDialog = () => lineSetting({ title: 'Duration format', key: 'org-duration-format', shown: setting('org-duration-format') || 'h:mm',
+  help: 'How times are written in clock tables: h:mm, h:mm:ss, or a list of units such as (("d" . nil) ("h" . t) ("min" . t)); a unit marked t is always shown, and (special . h:mm) writes the rest as h:mm.',
+  check: (v) => { parseDurationFormat(v); return v === 'h:mm' ? '' : v; },
+  said: (v) => `Duration format: ${v || 'h:mm'}` });
+const tagInheritDialog = () => lineSetting({ title: 'Tag inheritance', key: 'org-use-tag-inheritance', shown: setting('org-use-tag-inheritance') || 't',
+  help: 'Which tags a heading inherits from its parents when matching: t for all, nil for none, tags separated by spaces, or a regular expression in double quotes.',
+  check: (v) => { if (v.startsWith('"')) { try { emacsRegexp(JSON.parse(v), false); } catch (e) { throw new Error(`Cannot read that: ${e.message}`); } } return v === 't' || v === '' ? '' : v; },
+  said: (v) => `Tag inheritance: ${v || 't'}` });
+const tagExcludeDialog = () => lineSetting({ title: 'Tags that are not inherited', key: 'org-tags-exclude-from-inheritance', shown: setting('org-tags-exclude-from-inheritance') || 'nil',
+  help: 'Tags that are never inherited, separated by spaces; nil for none.',
+  check: (v) => (v === 'nil' ? '' : v.split(/\s+/).filter(Boolean).join(' ')),
+  said: (v) => `Tags not inherited: ${v || 'nil'}` });
 
 const archiveContextDialog = () => lineSetting({ title: 'Archive saves', key: 'org-archive-save-context-info', shown: archiveContext().join(' ') || 'nil',
   help: `The properties kept on an archived entry, separated by spaces: ${ARCHIVE_CONTEXT.join(' ')}. nil saves none.`,
@@ -2629,7 +2690,7 @@ async function bulkAction(st, files, view) {
       const f = files[file];
       const loc = archiveLocation();
       const archName = loc.slice(0, loc.indexOf('::')).replace('%s', f.name);
-      const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext() });
+      const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
       after = r.text;
       if (r.archive) { const c = created.find((x) => x.file === r.archive.file); if (c) c.text = r.archive.text; else created.push({ file: r.archive.file, text: r.archive.text }); }
     } else after = edit(before, line).text;
@@ -3522,6 +3583,55 @@ async function stopClock(c, now) {
   return `Clock stopped at ${r.stopped} after ${r.duration}`;
 }
 
+
+/** The format org-duration-format names; h:mm when it is unset or cannot be read. */
+function durationFormat() {
+  try { return parseDurationFormat(setting('org-duration-format')); } catch { return 'h:mm'; }
+}
+
+/** Files a clocktable names (scope), read for it: the file list in the block and, for the agenda scope, the agenda files. */
+async function dblockContext(text) {
+  const need = neededFiles(text);
+  const names = [...new Set([...need.names, ...(need.agenda ? agendaFileNames() : [])])];
+  const files = new Map();
+  for (const n of names) { try { const f = await app.storage.read(n); if (f) files.set(n, f.text); } catch { /* a file that cannot be read is an empty one */ } }
+  return { fileName: currentBuffer().name ?? '', now: localNow(), files, agenda: need.agenda ? agendaFileNames() : [], durationFormat: durationFormat() };
+}
+
+/** C-c C-x C-u: updates the dynamic block at the cursor; with C-u, every block of the buffer. */
+async function updateDynamicBlock(all) {
+  const b = currentBuffer();
+  const ctx = await dblockContext(b.text);
+  const at = viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  try {
+    if (all || arg?.list) {
+      const n = dynamicBlocks(b.text).length;
+      if (!n) { message('No dynamic blocks', true); return; }
+      const r = updateAllBlocks(b.text, ctx);
+      runEdit(() => ({ text: r.text, line: at }));
+      message(`${r.count} dynamic block${r.count === 1 ? '' : 's'} updated`);
+      return;
+    }
+    const blk = dynamicBlocks(b.text).find((x) => at >= x.line && at <= x.end);
+    if (!blk) { message('Not in a dynamic block', true); return; }
+    const r = updateBlock(b.text, blk.line, ctx);
+    runEdit(() => ({ text: r.text, line: at }));
+    message(r.said);
+  } catch (e) { message(e.message, true); }
+}
+
+/** C-c C-x C-r: puts a clocktable block for the current subtree at the cursor and fills it. */
+async function clockReportHere() {
+  const b = currentBuffer();
+  const ctx = await dblockContext(b.text);
+  const at = viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  try {
+    const r = clockReport(b.text, at, ctx);
+    runEdit(() => ({ text: r.text, line: r.line }));
+    message(r.said);
+  } catch (e) { message(e.message, true); }
+}
+
 /** C-c C-x C-i: clocks in on the heading at the cursor, stopping any clock running elsewhere first. */
 async function clockInHere(hd = enclosingHead()) {
   if (!hd) { message('Not at a heading'); return; }
@@ -3754,6 +3864,7 @@ const attach = createAttach({
   visit: async (name, search) => { const ok = await visitFile(name); if (ok && search) await links.searchHere(search); return ok; },
   pickHeading: () => pickHeading(),
   buffers: () => session.state().buffers,
+  currentId: () => currentBuffer().id,
   changed: () => render(),
 });
 
@@ -3804,6 +3915,9 @@ const COMMANDS = {
   'clock-in': () => clockInHere(),
   'clock-out': () => clockOutNow(),
   'clock-cancel': () => clockCancel(),
+  'update-dblock': () => updateDynamicBlock(false),
+  'update-all-dblocks': () => updateDynamicBlock(true),
+  'clock-report': () => clockReportHere(),
   'agenda-file-add': () => agendaFileAdd(),
   'agenda-file-remove': () => agendaFileRemove(),
   'quit': () => message('Quit', true),
@@ -3890,6 +4004,12 @@ const COMMANDS = {
       tableEditAuto(table.align); return;
     }
     if (marks.length) { marks = []; paintOverlay(); message('Temporary highlights/overlays removed from current buffer'); return; }
+    if (viewMode() === 'text') {
+      const ln = lineAt(cur.proj, editor.selectionStart);
+      const c = updateClockLine(currentBuffer().text, ln);
+      if (c) { runEdit(() => c); return; }
+      if (dynamicBlocks(currentBuffer().text).some((b) => ln >= b.line && ln <= b.end)) { updateDynamicBlock(false); return; }
+    }
     if (arg?.list && inItem()) { listEdit((t, l, c, region) => lists.boxCommand(t, l, c, { list: arg.list >= 16 ? 16 : 4, region })); return; }
     const at = editor.selectionStart;
     const col = at - lineOffset(currentBuffer().text, lineAt(cur.proj, at));

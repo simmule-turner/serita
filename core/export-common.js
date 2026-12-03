@@ -261,8 +261,52 @@ export function expandMacros(s, o, cur) {
 }
 
 export function makeContext(o, root) {
-  const ctx = { o, root, notes: [], noteIndex: new Map(), radios: [], defs: new Map(), targets: new Map(), headlineOf: new Map(), counters: { table: 0, figure: 0, listing: 0 } };
+  const ctx = { o, root, notes: [], noteIndex: new Map(), radios: [], defs: new Map(), targets: new Map(), headlineOf: new Map(), coderefs: new Map(), codeState: { last: 0 }, counters: { table: 0, figure: 0, listing: 0 } };
   return ctx;
+}
+
+
+// ---- Code blocks: line numbers (-n, +n) and labels ((ref:name), removed by -r) ----------------------------------------------------
+
+const LABEL = /^(.*?)[ \t]*\(ref:([-a-zA-Z0-9_ ]+)\)[ \t]*$/;
+const switchOf = (args, flag) => new RegExp(`(?:^|\\s)${flag}(?=\\s|$)`).test(args);
+
+/**
+ * The lines of a src or example block as exported: { text, no, label } for each; `no` is the line number (-n N starts at N, +n continues
+ * from the block before, plus N), and with -r the (ref:name) labels are cut out of the text. `st` carries the last number between blocks.
+ */
+export function codeLines(lines, args, st) {
+  const n = /(?:^|\s)([-+])n(?:[ \t]+(\d+))?(?=\s|$)/.exec(args);
+  const start = n ? (n[1] === '+' ? st.last + 1 + (n[2] ? +n[2] : 0) : n[2] ? +n[2] : 1) : null;
+  const remove = switchOf(args, '-r');
+  const out = lines.map((l, k) => {
+    const m = LABEL.exec(l);
+    return { text: m && remove ? m[1] : l, no: start === null ? null : start + k, label: m ? m[2] : null, removed: Boolean(m && remove) };
+  });
+  if (start !== null && lines.length) st.last = start + lines.length - 1;
+  return out;
+}
+
+/** Every label in the document with its line number (null when its block has none): ctx.coderefs, found before the blocks are written. */
+export function findCoderefs(lines) {
+  const refs = new Map();
+  const st = { last: 0 };
+  for (let i = 0; i < lines.length; i++) {
+    const b = /^[ \t]*#\+BEGIN_(SRC|EXAMPLE)\b(.*)$/i.exec(lines[i]);
+    if (!b) continue;
+    let j = i + 1;
+    while (j < lines.length && !new RegExp(`^[ \\t]*#\\+END_${b[1]}\\b`, 'i').test(lines[j])) j++;
+    for (const l of codeLines(lines.slice(i + 1, j).map(unescapeCode), b[2], st)) if (l.label !== null) refs.set(l.label, l.no);
+    i = j;
+  }
+  return refs;
+}
+
+/** The text a [[(label)]] link shows: the line number, or the label when its block is not numbered; null when no block has the label. */
+export function coderefText(ctx, path) {
+  const label = /^\((.+)\)$/.exec(path)?.[1];
+  if (label === undefined || !ctx.coderefs.has(label)) return null;
+  return { label, text: String(ctx.coderefs.get(label) ?? label) };
 }
 
 export const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm)$/i;
@@ -455,7 +499,18 @@ export function loadDocument(text, opts = {}) {
   scanTargets(pre, null);
   for (const h of live) scanTargets(h.lines, h);
   ctx.radios = radioNames([...pre, ...live.flatMap((h) => h.lines)].join('\n'));
+  ctx.coderefs = findCoderefs([...pre, ...live.flatMap((h) => h.lines)]);
   // named elements
   for (const h of [null, ...live]) for (const l of (h ? h.lines : pre)) { const nm = /^[ \t]*#\+NAME:[ \t]*(\S+)/i.exec(l); if (nm) ctx.targets.set(nm[1].toLowerCase(), { id: refOf(`name:${nm[1]}`), number: h?.number }); }
   return { o, ctx, pre, roots, live, heads };
+}
+
+/** The property lines the prop: option exports: K: v for each property it names (all with prop:t). */
+export function exportedProperties(drawerLines, prop) {
+  const out = [];
+  for (const l of drawerLines) {
+    const m = /^[ \t]*:([^:\s]+):[ \t]*(.*)$/.exec(l);
+    if (m && (prop === true || prop.some((n) => n.toUpperCase() === m[1].toUpperCase()))) out.push(`${m[1]}: ${m[2]}`.trimEnd());
+  }
+  return out;
 }

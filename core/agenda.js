@@ -8,6 +8,7 @@ import { splitLines } from './parse.js';
 import { propertiesOf } from './properties.js';
 import { matcher } from './sparse.js';
 import { effortMinutes } from './effort.js';
+import { tagsOf as inheritedTagsOf } from './inherit.js';
 import { keeps } from './agenda-filter.js';
 import { agendaLines, diaryEntries, hooks, ev } from './diary.js';
 import { readForms } from './lisp-read.js';
@@ -128,7 +129,7 @@ export function entryText(e, view, prefix = NO_PREFIX) {
 }
 
 const crumbsOf = (h) => { const out = []; for (let x = h.parent; x; x = x.parent) out.unshift(`${x.title}->`); return out.join(''); };
-const inheritedTags = (h) => { const out = []; for (let x = h; x; x = x.parent) out.unshift(...x.tags); return [...new Set(out)]; };
+const inheritedTags = (h) => inheritedTagsOf(h);
 const base = (hd) => ({ file: hd.file, line: hd.line, category: hd.category, todo: hd.h.todo, priority: hd.h.priority, title: hd.h.title, tags: hd.h.tags, done: done(hd),
   itags: inheritedTags(hd.h), level: hd.h.level, crumbs: crumbsOf(hd.h),
   effortText: propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1] ?? '', effort: effortMinutes(propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1]),

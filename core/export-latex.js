@@ -4,7 +4,7 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { exportedProperties, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 
 export { ExportError };
 
@@ -56,6 +56,7 @@ function plain(s, ctx) {
       }
       if (rest[1] === '-' && o['-']) { flush(); out += '\\-'; i += 2; continue; }
     }
+    if (c === '$' && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
     if (c === '$' && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
       flush(); i += m[0].length;
       if (o.tex) out += `\\(${m[1]}\\)`; else skipSpaces();
@@ -120,6 +121,7 @@ function linkLatex(l, ctx) {
     if (desc === null && isImageUrl(file)) return inlineImage(file, ctx.attr);
     return desc === null ? `\\url{${file}}` : `\\href{${file}}{${desc}}`;
   }
+  if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`); }
   let label;
   if (type === 'custom-id') { const t = ctx.byCustomId.get(path); label = t && `sec:${t.ref}`; }
   else if (type === 'fuzzy') {
@@ -287,10 +289,10 @@ function renderItems(el, ctx, depth) {
   return `${out}\\end{${env}}`;
 }
 
-function srcCode(lines, args) {
-  const numbered = /(?:^|\s)[-+]n(?:\s|$)/.test(args);
-  const width = String(lines.length).length;
-  return lines.map((l, k) => (numbered ? `${String(k + 1).padStart(width)}  ${l}` : l)).join('\n');
+function srcCode(lines, args, ctx) {
+  const code = codeLines(lines, args, ctx.codeState);
+  const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
+  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.text}` : l.text)).join('\n');
 }
 
 function verse(lines, ctx) {
@@ -316,7 +318,7 @@ function renderBlock(el, ctx, siblings, k, depth) {
     if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
     if (exp !== 'code' && exp !== 'both') return null;
     const cap = el.aff.caption ? `\n\\captionof{figure}{${el.aff.name ? `\\label{lst:${refOf(`name:${el.aff.name}`)}}` : ''}${inline(el.aff.caption, ctx)}}` : '';
-    return `${verbatim(srcCode(body, args), ctx)}${cap}`;
+    return `${verbatim(srcCode(body, args, ctx), ctx)}${cap}`;
   }
   if (kind === 'example') return verbatim(body.join('\n'), ctx);
   if (kind === 'verse') return `\\begin{verse}\n${verse(body, ctx)}\n\\end{verse}`;
@@ -431,8 +433,10 @@ export function exportLatex(text, opts = {}) {
     let k = 0;
     const planning = [];
     if (body[k] && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(body[k])) { planning.push(body[k]); k++; }
-    if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; k++; }
+    let props = [];
+    if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { const from = k + 1; while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; if (o.prop) props = exportedProperties(body.slice(from, k), o.prop); k++; }
     body = body.slice(k);
+    if (props.length) body = ['#+BEGIN_EXPORT latex', `\\begin{verbatim}\n${props.join('\n')}\n\\end{verbatim}`, '#+END_EXPORT', ...body];
     let out = '';
     if (o.p && planning.length) {
       const order = ['DEADLINE', 'SCHEDULED', 'CLOSED'];

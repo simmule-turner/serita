@@ -12,7 +12,9 @@ const PER = { min: 1, h: 60, d: 1440, w: 10080, m: 43200, y: 525960 };
 
 /** The minutes in an effort value (org-duration-to-minutes): H:MM, a bare number of minutes, or numbers with units. Null when it is not one. */
 export function effortMinutes(s) {
-  const v = String(s ?? '').trim();
+  if (s === undefined || s === null) return null;
+  const v = String(s).trim();
+  if (v === '') return 0; // as org-duration-to-minutes
   if (!isEffort(v)) return null;
   if (CLOCK.test(v)) { const [h, m, sec] = v.split(':').map(Number); return h * 60 + m + (sec ?? 0) / 60; }
   if (new RegExp(`^${NUM}$`).test(v)) return Number(v);

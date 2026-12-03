@@ -1,0 +1,76 @@
+// Durations written the way org-duration-format says: h:mm, h:mm:ss, or a list of units such as (("d" . nil) ("h" . t) (special . h:mm)).
+// Written from the Org manual and results recorded from Emacs 30.1 (oracle v0.1.111 x3-dur-fmt-*); no Emacs or Org source was read.
+
+const SIZE = { y: 525960, w: 10080, d: 1440, h: 60, min: 1 };
+const ORDER = ['y', 'w', 'd', 'h', 'min'];
+
+/** Reads the text of org-duration-format: h:mm, h:mm:ss, or a list of (UNIT . REQUIRED) and (special . h:mm). */
+export function parseFormat(text) {
+  const t = (text ?? '').trim();
+  if (t === '' || t === 'h:mm') return 'h:mm';
+  if (t === 'h:mm:ss') return 'h:mm:ss';
+  const tokens = t.match(/\(|\)|"(?:[^"\\]|\\.)*"|\.|[^\s()."]+/g) ?? [];
+  let i = 0;
+  const read = () => {
+    const tok = tokens[i++];
+    if (tok === undefined) throw new Error('Incomplete duration format');
+    if (tok === '(') {
+      const items = [];
+      while (tokens[i] !== ')') {
+        if (tokens[i] === undefined) throw new Error('Incomplete duration format');
+        if (tokens[i] === '.') { i++; items.dotted = read(); continue; }
+        items.push(read());
+      }
+      i++;
+      return items;
+    }
+    if (tok[0] === '"') return { str: JSON.parse(tok) };
+    return { sym: tok };
+  };
+  const form = read();
+  if (!Array.isArray(form)) throw new Error(`Invalid duration format: ${t}`);
+  const out = [];
+  for (const e of form) {
+    if (!Array.isArray(e) || e.dotted === undefined) throw new Error(`wrong-type-argument listp ${t}`);
+    const car = e[0];
+    const req = !(e.dotted.sym === 'nil');
+    if (car?.sym === 'special') {
+      const kind = e.dotted.sym;
+      if (kind !== 'h:mm' && kind !== 'h:mm:ss' && kind !== 'h:mm:ss') throw new Error(`Invalid duration format: ${t}`);
+      out.push({ special: kind });
+    } else if (car?.str !== undefined && ORDER.includes(car.str)) out.push({ unit: car.str, required: req });
+    else throw new Error(`Invalid duration format: ${t}`);
+  }
+  if (!out.length) throw new Error(`Invalid duration format: ${t}`);
+  return out;
+}
+
+const two = (n) => String(n).padStart(2, '0');
+
+/** org-duration-from-minutes: `minutes` written in `format` (a parsed format, h:mm when omitted). */
+export function fromMinutes(minutes, format = 'h:mm') {
+  const neg = minutes < 0;
+  let rest = Math.abs(minutes);
+  const sign = neg ? '-' : '';
+  if (format === 'h:mm' || format === 'h:mm:ss') return sign + clockForm(rest, format);
+  if (format.length === 1 && format[0].special) return sign + clockForm(rest, format[0].special);
+  // units from the largest to the smallest; a unit with nothing in it is left out unless it is required
+  const parts = [];
+  const special = format.find((e) => e.special);
+  const units = format.filter((e) => e.unit && (!special || SIZE[e.unit] > 60)).sort((a, b) => SIZE[b.unit] - SIZE[a.unit]);
+  const lastUnit = units[units.length - 1];
+  for (const u of units) {
+    const n = Math.floor(rest / SIZE[u.unit]);
+    rest -= n * SIZE[u.unit];
+    if (n > 0 || u.required) parts.push(`${n}${u.unit}`);
+  }
+  if (special) parts.push(clockForm(rest, special.special));
+  else if (!parts.length) parts.push(`0${lastUnit.unit}`);
+  return sign + parts.join(' ');
+}
+
+function clockForm(minutes, kind) {
+  const total = kind === 'h:mm' ? Math.floor(minutes + 1e-9) : Math.floor(minutes * 60 + 1e-6);
+  if (kind === 'h:mm') return `${Math.floor(total / 60)}:${two(total % 60)}`;
+  return `${Math.floor(total / 3600)}:${two(Math.floor((total % 3600) / 60))}:${two(total % 60)}`;
+}

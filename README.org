@@ -245,8 +245,16 @@ Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to th
 ** Clocking
 C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ drawer. C-c C-x C-o stops it and records the time spent; C-c C-x C-q cancels it. Clocking in on another heading stops the running clock first.
 
+C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
+
+** Clock reports
+C-c C-x C-r inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. Settings, Emacs, Duration format sets how times read (h:mm by default).
+
 ** Effort
 C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:00~, ~2h~, ~30min~ or ~1d~. An empty answer leaves the property empty.
+
+** Tag inheritance
+Settings, Emacs, Tag inheritance turns inheritance of tags on or off, or limits it to the tags that match a regexp; Tags that are not inherited lists tags that stay on their own heading. Tag searches, the agenda and column views follow them.
 
 ** Agenda files
 The agenda covers the files on the agenda files list, not the tabs that happen to be open; a file that is open shows its current text. C-c [ puts the current file on the list and C-c ] takes it off; Settings, Emacs, Agenda files shows the list and adds files from any storage. The list is saved as ~org-agenda-files~, the way an ~init.el~ would set it.

@@ -1,8 +1,8 @@
 // Emacs regexp syntax, translated to a JavaScript RegExp. Written from the Emacs Lisp manual's description of the syntax and from
-// observed Emacs results; no Emacs source was read. Constructs this cannot express (categories, numbered shy groups, \=) are errors.
+// observed Emacs results; no Emacs source was read. Explicitly numbered groups work only in order; \= never matches (a string search has no point).
 
 const WORD = '\\p{L}\\p{N}';
-const SYMBOL = '\\p{L}\\p{N}_';
+const SYMBOL = '\\p{L}\\p{N}_\\-'; // _ and - are symbol constituents in an Org buffer
 const SPECIAL = new Set([...'^$\\.*+?()[]{}|/']);
 const lit = (c) => (SPECIAL.has(c) ? `\\${c}` : c);
 
@@ -11,7 +11,8 @@ const CLASSES = {
   punct: '\\p{P}\\p{S}', word: WORD, xdigit: '0-9A-Fa-f', cntrl: '\\x00-\\x1f\\x7f', print: '\\x20-\\x7e\\u00a0-\\u{10ffff}',
   graph: '\\x21-\\x7e\\u00a1-\\u{10ffff}', ascii: '\\x00-\\x7f', nonascii: '\\u0080-\\u{10ffff}', multibyte: '\\u0080-\\u{10ffff}', unibyte: '\\x00-\\x7f',
 };
-const SYNTAX = { '-': '\\s', ' ': '\\s', w: WORD, _: SYMBOL, '.': '\\p{P}\\p{S}' };
+const SYNTAX = { '-': '\\s', ' ': '\\s', w: WORD, _: '_\\-', '.': '\\p{P}\\p{S}', '(': '(\\[{', ')': ')\\]}', '"': '"' };
+const CATEGORIES = { a: '\\x00-\\x7f', l: '\\x00-\\u024f', g: '\\p{Script=Greek}', y: '\\p{Script=Cyrillic}', j: '\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Han}', h: '\\p{Script=Hangul}', c: '\\p{Script=Han}', C: '\\p{Script=Han}', H: '\\p{Script=Hiragana}', K: '\\p{Script=Katakana}', k: '\\p{Script=Katakana}', '|': '\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Han}\\p{Script=Hangul}', '.': '\\x00-\\u02ff', '^': '\\p{M}' };
 const inClass = (set, negate) => `[${negate ? '^' : ''}${set}]`;
 const boundary = (set) => ({
   start: `(?<![${set}])(?=[${set}])`,
@@ -84,9 +85,9 @@ export function emacsRegexp(pattern, fold = true) {
         if (p[i] === '?') {
           const m = /^\?(\d*):/.exec(p.slice(i));
           if (!m) throw new Error('Invalid regular expression');
-          if (m[1] !== '') throw new Error('Numbered groups are not supported');
-          capture = false;
           i += m[0].length;
+          if (m[1] !== '') { if (Number(m[1]) !== groups + 1) throw new Error('Numbered groups out of order are not supported'); }
+          else capture = false;
         }
         if (capture) groups++;
         open.push({ n: capture ? groups : null, at: out.length });
@@ -106,7 +107,7 @@ export function emacsRegexp(pattern, fold = true) {
         if (end < 0) throw new Error('Unmatched \\{');
         const m = /^(\d*)(,?)(\d*)$/.exec(p.slice(i, end));
         if (!m) throw new Error('Invalid content of \\{\\}');
-        if (atom === null) throw new Error('Invalid preceding regular expression');
+        if (atom === null) { out += '(?!)'; i = end + 2; continue; }
         const lo = m[1] === '' ? '0' : m[1];
         out += m[2] === '' ? `{${lo}}` : `{${lo},${m[3]}}`;
         i = end + 2;
@@ -130,7 +131,12 @@ export function emacsRegexp(pattern, fold = true) {
         if (e === '<') push(boundary(SYMBOL).start, false);
         else if (e === '>') push(boundary(SYMBOL).end, false);
         else throw new Error('Invalid regular expression');
-      } else if (d === 'c' || d === 'C' || d === '=') throw new Error('Not supported in this regexp syntax');
+      } else if (d === '=') push('(?!)', false);
+      else if (d === 'c' || d === 'C') {
+        const code = p[i++];
+        if (code === undefined || !(code in CATEGORIES)) throw new Error('Invalid category designator');
+        push(inClass(CATEGORIES[code], d === 'C'));
+      }
       else push(lit(d));
       continue;
     }

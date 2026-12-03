@@ -22,7 +22,8 @@ test('attach: an ID becomes a folder in each layout, in the order of the list', 
 });
 
 test('attach: DIR rules and names that stay inside the folder', () => {
-  for (const bad of ['', '  ', '~/x', 'a\\b', '/', '//']) assert.ok(dirProblem(bad), JSON.stringify(bad));
+  for (const bad of ['~/x', 'a\\b', '/', '//']) assert.ok(dirProblem(bad), JSON.stringify(bad));
+  assert.equal(dirProblem(''), null); // an empty DIR is the file's own folder, as in Emacs
   assert.equal(dirProblem('photos/2026'), null);
   assert.equal(dirProblem('/shared'), null);
   assert.equal(folderName('x', 'github:notes/a.org'), 'github:notes/x');

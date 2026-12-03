@@ -54,6 +54,9 @@ Folding is the same in the Outline and Text views.
 - org-clock-in :: starts the clock on the heading.
 - org-clock-out :: stops the clock and records the time.
 - org-clock-cancel :: stops the clock without recording the time.
+- org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
+- org-dblock-update :: updates the dynamic block at the cursor.
+- org-update-all-dblocks :: updates every dynamic block of the file.
 
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.

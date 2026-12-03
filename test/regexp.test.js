@@ -29,7 +29,7 @@ test('an uppercase letter outside an escape makes a regexp exact', () => {
 });
 
 test('unsupported and invalid constructs are errors', () => {
-  for (const p of ['\\(a', 'a\\)', '[a', 'a\\{2', '\\cg', '\\2', 'a\\']) assert.throws(() => emacsRegexp(p), undefined, p);
+  for (const p of ['\\(a', 'a\\)', '[a', 'a\\{2', '\\cZ', '\\2', 'a\\']) assert.throws(() => emacsRegexp(p), undefined, p);
 });
 
 test('shy groups, intervals and lazy operators', () => {
@@ -38,4 +38,19 @@ test('shy groups, intervals and lazy operators', () => {
   assert.equal(m('a.\\{,2\\}b', 'axxb'), 'axxb');
   assert.equal(m('a+?', 'aaa'), 'a');
   assert.equal(m('\\(a\\|b\\)\\1', 'abba'), 'bb');
+});
+
+test('symbol syntax, categories, numbered groups and \\= follow Emacs', () => {
+  const at = (p, t) => emacsRegexp(p).exec(t)?.index ?? null;
+  assert.equal(at('\\_<foo\\_>', 'foo-bar'), null);
+  assert.equal(at('\\s_', 'a_b'), 1);
+  assert.equal(at('\\s_', 'a-b'), 1);
+  assert.equal(at('\\s(', '(a'), 0);
+  assert.equal(at('\\s"', 'a"b'), 1);
+  assert.equal(at('\\(?1:a\\)\\(b\\)', 'ab'), 0);
+  assert.equal(at('\\=', 'a'), null);
+  assert.equal(at('\\cj', '日本'), 0);
+  assert.equal(at('\\Cj', '日本a'), 2);
+  assert.equal(at('\\ca', 'aé'), 0);
+  assert.equal(at('\\{2\\}', 'aa'), null);
 });

@@ -7,7 +7,7 @@ import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
+import { codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
 
 export { ExportError };
 
@@ -149,6 +149,7 @@ function linkText(it, s, ctx) {
   const desc = it.kind === 'bracket' && it.desc !== undefined ? inline(it.desc, ctx) : null;
   const path = it.path ?? '';
   if (type === 'id') return brokenLink(ctx, path);
+  if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path); }
   if (type === 'custom-id' || type === 'fuzzy') {
     let target = null; // { text, note }
     if (type === 'custom-id') { const t = ctx.byCustomId.get(path); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
@@ -207,7 +208,7 @@ function inline(str, ctx) {
       }
     }
     pos = it.end;
-    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
+    if (it.obj && out.length === before && /\s$/.test(out)) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed object after a space takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;
@@ -229,10 +230,10 @@ function footnoteNumber(it, ctx) {
 
 // ---- Elements -----------------------------------------------------------------------------------------------------------------
 
-function srcCode(lines, args) {
-  const numbered = /(?:^|\s)[-+]n(?:\s|$)/.test(args);
-  const width = String(lines.length).length;
-  return lines.map((l, k) => (numbered ? `${String(k + 1).padStart(width)}  ${l}` : l));
+function srcCode(lines, args, ctx) {
+  const code = codeLines(lines, args, ctx.codeState);
+  const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
+  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.text}` : l.text));
 }
 
 const box = (lines, cs, tabs = false) => {
@@ -331,7 +332,7 @@ function renderBlock(el, ctx, siblings, k, width) {
     const resultsEl = siblings[k + 1]?.aff?.results ? siblings[k + 1] : null;
     if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
     if (exp !== 'code' && exp !== 'both') return null;
-    const lines = box(body.length ? srcCode(body, args) : [], ctx.cs, true);
+    const lines = box(body.length ? srcCode(body, args, ctx) : [], ctx.cs, true);
     if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Listing %d:', ++ctx.counters.listing), inline(el.aff.caption, ctx)));
     return lines;
   }

@@ -48,6 +48,7 @@ const SIMPLE = {
   'org-hide-leading-stars': ['org-hide-leading-stars', bool],
   'org-archive-location': ['org-archive-location', text],
   'org-archive-mark-done': ['org-archive-mark-done', word],
+  'org-archive-reversed-order': ['org-archive-reversed-order', bool],
   'org-archive-save-context-info': ['org-archive-save-context-info', (v) => { const l = symbols(v); return l.length ? l.join(' ') : 'nil'; }],
   'org-log-into-drawer': ['org-log-into-drawer', (v) => (typeof v === 'string' ? v : v === true ? 'LOGBOOK' : 'nil')],
   'org-log-repeat': ['org-log-repeat', word],
@@ -76,6 +77,8 @@ const SIMPLE = {
   'org-startup-with-inline-images': ['org-startup-with-inline-images', bool],
   'org-image-actual-width': ['org-image-actual-width', (v) => (v === null ? 'nil' : v === true ? 't' : printLisp(v.quote ?? v))],
   'org-display-remote-inline-images': ['org-display-remote-inline-images', word],
+  'org-use-tag-inheritance': ['org-use-tag-inheritance', (v) => (v === true ? 't' : v === null ? 'nil' : typeof v === 'string' ? JSON.stringify(v) : strings(v).join(' '))],
+  'org-tags-exclude-from-inheritance': ['org-tags-exclude-from-inheritance', (v) => strings(v).join(' ')],
   'org-attach-id-dir': ['org-attach-id-dir', text],
   'org-attach-method': ['org-attach-method', word],
   'org-attach-preferred-new-method': ['org-attach-preferred-new-method', word],
@@ -95,6 +98,7 @@ const SIMPLE = {
   'user-full-name': ['user-full-name', text],
   'calendar-time-display-form': ['calendar-time-display-form', (v) => { if (!Array.isArray(v)) throw new Error('Expected a list'); return printLisp(v); }],
   'org-log-note-clock-out': ['org-log-note-clock-out', bool],
+  'org-duration-format': ['org-duration-format', word],
   // ((done . "CLOSING NOTE %t") (state . "State %-12s from %-12S %t") ...) held as JSON; a kind that is left out keeps its Emacs heading
   'org-log-note-headings': ['org-log-note-headings', (v) => {
     if (v === null) return '{}';

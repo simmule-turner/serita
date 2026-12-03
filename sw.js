@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.1';
+const VERSION = '0.17.2';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -94,6 +94,9 @@ const FILES = [
   'core/lisp-read.js',
   'core/clock.js',
   'core/effort.js',
+  'core/inherit.js',
+  'core/duration.js',
+  'core/clocktable.js',
   'core/lisp-list.js',
   'core/outline-edit.js',
   'core/table.js',

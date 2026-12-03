@@ -2,6 +2,7 @@
 // Written from the Org manual's description and observed Emacs results; no Emacs or Org source was read.
 
 import { ensureDay } from './datetree.js';
+import { emacsRegexp, hasUpper } from './regexp.js';
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
 import { alignLines } from './table.js';
@@ -47,8 +48,9 @@ function template(t) {
   const tree = /^file\+(olp\+)?(date|week)tree(\+prompt)?$/.exec(tk ?? '');
   if (tree?.[1] && tree[3]) tree.length = 0; // there is no file+olp+datetree+prompt
 
-  const spec = tree?.length ? { kind: 'datetree', file: target?.[1], path: tree[1] ? target.slice(2) : [], week: tree[2] === 'week', prompt: !!tree[3] } : { file: { kind: 'file', file: target?.[1] }, 'file+headline': { kind: 'headline', file: target?.[1], path: [target?.[2]] }, 'file+olp': { kind: 'olp', file: target?.[1], path: target?.slice(2) }, 'file+function': { kind: 'function', file: target?.[1], fn: name(unquote(target?.[2])) } }[tk];
+  const spec = tree?.length ? { kind: 'datetree', file: target?.[1], path: tree[1] ? target.slice(2) : [], week: tree[2] === 'week', prompt: !!tree[3] } : { file: { kind: 'file', file: target?.[1] }, 'file+regexp': { kind: 'regexp', file: target?.[1], regexp: target?.[2] }, 'file+headline': { kind: 'headline', file: target?.[1], path: [target?.[2]] }, 'file+olp': { kind: 'olp', file: target?.[1], path: target?.slice(2) }, 'file+function': { kind: 'function', file: target?.[1], fn: name(unquote(target?.[2])) } }[tk];
   if (tk === 'file+function' && !spec.fn) throw new Error(`Template ${key}: file+function needs the name of a function`);
+  if (spec?.kind === 'regexp' && typeof spec.regexp !== 'string') throw new Error(`Template ${key}: file+regexp needs a regexp`);
   if (!spec || typeof spec.file !== 'string') throw new Error(`Template ${key}: invalid capture target specification (${tk ?? 'none'})`);
   if (typeof text !== 'string') throw new Error(`Template ${key}: the template text is missing`);
   const opts = {};
@@ -94,18 +96,24 @@ export const templateByKey = (templates, key) => templates.find((t) => t.key ===
 
 /** The questions a template asks, in order: { prompt, default, choices }. */
 export function promptsOf(tpl) {
-  return [...tpl.matchAll(/%\^\{([^}]*)\}|%\^([TtUu])/g)].map((m) => {
-    if (m[2]) return { prompt: 'Date', default: '', choices: [], date: { active: m[2] === 'T' || m[2] === 't', time: m[2] === 'T' || m[2] === 'U' } };
+  return [...tpl.matchAll(/%\^\{([^}]*)\}([gG]?)|%\^([TtUugGCL])|%A/g)].map((m) => {
+    if (m[0] === '%A') return { prompt: 'Description for link', default: '', choices: [], link: true };
+    if (m[2] === 'g' || m[2] === 'G') return { prompt: m[1], default: '', choices: [], tags: true };
+    if (m[3] === 'g' || m[3] === 'G') return { prompt: 'Tags', default: '', choices: [], tags: true };
+    if (m[3] === 'C') return { prompt: 'Clipboard', default: '', choices: [] };
+    if (m[3] === 'L') return { prompt: 'Link', default: '', choices: [], wrap: true };
+    if (m[3]) return { prompt: 'Date', default: '', choices: [], date: { active: m[3] === 'T' || m[3] === 't', time: m[3] === 'T' || m[3] === 'U' } };
     const [prompt, def, ...more] = m[1].split('|'); return { prompt, default: more.length ? '' : def ?? '', choices: more.length ? [def, ...more] : [] };
   });
 }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const now_ms = (d) => d.getTime() + new Date(d.getTime()).getTimezoneOffset() * 60000; // the UTC-field Date back to a real instant
 function strftime(fmt, d) {
   const f = { Y: d.getUTCFullYear(), y: two(d.getUTCFullYear() % 100), m: two(d.getUTCMonth() + 1), d: two(d.getUTCDate()), e: String(d.getUTCDate()).padStart(2), H: two(d.getUTCHours()), M: two(d.getUTCMinutes()), S: two(d.getUTCSeconds()),
     a: DAYS[d.getUTCDay()].slice(0, 3), A: DAYS[d.getUTCDay()], b: MONTHS[d.getUTCMonth()].slice(0, 3), B: MONTHS[d.getUTCMonth()], '%': '%' };
-  f.F = `${f.Y}-${f.m}-${f.d}`; f.T = `${f.H}:${f.M}:${f.S}`;
+  f.s = Math.floor((now_ms(d)) / 1000); f.F = `${f.Y}-${f.m}-${f.d}`; f.T = `${f.H}:${f.M}:${f.S}`;
   return fmt.replace(/%(.)/g, (all, c) => (c in f ? String(f[c]) : all));
 }
 
@@ -114,19 +122,41 @@ function strftime(fmt, d) {
  * @param {string} tpl
  * @param {{ answers: string[], now: Date, link?: string, selection?: string }} ctx now is a UTC-field Date
  */
-export function expand(tpl, { answers, now, link = '', selection = '' }) {
+export function expand(tpl, { answers, now, link = '', selection = '', clipboard = '', file = '', clocked = null, lisp = null, files = new Map() }) {
   const asked = promptsOf(tpl);
   const named = asked.flatMap((p, k) => (p.date ? [] : [k])); // %\\1 counts the %^{} questions only
+  const target = /^\[\[([^\]]*)\](?:\[([^\]]*)\])?\]$/.exec(link);
+  const linkTarget = target ? target[1] : '';
+  const linkText = target ? target[2] ?? '' : '';
+  const tagList = (a) => { const t = a.split(/[:\s,]+/).filter(Boolean); return t.length ? `:${t.join(':')}:` : ''; };
+  const fill = (q, a) => { const v = a === '' ? q.default : a; return q.tags ? tagList(v) : q.wrap ? (v === '' || v.startsWith('[[') ? v : `[[${v}]]`) : q.link ? `[[${linkTarget}][${v === '' ? linkText || linkTarget : v}]]` : v; };
   let n = 0;
   let caret = -1;
   let out = '';
   for (let i = 0; i < tpl.length; i++) {
     const rest = tpl.slice(i);
     let m;
-    if ((m = /^%\^(?:\{([^}]*)\}|([TtUu]))/.exec(rest))) { const a = answers[n] ?? ''; out += a === '' ? asked[n].default : a; n++; i += m[0].length - 1; }
-    else if ((m = /^%\\(\d)/.exec(rest))) { const k = named[+m[1] - 1]; const a = answers[k] ?? ''; out += a === '' ? asked[k]?.default ?? '' : a; i += m[0].length - 1; }
-    else if ((m = /^%<([^>]*)>/.exec(rest))) { out += strftime(m[1], now); i += m[0].length - 1; }
-    else if (/^%[UTtuan?i]/.test(rest)) {
+    if ((m = /^%\^(?:\{([^}]*)\}[gG]?|([TtUugGCL]))/.exec(rest))) { out += fill(asked[n], answers[n] ?? ''); n++; i += m[0].length - 1; }
+    else if (rest.startsWith('%A')) { out += fill(asked[n], answers[n] ?? ''); n++; i++; }
+    else if ((m = /^%\\([1-9])/.exec(rest))) { const k = named[+m[1] - 1]; const a = answers[k] ?? ''; out += a === '' ? asked[k]?.default ?? '' : a; i += m[0].length - 1; }
+    else if ((m = /^%<([^>]+)>/.exec(rest))) { out += strftime(m[1], now); i += m[0].length - 1; }
+    else if (rest.startsWith('%(')) {
+      let depth = 0; let j = 1; let inStr = false;
+      for (; j < rest.length; j++) { const c = rest[j]; if (inStr) { if (c === '\\') j++; else if (c === '"') inStr = false; } else if (c === '"') inStr = true; else if (c === '(') depth++; else if (c === ')' && --depth === 0) break; }
+      if (depth !== 0) { out += tpl[i]; continue; }
+      const sexp = rest.slice(1, j + 1);
+      const v = (lisp ?? makeLisp([])).evaluate(readForms(sexp)[0]);
+      if (v !== null && v !== false && typeof v !== 'string') throw new Error(`Capture template sexp ‘${sexp}’ must evaluate to string or nil`);
+      out += typeof v === 'string' ? v : '';
+      i += j;
+    } else if ((m = /^%\[([^\]]*)\]/.exec(rest))) {
+      const t = files.get(m[1]);
+      out += t === undefined || t === null ? `%![could not insert ${m[1]}: (file-missing Opening input file No such file or directory ${m[1]})]` : t.replace(/\n$/, '');
+      i += m[0].length - 1;
+    } else if ((m = /^%:(annotation|link|description|initial)/.exec(rest))) {
+      out += m[1] === 'annotation' ? link : m[1] === 'link' ? linkTarget : m[1] === 'description' ? linkText : selection;
+      i += m[0].length - 1;
+    } else if (/^%[UTtuanilLcxfFkK?]/.test(rest)) {
       const c = rest[1];
       if (c === 'U') out += formatStamp(now, { time: true, active: false });
       else if (c === 'T') out += formatStamp(now, { time: true });
@@ -134,7 +164,15 @@ export function expand(tpl, { answers, now, link = '', selection = '' }) {
       else if (c === 'u') out += formatStamp(now, { active: false });
       else if (c === 'n') out += user.full;
       else if (c === 'a') out += link;
+      else if (c === 'l') out += linkTarget ? `[[${linkTarget}]]` : '';
+      else if (c === 'L') out += linkTarget;
       else if (c === 'i') out += selection;
+      else if (c === 'c') out += clipboard;
+      else if (c === 'f') out += file.split('/').pop();
+      else if (c === 'F') out += file;
+      else if (c === 'k') out += clocked?.title ?? '';
+      else if (c === 'K') out += clocked?.link ?? '';
+      else if (c === 'x') out += '';
       else caret = out.length;
       i++;
     } else out += tpl[i];
@@ -198,7 +236,14 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
       const inside = a.heads.filter((h) => h.line <= fnLine && fnLine < h.end).sort((x, y) => y.level - x.level)[0];
       head = inside ?? null;
     } else if (t.kind === 'datetree') head = a.heads.find((h) => h.line === dayLine);
-    else if (t.kind === 'headline') { head = find(t.path[0], a.heads); if (!head) pendingHeading = t.path[0]; }
+    else if (t.kind === 'regexp') {
+      const re = emacsRegexp(t.regexp, !hasUpper(t.regexp));
+      const m = re.exec(text);
+      if (!m) throw new Error('No match for the capture target regexp');
+      const ln = text.slice(0, m.index).split('\n').length - 1;
+      head = a.heads.filter((h) => h.line <= ln && ln < h.end).sort((x, y) => y.level - x.level)[0];
+      if (!head) throw new Error('Match is not inside a heading');
+    } else if (t.kind === 'headline') { head = find(t.path[0], a.heads); if (!head) pendingHeading = t.path[0]; }
     else {
       let among = a.heads.filter((h) => h.level === 1);
       t.path.forEach((p, i) => { head = find(p, among); if (!head) throw new Error(`Heading not found on level ${i + 1}: ${p}`); among = head.children; });
@@ -215,7 +260,7 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
   let add;
   if (tpl.type === 'entry') {
     const first = /^(\*+)/.exec(body);
-    if (!first) throw new Error('An entry template must start with a heading');
+    if (!first) throw new Error(`Capture template ‘${tpl.key}’: Template is not a valid Org entry or tree`);
     const shift = level - first[1].length;
     realign = shift !== 0;
     const shifted = body.split('\n').map((l) => (/^\*+ /.test(l) || /^\*+$/.test(l) ? '*'.repeat(Math.max(1, /^\*+/.exec(l)[0].length + shift)) + l.replace(/^\*+/, '') : l)).join('\n');
@@ -224,7 +269,7 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
     if (prepend && !head && t.kind === 'file') at = a.heads[0]?.line ?? lines.length;
   } else if (tpl.type === 'plain') {
     add = [...blank(tpl.opts.before), ...asLines(body), ...blank(tpl.opts.after)];
-    at = prepend ? start : end;
+    at = prepend ? start : head ? ownEnd : end; // plain text goes above the child headings of its target
   } else if (tpl.type === 'table-line') {
     const rows = [];
     let s = -1;
@@ -258,7 +303,7 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
     add = [...blank(tpl.opts.before), ...asLines(itemText), ...blank(tpl.opts.after)];
     renumber = true;
     if (items.length) at = prepend ? items[0].line : items[items.length - 1].end;
-    else { at = ownEnd; while (at > start && lines[at - 1].text.trim() === '') at--; }
+    else { at = prepend && head ? end : ownEnd; while (at > start && lines[at - 1].text.trim() === '') at--; }
   }
   insertAt(lines, at, add);
   let out = join(lines);

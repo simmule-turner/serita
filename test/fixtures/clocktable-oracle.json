@@ -1,0 +1,294 @@
+{
+ "input": "#+TODO: TODO | DONE\n* Project A :work:\n:PROPERTIES:\n:CATEGORY: pa\n:Effort: 8:00\n:END:\n** Task 1\nCLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:30] =>  1:30\nCLOCK: [2026-11-24 Tue 14:00]--[2026-11-24 Tue 14:45] =>  0:45\n** Task 2 :home:\nCLOCK: [2026-11-25 Wed 08:00]--[2026-11-25 Wed 12:00] =>  4:00\n*** Sub\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:20] =>  0:20\n* Project B\nCLOCK: [2026-11-02 Mon 10:00]--[2026-11-02 Mon 11:00] =>  1:00\nCLOCK: [2026-10-30 Fri 23:00]--[2026-10-31 Sat 01:00] =>  2:00\n* DONE Project C [[file:x.org][link]]\nCLOCK: [2026-11-26 Thu 06:00]--[2026-11-26 Thu 07:30] =>  1:30\n* Empty\n\n",
+ "now": "2026-12-02T17:01:00Z",
+ "cases": [
+  {
+   "id": "x3-ct-00",
+   "question": "clocktable with :maxlevel 2",
+   "begin": "#+BEGIN: clocktable :maxlevel 2",
+   "expected": "#+BEGIN: clocktable :maxlevel 2\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-01",
+   "question": "clocktable with :maxlevel 1",
+   "begin": "#+BEGIN: clocktable :maxlevel 1",
+   "expected": "#+BEGIN: clocktable :maxlevel 1\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |\n|----------------+---------|\n| *Total time*   | *11:05* |\n|----------------+---------|\n| Project A      |    6:35 |\n| Project B      |    3:00 |\n| Project C [[file:x.org][link]] |    1:30 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-02",
+   "question": "clocktable with :maxlevel 5",
+   "begin": "#+BEGIN: clocktable :maxlevel 5",
+   "expected": "#+BEGIN: clocktable :maxlevel 5\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |      |\n|----------------+---------+------+------|\n| *Total time*   | *11:05* |      |      |\n|----------------+---------+------+------|\n| Project A      |    6:35 |      |      |\n| \\_  Task 1     |         | 2:15 |      |\n| \\_  Task 2     |         | 4:20 |      |\n| \\_    Sub      |         |      | 0:20 |\n| Project B      |    3:00 |      |      |\n| Project C [[file:x.org][link]] |    1:30 |      |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-03",
+   "question": "clocktable with :scope file",
+   "begin": "#+BEGIN: clocktable :scope file",
+   "expected": "#+BEGIN: clocktable :scope file\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-04",
+   "question": "clocktable with :scope subtree",
+   "begin": "#+BEGIN: clocktable :scope subtree",
+   "expected": "#+BEGIN: clocktable :scope subtree\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-05",
+   "question": "clocktable with :scope tree",
+   "begin": "#+BEGIN: clocktable :scope tree",
+   "expected": "#+BEGIN: clocktable :scope tree\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-06",
+   "question": "clocktable with :scope file :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"",
+   "begin": "#+BEGIN: clocktable :scope file :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"",
+   "expected": "#+BEGIN: clocktable :scope file :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"\n#+CAPTION: Clock summary at [NOW]\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *8:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-07",
+   "question": "clocktable with :scope file :tstart \"<2026-11-01>\" :tend \"<2026-11-15>\"",
+   "begin": "#+BEGIN: clocktable :scope file :tstart \"<2026-11-01>\" :tend \"<2026-11-15>\"",
+   "expected": "#+BEGIN: clocktable :scope file :tstart \"<2026-11-01>\" :tend \"<2026-11-15>\"\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-08",
+   "question": "clocktable with :block today",
+   "begin": "#+BEGIN: clocktable :block today",
+   "expected": "#+BEGIN: clocktable :block today\n#+CAPTION: Clock summary at [NOW], for Wednesday, December 02, 2026.\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-09",
+   "question": "clocktable with :block thisweek",
+   "begin": "#+BEGIN: clocktable :block thisweek",
+   "expected": "#+BEGIN: clocktable :block thisweek\n#+CAPTION: Clock summary at [NOW], for week 2026-W49.\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-10",
+   "question": "clocktable with :block 2026-11",
+   "begin": "#+BEGIN: clocktable :block 2026-11",
+   "expected": "#+BEGIN: clocktable :block 2026-11\n#+CAPTION: Clock summary at [NOW], for November 2026.\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *9:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project B      |   1:00 |      |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-11",
+   "question": "clocktable with :block 2026-W48",
+   "begin": "#+BEGIN: clocktable :block 2026-W48",
+   "expected": "#+BEGIN: clocktable :block 2026-W48\n#+CAPTION: Clock summary at [NOW], for week 2026-W48.\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *8:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-12",
+   "question": "clocktable with :block 2026",
+   "begin": "#+BEGIN: clocktable :block 2026",
+   "expected": "#+BEGIN: clocktable :block 2026\n#+CAPTION: Clock summary at [NOW], for the year 2026.\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-13",
+   "question": "clocktable with :block lastweek",
+   "begin": "#+BEGIN: clocktable :block lastweek",
+   "expected": "#+BEGIN: clocktable :block lastweek\n#+CAPTION: Clock summary at [NOW], for week 2026-W48.\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *8:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-14",
+   "question": "clocktable with :block thismonth",
+   "begin": "#+BEGIN: clocktable :block thismonth",
+   "expected": "#+BEGIN: clocktable :block thismonth\n#+CAPTION: Clock summary at [NOW], for December 2026.\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-15",
+   "question": "clocktable with :block 2026-11-25",
+   "begin": "#+BEGIN: clocktable :block 2026-11-25",
+   "expected": "#+BEGIN: clocktable :block 2026-11-25\n#+CAPTION: Clock summary at [NOW], for Wednesday, November 25, 2026.\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *4:00* |      |\n|--------------+--------+------|\n| Project A    | 4:00   |      |\n| \\_  Task 2   |        | 4:00 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-16",
+   "question": "clocktable with :block untilnow",
+   "begin": "#+BEGIN: clocktable :block untilnow",
+   "expected": "#+BEGIN: clocktable :block untilnow\n#+CAPTION: Clock summary at [NOW], for now.\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-17",
+   "question": "clocktable with :maxlevel 2 :step day :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"",
+   "begin": "#+BEGIN: clocktable :maxlevel 2 :step day :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"",
+   "expected": "#+BEGIN: clocktable :maxlevel 2 :step day :tstart \"<2026-11-23>\" :tend \"<2026-11-27>\"\n\nDaily report: [2026-11-23 Mon]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Task 1   |        | 1:30 |\n\nDaily report: [2026-11-24 Tue]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *0:45* |      |\n|--------------+--------+------|\n| Project A    | 0:45   |      |\n| \\_  Task 1   |        | 0:45 |\n\nDaily report: [2026-11-25 Wed]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *4:00* |      |\n|--------------+--------+------|\n| Project A    | 4:00   |      |\n| \\_  Task 2   |        | 4:00 |\n\nDaily report: [2026-11-26 Thu]\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *1:50* |      |\n|----------------+--------+------|\n| Project A      |   0:20 |      |\n| \\_  Task 2     |        | 0:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-18",
+   "question": "clocktable with :maxlevel 2 :step week :tstart \"<2026-11-02>\" :tend \"<2026-11-30>\"",
+   "begin": "#+BEGIN: clocktable :maxlevel 2 :step week :tstart \"<2026-11-02>\" :tend \"<2026-11-30>\"",
+   "expected": "#+BEGIN: clocktable :maxlevel 2 :step week :tstart \"<2026-11-02>\" :tend \"<2026-11-30>\"\n\nWeekly report starting on: [2026-11-02 Mon]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n\nWeekly report starting on: [2026-11-09 Mon]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n\nWeekly report starting on: [2026-11-16 Mon]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n\nWeekly report starting on: [2026-11-23 Mon]\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *8:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-19",
+   "question": "clocktable with :maxlevel 2 :step month :tstart \"<2026-10-01>\" :tend \"<2026-12-01>\"",
+   "begin": "#+BEGIN: clocktable :maxlevel 2 :step month :tstart \"<2026-10-01>\" :tend \"<2026-12-01>\"",
+   "expected": "#+BEGIN: clocktable :maxlevel 2 :step month :tstart \"<2026-10-01>\" :tend \"<2026-12-01>\"\n\nMonthly report starting on: [2026-10-01 Thu]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *2:00* |\n|--------------+--------|\n| Project B    | 2:00   |\n\nMonthly report starting on: [2026-11-01 Sun]\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *9:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project B      |   1:00 |      |\n| Project C [[file:x.org][link]] |   1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-20",
+   "question": "clocktable with :step day :block thisweek :stepskip0 t",
+   "begin": "#+BEGIN: clocktable :step day :block thisweek :stepskip0 t",
+   "expected": "#+BEGIN: clocktable :step day :block thisweek :stepskip0 t\n\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-21",
+   "question": "clocktable with :step week :block 2026-11 :stepskip0 t",
+   "begin": "#+BEGIN: clocktable :step week :block 2026-11 :stepskip0 t",
+   "expected": "#+BEGIN: clocktable :step week :block 2026-11 :stepskip0 t\n\nWeekly report starting on: [2026-11-02 Mon]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n\nWeekly report starting on: [2026-11-23 Mon]\n| Headline       |   Time |      |\n|----------------+--------+------|\n| *Total time*   | *8:05* |      |\n|----------------+--------+------|\n| Project A      |   6:35 |      |\n| \\_  Task 1     |        | 2:15 |\n| \\_  Task 2     |        | 4:20 |\n| Project C [[file:x.org][link]] |   1:30 |      |\n\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-22",
+   "question": "clocktable with :link t",
+   "begin": "#+BEGIN: clocktable :link t",
+   "expected": "#+BEGIN: clocktable :link t\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| [[file:/tmp/FILE.org::*Project A][Project A]]      |    6:35 |      |\n| \\_  [[file:/tmp/FILE.org::*Task 1][Task 1]]     |         | 2:15 |\n| \\_  [[file:/tmp/FILE.org::*Task 2][Task 2]]     |         | 4:20 |\n| [[file:/tmp/FILE.org::*Project B][Project B]]      |    3:00 |      |\n| [[file:/tmp/FILE.org::*Project C \\[\\[file:x.org\\]\\[link\\]\\]][Project C link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-23",
+   "question": "clocktable with :tags t",
+   "begin": "#+BEGIN: clocktable :tags t",
+   "expected": "#+BEGIN: clocktable :tags t\n#+CAPTION: Clock summary at [NOW]\n| Tags       | Headline       |    Time |      |\n|------------+----------------+---------+------|\n|            | *Total time*   | *11:05* |      |\n|------------+----------------+---------+------|\n| work       | Project A      |    6:35 |      |\n| work       | \\_  Task 1     |         | 2:15 |\n| work, home | \\_  Task 2     |         | 4:20 |\n|            | Project B      |    3:00 |      |\n|            | Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-24",
+   "question": "clocktable with :tags \"home\"",
+   "begin": "#+BEGIN: clocktable :tags \"home\"",
+   "expected": "#+BEGIN: clocktable :tags \"home\"\n#+CAPTION: Clock summary at [NOW]\n| Tags       | Headline       |    Time |      |\n|------------+----------------+---------+------|\n|            | *Total time*   | *11:05* |      |\n|------------+----------------+---------+------|\n| work       | Project A      |    6:35 |      |\n| work       | \\_  Task 1     |         | 2:15 |\n| work, home | \\_  Task 2     |         | 4:20 |\n|            | Project B      |    3:00 |      |\n|            | Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-25",
+   "question": "clocktable with :match \"work\"",
+   "begin": "#+BEGIN: clocktable :match \"work\"",
+   "expected": "#+BEGIN: clocktable :match \"work\"\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *6:35* |      |\n|--------------+--------+------|\n| Project A    | 6:35   |      |\n| \\_  Task 1   |        | 2:15 |\n| \\_  Task 2   |        | 4:20 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-26",
+   "question": "clocktable with :match \"-work\"",
+   "begin": "#+BEGIN: clocktable :match \"-work\"",
+   "expected": "#+BEGIN: clocktable :match \"-work\"\n#+CAPTION: Clock summary at [NOW]\n| Headline       |   Time |\n|----------------+--------|\n| *Total time*   | *4:30* |\n|----------------+--------|\n| Project B      |   3:00 |\n| Project C [[file:x.org][link]] |   1:30 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-27",
+   "question": "clocktable with :formula %",
+   "begin": "#+BEGIN: clocktable :formula %",
+   "expected": "#+BEGIN: clocktable :formula %\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |     % |\n|----------------+---------+------+-------|\n| *Total time*   | *11:05* |      | 100.0 |\n|----------------+---------+------+-------|\n| Project A      |    6:35 |      |  59.4 |\n| \\_  Task 1     |         | 2:15 |  20.3 |\n| \\_  Task 2     |         | 4:20 |  39.1 |\n| Project B      |    3:00 |      |  27.1 |\n| Project C [[file:x.org][link]] |    1:30 |      |  13.5 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-28",
+   "question": "clocktable with :formula \"$2*2\"",
+   "begin": "#+BEGIN: clocktable :formula \"$2*2\"",
+   "expected": "#+BEGIN: clocktable :formula \"$2*2\"\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+TBLFM: $2*2\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-29",
+   "question": "clocktable with :compact t",
+   "begin": "#+BEGIN: clocktable :compact t",
+   "expected": "#+BEGIN: clocktable :compact t\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |\n|----------------+---------|\n| *Total time*   | *11:05* |\n|----------------+---------|\n| Project A      |    6:35 |\n| \\_  Task 1     |    2:15 |\n| \\_  Task 2     |    4:20 |\n| Project B      |    3:00 |\n| Project C [[file:x.org][link]] |    1:30 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-30",
+   "question": "clocktable with :narrow 8!",
+   "begin": "#+BEGIN: clocktable :narrow 8!",
+   "expected": "#+BEGIN: clocktable :narrow 8!\n#+CAPTION: Clock summary at [NOW]\n| Headline     |    Time |      |\n|--------------+---------+------|\n| *Total time* | *11:05* |      |\n|--------------+---------+------|\n| Proje...     |    6:35 |      |\n| \\_  Task 1   |         | 2:15 |\n| \\_  Task 2   |         | 4:20 |\n| Proje...     |    3:00 |      |\n| Proje...     |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-31",
+   "question": "clocktable with :narrow 12",
+   "begin": "#+BEGIN: clocktable :narrow 12",
+   "expected": "#+BEGIN: clocktable :narrow 12\n#+CAPTION: Clock summary at [NOW]\n| <12>           |         |      |\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-32",
+   "question": "clocktable with :hidefiles t",
+   "begin": "#+BEGIN: clocktable :hidefiles t",
+   "expected": "#+BEGIN: clocktable :hidefiles t\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-33",
+   "question": "clocktable with :fileskip0 t",
+   "begin": "#+BEGIN: clocktable :fileskip0 t",
+   "expected": "#+BEGIN: clocktable :fileskip0 t\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-34",
+   "question": "clocktable with :emphasize t",
+   "begin": "#+BEGIN: clocktable :emphasize t",
+   "expected": "#+BEGIN: clocktable :emphasize t\n#+CAPTION: Clock summary at [NOW]\n| Headline         | Time    |        |\n|------------------+---------+--------|\n| *Total time*     | *11:05* |        |\n|------------------+---------+--------|\n| *Project A*      | *6:35*  |        |\n| \\_  /Task 1/     |         | /2:15/ |\n| \\_  /Task 2/     |         | /4:20/ |\n| *Project B*      | *3:00*  |        |\n| *Project C [[file:x.org][link]]* | *1:30*  |        |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-35",
+   "question": "clocktable with :level nil",
+   "begin": "#+BEGIN: clocktable :level nil",
+   "expected": "#+BEGIN: clocktable :level nil\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-36",
+   "question": "clocktable with :indent nil",
+   "begin": "#+BEGIN: clocktable :indent nil",
+   "expected": "#+BEGIN: clocktable :indent nil\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| Task 1         |         | 2:15 |\n| Task 2         |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-37",
+   "question": "clocktable with :properties (\"Effort\")",
+   "begin": "#+BEGIN: clocktable :properties (\"Effort\")",
+   "expected": "#+BEGIN: clocktable :properties (\"Effort\")\n#+CAPTION: Clock summary at [NOW]\n| Effort | Headline       |    Time |      |\n|--------+----------------+---------+------|\n|        | *Total time*   | *11:05* |      |\n|--------+----------------+---------+------|\n|   8:00 | Project A      |    6:35 |      |\n|        | \\_  Task 1     |         | 2:15 |\n|        | \\_  Task 2     |         | 4:20 |\n|        | Project B      |    3:00 |      |\n|        | Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-39",
+   "question": "clocktable with :timestamp t",
+   "begin": "#+BEGIN: clocktable :timestamp t",
+   "expected": "#+BEGIN: clocktable :timestamp t\n#+CAPTION: Clock summary at [NOW]\n| Timestamp | Headline       |    Time |      |\n|-----------+----------------+---------+------|\n|           | *Total time*   | *11:05* |      |\n|-----------+----------------+---------+------|\n|           | Project A      |    6:35 |      |\n|           | \\_  Task 1     |         | 2:15 |\n|           | \\_  Task 2     |         | 4:20 |\n|           | Project B      |    3:00 |      |\n|           | Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-40",
+   "question": "clocktable with :tcolumns 2",
+   "begin": "#+BEGIN: clocktable :tcolumns 2",
+   "expected": "#+BEGIN: clocktable :tcolumns 2\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-41",
+   "question": "clocktable with :maxlevel 3 :tcolumns 3",
+   "begin": "#+BEGIN: clocktable :maxlevel 3 :tcolumns 3",
+   "expected": "#+BEGIN: clocktable :maxlevel 3 :tcolumns 3\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |      |\n|----------------+---------+------+------|\n| *Total time*   | *11:05* |      |      |\n|----------------+---------+------+------|\n| Project A      |    6:35 |      |      |\n| \\_  Task 1     |         | 2:15 |      |\n| \\_  Task 2     |         | 4:20 |      |\n| \\_    Sub      |         |      | 0:20 |\n| Project B      |    3:00 |      |      |\n| Project C [[file:x.org][link]] |    1:30 |      |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-42",
+   "question": "clocktable with :wstart 1",
+   "begin": "#+BEGIN: clocktable :wstart 1",
+   "expected": "#+BEGIN: clocktable :wstart 1\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-43",
+   "question": "clocktable with :mstart 1",
+   "begin": "#+BEGIN: clocktable :mstart 1",
+   "expected": "#+BEGIN: clocktable :mstart 1\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-44",
+   "question": "clocktable with :scope file :tstart \"2026-11-23\" :tend \"2026-11-24 12:00\"",
+   "begin": "#+BEGIN: clocktable :scope file :tstart \"2026-11-23\" :tend \"2026-11-24 12:00\"",
+   "expected": "#+BEGIN: clocktable :scope file :tstart \"2026-11-23\" :tend \"2026-11-24 12:00\"\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Task 1   |        | 1:30 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-45",
+   "question": "clocktable with :tstart \"<2026-11-26 Thu 08:10>\" :tend \"<2026-11-26 Thu 09:00>\"",
+   "begin": "#+BEGIN: clocktable :tstart \"<2026-11-26 Thu 08:10>\" :tend \"<2026-11-26 Thu 09:00>\"",
+   "expected": "#+BEGIN: clocktable :tstart \"<2026-11-26 Thu 08:10>\" :tend \"<2026-11-26 Thu 09:00>\"\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *0:10* |      |\n|--------------+--------+------|\n| Project A    | 0:10   |      |\n| \\_  Task 2   |        | 0:10 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-46",
+   "question": "clocktable with :lang \"de\"",
+   "begin": "#+BEGIN: clocktable :lang \"de\"",
+   "expected": "#+BEGIN: clocktable :lang \"de\"\n#+CAPTION: Erstellt am [NOW]\n| Kopfzeile      |   Dauer |      |\n|----------------+---------+------|\n| *Gesamtdauer*  | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-47",
+   "question": "clocktable with :compact t :maxlevel 1",
+   "begin": "#+BEGIN: clocktable :compact t :maxlevel 1",
+   "expected": "#+BEGIN: clocktable :compact t :maxlevel 1\n#+CAPTION: Clock summary at [NOW]\n| Headline       |    Time |\n|----------------+---------|\n| *Total time*   | *11:05* |\n|----------------+---------|\n| Project A      |    6:35 |\n| Project B      |    3:00 |\n| Project C [[file:x.org][link]] |    1:30 |\n#+END:\n"
+  },
+  {
+   "id": "x3-ct-48",
+   "question": "clocktable with :link t :tags t :properties (\"Effort\") :maxlevel 2",
+   "begin": "#+BEGIN: clocktable :link t :tags t :properties (\"Effort\") :maxlevel 2",
+   "expected": "#+BEGIN: clocktable :link t :tags t :properties (\"Effort\") :maxlevel 2\n#+CAPTION: Clock summary at [NOW]\n| Tags       | Effort | Headline       |    Time |      |\n|------------+--------+----------------+---------+------|\n|            |        | *Total time*   | *11:05* |      |\n|------------+--------+----------------+---------+------|\n| work       |   8:00 | [[file:/tmp/FILE.org::*Project A][Project A]]      |    6:35 |      |\n| work       |        | \\_  [[file:/tmp/FILE.org::*Task 1][Task 1]]     |         | 2:15 |\n| work, home |        | \\_  [[file:/tmp/FILE.org::*Task 2][Task 2]]     |         | 4:20 |\n|            |        | [[file:/tmp/FILE.org::*Project B][Project B]]      |    3:00 |      |\n|            |        | [[file:/tmp/FILE.org::*Project C \\[\\[file:x.org\\]\\[link\\]\\]][Project C link]] |    1:30 |      |\n#+END:\n"
+  }
+ ]
+}

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.2
+Conformance fixes from the Emacs 30.1 runs. Clock reports: C-c C-x C-r inserts a clocktable, C-c C-x C-u and org-update-all-dblocks update dynamic blocks, C-c C-c on a CLOCK line rewrites its duration, and Duration format sets how times read. Settings shows the actual values of settings, and an init-file value opens read-only. Added Tag inheritance, Tags that are not inherited and Archive newest first; capture, refile, archive (datetree, %s), regexp, match strings, ICS, Lisp and attachment prompts follow Emacs more closely; HTML, LaTeX and ASCII export gain code line numbers and references, description-list and low-level headline output.
+Verified: Emacs 30.1 oracle comparisons, unit tests and related browser tests.
+
 * 0.17.1
 Attachments now match Emacs 30.1 in the cases checked against it: ID folders follow the uuid, ts and fallback layouts for any ID, Set DIR asks "Attachment directory:" and leaves tagging to the first file, n opens a new buffer in the folder, b attaches an open buffer, D reports the folder removed, the new-folder question offers ID [1] or DIR [2], a missing text attachment opens as a new buffer, the stored link defaults to attachment:, and attachment links export as file links.
 Verified: oracle results for 76 attachment cases, then unit and browser tests.

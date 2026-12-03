@@ -8,7 +8,7 @@ import { expandDocument, exportSettings, prepare } from './export-common.js';
 export const ICS_DEFAULTS = {
   includeTodo: null, // null, true (open tasks), 'all', 'unblocked'
   useDeadline: ['event-if-not-todo', 'todo-due'],
-  useScheduled: ['todo-start', 'event-if-todo-not-done'],
+  useScheduled: ['todo-start'],
   withTimestamps: 'active', // false, 'active' or true (inactive ones and sexps too)
   categories: ['local-tags', 'category'], // also 'all-tags' and 'todo-state'
   alarmTime: 0, // minutes before a timed event; 0 means none

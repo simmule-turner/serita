@@ -103,7 +103,7 @@ export function createAttach(ctx) {
 
   const storeLinkFor = (name, line) => {
     const how = cfg().storeLink;
-    if (how === 'nil') return;
+    if (how === 'nil' || how === 't') return; // t would link the original file, which a browser does not know the path of
     ctx.keepLink(how === 'file' ? `file:${folderNameFor(line)}/${name}` : attachmentLink(name), name);
   };
 
@@ -172,7 +172,7 @@ export function createAttach(ctx) {
   }
 
   async function newTextFile(line) {
-    const name = await ctx.ask({ prompt: 'New file name:', title: 'New text file', help: 'For example notes.org.', require: true });
+    const name = await ctx.ask({ prompt: 'Create attachment named: ', title: 'New attachment', help: 'For example notes.org. The file is made when you save it.', require: true });
     if (!name) return;
     const inside = insideName(name.trim());
     if (!inside) { ctx.message('That name cannot be used inside the folder', true); return; }
@@ -182,18 +182,20 @@ export function createAttach(ctx) {
     await ctx.visit(`${folder}/${inside}`);
   }
 
-  /** C-c C-a b: the contents of an open buffer become an attachment. */
+  /** C-c C-a b: the contents of an open buffer become an attachment, named after the buffer; an existing name is an error. */
   async function attachBuffer(line) {
     const open = ctx.buffers();
-    const pick = await ctx.choose('Attach which buffer?', open.map((x) => ({ label: x.name ?? x.title, value: x.id })));
+    const here = open.find((x) => x.id === ctx.currentId?.()) ?? open[0];
+    const pick = await ctx.choose(`Buffer whose contents should be attached (default ${here?.name ?? here?.title ?? ''}): `, open.map((x) => ({ label: x.name ?? x.title, value: x.id })));
     if (pick === undefined) return;
     const buf = open.find((x) => x.id === pick);
-    const name = await ctx.ask({ prompt: 'File name: ', title: 'Attach a buffer', value: (buf.name ?? buf.title).replace(/^[a-z]+:/, '').split('/').pop(), require: true });
-    if (!name) return;
     const folder = await folderForNew(line);
     if (!folder) return;
-    const n = await putFile(folder, name.trim(), new Blob([buf.text], { type: 'text/plain' }));
-    if (n) { storeLinkFor(n, line); counts.delete(line); ctx.message(`File "${n}" is now an attachment`); }
+    const name = (buf.name ?? buf.title).replace(/^[a-z]+:/, '').split('/').pop();
+    const safe = safeFileName(name);
+    const r = await store().writeBytes(`${folder}/${safe}`, new Blob([buf.text], { type: 'text/plain' }));
+    if (!r.ok) fail('File exists');
+    counts.delete(line);
   }
 
   async function linkFile(line) {
@@ -207,6 +209,7 @@ export function createAttach(ctx) {
 
   async function pickOne(line, title) {
     const { folder, files: list } = await files(line);
+    if (!folder) fail('No attachment directory exist');
     if (!list.length) { ctx.message('No attachments'); return null; }
     const name = await ctx.choose(title, list.map((f) => ({ label: f.name, meta: f.size === null ? '' : size(f.size), value: f.name })));
     return name === undefined ? null : { folder, name, full: `${folder}/${name}` };
@@ -237,22 +240,26 @@ export function createAttach(ctx) {
 
   async function remove(line, one) {
     if (one) {
-      const f = await pickOne(line, 'Delete which attachment?');
+      const f = await pickOne(line, 'Delete attachment: ');
       if (!f) return;
-      if (!(await ctx.confirm(`Delete ${f.name}?`))) return;
       await store().remove(f.full);
       counts.delete(line);
       ctx.message(`Deleted ${f.name}`);
       return;
     }
-    const { files: list } = await files(line);
-    if (!list.length) { ctx.message('No attachments'); return; }
+    const { folder, files: list } = await files(line);
+    if (!list.length) return; // no folder: nothing happens, as in Emacs
+    if (folder === ownFolder()) fail('Refusing to delete the folder that holds this file');
     if (!(await ctx.confirm('Really remove all attachments of this entry? '))) return;
+    if (!(await ctx.confirm('Recursive? '))) fail('Directory not empty');
     for (const f of list) await store().remove(f.full);
     counts.delete(line);
     setTagOff(line);
     ctx.message('Attachment directory removed');
   }
+
+  /** The storage name of the folder the buffer's file is in. */
+  const ownFolder = () => folderName('', ctx.bufferName());
 
   const setTagOff = (line) => {
     const tag = cfg().autoTag;
@@ -273,19 +280,30 @@ export function createAttach(ctx) {
 
   // ---- DIR ---------------------------------------------------------------------------------------------
 
-  /** C-c C-a s: asks for the folder and sets DIR. Returns whether it was set. */
+  /** C-c C-a s: asks for the folder and sets DIR as typed (an empty answer too). Offers to copy over what the old folder holds, then to delete it. */
   async function setDir(line) {
     providerOk();
     const c = cfg();
     const now = attachProps(ctx.text(), line).dir?.value ?? '';
-    const answer = await ctx.ask({ prompt: 'Attachment directory: ', title: 'Attachment directory: ', help: 'A folder name, relative to this file, or starting with / from the top of the storage. It is created when the first file arrives.', value: now, require: true });
-    if (answer === undefined || answer.trim() === '') return false;
-    let dir = answer.trim();
-    const bad = dirProblem(dir);
+    const answer = await ctx.ask({ prompt: 'Attachment directory: ', title: 'Attachment directory: ', help: 'A folder name, relative to this file, or starting with / from the top of the storage. It is created when the first file arrives. Empty means the folder of this file.', value: now, require: false });
+    if (answer === undefined) return false;
+    const dir = answer;
+    const bad = dirProblem(dir.trim());
     if (bad) { ctx.message(bad, true); return false; }
-    if (!c.relative && !dir.startsWith('/')) dir = `/${folderName(dir, ctx.bufferName()).replace(/^[a-z]+:/, '')}`;
-    ctx.apply(setProperty(ctx.text(), line, 'DIR', dir).text);
-    ctx.message(`DIR set to ${dir}`);
+    const before = await folderOf(line).catch(() => null);
+    const old = before ? await listFolder(before) : [];
+    const stored = !c.relative && dir.trim() !== '' && !dir.startsWith('/') ? `/${folderName(dir, ctx.bufferName()).replace(/^[a-z]+:/, '')}` : dir;
+    ctx.apply(setProperty(ctx.text(), line, 'DIR', stored).text);
+    const after = await folderOf(line).catch(() => null);
+    if (before && after && before !== after && old.length) {
+      const shown = attachProps(ctx.text(), line).id && !now ? before.replace(/^[a-z]+:/, '') : now;
+      if (await ctx.confirm('Copy over attachments from old directory? ')) {
+        for (const f of old) { const blob = await store().readBytes(f.full); if (blob) await putFile(after, f.name, blob); }
+      }
+      if (await ctx.confirm(`Delete ${shown}`)) for (const f of old) await store().remove(f.full);
+      counts.delete(line);
+    }
+    ctx.message(`DIR set to ${stored}`);
     return true;
   }
 
@@ -408,7 +426,19 @@ export function createAttach(ctx) {
   }
 
   /** C-c C-a: the dispatcher. A key picks a command, as in Emacs. */
+  /** The header Emacs shows above the menu: where the folder is, and whether it exists yet. */
+  async function folderHeader(line) {
+    try {
+      const p = attachProps(ctx.text(), line, { inherit: cfg().inherit });
+      const folder = await folderOf(line);
+      if (!folder) return "Can't find an existing attachment-folder\n(Not yet created)";
+      const shown = p.dir ? p.dir.value : folder.replace(/^[a-z]+:/, '');
+      return `Attachment folder:\n${shown}${(await listFolder(folder)).length ? '' : '\n(Not yet created)'}`;
+    } catch { return ''; }
+  }
+
   async function dispatch(line) {
+    const header = cfg().expert ? '' : await folderHeader(line);
     const what = cfg().expert ? await expert() : await ctx.panel((sheet, close) => {
       const off = () => document.removeEventListener('keydown', typed, true);
       const typed = (e) => {
@@ -420,7 +450,7 @@ export function createAttach(ctx) {
       document.addEventListener('keydown', typed, true);
       const half = Math.ceil(KEYS.length / 2);
       const col = (rows) => h('div', { class: 'col' }, ...rows.map(([key, label, value]) => h('button', { class: 'item', onclick: () => { off(); close(value); } }, h('span', {}, label), h('span', { class: 'meta' }, key))));
-      ctx.put(sheet, h('h2', {}, 'Attachments'), h('div', { class: 'cols2' }, col(KEYS.slice(0, half)), col(KEYS.slice(half))));
+      ctx.put(sheet, h('h2', {}, 'Attachments'), header ? h('p', { class: 'note', style: 'white-space:pre-line' }, header) : null, h('div', { class: 'cols2' }, col(KEYS.slice(0, half)), col(KEYS.slice(half))));
     });
     if (what === undefined) return;
     try { await run(what, line); } catch (e) { ctx.message(e.message, true); }
@@ -467,10 +497,9 @@ export function createAttach(ctx) {
     let list;
     try { list = (await files(line)).files; } catch { return; }
     if (!list.length) return;
-    if (how === 'query' && !(await ctx.confirm(`Delete the ${list.length} ${list.length === 1 ? 'attachment' : 'attachments'} of this entry too?`))) return;
+    if (how === 'query' && !(await ctx.confirm('Really remove all attachments of this entry? ') && await ctx.confirm('Recursive? '))) return;
     for (const f of list) await store().remove(f.full);
-    counts.delete(line);
-    setTagOff(line);
+    counts.delete(line); // the archived copy keeps its ID and the tag, as in Emacs
   }
 
   const folderNameFor = (line) => {

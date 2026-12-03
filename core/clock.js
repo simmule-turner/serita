@@ -81,3 +81,15 @@ export function clockCapture(text, line, started, now, keep) {
   const o = openClock(r.text);
   return { text: clockOut(r.text, o.clockLine, started, now).text };
 }
+
+const CLOSED = /^([ \t]*CLOCK: \[(\d{4})-(\d\d)-(\d\d)[^\]\d]* (\d\d):(\d\d)\]--\[(\d{4})-(\d\d)-(\d\d)[^\]\d]* (\d\d):(\d\d)\])(?:[ \t]*=>.*)?[ \t]*$/;
+
+/** C-c C-c on a closed CLOCK line: writes the time between its two stamps after it (as H:MM). Null when the line is not one. */
+export function updateClockLine(text, line) {
+  const lines = splitLines(text);
+  const m = CLOSED.exec(lines[line]?.text ?? '');
+  if (!m) return null;
+  const minutes = (utc(+m[7], +m[8], +m[9], +m[10], +m[11]) - utc(+m[2], +m[3], +m[4], +m[5], +m[6])) / 60000;
+  lines[line] = { ...lines[line], text: `${m[1]} =>${' '.repeat(Math.max(1, 6 - duration(minutes).length))}${duration(minutes)}` };
+  return { text: join(lines), line };
+}

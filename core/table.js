@@ -21,6 +21,8 @@ export function stringWidth(s) {
 }
 
 /** org-table-number-regexp: what makes a field a number when a column is aligned. */
+/** The width of a field as Org lays it out: a link counts as the text shown for it, [[target][description]] as description. */
+const cellWidth = (c) => stringWidth(c.includes('[[') ? c.replace(/\[\[(?:[^\][]|\\.)*\]\[((?:[^\][]|\\.)*)\]\]/g, '$1').replace(/\[\[((?:[^\][]|\\.)*)\]\]/g, '$1') : c);
 const NUMBER = /^([<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%:]*|0[xX][0-9a-fA-F]+|nan|[-+]?inf)$/i;
 /** org-table-number-fraction: the share of numbers that right-aligns a column. */
 const NUMBER_FRACTION = 0.5;
@@ -75,7 +77,7 @@ function columnInfo(rows) {
     let fields = 0;
     for (const r of data) {
       const c = r.cells[j] ?? '';
-      w = Math.max(w, stringWidth(c));
+      w = Math.max(w, cellWidth(c));
       const k = COOKIE.exec(c);
       if (k && (k[1] || k[2]) && !letter && k[1]) letter = k[1];
       if (c === '') continue;
@@ -89,7 +91,7 @@ function columnInfo(rows) {
 }
 
 function pad(c, w, a) {
-  const gap = w - stringWidth(c);
+  const gap = w - cellWidth(c);
   if (gap <= 0) return c;
   if (a === 'r') return ' '.repeat(gap) + c;
   if (a === 'c') return ' '.repeat(Math.floor(gap / 2)) + c + ' '.repeat(gap - Math.floor(gap / 2));
@@ -107,7 +109,7 @@ function layout(rows, indent) {
     let pos = indent.length + 1;
     const parts = width.map((w, j) => {
       const c = r.cells[j] ?? '';
-      const lead = align[j] === 'r' ? Math.max(0, w - stringWidth(c)) : align[j] === 'c' ? Math.floor(Math.max(0, w - stringWidth(c)) / 2) : 0;
+      const lead = align[j] === 'r' ? Math.max(0, w - cellWidth(c)) : align[j] === 'c' ? Math.floor(Math.max(0, w - cellWidth(c)) / 2) : 0;
       at.push(pos + 1 + lead);
       pos += w + 3;
       return ` ${pad(c, w, align[j])} `;

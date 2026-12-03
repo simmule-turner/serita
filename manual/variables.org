@@ -63,6 +63,11 @@ The property that holds a contact's birthday. Default: ~BIRTHDAY~. Settings: Bir
 ** org-contacts-files
 The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar read for birthdays. Settings: Contacts files.
 
+** org-tags-exclude-from-inheritance
+Tags a heading's children do not inherit, as a list. Default: none. Settings: Tags that are not inherited.
+
+** org-use-tag-inheritance
+~t~ lets a heading inherit the tags of its parents, ~nil~ turns inheritance off, a regexp limits it to the tags that match. Default: ~t~. Settings: Tag inheritance.
 
 * Attachments
 Settings, Emacs, Attachments.
@@ -110,6 +115,9 @@ Where an archived subtree goes: ~file::heading~, with ~%s~ for the name of the c
 
 ** org-archive-mark-done
 ~nil~ leaves the state alone, ~t~ marks an archived TODO heading with the first done keyword, a keyword such as ~CANCELLED~ uses that one. Default: ~nil~. Settings: Archive marks done.
+
+** org-archive-reversed-order
+~t~ puts the newest archived entry first in the archive file. Default: ~nil~, the newest last. Settings: Archive newest first.
 
 ** org-archive-save-context-info
 The properties kept on an archived entry: ~time~, ~file~, ~olpath~, ~category~, ~todo~, ~itags~. ~nil~ keeps none. Settings: Archive saves.
@@ -225,6 +233,9 @@ The files kept on this device, as storage names separated by spaces. Set it with
 
 * Tasks and logging
 Settings, Emacs, Tasks and logging.
+** org-duration-format
+How durations, such as clock sums and effort, are written: ~h:mm~, ~h:mm:ss~, or a list of units such as ~((special . h:mm))~ or ~(days hours minutes)~. Default: ~h:mm~. The init file takes ~h:mm~ and ~h:mm:ss~; a list is set in Settings. Settings: Duration format.
+
 ** org-log-done
 What finishing a task records: ~nil~ nothing, ~time~ a ~CLOSED:~ stamp, ~note~ the stamp and a note. Settings: When a task is done.
 

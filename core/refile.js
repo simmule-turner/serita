@@ -9,6 +9,7 @@ import { propertiesOf, setProperty } from './properties.js';
 import { DEFAULT_TAGS_COLUMN, setTags } from './outline-edit.js';
 import { relevel } from './subtree.js';
 import { formatStamp } from './timestamp.js';
+import { ensureDay } from './datetree.js';
 
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
 const name = (x) => (isSym(x) ? x.sym : null);
@@ -178,15 +179,18 @@ export const refileMessage = (target, file, copy) => `Refile${copy ? ' (and keep
 
 // ---- Archive ----------------------------------------------------------------------------------------------------------------
 
-const ARCHIVE_HEADER = (file) => `#    -*- mode: org -*-\n\n\nArchived entries from file ${file}\n\n\n`;
+const ARCHIVE_HEADER = (file) => `\nArchived entries from file ${file}\n`;
 
 /** The archive location split as org-archive-location is: { file, heading }. "%s" is the file's name; no file means the same file. */
 export function parseArchiveLocation(loc, fileName) {
   const i = loc.indexOf('::');
   if (i < 0) throw new Error('The archive location needs ::');
   const file = loc.slice(0, i).replace('%s', fileName);
-  const heading = loc.slice(i + 2).trim();
-  return { file: file === '' ? null : file, heading: heading === '' ? null : heading };
+  let heading = loc.slice(i + 2).trim();
+  let datetree = false;
+  if (heading.startsWith('datetree/')) { datetree = true; heading = heading.slice(9).trim(); }
+  heading = heading.replaceAll('%s', fileName);
+  return { file: file === '' ? null : file, heading: heading === '' ? null : heading, datetree };
 }
 
 const ensureBlankBefore = (lines, at) => { if (at > 0 && lines[at - 1].text.trim() !== '') { if (lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' }; lines.splice(at, 0, { text: '', eol: '\n' }); return at + 1; } return at; };
@@ -199,8 +203,9 @@ export const ARCHIVE_CONTEXT = ['time', 'file', 'olpath', 'category', 'todo', 'i
  * @param {{ fileName: string, category: string, location: string, now: Date, archiveText: string|null }} o archiveText is the text of the archive file, null when it does not exist yet
  * @returns {{ text: string, archive: { file: string, text: string }|null, message: string }}
  */
-export function archiveSubtree(text, line, { fileName, category, location, now, archiveText, column = DEFAULT_TAGS_COLUMN, markDone = null, contextInfo = ARCHIVE_CONTEXT }) {
-  const done = markDone === null ? null : markDone === true ? analyze(text).todo.done[0] : markDone;
+export function archiveSubtree(text, line, { fileName, category, location, now, archiveText, column = DEFAULT_TAGS_COLUMN, markDone = null, contextInfo = ARCHIVE_CONTEXT, reverse = false }) {
+  const doneWords = analyze(text).todo.done;
+  const done = markDone === null ? null : markDone === true || !doneWords.includes(markDone) ? doneWords[0] : markDone; // a word that is no done keyword gives the first one, as Emacs does
   const before = analyze(text).heads.find((x) => x.line === line);
   // org-archive-mark-done: a TODO heading that is not done yet is marked done first; the saved state is the one it had.
   if (done && before?.todo && !analyze(text).todo.done.includes(before.todo)) {
@@ -214,24 +219,31 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
   if (!head) throw new Error('Not at a heading');
   const path = []; for (let x = head.parent; x; x = x.parent) path.unshift(x.title);
   const sameFile = loc.file === null;
-  const dest = sameFile ? text : archiveText ?? ARCHIVE_HEADER(fileName);
+  let dest = sameFile ? text : archiveText ?? ARCHIVE_HEADER(fileName);
+  const fresh = !sameFile && archiveText === null;
+  let dayLine = -1;
+  if (loc.datetree) { const r = ensureDay(dest, now, {}); dest = r.text; dayLine = r.line; } else if (fresh) dest += '\n\n';
   const da = analyze(dest);
   const dlines = splitLines(dest);
   // where the entry goes, and its level
   let level = 1;
   let at = dlines.length;
+  const day = loc.datetree ? da.heads.find((x) => x.line === dayLine) : null;
+  if (day) { level = day.level + 1; at = day.end; }
   if (loc.heading) {
     const hm = /^(\*+)\s+(.*)$/.exec(loc.heading);
     const title = hm ? hm[2] : loc.heading;
-    let h = da.heads.find((x) => x.title === title);
+    const within = day ? da.heads.filter((x) => x.line > day.line && x.line < day.end) : da.heads;
+    const h = within.find((x) => x.title === title);
     if (!h) {
-      at = ensureBlankBefore(dlines, dlines.length);
+      at = day ? day.end : ensureBlankBefore(dlines, dlines.length);
       if (dlines.length && dlines[dlines.length - 1].eol === '' && at === dlines.length) dlines[dlines.length - 1] = { ...dlines[dlines.length - 1], eol: '\n' };
-      dlines.splice(at, 0, { text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' });
-      level = (hm ? hm[1].length : 1) + 1;
-      at = dlines.length;
-    } else { level = h.level + 1; at = h.end; }
-  }
+      const hl = day ? day.level + 1 : hm ? hm[1].length : 1;
+      dlines.splice(at, 0, { text: `${'*'.repeat(hl)} ${title}`, eol: '\n' });
+      level = hl + 1;
+      at = at + 1;
+    } else { level = h.level + 1; at = reverse ? h.bodyEnd : h.end; }
+  } else if (reverse && !day) at = da.heads[0]?.line ?? dlines.length;
   const sameHeadEnd = sameFile ? head : null;
   const { sub, rest } = cut(text, line, level, column);
   const entry = join(sub);
@@ -259,7 +271,7 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
       const hm = /^(\*+)\s+(.*)$/.exec(loc.heading); const title = hm ? hm[2] : loc.heading;
       const h = ra.heads.find((x) => x.title === title);
       if (!h) { pos = ensureBlankBefore(base, base.length); if (pos === base.length && base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' }; base.splice(pos, 0, { text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' }); pos = base.length; lv = (hm ? hm[1].length : 1) + 1; }
-      else { pos = h.end; lv = h.level + 1; }
+      else { pos = reverse ? h.bodyEnd : h.end; lv = h.level + 1; }
     }
     const e2 = splitLines(withProps.replace(/^\*+/, '*'.repeat(lv)));
     pos = ensureBlankBefore(base, pos);
@@ -267,7 +279,7 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     return { text: join(base), archive: null, message: `Subtree archived under heading: ${loc.heading ?? ''}`.trim() };
   }
   const adj = splitLines(withProps);
-  at = ensureBlankBefore(dlines, at);
+  if (!day) at = ensureBlankBefore(dlines, at);
   if (at > 0 && dlines[at - 1].eol === '') dlines[at - 1] = { ...dlines[at - 1], eol: '\n' };
   dlines.splice(at, 0, ...adj);
   void sameHeadEnd;

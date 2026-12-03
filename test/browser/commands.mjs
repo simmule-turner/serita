@@ -124,7 +124,7 @@ ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift
 await btn('‹ Settings').click();
 await find('org-log');
 ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debugging/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
-ok((await sheet.locator('.item:visible').count()) === 7 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
+ok((await sheet.locator('.item:visible').count()) === 8 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
 await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 1, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');
@@ -354,7 +354,7 @@ await page.evaluate(() => document.getElementById('editor').focus());
 await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda-file-to-front'); await page.keyboard.press('Enter');
 ok((await page.locator('#message').textContent()).includes('File added to front of agenda file list'), 'C-c [ lists the current file');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
-ok((await btn(/Agenda files/).textContent()).includes('1 file'), 'Settings shows how many agenda files there are');
+ok((await btn(/Agenda files/).textContent()).includes('agenda-test.org'), 'Settings shows the agenda file name, not a count');
 await btn(/Agenda files/).click();
 ok((await sheet.textContent()).includes('agenda-test.org (App storage)'), 'the Agenda files screen lists the file with its storage');
 await btn('Remove').click();
@@ -574,7 +574,7 @@ ok((await page.locator('.sheet.calendar .arow').allTextContents()).some((t) => t
 await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
 // Settings: the holiday categories and whether holidays show in the agenda
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
-ok((await btn(/^Holidays General/).textContent()).includes('General, Christian, Solar'), 'all three holiday categories are on by default');
+ok((await btn(/^Holidays General/).textContent()).includes('General +2'), 'all three holiday categories are on by default');
 await btn(/Holidays in the agenda/).click();
 ok((await btn(/Holidays in the agenda/).textContent()).includes('On'), 'Holidays in the agenda turns on');
 await btn(/^Holidays General/).click(); await btn(/^Solar/).click();
@@ -717,9 +717,12 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Init file: 1 file'));
   ok((await p2.locator('#message').textContent()) === 'Init file: 1 file, 1 settings, 1 problem', 'the init file runs after you trust it and says how it went');
   await p2.click('#btn-menu'); await p2.getByRole('button', { name: 'Settings', exact: true }).click(); await p2.getByRole('button', { name: /\d+ settings/ }).click();
-  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('(init file)'), 'a setting the init file sets shows that it comes from there');
+  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('init file'), 'a setting the init file sets shows that it comes from there');
+  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('-60'), 'the row shows the value the init file set');
   await p2.locator('.sheet .item', { hasText: 'Tag column' }).click();
-  ok((await p2.locator('.sheet p').first().textContent()) === 'The init file sets this. Edit it there.', 'such a setting cannot be changed on the Settings screen');
+  ok((await p2.locator('.sheet p').first().textContent()) === 'Set by the init file (org-tags-column). Edit it there.', 'such a setting opens a read-only screen that says where it is set');
+  ok((await p2.locator('.sheet .item .value').first().textContent()) === '-60', 'the read-only screen shows the full value');
+  await p2.getByRole('button', { name: '‹ Emacs' }).click();
   await p2.getByRole('button', { name: /^Init file local/ }).click();
   ok((await p2.locator('.sheet .report').first().textContent()) === 'init.el, line 2: Not supported: no-such', 'the Init file sheet lists the problem with its file and line');
   await p2.close();

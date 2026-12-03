@@ -39,9 +39,8 @@ export function idFolders(id, idDir = 'data/', layouts = DEFAULT_LAYOUTS) {
   return out;
 }
 
-/** Why a DIR property value cannot hold attachments (empty, a home directory, a backslash, the root), or null. */
+/** Why a DIR property value cannot hold attachments (a home directory, a backslash, the root), or null. An empty DIR is the folder of the file itself, as in Emacs. */
 export function dirProblem(dir) {
-  if (dir.trim() === '') return 'DIR is empty';
   if (dir.startsWith('~')) return 'DIR cannot start with ~';
   if (dir.includes('\\')) return 'DIR cannot contain a backslash';
   if (/^\/+$/.test(dir.trim())) return 'DIR cannot be the root';

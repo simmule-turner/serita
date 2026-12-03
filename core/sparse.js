@@ -4,6 +4,7 @@
 import { emacsRegexp } from './regexp.js';
 import { sparseFolds } from './outline.js';
 import { propertiesOf } from './properties.js';
+import { tagsOf as inheritedTagsOf } from './inherit.js';
 
 const COMPARE = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
 
@@ -16,20 +17,46 @@ export function matcher(expr, a) {
   if (expr.trim() === '') throw new Error(`Invalid match tag: "${expr}"`);
   const [tagPart, todoPart] = expr.split('/');
   // A term is a tag, a {regexp} over the tags, or a property comparison; names may be in double quotes; , reads as |.
-  const ors = tagPart.split(/[|,]/).map((alt) => [...alt.matchAll(/([-+&]?)(?:\{([^}]*)\}|"?([^-+&=<>\s"{]+)"?)(?:(<>|<=|>=|=|<|>)(?:"([^"]*)"|([^-+&|,]*)))?/g)].map((m) => ({ not: m[1] === '-', re: m[2] !== undefined ? emacsRegexp(m[2]) : null, name: m[3], op: m[4], value: m[5] ?? m[6] })));
+  // Terms are read one after another; reading stops at the first thing that is not a term, as Emacs does ("a b" is just "a").
+  const TERM = /([-+&]?)(?:\{([^}]*)\}|"?([^-+&=<>\s"{|,]+)"?)(?:(<>|<=|>=|=|<|>)(?:"([^"]*)"|([^-+&|,]*)))?/y;
+  const terms = (alt) => {
+    const out = [];
+    TERM.lastIndex = 0;
+    for (let m = TERM.exec(alt); m; m = TERM.exec(alt)) {
+      out.push({ not: m[1] === '-', re: m[2] !== undefined ? emacsRegexp(m[2]) : null, name: m[3], op: m[4], value: m[5] ?? m[6], quoted: m[5] !== undefined });
+      if (TERM.lastIndex >= alt.length) break;
+    }
+    return out;
+  };
+  const ors = tagPart.split(/[|,]/).map(terms);
   // After the /: a leading ! keeps only unfinished TODO entries; the keywords follow, separated by |, each with an optional - to exclude it.
   const todoOnly = (todoPart ?? '').startsWith('!');
-  const words = (todoPart ?? '').replace(/^!/, '').split('|').map((x) => x.trim()).filter(Boolean).map((w) => ({ not: w.startsWith('-'), word: w.replace(/^-/, '') }));
-  const tagsOf = (h) => { const t = new Set(); for (let x = h; x; x = x.parent) for (const g of x.tags ?? []) t.add(g); return t; };
+  const words = (todoPart ?? '').replace(/^!/, '').split('|').map((x) => x.trim()).filter(Boolean).map((w) => ({ not: w.startsWith('-'), word: w.replace(/^[-+]/, '') }));
+  const tagsOf = (h) => new Set(inheritedTagsOf(h));
   const special = { LEVEL: (h) => h.level, TODO: (h) => h.todo ?? '', PRIORITY: (h) => h.priority ?? 'B', ITEM: (h) => h.title };
+  const PLANNING = ['SCHEDULED', 'DEADLINE', 'CLOSED'];
+  // A heading's own properties by upper-case name; a P+ line adds to P with a space between.
+  const cache = new Map();
+  const propsOf = (h) => { const c = cache.get(h); if (c) return c; const o = {}; for (const [k, v] of propertiesOf(curText, h.line)) { const K = k.toUpperCase(); if (K.endsWith('+')) { const b = K.slice(0, -1); o[b] = o[b] === undefined ? v : `${o[b]} ${v}`; } else o[K] = v; } cache.set(h, o); return o; };
+  let curText = '';
   const test = (h, text, term) => {
+    curText = text;
     let ok;
     if (term.op) {
       const name = term.name.toUpperCase();
-      const have = special[name] ? special[name](h) : (propertiesOf(text, h.line).find(([k]) => k.toUpperCase() === name) ?? [])[1];
-      if (have === undefined) return false;
-      const numeric = name === 'LEVEL';
-      ok = COMPARE[term.op](numeric ? Number(have) : String(have), numeric ? Number(term.value) : term.value);
+      let have;
+      if (special[name]) have = special[name](h);
+      else if (PLANNING.includes(name)) {
+        have = new RegExp(`${name}:\\s*[<[]([^>\\]]*)[>\\]]`).exec(text.split('\n')[h.line + 1] ?? '')?.[1];
+        if (have === undefined) return term.not ? true : false; // an entry without that date never matches
+        const iso = (x) => /\d{4}-\d\d-\d\d(?: [^\s\d]+)?(?: \d\d?:\d\d)?/.exec(x)?.[0].replace(/ [^\s\d]+(?= |$)/, '') ?? x;
+        ok = COMPARE[term.op](iso(have), iso(term.value));
+        return term.not ? !ok : ok;
+      } else if (name === 'CATEGORY') { for (let x = h; x && have === undefined; x = x.parent) have = propsOf(x).CATEGORY; have ??= ''; }
+      else have = propsOf(h)[name] ?? '';
+      const numeric = name === 'LEVEL' || (!term.quoted && /^[-+]?\d*\.?\d+$/.test(term.value));
+      const n = (x) => { const v = parseFloat(x); return Number.isNaN(v) ? 0 : v; };
+      ok = COMPARE[term.op](numeric ? n(have) : String(have), numeric ? n(term.value) : term.value);
     } else if (term.re) ok = [...tagsOf(h)].some((g) => { term.re.lastIndex = 0; return term.re.test(g); });
     else ok = tagsOf(h).has(term.name);
     return term.not ? !ok : ok;
