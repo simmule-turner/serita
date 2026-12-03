@@ -279,3 +279,5 @@ sup.em-script { top: -0.3em; }
 .sheet .chips .chip.on { background: var(--fg); color: var(--bg); }
 .sheet .chips .chip:not(.add) { flex: 1; align-items: center; text-align: center; }
 .sheet p.error { color: var(--danger); }
+
+#modeline .clock-string { cursor: pointer; text-decoration: underline dotted; }

@@ -246,7 +246,7 @@ In the Outline view the prompt also shows a month to tap, steppers for the hour 
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one, on a SCHEDULED or DEADLINE line or on any active timestamp in the entry, and keeps it open.
 
 ** Clocking
-C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ drawer. C-c C-x C-o stops it and records the time spent; C-c C-x C-q cancels it; C-c C-x C-x clocks in on the heading clocked last. Clocking in on another heading stops the running clock first. Settings, Emacs, Tasks and logging, Clock lines go in names another drawer, none (nil) or a count, and Remove clocks of no time drops 0:00 clocks.
+C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ drawer. C-c C-x C-o stops it and records the time spent; C-c C-x C-q cancels it; C-c C-x C-x clocks in on the heading clocked last; C-c C-x C-j goes to the clocked heading (C-u picks from the last five). While a clock runs the mode line shows ~[0:15/2:00] (Heading)~ and counts up each minute; tapping it does C-c C-x C-j. Clocking in on another heading stops the running clock first. Settings, Emacs, Tasks and logging, Clock lines go in names another drawer, none (nil) or a count, and Remove clocks of no time drops 0:00 clocks.
 
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 

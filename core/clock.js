@@ -137,3 +137,52 @@ export function updateClockLine(text, line) {
   lines[line] = { ...lines[line], text: `${m[1]}] =>${' '.repeat(Math.max(1, 6 - d.length))}${d}` };
   return { text: join(lines), line };
 }
+
+// The clock string Emacs keeps in the mode line while a clock runs: "[total/effort] (heading) ". Times are the wall-clock fields read as UTC, as everywhere here.
+const ANY_CLOCK = /^[ \t]*CLOCK: \[(\d{4})-(\d\d)-(\d\d) [^\]\d]+ (\d\d):(\d\d)\](?:--\[(\d{4})-(\d\d)-(\d\d) [^\]\d]+ (\d\d):(\d\d)\])?/;
+const REPEATER = /<[^>]*\s(?:\+\+|\.\+|\+)\d+[hdwmy][^>]*>/;
+
+/**
+ * Minutes clocked under the heading at `line` (its whole subtree), up to `now`, for org-clock-mode-line-total: 'all' (and 'nil'), 'current' (the running clock
+ * only), 'today' (the clocks cut at today's midnights) or 'repeat' (clocks since :LAST_REPEAT:). 'auto' is 'repeat' on a repeating task, else 'all'.
+ */
+export function clockMinutes(text, line, now, kind = 'auto') {
+  const lines = splitLines(text);
+  const heads = analyze(text).heads;
+  const top = heads.find((x) => x.line === line);
+  if (!top) return 0;
+  const next = heads.find((x) => x.line > top.line && x.level <= top.level);
+  const end = next ? next.line : lines.length;
+  const own = lines.slice(top.line, Math.min(end, top.line + 8)).map((l) => l.text);
+  if (kind === 'auto') kind = own.some((t) => /^\s*(SCHEDULED|DEADLINE):/.test(t) && REPEATER.test(t)) ? 'repeat' : 'all';
+  const last = /^\s*:LAST_REPEAT:\s*\[(\d{4})-(\d\d)-(\d\d) [^\]\d]*(\d\d):(\d\d)\]/m.exec(own.join('\n'));
+  let from = -Infinity;
+  let to = Infinity;
+  if (kind === 'today') { from = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()); to = from + 86400000; }
+  if (kind === 'repeat' && last) from = Date.UTC(+last[1], +last[2] - 1, +last[3], +last[4], +last[5]);
+  let total = 0;
+  for (let i = top.line; i < end; i++) {
+    const m = ANY_CLOCK.exec(lines[i].text);
+    if (!m) continue;
+    const a = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    const b = m[6] ? Date.UTC(+m[6], +m[7] - 1, +m[8], +m[9], +m[10]) : now.getTime();
+    if (kind === 'current' && m[6]) continue;
+    total += Math.max(0, Math.min(b, to) - Math.max(a, from)) / 60000;
+  }
+  return total;
+}
+
+/** A heading's title as the clock string shows it: no statistics cookie, and links as their descriptions (the keyword, priority and tags are not in a title). */
+export function clockHeading(title) {
+  return title
+    .replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/\[\[([^\]]*)\]\]/g, '$1')
+    .replace(/\[(?:\d+%|\d*\/\d*)\]/g, '')
+    .replace(/\s+:[\w@#%:]+:\s*$/, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
+/** "[0:15/2:00] (Heading) ", cut to `limit` characters when that is above 0. `fmt` writes a duration from minutes. */
+export function clockString(minutes, effort, title, limit, fmt) {
+  const s = `[${fmt(minutes)}${effort === null ? '' : `/${fmt(effort)}`}] (${title}) `;
+  return limit > 0 ? s.slice(0, limit) : s;
+}

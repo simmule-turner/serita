@@ -126,7 +126,7 @@ ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift
 await btn('‹ Settings').click();
 await find('org-log');
 ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debugging/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
-ok((await sheet.locator('.item:visible').count()) === 15 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
+ok((await sheet.locator('.item:visible').count()) === 18 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
 await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 3, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');
@@ -342,6 +342,15 @@ ok(/--\[[^\]]+\] =>  0:0[01]\n/.test(await text()) && (await page.locator('#mess
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await lisp(/Clock total shown/, "(setq org-clock-mode-line-total 'today)"); await sheet.getByLabel('Dismiss').click();
 await at('* B\n', 1); await run('org-clock-in');
 ok((await page.locator('#message').textContent()).endsWith("showing today's task time."), 'the clock-in message names the total org-clock-mode-line-total shows');
+ok(/^\[0:0\d\] \(B\)$/.test(await page.evaluate(() => document.querySelector('#modeline .clock-string')?.textContent ?? '')), 'the mode line shows the clock string while a clock runs');
+await page.keyboard.press('Control+End'); await run('org-clock-goto');
+ok(!(await page.locator('#message').textContent()).includes('most recently'), 'org-clock-goto with a clock running goes to the clocked heading without a note');
+await page.locator('#modeline .clock-string').click();
+await run('org-clock-out');
+ok(!(await page.evaluate(() => document.querySelector('#modeline .clock-string'))), 'the clock string leaves the mode line when the clock stops');
+await run('org-clock-goto');
+ok((await page.locator('#message').textContent()).startsWith('No running clock, this is the most recently clocked task'), 'org-clock-goto after the clock stops names the most recent task');
+await run('org-clock-in'); await run('org-clock-out');
 await run('org-clock-out');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Clock total shown/).click(); await btn('Reset').click(); await sheet.getByLabel('Dismiss').click();
 await at('* A\n', 1);

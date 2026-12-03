@@ -55,6 +55,7 @@ Folding is the same in the Outline and Text views.
 - org-clock-out :: stops the clock and records the time.
 - org-clock-in-last :: ~C-c C-x C-x~ clocks in the heading clocked last again and says "Clocking back".
 - org-clock-modify-effort-estimate :: ~C-c C-x C-e~ changes the Effort of the clocked heading by an amount such as ~+0:30~ or sets it.
+- org-clock-goto :: ~C-c C-x C-j~ goes to the heading being clocked, or to the one clocked last when no clock runs ("No running clock, this is the most recently clocked task"). With ~C-u~ it offers the last five clocked headings. Tapping the clock string in the mode line does the same.
 - org-clock-cancel :: stops the clock without recording the time.
 - org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
 - org-dblock-update :: updates the dynamic block at the cursor.

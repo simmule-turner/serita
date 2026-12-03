@@ -252,6 +252,15 @@ A TODO keyword such as ~DONE~ that a heading with a TODO keyword is given when i
 ** org-clock-mode-line-total
 Which total the clock shows and the clock-in message names: ~auto~ (the default) and ~all~ the whole task, ~current~ the running clock, ~repeat~ the time since the last repeat, ~today~ today's time, ~nil~ none. Settings: Clock total shown.
 
+** org-clock-clocked-in-display
+Where the clock string ~[0:15/2:00] (Heading)~ shows while a clock runs: ~mode-line~ (the default) and ~both~ show it in the mode line; ~frame-title~ and ~nil~ show nothing there. Settings: Clock shown in.
+
+** org-clock-string-limit
+Cuts the clock string to this many characters; 0 (the default) means no limit. Settings: Clock string length.
+
+** org-clock-goto-may-find-recent-task
+~t~ (the default) lets C-c C-x C-j go to the task clocked last when no clock runs; ~nil~ says "No active or recent clock task". Settings: Clock go-to finds the last task.
+
 ** org-duration-units
 The minutes in each unit of a duration, as pairs such as ~("d" . 480)~ for an 8-hour day. It changes how clock tables, effort values and the clock-out message count days and weeks. Settings: Duration units.
 

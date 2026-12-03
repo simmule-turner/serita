@@ -304,6 +304,9 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
 
+### 0.17.7: `core/clock.js`, `core/setting-lisp.js`, `core/init.js`, `app/main.js` (clock string, org-clock-goto, history), `app/ui/config.js`, `app/ui/keys.js`, `app/ui/palette.js`, `app.css`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/clock-modeline.test.js`, `test/browser/commands.mjs`
+- The clock string format, the total modes and org-clock-goto's messages follow Emacs 30.1 results (Org 9.7.11) from conformance v0.1.119; the unit-test expectations are those strings. Code is original.
+
 ### 0.17.6: `core/footnote.js`, `core/setting-lisp.js`, `core/init.js`, `app/main.js` (clock total, log modes, footnote labels), `app/ui/config.js`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/footnote.test.js`, `test/browser/logging.mjs`, `test/browser/commands.mjs`
 - Footnote label, clock total and log value behavior follows Emacs 30.1 results (Org 9.7.11) from conformance v0.1.117 and v0.1.118. Code is original.
 

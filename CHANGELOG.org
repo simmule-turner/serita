@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.7
+While a clock runs, the mode line shows its time and Effort as Emacs does, [0:15/2:00] (Heading), counting up each minute; tapping it, or C-c C-x C-j, goes to the clocked heading (C-u picks from the last five). Three new settings choose where the string shows, how long it may be, and whether go-to finds the last task when no clock runs. Clock total modes follow Emacs.
+Verified: Emacs 30.1 oracle results for 38 cases, then unit tests and related browser tests.
+
 * 0.17.6
 Footnote labels can be anonymous ([fn::]) or random (15 hex digits), and ask when set to confirm or nil. A new setting, Clock total shown, chooses what the clock-in message says is being shown. Rescheduling and changing a deadline ask for a note for any org-log-reschedule or org-log-redeadline value but time; org-log-repeat t is time and any other value a note, as Emacs does.
 Verified: Emacs 30.1 oracle results for 49 cases, then unit tests and related browser tests.

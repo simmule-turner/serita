@@ -24,6 +24,12 @@ Settings, Emacs, Tasks and logging, Clock lines go in takes t (the default: the 
 * What the clock total shows
 Settings, Emacs, Tasks and logging, Clock total shown takes Auto (the default), All, Current, Repeat, Today or Nothing. Clock in on the heading below with Today set and the message says "showing today's task time."
 ** TODO Write the notes
+* The clock in the mode line
+Clock in on the heading below: the mode line at the bottom shows [0:00] (Write the plan), with /2:00 after the time because of the Effort, and counts up each minute. Scroll away, then press C-c C-x C-j or tap that text to come back to the heading. C-u C-c C-x C-j picks from the last five clocked headings. Settings, Emacs, Tasks and logging: Clock shown in (Nothing hides the string), Clock string length cuts it, and Clock go-to finds the last task decides whether C-c C-x C-j works with no clock running.
+** TODO Write the plan
+:PROPERTIES:
+:Effort: 2:00
+:END:
 * Changing the effort while clocked
 Clock in on the heading below, then press C-c C-x C-e and type +0:30 to add half an hour to its Effort.
 ** TODO Write the report

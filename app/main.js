@@ -17,7 +17,7 @@ import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
-import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer } from '../core/clock.js';
+import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
 import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles } from '../core/clocktable.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
@@ -588,8 +588,16 @@ function renderModeLine() {
   const { line, col } = cursorPosition();
   const where = b.name === null ? b.title : `${parseName(b.name).path} (${STORAGE_LABEL[parseName(b.name).provider]})`;
   const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}`;
-  $('modeline').textContent = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
+  const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
+  const clock = clockModeText();
+  $('modeline').replaceChildren(base, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []));
 }
+
+// The clock string counts up: the mode line is redrawn each minute, and a tap on the string goes to the clocked heading.
+setInterval(() => { if (runningClock()) renderModeLine(); }, 60000);
+// Pressing the string must not take the focus from the editor (an open keyboard stays open).
+$('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.clock-string')) e.preventDefault(); });
+$('modeline').addEventListener('click', (e) => { if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto'](); });
 
 function render() {
   Object.assign(scriptDisplay, { entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
@@ -1314,8 +1322,11 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'log-refile', 'When refiled', () => modeName('org-log-refile'), 'refile move log note'],
   ['Tasks and logging', 'log-repeat', 'Log repeats', () => ({ time: 'Time', note: 'Note', off: 'Off' }[logRepeatMode()]), 'repeating habit'],
   ['Tasks and logging', 'clock-drawer', 'Clock lines go in', () => setting('org-clock-into-drawer') || 'LOGBOOK', 'clock drawer logbook'],
+  ['Tasks and logging', 'clock-display', 'Clock shown in', () => ({ '': 'Mode line', 'mode-line': 'Mode line', 'frame-title': 'Frame title', both: 'Both', nil: 'Nothing' }[setting('org-clock-clocked-in-display') || ''] ?? 'Mode line'), 'clock string mode line frame title'],
+  ['Tasks and logging', 'clock-goto-recent', 'Clock go-to finds the last task', () => yesNo(setting('org-clock-goto-may-find-recent-task') !== 'nil'), 'goto recent clock task'],
   ['Tasks and logging', 'clock-in-state', 'Clock in changes state to', () => setting('org-clock-in-switch-to-state') || 'nil', 'clock todo keyword started'],
   ['Tasks and logging', 'clock-out-state', 'Clock out changes state to', () => setting('org-clock-out-switch-to-state') || 'nil', 'clock todo keyword done'],
+  ['Tasks and logging', 'clock-string-limit', 'Clock string length', () => (Number(setting('org-clock-string-limit')) > 0 ? setting('org-clock-string-limit') : 'No limit'), 'clock string limit characters'],
   ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
@@ -1374,7 +1385,7 @@ const EMACS_ROWS = [
 const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'clock-drawer': 'org-clock-into-drawer', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -3361,17 +3372,58 @@ function clockDrawer(text, line) {
 }
 const clockWhenDone = () => setting('org-clock-out-when-done') !== 'nil';
 const clockRemoveZero = () => setting('org-clock-out-remove-zero-time-clocks') === 't';
-/** The heading clocked in last, for org-clock-in-last: { id, title } or null. */
-let lastClocked = null;
+/** The headings clocked in last, newest first ({ id, title }), up to org-clock-history-length (5): C-c C-x C-x clocks in the first, C-u C-c C-x C-j picks one. */
+const clockHistory = [];
+const lastClocked = () => clockHistory[0] ?? null;
+function rememberClock(id, title) {
+  const i = clockHistory.findIndex((x) => x.id === id && x.title === title);
+  if (i >= 0) clockHistory.splice(i, 1);
+  clockHistory.unshift({ id, title });
+  clockHistory.length = Math.min(clockHistory.length, 5);
+}
 
 /** The running clock, looked for in every open buffer: { buffer, clockLine, headLine, title, start } or null. */
+const openClockMemo = new Map();
 function runningClock() {
   for (const b of session.state().buffers) {
-    const o = openClock(b.text);
-    if (o) return { buffer: b, ...o };
+    let m = openClockMemo.get(b.id);
+    if (!m || m.text !== b.text) { m = { text: b.text, open: openClock(b.text) }; openClockMemo.set(b.id, m); }
+    if (m.open) return { buffer: b, ...m.open };
   }
   return null;
 }
+
+/** The clock string for the mode line while a clock runs (org-clock-clocked-in-display, org-clock-mode-line-total, org-clock-string-limit), or ''. */
+function clockModeText() {
+  if (!['mode-line', 'both'].includes(setting('org-clock-clocked-in-display') || 'mode-line')) return '';
+  const c = runningClock();
+  if (!c) return '';
+  const kind = setting('org-clock-mode-line-total') || 'auto';
+  const minutes = clockMinutes(c.buffer.text, c.headLine, localNow(), kind === 'nil' ? 'all' : kind);
+  const effort = effortMinutes(propertiesOf(c.buffer.text, c.headLine).find(([k]) => k.toUpperCase() === 'EFFORT')?.[1]);
+  return clockString(minutes, effort, clockHeading(c.title), Number(setting('org-clock-string-limit')) || 0, (m) => fromMinutes(m, durationFormat())).trimEnd();
+}
+
+/** C-c C-x C-j: goes to the heading being clocked, else to the one clocked last (org-clock-goto-may-find-recent-task). With C-u, picks from the headings clocked lately. */
+async function clockGoto(pick = false) {
+  let target = null;
+  const c = runningClock();
+  if (pick) {
+    if (!clockHistory.length) { message('No active or recent clock task', true); return; }
+    const i = await choose('Select task to go to', clockHistory.map((x, n) => ({ label: x.title, meta: session.state().buffers.find((b) => b.id === x.id)?.title ?? '', value: n })));
+    if (i === undefined) return;
+    target = clockHistory[i];
+  } else if (c) target = { id: c.buffer.id, title: c.title };
+  else if (setting('org-clock-goto-may-find-recent-task') !== 'nil' && lastClocked()) { target = lastClocked(); message('No running clock, this is the most recently clocked task'); }
+  else { message('No active or recent clock task', true); return; }
+  const b = session.state().buffers.find((x) => x.id === target.id);
+  const hd = b && analyze(b.text).heads.find((x) => x.title === target.title);
+  if (!hd) { message('No active or recent clock task', true); return; }
+  if (b.id !== shownId) { leaveHere(); session.select(b.id); } else leaveHere();
+  revealLine(hd.line);
+  placeAt(lineStart(currentBuffer().text, hd.line + 1));
+}
+
 
 /** org-clock-in-switch-to-state and org-clock-out-switch-to-state: gives the heading that TODO keyword (only a heading that has one) and returns the message, or ''. */
 function switchState(id, line, target) {
@@ -3468,16 +3520,17 @@ async function clockInHere(hd = enclosingHead(), back = false) {
   const switched = switchState(b.id, hd.line, setting('org-clock-in-switch-to-state'));
   const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
   if (r) {
-    lastClocked = { id: b.id, title: hd.title };
+    rememberClock(b.id, hd.title);
     message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - ${CLOCK_TOTAL[setting('org-clock-mode-line-total') || 'auto'] ?? ''}${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
   }
 }
 
 /** C-c C-x C-x: clocks in the heading clocked last. */
 async function clockInLast() {
-  if (!lastClocked) { message('No last clock', true); return; }
-  const b = session.state().buffers.find((x) => x.id === lastClocked.id);
-  const hd = b && analyze(b.text).heads.find((x) => x.title === lastClocked.title);
+  const last = lastClocked();
+  if (!last) { message('No last clock', true); return; }
+  const b = session.state().buffers.find((x) => x.id === last.id);
+  const hd = b && analyze(b.text).heads.find((x) => x.title === last.title);
   if (!hd) { message('No last clock', true); return; }
   if (currentBuffer().id !== b.id) { message('The last clocked heading is in another buffer', true); return; }
   await clockInHere(hd, true);
@@ -3645,6 +3698,16 @@ function globalVisibility(a, fromTab) {
   set(r.folds, r.state.toUpperCase());
 }
 
+/** Puts the cursor at an offset of the current buffer; the Outline view has no cursor, so the heading the place is under is brought into view. */
+function placeAt(offset) {
+  if (viewMode() === 'text') { placeOffset(offset); return; }
+  const line = currentBuffer().text.slice(0, offset).split('\n').length - 1;
+  const head = analyze(currentBuffer().text).heads.filter((x) => x.line <= line).pop();
+  if (head) setTimeout(() => { const row = $('outline').querySelector(`.ol-line[data-line="${line}"]`) ?? $('outline').querySelector(`.ol-head[data-line="${head.line}"]`); row?.scrollIntoView({ block: 'center' }); row?.classList.add('flash'); setTimeout(() => row?.classList.remove('flash'), 1200); }, 0);
+}
+/** Unfolds whatever hides a line of the current buffer. */
+function revealLine(line) { const b = currentBuffer(); const opened = reveal(analyze(b.text).foldables, b.folds, Math.max(0, line)); if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened); }
+
 /** What the link, footnote and emphasis commands (app/ui/linkcmds.js) use of the app. */
 async function visitFile(name) {
   let x = session.state().buffers.find((b) => bufferName(b) === name) ?? (await bufferFor(name));
@@ -3660,15 +3723,9 @@ const links = createLinkCommands({
   offset: () => cursorOffset(),
   selection: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null),
   apply: (text) => { lastCycle = null; session.apply(currentBuffer().id, { text }); },
-  place: (offset) => {
-    if (viewMode() === 'text') { placeOffset(offset); return; }
-    // The Outline view has no cursor: the heading the place is under is brought into view
-    const line = currentBuffer().text.slice(0, offset).split('\n').length - 1;
-    const head = analyze(currentBuffer().text).heads.filter((x) => x.line <= line).pop();
-    if (head) setTimeout(() => { const row = $('outline').querySelector(`.ol-line[data-line="${line}"]`) ?? $('outline').querySelector(`.ol-head[data-line="${head.line}"]`); row?.scrollIntoView({ block: 'center' }); row?.classList.add('flash'); setTimeout(() => row?.classList.remove('flash'), 1200); }, 0);
-  },
+  place: (offset) => placeAt(offset),
   leave: () => leaveHere(),
-  reveal: (line) => { const b = currentBuffer(); const opened = reveal(analyze(b.text).foldables, b.folds, Math.max(0, line)); if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened); },
+  reveal: (line) => revealLine(line),
   ask: (o) => askText(o),
   choose: (title, items) => choose(title, items),
   chooseChar: ({ title, items }) => choose(title, items),
@@ -3751,6 +3808,7 @@ const COMMANDS = {
   'clock-modify-effort': () => clockModifyEffort(),
   'clock-in-last': () => clockInLast(),
   'clock-cancel': () => clockCancel(),
+  'clock-goto': () => clockGoto(!!arg),
   'update-dblock': () => updateDynamicBlock(false),
   'update-all-dblocks': () => updateDynamicBlock(true),
   'clock-report': () => clockReportHere(),
