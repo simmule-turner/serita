@@ -1,6 +1,13 @@
 #+TITLE: Example configuration
 # CC0 1.0: public domain. Every setting Serita keeps, with what it does and its default. Settings that are Emacs's own take the form init.el uses.
 
+* Settings, Emacs, as Lisp
+Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag column: it shows (setq org-tags-column -77); change it to (setq org-tags-column -60) and Save. A yes/no row such as Indent files on open shows (setq org-startup-indented nil) and has On and Off chips. A row the init file sets is read-only with a Copy button. A refile row shows its forms together:
+#+begin_src emacs-lisp
+(setq org-refile-targets '((nil :maxlevel . 2)))
+(setq org-refile-use-outline-path t)
+#+end_src
+
 * Settings kept in the app
 - github.owner, github.repo, github.branch :: the GitHub repository files are stored in.
 - webdav.url, webdav.username :: the WebDAV server.
@@ -58,7 +65,7 @@
 %s_archive::
 #+end_src
 ** Logging
-Settings, Emacs, Tasks and logging sets these too. org-log-done, org-log-refile, org-log-reschedule and org-log-redeadline are nil, time or note (a note asks for text and adds it under the log line); org-log-into-drawer is a drawer name such as LOGBOOK; org-log-repeat is on unless set to nil, or note to ask for a note too. org-log-note-clock-out is t to ask for a note when a clock stops. In the init file, =(setq org-log-note-headings '((done . "CLOSED on %t") (note . "Note, %d")))= changes the headings of log lines; %t is the time, %d the date, %s and %S the new and old values. A file can also say =#+STARTUP: lognotedone nologdrawer= (see examples/logging.org).
+Settings, Emacs, Tasks and logging sets these too. org-log-done, org-log-refile, org-log-reschedule and org-log-redeadline are nil, time or note (a note asks for text and adds it under the log line); org-log-into-drawer is a drawer name such as LOGBOOK; org-log-repeat is on unless set to nil, or note to ask for a note too. org-log-note-clock-out is t to ask for a note when a clock stops. org-clock-into-drawer is t, nil, a drawer name or a number (a heading's CLOCK_INTO_DRAWER property says it for one heading), org-clock-out-remove-zero-time-clocks is t to drop clocks of no time, org-clock-in-switch-to-state and org-clock-out-switch-to-state are TODO keywords such as STARTED and DONE, org-clock-out-when-done is nil to keep a clock running when its task is done, and org-duration-units is a list of pairs such as ("d" . 480) for an 8-hour day. In the init file, =(setq org-log-note-headings '((done . "CLOSED on %t") (note . "Note, %d")))= changes the headings of log lines; %t is the time, %d the date, %s and %S the new and old values. A file can also say =#+STARTUP: lognotedone nologdrawer= (see examples/logging.org).
 
 org-support-shift-select is t to let S-left and S-right select text where Org has no use for them; it is off by default, as in Emacs, and they then say so in the echo area.
 ** Links and footnotes

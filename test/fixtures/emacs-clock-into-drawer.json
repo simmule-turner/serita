@@ -1,0 +1,136 @@
+[
+ {
+  "id": "x9-ci-drawer",
+  "input": "* TODO Task\n:LOGBOOK:\n- State \"TODO\" from \"\" [2026-11-26 Thu 08:00]\n:END:\n",
+  "ops": [
+   [
+    "in",
+    9,
+    30
+   ],
+   [
+    "out",
+    10,
+    0
+   ]
+  ],
+  "drawer": "LOGBOOK",
+  "zero": false,
+  "want": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:30\n- State \"TODO\" from \"\" [DATE]\n:END:\n"
+ },
+ {
+  "id": "x9-ci-drawer-nil",
+  "input": "* TODO Task\ntext\n* Other\n",
+  "ops": [
+   [
+    "in",
+    9,
+    30
+   ],
+   [
+    "out",
+    10,
+    0
+   ]
+  ],
+  "drawer": null,
+  "zero": false,
+  "want": "* TODO Task\nCLOCK: [DATE]--[DATE] =>  0:30\ntext\n* Other\n"
+ },
+ {
+  "id": "x9-ci-drawer-name",
+  "input": "* TODO Task\ntext\n* Other\n",
+  "ops": [
+   [
+    "in",
+    9,
+    30
+   ],
+   [
+    "out",
+    10,
+    0
+   ]
+  ],
+  "drawer": "CLOCKING",
+  "zero": false,
+  "want": "* TODO Task\n:CLOCKING:\nCLOCK: [DATE]--[DATE] =>  0:30\n:END:\ntext\n* Other\n"
+ },
+ {
+  "id": "x9-ci-drawer-num",
+  "input": "* TODO Task\ntext\n* Other\n",
+  "ops": [
+   [
+    "in",
+    9,
+    0
+   ],
+   [
+    "out",
+    9,
+    20
+   ],
+   [
+    "in",
+    10,
+    0
+   ],
+   [
+    "out",
+    10,
+    20
+   ],
+   [
+    "in",
+    11,
+    0
+   ],
+   [
+    "out",
+    11,
+    20
+   ]
+  ],
+  "drawer": 2,
+  "zero": false,
+  "want": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:20\nCLOCK: [DATE]--[DATE] =>  0:20\nCLOCK: [DATE]--[DATE] =>  0:20\n:END:\ntext\n* Other\n"
+ },
+ {
+  "id": "x9-ci-zero",
+  "input": "* TODO Task\ntext\n* Other\n",
+  "ops": [
+   [
+    "in",
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    30
+   ]
+  ],
+  "drawer": "LOGBOOK",
+  "zero": false,
+  "want": "* TODO Task\n:LOGBOOK:\nCLOCK: [DATE]--[DATE] =>  0:00\n:END:\ntext\n* Other\n"
+ },
+ {
+  "id": "x9-ci-zero-remove",
+  "input": "* TODO Task\ntext\n* Other\n",
+  "ops": [
+   [
+    "in",
+    9,
+    30
+   ],
+   [
+    "out",
+    9,
+    30
+   ]
+  ],
+  "drawer": "LOGBOOK",
+  "zero": true,
+  "want": "* TODO Task\ntext\n* Other\n"
+ }
+]

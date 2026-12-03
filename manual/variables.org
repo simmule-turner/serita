@@ -1,6 +1,7 @@
 #+TITLE: Serita Variables
 
 Every Emacs variable Serita keeps, with what it does, the values it takes, its default and where to set it. Names are Emacs's own, so ~C-h v~ (describe-variable) finds them. Set a variable in Settings, Emacs (the section is named in each entry) or in the init file with ~setq~; a value the init file sets shows as ~(init file)~ in Settings and is changed there, not in Settings.
+Settings, Emacs shows each variable as the ~setq~ an init file would hold, so a row can be copied into an init file as it is. Save checks the Lisp the way the init file does; Reset goes back to the default shown here.
 #+CINDEX: variables
 #+CINDEX: settings
 
@@ -235,6 +236,24 @@ The files kept on this device, as storage names separated by spaces. Set it with
 Settings, Emacs, Tasks and logging.
 ** org-duration-format
 How durations, such as clock sums and effort, are written: ~h:mm~, ~h:mm:ss~, or a list of units such as ~((special . h:mm))~ or ~(days hours minutes)~. Default: ~(("d" . nil) (special . h:mm))~, which shows days past 24 hours. The init file takes ~h:mm~ and ~h:mm:ss~; a list is set in Settings. Settings: Duration format.
+
+** org-clock-into-drawer
+Where clock lines go: ~t~ (the default) in a ~LOGBOOK~ drawer, ~nil~ right under the heading, a string for a drawer of that name, or a number N for a drawer made once the heading has N clock lines. Settings: Clock lines go in.
+
+** org-clock-in-switch-to-state
+A TODO keyword such as ~STARTED~ that a heading with a TODO keyword is given when it is clocked in. Default: ~nil~. Settings: Clock in changes state to.
+
+** org-clock-out-switch-to-state
+A TODO keyword such as ~DONE~ that a heading with a TODO keyword is given when its clock stops. Default: ~nil~. Settings: Clock out changes state to.
+
+** org-clock-out-when-done
+~t~ (the default) stops the clock when its heading is set to a done state. Settings: Stop the clock when a task is done.
+
+** org-duration-units
+The minutes in each unit of a duration, as pairs such as ~("d" . 480)~ for an 8-hour day. It changes how clock tables, effort values and the clock-out message count days and weeks. Settings: Duration units.
+
+** org-clock-out-remove-zero-time-clocks
+~t~ removes a clock that ran for no time, and its drawer when that leaves it empty, instead of keeping a 0:00 line. Default: ~nil~. Settings: Remove clocks of no time.
 
 ** org-log-done
 What finishing a task records: ~nil~ nothing, ~time~ a ~CLOSED:~ stamp, ~note~ the stamp and a note. Settings: When a task is done.

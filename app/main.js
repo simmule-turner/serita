@@ -17,14 +17,14 @@ import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
-import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine } from '../core/clock.js';
+import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer } from '../core/clock.js';
 import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles } from '../core/clocktable.js';
-import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT } from '../core/duration.js';
+import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
 import { archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
-import { isEffort } from '../core/effort.js';
+import { isEffort, effortMinutes } from '../core/effort.js';
 import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
 import { DEFAULT_FORMATS, parseAgendaSettings, phoneCells, phoneColumns } from '../core/prefix.js';
 import { parseExtraMenu } from '../core/extra-menu.js';
@@ -42,11 +42,11 @@ import { createMinibuffer } from './ui/minibuffer.js';
 import { duplicateLine, indentLine, killLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
-import { emacsRegexp } from '../core/regexp.js';
 import * as table from '../core/table.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
-import { loadInit, printLisp } from '../core/init.js';
+import { loadInit, printLisp, settingKey } from '../core/init.js';
+import { rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
 import * as plot from '../core/plot.js';
 import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
@@ -239,7 +239,7 @@ const logRepeatOn = () => logRepeatMode() !== 'off';
 const stateMark = (marks, from, to) => marks[to]?.enter ?? marks[from]?.leave ?? null;
 /** org-log-done, org-log-reschedule and org-log-redeadline: off, a time stamp, or a note. */
 const logMode = (name) => { const v = startupOf(name) ?? setting(name); return ['time', 'note'].includes(v) ? v : 'off'; };
-const logDoneMode = () => logMode('org-log-done');
+const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-log-done'); return !v || v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; }; // as Emacs: any other value than note records the time
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
 const wrapOn = () => setting('view.wrap') !== 'false';
@@ -352,7 +352,6 @@ function ask(title, text, buttons) {
   });
 }
 
-
 // ---- Export (C-c C-e) -----------------------------------------------------------------
 
 /** The HTML head setting is a file name when it holds no markup. */
@@ -369,8 +368,6 @@ async function htmlHeadText(b) {
   return got.text;
 }
 
-/** The iCalendar options the settings hold; an empty setting is Emacs's default. */
-const ICS_WORDS = { scheduled: ['event-if-todo', 'event-if-todo-not-done', 'event-if-not-todo', 'todo-start'], deadline: ['event-if-todo', 'event-if-todo-not-done', 'event-if-not-todo', 'todo-due'] };
 function icsOptions() {
   const list = (k, dflt) => { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); return v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); };
   const todo = (setting('org-icalendar-include-todo') ?? '').trim();
@@ -386,12 +383,6 @@ function icsOptions() {
 
 /** A list setting as the Settings screen shows it. */
 function icsList(k, dflt) { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); const l = v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); return l.length ? l.join(' ') : 'None'; }
-
-/** One of the symbol-list settings, chosen by words separated by spaces. */
-const icsWords = (title, key, all, dflt) => lineSetting({ title, key: `org-icalendar-${key}`, shown: icsList(key, dflt) === 'None' ? 'nil' : icsList(key, dflt),
-  help: `Any of ${all.join(' ')}, separated by spaces; nil for none.`,
-  check: (v) => { if (v === 'nil') return 'nil'; const w = v.split(/\s+/).filter(Boolean); const bad = w.find((x) => !all.includes(x)); if (bad) throw new Error(`${bad} is not one of ${all.join(' ')}`); return w.join(' '); },
-  said: (v) => `${title}: ${v || 'default'}` });
 
 /** The agenda files as calendars, one per file, named as the file with .ics. */
 async function agendaCalendars() {
@@ -724,7 +715,7 @@ function paintOverlay() {
 }
 for (const ev of ['keyup', 'click', 'select', 'scroll']) editor.addEventListener(ev, renderModeLine);
 session.subscribe(render);
-config.onChange(() => render());
+config.onChange(() => { setDurationUnits(setting('org-duration-units')); render(); });
 
 // ---- Saving ---------------------------------------------------------------------------------
 
@@ -1287,10 +1278,9 @@ async function settings() {
   }
 }
 
-
 /** Settings, Emacs: [section, key, label, what the row shows, other words that find it]. Search matches the label, the Emacs variable and those words. */
 const yesNo = (on) => (on ? 'On' : 'Off');
-const modeName = (name) => ({ off: 'Off', time: 'Time', note: 'Note' }[logMode(name)]);
+const modeName = (name) => ({ off: 'Off', time: 'Time', note: 'Note' }[name === 'org-log-done' ? logDoneMode() : logMode(name)]);
 const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const ATTACH_SETTINGS = [
   // [key, label, variable, kind, choices or help, words]
@@ -1316,43 +1306,49 @@ const EMACS_ROWS = [
     if (kind === 'choice') return (opts.find((o) => o[0] === (v || ATTACH_DEFAULT[variable]))?.[1]) ?? v;
     return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid ts fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
   }, words]),
-  ['Tasks and logging', 'duration', 'Duration format', () => setting('org-duration-format') || DEFAULT_FORMAT_TEXT, 'clock time hours minutes clocktable'],
+  ['Tasks and logging', 'duration-units', 'Duration units', () => peek('duration-units'), 'days hours minutes working day'],
+  ['Tasks and logging', 'duration', 'Duration format', () => peek('duration'), 'clock time hours minutes clocktable'],
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
   ['Tasks and logging', 'log-redeadline', 'When a deadline changes', () => modeName('org-log-redeadline'), 'deadline log note'],
   ['Tasks and logging', 'log-refile', 'When refiled', () => modeName('org-log-refile'), 'refile move log note'],
   ['Tasks and logging', 'log-repeat', 'Log repeats', () => ({ time: 'Time', note: 'Note', off: 'Off' }[logRepeatMode()]), 'repeating habit'],
+  ['Tasks and logging', 'clock-drawer', 'Clock lines go in', () => setting('org-clock-into-drawer') || 'LOGBOOK', 'clock drawer logbook'],
+  ['Tasks and logging', 'clock-in-state', 'Clock in changes state to', () => setting('org-clock-in-switch-to-state') || 'nil', 'clock todo keyword started'],
+  ['Tasks and logging', 'clock-out-state', 'Clock out changes state to', () => setting('org-clock-out-switch-to-state') || 'nil', 'clock todo keyword done'],
+  ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
+  ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
   ['Tasks and logging', 'log-drawer', 'Log into drawer', () => logDrawer() ?? 'Off', 'logbook'],
   ['Agenda and calendar', 'tag-inherit', 'Tag inheritance', () => setting('org-use-tag-inheritance') || 'Always', 'tags parent match inherit'],
   ['Agenda and calendar', 'tag-inherit-exclude', 'Tags that are not inherited', () => (setting('org-tags-exclude-from-inheritance') || 'None'), 'tags parent match inherit'],
-  ['Agenda and calendar', 'agenda-files', 'Agenda files', () => countOf(agendaFileNames().length, 'file', 'files'), ''],
+  ['Agenda and calendar', 'agenda-files', 'Agenda files', () => 'None', ''],
   ['Agenda and calendar', 'time-grid', 'Agenda time grid', () => yesNo(timeGridOn()), ''],
-  ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => (prefixText() ? 'Custom' : 'Default'), 'prefix category'],
+  ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => peek('agenda-prefix'), 'prefix category'],
   ['Agenda and calendar', 'date-style', 'Date style', () => ({ american: 'American', european: 'European', iso: 'ISO' }[dateStyle()]), 'month day order'],
   ['Agenda and calendar', 'diary-file', 'Diary file', () => diaryFile() || 'None', 'sexp'],
   ['Agenda and calendar', 'diary-on', 'Diary in the agenda', () => yesNo(diaryOn()), ''],
   ['Agenda and calendar', 'holidays', 'Holidays', () => (holidayKinds().length ? holidayKinds().map((k) => HOLIDAY_KINDS.find((x) => x[0] === k)?.[1] ?? k).join(', ') : 'None'), 'calendar'],
   ['Agenda and calendar', 'holidays-agenda', 'Holidays in the agenda', () => yesNo(holidaysInAgenda()), ''],
-  ['Agenda and calendar', 'holidays-local', 'Local holidays', () => (localHolidays() ? 'Custom' : 'None'), ''],
-  ['Agenda and calendar', 'contacts-files', 'Contacts files', () => (contactFiles().length ? countOf(contactFiles().length, 'file', 'files') : 'None'), 'people'],
+  ['Agenda and calendar', 'holidays-local', 'Local holidays', () => peek('holidays-local'), ''],
+  ['Agenda and calendar', 'contacts-files', 'Contacts files', () => 'None', 'people'],
   ['Agenda and calendar', 'birthday-property', 'Birthday property', () => contactProperty(), 'anniversary'],
-  ['Capture, refile and archive', 'capture-templates', 'Capture templates', () => countOf(parseTemplates(captureText()).length, 'template', 'templates'), 'org-capture'],
-  ['Capture, refile and archive', 'refile', 'Refile targets', () => (refileText() ? 'Custom' : 'Top level'), 'move'],
+  ['Capture, refile and archive', 'capture-templates', 'Capture templates', () => peek('capture-templates'), 'org-capture'],
+  ['Capture, refile and archive', 'refile', 'Refile targets', () => peek('refile'), 'move'],
   ['Capture, refile and archive', 'refile-new', 'Refile new headings', () => ({ nil: 'Not allowed', confirm: 'Ask', t: 'Allowed' }[refileNew()]), 'create parent'],
   ['Capture, refile and archive', 'archive', 'Archive location', () => archiveLocation(), ''],
   ['Capture, refile and archive', 'archive-reversed', 'Archive newest first', () => yesNo(archiveReversed()), 'reverse order'],
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
   ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
-  ['Export', 'html-head', 'HTML head', () => (setting('org-html-head') ? (headIsFile(setting('org-html-head')) ? setting('org-html-head') : 'Custom') : 'None'), 'style script paged print pdf'],
+  ['Export', 'html-head', 'HTML head', () => peek('html-head'), 'style script paged print pdf'],
   ['iCalendar', 'ics-body', 'Include text', () => ({ '': 'All', t: 'All', nil: 'None' }[setting('org-icalendar-include-body') ?? ''] ?? `${setting('org-icalendar-include-body')} characters`), 'description body'],
   ['iCalendar', 'ics-deadline', 'Deadlines', () => icsList('use-deadline', ICS_DEFAULTS.useDeadline), 'org-icalendar-use-deadline due event'],
   ['iCalendar', 'ics-exclude', 'Excluded tags', () => icsList('exclude-tags', []) || 'None', 'exclude'],
   ['iCalendar', 'ics-scheduled', 'Scheduled dates', () => icsList('use-scheduled', ICS_DEFAULTS.useScheduled), 'start event'],
   ['iCalendar', 'ics-sexps', 'Diary sexps', () => yesNo(icsOptions().includeSexps), 'anniversary'],
   ['iCalendar', 'ics-todo', 'Tasks', () => ({ '': 'None', t: 'Open', all: 'All', unblocked: 'Unblocked' }[setting('org-icalendar-include-todo') || ''] ?? 'None'), 'todo vtodo'],
-  ['Links and footnotes', 'link-abbrev', 'Link abbreviations', () => (setting('org-link-abbrev-alist') ? 'Custom' : 'None'), ''],
+  ['Links and footnotes', 'link-abbrev', 'Link abbreviations', () => peek('link-abbrev'), ''],
   ['Links and footnotes', 'link-search', 'Link text search', () => ({ '': 'Ask to create', t: 'Exact headline', nil: 'Any text' }[setting('org-link-search-must-match-exact-headline') || '']), ''],
   ['Links and footnotes', 'link-keep', 'Keep stored links', () => yesNo(setting('org-link-keep-stored-after-insertion') === 't'), ''],
   ['Links and footnotes', 'link-id', 'Store links by ID', () => ({ '': 'Off', t: 'Create if missing', 'use-existing': 'Existing only' }[setting('org-id-link-to-org-use-id') || ''] ?? 'Off'), 'property'],
@@ -1377,7 +1373,7 @@ const EMACS_ROWS = [
 const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'clock-drawer': 'org-clock-into-drawer', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -1400,16 +1396,6 @@ const rowEntries = (key, meta) => { const l = ENTRIES[key]?.() ?? []; return l.l
 const ellipsize = (t, n = 26) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 /** What a row shows: its first entry, +N for the rest, and a long value cut short. */
 const shownValue = (key, meta) => { const l = rowEntries(key, meta); return `${ellipsize(String(l[0]))}${l.length > 1 ? ` +${l.length - 1}` : ''}`; };
-
-/** The read-only view of a setting the init file sets: its full value, one entry to a line. */
-async function initValueView(key) {
-  const row = EMACS_ROWS.find((r) => r[1] === key);
-  const lines = rowEntries(key, row[3]());
-  await panel((sheet, close) => put(sheet, h('h2', {}, row[2]),
-    h('p', {}, `Set by the init file (${emacsNames(key).split(' ')[0]}). Edit it there.`),
-    h('div', { class: 'list' }, ...lines.map((l) => h('div', { class: 'item' }, h('span', { class: 'value' }, l)))),
-    h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'))));
-}
 
 /** Whether a search answers a row: every word typed is part of its label, section, Emacs variables or other words; - and _ count as spaces. */
 const searchWords = (q) => q.toLowerCase().replace(/[-_]/g, ' ').split(/\s+/).filter(Boolean);
@@ -1450,91 +1436,81 @@ async function emacsSettings() {
   }
 }
 
-/** Changes the setting of one Emacs row (a toggle, or its dialog); says why when the init file sets it. */
+/** Changes the setting of one Emacs row: the init file's Lisp for it in a text box, or the file dialog for the init file itself. */
 async function emacsAction(what) {
-  {
-    $('message').textContent = '';
-    if (fromInit(LOCK[what])) { await initValueView(what); return ''; }
-    if (what === 'init-file') await initFileDialog();
-    else if (what === 'agenda-files') await agendaFilesDialog();
-    else if (what === 'archive') await archiveLocationDialog();
-    else if (what === 'contacts-files') await contactFilesDialog();
-    else if (what === 'birthday-property') await birthdayPropertyDialog();
-    else if (what === 'date-style') await dateStyleDialog();
-    else if (what === 'holidays') await holidaysDialog();
-    else if (what === 'holidays-agenda') config.update({ settings: { 'diary-show-holidays-flag': holidaysInAgenda() ? '' : 't' } });
-    else if (what === 'holidays-local') await localHolidaysDialog();
-    else if (what === 'diary-file') await diaryFileDialog();
-    else if (what.startsWith('attach-')) await attachSetting(what);
-    else if (what === 'diary-on') config.update({ settings: { 'org-agenda-include-diary': diaryOn() ? '' : 't' } });
-    else if (what === 'time-grid') config.update({ settings: { 'org-agenda-use-time-grid': timeGridOn() ? 'nil' : '' } });
-    else if (what === 'archive-done') await archiveDoneDialog();
-    else if (what === 'duration') await durationDialog();
-    else if (what === 'archive-reversed') config.update({ settings: { 'org-archive-reversed-order': archiveReversed() ? '' : 't' } });
-    else if (what === 'tag-inherit') await tagInheritDialog();
-    else if (what === 'tag-inherit-exclude') await tagExcludeDialog();
-    else if (what === 'archive-context') await archiveContextDialog();
-    else if (what === 'refile-new') await refileNewDialog();
-    else if (what === 'agenda-prefix') await prefixSettingsDialog();
-    else if (what === 'refile') await refileSettingsDialog();
-    else if (what === 'log-done') await choiceSetting('When a task is done', 'org-log-done', LOG_MODES);
-    else if (what === 'log-reschedule') await choiceSetting('When rescheduled', 'org-log-reschedule', LOG_MODES);
-    else if (what === 'log-redeadline') await choiceSetting('When a deadline changes', 'org-log-redeadline', LOG_MODES);
-    else if (what === 'log-refile') await choiceSetting('When refiled', 'org-log-refile', LOG_MODES);
-    else if (what === 'log-clock-out') config.update({ settings: { 'org-log-note-clock-out': setting('org-log-note-clock-out') === 't' ? '' : 't' } });
-    else if (what === 'shift-select') config.update({ settings: { 'org-support-shift-select': setting('org-support-shift-select') === 't' ? '' : 't' } });
-    else if (what === 'restore') config.update({ settings: { 'session.restore': String(!restoreOn()) } });
-    else if (what === 'beep') config.update({ settings: { 'view.beep': String(!beepOn()) } });
-    else if (what === 'capture-templates') await captureTemplatesDialog();
-    else if (what === 'emacs') config.update({ settings: { 'view.emacsKeys': String(!emacsKeys()) } });
-    else if (what === 'log-drawer') await logDrawerDialog();
-    else if (what === 'log-repeat') await logRepeatDialog();
-    else if (what === 'ics-scheduled') await icsWords('Scheduled dates', 'use-scheduled', ICS_WORDS.scheduled, ICS_DEFAULTS.useScheduled);
-    else if (what === 'ics-deadline') await icsWords('Deadlines', 'use-deadline', ICS_WORDS.deadline, ICS_DEFAULTS.useDeadline);
-    else if (what === 'ics-todo') await choiceSetting('Tasks', 'org-icalendar-include-todo', [['', 'None', 'only events'], ['t', 'Open', 'TODO headings that are not done'], ['all', 'All', 'every TODO heading'], ['unblocked', 'Unblocked', 'open ones with no open subtasks']]);
-    else if (what === 'ics-sexps') config.update({ settings: { 'org-icalendar-include-sexps': icsOptions().includeSexps ? 'nil' : '' } });
-    else if (what === 'ics-body') await lineSetting({ title: 'Include text', help: 'Whether an entry carries its text: t for all of it, nil for none, or a number of characters.', shown: setting('org-icalendar-include-body') || 't', key: 'org-icalendar-include-body', check: (v) => { if (v === 't' || v === '') return ''; if (v === 'nil' || /^\d+$/.test(v)) return v; throw new Error('Use t, nil or a number'); }, said: (v) => `Include text: ${v || 't'}` });
-    else if (what === 'ics-exclude') await lineSetting({ title: 'Excluded tags', help: 'Headings with one of these tags, separated by spaces, are left out with their subtrees. Empty leaves none out.', shown: setting('org-icalendar-exclude-tags') ?? '', key: 'org-icalendar-exclude-tags', check: (v) => v.split(/\s+/).filter(Boolean).join(' '), said: (v) => `Excluded tags: ${v || 'none'}` });
-    else if (what === 'html-head') await lineSetting({ title: 'HTML head', help: 'HTML for the head of every export, on one line, or the name of a file holding it, such as print-head.html. A #+HTML_HEAD: line in a document replaces it.', shown: setting('org-html-head') ?? '', key: 'org-html-head', check: (v) => v, said: (v) => (v ? 'HTML head set' : 'No HTML head') });
-    else if (what === 'link-abbrev') await lineSetting({ title: 'Link abbreviations', help: 'A Lisp list of (name . replacement) pairs, for example ((\"gh\" . \"https://github.com/%s\")). %s stands for the rest of the link and %h for the rest URL-encoded.', shown: setting('org-link-abbrev-alist') ?? '', key: 'org-link-abbrev-alist', check: (v) => { if (v === '') return ''; const f = readForms(v)[0]; if (!Array.isArray(f) && !f?.quote) throw new Error('Expected a list'); return v; }, said: (v) => (v ? 'Link abbreviations set' : 'No link abbreviations') });
-    else if (what === 'link-search') await choiceSetting('Link text search', 'org-link-search-must-match-exact-headline', [['', 'Ask to create', 'a missing heading is offered'], ['t', 'Exact headline', 'text must be a headline'], ['nil', 'Any text', 'any text in the file']]);
-    else if (what === 'inline-images') config.update({ settings: { 'org-startup-with-inline-images': setting('org-startup-with-inline-images') === 't' ? '' : 't' } });
-    else if (what === 'remote-images') await choiceSetting('Fetch remote images', 'org-display-remote-inline-images', [['', 'Off', 'http and https images stay as links'], ['download', 'On', 'the browser loads them from their sites']]);
-    else if (what === 'image-width') await lineSetting({ title: 'Image width', help: 'Empty fits a picture to the screen. A number such as 300 sets the width in pixels, (400) uses the #+ATTR_ORG: :width of the paragraph and 400 where there is none, and nil uses only the attribute. A picture never grows wider than the screen.', shown: setting('org-image-actual-width') ?? '', key: 'org-image-actual-width', check: (v) => { if (v !== '' && !/^(?:t|nil|\d+|\(\s*\d+\s*\))$/.test(v)) throw new Error('Expected t, nil, a number or (number)'); return v; }, said: (v) => (v === '' ? 'Images fit the screen' : `Image width: ${v}`) });
-    else if (what === 'cycle-archived') config.update({ settings: { 'org-cycle-open-archived-trees': openArchived() ? '' : 't' } });
-    else if (what === 'link-keep') config.update({ settings: { 'org-link-keep-stored-after-insertion': setting('org-link-keep-stored-after-insertion') === 't' ? '' : 't' } });
-    else if (what === 'link-id') await choiceSetting('Store links by ID', 'org-id-link-to-org-use-id', [['', 'Off', 'file and heading'], ['t', 'Create if missing', 'adds an :ID: property'], ['use-existing', 'Existing only', 'only entries with an :ID:']]);
-    else if (what === 'fn-label') await choiceSetting('Footnote labels', 'org-footnote-auto-label', [['', 'Numbers', 'the next free number'], ['confirm', 'Ask', 'offers the next number'], ['nil', 'Always ask', 'empty makes an anonymous one']]);
-    else if (what === 'fn-section') await lineSetting({ title: 'Footnote section', help: 'The heading that holds footnote definitions. nil puts a definition after the paragraph.', shown: setting('org-footnote-section') === 'nil' ? 'nil' : (setting('org-footnote-section') || 'Footnotes'), key: 'org-footnote-section', check: (v) => (v === '' || v === 'Footnotes' ? '' : v), said: (v) => `Footnote section: ${v === 'nil' ? 'none' : v || 'Footnotes'}` });
-    else if (what === 'fn-inline') config.update({ settings: { 'org-footnote-define-inline': setting('org-footnote-define-inline') === 't' ? '' : 't' } });
-    else if (what === 'fn-adjust') config.update({ settings: { 'org-footnote-auto-adjust': setting('org-footnote-auto-adjust') === 't' ? '' : 't' } });
-    else if (what === 'stars') config.update({ settings: { 'org-hide-leading-stars': hideStars() ? '' : 't' } });
-    else if (what === 'indented') config.update({ settings: { 'org-startup-indented': indentSetting() ? '' : 't' } });
-    else await tagsColumnDialog();
-    return $('message').classList.contains('error') ? '' : $('message').textContent;
+  $('message').textContent = '';
+  if (what === 'init-file') await initFileDialog();
+  else if (PLAIN[what]) await plainScreen(what);
+  else await lispScreen(what);
+  return $('message').classList.contains('error') ? '' : $('message').textContent;
+}
+
+/** The text of a setting that holds forms when none is stored: Emacs's own default. */
+const LISP_DEFAULTS = () => ({ 'org-refile-settings': '(setq org-refile-targets nil)', 'org-agenda-prefix-settings': DEFAULT_PREFIX, 'org-capture-templates': DEFAULT_TEMPLATES });
+const rowText = (row) => rowLisp(row, (k) => settingsNow()[k], LISP_DEFAULTS());
+/** What a row shows of a value too long for it: the Lisp on one line. */
+const peek = (row) => rowText(row).replace(/\s+/g, ' ');
+
+/** Settings, Emacs, one row: its Lisp as an init file holds it, read-only when the init file sets it; On/Off and choices have chips that rewrite it. */
+async function lispScreen(row) {
+  const label = EMACS_ROWS.find((r) => r[1] === row)[2];
+  const locked = rowKeys(row, settingKey).some(fromInit);
+  const chips = locked ? null : rowChips(row);
+  let text = rowText(row);
+  let error = '';
+  for (;;) {
+    const out = await panel((sheet, close) => {
+      const box = h('textarea', { class: 'lisp', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      box.value = text; box.readOnly = locked;
+      const form = (lisp) => `(setq ${rowVariables(row)[0]} ${lisp})`;
+      const chipRow = chips ? h('div', { class: 'chips' }, ...chips.map(([lisp, name]) => h('button', { class: box.value === form(lisp) ? 'chip on' : 'chip', onclick: (e) => { box.value = form(lisp); for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
+      put(sheet, h('h2', {}, label), locked ? h('p', {}, 'Set by the init file. Read-only.') : null, error ? h('p', { class: 'error' }, error) : null, chipRow, box,
+        locked
+          ? h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => { navigator.clipboard.writeText(box.value).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'))
+          : h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(box.value) }, 'Save')));
+      box.focus();
+    });
+    if (out === undefined || locked) return;
+    const keys = rowKeys(row, settingKey);
+    if (out === RESET) { config.update({ settings: Object.fromEntries(keys.map((k) => [k, ''])) }); message(`${label} reset`); return; }
+    const r = await lispRow(row, out, LISP_DEFAULTS());
+    if (r.error) { text = out; error = r.error; continue; }
+    config.update({ settings: r.set });
+    message(`${label} saved`);
+    return;
   }
 }
 
-const LOG_MODES = [['', 'Off', 'nothing is recorded'], ['time', 'Time', 'a log line with the time'], ['note', 'Note', 'a log line and a note']];
+/** The rows with no Emacs variable: a setting of Serita's own, shown as its settings-file key and value. */
+const PLAIN = { emacs: ['view.emacsKeys', 'bool', () => emacsKeys()], beep: ['view.beep', 'bool', () => beepOn()], restore: ['session.restore', 'bool', () => restoreOn()],
+  'attach-warn': ['attach.warnMb', 'mb', () => setting('attach.warnMb') || '20'], 'attach-max': ['attach.maxMb', 'mb', () => setting('attach.maxMb') || '95'] };
+async function plainScreen(row) {
+  const [key, kind, now] = PLAIN[row];
+  const label = EMACS_ROWS.find((r) => r[1] === row)[2];
+  let text = `${key}: ${now()}`;
+  let error = '';
+  for (;;) {
+    const out = await panel((sheet, close) => {
+      const box = h('textarea', { class: 'lisp', rows: '2', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      box.value = text;
+      const chipRow = kind === 'bool' ? h('div', { class: 'chips' }, ...[['true', 'On'], ['false', 'Off']].map(([v, name]) => h('button', { class: box.value === `${key}: ${v}` ? 'chip on' : 'chip', onclick: (e) => { box.value = `${key}: ${v}`; for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
+      put(sheet, h('h2', {}, label), error ? h('p', { class: 'error' }, error) : null, chipRow, box,
+        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(box.value) }, 'Save')));
+      box.focus();
+    });
+    if (out === undefined) return;
+    if (out === RESET) { config.update({ settings: { [key]: '' } }); message(`${label} reset`); return; }
+    const m = new RegExp(`^\\s*${key.replace('.', '\\.')}:\\s*(\\S+)\\s*$`).exec(out);
+    const v = m?.[1];
+    if (!m || (kind === 'bool' ? !['true', 'false'].includes(v) : !(Number(v) > 0))) { text = out; error = kind === 'bool' ? `Write ${key}: true or ${key}: false` : `Write ${key}: followed by a number of megabytes above 0`; continue; }
+    config.update({ settings: { [key]: kind === 'bool' ? v : String(Number(v)) } });
+    message(`${label} saved`);
+    return;
+  }
+}
 
 /** What a Reset button closes its panel with. */
 const RESET = Symbol('reset');
-
-async function tagsColumnDialog() {
-  const value = await panel((sheet, close) => {
-    const input = h('input', { value: String(tagsColumn()), inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Tag column' });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, 'Tag column'),
-      h('p', {}, `A negative number is the column where the heading and its tags end; a positive one is the column where the tags start; 0 puts them one space after the title. The default is ${DEFAULT_TAGS_COLUMN}.`),
-      input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Set')));
-    input.focus();
-  });
-  if (value === undefined) return;
-  if (value === RESET) { config.update({ settings: { 'org.tagsColumn': '' } }); message(`Tag column is ${DEFAULT_TAGS_COLUMN}`); return; }
-  if (!/^-?\d+$/.test(value.trim())) { message('Enter a whole number', true); return; }
-  config.update({ settings: { 'org.tagsColumn': String(Number(value)) } });
-}
 
 async function tableWidthDialog() {
   const value = await panel((sheet, close) => {
@@ -1993,37 +1969,21 @@ async function runCapture(tpl) {
   if (!tpl.opts.clockIn || filed.clockLine === null) return;
   const buf = session.state().buffers.find((x) => x.id === filed.id);
   const linesOf = (t) => t.split('\n').length;
-  const after = clockCapture(buf.text, filed.clockLine, started, localNow(), tpl.opts.clockKeep);
+  const after = clockCapture(buf.text, filed.clockLine, started, localNow(), tpl.opts.clockKeep, clockDrawer(buf.text, filed.clockLine), clockRemoveZero());
   session.apply(buf.id, { text: after.text });
   if (!tpl.opts.clockKeep && tpl.opts.clockResume && interrupted) {
     // the interrupted clock's heading may have moved down by what the capture added above it
     let at = interrupted.headLine;
     if (interrupted.id === filed.id) { if (filed.line <= at) at += filed.delta; if (filed.clockLine < at) at += linesOf(after.text) - linesOf(buf.text); }
     const target = session.state().buffers.find((x) => x.id === interrupted.id);
-    const r = clockIn(target.text, at, localNow());
+    const r = clockIn(target.text, at, localNow(), clockDrawer(target.text, at));
     session.apply(target.id, { text: r.text });
-  }
-}
-
-/** Settings, Emacs, Capture templates: the init.el form, as text. */
-async function captureTemplatesDialog() {
-  for (;;) {
-    const text = await panel((sheet, close) => {
-      const input = h('textarea', { rows: '12', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Capture templates', style: 'font-family:monospace' });
-      input.value = captureText();
-      put(sheet, h('h2', {}, 'Capture templates'),
-        h('p', {}, 'The templates as init.el sets them, with setq or add-to-list.'), input,
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Save')));
-    });
-    if (text === undefined) return;
-    if (text === RESET) { config.update({ settings: { 'org-capture-templates': '' } }); message('Capture templates reset'); return; }
-    try { const n = parseTemplates(text).length; config.update({ settings: { 'org-capture-templates': n ? text.trim() : '' } }); message(`${n} capture ${n === 1 ? 'template' : 'templates'}`); return; } catch (e) { message(e.message, true); }
   }
 }
 
 // ---- Refile and archive -------------------------------------------------------------------------
 
-const DEFAULT_REFILE = '(setq org-refile-targets \'((nil :level . 1)))';
+const DEFAULT_REFILE = '(setq org-refile-targets \'((nil :level . 1)))'; // what Emacs uses when org-refile-targets is nil
 const refileCache = new RefileCache();
 const prefixText = () => settingsNow()['org-agenda-prefix-settings'] ?? '';
 const DEFAULT_PREFIX = `(setq org-agenda-prefix-format\n      '((agenda . "${DEFAULT_FORMATS.agenda}")\n        (todo . "${DEFAULT_FORMATS.todo}")\n        (tags . "${DEFAULT_FORMATS.tags}")\n        (search . "${DEFAULT_FORMATS.search}")))\n(setq org-agenda-category-icon-alist nil)`;
@@ -2043,7 +2003,7 @@ const contactFiles = () => (setting('org-contacts-files') || '').split(/\s+/).fi
 const contactProperty = () => setting('org-contacts-birthday-property') || 'BIRTHDAY';
 let contactTexts = []; // the text of the contacts files the last agenda or calendar read
 const contactOpts = () => (contactTexts.length ? { texts: contactTexts, property: contactProperty() } : null);
-const holidaysInAgenda = () => setting('diary-show-holidays-flag') === 't';
+const holidaysInAgenda = () => setting('diary-show-holidays-flag') !== 'nil';
 const localHolidays = () => setting('holiday-local-holidays') || '';
 const holidayOpts = () => ({ which: holidayKinds(), localText: localHolidays() });
 let diaryText = null; // { name, text, style } of the diary the last agenda or calendar read
@@ -2178,181 +2138,6 @@ function archiveTag(hd = enclosingHead()) {
   if (!hd) { message('Not at a heading'); return; }
   const m = runEdit((t) => toggleArchiveTag(t, hd.line, tagsColumn()));
   if (m) message(m.message);
-}
-
-/** Settings, Emacs, Refile targets and Archive location: the init.el forms, as text. */
-async function prefixSettingsDialog() {
-  for (;;) {
-    const text = await panel((sheet, close) => {
-      const input = h('textarea', { rows: '9', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Agenda line format', style: 'font-family:monospace' });
-      input.value = prefixText() || DEFAULT_PREFIX;
-      put(sheet, h('h2', {}, 'Agenda line format'),
-        h('p', {}, 'org-agenda-prefix-format and org-agenda-category-icon-alist, as init.el sets them with setq.'), input,
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Save')));
-    });
-    if (text === undefined) return;
-    if (text === RESET) { config.update({ settings: { 'org-agenda-prefix-settings': '' } }); message('Agenda line format reset'); return; }
-    try { parseAgendaSettings(text); config.update({ settings: { 'org-agenda-prefix-settings': text.trim() === DEFAULT_PREFIX ? '' : text.trim() } }); message('Agenda line format set'); return; } catch (e) { message(e.message, true); }
-  }
-}
-
-async function refileSettingsDialog() {
-  for (;;) {
-    const text = await panel((sheet, close) => {
-      const input = h('textarea', { rows: '8', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Refile targets', style: 'font-family:monospace' });
-      input.value = refileText() || DEFAULT_REFILE;
-      put(sheet, h('h2', {}, 'Refile targets'),
-        h('p', {}, 'org-refile-targets, org-refile-use-outline-path, org-refile-use-cache and org-reverse-note-order, as init.el sets them with setq.'), input,
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Save')));
-    });
-    if (text === undefined) return;
-    if (text === RESET) { config.update({ settings: { 'org-refile-settings': '' } }); message('Refile targets reset'); return; }
-    try { parseRefileSettings(text); config.update({ settings: { 'org-refile-settings': text.trim() === DEFAULT_REFILE ? '' : text.trim() } }); message('Refile targets set'); return; } catch (e) { message(e.message, true); }
-  }
-}
-
-async function logDrawerDialog() {
-  const value = await panel((sheet, close) => {
-    const input = h('input', { value: logDrawer() ?? '', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Log into drawer', placeholder: 'LOGBOOK' });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, 'Log into drawer'),
-      h('p', {}, 'The name of the drawer that holds the log line of a repeating task, such as LOGBOOK. Empty puts the line in the text, after the properties.'), input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Set')));
-    input.focus();
-  });
-  if (value === undefined) return;
-  const name = value === RESET ? '' : value.trim();
-  if (!/^[A-Za-z0-9_-]*$/.test(name)) { message('A drawer name is letters, digits, - and _', true); return; }
-  config.update({ settings: { 'org-log-into-drawer': name } });
-  message(name ? `Log lines go in :${name}:` : 'Log lines go in the text');
-}
-
-/** A setting with a few named values; the first is the default and is stored as an empty setting. */
-async function attachSetting(key) {
-  const [, label, variable, kind, opts] = ATTACH_SETTINGS.find((r) => r[0] === key);
-  if (kind === 'toggle') { config.update({ settings: { [variable]: setting(variable) === 't' ? '' : 't' } }); return; }
-  if (kind === 'choice') {
-    const dflt = ATTACH_DEFAULT[variable];
-    await choiceSetting(label, variable, opts.map(([v, l, meta]) => [v === dflt ? '' : v, l, meta]));
-    return;
-  }
-  const shown = setting(variable) ?? '';
-  await lineSetting({ title: label, help: opts, shown, key: variable,
-    check: (v) => {
-      if (variable.startsWith('attach.')) { if (!(Number(v) > 0)) throw new Error('Enter a number of megabytes above 0'); return String(Number(v)); }
-      if (variable === 'org-attach-id-to-path-function-list') { const l = v.split(/\s+/).filter(Boolean); const bad = l.find((x) => !['uuid', 'ts', 'fallback', 'prefix-id'].includes(x)); if (bad) throw new Error(`${bad} is not one of uuid ts fallback prefix-id`); return l.join(' ') || 'nil'; }
-      return v;
-    },
-    said: (v) => `${label}: ${v || 'default'}` });
-}
-
-async function choiceSetting(title, key, rows) {
-  const v = await choose(title, rows.map(([value, label, meta]) => ({ label, meta, value })));
-  if (v === undefined) return;
-  config.update({ settings: { [key]: v } });
-  message(`${title}: ${rows.find((r) => r[0] === v)[1]}`);
-}
-
-async function logRepeatDialog() {
-  const v = await choose('Log repeats', [{ label: 'Time', meta: 'a log line with the time', value: '' }, { label: 'Note', meta: 'asks for a note too', value: 'note' }, { label: 'Off', meta: 'nothing is recorded', value: 'nil' }]);
-  if (v === undefined) return;
-  config.update({ settings: { 'org-log-repeat': v } });
-  message(`Log repeats: ${{ '': 'time', note: 'note', nil: 'off' }[v]}`);
-}
-
-/** A one-line setting with [‹ Emacs][Reset][Set]; `check` returns the stored text, or throws a message. */
-async function lineSetting({ title, help, shown, key, check, said }) {
-  const value = await panel((sheet, close) => {
-    const input = h('input', { value: shown, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, title), h('p', {}, help), input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Set')));
-    input.focus();
-  });
-  if (value === undefined) return;
-  try {
-    const stored = value === RESET ? '' : check(value.trim());
-    config.update({ settings: { [key]: stored } });
-    message(said(stored));
-  } catch (e) { message(e.message, true); }
-}
-
-const archiveDoneDialog = () => lineSetting({ title: 'Archive marks done', key: 'org-archive-mark-done', shown: String(setting('org-archive-mark-done') || 'nil'),
-  help: 'nil leaves the state alone. t marks a TODO heading with the first done keyword before it is archived; a keyword such as CANCELLED uses that one.',
-  check: (v) => { if (v === 'nil' || v === '') return ''; if (v === 't' || /^[A-Z][A-Z0-9_-]*$/.test(v)) return v; throw new Error('Use nil, t or a keyword such as DONE'); },
-  said: (v) => `Archive marks done: ${v || 'nil'}` });
-
-const durationDialog = () => lineSetting({ title: 'Duration format', key: 'org-duration-format', shown: setting('org-duration-format') || DEFAULT_FORMAT_TEXT,
-  help: 'How times are written in clock tables: h:mm, h:mm:ss, or a list of units such as (("d" . nil) ("h" . t) ("min" . t)); a unit marked t is always shown, and (special . h:mm) writes the rest as h:mm.',
-  check: (v) => { parseDurationFormat(v); return v === DEFAULT_FORMAT_TEXT ? '' : v; },
-  said: (v) => `Duration format: ${v || DEFAULT_FORMAT_TEXT}` });
-const tagInheritDialog = () => lineSetting({ title: 'Tag inheritance', key: 'org-use-tag-inheritance', shown: setting('org-use-tag-inheritance') || 't',
-  help: 'Which tags a heading inherits from its parents when matching: t for all, nil for none, tags separated by spaces, or a regular expression in double quotes.',
-  check: (v) => { if (v.startsWith('"')) { try { emacsRegexp(JSON.parse(v), false); } catch (e) { throw new Error(`Cannot read that: ${e.message}`); } } return v === 't' || v === '' ? '' : v; },
-  said: (v) => `Tag inheritance: ${v || 't'}` });
-const tagExcludeDialog = () => lineSetting({ title: 'Tags that are not inherited', key: 'org-tags-exclude-from-inheritance', shown: setting('org-tags-exclude-from-inheritance') || 'nil',
-  help: 'Tags that are never inherited, separated by spaces; nil for none.',
-  check: (v) => (v === 'nil' ? '' : v.split(/\s+/).filter(Boolean).join(' ')),
-  said: (v) => `Tags not inherited: ${v || 'nil'}` });
-
-const archiveContextDialog = () => lineSetting({ title: 'Archive saves', key: 'org-archive-save-context-info', shown: archiveContext().join(' ') || 'nil',
-  help: `The properties kept on an archived entry, separated by spaces: ${ARCHIVE_CONTEXT.join(' ')}. nil saves none.`,
-  check: (v) => { if (v === 'nil') return 'nil'; const names = v.split(/\s+/).filter(Boolean); const bad = names.find((n) => !ARCHIVE_CONTEXT.includes(n)); if (bad) throw new Error(`${bad} is not one of ${ARCHIVE_CONTEXT.join(' ')}`); return names.join(' ') === ARCHIVE_CONTEXT.join(' ') ? '' : names.join(' '); },
-  said: (v) => `Archive saves: ${v === 'nil' ? 'nothing' : v || 'everything'}` });
-
-async function refileNewDialog() {
-  const v = await choose('Refile new headings', [{ label: 'Not allowed', value: 'nil' }, { label: 'Ask first', value: 'confirm' }, { label: 'Allowed', value: 't' }]);
-  if (v === undefined) return;
-  config.update({ settings: { 'org-refile-allow-creating-parent-nodes': v === 'nil' ? '' : v } });
-  message(`Refile new headings: ${{ nil: 'not allowed', confirm: 'ask first', t: 'allowed' }[v]}`);
-}
-
-async function dateStyleDialog() {
-  const v = await choose('Date style', [{ label: 'American', meta: 'Nov 5, 2026 and 11/5/2026', value: 'american' }, { label: 'European', meta: '5 Nov 2026 and 5/11/2026', value: 'european' }, { label: 'ISO', meta: '2026-11-05', value: 'iso' }]);
-  if (v === undefined) return;
-  config.update({ settings: { 'calendar-date-style': v === 'american' ? '' : v } });
-  message(`Date style: ${v}`);
-}
-
-async function holidaysDialog() {
-  for (;;) {
-    const on = holidayKinds();
-    const v = await choose('Holidays', HOLIDAY_KINDS.map(([value, label]) => ({ label, meta: on.includes(value) ? 'On' : 'Off', value })));
-    if (v === undefined) return;
-    const next = HOLIDAY_KINDS.map((k) => k[0]).filter((k) => (k === v ? !on.includes(k) : on.includes(k)));
-    config.update({ settings: { 'calendar-holidays': next.length === HOLIDAY_KINDS.length ? '' : next.length ? next.join(' ') : 'nil' } });
-  }
-}
-
-const localHolidaysDialog = () => lineSetting({ title: 'Local holidays', key: 'holiday-local-holidays', shown: localHolidays(),
-  help: 'Your own holidays as Emacs forms, for example (holiday-fixed 3 14 "Pi Day") (holiday-float 11 4 4 "Fourth Thursday"). Empty means none.',
-  check: (v) => v, said: (v) => (v ? 'Local holidays set' : 'No local holidays') });
-
-const contactFilesDialog = () => lineSetting({ title: 'Contacts files', key: 'org-contacts-files', shown: contactFiles().join(' '),
-  help: 'The files with your contacts, as storage names such as github:contacts.org, separated by spaces. Empty means none.',
-  check: (v) => v, said: (v) => (v ? 'Contacts files set' : 'No contacts files') });
-
-const birthdayPropertyDialog = () => lineSetting({ title: 'Birthday property', key: 'org-contacts-birthday-property', shown: contactProperty(),
-  help: 'The property of a contact that holds the birthday, for use by org-contacts-anniversaries. Empty means BIRTHDAY.',
-  check: (v) => v, said: (v) => `Birthday property is ${v || 'BIRTHDAY'}` });
-
-const diaryFileDialog = () => lineSetting({ title: 'Diary file', key: 'diary-file', shown: diaryFile(),
-  help: 'The file with your diary entries, as a storage name such as github:diary. Empty means none.',
-  check: (v) => v, said: (v) => (v ? `Diary file is ${v}` : 'No diary file') });
-
-async function archiveLocationDialog() {
-  const value = await panel((sheet, close) => {
-    const input = h('input', { value: archiveLocation(), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Archive location' });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, 'Archive location'),
-      h('p', {}, 'A file and a heading separated by ::. %s is the name of the file. The default is %s_archive::'), input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Set')));
-    input.focus();
-  });
-  if (value === undefined) return;
-  if (value === RESET) { config.update({ settings: { 'org-archive-location': '' } }); message('Archive location is %s_archive::'); return; }
-  if (!value.includes('::')) { message('The archive location needs ::', true); return; }
-  config.update({ settings: { 'org-archive-location': value === '%s_archive::' ? '' : value } });
 }
 
 // ---- The agenda ---------------------------------------------------------------------------------
@@ -2628,7 +2413,6 @@ async function calendarScreen() {
   }
 }
 
-
 /** The Filter button: by tag, category, effort or regexp, typed as Emacs's / commands take them; Clear removes them all. */
 async function agendaFilterDialog(st) {
   const f = st.filter;
@@ -2773,7 +2557,6 @@ const kindAtCursor = () => {
   const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, editor.selectionStart);
   return { line, kind: cur.a.heads.some((x) => x.line === line) ? 'heading' : cur.a.items.some((x) => x.line === line) ? 'item' : cur.a.drawers.some((x) => x.line === line) ? 'drawer' : null };
 };
-
 
 /** The table line the cursor is on and its column, or null. Table lines inside blocks are not table lines. */
 const tableHere = () => {
@@ -3441,7 +3224,7 @@ async function todoStep(dir) {
     message(`Keyword-Set ${at + 1}/${seqs.length}: ${[...seqs[at].open, ...seqs[at].done].join(' ')}`);
   }
   // org-clock-out-when-done: reaching a done state stops the clock running on this heading
-  if (r?.state && analyze(currentBuffer().text).todo.done.includes(r.state)) {
+  if (clockWhenDone() && r?.state && analyze(currentBuffer().text).todo.done.includes(r.state)) {
     const c = runningClock();
     if (c && c.buffer.id === currentBuffer().id && c.headLine === clockedHere) message(await stopClock(c, localNow()));
   }
@@ -3566,6 +3349,18 @@ async function setEffort(hd = enclosingHead()) {
   message(`Effort is now ${value}`);
 }
 
+/** org-clock-into-drawer: a drawer name, null for none, or a count; org-clock-out-remove-zero-time-clocks. */
+/** Where the clock lines of the heading at `line` go: its CLOCK_INTO_DRAWER property (nil, t or a name), else org-clock-into-drawer; t means LOG_INTO_DRAWER, else org-log-into-drawer, else LOGBOOK. */
+function clockDrawer(text, line) {
+  const prop = text === undefined ? undefined : propertiesOf(text, line).find(([k]) => k.toUpperCase() === 'CLOCK_INTO_DRAWER')?.[1];
+  const raw = (prop !== undefined ? prop : setting('org-clock-into-drawer') ?? '').trim();
+  return raw === '' || raw === 't' ? (logDrawer(text, line) || 'LOGBOOK') : parseIntoDrawer(raw);
+}
+const clockWhenDone = () => setting('org-clock-out-when-done') !== 'nil';
+const clockRemoveZero = () => setting('org-clock-out-remove-zero-time-clocks') === 't';
+/** The heading clocked in last, for org-clock-in-last: { id, title } or null. */
+let lastClocked = null;
+
 /** The running clock, looked for in every open buffer: { buffer, clockLine, headLine, title, start } or null. */
 function runningClock() {
   for (const b of session.state().buffers) {
@@ -3575,12 +3370,25 @@ function runningClock() {
   return null;
 }
 
+/** org-clock-in-switch-to-state and org-clock-out-switch-to-state: gives the heading that TODO keyword (only a heading that has one) and returns the message, or ''. */
+function switchState(id, line, target) {
+  if (!target) return '';
+  const b = session.state().buffers.find((x) => x.id === id);
+  const an = analyze(b.text);
+  const cur = an.heads.find((x) => x.line === line)?.todo ?? null;
+  if (cur === null || cur === target || ![...an.todo.open, ...an.todo.done].includes(target)) return '';
+  session.apply(id, { text: cycleTodo(b.text, line, 0, tagsColumn(), target).text });
+  return `TODO state changed to ${target}`;
+}
+
 /** Stops the running clock and says so; returns the message text. */
 async function stopClock(c, now) {
-  const r = clockOut(c.buffer.text, c.clockLine, c.start, now);
+  const switched = switchState(c.buffer.id, c.headLine, setting('org-clock-out-switch-to-state'));
+  if (switched) c = { ...c, buffer: session.state().buffers.find((x) => x.id === c.buffer.id) };
+  const r = clockOut(c.buffer.text, c.clockLine, c.start, now, clockRemoveZero());
   let text = r.text;
   // org-log-note-clock-out: a note, under the clock line, with the clock-out heading (empty unless org-log-note-headings sets one)
-  if (setting('org-log-note-clock-out') === 't') {
+  if (setting('org-log-note-clock-out') === 't' && !r.removed) {
     const note = await askNote('', '', 'Insert note for stopped clock.');
     if (typeof note === 'string' && note.trim() !== '') {
       const lines = text.split('\n');
@@ -3592,12 +3400,12 @@ async function stopClock(c, now) {
     }
   }
   session.apply(c.buffer.id, { text });
-  return `Clock stopped at ${r.stopped} after ${fromMinutes((now.getTime() - c.start.getTime()) / 60000, durationFormat())}`;
+  return `${switched ? switched + '. ' : ''}Clock stopped at ${r.stopped} after ${fromMinutes((now.getTime() - c.start.getTime()) / 60000, durationFormat())}${r.removed ? ' => LINE REMOVED' : ''}`;
 }
-
 
 /** The format org-duration-format names; the Emacs default when it is unset. */
 function durationFormat() {
+  setDurationUnits(setting('org-duration-units'));
   return parseDurationFormat(setting('org-duration-format') || DEFAULT_FORMAT_TEXT);
 }
 
@@ -3646,7 +3454,7 @@ async function clockReportHere() {
 }
 
 /** C-c C-x C-i: clocks in on the heading at the cursor, stopping any clock running elsewhere first. */
-async function clockInHere(hd = enclosingHead()) {
+async function clockInHere(hd = enclosingHead(), back = false) {
   if (!hd) { message('Not at a heading'); return; }
   const b = currentBuffer();
   const now = localNow();
@@ -3654,8 +3462,22 @@ async function clockInHere(hd = enclosingHead()) {
   if (c && c.buffer.id === b.id && inClockedEntry(b.text, c.headLine, hd.line)) { message(`Clock continues in "${c.title}"`); return; }
   let said = '';
   if (c) said = await stopClock(c, now);
-  const r = runEdit((t) => clockIn(t, hd.line, now));
-  if (r) message(`${said ? said + '. ' : ''}Clock starts at ${r.started} - showing entire task time.`);
+  const switched = switchState(b.id, hd.line, setting('org-clock-in-switch-to-state'));
+  const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
+  if (r) {
+    lastClocked = { id: b.id, title: hd.title };
+    message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - showing entire task time.${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
+  }
+}
+
+/** C-c C-x C-x: clocks in the heading clocked last. */
+async function clockInLast() {
+  if (!lastClocked) { message('No last clock', true); return; }
+  const b = session.state().buffers.find((x) => x.id === lastClocked.id);
+  const hd = b && analyze(b.text).heads.find((x) => x.title === lastClocked.title);
+  if (!hd) { message('No last clock', true); return; }
+  if (currentBuffer().id !== b.id) { message('The last clocked heading is in another buffer', true); return; }
+  await clockInHere(hd, true);
 }
 
 /** C-c C-x C-o: stops the running clock. */
@@ -3663,6 +3485,23 @@ async function clockOutNow() {
   const c = runningClock();
   if (!c) { message('No active clock', true); return; }
   message(await stopClock(c, localNow()));
+}
+
+/** C-c C-x C-e: changes the Effort of the clocked heading by a signed amount (+0:30, -15min) or to a new value. */
+async function clockModifyEffort() {
+  const c = runningClock();
+  if (!c) { message('No active clock', true); return; }
+  const typed = await askText({ prompt: 'Effort (+/- or new):', title: 'Modify effort estimate', help: 'A duration such as 2:00, or +0:30 and -15min to change the current one.', ok: 'Set' });
+  if (typed === undefined) return;
+  const v = typed.trim();
+  const m = /^([+-])\s*(.+)$/.exec(v);
+  const delta = effortMinutes(m ? m[2] : v);
+  if (v === '' || delta === null) { message(`Invalid duration format: "${v}"`, true); return; }
+  const cur = effortMinutes(propertiesOf(c.buffer.text, c.headLine).find(([k]) => k.toUpperCase() === 'EFFORT')?.[1] ?? '') ?? 0;
+  const next = Math.max(0, m ? cur + (m[1] === '-' ? -delta : delta) : delta);
+  const value = fromMinutes(next, 'h:mm');
+  session.apply(c.buffer.id, { text: setProperty(c.buffer.text, c.headLine, 'Effort', value).text });
+  message(`Effort is now ${value}`);
 }
 
 /** C-c C-x C-q: drops the running clock without recording it. */
@@ -3688,27 +3527,6 @@ function agendaFileRemove() {
   if (!names.includes(name)) { message(`File was not in list: ${name} (not removed)`); return; }
   setAgendaFileNames(names.filter((n) => n !== name));
   message(`Removed from Org Agenda list: ${name}`);
-}
-
-/** Settings, Agenda files: the list, with Remove for each file and ways to add one. */
-async function agendaFilesDialog() {
-  for (;;) {
-    const names = agendaFileNames();
-    const act = await panel((sheet, close) => {
-      put(sheet, h('h2', {}, 'Agenda files'),
-        names.length ? h('div', { class: 'list' }, names.map((n) => h('div', { class: 'item' },
-          h('span', {}, `${parseName(n).path} (${STORAGE_LABEL[parseName(n).provider]})`),
-          h('button', { onclick: () => close({ remove: n }) }, 'Remove')))) : h('p', {}, 'No files. The agenda is empty until you add one.'),
-        h('div', { class: 'row' },
-          h('button', { onclick: () => close({ addCurrent: true }) }, 'Add current file'),
-          h('button', { onclick: () => close({ addFile: true }) }, 'Add file…'),
-          h('button', { onclick: () => close(undefined) }, 'Close')));
-    });
-    if (act === undefined) return;
-    if (act.remove) setAgendaFileNames(names.filter((n) => n !== act.remove));
-    else if (act.addCurrent) agendaFileAdd();
-    else if (act.addFile) { const picked = await browse({ mode: 'open', current: currentBuffer()?.name ?? recent.list()[0] ?? null }); if (picked) addAgendaFile(picked); }
-  }
 }
 
 async function planHere(keyword, label, said, hd = enclosingHead()) {
@@ -3927,6 +3745,8 @@ const COMMANDS = {
   'archive-tag': () => archiveTag(),
   'clock-in': () => clockInHere(),
   'clock-out': () => clockOutNow(),
+  'clock-modify-effort': () => clockModifyEffort(),
+  'clock-in-last': () => clockInLast(),
   'clock-cancel': () => clockCancel(),
   'update-dblock': () => updateDynamicBlock(false),
   'update-all-dblocks': () => updateDynamicBlock(true),
@@ -4558,8 +4378,6 @@ const outlineOn = {
 
 // ---- The command palette --------------------------------------------------------------------------------
 
-
-
 /** A command named in the minibuffer, with completion, as M-x asks; undefined when cancelled. */
 async function pickCommand(prompt) {
   const name = await askText({ prompt: `${prompt}:`, title: prompt, historyKey: 'M-x', require: true, showAll: true,
@@ -4579,7 +4397,6 @@ const variableList = () => {
   const words = (n) => (n?.blocks ?? []).flatMap((b) => (b.segs ?? []).map((g) => g.text ?? '')).join(' ');
   return m.index.filter((i) => i.kind === 'vindex').map((i) => ({ name: i.term, desc: words(nodes.get(i.node)) })).sort((a, b) => (a.name < b.name ? -1 : 1));
 };
-const variableNames = () => variableList().map((v) => v.name);
 
 /** What a variable holds now, as the *Help* tab says it: the value, and who set it. */
 function variableNote(name) {

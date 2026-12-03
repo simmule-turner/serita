@@ -25,39 +25,79 @@ export function openClock(text) {
   return null;
 }
 
-/** Starts a clock under the heading at `line`. */
-export function clockIn(text, line, now) {
+const DRAWER_OPEN = /^[ \t]*:([^:\s]+):[ \t]*$/;
+const END = /^[ \t]*:END:[ \t]*$/i;
+const CLOCK_ANY = /^[ \t]*CLOCK:/;
+
+/** org-clock-into-drawer as a setting holds it: '' (t, the LOGBOOK drawer), 'nil' (none), a drawer name, or an integer. */
+export function parseIntoDrawer(value) {
+  const v = String(value ?? '').trim();
+  if (v === '' || v === 't') return 'LOGBOOK';
+  if (v === 'nil') return null;
+  if (/^\d+$/.test(v)) return Number(v);
+  return v;
+}
+
+/** Starts a clock under the heading at `line`. `drawer` is org-clock-into-drawer: a name (LOGBOOK), null for none, or a count N
+ *  (the drawer is made once the entry holds N clock lines, which then move into it). */
+export function clockIn(text, line, now, drawer = 'LOGBOOK') {
   const { h } = headOf(text, line);
   const lines = splitLines(text);
   const d = drawerOf(lines, h);
-  let at = d.begin === null ? d.at : d.end + 1;
+  const at = d.begin === null ? d.at : d.end + 1;
   const entry = { text: `CLOCK: ${stamp(now)}`, eol: '\n' };
   const last = lines.length - 1;
   const endEol = (idx) => (idx >= 0 && idx <= last ? lines[idx].eol : '\n');
-  if (at < h.end && /^[ \t]*:LOGBOOK:[ \t]*$/i.test(lines[at].text)) {
-    lines.splice(at + 1, 0, entry);
-    return { text: join(lines), line, remap: (n) => (n > at ? n + 1 : n), started: stamp(now) };
+  const started = stamp(now);
+  let name = typeof drawer === 'string' ? drawer : 'LOGBOOK';
+  // an existing drawer of that name anywhere in the entry takes the new clock line, at its top
+  const find = (nm) => { for (let i = at; i < h.end; i++) { const m = DRAWER_OPEN.exec(lines[i].text); if (m && m[1].toUpperCase() === nm.toUpperCase() && !END.test(lines[i].text)) return i; } return -1; };
+  const existing = at < h.end ? DRAWER_OPEN.exec(lines[at].text) : null;
+  if (drawer === null || typeof drawer === 'number') {
+    let n = 0;
+    while (at + n < h.end && CLOCK_ANY.test(lines[at + n].text)) n++;
+    const open = find('LOGBOOK') >= 0;
+    if (drawer === null || (n < drawer && !open)) {
+      if (at - 1 >= 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
+      lines.splice(at, 0, entry);
+      return { text: join(lines), line, remap: (x) => (x >= at ? x + 1 : x), started };
+    }
+    if (n >= drawer && n > 0 && !open) {
+      const tail = lines[at + n - 1].eol;
+      lines[at + n - 1] = { ...lines[at + n - 1], eol: '\n' };
+      lines.splice(at + n, 0, { text: ':END:', eol: tail });
+      lines.splice(at, 0, { text: ':LOGBOOK:', eol: '\n' }, entry);
+      return { text: join(lines), line, remap: (x) => (x >= at ? x + 2 : x), started };
+    }
+    name = 'LOGBOOK';
+  }
+  const found = find(name);
+  if (found >= 0) {
+    lines.splice(found + 1, 0, entry);
+    return { text: join(lines), line, remap: (n) => (n > found ? n + 1 : n), started };
   }
   const tail = at <= last ? '\n' : endEol(at - 1);
   if (at - 1 >= 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
-  lines.splice(at, 0, { text: ':LOGBOOK:', eol: '\n' }, entry, { text: ':END:', eol: tail });
-  return { text: join(lines), line, remap: (n) => (n >= at ? n + 3 : n), started: stamp(now) };
+  lines.splice(at, 0, { text: `:${name}:`, eol: '\n' }, entry, { text: ':END:', eol: tail });
+  return { text: join(lines), line, remap: (n) => (n >= at ? n + 3 : n), started };
 }
 
-/** Closes the running clock at `clockLine`. */
-export function clockOut(text, clockLine, start, now) {
-  const lines = splitLines(text);
+/** Closes the running clock at `clockLine`. With `removeZero` (org-clock-out-remove-zero-time-clocks) a clock of no time is removed instead. */
+export function clockOut(text, clockLine, start, now, removeZero = false) {
   const minutes = (now.getTime() - start.getTime()) / 60000;
+  if (removeZero && Math.round(minutes) === 0) return { text: cancelClock(text, clockLine).text, stopped: stamp(now), duration: duration(minutes), removed: true };
+  const lines = splitLines(text);
   lines[clockLine] = { ...lines[clockLine], text: `${lines[clockLine].text.replace(/[ \t]+$/, '')}--${stamp(now)} => ${duration(minutes).padStart(5)}` };
   return { text: join(lines), stopped: stamp(now), duration: duration(minutes) };
 }
 
-/** Cancels the running clock at `clockLine`: its entry goes, and the :LOGBOOK: drawer with it when that leaves it empty. */
+/** Cancels the running clock at `clockLine`: its entry goes, and the drawer with it when that leaves it empty. */
 export function cancelClock(text, clockLine) {
   const lines = splitLines(text);
   lines.splice(clockLine, 1);
   const before = lines[clockLine - 1]?.text ?? '';
-  if (/^[ \t]*:LOGBOOK:[ \t]*$/i.test(before) && /^[ \t]*:END:[ \t]*$/i.test(lines[clockLine]?.text ?? '')) {
+  const m = DRAWER_OPEN.exec(before);
+  if (m && m[1].toUpperCase() !== 'PROPERTIES' && !END.test(before) && END.test(lines[clockLine]?.text ?? '')) {
     const hadEnd = lines[clockLine].eol;
     lines.splice(clockLine - 1, 2);
     if (hadEnd === '' && lines[clockLine - 2]) lines[clockLine - 2] = { ...lines[clockLine - 2], eol: '' };
@@ -75,11 +115,11 @@ export function inClockedEntry(text, clockedLine, line) {
 }
 
 /** A capture with :clock-in: the clock starts at `started` on the heading at `line` and, unless `keep`, stops at `now` (when the capture is filed). */
-export function clockCapture(text, line, started, now, keep) {
-  const r = clockIn(text, line, started);
+export function clockCapture(text, line, started, now, keep, drawer = 'LOGBOOK', removeZero = false) {
+  const r = clockIn(text, line, started, drawer);
   if (keep) return { text: r.text };
   const o = openClock(r.text);
-  return { text: clockOut(r.text, o.clockLine, started, now).text };
+  return { text: clockOut(r.text, o.clockLine, started, now, removeZero).text };
 }
 
 const CLOSED = /^([ \t]*clock: \[(\d{4})-(\d\d)-(\d\d)[^\]\d]* (\d\d):(\d\d)\]--\[(\d{4})-(\d\d)-(\d\d)[^\]\d]* (\d\d):(\d\d))(?::\d\d)?\](?:[ \t]*=>.*)?[ \t]*$/i;

@@ -36,7 +36,7 @@ ok((await page.locator('#outline sub, #outline sup').count()) === 0 && /x_\{1\}/
 
 // C-c / c cycles the date type for the next C-c / b, and the sparse menu stays open for it (sp2-*)
 await setting({ 'view.mode': 'text' });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('‹ Settings').click(); await btn('Close').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Close').click();
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-20 Fri>\n* b\nDEADLINE: <2026-11-22 Sun>\n');
 const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });

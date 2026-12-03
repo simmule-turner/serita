@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.5
+Settings, Emacs shows Emacs's own defaults, taken from Emacs 30.1: Clock lines go in is t, Holidays in the agenda is on, Diary file is ~/.emacs.d/diary, Refile targets is nil. Any org-log-done value other than nil or note now records the time, as Emacs does. Export percent-encodes { } ^ \\ and | in HTML links and escapes { } $ ~ ^ \\ in LaTeX URLs.
+Verified: Emacs 30.1 oracle results for 208 cases, then unit tests and related browser tests.
+
+* 0.17.4
+Settings, Emacs shows every setting as the Lisp an init file would hold, so what you see is the real value and can be copied: tap a row, edit, Save (Reset restores the Emacs default); yes/no and choice rows have chips; init-file rows are read-only. Clocking follows Emacs 30.1: clock-in-last, modify effort estimate, CLOCK_INTO_DRAWER, zero-time clocks, switch-to-state and when-done variables, duration units. Export fixes: languages, \url escapes, ids, includes, images and file links, clocktable formulas.
+Verified: Emacs 30.1 oracle results for 459 cases, then unit tests and related browser tests.
+
 * 0.17.3
 Exports and clocks follow Emacs 30.1 in more cases. New: the d:, *:, e:, ::, stat:, ':, tex:verbatim and tags:not-in-toc options, ARCHIVE trees, skipped heading levels (1.0.1), id: links, #+LINK: abbreviations, {{{property(NAME,HEADING)}}} and (eval ...) macros, special table columns, html5-fancy and HTML_CONTAINER. Durations show days past 24 hours; C-c C-c on a CLOCK line, org-clock-report and clocking out of a done task act as Emacs does.
 Verified: Emacs 30.1 oracle results for 760 cases, then unit tests.

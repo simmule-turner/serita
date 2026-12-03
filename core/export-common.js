@@ -54,6 +54,7 @@ export function exportSettings(text) {
         else if (key === 'H') o.H = Number(val) || 3;
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
         else if (key === '\\n') o.nl = on;
+        else if (['title', 'author', 'email', 'date'].includes(key)) { if (!on) o[key] = false; else if (typeof o[key] !== 'string') o[key] = null; }
         else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print', '*', "'", 'stat'].includes(key)) o[key] = on;
         else if (key.startsWith('html-') || key === 'html5-fancy') o.htmlOpts[key] = on;
       }
@@ -426,7 +427,12 @@ function includedLines(content, search, props, target) {
     if (!/^[^#/(\d]/.test(search) || !lines.some((l) => norm(l).includes(norm(search)))) throw new ExportError(`No match for fuzzy expression: ${search} for ${target}`);
   }
   const range = /^(\d*)-(\d*)$/.exec(props.lines ?? '');
-  if (range) lines = lines.slice(range[1] ? Number(range[1]) - 1 : 0, range[2] ? Number(range[2]) - 1 : lines.length);
+  if (range) {
+    // both ends are positions in the file (the end is not included); the lines between them are taken whichever comes first
+    const a = range[1] ? Math.max(0, Number(range[1]) - 1) : 0;
+    const b = range[2] ? Math.max(0, Number(range[2]) - 1) : lines.length;
+    lines = lines.slice(Math.min(a, b), Math.max(a, b));
+  }
   return lines;
 }
 const stripHeading = (l) => l.replace(/^\*+[ \t]+/, '').replace(/^(?:[A-Z][A-Z0-9_-]*[ \t]+)?(?:\[#[A-Z]\][ \t]+)?/, '').replace(/[ \t]+:[\w@#%:]+:[ \t]*$/, '').trim();
@@ -435,6 +441,14 @@ const stripHeading = (l) => l.replace(/^\*+[ \t]+/, '').replace(/^(?:[A-Z][A-Z0-
  * The text with #+INCLUDE and #+SETUPFILE lines replaced by the text of the files they name, as Org does before it parses.
  * The files come from opts.readFile(path), which gets the name from the folder of opts.base (the file being exported) and returns the text or nothing; this module reads nothing itself.
  */
+/** A file name as seen from the folder of the file `base`; a name from the root (/...) or the home folder (~) is kept as it is. */
+export function resolveFrom(base, path) {
+  if (/^[/~]/.test(path)) return path;
+  const parts = base.split('/').slice(0, -1);
+  for (const seg of path.split('/')) { if (seg === '..') parts.pop(); else if (seg !== '.' && seg !== '') parts.push(seg); }
+  return parts.join('/');
+}
+
 export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '') {
   if (!/^[ \t]*#\+(?:INCLUDE|SETUPFILE):/im.test(text)) return text;
   if (depth > 10) throw new ExportError('Recursive file inclusion');
@@ -452,7 +466,7 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
     const h = HEADING.exec(line);
     if (block) { if (new RegExp(`^[ \\t]*#\\+END_${block}\\b`, 'i').test(line)) block = null; out.push(line); continue; }
     const b = /^[ \t]*#\+BEGIN_(\S+)/i.exec(line);
-    if (b) { block = b[1]; out.push(line); continue; }
+    if (b) { if (/^(src|example|export|comment)$/i.test(b[1])) block = b[1]; out.push(line); continue; }
     if (h) { level = h[1].length; out.push(line); continue; }
     const m = INCLUDE.exec(line);
     if (!m) { out.push(line); continue; }
@@ -470,7 +484,9 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
     const props = {};
     for (const p of rest.matchAll(/:([\w-]+)[ \t]+(?:"([^"]*)"|(\S+))/g)) props[p[1].toLowerCase()] = p[2] ?? p[3];
     const words = rest.replace(/:[\w-]+[ \t]+(?:"[^"]*"|\S+)/g, '').trim().split(/\s+/).filter(Boolean);
-    const [env, ...extra] = words;
+    let [env, ...extra] = words;
+    // a :lines value that is not a range is left in the line, and its text becomes the name of the block
+    if (!env && props.lines !== undefined && !/^\d*-\d*$/.test(props.lines)) env = props.lines;
     const lang = extra.join(' ');
     let lines = includedLines(expandDocument(got, opts, depth + 1, full), search, props, target);
     if (!env) {
@@ -489,7 +505,7 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
 /** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
 export function loadDocument(text, opts = {}) {
   const o = exportSettings(text);
-  o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, '');
+  o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, ''); o.base = opts.base ?? ''; o.readFile = opts.readFile;
   const ctx = makeContext(o, null);
   let lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
@@ -535,8 +551,8 @@ export function loadDocument(text, opts = {}) {
     }
   };
   walk(roots);
-  ctx.byCustomId = new Map(); ctx.byId = new Map(); ctx.byTitle = new Map(); ctx.byRaw = new Map();
-  for (const h of live) { const entry = { id: h.id, ref: h.ref, number: h.number }; if (h.props.CUSTOM_ID) ctx.byCustomId.set(h.props.CUSTOM_ID, entry); if (h.props.ID) ctx.byId.set(h.props.ID, entry); ctx.byTitle.set(h.title.trim().toLowerCase(), { id: h.id, ref: h.ref, number: h.number }); }
+  ctx.byCustomId = new Map(); ctx.byId = new Map(); ctx.byIdFold = new Map(); ctx.byTitle = new Map(); ctx.byRaw = new Map();
+  for (const h of live) { const entry = { id: h.id, ref: h.ref, number: h.number }; if (h.props.CUSTOM_ID && !ctx.byCustomId.has(h.props.CUSTOM_ID)) ctx.byCustomId.set(h.props.CUSTOM_ID, entry); if (h.props.ID && !ctx.byId.has(h.props.ID)) ctx.byId.set(h.props.ID, entry); if (h.props.ID && !ctx.byIdFold.has(h.props.ID.toLowerCase())) ctx.byIdFold.set(h.props.ID.toLowerCase(), entry); ctx.byTitle.set(h.title.trim().toLowerCase(), { id: h.id, ref: h.ref, number: h.number }); }
   // targets and radio targets, with the headline each sits in
   const scanTargets = (lns, head) => {
     for (const l of lns) for (const t of scanLine(l)) {

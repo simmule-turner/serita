@@ -157,7 +157,7 @@ function linkText(it, s, ctx) {
     if (type === 'custom-id' || type === 'id') { const t = (type === 'id' ? ctx.byId : ctx.byCustomId).get(path); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
     else if (path.startsWith('*')) { const t = ctx.byTitle.get(path.slice(1).trim().toLowerCase()); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
     else {
-      const key = path.toLowerCase();
+      const key = path.trim().toLowerCase();
       const named = ctx.named.get(key);
       const t = ctx.targets.get(key);
       const h = ctx.byTitle.get(path.trim().toLowerCase());
@@ -165,6 +165,7 @@ function linkText(it, s, ctx) {
       else if (t) target = { text: t.number ?? '???', note: t.number == null ? tr(ctx, 'Unknown reference') : tr(ctx, 'See figure %s', `(${t.number})`) };
       else if (h) target = { text: SECTION(h), note: tr(ctx, 'See section %s', SECTION(h)) };
     }
+    if (!target && type === 'id' && ctx.byIdFold.has(path.toLowerCase()) && ctx.o.inputFile) return desc === null ? ctx.o.inputFile : `${desc} (${ctx.o.inputFile})`;
     if (!target) return brokenLink(ctx, path);
     if (desc === null) return target.text;
     ctx.refs.push({ desc, text: target.note });
@@ -240,7 +241,7 @@ function srcCode(lines, args, ctx, kind = 'src') {
 
 const box = (lines, cs, tabs = false) => {
   const [open, bar, close] = cs.box;
-  if (lines.length === 0) return [open, '', close];
+  if (lines.every((l) => l.trim() === '')) return [open, '', close];
   return [open, ...lines.map((l) => bar + (tabs ? expandTabs(l) : l)), close];
 };
 
@@ -474,7 +475,7 @@ export function exportAscii(text, opts = {}) {
   for (const [h, v] of numbers) {
     const m = ctx.byTitle.get(h.title.trim().toLowerCase());
     if (m) m.number = v.number ?? undefined;
-    for (const [k, map] of [['CUSTOM_ID', ctx.byCustomId], ['ID', ctx.byId]]) if (h.props?.[k]) { const c = map.get(h.props[k]); if (c) { c.number = v.number ?? undefined; c.title = h.title; } }
+    for (const [k, map] of [['CUSTOM_ID', ctx.byCustomId], ['ID', ctx.byId]]) if (h.props?.[k]) { const c = map.get(h.props[k]); if (c && !c.seen) { c.seen = true; c.number = v.number ?? undefined; c.title = h.title; } }
   }
   const holder = new Map();
   for (const h of numbers.keys()) for (const l of h.lines) for (const t of scanLine(l)) if (t.kind === 'target' || t.kind === 'radio') holder.set(t.name.toLowerCase(), numbers.get(h).number ?? undefined);

@@ -5,7 +5,7 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 
@@ -85,20 +85,27 @@ const noteNumber = (ctx, label, def) => {
   return n;
 };
 
+/** Whether the Org file `href` (as written in a link, seen from the exported file) has a headline with this title. */
+function headingIn(ctx, href, title) {
+  const got = ctx.o.readFile?.(resolveFrom(ctx.o.base ?? '', href));
+  return typeof got === 'string' && got.split('\n').some((x) => /^\*+[ \t]/.test(x) && x.replace(/^\*+[ \t]+/, '').replace(/[ \t]+:[\w@#%:]+:[ \t]*$/, '').trim() === title.trim());
+}
+
 function linkHtml(l, text, ctx) {
   if (ctx.inToc) return l.desc !== undefined ? inline(l.desc, ctx) : escapeHtml(l.type === 'fuzzy' ? l.path ?? '' : `${l.type}:${l.path ?? ''}`);
   const type = l.type;
   const withDesc = l.desc !== undefined;
   const path = l.path ?? '';
-  const render = () => (withDesc ? inline(l.desc, ctx) : null);
-  const imgOf = (src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(src.replace(/^.*\//, ''))}" />`;
+  // a description that opens another bracket link is shown as text, with nothing in it made a link
+  const render = () => { if (!withDesc) return null; const was = ctx.inDesc; ctx.inDesc = l.desc.includes('[['); try { return inline(l.desc, ctx); } finally { ctx.inDesc = was; } };
+  const imgOf = (src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(src.replace(/^.*\//, ''))}"${/\.svg$/i.test(src) ? ' class="org-svg"' : ''} />`;
   if (type === 'http' || type === 'https' || type === 'ftp') {
-    const url = `${type}:${path}`.replace(/ /g, '%20').replace(/\[/g, '%5B').replace(/\]/g, '%5D');
+    const url = `${type}:${path}`.replace(/ /g, '%20').replace(/"/g, '%22').replace(/\[/g, '%5B').replace(/\]/g, '%5D').replace(/[{}^\\|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
     if (!withDesc && isImageUrl(path)) return imgOf(url);
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(url)}">${imgOf(l.desc.slice(5))}</a>`;
     return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(url)}</a>`;
   }
-  if (type === 'mailto') return `<a href="mailto:${escapeHtml(path)}">${withDesc ? render() : escapeHtml(`mailto:${path}`)}</a>`;
+  if (type === 'mailto') { const addr = path.replace(/ /g, '%20'); return `<a href="mailto:${escapeHtml(addr)}">${withDesc ? render() : escapeHtml(`mailto:${addr}`)}</a>`; }
   if (type === 'doi') { const url = `https://doi.org/${path}`; return `<a href="${escapeHtml(url)}">${withDesc ? render() : escapeHtml(url)}</a>`; }
   if (type === 'info') {
     const [manual, node = 'Top'] = path.split('#');
@@ -113,9 +120,10 @@ function linkHtml(l, text, ctx) {
     if (l.search !== undefined && /\.org$/i.test(path)) {
       // a custom id names the place in the other page; a regexp is a reference that cannot be found; anything else is a broken link
       if (/^#./.test(l.search)) href = `${href.replace(/\.org$/i, '.html')}${l.search}`;
-      else if (/^\/.+\/$/.test(l.search)) href = `${href.replace(/\.org$/i, '.html')}#MissingReference`;
+      else if (/^\/.+\/$/.test(l.search) || (/^\*./.test(l.search) && headingIn(ctx, href, l.search.slice(1)))) href = `${href.replace(/\.org$/i, '.html')}#MissingReference`;
       else return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
-    } else if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
+    } else if (l.search !== undefined && l.search !== '') return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
+    else if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
     if (href.startsWith('//')) href = `file:${href}`; else if (href.startsWith('/')) href = `file://${href}`;
     if (!withDesc && isImageUrl(href)) return imgOf(href);
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(href)}">${imgOf(l.desc.slice(5))}</a>`;
@@ -134,8 +142,10 @@ function linkHtml(l, text, ctx) {
   else if (type === 'fuzzy') {
     const name = path.startsWith('*') ? path.slice(1) : path;
     if (path.startsWith('*')) target = ctx.byTitle.get(name.trim().toLowerCase());
-    else target = ctx.targets.get(name.toLowerCase()) ?? ctx.byTitle.get(name.trim().toLowerCase());
+    else target = ctx.targets.get(name.trim().toLowerCase()) ?? ctx.byTitle.get(name.trim().toLowerCase());
   }
+  // an id that differs from a heading's only in case is found by searching the file, so it links to this file
+  if (!target && type === 'id' && ctx.byIdFold.has(path.toLowerCase()) && ctx.o.inputFile) return `<a href="${escapeHtml(ctx.o.inputFile.replace(/\.org$/, '.html'))}#ID-${escapeHtml(path)}">${withDesc ? render() : escapeHtml(ctx.o.inputFile)}</a>`;
   if (!target) return brokenLink(ctx, path, escapeHtml);
   const inner = withDesc ? render() : (target.number ?? 'No description for this link');
   return `<a href="#${target.id}">${inner}</a>`;
@@ -144,7 +154,7 @@ function linkHtml(l, text, ctx) {
 /** The HTML for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 export function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind)).map((o) => expandAbbrev(o, ctx.o));
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph: emph0 } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const emph = ctx.o['*'] === false ? emph0.filter((e) => e.kind === 'verbatim' || e.kind === 'code') : emph0;
@@ -164,7 +174,7 @@ export function inline(str, ctx) {
       else if (it.kind === 'radio') { const t = ctx.targets.get(it.name.toLowerCase()); out += `<a id="${t?.id ?? refOf(it.name)}">${plain(it.name, ctx)}</a>`; }
       else if (it.kind === 'radio-link') { const t = ctx.targets.get(it.name.toLowerCase()); out += `<a href="#${t?.id ?? refOf(it.name)}">${plain(s.slice(it.start, it.end), ctx)}</a>`; }
       else if (it.kind === 'footnote') {
-        if (!ctx.o.f) { pos = it.end; continue; }
+        if (!ctx.o.f || ctx.inToc) { pos = it.end; continue; }
         const n = noteNumber(ctx, it.label, it.inline ? it.def : undefined);
         const id = it.label ?? n;
         out += `<sup><a id="fnr.${id}" class="footref" href="#fn.${id}" role="doc-backlink">${n}</a></sup>`;
@@ -233,7 +243,7 @@ function renderItems(el, ctx, depth) {
     let text = it.text;
     let cls = ''; let box = ''; let value = '';
     let m;
-    if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { value = ` value="${m[1]}"`; text = text.slice(m[0].length); }
+    if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { value = el.ordered ? ` value="${m[1]}"` : ` id="${m[1]}"`; text = text.slice(m[0].length); }
     if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { cls = m[1] === 'X' ? ' class="on"' : m[1] === '-' ? ' class="trans"' : ' class="off"'; box = `<code>[${m[1] === ' ' ? NBSP : m[1]}]</code> `; text = text.slice(m[0].length); }
     let term = null;
     if ((m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(text))) { term = m[1]; text = m[2] ?? ''; }
@@ -283,8 +293,8 @@ function renderBlock(el, ctx, siblings, k) {
     return out;
   }
   if (kind === 'example') return `<pre class="example" id="${refOf(`ex:${body.join('\n')}`)}">\n${body.length ? srcCode(body, args, ctx, 'example') : '\n'}</pre>`;
-  if (kind === 'quote') return `<blockquote>\n${sub(body)}</blockquote>`;
-  if (kind === 'center') return `<div class="org-center">\n${sub(body)}</div>`;
+  if (kind === 'quote') return `<blockquote>\n${sub(body).trim() === '' ? 'nil' : sub(body)}</blockquote>`;
+  if (kind === 'center') return `<div class="org-center">\n${sub(body).trim() === '' ? 'nil' : sub(body)}</div>`;
   if (kind === 'verse') return `<p class="verse">\n${body.map((l) => inline(l.replace(/^[ ]+/, (sp) => '\u0001'.repeat(sp.length)), ctx).replace(/\u0001/g, NBSP) + '<br />').join('\n')}\n</p>`;
   if (kind === 'export') return /^html$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
@@ -302,10 +312,10 @@ function renderElement(el, ctx, siblings = [], k = 0) {
       if (only.length === 1 && only[0].start === 0 && only[0].end === text.trim().length) {
         const l = only[0];
         const isImg = (l.type === 'file' && l.desc === undefined && isImageUrl(l.path)) || ((l.type === 'http' || l.type === 'https') && l.desc === undefined && isImageUrl(l.path));
-        if (isImg && (el.aff.caption || el.aff.attr_html)) {
+        if (isImg) {
           const src = l.type === 'file' ? l.path : `${l.type}:${l.path}`;
           const alt = a.alt ?? src.replace(/^.*\//, '');
-          const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${attrString(a, ['alt'])} />`;
+          const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${attrString(a, ['alt'])}${/\.svg$/i.test(src) && !a.class ? ' class="org-svg"' : ''} />`;
           const cap = el.aff.caption ? `<p><span class="figure-number">Figure ${++ctx.counters.figure}: </span>${inline(el.aff.caption, ctx)}</p>\n` : '';
           return `\n<div id="${refOf(`fig:${src}`)}" class="figure">\n<p>${img}\n</p>\n${cap}</div>`;
         }

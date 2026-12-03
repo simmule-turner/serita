@@ -9,6 +9,7 @@ import { parseName, formatName, PROVIDERS } from './names.js';
 import { formatStringList } from './lisp-list.js';
 import { parseTemplates } from './capture.js';
 import { LAYOUT_SYMBOLS } from './attach.js';
+import { ARCHIVE_CONTEXT } from './refile.js';
 
 const sym = (x) => (isSym(x) ? x.sym : null);
 const MAX_DEPTH = 8;
@@ -33,7 +34,7 @@ const symbols = (v) => { if (v === null) return []; if (!Array.isArray(v) || v.s
 
 // Variables that give one setting: [setting key, how the setting holds the value]
 const SIMPLE = {
-  'org-agenda-files': ['org-agenda-files', (v) => formatStringList(strings(v))],
+  'org-agenda-files': ['org-agenda-files', (v) => formatStringList(strings(v).map((n) => { const p = parseName(n); return formatName(p.provider, p.path); }))],
   'org-contacts-files': ['org-contacts-files', (v) => strings(v).join(' ')],
   'diary-file': ['diary-file', text],
   'org-contacts-birthday-property': ['org-contacts-birthday-property', text],
@@ -49,7 +50,7 @@ const SIMPLE = {
   'org-archive-location': ['org-archive-location', text],
   'org-archive-mark-done': ['org-archive-mark-done', word],
   'org-archive-reversed-order': ['org-archive-reversed-order', bool],
-  'org-archive-save-context-info': ['org-archive-save-context-info', (v) => { const l = symbols(v); return l.length ? l.join(' ') : 'nil'; }],
+  'org-archive-save-context-info': ['org-archive-save-context-info', (v) => { const l = symbols(v); const bad = l.find((x) => !ARCHIVE_CONTEXT.includes(x)); if (bad) throw new Error(`${bad} is not one of ${ARCHIVE_CONTEXT.join(', ')}`); return l.length ? l.join(' ') : 'nil'; }],
   'org-log-into-drawer': ['org-log-into-drawer', (v) => (typeof v === 'string' ? v : v === true ? 'LOGBOOK' : 'nil')],
   'org-log-repeat': ['org-log-repeat', word],
   'org-log-done': ['org-log-done', word],
@@ -98,7 +99,14 @@ const SIMPLE = {
   'user-full-name': ['user-full-name', text],
   'calendar-time-display-form': ['calendar-time-display-form', (v) => { if (!Array.isArray(v)) throw new Error('Expected a list'); return printLisp(v); }],
   'org-log-note-clock-out': ['org-log-note-clock-out', bool],
-  'org-duration-format': ['org-duration-format', word],
+  'org-clock-in-switch-to-state': ['org-clock-in-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
+  'org-clock-out-switch-to-state': ['org-clock-out-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
+  'org-clock-out-when-done': ['org-clock-out-when-done', bool],
+  'org-clock-out-remove-zero-time-clocks': ['org-clock-out-remove-zero-time-clocks', bool],
+  'org-clock-into-drawer': ['org-clock-into-drawer', (v) => (typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : v === null ? 'nil' : ''), ],
+  'org-duration-format': ['org-duration-format', (v) => printLisp(v)],
+  'org-html-head': ['org-html-head', text],
+  'org-duration-units': ['org-duration-units', (v) => printLisp(v)],
   // ((done . "CLOSING NOTE %t") (state . "State %-12s from %-12S %t") ...) held as JSON; a kind that is left out keeps its Emacs heading
   'org-log-note-headings': ['org-log-note-headings', (v) => {
     if (v === null) return '{}';
@@ -123,6 +131,8 @@ const GROUPS = {
   'org-refile-settings': ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
   'org-agenda-prefix-settings': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
 };
+/** The setting a variable gives; a variable that goes with others (refile, agenda prefix) gives the setting of its group. */
+export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' ? name : name.startsWith('holiday-') ? 'calendar-holidays' : name);
 const HOLIDAYS = { 'holiday-general-holidays': 'general', 'holiday-christian-holidays': 'christian', 'holiday-solar-holidays': 'solar' };
 const NOT_BUILT = ['holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays'];
 

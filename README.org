@@ -73,6 +73,9 @@ Under the tabs, one row of buttons: undo, redo, line numbers, wrap, smaller text
 ** Appearance
 Menu, Settings, Appearance: Theme (System, Light or Dark), Font (monospace by default, or another, or a font name from your device), Font size (12 to 32; A− and A+ change the same size) and Paragraph spacing (0 to 32 px, Outline view), the Tool row of each view, and the Tables settings: Wrap table cells, Table width and Stripe table rows. Menus and buttons keep a fixed size.
 
+** Settings, Emacs
+Menu, Settings, Emacs lists the Emacs settings in sections. Tap a row to see its value as the Lisp an init file holds, for example ~(setq org-startup-indented t)~. Edit it and tap Save, or use the On and Off chips on a yes/no row and the other chips on a row of choices. Reset goes back to the Emacs default. A row the init file sets is read-only; Copy copies its Lisp. The search field at the top of Settings finds a row by its Emacs variable name.
+
 ** Tag column
 Menu, Settings, Emacs, Tag column. A negative number ends the heading line at that column (-77 by default); a positive number starts the tags there; 0 puts them one space after the title.
 
@@ -243,7 +246,7 @@ In the Outline view the prompt also shows a month to tap, steppers for the hour 
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one, on a SCHEDULED or DEADLINE line or on any active timestamp in the entry, and keeps it open.
 
 ** Clocking
-C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ drawer. C-c C-x C-o stops it and records the time spent; C-c C-x C-q cancels it. Clocking in on another heading stops the running clock first.
+C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ drawer. C-c C-x C-o stops it and records the time spent; C-c C-x C-q cancels it; C-c C-x C-x clocks in on the heading clocked last. Clocking in on another heading stops the running clock first. Settings, Emacs, Tasks and logging, Clock lines go in names another drawer, none (nil) or a count, and Remove clocks of no time drops 0:00 clocks.
 
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 

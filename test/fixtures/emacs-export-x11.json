@@ -1,0 +1,282 @@
+{
+ "ascii-img-attr": {
+  "backend": "ascii",
+  "body": true,
+  "input": "#+ATTR_HTML: :width 100\n[[file:a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<file:a.png>\n"
+ },
+ "ascii-img-file-desc": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[file:a.png][desc]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "[desc]\n\n\n[desc] <file:a.png>\n"
+ },
+ "ascii-img-http-alone": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[http://e.com/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<http://e.com/a.png>\n"
+ },
+ "ascii-img-http-inline": {
+  "backend": "ascii",
+  "body": true,
+  "input": "see [[http://e.com/a.png]] here\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "see <http://e.com/a.png> here\n"
+ },
+ "ascii-img-https-alone": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[https://e.com/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<https://e.com/a.png>\n"
+ },
+ "ascii-img-https-inline": {
+  "backend": "ascii",
+  "body": true,
+  "input": "see [[https://e.com/a.png]] here\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "see <https://e.com/a.png> here\n"
+ },
+ "ascii-img-rel-dir": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[file:img/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<file:img/a.png>\n"
+ },
+ "ascii-url-braces": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[https://e.com/a{b}c][x]]\n\nhttps://e.com/a{b}c\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "[x]\n\n<https://e.com/a{b}c>\n\n\n[x] <https://e.com/a{b}c>\n"
+ },
+ "ascii-url-pct": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[https://e.com/a%20b#c&d=e][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "[x]\n\n\n[x] <https://e.com/a%20b#c&d=e>\n"
+ },
+ "ascii-url-special": {
+  "backend": "ascii",
+  "body": true,
+  "input": "[[https://e.com/a$b~c^d\\e|f][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "[x]\n\n\n[x] <https://e.com/a$b~c^d\\e|f>\n"
+ },
+ "html-img-attr": {
+  "backend": "html",
+  "body": true,
+  "input": "#+ATTR_HTML: :width 100\n[[file:a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\n<div id=\"orgID\" class=\"figure\">\n<p><img src=\"a.png\" alt=\"a.png\" width=\"100\" />\n</p>\n</div>\n"
+ },
+ "html-img-file-desc": {
+  "backend": "html",
+  "body": true,
+  "input": "[[file:a.png][desc]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\n<a href=\"a.png\">desc</a>\n</p>\n"
+ },
+ "html-img-http-alone": {
+  "backend": "html",
+  "body": true,
+  "input": "[[http://e.com/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\n<div id=\"orgID\" class=\"figure\">\n<p><img src=\"http://e.com/a.png\" alt=\"a.png\" />\n</p>\n</div>\n"
+ },
+ "html-img-http-inline": {
+  "backend": "html",
+  "body": true,
+  "input": "see [[http://e.com/a.png]] here\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\nsee <img src=\"http://e.com/a.png\" alt=\"a.png\" /> here\n</p>\n"
+ },
+ "html-img-https-alone": {
+  "backend": "html",
+  "body": true,
+  "input": "[[https://e.com/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\n<div id=\"orgID\" class=\"figure\">\n<p><img src=\"https://e.com/a.png\" alt=\"a.png\" />\n</p>\n</div>\n"
+ },
+ "html-img-https-inline": {
+  "backend": "html",
+  "body": true,
+  "input": "see [[https://e.com/a.png]] here\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\nsee <img src=\"https://e.com/a.png\" alt=\"a.png\" /> here\n</p>\n"
+ },
+ "html-img-rel-dir": {
+  "backend": "html",
+  "body": true,
+  "input": "[[file:img/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\n<div id=\"orgID\" class=\"figure\">\n<p><img src=\"img/a.png\" alt=\"a.png\" />\n</p>\n</div>\n"
+ },
+ "html-url-braces": {
+  "backend": "html",
+  "body": true,
+  "input": "[[https://e.com/a{b}c][x]]\n\nhttps://e.com/a{b}c\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\n<a href=\"https://e.com/a%7Bb%7Dc\">x</a>\n</p>\n\n<p>\n<a href=\"https://e.com/a%7Bb%7Dc\">https://e.com/a%7Bb%7Dc</a>\n</p>\n"
+ },
+ "html-url-pct": {
+  "backend": "html",
+  "body": true,
+  "input": "[[https://e.com/a%20b#c&d=e][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\n<a href=\"https://e.com/a%20b#c&amp;d=e\">x</a>\n</p>\n"
+ },
+ "html-url-special": {
+  "backend": "html",
+  "body": true,
+  "input": "[[https://e.com/a$b~c^d\\e|f][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "<p>\n<a href=\"https://e.com/a$b~c%5Ed%5Ce%7Cf\">x</a>\n</p>\n"
+ },
+ "latex-img-attr": {
+  "backend": "latex",
+  "body": true,
+  "input": "#+ATTR_HTML: :width 100\n[[file:a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\begin{center}\n\\includegraphics[width=.9\\linewidth]{a.png}\n\\end{center}\n"
+ },
+ "latex-img-file-desc": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[file:a.png][desc]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\href{a.png}{desc}\n"
+ },
+ "latex-img-http-alone": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[http://e.com/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\url{http://e.com/a.png}\n"
+ },
+ "latex-img-http-inline": {
+  "backend": "latex",
+  "body": true,
+  "input": "see [[http://e.com/a.png]] here\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "see \\url{http://e.com/a.png} here\n"
+ },
+ "latex-img-rel-dir": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[file:img/a.png]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\begin{center}\n\\includegraphics[width=.9\\linewidth]{img/a.png}\n\\end{center}\n"
+ },
+ "latex-url-braces": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[https://e.com/a{b}c][x]]\n\nhttps://e.com/a{b}c\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\href{https://e.com/a\\{b\\}c}{x}\n\n\\url{https://e.com/a\\{b\\}c}\n"
+ },
+ "latex-url-pct": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[https://e.com/a%20b#c&d=e][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\href{https://e.com/a\\%20b\\#c\\&d=e}{x}\n"
+ },
+ "latex-url-special": {
+  "backend": "latex",
+  "body": true,
+  "input": "[[https://e.com/a$b~c^d\\e|f][x]]\n",
+  "files": {
+   "inc.txt": "included text\n"
+  },
+  "mode": "exact",
+  "want": "\\href{https://e.com/a\\$b\\~c\\^d\\\\e|f}{x}\n"
+ }
+}

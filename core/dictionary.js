@@ -40,7 +40,8 @@ export const DICTIONARY = {
 "default": "Autore"
 },
 "ja": {
-"default": "著者"
+"default": "著者",
+"html": "&#33879;&#32773;"
 },
 "nl": {
 "default": "Auteur"
@@ -64,7 +65,8 @@ export const DICTIONARY = {
 "default": "Autor"
 },
 "ru": {
-"utf-8": "Автор"
+"utf-8": "Автор",
+"html": "&#1040;&#1074;&#1090;&#1086;&#1088;"
 },
 "sl": {
 "default": "Avtor"
@@ -76,13 +78,20 @@ export const DICTIONARY = {
 "default": "Yazar"
 },
 "uk": {
-"utf-8": "Автор"
+"utf-8": "Автор",
+"html": "&#1040;&#1074;&#1090;&#1086;&#1088;"
 },
 "zh-CN": {
-"utf-8": "作者"
+"utf-8": "作者",
+"html": "&#20316;&#32773;"
 },
 "zh-TW": {
-"utf-8": "作者"
+"utf-8": "作者",
+"html": "&#20316;&#32773;"
+},
+"fi": {
+"html": "Tekij&auml;",
+"utf-8": "Tekijä"
 }
 },
 "Continued from previous page": {
@@ -280,7 +289,8 @@ export const DICTIONARY = {
 "default": "Data"
 },
 "ja": {
-"default": "日付"
+"default": "日付",
+"html": "&#26085;&#20184;"
 },
 "nl": {
 "default": "Datum"
@@ -304,7 +314,8 @@ export const DICTIONARY = {
 "default": "Data"
 },
 "ru": {
-"utf-8": "Дата"
+"utf-8": "Дата",
+"html": "&#1044;&#1072;&#1090;&#1072;"
 },
 "sl": {
 "default": "Datum"
@@ -316,13 +327,24 @@ export const DICTIONARY = {
 "default": "Tarih"
 },
 "uk": {
-"utf-8": "Дата"
+"utf-8": "Дата",
+"html": "&#1044;&#1072;&#1090;&#1072;"
 },
 "zh-CN": {
-"utf-8": "日期"
+"utf-8": "日期",
+"html": "&#26085;&#26399;"
 },
 "zh-TW": {
-"utf-8": "日期"
+"utf-8": "日期",
+"html": "&#26085;&#26399;"
+},
+"fi": {
+"html": "P&auml;iv&auml;m&auml;&auml;r&auml;",
+"utf-8": "Päivämäärä"
+},
+"hu": {
+"html": "D&aacute;tum",
+"utf-8": "Dátum"
 }
 },
 "Equation": {
@@ -545,14 +567,16 @@ export const DICTIONARY = {
 "default": "Fodnoter"
 },
 "de": {
-"default": "Fußnoten"
+"default": "Fußnoten",
+"html": "Fu&szlig;noten"
 },
 "eo": {
 "default": "Piednotoj"
 },
 "es": {
 "ascii": "Notas al pie de pagina",
-"default": "Notas al pie de página"
+"default": "Notas al pie de página",
+"html": "Notas al pie de p&aacute;gina"
 },
 "et": {
 "default": "Allmärkused",
@@ -568,7 +592,8 @@ export const DICTIONARY = {
 "default": "Notes de bas de page"
 },
 "ja": {
-"default": "脚注"
+"default": "脚注",
+"html": "&#33050;&#27880;"
 },
 "nl": {
 "default": "Voetnoten"
@@ -593,7 +618,8 @@ export const DICTIONARY = {
 "default": "Note de subsol"
 },
 "ru": {
-"utf-8": "Сноски"
+"utf-8": "Сноски",
+"html": "&#1057;&#1085;&#1086;&#1089;&#1082;&#1080;"
 },
 "sl": {
 "default": "Opombe"
@@ -605,13 +631,28 @@ export const DICTIONARY = {
 "default": "Dipnotlar"
 },
 "uk": {
-"utf-8": "Примітки"
+"utf-8": "Примітки",
+"html": "&#1055;&#1088;&#1080;&#1084;&#1110;&#1090;&#1082;&#1080;"
 },
 "zh-CN": {
-"utf-8": "脚注"
+"utf-8": "脚注",
+"html": "&#33050;&#27880;"
 },
 "zh-TW": {
-"utf-8": "腳註"
+"utf-8": "腳註",
+"html": "&#33139;&#35387;"
+},
+"ca": {
+"html": "Peus de p&agrave;gina",
+"utf-8": "Peus de pàgina"
+},
+"hu": {
+"html": "L&aacute;bjegyzet",
+"utf-8": "Lábjegyzet"
+},
+"it": {
+"html": "Note a pi&egrave; di pagina",
+"utf-8": "Note a piè di pagina"
 }
 },
 "List of Listings": {
@@ -1272,7 +1313,8 @@ export const DICTIONARY = {
 },
 "es": {
 "ascii": "Indice",
-"default": "Índice"
+"default": "Índice",
+"html": "&Iacute;ndice"
 },
 "et": {
 "default": "Sisukord"
@@ -1291,7 +1333,8 @@ export const DICTIONARY = {
 "default": "Indice"
 },
 "ja": {
-"default": "目次"
+"default": "目次",
+"html": "&#30446;&#27425;"
 },
 "nl": {
 "default": "Inhoudsopgave"
@@ -1306,7 +1349,8 @@ export const DICTIONARY = {
 "default": "Innhald"
 },
 "pl": {
-"default": "Spis treści"
+"default": "Spis treści",
+"html": "Spis tre&#x015b;ci"
 },
 "pt_BR": {
 "utf-8": "Índice",
@@ -1316,7 +1360,8 @@ export const DICTIONARY = {
 "default": "Cuprins"
 },
 "ru": {
-"utf-8": "Содержание"
+"utf-8": "Содержание",
+"html": "&#1057;&#1086;&#1076;&#1077;&#1088;&#1078;&#1072;&#1085;&#1080;&#1077;"
 },
 "sl": {
 "default": "Kazalo"
@@ -1328,13 +1373,28 @@ export const DICTIONARY = {
 "default": "İçindekiler"
 },
 "uk": {
-"utf-8": "Зміст"
+"utf-8": "Зміст",
+"html": "&#1047;&#1084;&#1110;&#1089;&#1090;"
 },
 "zh-CN": {
-"utf-8": "目录"
+"utf-8": "目录",
+"html": "&#30446;&#24405;"
 },
 "zh-TW": {
-"utf-8": "目錄"
+"utf-8": "目錄",
+"html": "&#30446;&#37636;"
+},
+"ca": {
+"html": "&Iacute;ndex",
+"utf-8": "Índex"
+},
+"fi": {
+"html": "Sis&auml;llysluettelo",
+"utf-8": "Sisällysluettelo"
+},
+"hu": {
+"html": "Tartalomjegyz&eacute;k",
+"utf-8": "Tartalomjegyzék"
 }
 },
 "Unknown reference": {
@@ -1403,5 +1463,5 @@ export const DICTIONARY = {
 /** The text of `key` in `lang` for an encoding ('ascii', 'latin-1', 'utf-8'); the key itself, which is English, when there is none. */
 export function translate(key, lang, encoding) {
   const e = DICTIONARY[key]?.[Object.keys(DICTIONARY[key]).find((k) => k === lang)];
-  return e?.[encoding] ?? e?.default ?? key;
+  return e?.[encoding] ?? (encoding === 'html' ? e?.['utf-8'] : undefined) ?? e?.default ?? key;
 }

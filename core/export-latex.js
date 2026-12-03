@@ -85,7 +85,7 @@ function plain(s, ctx) {
       if (keep) out += tt(m[3], ctx); else skipSpaces();
       continue;
     }
-    if (c === '[' && (i === 0 || /\s/.test(s[i - 1])) && !/^\[(?:\d*\/\d*|\d*%)\]/.test(rest)) { flush(); out += '{[}'; i++; continue; }
+    if (c === '[' && /(^|\n)[ \t]*$/.test(s.slice(0, i)) && !/^\[(?:\d*\/\d*|\d*%)\]/.test(rest)) { flush(); out += '{[}'; i++; continue; }
     if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); i += m[0].length; continue; }
     if (o["'"] && c === '"') {
       const prev = i > 0 ? s[i - 1] : '';
@@ -106,16 +106,20 @@ const imageArgs = (attr) => {
 };
 
 function inlineImage(path, attr) {
-  return `\\begin{center}\n\\includegraphics${imageArgs(attr)}{${path}}\n\\end{center}`;
+  // an SVG goes in with \includesvg, which takes the name without its extension
+  const svg = /\.svg$/i.test(path);
+  return `\\begin{center}\n\\${svg ? 'includesvg' : 'includegraphics'}${imageArgs(attr)}{${svg ? path.replace(/\.svg$/i, '') : path}}\n\\end{center}`;
 }
 
 function linkLatex(l, ctx) {
   const type = l.type;
+  const wasDesc = ctx.inDesc; ctx.inDesc = (l.desc ?? '').includes('[[');
   const desc = l.desc !== undefined ? inline(l.desc, ctx) : null;
+  ctx.inDesc = wasDesc;
   const path = l.path ?? '';
   if (type === 'http' || type === 'https' || type === 'ftp') {
-    const url = `${type}:${path}`.replace(/([#%&])/g, '\\$1');
-    if (desc === null && isImageUrl(path)) throw new ExportError(`The remote resource "${url}" is considered unsafe, and will not be downloaded`);
+    const url = `${type}:${path}`.replace(/([#%&_{}$~^\\])/g, '\\$1');
+    if (desc === null && isImageUrl(path) && type !== 'http') throw new ExportError(`The remote resource "${type}:${path}" is considered unsafe, and will not be downloaded`);
     return desc === null ? `\\url{${url}}` : `\\href{${url}}{${desc}}`;
   }
   if (type === 'mailto') return desc === null ? `\\url{mailto:${path}}` : `\\href{mailto:${path}}{${desc}}`;
@@ -127,7 +131,7 @@ function linkLatex(l, ctx) {
   if (type === 'file') {
     let file = path.replace(/^file:/, '');
     if (file.startsWith('//')) file = `file:${file}`; else if (file.startsWith('/')) file = `file://${file}`;
-    if (desc === null && isImageUrl(file)) return inlineImage(file, ctx.attr);
+    if (desc === null && isImageUrl(file)) return inlineImage(path.replace(/^file:/, ''), ctx.attr);
     return desc === null ? `\\url{${file}}` : `\\href{${file}}{${desc}}`;
   }
   if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`); }
@@ -137,13 +141,14 @@ function linkLatex(l, ctx) {
   else if (type === 'fuzzy') {
     if (path.startsWith('*')) { const t = ctx.byTitle.get(path.slice(1).trim().toLowerCase()); label = t && `sec:${t.ref}`; }
     else {
-      const key = path.toLowerCase();
+      const key = path.trim().toLowerCase();
       const named = ctx.named.get(key);
       const t = ctx.targets.get(key) ?? ctx.byTitle.get(path.trim().toLowerCase());
       if (named) label = `${named}${named ? ':' : ''}${refOf(`name:${path}`)}`.replace(/^:/, '');
       else if (t) label = t.ref ? `sec:${t.ref}` : t.id;
     }
   }
+  if (!label && type === 'id' && ctx.byIdFold.has(path.toLowerCase()) && ctx.o.inputFile) return desc === null ? `\\url{${ctx.o.inputFile}}` : `\\href{${ctx.o.inputFile}}{${desc}}`;
   if (!label) return brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`);
   return desc === null ? `\\ref{${label}}` : `\\hyperref[${label}]{${desc}}`;
 }
@@ -151,7 +156,7 @@ function linkLatex(l, ctx) {
 /** The LaTeX for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind)).map((o) => expandAbbrev(o, ctx.o));
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph: emph0 } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const emph = ctx.o['*'] === false ? emph0.filter((e) => e.kind === 'verbatim' || e.kind === 'code') : emph0;
@@ -170,7 +175,7 @@ function inline(str, ctx) {
       else if (it.kind === 'radio') out += `\\label{${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}}${plain(it.name, ctx)}`;
       else if (it.kind === 'radio-link') out += `\\hyperref[${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}]{${plain(s.slice(it.start, it.end), ctx)}}`;
       else if (it.kind === 'footnote') {
-        if (!ctx.o.f) { pos = it.end; continue; }
+        if (!ctx.o.f || ctx.inShort) { pos = it.end; continue; }
         out += footnote(it, ctx);
       }
     } else {
@@ -331,14 +336,18 @@ function renderBlock(el, ctx, siblings, k, depth) {
     if (exp !== 'code' && exp !== 'both') return null;
     const cap = el.aff.caption ? `\n\\captionof{figure}{${el.aff.name ? `\\label{lst:${refOf(`name:${el.aff.name}`)}}` : ''}${inline(el.aff.caption, ctx)}}` : '';
     if (body.every(isBlank)) return null;
-    return `${verbatim(srcCode(body, args, ctx), ctx)}${cap}`;
+    const named = el.aff.name && !el.aff.caption ? `\\phantomsection\n\\label{${refOf(`name:${el.aff.name}`)}}\n` : '';
+    return `${named}${verbatim(srcCode(body, args, ctx), ctx)}${cap}`;
   }
-  if (kind === 'example') return verbatim(srcCode(body, args, ctx, 'example'), ctx);
+  if (kind === 'example') return body.length === 0 ? null : `${el.aff.name ? `\\phantomsection\n\\label{${refOf(`name:${el.aff.name}`)}}\n` : ''}${verbatim(srcCode(body, args, ctx, 'example'), ctx)}`;
   if (kind === 'verse') return `\\begin{verse}\n${verse(body, ctx)}\n\\end{verse}`;
   if (kind === 'export') return /^latex$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
   const opt = a.options ? a.options : '';
-  return `\\begin{${kind}}${opt}\n${sub()}\n\\end{${kind}}`;
+  const inner = sub();
+  // a block with nothing in it has no contents, which Emacs writes as the word nil
+  if (inner.trim() === '' && (kind === 'quote' || kind === 'center')) return `\\begin{${kind}}${opt}\nnil\\end{${kind}}`;
+  return `\\begin{${kind}}${opt}\n${inner}\n\\end{${kind}}`;
 }
 
 function figure(el, ctx, l) {
@@ -414,7 +423,9 @@ const PRINT_SETUP = '\\usepackage{array}\n\\usepackage{xurl}\n\\usepackage{fvext
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date }} [opts] */
 /** The language name hyperref gets for #+LANGUAGE (Emacs 30.1 results: de gives German; the others are not recorded and give English). */
-const PDF_LANGUAGES = { de: 'German' };
+// hyperref's pdflang: Org's own names for these codes, else the code with a capital first letter (zh-CN is Zh-Cn)
+const PDF_LANGUAGES = { en: 'English', 'en-gb': 'English', ar: 'Arabic', ca: 'Catalan', cs: 'Czech', da: 'Danish', de: 'German', el: 'Greek', es: 'Spanish', 'es-mx': 'Spanish', fi: 'Finnish', fr: 'French', he: 'Hebrew', hu: 'Magyar', it: 'Italian', nb: 'Norwegian Bokmål', nl: 'Dutch', pl: 'Polish', 'pt-br': 'Portuges', pt: 'Portuges', ro: 'Romanian', ru: 'Russian', sk: 'Slovak', sl: 'Slovene', sv: 'Swedish', tr: 'Turkish', uk: 'Ukrainian' };
+const pdfLanguage = (l) => { const k = (l ?? 'en').trim(); return PDF_LANGUAGES[k] ?? (k === '' ? 'English' : k.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase())); };
 
 export function exportLatex(text, opts = {}) {
   text = expandDocument(text, opts);
@@ -444,7 +455,10 @@ export function exportLatex(text, opts = {}) {
     const todo = h.todo && o.todo ? `{\\bfseries\\sffamily ${h.todo}} ` : '';
     const pri = h.priority && o.pri ? `\\framebox{\\#${h.priority}} ` : '';
     const tags = o.tags && !short && h.tags.length ? `\\hfill{}\\textsc{${h.tags.join(':')}}` : '';
-    return `${todo}${pri}${inline(h.title, ctx)}${tags}`;
+    ctx.inShort = short;
+    const title = inline(h.title, ctx);
+    ctx.inShort = false;
+    return `${todo}${pri}${title}${tags}`;
   };
   const sectionText = (h) => {
     ctx.cur = h;
@@ -470,7 +484,7 @@ export function exportLatex(text, opts = {}) {
     const kids = h.archived ? [] : h.children.filter((c) => !c.dropped);
     if (sectioned(h)) {
       const star = h.isNumbered && !/^(t|yes|true)$/i.test(h.props.UNNUMBERED ?? '') ? '' : '*';
-      let out = `\\${levels[h.depth - 1]}${star}${o.notInToc && o.tags && h.tags.length ? `[${titleOf(h, true)}]` : ''}{${titleOf(h)}}\n${label}\n${h.archived ? '' : sectionText(h)}`;
+      let out = `\\${levels[h.depth - 1]}${star}${(o.notInToc && o.tags && h.tags.length) || (o.f && /\[fn:/.test(h.title)) ? `[${titleOf(h, true)}]` : ''}{${titleOf(h)}}\n${label}\n${h.archived ? '' : sectionText(h)}`;
       let run = [];
       const flush = () => { if (run.length) { out += itemList(run); run = []; } };
       for (const c of kids) { if (sectioned(c)) { flush(); out += headlineLatex(c); } else run.push(c); }
@@ -517,12 +531,12 @@ export function exportLatex(text, opts = {}) {
   return `% Created ${stamp}
 % Intended LaTeX compiler: ${kw.compiler}
 \\documentclass${classOptions}{${kw.class}}
-${ctx.print ? PRINT_FONTS : kw.compiler === 'xelatex' ? '' : '\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n'}\\usepackage{graphicx}
+${ctx.print ? PRINT_FONTS : kw.compiler === 'xelatex' ? '' : kw.compiler === 'lualatex' ? '\\usepackage{amsmath}\n\\usepackage{fontspec}\n' : '\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n'}\\usepackage{graphicx}
 \\usepackage{longtable}
 \\usepackage{wrapfig}
 \\usepackage{rotating}
 \\usepackage[normalem]{ulem}
-${kw.compiler === 'xelatex' && !ctx.print ? '' : '\\usepackage{amsmath}\n\\usepackage{amssymb}\n'}\\usepackage{capt-of}
+${(kw.compiler === 'xelatex' || kw.compiler === 'lualatex') && !ctx.print ? '' : '\\usepackage{amsmath}\n\\usepackage{amssymb}\n'}\\usepackage{capt-of}
 \\usepackage{hyperref}
 ${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}${o.subtitle && sub === null ? `\\\\\\medskip\n\\large ${esc(o.subtitle)}` : ''}}
 \\hypersetup{
@@ -531,7 +545,7 @@ ${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n
  pdfkeywords={${esc(o.keywordList ?? '')}},
  pdfsubject={${esc(o.description ?? '')}},
  pdfcreator={${esc(o.creatorText ?? 'Serita')}},
- pdflang={${PDF_LANGUAGES[o.keywords.LANGUAGE] ?? 'English'}}}
+ pdflang={${pdfLanguage(o.keywords.LANGUAGE)}}}
 \\begin{document}
 
 ${o.title === false ? '' : '\\maketitle\n'}${tocDepth === 0 ? '' : `${typeof tocDepth === 'number' ? `\\setcounter{tocdepth}{${tocDepth}}\n` : ''}\\tableofcontents\n\n`}${bodyText}${o.creator ? `${esc(o.creatorText ?? 'Serita')}\n` : ''}\\end{document}`;

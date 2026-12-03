@@ -133,6 +133,8 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-w': 'refile', 'C-c M-w': 'refile-copy', 'C-c C-x C-a': 'archive-subtree', 'C-c $': 'archive-subtree', 'C-c C-x A': 'archive-sibling', 'C-c C-x a': 'archive-tag',
   'C-c C-x C-i': 'clock-in',
   'C-c C-x C-o': 'clock-out',
+  'C-c C-x C-x': 'clock-in-last',
+  'C-c C-x C-e': 'clock-modify-effort',
   'C-c C-x C-q': 'clock-cancel',
   'C-c C-x C-u': 'update-dblock',
   'C-c C-x C-r': 'clock-report',

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { rowLisp, lispRow, hasLisp, rowVariables, rowChips } from '../core/setting-lisp.js';
+import { settingKey } from '../core/init.js';
+
+const ROWS = ['agenda-files', 'contacts-files', 'diary-file', 'birthday-property', 'diary-on', 'holidays-agenda', 'time-grid', 'date-style', 'tags-column', 'indented', 'stars', 'archive', 'archive-done', 'archive-reversed', 'archive-context', 'ics-scheduled', 'ics-deadline', 'ics-todo', 'ics-body', 'ics-sexps', 'ics-exclude', 'cycle-archived', 'inline-images', 'image-width', 'remote-images', 'tag-inherit', 'tag-inherit-exclude', 'attach-folder', 'attach-method', 'attach-new', 'attach-tag', 'attach-relative', 'attach-inherit', 'attach-link', 'attach-archive', 'attach-expert', 'attach-layouts', 'log-clock-out', 'clock-in-state', 'clock-out-state', 'clock-when-done', 'clock-zero', 'clock-drawer', 'duration', 'duration-units', 'log-drawer', 'log-repeat', 'log-done', 'log-reschedule', 'log-redeadline', 'log-refile', 'shift-select', 'link-abbrev', 'link-search', 'link-keep', 'link-id', 'fn-label', 'fn-section', 'fn-inline', 'fn-adjust', 'refile-new', 'holidays-local', 'html-head', 'refile', 'agenda-prefix', 'capture-templates', 'holidays'];
+const DEFAULTS = { 'org-refile-settings': "(setq org-refile-targets '((nil :level . 1)))", 'org-agenda-prefix-settings': '(setq org-agenda-category-icon-alist nil)', 'org-capture-templates': '(setq org-capture-templates \'(("t" "Task" entry (file+headline ".notes" "Tasks") "* TODO %?")))' };
+
+test('every row with a Lisp form shows its Emacs default as Lisp that stores nothing', async () => {
+  for (const row of ROWS) {
+    assert.ok(hasLisp(row), row);
+    const text = rowLisp(row, () => undefined, DEFAULTS);
+    const r = await lispRow(row, text, DEFAULTS);
+    assert.equal(r.error, undefined, `${row}: ${r.error}`);
+    for (const [k, v] of Object.entries(r.set)) assert.equal(v, '', `${row} ${k} ${text}`);
+  }
+});
+
+test('what a row stores shows back as the same Lisp and stores the same again', async () => {
+  const samples = {
+    'log-done': 'time', 'indented': 't', 'date-style': 'european', 'tags-column': '-60', 'archive': '%s_old::', 'diary-file': 'github:o/r/diary',
+    'ics-exclude': 'a b', 'ics-todo': 'all', 'tag-inherit': 'nil', 'clock-drawer': '2', 'fn-section': 'nil', 'link-abbrev': '(("gh" . "https://github.com/%s"))',
+    'image-width': '(400)', 'duration': 'h:mm', 'contacts-files': 'a.org b.org', 'agenda-files': '("local:a.org" "github:o/r/b.org")', 'holidays-local': '(holiday-fixed 3 14 "Pi Day")',
+    'html-head': '<link rel="stylesheet" href="x.css">', 'attach-layouts': 'prefix-id', 'log-drawer': 'LOGBOOK', 'time-grid': 'nil', 'remote-images': 'download',
+  };
+  for (const [row, stored] of Object.entries(samples)) {
+    const key = settingKey(rowVariables(row)[0]);
+    const text = rowLisp(row, (k) => (k === key ? stored : undefined), DEFAULTS);
+    const r = await lispRow(row, text, DEFAULTS);
+    assert.equal(r.error, undefined, `${row}: ${r.error} in ${text}`);
+    assert.equal(r.set[key], stored, `${row}: ${text}`);
+  }
+});
+
+test('the groups of forms keep their text and the holiday kinds list what is off', async () => {
+  const refile = "(setq org-refile-targets '((nil :maxlevel . 2)))\n(setq org-refile-use-outline-path t)";
+  assert.equal(rowLisp('refile', (k) => (k === 'org-refile-settings' ? refile : undefined), DEFAULTS), refile);
+  assert.equal((await lispRow('refile', refile, DEFAULTS)).set['org-refile-settings'], refile);
+  assert.equal(rowLisp('holidays', () => 'general solar', DEFAULTS), '(setq holiday-christian-holidays nil)');
+  assert.deepEqual((await lispRow('holidays', '(setq holiday-christian-holidays nil)', DEFAULTS)).set, { 'calendar-holidays': 'general solar' });
+});
+
+test('text that is not valid for the row is refused with a reason', async () => {
+  assert.match((await lispRow('log-done', "(setq org-startup-indented t)", DEFAULTS)).error, /not set here/);
+  assert.match((await lispRow('diary-file', '(setq diary-file 3)', DEFAULTS)).error, /string/i);
+  assert.match((await lispRow('tags-column', '(setq org-tags-column "x")', DEFAULTS)).error, /integer/i);
+  assert.ok((await lispRow('log-done', '(setq org-log-done', DEFAULTS)).error);
+});
+
+test('a row of choices offers them as chips; a row of free text offers none', () => {
+  assert.deepEqual(rowChips('indented'), [['t', 'On'], ['nil', 'Off']]);
+  assert.equal(rowChips('log-done').length, 3);
+  assert.equal(rowChips('diary-file'), null);
+});

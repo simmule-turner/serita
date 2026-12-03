@@ -126,7 +126,7 @@ await top().locator('.item', { hasText: 'Emacs' }).first().click();
 const labels = await top().locator('.item span:first-child').allInnerTexts();
 ok(labels.length > 10, 'the Emacs settings list');
 await top().locator('.item', { hasText: 'Image width' }).click();
-ok((await top().locator('.row button').allInnerTexts()).join('|') === '‹ Emacs|Reset|Help|Set', 'a setting sheet has [‹ Emacs][Reset][Help][Set]');
+ok((await top().locator('.row button').allInnerTexts()).join('|') === '‹ Emacs|Reset|Help|Save', 'a setting sheet has [‹ Emacs][Reset][Help][Save]');
 await top().getByRole('button', { name: 'Help', exact: true }).click();
 await info.waitFor();
 ok((await title()).startsWith('(variables)'), 'Help on a setting opens its entry in the Variables manual');

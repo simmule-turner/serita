@@ -1,5 +1,7 @@
 // Effort values, as Org reads them: H:MM (or H:MM:SS), a bare number, or numbers with units (2h, 30min, 1d 3h; units min, h, d, w, m, y).
 
+import { unitMinutes } from './duration.js';
+
 const NUM = '\\d+(?:\\.\\d*)?';
 const UNIT = '(?:min|[dhmwy])';
 const CLOCK = /^[ \t]*(\d+):(\d\d)(?::(\d\d))?[ \t]*$/;
@@ -11,7 +13,6 @@ const BARE = new RegExp(`^[ \\t]*(${NUM})[ \\t]*$`);
 /** @param {string} s */
 export const isEffort = (s) => effortMinutes(s) !== null && !/^[ \t]*$/.test(s);
 
-const PER = { min: 1, h: 60, d: 1440, w: 10080, m: 43200, y: 525960 };
 
 /** The minutes in an effort value (org-duration-to-minutes): H:MM, a bare number of minutes, or numbers with units (optionally followed by H:MM). Null when it is not one. */
 export function effortMinutes(s) {
@@ -26,7 +27,7 @@ export function effortMinutes(s) {
   const pairs = m ? m[1] : UNITS.exec(v)?.[1];
   if (pairs === undefined) return null;
   let total = 0;
-  for (const u of pairs.matchAll(new RegExp(`(${NUM})[ \\t]*(${UNIT})`, 'g'))) total += Number(u[1]) * PER[u[2]];
+  for (const u of pairs.matchAll(new RegExp(`(${NUM})[ \\t]*(${UNIT})`, 'g'))) total += Number(u[1]) * unitMinutes(u[2]);
   if (m) total += Number(m[2]) * 60 + Number(m[3]) + Number(m[4] ?? 0) / 60;
   return total;
 }

@@ -53,6 +53,8 @@ Folding is the same in the Outline and Text views.
 - org-add-note :: adds a note to the entry's log.
 - org-clock-in :: starts the clock on the heading.
 - org-clock-out :: stops the clock and records the time.
+- org-clock-in-last :: ~C-c C-x C-x~ clocks in the heading clocked last again and says "Clocking back".
+- org-clock-modify-effort-estimate :: ~C-c C-x C-e~ changes the Effort of the clocked heading by an amount such as ~+0:30~ or sets it.
 - org-clock-cancel :: stops the clock without recording the time.
 - org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
 - org-dblock-update :: updates the dynamic block at the cursor.

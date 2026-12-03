@@ -5,6 +5,7 @@
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
 import { alignLines } from './table.js';
+import { recalc } from './tblfm.js';
 import { formatStamp, parseDate } from './timestamp.js';
 import { propertiesOf } from './properties.js';
 import { matcher } from './sparse.js';
@@ -291,7 +292,11 @@ function table(files, range, p, ctx, w, multi) {
 
 const tableText = (t) => {
   const aligned = alignLines(t.lines);
-  return [...aligned, ...(t.formula ? [`#+TBLFM: ${t.formula}`] : [])];
+  if (!t.formula) return aligned;
+  // :formula is applied to the table as a #+TBLFM line would be; a formula that cannot be applied leaves the table as it is
+  const lines = [...aligned, `#+TBLFM: ${t.formula}`];
+  const r = recalc(lines.join('\n'), lines.length - 1);
+  return r.error ? lines : r.text.split('\n');
 };
 
 // ---- the block --------------------------------------------------------------------------------------------------------------------

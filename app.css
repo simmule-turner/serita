@@ -275,3 +275,7 @@ sup.em-script { top: -0.3em; }
 .abar button[aria-label='Close'], .abar button[aria-label='Close *Info*'], .abar button[aria-label='Close *Help*'] { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
 .sheet .item .tag-init { color: var(--muted); font-size: 11px; border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; margin-left: 6px; }
 .sheet .item .value { overflow-wrap: anywhere; user-select: text; }
+.sheet textarea.lisp { white-space: pre; overflow: auto; min-height: 220px; tab-size: 2; }
+.sheet .chips .chip.on { background: var(--fg); color: var(--bg); }
+.sheet .chips .chip:not(.add) { flex: 1; align-items: center; text-align: center; }
+.sheet p.error { color: var(--danger); }

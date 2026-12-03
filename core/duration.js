@@ -1,7 +1,16 @@
 // Durations written the way org-duration-format says: h:mm, h:mm:ss, or a list of units such as (("d" . nil) ("h" . t) (special . h:mm)).
 // Written from the Org manual and results recorded from Emacs 30.1 (oracle v0.1.111 x3-dur-fmt-*); no Emacs or Org source was read.
 
-const SIZE = { y: 525960, w: 10080, d: 1440, h: 60, min: 1 };
+const DEFAULT_UNITS = { y: 525960, m: 43200, w: 10080, d: 1440, h: 60, min: 1 };
+const SIZE = { ...DEFAULT_UNITS };
+
+/** org-duration-units: the minutes in each unit, from the setting's text (("min" . 1) ("h" . 60) ("d" . 1440) ...); empty restores the defaults. */
+export function setUnits(text) {
+  Object.assign(SIZE, DEFAULT_UNITS);
+  for (const m of String(text ?? '').matchAll(/\(\s*"([^"]+)"\s*\.\s*(\d+(?:\.\d+)?)\s*\)/g)) if (m[1] in DEFAULT_UNITS) SIZE[m[1]] = Number(m[2]);
+}
+/** The minutes in a unit (min, h, d, w, m, y) under org-duration-units. */
+export const unitMinutes = (u) => SIZE[u];
 const ORDER = ['y', 'w', 'd', 'h', 'min'];
 
 /** Reads the text of org-duration-format: h:mm, h:mm:ss, or a list of (UNIT . REQUIRED) and (special . h:mm). */
