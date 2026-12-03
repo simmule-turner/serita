@@ -19,7 +19,7 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 ** Views
 View switches between Outline and Text; both show the same document and the same folding.
 
-The Outline view lists headings as a tree. The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
+The Outline view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Text view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
 
 The values that are set show as chips (state, priority, scheduled, deadline, tags, effort) that you tap to change; + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Below, in two columns: Text (edit the title or the body, add a note), Insert (a heading or a TODO heading below, heading to text and back), Clock (in, out, cancel), Level and place (promote, demote, move) and Subtree (cut, copy, paste after, refile or refile as a copy, archive, archive to a sibling, toggle the ARCHIVE tag).
 

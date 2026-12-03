@@ -304,6 +304,12 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
 
+### 0.17.9: `core/headmotion.js`, `core/complete.js`, `app/main.js` (heading motion, narrowing, COMMENT, structure templates, completion), `app/ui/keys.js`, `app/ui/palette.js`, `core/manuals.js`, `manual/keys.org`, `ROADMAP.org`, `examples/outline.org`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/guide-keys.test.js`, `test/headmotion.test.js`, `test/complete.test.js`, `test/browser/motion.mjs`
+- Original code. The key list is the Org Compact Guide's key names only; the motion, COMMENT and completion behavior follows what Org 9.7 documents and our recollection of Emacs, and awaits an oracle probe batch.
+
+### 0.17.8: `core/export-ics.js`, `app/main.js` (describe-key modifier row and typed notation, Settings wrap, Outline call), `app/ui/outline-view.js`, `app.css`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `examples/export.org`, `test/export-sample.test.js`, `test/browser/help.mjs`, `test/browser/views.mjs`, `test/browser/info.mjs`
+- Original code. The macro expansion in iCalendar export follows what Emacs 30.1 does with #+MACRO in a whole document; the layouts follow the author's mockups.
+
 ### 0.17.7: `core/clock.js`, `core/setting-lisp.js`, `core/init.js`, `app/main.js` (clock string, org-clock-goto, history), `app/ui/config.js`, `app/ui/keys.js`, `app/ui/palette.js`, `app.css`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/clock-modeline.test.js`, `test/browser/commands.mjs`
 - The clock string format, the total modes and org-clock-goto's messages follow Emacs 30.1 results (Org 9.7.11) from conformance v0.1.119; the unit-test expectations are those strings. Code is original.
 

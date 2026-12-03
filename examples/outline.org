@@ -57,3 +57,11 @@ C-c C-z on this heading asks for a note and files it under the heading as "Note 
 Tap this heading's title for its sheet: Add note, Clock in and out, Archive, the ARCHIVE tag and more sit in two columns.
 - tap this item's text for the list sheet: Change bullet, New item below, Sort
 - [ ] tap the box to toggle it; the text opens the sheet
+
+* Moving between headings
+Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to the next and previous heading that is showing. C-c C-f and C-c C-b go to the next and previous heading with the same parent, and C-c C-u goes up to the parent.
+** First child
+** Second child
+*** Grandchild
+** Third child
+C-x n s narrows to the subtree the cursor is in (the mode line says Narrow) and C-x n w shows everything again. C-c ; toggles COMMENT on a heading. C-c C-, wraps the selected lines in a block of the type you pick. M-TAB completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.

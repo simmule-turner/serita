@@ -29,6 +29,8 @@ import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../cor
 import { DEFAULT_FORMATS, parseAgendaSettings, phoneCells, phoneColumns } from '../core/prefix.js';
 import { parseExtraMenu } from '../core/extra-menu.js';
 import { cutSubtree, subtreeAt, pasteSubtree } from '../core/subtree.js';
+import { completionAt, completeWith } from '../core/complete.js';
+import { visibleHeading, sameLevelHeading, upHeading, toggleComment, structureTemplate, STRUCTURE_TEMPLATES } from '../core/headmotion.js';
 import * as lists from '../core/lists.js';
 import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/universal.js';
 import { defineFunctions } from '../core/diary.js';
@@ -587,7 +589,7 @@ function renderModeLine() {
   if (!b) { $('modeline').textContent = ''; return; }
   const { line, col } = cursorPosition();
   const where = b.name === null ? b.title : `${parseName(b.name).path} (${STORAGE_LABEL[parseName(b.name).provider]})`;
-  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}`;
+  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
   $('modeline').replaceChildren(base, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []));
@@ -637,7 +639,7 @@ function render() {
     $('outline').replaceChildren();
   } else if (shown) {
     const a = analyze(shown.text);
-    const proj = project(shown.text, hiddenLines(a.foldables, shown.folds), ellipsisLines(a.foldables, shown.folds), { hideStars: hideStars(), indent: indentOn(shown) });
+    const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: hideStars(), indent: indentOn(shown) });
     cur = { id: shown.id, a, proj };
     if (editor.value !== proj.value) {
       editor.value = proj.value;
@@ -645,7 +647,7 @@ function render() {
       if (sel) editor.setSelectionRange(toShown(proj, sel.start), toShown(proj, sel.end));
     }
     pendingSel = null;
-    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, hideStars: false, indent: false, tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: tableNumbers }, on: outlineOn });
+    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: tableNumbers }, on: outlineOn });
     if (!$('keyrow').hidden) keyRow.layout();
   } else {
     cur = null;
@@ -1472,7 +1474,7 @@ async function lispScreen(row) {
   let error = '';
   for (;;) {
     const out = await panel((sheet, close) => {
-      const box = h('textarea', { class: 'lisp', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      const box = h('textarea', { class: 'lisp', wrap: wrapOn() ? 'soft' : 'off', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
       box.value = text; box.readOnly = locked;
       const form = (lisp) => `(setq ${rowVariables(row)[0]} ${lisp})`;
       const chipRow = chips ? h('div', { class: 'chips' }, ...chips.map(([lisp, name]) => h('button', { class: box.value === form(lisp) ? 'chip on' : 'chip', onclick: (e) => { box.value = form(lisp); for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
@@ -1503,7 +1505,7 @@ async function plainScreen(row) {
   let error = '';
   for (;;) {
     const out = await panel((sheet, close) => {
-      const box = h('textarea', { class: 'lisp', rows: '2', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      const box = h('textarea', { class: 'lisp', wrap: wrapOn() ? 'soft' : 'off', rows: '2', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
       box.value = text;
       const chipRow = kind === 'bool' ? h('div', { class: 'chips' }, ...[['true', 'On'], ['false', 'Off']].map(([v, name]) => h('button', { class: box.value === `${key}: ${v}` ? 'chip on' : 'chip', onclick: (e) => { box.value = `${key}: ${v}`; for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
       put(sheet, h('h2', {}, label), error ? h('p', { class: 'error' }, error) : null, chipRow, box,
@@ -2504,6 +2506,91 @@ async function bulkAction(st, files, view) {
   for (const c of created) { const b = await bufferFor(c.file); if (b) session.apply(b.id, { text: c.text }); else session.createFile(c.file, c.text); }
   message(`Acted on ${done} entries`);
   return true;
+}
+
+const unique = (xs) => [...new Set(xs)];
+
+// ---- Narrowing (C-x n s, C-x n w) ----------------------------------------------------------------------
+
+/** The heading line each buffer is narrowed to. Narrowing leaves the lines outside the subtree out of the Text view, as folding does. */
+const narrowed = new Map();
+
+/** `hidden` with every line outside the buffer's narrowed subtree added. Narrowing ends when its heading is gone. */
+function withoutOutsideNarrowing(id, a, hidden) {
+  const line = narrowed.get(id);
+  if (line === undefined) return hidden;
+  const hd = a.heads.find((x) => x.line === line);
+  if (!hd) { narrowed.delete(id); return hidden; }
+  const out = new Set(hidden);
+  for (let i = 0; i < a.nodes.length; i++) if (i < hd.line || i >= hd.end) out.add(i);
+  return out;
+}
+
+/** C-x n s: narrows to the subtree the cursor is in. */
+function narrowToSubtree() {
+  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  const hd = enclosingHead();
+  if (!hd) { message('Before first headline', true); return; }
+  narrowed.set(currentBuffer().id, hd.line);
+  render();
+}
+
+/** C-x n w: shows the whole buffer again. */
+function widen() {
+  if (!narrowed.delete(currentBuffer().id)) return;
+  const at = cursorOffset();
+  render();
+  placeOffset(at);
+}
+
+/** M-TAB: completes the tag, #+ keyword, property name or entity at the cursor. A sole match is inserted; otherwise the longest shared prefix is, and the rest are listed. */
+async function completeAtPoint() {
+  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  const b = currentBuffer();
+  const at = cursorOffset();
+  const r = completionAt(b.text, at, { tags: unique(cur.a.heads.flatMap((x) => x.tags ?? [])) });
+  if (!r || r.candidates.length === 0) { message('No match'); return; }
+  const put = (str) => { runEdit((t) => ({ text: t.slice(0, r.from) + str + t.slice(r.to) })); placeOffset(r.from + str.length); r.to = r.from + str.length; };
+  const w = completeWith(r);
+  if (r.candidates.length === 1) { if (b.text.slice(r.from, r.to) === w) message('Sole completion'); else put(w); return; }
+  if (w.length > r.to - r.from) put(w);
+  const pick = await choose('Completions', r.candidates.map((c) => ({ label: c, value: c })));
+  if (pick) put(pick + r.suffix);
+}
+
+// ---- Heading motion, COMMENT and structure templates ----------------------------------------------------
+
+/** C-c C-n, C-c C-p, C-c C-f, C-c C-b and C-c C-u: moves the cursor to another heading. */
+function headingMotion(how, dir = 1) {
+  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  const { line } = kindAtCursor();
+  const heads = cur.a.heads;
+  try {
+    if (how === 'visible') {
+      const r = visibleHeading(heads, hiddenLines(cur.a.foldables, currentBuffer().folds), line, dir);
+      if (r.edge) goTo(r.edge === 'end' ? editor.value.length : 0); else placeCursor(r.line);
+    } else placeCursor(how === 'same' ? sameLevelHeading(heads, line, dir) : upHeading(heads, line));
+  } catch (e) { failure(e); }
+}
+
+/** C-c ;: toggles COMMENT on the heading the cursor is in. */
+function toggleCommentHere() {
+  const hd = enclosingHead();
+  if (!hd) { message('Before first headline', true); return; }
+  runEdit((t) => toggleComment(t, hd.line, hd.todo));
+}
+
+/** C-c C-,: asks for a block type and wraps the selected lines in it, or inserts an empty block at the cursor. */
+async function structureTemplateHere() {
+  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  const type = await choose('Select a structure template', STRUCTURE_TEMPLATES.map(([key, text]) => ({ key, label: `${key}  ${text}`, value: text })));
+  if (!type) return;
+  const a = lineAt(cur.proj, editor.selectionStart);
+  const region = editor.selectionStart !== editor.selectionEnd;
+  let to = lineAt(cur.proj, editor.selectionEnd);
+  if (region && toFull(cur.proj, editor.selectionEnd) === lineOffset(currentBuffer().text, to) && to > a) to--;
+  const r = runEdit((t) => structureTemplate(t, type, region ? { line: a, from: a, to } : { line: a }));
+  if (r) placeOffset(lineOffset(r.text, r.line) + r.col);
 }
 
 // ---- Structure commands, the Outline view's taps, and the Emacs keys ------------------------------------
@@ -3784,6 +3871,17 @@ const COMMANDS = {
   'beginning-of-buffer': () => { leaveHere(); goTo(0); },
   'end-of-buffer': () => { leaveHere(); goTo(editor.value.length); },
   'back': () => goBack(),
+  'next-visible-heading': () => headingMotion('visible', 1),
+  'previous-visible-heading': () => headingMotion('visible', -1),
+  'forward-heading-same-level': () => headingMotion('same', 1),
+  'backward-heading-same-level': () => headingMotion('same', -1),
+  'up-heading': () => headingMotion('up'),
+  'mark-ring-push': () => { leaveHere(); },
+  'narrow-to-subtree': () => narrowToSubtree(),
+  'complete-at-point': () => completeAtPoint(),
+  'widen': () => widen(),
+  'toggle-comment': () => toggleCommentHere(),
+  'structure-template': () => structureTemplateHere(),
   'info': () => openInfo(),
   'describe-variable': () => describeVariable(),
   'describe-key': () => describeKey(),
@@ -4478,6 +4576,9 @@ async function describeVariable() {
 }
 
 /** Describes what a key sequence runs: the entry of its command. `seq` is chords such as ['C-c', 'C-s']. */
+/** A typed key in Emacs notation: c- and m- are C- and M- (s- stays Super). */
+const upperModifiers = (k) => k.replace(/^((?:[cm]-)+)/, (m) => m.toUpperCase());
+
 function describeChords(seq) {
   const shown = seq.join(' ');
   const r = createKeymap(TEXT_KEYS);
@@ -4501,7 +4602,7 @@ function describeKey() {
     const onKey = (e) => {
       if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); done(null); return true; }
       const typed = input.value.trim();
-      if (e.key === 'Enter' && typed !== '') { e.preventDefault(); done(typed.split(/\s+/)); return true; }
+      if (e.key === 'Enter' && typed !== '') { e.preventDefault(); done(typed.split(/\s+/).map(upperModifiers)); return true; }
       const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
       const plain = !chord || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey);
       if (plain || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
@@ -4522,8 +4623,14 @@ function describeKey() {
       setPrompt = (t) => { prompt.textContent = t; };
       finish = () => close(undefined);
       input.addEventListener('keydown', onKey);
-      put(sheet, h('h2', {}, 'Describe key'), prompt, input,
-        h('div', { class: 'row' }, h('button', { onclick: () => done(null) }, 'Cancel'), h('button', { class: 'primary', onclick: () => { const t = input.value.trim(); done(t ? t.split(/\s+/) : null); } }, 'Describe')));
+      // Meta, Ctrl and Shift wait for the next letter and write it in Emacs notation (Ctrl, then c, types C-c); Tab types TAB.
+      const held = { 'C-': false, 'M-': false, 'S-': false };
+      const holds = ['Meta', 'Ctrl', 'Shift'].map((label, i) => { const k = ['M-', 'C-', 'S-'][i]; const b = h('button', { type: 'button', 'aria-pressed': 'false', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { held[k] = !held[k]; b.setAttribute('aria-pressed', String(held[k])); b.classList.toggle('primary', held[k]); } }, label); return b; });
+      const typeKey = (name) => { const pre = ['C-', 'M-', 'S-'].filter((k) => held[k]).join(''); input.value += `${input.value && !input.value.endsWith(' ') ? ' ' : ''}${pre}${name} `; for (const k of Object.keys(held)) held[k] = false; for (const b of holds) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('primary'); } input.focus(); };
+      input.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertText' && e.data?.length === 1 && Object.values(held).some(Boolean)) { e.preventDefault(); typeKey(e.data); } });
+      const modRow = h('div', { class: 'row' }, ...holds, h('button', { type: 'button', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => typeKey('TAB') }, 'Tab'));
+      put(sheet, h('h2', {}, 'Describe key'), prompt, input, modRow,
+        h('div', { class: 'row' }, h('button', { onclick: () => done(null) }, 'Cancel'), h('button', { class: 'primary', onclick: () => { const t = input.value.trim(); done(t ? t.split(/\s+/).map(upperModifiers) : null); } }, 'Describe')));
       input.focus();
     });
   });

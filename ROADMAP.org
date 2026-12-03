@@ -15,6 +15,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: screen and views
 - Empty folders are not shown when browsing, because storage lists files only.
 - Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines, and god-mode for the C-c prefix.
+- Org Compact Guide keys not built, each for a reason: C-c C-x q (tag groups need the #+TAGS group syntax); C-' and C-, (cycle the agenda files; the agenda here chooses its files in a sheet); the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
+- Narrowing applies to the Text view; the Outline view has no cursor to narrow around.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.

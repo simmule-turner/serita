@@ -21,6 +21,10 @@ await page.locator('.sheet .item', { hasText: 'Info' }).click();
 await info.waitFor();
 ok(await title() === '(serita) Top', 'Info opens at the Top node of the Guide');
 ok(await info.locator('.imenu .item').count() > 20, 'the Top node has a menu of the Guide');
+ok(await info.locator('.imenu .item').evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 44.5)), 'each menu item is one line of at most 44px');
+ok(await info.locator('.ifoot button').evaluateAll((els) => els.every((e) => Math.round(e.getBoundingClientRect().height) === 44)), 'the Info buttons are 44px, as in the agenda');
+ok(await page.evaluate(() => { const b = document.querySelector('#back').getBoundingClientRect(); const f = document.querySelector('#infopane .ifoot').getBoundingClientRect(); return b.hidden || b.bottom <= f.top + 1; }), 'the back button sits above the Info buttons');
+
 await info.locator('.imenu .item', { has: page.locator('span:first-child', { hasText: /^\d*\s*Tables$/ }) }).first().click();
 ok((await title()).includes('Tables'), 'a menu item goes to its node');
 ok((await info.locator('.itrail').innerText()).includes('Up: Top'), 'the node shows Next, Prev and Up');

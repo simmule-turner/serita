@@ -139,7 +139,8 @@ function stampsOf(lines, withTimestamps, includeSexps = true) {
 }
 
 /** The text of Org lines as the ASCII exporter prints it, without a trailing newline. */
-const asText = (lines, width) => exportAscii(lines.join('\n'), { body: true, width }).replace(/\n+$/, '').replace(/[ \t]+$/gm, '');
+/** Plain text for a title or a body; `head` carries the document's #+TITLE, #+MACRO and similar lines, so {{{macros}}} in it expand as in the whole document. */
+const asText = (lines, width, head) => exportAscii([...head, ...lines].join('\n'), { body: true, width }).replace(/\n+$/, '').replace(/[ \t]+$/gm, '');
 /** Day names in the text come from the date, as the exporter prints timestamps. */
 const fixDays = (s) => s.replace(/([<[])(\d{4})-(\d\d)-(\d\d)(?:(\s)[^\s\d>\]]+)?/g, (all, o, y, m, d, sep) => `${o}${y}-${m}-${d}${sep ?? ' '}${dayName(+y, +m, +d)}`);
 
@@ -154,6 +155,7 @@ export function exportIcs(text, opts = {}) {
   const c = { ...ICS_DEFAULTS, ...opts };
   text = expandDocument(text, opts);
   const o = exportSettings(text);
+  const head = text.split('\n').filter((l) => /^#\+(?:TITLE|AUTHOR|EMAIL|DATE|MACRO|LINK):/i.test(l));
   const explicit = [...text.matchAll(/^[ \t]*#\+EXCLUDE_TAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].trim().split(/\s+/).filter(Boolean));
   o.excludeTags = [...explicit, ...c.excludeTags]; // ox-icalendar leaves noexport alone (Org 9.7.11)
   if (c.archived === true || o.arch === true) o.arch = true;
@@ -205,11 +207,11 @@ export function exportIcs(text, opts = {}) {
     }
     const catsLine = `CATEGORIES:${cats.join(',')}`;
 
-    const summaryOf = () => props.SUMMARY ?? asText([h.title], 100000).split('\n')[0].replace(/(<[^>]+>|\[\d{4}-[^\]]+\]) /g, '$1  ');
+    const summaryOf = () => props.SUMMARY ?? asText([h.title], 100000, head).split('\n')[0].replace(/(<[^>]+>|\[\d{4}-[^\]]+\]) /g, '$1  ');
     const body = (() => {
       if (props.DESCRIPTION !== undefined) return props.DESCRIPTION;
       if (c.includeBody === false || c.includeBody === 0) return '';
-      let t = lines.length ? fixDays(asText(lines, 70)) : '';
+      let t = lines.length ? fixDays(asText(lines, 70, head)) : '';
       if (typeof c.includeBody === 'number') t = t.slice(0, c.includeBody);
       return t;
     })();

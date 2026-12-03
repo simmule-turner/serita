@@ -180,6 +180,9 @@ Settings, Emacs, Keys and editing.
 ** org-startup-indented
 ~t~ shows deeper headings indented when a file is opened. Default: ~nil~. Settings: Indent files on open.
 
+** org-startup-truncated
+~t~ (the default in Emacs) cuts long lines at the screen edge; ~nil~ wraps them. Serita wraps by default, as a phone screen needs, and the Wrap lines button in the Text view toolbar toggles it. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
+
 ** org-support-shift-select
 ~t~ lets S-left and S-right select text where Org has no use for them. Default: ~nil~. Settings: Shift-selection.
 

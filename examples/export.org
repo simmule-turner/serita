@@ -44,13 +44,13 @@ Plain text export (Format, Plain text) draws the table below with dashes[fn:1] a
 [fn:1] Footnotes come at the end.
 
 * Included file
-#+INCLUDE: reads a file saved beside this one. Save a file named parts.org next to your copy of this one, and add this line where its text should appear:
+The #+INCLUDE keyword reads a file saved beside this one. Save a file named parts.org next to your copy of this one, and add this line where its text should appear:
 #+begin_example
 #+INCLUDE: "parts.org" :minlevel 2
 #+end_example
 
-* Calendar and contacts :noexport:
-Export, Format, iCalendar writes the timestamp below as an event (use the Export sheet on a file with these headings). Settings, Emacs, iCalendar, Tasks set to Open adds the TODO below as a task; Commands, org-icalendar-export-agenda-files writes a calendar for each agenda file.
+* Calendar and contacts
+Export, Format, iCalendar writes the timestamp below as an event; Format vCard writes the contact at the end as a card. Settings, Emacs, iCalendar, Tasks set to Open adds the TODO below as a task; Commands, org-icalendar-export-agenda-files writes a calendar for each agenda file.
 ** Dentist
 <2026-12-01 Tue 10:00-11:00>
 ** TODO Send the report

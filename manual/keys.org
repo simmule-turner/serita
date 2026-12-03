@@ -11,8 +11,11 @@ Folding is the same in the Outline and Text views.
 - org-force-cycle-archived :: folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
+- org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.
+- org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in; the mode line says Narrow. The Text view only.
+- widen :: ~C-x n w~ shows the whole buffer again.
 - org-sparse-tree :: shows only the lines that match a regexp, and the headings above them.
-- org-match-sparse-tree :: shows the headings whose tags or properties match a query.
+- org-match-sparse-tree :: ~C-c / m~ or ~C-c \~ shows the headings whose tags or properties match a query.
 - org-show-todo-tree :: shows the entries that are not done, or only those with the keyword you give.
 - org-check-deadlines :: shows deadlines that are past due or coming up within 14 days; a prefix argument changes the number of days.
 - org-check-before-date :: shows entries scheduled or due before a date.
@@ -29,6 +32,13 @@ Folding is the same in the Outline and Text views.
 - org-metadown :: moves the subtree, list item or table row down past its sibling.
 - org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
+- org-next-visible-heading :: ~C-c C-n~ moves to the next heading that is showing; past the last one it goes to the end of the buffer.
+- org-previous-visible-heading :: ~C-c C-p~ moves to the previous heading that is showing.
+- org-forward-heading-same-level :: ~C-c C-f~ moves to the next heading with the same parent ("No following same-level heading" at the last).
+- org-backward-heading-same-level :: ~C-c C-b~ moves to the previous heading with the same parent.
+- outline-up-heading :: ~C-c C-u~ moves to the parent of the heading the cursor is in ("Already at top level of the outline").
+- org-toggle-comment :: ~C-c ;~ puts COMMENT in front of the heading's title, after the TODO keyword and priority, or takes it out. A commented heading is not exported.
+- org-insert-structure-template :: ~C-c C-,~ asks for a block type (a ascii, c center, C comment, e example, E export, h html, l latex, q quote, s src, v verse) and wraps the selected lines in ~#+begin_~ and ~#+end_~, or inserts an empty block with the cursor inside; for src and export the cursor is after the type, ready for the language.
 - org-cut-subtree :: cuts the subtree at the cursor.
 - org-copy-subtree :: copies the subtree at the cursor.
 - org-paste-subtree :: pastes a subtree at the level of the cursor.
@@ -63,6 +73,7 @@ Folding is the same in the Outline and Text views.
 
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
+- completion-at-point :: ~M-TAB~ completes what is at the cursor: a tag after ~:~ on a heading, a keyword after ~#+~, a property name inside a drawer, an entity after ~\~. A sole match is inserted; otherwise the shared prefix is, and the matches are listed to pick from.
 - org-set-property :: sets a property of the entry.
 - org-delete-property :: removes a property from the entry.
 
@@ -156,7 +167,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-refile :: moves the entry under another heading, in this file or another.
 - org-refile-copy :: copies the entry under another heading and keeps the original.
 - org-refile-cache-clear :: forgets the list of refile targets so that it is read again.
-- org-archive-subtree :: moves the subtree to the archive file.
+- org-archive-subtree :: ~C-c $~ or ~C-c C-x C-s~ moves the subtree to the archive file.
 - org-archive-to-archive-sibling :: moves the subtree to an Archive heading beside it.
 - org-toggle-archive-tag :: adds or removes the ARCHIVE tag, which keeps the tree folded.
 
@@ -192,7 +203,7 @@ Emacs's own keys, in the Text view.
 - info :: opens the Info reader at the Serita Guide. [[info:info#Starting][The reader's manual]] says how it works.
 - describe-function :: asks for a command by name and shows its entry in the Help tab.
 - describe-variable :: asks for a variable by name or by words of what it does, with its value beside each name, and shows its entry in the Help tab with the value and who set it.
-- describe-key :: waits for a key and shows the entry of the command it runs; a key can also be typed in Emacs notation, such as C-c C-s, and accepted with RET. An unbound key is reported as undefined.
+- describe-key :: waits for a key and shows the entry of the command it runs; a key can also be typed in Emacs notation, such as C-c C-s (c- and m- count as C- and M-), and accepted with RET. In the Outline view the panel has Meta, Ctrl, Shift and Tab buttons: tap Ctrl, then a letter, and the field gets C-c. An unbound key is reported as undefined.
 - apropos-command :: searches commands, then keys, then variables, for the words you type.
 - read-only-mode :: toggles read-only for the buffer; the mode line shows %% when it is read-only. A file whose first line is # -*- buffer-read-only: t; -*- opens read-only.
 - org-export-dispatch :: exports to HTML, LaTeX, slides or plain text.

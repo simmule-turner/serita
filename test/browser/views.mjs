@@ -19,6 +19,9 @@ const view = async (name) => { await page.click('#btn-view'); await btn(name).cl
 await page.fill('#editor', '#+TITLE: t\n* TODO A\nbody\n** B\nb body\n* D\n- [ ] one\n- [ ] two\n');
 await view('Outline');
 ok((await page.locator('.ol-head').count()) === 3, 'the Outline view lists the three headings');
+ok((await page.locator('.ol-head .stars').count()) === 0 && !(await page.locator('#outline').innerText()).includes('*'), 'the Outline view shows no stars');
+ok((await page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((r) => r.style.paddingLeft))).join() === '0ch,2ch,0ch', 'the Outline view indents a heading by two characters for each level below the first');
+
 ok((await page.locator('.ol-line').allTextContents()).some((t) => t.includes('b body')), 'the text under an open heading is shown');
 ok((await page.locator('#modeline').textContent()).includes('Outline'), 'the mode line names the view');
 

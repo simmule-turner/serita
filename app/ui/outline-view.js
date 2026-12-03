@@ -14,10 +14,10 @@ const CHECKBOX = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?)\[([ X-])\]
 
 /**
  * @param {HTMLElement} root
- * @param {{ text: string, folds: object, hideStars: boolean, indent?: boolean,
+ * @param {{ text: string, folds: object, tables?: object,
  *   on: { cycle(line: number): void, todo(line: number): void, actions(line: number): void, checkbox(line: number): void, item(line: number): void, cell(line: number, col: number): void } }} o
  */
-export function renderOutline(root, { text, folds, hideStars, indent = false, tables = null, on }) {
+export function renderOutline(root, { text, folds, tables = null, on }) {
   const { heads, items, drawers, foldables, nodes, todo } = analyze(text);
   const hidden = hiddenLines(foldables, folds);
   const dots = ellipsisLines(foldables, folds);
@@ -36,15 +36,14 @@ export function renderOutline(root, { text, folds, hideStars, indent = false, ta
     if (node.type === 'table-row' || node.type === 'table-rule') {
       const v = tableView(text, line);
       tableEnd = v.end;
-      rows.push(drawTable(v, on, tables, indent ? `calc(32px + ${level * 2}ch)` : null));
+      rows.push(drawTable(v, on, tables, `calc(36px + 1ch + ${level * 2}ch)`));
       return;
     }
     if (hd) {
       const hasContent = hd.end > hd.line + 1;
       const isDone = hd.todo !== null && todo.done.includes(hd.todo);
-      rows.push(h('div', { class: 'ol-head', 'data-line': String(line) },
+      rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: ${(hd.level - 1) * 2}ch` },
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
-        h('span', { class: 'stars' }, indent ? `${' '.repeat((hd.level - 1) * 2)}*` : hideStars ? `${' '.repeat(hd.level - 1)}*` : '*'.repeat(hd.level)),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
         h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null) : [hd.title])),
         hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
@@ -57,7 +56,7 @@ export function renderOutline(root, { text, folds, hideStars, indent = false, ta
     const m = CHECKBOX.exec(raw);
     const it = itemAt.get(line);
     const chev = it && it.end > it.line + 1 ? h('button', { class: 'ichev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, folds[line] ? '▸' : '▾') : null;
-    rows.push(h('div', { class: `ol-line${raw.trim() === '' ? ' blank' : ''}`, 'data-line': String(line), style: indent ? `padding-left: calc(32px + ${level * 2}ch)` : undefined, ...(node.type === 'list-item' && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : {}) }, chev, m ? [m[1], h('button', { class: 'box', 'aria-label': m[2] === 'X' ? 'Checked' : 'Unchecked', onclick: () => on.checkbox(line) }, `[${m[2]}]`), ...rich(m[3], m[1].length + 3)] : raw === '' ? ' ' : rich(raw, 0)));
+    rows.push(h('div', { class: `ol-line${raw.trim() === '' ? ' blank' : ''}`, 'data-line': String(line), style: `--pad: calc(36px + 1ch + ${level * 2}ch)`, ...(node.type === 'list-item' && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : {}) }, chev, m ? [m[1], h('button', { class: 'box', 'aria-label': m[2] === 'X' ? 'Checked' : 'Unchecked', onclick: () => on.checkbox(line) }, `[${m[2]}]`), ...rich(m[3], m[1].length + 3)] : raw === '' ? ' ' : rich(raw, 0)));
   });
   root.replaceChildren(...rows);
 }

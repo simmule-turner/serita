@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.9
+Org Compact Guide keys are now complete except tag groups and the agenda-file cycling keys. C-c C-n, C-c C-p, C-c C-f, C-c C-b and C-c C-u move between headings; C-x n s narrows to a subtree and C-x n w widens; C-c ; toggles COMMENT; C-c C-, wraps lines in a block; M-TAB completes tags, #+ keywords, property names and entities; C-c %, C-c \ and C-c C-x C-s join C-c &, C-c / m and C-c $. A test lists every Guide key as bound or unbound with a reason.
+Verified: unit tests for the new logic and the motion browser tests.
+
+* 0.17.8
+The Outline view drops the stars and indents two columns per level, with larger chevrons. Info menu items are one line each, and the back and more buttons sit above the Info buttons instead of covering them. Describe key takes c- and m- as C- and M-, and in the Outline view has Meta, Ctrl, Shift and Tab buttons. Info search matches are readable in dark mode, org-startup-truncated is described and wraps Settings text, and iCalendar export expands the file's macros.
+Verified: the export sample runs through every format; related browser tests.
+
 * 0.17.7
 While a clock runs, the mode line shows its time and Effort as Emacs does, [0:15/2:00] (Heading), counting up each minute; tapping it, or C-c C-x C-j, goes to the clocked heading (C-u picks from the last five). Three new settings choose where the string shows, how long it may be, and whether go-to finds the last task when no clock runs. Clock total modes follow Emacs.
 Verified: Emacs 30.1 oracle results for 38 cases, then unit tests and related browser tests.
