@@ -71,6 +71,9 @@ import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
 import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
+import { blocks as sourceBlocks, languageOf as babelLanguage } from '../core/babel.js';
+import { fontify } from '../core/lisp-font.js';
+import { indentLisp } from '../core/lisp-indent.js';
 import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DEFAULT_FORMAT as WEATHER_FORMAT } from '../core/weather.js';
 import { where as solarWhere, sunriseSunset, monthSunTimes, dateLabel, localZone } from '../core/solar.js';
 import { radioLineSet, radioNames, radioBreaks } from '../core/links.js';
@@ -448,20 +451,24 @@ function locateBrokenLink(e, text) {
 }
 
 async function runExport(b0) {
-  const b = { ...b0, text: await babelUI.prepareExport(await attach.expandLinks(b0.text).catch(() => b0.text)) };
+  const source = await attach.expandLinks(b0.text).catch(() => b0.text);
+  const origin = []; // Babel writes results into a copy of the text: origin[n] is the line of `source` that line n of the copy came from
+  const b = { ...b0, text: await babelUI.prepareExport(source, origin) };
+  const copyLine = (line) => { const n = origin.indexOf(line); return n < 0 ? Math.min(line, origin.length - 1) : n; };
   if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
   const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
   if (exportChoice.scope === 'subtree') {
-    const at = kindAtCursor().line;
+    const at = copyLine(kindAtCursor().line);
     let i = Math.min(at, lines.length - 1);
     while (i >= 0 && !/^\*+[ \t]/.test(lines[i])) i--;
     if (i < 0) throw new Error('Not in a subtree');
     o.subtree = i;
   }
   if (exportChoice.visible) {
-    const hidden = hiddenLines(analyze(b.text).foldables, b.folds);
-    o.visible = new Set(lines.map((_, i) => i).filter((i) => !hidden.has(i)));
+    const hidden = hiddenLines(analyze(source).foldables, b.folds);
+    let shown = true; // a line Babel wrote in is as visible as the line before it
+    o.visible = new Set(lines.map((_, i) => i).filter((i) => { if (origin[i] !== null) shown = !hidden.has(origin[i]); return shown; }));
   }
   if (exportChoice.format === 'ics' || exportChoice.format === 'vcf') {
     let region = lines;
@@ -684,9 +691,32 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => rend
 // The layer behind the text: line numbers and the search match. It lays out its lines exactly as the editor does.
 let hit = null;
 let marks = []; // what a sparse tree matched ({ line, from, to } in the real text), shown in the highlight color until C-c C-c
+/** org-src-fontify-natively: for each line of the text that is in a source block, how to draw it ({ line: its class, spans: the colored ranges of an Emacs Lisp line }). */
+let sourceLayerMemo = { key: null, layer: null };
+function sourceLayer(text) {
+  const on = setting('org-src-fontify-natively') !== 'nil';
+  const key = `${on}\u0000${text}`;
+  if (sourceLayerMemo.key === key) return sourceLayerMemo.layer;
+  const rows = new Map();
+  let colored = false;
+  if (on && /#\+begin_src/i.test(text)) {
+    const lines = text.split('\n');
+    for (const b of sourceBlocks(text)) {
+      rows.set(b.begin, { line: 'tv-blockline' }); rows.set(b.end, { line: 'tv-blockline' });
+      const lisp = babelLanguage(b.lang) === 'emacs-lisp';
+      const spans = lisp ? fontify(lines.slice(b.begin + 1, b.end).join('\n')) : [];
+      colored ||= lisp;
+      for (let r = b.begin + 1; r < b.end; r++) rows.set(r, { line: 'tv-block', spans: spans[r - b.begin - 1] ?? [] });
+    }
+  }
+  sourceLayerMemo = { key, layer: { rows, colored } };
+  return sourceLayerMemo.layer;
+}
 function paintOverlay() {
   const hl = $('hl');
-  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && !/\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value))) { hl.replaceChildren(); return; }
+  const layer = cur && !editor.hidden ? sourceLayer(editor.value) : { rows: new Map(), colored: false };
+  $('main').classList.toggle('colored', layer.colored);
+  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !/\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value))) { hl.replaceChildren(); return; }
   hl.style.width = `${editor.clientWidth}px`;
   let at = 0;
   let number = 0;
@@ -714,14 +744,18 @@ function paintOverlay() {
         kids.splice(0, 1, ...out, text.slice(pos));
       }
     }
-    if (kids.length === 1 && typeof kids[0] === 'string') {
+    const src = layer.rows.get(row);
+    if (src?.spans && kids.length === 1 && typeof kids[0] === 'string') {
+      const cut = [...new Set([0, text.length, ...src.spans.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
+      kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const cls = src.spans.find((x) => x.from <= a && x.to >= cut[i + 1])?.cls; return cls ? h('span', { class: cls }, text.slice(a, cut[i + 1])) : text.slice(a, cut[i + 1]); }));
+    } else if (!src && kids.length === 1 && typeof kids[0] === 'string') {
       const d = decorations(text, emph.get(row) ?? [], radioOk.has(row) ? radios : [], broken.get(row) ?? []);
       if (d.length) {
         const cut = [...new Set([0, text.length, ...d.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
         kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const z = cut[i + 1]; const cls = d.filter((x) => x.from <= a && x.to >= z).map((x) => x.cls).join(' '); return cls ? h('span', { class: cls }, text.slice(a, z)) : text.slice(a, z); }));
       }
     }
-    return h('div', { class: 'hl-line', ...(lineNumbers() ? { 'data-n': String(number) } : {}) }, ...kids);
+    return h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(lineNumbers() ? { 'data-n': String(number) } : {}) }, ...kids);
   }));
   hl.scrollTop = editor.scrollTop;
   hl.scrollLeft = editor.scrollLeft;
@@ -1320,6 +1354,8 @@ const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inh
 
 const EMACS_ROWS = [
   ['Babel', 'babel-confirm', 'Ask before running code', () => (setting('org-confirm-babel-evaluate') === 'nil' ? 'Run' : 'Ask'), 'babel evaluate confirm eval code block'],
+  ['Babel', 'babel-fontify', 'Highlight source blocks', () => yesNo(setting('org-src-fontify-natively') !== 'nil'), 'babel source code color font lock fontify'],
+  ['Babel', 'babel-tab', 'TAB works as in the language', () => yesNo(setting('org-src-tab-acts-natively') !== 'nil'), 'babel source code tab indent natively'],
   ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
     const v = setting(variable);
     if (kind === 'toggle') return yesNo(v === 't');
@@ -1394,7 +1430,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'babel-confirm': 'org-confirm-babel-evaluate', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -1485,7 +1521,7 @@ async function lispScreen(row) {
   for (;;) {
     const out = await panel((sheet, close) => {
       const box = h('textarea', { class: 'lisp', wrap: wrapOn() ? 'soft' : 'off', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
-      box.value = text; box.readOnly = locked;
+      box.value = indentLisp(text); box.readOnly = locked; // shown indented as Emacs Lisp is, with spaces only
       const form = (lisp) => `(setq ${rowVariables(row)[0]} ${lisp})`;
       const chipRow = chips ? h('div', { class: 'chips' }, ...chips.map(([lisp, name]) => h('button', { class: box.value === form(lisp) ? 'chip on' : 'chip', onclick: (e) => { box.value = form(lisp); for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
       put(sheet, h('h2', {}, label), locked ? h('p', {}, 'Set by the init file. Read-only.') : null, error ? h('p', { class: 'error' }, error) : null, chipRow, box,
@@ -1764,7 +1800,9 @@ const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
 const babelUI = createBabel({ h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset: () => cursorOffset(),
   baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
   targetName: (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, path.slice(0, path.lastIndexOf('/') + 1) + file); },
-  write: (name, text) => app.storage.write(name, text) });
+  write: (name, text) => app.storage.write(name, text),
+  askText: (o) => askText(o), placeOffset: (p) => placeOffset(p),
+  region: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null) });
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
   show: (kind) => { leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
@@ -3940,6 +3978,7 @@ const COMMANDS = {
     if (a?.num !== undefined) { message('Cycling with a numeric argument is not supported', true); return; }
     // C-u TAB cycles the whole buffer; C-u C-u TAB goes back to the startup visibility and C-u C-u C-u TAB shows everything
     if (a) { globalVisibility(a, true); return; }
+    if (viewMode() === 'text' && babelUI.tab()) return;
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line);
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
@@ -4086,7 +4125,9 @@ const COMMANDS = {
   'babel-execute-buffer': () => babelUI.executeBuffer(),
   'babel-execute-subtree': () => babelUI.executeSubtree(),
   'babel-tangle': () => babelUI.tangle(),
-  'babel-remove-result': () => babelUI.removeResult(),
+  'babel-remove-result': () => babelUI.removeResult(arg !== null),
+  'babel-expand-src-block': () => babelUI.expand(),
+  'babel-demarcate-block': () => babelUI.demarcate(),
   'table-plot': () => plotTable(),
   'table-recalculate-buffer': () => recalculateBuffer(),
   'table-iterate-buffer': () => iterateBuffer(),

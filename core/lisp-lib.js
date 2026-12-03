@@ -27,10 +27,37 @@ export function show(x, quote = true) {
   if (isSym(x)) return x.sym;
   if (x instanceof Pair) { const parts = [show(x.car, quote)]; let r = x.cdr; while (r instanceof Pair) { parts.push(show(r.car, quote)); r = r.cdr; } return `(${parts.join(' ')}${r === null ? '' : ` . ${show(r, quote)}`})`; }
   if (isVec(x)) return `[${x.map((y) => show(y, quote)).join(' ')}]`;
-  if (Array.isArray(x)) return `(${x.map((y) => show(y, quote)).join(' ')})`;
-  if (x instanceof HashTable) return '#<hash-table>';
-  if (x && x.lambda) return '#<lambda>';
+  if (Array.isArray(x)) {
+    const mark = x.length === 2 && isSym(x[0]) ? QUOTES[x[0].sym] : undefined;
+    if (mark !== undefined && x.tail === undefined) return mark + show(x[1], quote);
+    return `(${x.map((y) => show(y, quote)).join(' ')})`;
+  }
+  if (x instanceof HashTable) return showTable(x, quote);
+  if (x && x.quote !== undefined) return `'${show(x.quote, quote)}`;
+  if (x && x.subr) return `#<subr ${x.subr}>`;
+  if (x && x.native) return '#<function>';
+  if (x && x.lambda) return showClosure(x, quote);
+  if (x && x.struct) return `#s(${x.struct}${x.values.map((v) => ` ${show(v, quote)}`).join('')})`;
   return String(x);
+}
+const QUOTES = { quote: "'", function: "#'", '`': '`', ',': ',', ',@': ',@' };
+function showTable(h, quote) {
+  const data = [...h.map.values()].map(([k, v]) => `${show(k, quote)} ${show(v, quote)}`).join(' ');
+  return `#s(hash-table${h.test === 'eql' ? '' : ` test ${h.test}`}${data ? ` data (${data})` : ''})`;
+}
+/** A lambda prints as an interpreted closure: its parameters, its body and the lexical variables it captured. */
+function showClosure(fn, quote) {
+  const params = fn.bind ? null : fn.lambda.map((n) => ({ sym: n }));
+  const used = new Set();
+  const walk = (f) => { if (isSym(f)) used.add(f.sym); else if (Array.isArray(f)) { if (isSym(f[0]) && f[0].sym === 'quote') return; f.forEach(walk); if (f.tail !== undefined) walk(f.tail); } };
+  fn.body.forEach(walk);
+  for (const p of fn.lambda) used.delete(p);
+  const captured = [];
+  for (let e = fn.env; e; e = e.up) for (const [k, v] of e.vars) if (used.has(k) && !captured.some((c) => c[0] === k)) captured.push([k, v]);
+  const env = captured.length ? `(${captured.map(([k, v]) => show(cons({ sym: k }, v), quote)).join(' ')})` : '(t)';
+  const body = `(${fn.body.map((f) => show(datum(f), quote)).join(' ')})`;
+  const doc = fn.doc !== undefined ? ` nil ${show(fn.doc, true)}` : '';
+  return `#[${params === null ? '(&rest args)' : show(params.length ? params : null, quote)} ${body} ${env}${doc}]`;
 }
 
 /** Signals an error as Emacs does: a condition name and its data; the message reads "condition data...". */
@@ -47,11 +74,12 @@ export function errorMessage(e) {
   let cond = e.cond; let data = e.data;
   if (cond === undefined) { const m = String(e.message); const i = m.indexOf(' '); cond = i < 0 ? m : m.slice(0, i); data = i < 0 ? [] : [m.slice(i + 1)]; if (cond === 'error' || cond === 'user-error') return data[0] ?? ''; }
   const d = (data ?? []).map((x) => show(x, true));
-  if (cond === 'error' || cond === 'user-error') return data?.length ? show(data[0], false) : '';
+  if (cond === 'error' || cond === 'user-error') return data?.length ? show(data[0], false) + (data.length > 1 ? `: ${data.slice(1).map((x) => show(x, true)).join(', ')}` : '') : '';
   const table = { 'wrong-type-argument': 'Wrong type argument', 'args-out-of-range': 'Args out of range', 'wrong-number-of-arguments': 'Wrong number of arguments', 'void-function': 'Symbol’s function definition is void',
     'void-variable': 'Symbol’s value as variable is void', 'arith-error': 'Arithmetic error', 'no-catch': 'No catch for tag', 'search-failed': 'Search failed', 'end-of-file': 'End of file during parsing',
     'excessive-lisp-nesting': 'Lisp nesting exceeds ‘max-lisp-eval-depth’', 'cl-assertion-failed': 'Assertion failed', 'overflow-error': 'Arithmetic overflow error', 'invalid-function': 'Invalid function', 'setting-constant': 'Attempt to set a constant symbol' };
-  const label = table[cond] ?? cond;
+  if (table[cond] === undefined && cond !== 'error' && cond !== 'user-error') return `peculiar error${d.length ? `: ${d.join(', ')}` : ''}`;
+  const label = table[cond];
   return d.length ? `${label}: ${d.join(', ')}` : label;
 }
 
@@ -107,8 +135,9 @@ const exponent = (v, d) => v.toExponential(d).replace(/e([+-])(\d)$/, 'e$10$2');
 export function format(fmt, args) {
   if (typeof fmt !== 'string') wrongType('stringp', fmt);
   let n = 0;
-  return fmt.replace(/%([-+ 0#]*)(\d*)(?:\.(\d+))?([sSdoxXcefg%])/g, (all, flags, width, prec, c) => {
+  return fmt.replace(/%(\d+\$)?([-+ 0#]*)(\d*)(?:\.(\d+))?([sSdoxXcefg%])/g, (all, field, flags, width, prec, c) => {
     if (c === '%') return '%';
+    if (field) n = Number.parseInt(field, 10) - 1;
     if (n >= args.length) fail('error', 'Not enough arguments for format string');
     const a = args[n++];
     const numeric = 'doxXefg'.includes(c);
@@ -123,6 +152,7 @@ export function format(fmt, args) {
       else if (c === 'o' || c === 'x' || c === 'X') {
         const k = isInt(a) ? (BigInt(a) < 0n ? -BigInt(a) : BigInt(a)) : BigInt(Math.trunc(mag));
         s = k.toString(c === 'o' ? 8 : 16); if (c === 'X') s = s.toUpperCase();
+        if (flags.includes('#') && k !== 0n) s = (c === 'o' ? '0' : c === 'x' ? '0x' : '0X') + s;
       } else if (c === 'e') s = exponent(mag, prec === undefined ? 6 : +prec);
       else if (c === 'f') s = fixedText(mag, prec === undefined ? 6 : +prec);
       else s = gText(mag, prec === undefined ? 6 : Math.max(1, +prec));
@@ -205,7 +235,7 @@ export function makeLib({ callFn, folding }) {
     stringp: (x) => typeof x === 'string', symbolp: (x) => x === null || x === true || isSym(x), listp: (x) => isList(x) || x instanceof Pair, consp: (x) => x instanceof Pair || (isList(x) && x !== null && x.length > 0),
     atom: (x) => !(x instanceof Pair || (isList(x) && x !== null && x.length > 0)), vectorp: isVec, keywordp: (x) => isSym(x) && x.sym.startsWith(':'), 'proper-list-p': (x) => (isList(x) ? (x ?? []).length : null),
     functionp: (x) => !!(x && x.lambda) || isSym(x), 'char-or-string-p': (x) => typeof x === 'string' || isInt(x), characterp: (x) => isInt(x) && x >= 0 && x <= 0x3fffff, 'hash-table-p': (x) => x instanceof HashTable,
-    'type-of': (x) => ({ sym: x === null ? 'symbol' : x === true ? 'symbol' : isInt(x) ? 'integer' : isFlo(x) ? 'float' : typeof x === 'string' ? 'string' : isSym(x) ? 'symbol' : isVec(x) ? 'vector' : x instanceof Pair || Array.isArray(x) ? 'cons' : x instanceof HashTable ? 'hash-table' : 'interpreted-function' }),
+    'type-of': (x) => (x && x.struct ? { sym: x.struct } : { sym: x === null ? 'symbol' : x === true ? 'symbol' : isInt(x) ? 'integer' : isFlo(x) ? 'float' : typeof x === 'string' ? 'string' : isSym(x) ? 'symbol' : isVec(x) ? 'vector' : x instanceof Pair || Array.isArray(x) ? 'cons' : x instanceof HashTable ? 'hash-table' : 'interpreted-function' }),
 
     // conses and lists
     cons, car, cdr, 'car-safe': (x) => (x instanceof Pair || (Array.isArray(x) && !x.vector && x.length) ? car(x) : null), 'cdr-safe': (x) => (x instanceof Pair || (Array.isArray(x) && !x.vector && x.length) ? cdr(x) : null),
@@ -214,7 +244,7 @@ export function makeLib({ callFn, folding }) {
     setcar: (c, v) => { if (c instanceof Pair) c.car = v; else if (isList(c) && c !== null && c.length) c[0] = v; else wrongType('consp', c); return v; },
     setcdr: (c, v) => { if (c instanceof Pair) c.cdr = v; else if (isList(c) && c !== null && c.length) { const rest = v === null ? [] : isList(v) ? v : wrongType('listp', v); c.length = 1; c.push(...rest); } else wrongType('consp', c); return v; },
     length: (x) => (x === null ? 0 : typeof x === 'string' ? [...x].length : Array.isArray(x) ? x.length : wrongType('sequencep', x)), 'safe-length': (x) => (Array.isArray(x) ? x.length : 0), 'string-width': (s) => [...strArg(s)].length,
-    nth: (n, l) => { const a = listItems(l); return a[intArg(n)] ?? null; }, nthcdr: (n, l) => { const a = listItems(l); return nilIf(a.slice(Math.max(0, intArg(n)))); },
+    nth: (n, l) => { const a = listItems(l); return a[Math.max(0, intArg(n))] ?? null; }, nthcdr: (n, l) => { const a = listItems(l); return nilIf(a.slice(Math.max(0, intArg(n)))); },
     elt: (s, n) => { const a = seqOf(s); if (intArg(n) >= a.length || n < 0) fail('args-out-of-range', s, n); return a[n]; },
     last: (l, n = 1) => { const a = listItems(l); return nilIf(a.slice(Math.max(0, a.length - intArg(n)))); }, butlast: (l, n = 1) => { const a = listItems(l); return nilIf(a.slice(0, Math.max(0, a.length - intArg(n)))); },
     take: (n, l) => nilIf(listItems(l).slice(0, Math.max(0, intArg(n)))), ntake: (n, l) => nilIf(listItems(l).slice(0, Math.max(0, intArg(n)))),
@@ -251,7 +281,21 @@ export function makeLib({ callFn, folding }) {
       for (let n = 0; ; n++) { const v = n === 0 ? from : arith('+', from, arith('*', n, step)); const c = compare(v, to); if (up ? c === 1 : c === -1) break; out.push(v); if (out.length > 1e6) fail('error', 'Too many elements'); }
       return nilIf(out);
     },
-    sort: (seq, f) => { if (seq === null) return null; if (typeof seq === 'string') wrongType('list-or-vector-p', seq); return fromSeqLike(seq, sortArr(seqOf(seq), f)); },
+    sort: (seq, ...rest) => {
+      if (seq === null) return null;
+      if (typeof seq === 'string') wrongType('list-or-vector-p', seq);
+      if (rest.length && isSym(rest[0]) && rest[0].sym.startsWith(':')) {
+        const o = {}; for (let i = 0; i + 1 < rest.length; i += 2) o[rest[i].sym] = rest[i + 1];
+        const key = o[':key'] == null ? (x) => x : (x) => call1(o[':key'], x);
+        const less = o[':lessp'] == null ? lt : (a, b) => truthy(call1(o[':lessp'], a, b));
+        const arr = sortArr(seqOf(seq), { native: ([a, b]) => (truthy(o[':reverse']) ? less(key(b), key(a)) : less(key(a), key(b))) });
+        if (truthy(o[':in-place'])) { arr.forEach((x, i) => { seq[i] = x; }); return seq; }
+        return fromSeqLike(seq, arr);
+      }
+      const arr = sortArr(seqOf(seq), rest[0]);
+      arr.forEach((x, i) => { seq[i] = x; });
+      return seq;
+    },
 
     // mapping and sequence functions
     mapcar: (f, s) => nilIf(seqOf(s).map((x) => call1(f, x))), mapc: (f, s) => { seqOf(s).forEach((x) => call1(f, x)); return s; },

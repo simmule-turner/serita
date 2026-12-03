@@ -1,0 +1,149 @@
+[
+ {
+  "id": "dm-empty",
+  "kind": "demarcate",
+  "input": "",
+  "at": 0,
+  "expect": "#+begin_src \n#+end_src\n",
+  "point": 12
+ },
+ {
+  "id": "dm-outside-lang",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n#+end_src\ntext\n",
+  "at": 0,
+  "expect": "#+begin_src emacs-lisp \n(a)\n#+end_src\n#+begin_src \n#+end_src\ntext\n",
+  "point": 50
+ },
+ {
+  "id": "dm-region",
+  "kind": "demarcate",
+  "input": "one\ntwo\nthree\n",
+  "at": 0,
+  "expect": "#+begin_src \none\ntwo\n#+end_src\nthree\n",
+  "point": 12,
+  "region": [
+   0,
+   8
+  ]
+ },
+ {
+  "id": "dm-split",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n(b)\n(c)\n#+end_src\n",
+  "at": 28,
+  "expect": "#+begin_src emacs-lisp\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b)\n  (c)\n#+end_src\n",
+  "point": 40
+ },
+ {
+  "id": "dm-split-first",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n(b)\n#+end_src\n",
+  "at": 24,
+  "expect": "#+begin_src emacs-lisp\n#+end_src\n\n#+begin_src emacs-lisp\n  (a)\n  (b)\n#+end_src\n",
+  "point": 34
+ },
+ {
+  "id": "dm-inblock-last",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n(b)\n#+end_src\n",
+  "at": 31,
+  "expect": "#+begin_src emacs-lisp\n  (a)\n  (b)\n#+end_src\n\n#+begin_src emacs-lisp\n\n#+end_src\n",
+  "point": 46
+ },
+ {
+  "id": "dm-split-hdr",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp :results output :var x=1\n(a)\n(b)\n#+end_src\n",
+  "at": 52,
+  "expect": "#+begin_src emacs-lisp :results output :var x=1\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp :results output :var x=1\n  (b)\n#+end_src\n",
+  "point": 65
+ },
+ {
+  "id": "dm-split-mid",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n(b)\n(c)\n#+end_src\n",
+  "at": 30,
+  "expect": "#+begin_src emacs-lisp\n  (a)\n  (b\n#+end_src\n\n#+begin_src emacs-lisp\n  )\n  (c)\n#+end_src\n",
+  "point": 45
+ },
+ {
+  "id": "dm-split-name",
+  "kind": "demarcate",
+  "input": "#+NAME: nm\n#+begin_src emacs-lisp \n(a)\n(b)\n#+end_src\n",
+  "at": 39,
+  "expect": "#+name: nm\n#+begin_src emacs-lisp\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b)\n#+end_src\n",
+  "point": 51
+ },
+ {
+  "id": "dm-split-res",
+  "kind": "demarcate",
+  "input": "#+begin_src emacs-lisp \n(a)\n(b)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "at": 28,
+  "expect": "#+begin_src emacs-lisp\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b)\n#+end_src\n\n#+RESULTS:\n: 3\n",
+  "point": 40
+ },
+ {
+  "id": "exp-0",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :var x=5\n(+ x 1)\n#+end_src\n",
+  "line": 1,
+  "expect": "(let ((x '5))\n(+ x 1)\n)"
+ },
+ {
+  "id": "exp-1",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :var x=5 :var y=\"a\"\n(+ x y)\n#+end_src\n",
+  "line": 1,
+  "expect": "(let ((x '5)\n      (y '\"a\"))\n(+ x y)\n)"
+ },
+ {
+  "id": "exp-2",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :var l='(1 2 3)\nl\n#+end_src\n",
+  "line": 1,
+  "expect": "(let ((l '(1 2 3)))\nl\n)"
+ },
+ {
+  "id": "exp-3",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :var s=\"hi there\"\ns\n#+end_src\n",
+  "line": 1,
+  "expect": "(let ((s '\"hi there\"))\ns\n)"
+ },
+ {
+  "id": "exp-4",
+  "kind": "expand",
+  "input": "#+NAME: t\n| 1 | 2 |\n| a | b |\n\n#+begin_src emacs-lisp :var t=t\nt\n#+end_src\n",
+  "line": 5,
+  "expect": "(let ((t '((1 2) (\"a\" \"b\"))))\nt\n)"
+ },
+ {
+  "id": "exp-5",
+  "kind": "expand",
+  "input": "#+NAME: one\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n#+begin_src emacs-lisp :noweb yes\n<<one>>\n#+end_src\n",
+  "line": 5,
+  "expect": "(+ 1 2)\n"
+ },
+ {
+  "id": "exp-6",
+  "kind": "expand",
+  "input": "#+NAME: one\n#+begin_src emacs-lisp \n(+ 1 2)\n#+end_src\n#+begin_src emacs-lisp \n<<one>>\n#+end_src\n",
+  "line": 5,
+  "expect": "<<one>>\n"
+ },
+ {
+  "id": "exp-7",
+  "kind": "expand",
+  "input": "#+begin_src emacs-lisp :prologue \"(setq a 1)\" :epilogue \"(setq b 2)\"\n(+ 1 2)\n#+end_src\n",
+  "line": 1,
+  "expect": "(+ 1 2)\n"
+ },
+ {
+  "id": "exp-8",
+  "kind": "expand",
+  "input": "#+begin_src python :var x=5\nprint(x)\n#+end_src\n",
+  "line": 1,
+  "expect": "print(x)"
+ }
+]

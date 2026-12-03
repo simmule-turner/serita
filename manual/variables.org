@@ -74,6 +74,10 @@ Tags a heading's children do not inherit, as a list. Default: none. Settings: Ta
 Settings, Emacs, Babel.
 ** org-confirm-babel-evaluate
 ~t~ asks before a source block runs; ~nil~ runs it without asking. A block with ~:eval query~ always asks and one with ~:eval no~ never runs. Default: ~t~. Settings: Ask before running code.
+** org-src-fontify-natively
+~t~ colors the code of a source block as its language's mode does (Emacs Lisp for now); ~nil~ leaves it plain. Default: ~t~. Settings: Highlight source blocks.
+** org-src-tab-acts-natively
+~t~ makes TAB in a source block (and in the C-c ' buffer) indent the line as the language does (Emacs Lisp for now), with spaces only; ~nil~ leaves TAB alone there. Default: ~t~. Settings: TAB works as in the language.
 
 * Attachments
 Settings, Emacs, Attachments.

@@ -9,11 +9,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm run check
-      - run: npm test
+      - if: ${{ !cancelled() }}
+        run: npm test
         env: { TZ: UTC }
-      - run: npm test
+      - if: ${{ !cancelled() }}
+        run: npm test
         env: { TZ: America/New_York }
-      - run: npm test
+      - if: ${{ !cancelled() }}
+        run: npm test
         env: { TZ: Pacific/Auckland }
   browser:
     runs-on: ubuntu-latest
@@ -22,17 +25,31 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install -g playwright
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/run.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/app.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/update.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/views.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/keyboard.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/tools.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/appearance.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/motion.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/commands.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/sun.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/weather.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/scripts.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/images.mjs
-      - run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/export.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/run.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/app.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/update.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/views.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/keyboard.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/tools.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/appearance.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/motion.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/commands.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/sun.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/weather.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/scripts.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/images.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/export.mjs

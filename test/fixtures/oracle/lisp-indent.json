@@ -1,0 +1,257 @@
+[
+ {
+  "id": "ind-already",
+  "input": "(defun f (x)\n  (let ((a 1))\n    a))",
+  "expect": "(defun f (x)\n  (let ((a 1))\n    a))"
+ },
+ {
+  "id": "ind-and",
+  "input": "(and a\nb\nc)",
+  "expect": "(and a\n     b\n     c)"
+ },
+ {
+  "id": "ind-blank",
+  "input": "(a\n\nb)",
+  "expect": "(a\n\n b)"
+ },
+ {
+  "id": "ind-call",
+  "input": "(foo a\nb\nc)",
+  "expect": "(foo a\n     b\n     c)"
+ },
+ {
+  "id": "ind-call2",
+  "input": "(foo\na\nb)",
+  "expect": "(foo\n a\n b)"
+ },
+ {
+  "id": "ind-call3",
+  "input": "(foo (bar a\nb)\nc)",
+  "expect": "(foo (bar a\n          b)\n     c)"
+ },
+ {
+  "id": "ind-catch",
+  "input": "(catch 'x\nbody)",
+  "expect": "(catch 'x\n  body)"
+ },
+ {
+  "id": "ind-char",
+  "input": "(a ?\\(\nb)",
+  "expect": "(a ?\\(\n   b)"
+ },
+ {
+  "id": "ind-cl-defun",
+  "input": "(cl-defun f (&key a)\nbody)",
+  "expect": "(cl-defun f (&key a)\n  body)"
+ },
+ {
+  "id": "ind-closing",
+  "input": "(a\nb\n)",
+  "expect": "(a\n b\n )"
+ },
+ {
+  "id": "ind-comment",
+  "input": "(a\n;; c\nb)",
+  "expect": "(a\n ;; c\n b)"
+ },
+ {
+  "id": "ind-comment2",
+  "input": "(a ; c\nb)",
+  "expect": "(a ; c\n b)"
+ },
+ {
+  "id": "ind-cond",
+  "input": "(cond\n((= 1 2)\n'a)\n(t\n'b))",
+  "expect": "(cond\n ((= 1 2)\n  'a)\n (t\n  'b))"
+ },
+ {
+  "id": "ind-condcase",
+  "input": "(condition-case e\nbody\n(error\nh))",
+  "expect": "(condition-case e\n    body\n  (error\n   h))"
+ },
+ {
+  "id": "ind-custom",
+  "input": "(my-form a\nb\nc)",
+  "expect": "(my-form a\n         b\n         c)"
+ },
+ {
+  "id": "ind-declare",
+  "input": "(defun f (x)\n(declare (indent 1))\n(x))",
+  "expect": "(defun f (x)\n  (declare (indent 1))\n  (x))"
+ },
+ {
+  "id": "ind-defun",
+  "input": "(defun f (x)\n(let ((a 1)\n(b 2))\n(+ a b x)))",
+  "expect": "(defun f (x)\n  (let ((a 1)\n        (b 2))\n    (+ a b x)))"
+ },
+ {
+  "id": "ind-defvar",
+  "input": "(defvar a 1\n\"doc\")",
+  "expect": "(defvar a 1\n  \"doc\")"
+ },
+ {
+  "id": "ind-docstr",
+  "input": "(defun f ()\n\"doc\nmore\"\n(x))",
+  "expect": "(defun f ()\n  \"doc\nmore\"\n  (x))"
+ },
+ {
+  "id": "ind-dolist",
+  "input": "(dolist (x l)\n(foo x)\n(bar x))",
+  "expect": "(dolist (x l)\n  (foo x)\n  (bar x))"
+ },
+ {
+  "id": "ind-funcall",
+  "input": "(funcall f\na\nb)",
+  "expect": "(funcall f\n         a\n         b)"
+ },
+ {
+  "id": "ind-if",
+  "input": "(if a\nb\nc)",
+  "expect": "(if a\n    b\n  c)"
+ },
+ {
+  "id": "ind-ifnl",
+  "input": "(if a\n(b\nc)\n(d))",
+  "expect": "(if a\n    (b\n     c)\n  (d))"
+ },
+ {
+  "id": "ind-keyword",
+  "input": "(foo :a 1\n:b 2)",
+  "expect": "(foo :a 1\n     :b 2)"
+ },
+ {
+  "id": "ind-lambda",
+  "input": "(mapcar (lambda (x)\n(* x 2))\n'(1 2))",
+  "expect": "(mapcar (lambda (x)\n          (* x 2))\n        '(1 2))"
+ },
+ {
+  "id": "ind-let*",
+  "input": "(let* ((a 1)\n(b 2))\nbody)",
+  "expect": "(let* ((a 1)\n       (b 2))\n  body)"
+ },
+ {
+  "id": "ind-let",
+  "input": "(let ((a 1)\n(b 2))\nbody)",
+  "expect": "(let ((a 1)\n      (b 2))\n  body)"
+ },
+ {
+  "id": "ind-letrec",
+  "input": "(letrec ((f 1))\nf)",
+  "expect": "(letrec ((f 1))\n  f)"
+ },
+ {
+  "id": "ind-lisp-int",
+  "input": "(a\n  b\n    c)",
+  "expect": "(a\n b\n c)"
+ },
+ {
+  "id": "ind-list",
+  "input": "'(a\nb\nc)",
+  "expect": "'(a\n  b\n  c)"
+ },
+ {
+  "id": "ind-list2",
+  "input": "(list 1\n2\n3)",
+  "expect": "(list 1\n      2\n      3)"
+ },
+ {
+  "id": "ind-loop",
+  "input": "(cl-loop for x in l\ncollect x\nsum 1)",
+  "expect": "(cl-loop for x in l\n         collect x\n         sum 1)"
+ },
+ {
+  "id": "ind-nested",
+  "input": "(a (b (c\nd)\ne)\nf)",
+  "expect": "(a (b (c\n       d)\n      e)\n   f)"
+ },
+ {
+  "id": "ind-or",
+  "input": "(or a\nb)",
+  "expect": "(or a\n    b)"
+ },
+ {
+  "id": "ind-pcase",
+  "input": "(pcase x\n(1\n'a)\n(_\n'b))",
+  "expect": "(pcase x\n  (1\n   'a)\n  (_\n   'b))"
+ },
+ {
+  "id": "ind-prog1",
+  "input": "(prog1 a\nb)",
+  "expect": "(prog1 a\n  b)"
+ },
+ {
+  "id": "ind-progn",
+  "input": "(progn\na\nb)",
+  "expect": "(progn\n  a\n  b)"
+ },
+ {
+  "id": "ind-quoted",
+  "input": "'((a . 1)\n(b . 2))",
+  "expect": "'((a . 1)\n  (b . 2))"
+ },
+ {
+  "id": "ind-save",
+  "input": "(save-excursion\na\nb)",
+  "expect": "(save-excursion\n  a\n  b)"
+ },
+ {
+  "id": "ind-seq",
+  "input": "(seq-let (a b) x\nbody)",
+  "expect": "(seq-let (a b) x\n  body)"
+ },
+ {
+  "id": "ind-setq",
+  "input": "(setq a 1\nb 2)",
+  "expect": "(setq a 1\n      b 2)"
+ },
+ {
+  "id": "ind-str",
+  "input": "(message \"a\nb\"\nc)",
+  "expect": "(message \"a\nb\"\n         c)"
+ },
+ {
+  "id": "ind-string-paren",
+  "input": "(a \"(\"\nb)",
+  "expect": "(a \"(\"\n   b)"
+ },
+ {
+  "id": "ind-tabs",
+  "input": "(a\n\tb)",
+  "expect": "(a\n b)"
+ },
+ {
+  "id": "ind-thread",
+  "input": "(thread-first a\nb\nc)",
+  "expect": "(thread-first a\n              b\n              c)"
+ },
+ {
+  "id": "ind-top2",
+  "input": "(a)\n(b\nc)",
+  "expect": "(a)\n(b\n c)"
+ },
+ {
+  "id": "ind-unwind",
+  "input": "(unwind-protect\nbody\ncleanup)",
+  "expect": "(unwind-protect\n    body\n  cleanup)"
+ },
+ {
+  "id": "ind-vec",
+  "input": "[1\n2\n3]",
+  "expect": "[1\n 2\n 3]"
+ },
+ {
+  "id": "ind-when",
+  "input": "(when a\nb\nc)",
+  "expect": "(when a\n  b\n  c)"
+ },
+ {
+  "id": "ind-while",
+  "input": "(while a\nb\nc)",
+  "expect": "(while a\n  b\n  c)"
+ },
+ {
+  "id": "ind-with",
+  "input": "(with-temp-buffer\na\nb)",
+  "expect": "(with-temp-buffer\n  a\n  b)"
+ }
+]

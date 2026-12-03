@@ -106,6 +106,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-v b': 'babel-execute-buffer', 'C-c C-v C-b': 'babel-execute-buffer',
   'C-c C-v s': 'babel-execute-subtree', 'C-c C-v C-s': 'babel-execute-subtree',
   'C-c C-v t': 'babel-tangle', 'C-c C-v C-t': 'babel-tangle',
+  'C-c C-v v': 'babel-expand-src-block', 'C-c C-v C-v': 'babel-expand-src-block', 'C-c C-v d': 'babel-demarcate-block', 'C-c C-v C-d': 'babel-demarcate-block',
   'C-c C-v k': 'babel-remove-result', 'C-c C-v C-k': 'babel-remove-result',
   'C-c " g': 'table-plot',
   'C-c }': 'table-toggle-numbers',

@@ -2,6 +2,7 @@
 // C-c ' edit buffer and the export preparation. The work itself is core/babel.js; this wires it to the buffer, the sheets and storage.
 import * as babel from '../../core/babel.js';
 import { makeLisp } from '../../core/elisp.js';
+import { indentOf } from '../../core/lisp-indent.js';
 
 const PREVIEW_LINES = 6;
 
@@ -64,12 +65,42 @@ export function createBabel(d) {
     runRange(() => start, () => end);
   }
 
-  function removeResult() {
+  /** C-c C-v k; with a prefix argument the results of every block in the buffer go. */
+  function removeResult(all = false) {
     const b = currentBuffer();
     const { line } = where(b.text);
-    const t = babel.removeResult(b.text, line);
+    const t = all ? babel.removeAllResults(b.text) : babel.removeResult(b.text, line);
     if (t === b.text) { message('No result to remove'); return; }
     session.apply(b.id, { text: t });
+  }
+
+  /** C-c C-v v: shows the code the block at the cursor would run, in a buffer of its own. */
+  async function expand() {
+    const b = currentBuffer();
+    const { line } = where(b.text);
+    if (!babel.blockAt(b.text, line)) { message('No source block at point', true); return; }
+    try {
+      const r = await babel.expandBlock(b.text, line, ctx());
+      session.select(session.newScratch(`*Org-Babel Preview ${d.baseName(b)}[ ${r.lang} ]*`, r.code));
+    } catch (e) { failure(e); }
+  }
+
+  /** C-c C-v d: a new block at the cursor or around the selected lines, or the block at the cursor split in two. */
+  async function demarcate() {
+    const b = currentBuffer();
+    const at = d.cursorOffset();
+    const region = d.region();
+    const { line } = where(b.text);
+    const inside = babel.blockAt(b.text, line);
+    let lang = '';
+    if (region || !inside || line === inside.begin || line === inside.end) {
+      lang = await d.askText({ prompt: 'Lang: ', title: 'Language', complete: (v) => ['calc', 'emacs-lisp'].filter((x) => x.startsWith(v)).map((x) => ({ label: x, value: x, hint: x })) });
+      if (lang === null || lang === undefined) return;
+    }
+    const r = babel.demarcate(b.text, at, { lang, region });
+    session.apply(b.id, { text: r.text });
+    d.placeOffset(r.point);
+    if (r.message) message(r.message);
   }
 
   /** C-c C-v t: writes the :tangle files beside this one. */
@@ -95,11 +126,35 @@ export function createBabel(d) {
     if (!babel.blockAt(b.text, line)) return false;
     const info = babel.editInfo(b.text, line);
     const id = session.newScratch(`*Org Src ${d.baseName(b)}[ ${info.lang} ]*`, info.code);
-    edits.set(id, { from: b.id, begin: info.begin });
+    edits.set(id, { from: b.id, begin: info.begin, lang: info.lang });
     session.select(id);
     return true;
   }
   const inEdit = (id) => edits.has(id);
+
+  /** TAB where the language has indentation rules (Emacs Lisp): in a block's body, or in its C-c ' buffer. False when TAB should do what it does elsewhere. */
+  function tab() {
+    const b = currentBuffer();
+    if (!b || b.kind || b.readOnly || setting('org-src-tab-acts-natively') === 'nil') return false;
+    const at = d.cursorOffset();
+    const { line } = where(b.text);
+    let r;
+    const e = edits.get(b.id);
+    if (e) {
+      if (babel.languageOf(e.lang) !== 'emacs-lisp') return false;
+      const want = indentOf(b.text, line);
+      const lines = b.text.split('\n');
+      const old = /^[ \t]*/.exec(lines[line])[0].length;
+      if (want === null) return true;
+      lines[line] = ' '.repeat(want) + lines[line].slice(old);
+      r = { text: lines.join('\n'), old, indent: want };
+    } else r = babel.tabLine(b.text, line);
+    if (!r) return false;
+    if (r.text !== b.text) session.apply(b.id, { text: r.text });
+    const start = b.text.split('\n').slice(0, line).reduce((a, l) => a + l.length + 1, 0);
+    d.placeOffset(at - start < r.old ? start + r.indent : at + (r.indent - r.old));
+    return true;
+  }
 
   /** C-c ' in an edit buffer: the code goes back into the block, indented two spaces, and the edit buffer closes. */
   function finishEdit() {
@@ -138,12 +193,12 @@ export function createBabel(d) {
     return out;
   }
   /** The text an export reads: blocks marked :exports both or results are run (after the question) and their results written in. */
-  async function prepareExport(text) {
-    if (!/#\+(?:begin_src|call:)|src_|call_/i.test(text)) return text;
+  async function prepareExport(text, origin = []) {
+    if (!/#\+(?:begin_src|call:)|src_|call_/i.test(text)) { origin.length = 0; text.split('\n').forEach((_, i) => origin.push(i)); return text; }
     let memo = { text: null, set: null };
     const skip = (t, i) => { if (memo.text !== t) memo = { text: t, set: noexport(t) }; return memo.set.has(i); };
-    return babel.prepareExport(text, ctx(), skip);
+    return babel.prepareExport(text, ctx(), skip, origin);
   }
 
-  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, tangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
+  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
 }

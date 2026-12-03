@@ -83,7 +83,9 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-babel-execute-src-block :: runs the source block at the cursor and writes its results under it.
 - org-babel-execute-buffer :: runs every source block and #+CALL: line of the document.
 - org-babel-execute-subtree :: runs the source blocks and #+CALL: lines under the heading at the cursor.
-- org-babel-remove-result-one-or-many :: removes the results of the block at the cursor.
+- org-babel-remove-result-one-or-many :: removes the results of the block at the cursor; with a prefix argument, of every block.
+- org-babel-expand-src-block :: shows the code the block at the cursor would run, in a buffer of its own.
+- org-babel-demarcate-block :: splits the block at the cursor in two, or makes a new block (around the selected lines, if any).
 - org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
 - org-edit-special :: opens the source block at the cursor in an edit buffer, and in that buffer puts the code back; in a table it edits the formulas.
 - org-edit-src-abort :: leaves the edit buffer and keeps the block as it was.

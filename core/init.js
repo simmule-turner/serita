@@ -112,6 +112,8 @@ const SIMPLE = {
   'org-clock-string-limit': ['org-clock-string-limit', (v) => { if (!Number.isInteger(v) || v < 0) throw new Error('Expected a non-negative integer'); return String(v); }],
   'org-clock-goto-may-find-recent-task': ['org-clock-goto-may-find-recent-task', bool],
   'org-confirm-babel-evaluate': ['org-confirm-babel-evaluate', bool],
+  'org-src-fontify-natively': ['org-src-fontify-natively', bool],
+  'org-src-tab-acts-natively': ['org-src-tab-acts-natively', bool],
   'org-clock-out-remove-zero-time-clocks': ['org-clock-out-remove-zero-time-clocks', bool],
   'org-clock-into-drawer': ['org-clock-into-drawer', (v) => (typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : v === null ? 'nil' : ''), ],
   'org-duration-format': ['org-duration-format', (v) => printLisp(v)],

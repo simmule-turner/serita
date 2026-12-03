@@ -3,6 +3,7 @@
 // what the app owns (the confirmation sheet, the interpreter instance, writing files) comes in through the `ctx` argument.
 // Written from the Org manual and from behavior observed in Emacs 30.1 / Org 9.7.11; no Emacs source was read.
 
+import { indentLisp, indentOf } from './lisp-indent.js';
 import { readForms, sym } from './lisp-read.js';
 import { show, cons, errorMessage } from './lisp-lib.js';
 import { Flo, norm } from './lisp-num.js';
@@ -251,6 +252,8 @@ const argPairs = (s) => {
 async function resolveVar(text, expr, ctx, depth) {
   const e = expr.trim();
   if (e === '') return null;
+  const named = /^[^\s[("'`?]+$/.test(e) ? namedElement(text, e) : null; // a named table or list wins over a literal of the same spelling
+  if (named) return named.value;
   if (NUMBER.test(e)) return cellValue(e);
   if (e === 'nil') return null;
   if (e === 't') return true;
@@ -299,22 +302,25 @@ async function variables(text, params, ctx, extra, depth) {
 // ---- noweb -------------------------------------------------------------------------------------------------------------------------------
 async function noweb(text, body, params, ctx, mode, depth, seen = []) {
   const how = params.get(':noweb') ?? 'no';
-  const on = how === 'yes' || (how === 'tangle' && mode === 'tangle') || (how === 'eval' && mode === 'eval') || (how === 'no-export' && mode !== 'export') || (how === 'strip-export' && mode !== 'export');
-  if (!on) return body;
+  // Where the references are expanded: eval, tangle and export. strip-export and strip-tangle remove them where they are not expanded.
+  const expands = { yes: ['eval', 'tangle', 'export'], tangle: ['tangle'], eval: ['eval'], 'no-export': ['eval', 'tangle'], 'strip-export': ['eval', 'tangle'], 'strip-tangle': ['eval', 'export'] }[how] ?? [];
+  const strip = (how === 'strip-export' && mode === 'export') || (how === 'strip-tangle' && mode === 'tangle');
+  if (!expands.includes(mode) && !strip) return body;
   const re = /^([ \t]*)(.*?)<<([^\s<>()]+?)(?:\((.*?)\))?>>/gm;
   let out = ''; let last = 0;
   for (let m; (m = re.exec(body));) {
     const [all, indent, before, name, args] = m;
     let rep;
-    if (args !== undefined) {
+    if (strip) rep = '';
+    else if (args !== undefined) {
       const b = blockNamed(text, name);
       if (!b) fail(`Reference ‘${name}’ not found in this buffer`);
       rep = show((await runBlock(text, b, ctx, { vars: argPairs(args).map((a) => ['var', a]), depth: depth + 1 })).value, false);
     } else {
       if (seen.includes(name)) fail(`Recursive noweb reference ‘${name}’`);
       const parts = blocks(text).filter((b) => b.name === name || (headerArgs(text, b).get(':noweb-ref') === name));
-      if (!parts.length) fail(`Reference ‘${name}’ not found in this buffer`);
-      rep = (await Promise.all(parts.map(async (b) => noweb(text, b.body, headerArgs(text, b), ctx, mode, depth, [...seen, name])))).join('').replace(/\n$/, '');
+      const sep = (parts.map((b) => headerArgs(text, b).get(':noweb-sep')).find((x) => x !== undefined && x !== null) ?? '"\n"').replace(/^"(.*)"$/, '$1').replace(/\\n/g, '\n');
+      rep = (await Promise.all(parts.map(async (b) => (await noweb(text, b.body, headerArgs(text, b), ctx, mode, depth, [...seen, name])).replace(/\n$/, '')))).join(sep);
     }
     const pad = `${indent}${before.replace(/\S/g, ' ')}`;
     out += body.slice(last, m.index) + indent + before + rep.split('\n').map((l, i) => (i ? pad + l : l)).join('\n');
@@ -496,6 +502,68 @@ export function removeResult(text, line) {
   return [...lines.slice(0, from), ...lines.slice(r.to)].join('\n');
 }
 
+/** org-babel-remove-result-one-or-many with a prefix: the results of every block in the buffer. */
+export function removeAllResults(text) {
+  let t = text;
+  for (const b of blocks(text).reverse()) t = removeResult(t, b.begin);
+  return t;
+}
+
+/** org-babel-expand-src-block: the code the block would run: its :var variables bound around it (Emacs Lisp) and its noweb references expanded. */
+export async function expandBlock(text, line, ctx) {
+  const b = blockAt(text, line);
+  if (!b) fail('No source block at point');
+  const params = headerArgs(text, b);
+  const { vars } = await variables(text, params, ctx, [], 0);
+  const body = await noweb(text, b.body, params, ctx, 'eval', 0);
+  const code = languageOf(b.lang) === 'emacs-lisp' ? expandedBody(body, vars) : body.replace(/\n$/, '');
+  return { lang: b.lang, code };
+}
+
+/** The body of a block indented the way org-indent-block does: Emacs Lisp by its own rules, every language by two spaces more. */
+const indentedBody = (lang, lines, pad) => {
+  if (!lines.length) return [];
+  const plain = unindent(lines);
+  const text = languageOf(lang) === 'emacs-lisp' ? indentLisp(plain.join('\n')).split('\n') : plain;
+  return text.map((l) => (l.trim() ? `${pad}${l}` : ''));
+};
+
+/**
+ * org-babel-demarcate-block. With a region (offsets `from` < `to`) the lines it covers are wrapped in a new block; on a block's body line
+ * the block is split in two at point; anywhere else (a begin or end line included) an empty block is made at the start of the line, or
+ * after the block when point is on one of its marker lines. Returns the new text, where point goes, and the message to show.
+ */
+export function demarcate(text, at, { lang = '', region = null } = {}) {
+  const lines = text.split('\n');
+  const lineOf = (o) => text.slice(0, o).split('\n').length - 1;
+  const startOf = (n) => lines.slice(0, n).reduce((a, l) => a + l.length + 1, 0);
+  const head = (l) => `#+begin_src${l ? ` ${l.trim()}` : ' '}`;
+  const wrap = (from, to) => { // lines [from, to)
+    const before = lines.slice(0, from); const mid = lines.slice(from, to); const after = lines.slice(to);
+    const out = [...before, head(lang), ...mid, '#+end_src', ...after].join('\n');
+    return { text: out, point: startOf(from) + head(lang).length };
+  };
+  if (region) {
+    const a = lineOf(Math.min(region.from, region.to)); let z = lineOf(Math.max(region.from, region.to));
+    if (Math.max(region.from, region.to) > startOf(z) || z === a) z++;
+    return wrap(a, Math.min(z, lines.length - (text.endsWith('\n') ? 1 : 0)));
+  }
+  const n = lineOf(at);
+  const b = blocks(text).find((x) => n >= x.begin && n <= x.end);
+  if (!b) return wrap(n, n);
+  if (n === b.begin || n === b.end) return wrap(b.end + 1, b.end + 1);
+  const col = at - startOf(n);
+  const hdr = lines[b.begin].replace(/^[ \t]*/, '').trimEnd();
+  const bodyLines = lines.slice(b.begin + 1, b.end);
+  const k = n - b.begin - 1;
+  const one = col === 0 ? bodyLines.slice(0, k) : [...bodyLines.slice(0, k), bodyLines[k].slice(0, col)];
+  const two = col === 0 ? bodyLines.slice(k) : [bodyLines[k].slice(col), ...bodyLines.slice(k + 1)];
+  const names = lines.slice(b.first, b.begin).map((l) => l.replace(/^[ \t]*#\+name:/i, '#+name:'));
+  const upper = [...lines.slice(0, b.first), ...names, hdr, ...indentedBody(b.lang, one, '  '), '#+end_src', ''];
+  const out = [...upper, hdr, ...indentedBody(b.lang, two, '  '), '#+end_src', ...lines.slice(b.end + 1)];
+  return { text: out.join('\n'), point: upper.join('\n').length + 1, message: 'Block at point indented' };
+}
+
 /** Puts the header back that :colnames and :rownames took off the variables. */
 function withBack(value, back, params) {
   if (!isList(value) || !value.every((r) => isList(r) || isHline(r))) return value;
@@ -524,10 +592,12 @@ async function executeFound(text, b, ctx, over = {}) {
     if (params.get(':cache') === 'yes') {
       const probe = await variables(text, params, { ...ctx, confirm: false }, [], 0).catch(() => null);
       if (probe) {
-        const body = await noweb(text, b.body, params, { ...ctx, confirm: false }, 'eval', 0).catch(() => b.body);
-        hash = sha1(cacheInput(params, probe.vars, body));
-        const old = resultsAfter(lines, b.end, b.name);
-        if (old && old.hash === hash) return { text, value: undefined, cached: true };
+        const body = await noweb(text, b.body, params, { ...ctx, confirm: false }, 'eval', 0).catch(() => null); // a failing reference is reported when the block runs
+        if (body !== null) {
+          hash = sha1(cacheInput(params, probe.vars, body));
+          const old = resultsAfter(lines, b.end, b.name);
+          if (old && old.hash === hash) return { text, value: undefined, cached: true };
+        }
       }
     }
     const r = await runBlock(text, b, ctx, over);
@@ -629,8 +699,8 @@ export async function executeRange(text, from, to, ctx) {
 }
 
 // ---- tangle ------------------------------------------------------------------------------------------------------------------------------
-const EXT = { 'emacs-lisp': 'el', elisp: 'el', calc: 'calc' };
-const COMMENT = { 'emacs-lisp': ';;', elisp: ';;', calc: '#' };
+const EXT = { 'emacs-lisp': 'el', elisp: 'el', calc: 'calc', sh: 'sh', shell: 'sh', bash: 'sh', python: 'py', ruby: 'rb', perl: 'pl', R: 'r', javascript: 'js', js: 'js' };
+const COMMENT = { 'emacs-lisp': ';;', elisp: ';;', calc: '#', sh: '#', shell: '#', bash: '#', python: '#', ruby: '#', perl: '#', R: '#', javascript: '//', js: '//' };
 const headingOf = (lines, at) => { for (let i = at; i >= 0; i--) { const m = /^\*+[ \t]+(.*?)(?:[ \t]+:[^\s]*:)?[ \t]*$/.exec(lines[i]); if (m) return { title: m[1].replace(/^(?:TODO|DONE|[A-Z]{3,})[ \t]+/, ''), line: i }; } return null; };
 
 /**
@@ -649,19 +719,39 @@ export async function tangle(text, file, ctx) {
     const ext = EXT[b.lang] ?? b.lang;
     const target = t === 'yes' ? `${base}.${ext}` : t;
     let body = await noweb(text, b.body, params, ctx, 'tangle', 0);
-    const c = params.get(':comments');
-    if (c === 'link') {
-      const h = headingOf(lines, b.begin);
-      const mark = COMMENT[b.lang] ?? '#';
+    const c = params.get(':comments') ?? 'no';
+    const mark = COMMENT[b.lang] ?? '#';
+    const h = headingOf(lines, b.begin);
+    if (['link', 'yes', 'both', 'noweb'].includes(c)) {
       const key = h ? h.line : -1;
       const n = (counts.get(key) ?? 0) + 1; counts.set(key, n);
-      const title = h ? h.title : file;
-      const label = `${title}:${n}`;
-      body = `${mark} [[file:${file}${h ? `::*${h.title}` : ''}][${label}]]\n${body}${mark} ${label} ends here\n`;
+      const label = b.name ?? `${h ? h.title : 'No heading'}:${n}`;
+      const search = b.name ?? (h ? `*${h.title}` : lines[b.begin].replace(/^\s*#/, '').trim());
+      body = `${mark} [[file:${file}::${search}][${label}]]\n${body}${mark} ${label} ends here\n`;
     }
-    files.set(target, [...(files.get(target) ?? []), body]);
+    if (['org', 'both'].includes(c) && h) body = `${mark} ${h.title}\n\n${body}`;
+    if (params.get(':shebang')) body = `${params.get(':shebang').replace(/^"(.*)"$/, '$1')}\n${body}`;
+    const padded = params.get(':padline') !== 'no';
+    files.set(target, [...(files.get(target) ?? []), { body, padded }]);
   }
-  return [...files].map(([n, parts]) => [n, parts.join('\n')]);
+  return [...files].map(([n, parts]) => [n, parts.map((p, i) => (i && p.padded ? `\n${p.body}` : p.body)).join('')]);
+}
+
+// ---- TAB ---------------------------------------------------------------------------------------------------------------------------------
+/**
+ * TAB on a body line of an Emacs Lisp source block (org-src-tab-acts-natively): the line indented as Emacs Lisp would, under the block's
+ * own indentation and two spaces, with spaces only. Null when the line is not in such a block; `text` is unchanged when the line is left alone.
+ */
+export function tabLine(text, line) {
+  const b = blockAt(text, line);
+  if (!b || line <= b.begin || line >= b.end || languageOf(b.lang) !== 'emacs-lisp') return null;
+  const lines = text.split('\n');
+  const old = /^[ \t]*/.exec(lines[line])[0].length;
+  const want = indentOf(lines.slice(b.begin + 1, b.end).join('\n'), line - b.begin - 1);
+  if (want === null) return { text, old, indent: old };
+  const indent = b.indent.length + 2 + want;
+  lines[line] = ' '.repeat(indent) + lines[line].slice(old);
+  return { text: lines.join('\n'), old, indent };
 }
 
 // ---- C-c ' -------------------------------------------------------------------------------------------------------------------------------
@@ -687,8 +777,9 @@ export function writeBack(text, begin, code, extra = 2) {
  * The text an export reads: blocks run and replaced or extended by their results as :exports says (code, results, both, none), #+CALL
  * lines replaced by their results, inline blocks written out. `skip(text, line)` says whether the export leaves that line out (:noexport: trees).
  */
-export async function prepareExport(text, ctx, skip = () => false) {
+export async function prepareExport(text, ctx, skip = () => false, origin = []) {
   let t = text;
+  origin.length = 0; text.split('\n').forEach((_, i) => origin.push(i)); // origin[n]: the line of `text` the prepared line n came from, null for a line that was written in
   const exp = { ...ctx };
   for (let guard = 0; guard < 10000; guard++) {
     const lines = t.split('\n');
@@ -700,7 +791,7 @@ export async function prepareExport(text, ctx, skip = () => false) {
     const mode = params.get(':exports') ?? 'code';
     if (!languageOf(pending.lang) || mode === 'code' || mode === 'none') {
       // mark by rewriting after the loop would be heavier; handle none now, code stays and is skipped via a set
-      if (mode === 'none') { t = [...lines.slice(0, pending.first), ...lines.slice(pending.end + 1)].join('\n'); continue; }
+      if (mode === 'none') { origin.splice(pending.first, pending.end + 1 - pending.first); t = [...lines.slice(0, pending.first), ...lines.slice(pending.end + 1)].join('\n'); continue; }
       lines[pending.begin] = `${lines[pending.begin]}\u0000`;
       t = lines.join('\n');
       continue;
@@ -719,6 +810,9 @@ export async function prepareExport(text, ctx, skip = () => false) {
     block[pending.begin - pending.first] = `${block[pending.begin - pending.first]}\u0000`;
     const res = ran && ran.length ? ['', ...ran.map((l) => (l ? ind + l : l))] : [];
     const parts = mode === 'results' ? res.slice(1) : keepCode ? [...block, ...res] : block;
+    const from = origin.slice(pending.first, pending.end + 1);
+    const kept = mode === 'results' ? [] : from;
+    origin.splice(pending.first, pending.end + 1 - pending.first, ...kept, ...parts.slice(kept.length).map(() => null));
     t = [...lines.slice(0, pending.first), ...parts, ...lines.slice(pending.end + 1)].join('\n');
   }
   t = t.replace(/\u0000/g, '');
@@ -729,14 +823,15 @@ export async function prepareExport(text, ctx, skip = () => false) {
     if (CALL.test(lines[i])) {
       const c = callAt(t, i);
       const b = blockNamed(t, c.name);
-      if (!b) { lines.splice(i, 1); i--; t = lines.join('\n'); continue; }
+      if (!b) { lines.splice(i, 1); origin.splice(i, 1); i--; t = lines.join('\n'); continue; }
       try {
         const r = await runBlock(t, b, exp, { vars: argPairs(c.args).map((a) => ['var', a]), header: splitArgs(c.inside), exporting: true });
         const ep = new Map(r.params); apply(ep, splitArgs(c.end));
         const res = resultLines(withBack(r.value, r.back, ep), ep, b);
         lines.splice(i, 1, ...res.map((l) => (l ? c.indent + l : l)));
+        origin.splice(i, 1, ...res.map((_, k) => (k ? null : origin[i])));
         i += res.length - 1;
-      } catch (e) { if (!(e instanceof BabelError && e.skipped)) throw e; lines.splice(i, 1); i--; }
+      } catch (e) { if (!(e instanceof BabelError && e.skipped)) throw e; lines.splice(i, 1); origin.splice(i, 1); i--; }
       t = lines.join('\n');
       continue;
     }

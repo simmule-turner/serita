@@ -120,7 +120,7 @@ const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fi
 await btn(/\d+ settings/).click();
 ok((await sheet.getByRole('searchbox').count()) === 0, 'the Emacs screen has no search field of its own');
 const secs = await sheet.locator('.sec').allTextContents();
-ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Attachments', 'Capture, refile and archive', 'Export', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
+ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Attachments', 'Babel', 'Capture, refile and archive', 'Export', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
 const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
@@ -693,7 +693,7 @@ await at(FT, 1); await ctrl('c'); await page.keyboard.press("'");
 await page.waitForSelector('[aria-label="Formulas"]');
 ok((await page.inputValue('[aria-label="Formulas"]')) === '# Column Formulas\n$3 = $1+$2\n', "C-c ' lists the formulas");
 await page.fill('[aria-label="Formulas"]', '$3 = $1+$2\n$4 = 1');
-await page.click('button.primary');
+await page.click('.sheet button.primary');
 ok((await text()).endsWith('#+TBLFM: $3=$1+$2::$4=1\n'), "C-c ' Save installs the edited formulas");
 await at(FT, 1); await ctrl('c'); await page.keyboard.press('}');
 ok((await page.locator('#message').textContent()) === 'Tables Row/Column numbers display turned on', 'C-c } says the numbers are on');

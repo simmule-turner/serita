@@ -63,6 +63,25 @@ await page.evaluate(() => { const e = document.querySelector('#editor'); e.setSe
 await ctrl('c'); await ctrl('c');
 ok((await page.inputValue('#editor')) === 'src_emacs-lisp{(+ 1 2)} {{{results(=3=)}}} x\n', 'and on an inline block');
 
+// highlighting, TAB, expand and demarcate
+const LISP = '#+begin_src emacs-lisp :var x=5\n(defun f (x)\n"d"\n(let ((a 1))\n(+ a x)))\n#+end_src\n';
+await at(LISP, 4);
+ok(await page.locator('main.colored').count() === 1 && await page.locator('#hl .fl-keyword').count() >= 2 && await page.locator('#hl .fl-string').count() === 1, 'Emacs Lisp in a block is colored');
+ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'and the block has its own background');
+await page.keyboard.press('Tab');
+ok((await page.inputValue('#editor')).split('\n')[4] === '      (+ a x)))', 'TAB indents a line of the block as Emacs Lisp does, with spaces');
+await at(LISP, 2);
+await palette('org-babel-expand-src-block');
+ok((await page.locator('.tab.current .title').innerText()).startsWith('*Org-Babel Preview ') && (await page.inputValue('#editor')).startsWith("(let ((x '5))"), 'expand shows the code with its variables in a buffer of its own');
+ok(await page.locator('#srcbar').isHidden(), 'without the edit bar');
+await at('#+begin_src emacs-lisp\n(a)\n(b)\n#+end_src\n', 2);
+await palette('org-babel-demarcate-block');
+ok((await page.inputValue('#editor')) === '#+begin_src emacs-lisp\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b)\n#+end_src\n', 'demarcate splits a block at the cursor');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-src-fontify-natively': 'nil' })));
+await page.reload(); await page.waitForSelector('.tab.current');
+await at(LISP, 4);
+ok(await page.locator('main.colored').count() === 0 && await page.locator('#hl .fl-keyword').count() === 0, 'Highlight source blocks off leaves the code plain');
+
 console.log(errors.length ? errors.join('\n') : '');
 ok(errors.length === 0, 'no page errors');
 await close();

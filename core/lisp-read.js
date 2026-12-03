@@ -23,7 +23,7 @@ export function readForms(text, { integers = false, floats = false, spans = fals
     if (c === "'") { i++; return { quote: read() }; }
     if (floats && c === '`') { i++; return [sym('`'), read()]; }
     if (floats && c === ',') { i++; const splice = text[i] === '@'; if (splice) i++; return [sym(splice ? ',@' : ','), read()]; }
-    if (c === '#' && text[i + 1] === "'") { i += 2; return { quote: read() }; }
+    if (c === '#' && text[i + 1] === "'") { i += 2; return floats ? [sym('function'), read()] : { quote: read() }; }
     if (c === '(') {
       i++;
       const list = [];
@@ -51,7 +51,11 @@ export function readForms(text, { integers = false, floats = false, spans = fals
       let s = '';
       for (i++; ; i++) {
         if (i >= text.length) fail('A string is not closed');
-        if (text[i] === '\\') { i++; const e = text[i]; s += e === 'n' ? '\n' : e === 't' ? '\t' : e === 'e' ? '\x1b' : e === 'r' ? '\r' : e === '\n' ? '' : e ?? ''; continue; }
+        if (text[i] === '\\') {
+          i++; const e = text[i];
+          if (floats && (e === 'x' || e === 'u')) { const m2 = (e === 'x' ? /^[0-9a-f]+/i : /^[0-9a-f]{4}/i).exec(text.slice(i + 1)); if (m2) { s += String.fromCodePoint(parseInt(m2[0], 16)); i += m2[0].length; continue; } }
+          s += e === 'n' ? '\n' : e === 't' ? '\t' : e === 'e' ? '\x1b' : e === 'r' ? '\r' : e === 'a' ? '\x07' : e === '\n' ? '' : e ?? ''; continue;
+        }
         if (text[i] === '"') { i++; return s; }
         s += text[i];
       }
@@ -59,13 +63,17 @@ export function readForms(text, { integers = false, floats = false, spans = fals
     const m = /^[^\s()\[\]"';]+/.exec(text.slice(i));
     if (!m) fail('Unexpected character');
     i += m[0].length;
+    if (floats && /^#[xob][0-9a-f]+$/i.test(m[0])) return norm(BigInt(`0${m[0][1].toLowerCase()}${m[0].slice(2)}`));
     if (m[0] === 't') return true;
     if (m[0] === 'nil') return null;
     if (floats && m[0][0] === '?' && m[0].length > 1) {
       const e = m[0].slice(1);
-      const named = { '\\n': 10, '\\t': 9, '\\r': 13, '\\s': 32, '\\e': 27, '\\\\': 92, '\\"': 34, "\\'": 39, '\\(': 40, '\\)': 41 };
+      const named = { '\\n': 10, '\\t': 9, '\\r': 13, '\\s': 32, '\\e': 27, '\\a': 7, '\\b': 8, '\\f': 12, '\\v': 11, '\\d': 127, '\\\\': 92, '\\"': 34, "\\'": 39, '\\(': 40, '\\)': 41, '\\^?': 127 };
       if (e in named) return named[e];
       if (/^\\u[0-9a-f]{4}$/i.test(e)) return parseInt(e.slice(2), 16);
+      if (/^\\x[0-9a-f]+$/i.test(e)) return parseInt(e.slice(2), 16);
+      if (/^\\C-.$/.test(e)) return e.codePointAt(3) & 31;
+      if (/^\\\^.$/.test(e)) return e.codePointAt(2) & 31;
       if ([...e].length === 1) return e.codePointAt(0);
     }
     if (floats) {

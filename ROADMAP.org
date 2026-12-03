@@ -47,11 +47,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
 
 * Later: Babel
-- Fast follow, and important: highlight the code of source blocks in the Text view (Emacs Lisp first, then the languages Org Mode knows) and format it as the language's mode does (indentation of Emacs Lisp on TAB and in the C-c ' edit buffer).
-- More of Emacs Lisp for blocks: ~cl-loop~, ~pcase~, ~seq-let~, ~let-alist~, ~decode-time~, ~symbol-function~ and the other functions that now stop a block with a void-function error.
-- ~org-babel-expand-src-block~ (C-c C-v v) and ~C-c C-v d~ (demarcate a block); noweb options beyond ~yes~, ~tangle~, ~eval~ and ~no-export~.
-- Check against Emacs, with the next conformance round: the line count at which long output goes into a ~#+begin_example~ block, and the link comment ~:comments link~ writes for a block under no heading.
-- Export of a subtree or of visible text shifts line numbers when a block's results are written into the page; Emacs does this on a copy of the buffer.
+- Color and format the code of source blocks in languages other than Emacs Lisp (the languages Org Mode knows), as their modes do.
+- Check against Emacs, with the next conformance round: the line count at which long output goes into a ~#+begin_example~ block; ~strip-tangle~ and ~strip-export~ for :noweb and which block's ~:noweb-sep~ is used; ~:comments org~ with text between the heading and the block; which words Emacs colors as keywords in Emacs Lisp; TAB in the body of a block in the middle of a list item.
+- Emacs Lisp functions a block still cannot call: files and the environment, JSON and base64, ~calc-eval~, bool-vectors, ~rx~ and the exact output of ~regexp-opt~, the ~org-*~ functions inside Lisp (~org-mode~, ~org-version~, ~org-get-heading~), ~buffer-name~, ~major-mode~, ~pp~, ~time-convert~, ~aset~ on a string, the wrong-number-of-arguments error of a built-in, the exact printed form of byte-compiled functions, ~(setf (cdr (last l)))~, ~func-arity~ of a built-in.
 
 * Later: documentation
 - A Babel reference for the Info reader (~manual/babel.org~), written when Babel comes, with its keys and commands in the same test that checks the others.

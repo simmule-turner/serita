@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.12
+Source blocks look and behave more like Emacs. The code of an Emacs Lisp block is colored and TAB indents it as emacs-lisp-mode does, with spaces; the Lisp setting boxes show their code indented the same way. C-c C-v v shows the code a block would run, C-c C-v d splits a block or makes a new one, and C-u C-c C-v k removes every result. Blocks can now use cl-loop, pcase, seq-let, cl-defstruct and decode-time, :noweb has its other values, and :tangle writes comments. Subtree and visible-part exports keep their place when results are written in.
+Verified: Emacs 30.1 oracle results for 240 Emacs Lisp, 14 tangle, 12 demarcate, 9 expand and 51 indentation cases; unit tests and the babel browser test.
+
 * 0.17.11
 Babel runs source blocks. C-c C-c on an Emacs Lisp or Calc block, a #+CALL: line or an inline src_ or call_ asks first (Settings, Emacs, Babel turns the question off) and writes #+RESULTS: under it; :var, :results, :cache, noweb, :tangle (C-c C-v t) and export of :exports both blocks work as in Emacs, and C-c ' edits a block in its own buffer. The Emacs Lisp interpreter gained integers of any size, floats and about two hundred functions, and completion offers exactly what Emacs's does. examples/babel.org shows moonrise and moonset for any place.
 Verified: Emacs 30.1 oracle results for 147 Babel and 111 Emacs Lisp cases; unit tests and the babel, keyboard, sheets, views, help and export browser tests.

@@ -1,5 +1,5 @@
-:root { color-scheme: light; --bg:#ffffff; --fg:#1c1c1a; --muted:#5f5e5a; --line:#cfcfcf; --panel:#ffffff; --bar:#f4f4f4; --accent:#1a5fb4; --accent-fg:#ffffff; --danger:#a32d2d; --dim:#d9d8d0; --hit:#ffe082; }
-:root[data-theme="dark"] { color-scheme: dark; --bg:#1c1c1c; --fg:#ececec; --muted:#a8a8a8; --line:#4a4a4a; --panel:#2a2a2a; --bar:#252525; --accent:#78aeed; --accent-fg:#0b1f38; --danger:#f09595; --dim:#101010; --hit:#6b5200; }
+:root { color-scheme: light; --bg:#ffffff; --fg:#1c1c1a; --muted:#5f5e5a; --line:#cfcfcf; --panel:#ffffff; --bar:#f4f4f4; --accent:#1a5fb4; --accent-fg:#ffffff; --danger:#a32d2d; --dim:#d9d8d0; --hit:#ffe082; --block:#f0f0f0; --fl-keyword:#a020f0; --fl-function:#0000ff; --fl-variable:#a0522d; --fl-string:#8b2252; --fl-comment:#b22222; --fl-constant:#008b8b; }
+:root[data-theme="dark"] { color-scheme: dark; --bg:#1c1c1c; --fg:#ececec; --muted:#a8a8a8; --line:#4a4a4a; --panel:#2a2a2a; --bar:#252525; --accent:#78aeed; --accent-fg:#0b1f38; --danger:#f09595; --dim:#101010; --hit:#6b5200; --block:#2a2a2a; --fl-keyword:#d9a0ff; --fl-function:#8ab4ff; --fl-variable:#e0a070; --fl-string:#f0a0c0; --fl-comment:#f09090; --fl-constant:#60d0d0; }
 * { box-sizing: border-box; }
 html:root.keyboard body { padding-bottom: 0; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -238,6 +238,18 @@ main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; 
 #hl .tv-u { text-decoration: underline; text-decoration-color: var(--muted); }
 #hl .tv-s { text-decoration: line-through; text-decoration-color: var(--muted); }
 #hl .tv-code { background: var(--bar); }
+#hl .tv-block { background: var(--block); }
+#hl .tv-blockline { color: var(--muted); }
+main.colored #editor { color: transparent; caret-color: var(--fg); }
+main.colored #hl { color: var(--fg); }
+main.colored #hl mark { color: inherit; }
+main.colored #hl .tv-blockline { color: var(--muted); }
+#hl .fl-keyword { color: var(--fl-keyword); }
+#hl .fl-function { color: var(--fl-function); }
+#hl .fl-variable { color: var(--fl-variable); }
+#hl .fl-string { color: var(--fl-string); }
+#hl .fl-comment { color: var(--fl-comment); }
+#hl .fl-constant { color: var(--fl-constant); }
 .ol-head.flash, .ol-line.flash { background: var(--hit); }
 .sheet input[type=search] { position: sticky; top: 0; flex: none; background: var(--bg); z-index: 1; }
 .sheet input.keysink { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; border: 0; pointer-events: none; }

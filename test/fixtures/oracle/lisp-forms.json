@@ -1,0 +1,1202 @@
+[
+ {
+  "id": "arity10",
+  "q": "(condition-case e (string-to-number 5) (error e))",
+  "want": "(wrong-type-argument stringp 5)"
+ },
+ {
+  "id": "arity11",
+  "q": "(condition-case e (concat 1) (error e))",
+  "want": "(wrong-type-argument sequencep 1)"
+ },
+ {
+  "id": "arity12",
+  "q": "(condition-case e (funcall 5) (error e))",
+  "want": "(invalid-function 5)"
+ },
+ {
+  "id": "arity13",
+  "q": "(condition-case e (mapcar 1 '(1)) (error e))",
+  "want": "(invalid-function 1)"
+ },
+ {
+  "id": "arity5",
+  "q": "(condition-case e (+ 'a 1) (error e))",
+  "want": "(wrong-type-argument number-or-marker-p a)"
+ },
+ {
+  "id": "arity6",
+  "q": "(condition-case e (length 5) (error e))",
+  "want": "(wrong-type-argument sequencep 5)"
+ },
+ {
+  "id": "arity7",
+  "q": "(condition-case e (substring \"abc\" 5) (error e))",
+  "want": "(args-out-of-range \"abc\" 5 nil)"
+ },
+ {
+  "id": "arity8",
+  "q": "(condition-case e (nth -1 '(1)) (error e))",
+  "want": "1"
+ },
+ {
+  "id": "arity9",
+  "q": "(condition-case e (symbol-value 'zzq) (error e))",
+  "want": "(void-variable zzq)"
+ },
+ {
+  "id": "assoc-misc",
+  "q": "(list (assoc-default \"a\" '((\"a\" . 1))) (alist-get 'a '((a . 1))) (alist-get 'z '((a . 1)) 'd) (assoc-string \"A\" '((\"a\" . 1)) t) (rassq 1 '((a . 1))) (assq-delete-all 'a (list (cons 'a 1) (cons 'b 2))) (copy-alist '((a . 1))))",
+  "want": "(1 1 d (\"a\" . 1) (a . 1) ((b . 2)) ((a . 1)))"
+ },
+ {
+  "id": "block1",
+  "q": "(cl-block nil (cl-return 5) 6)",
+  "want": "5"
+ },
+ {
+  "id": "block2",
+  "q": "(cl-block foo (cl-return-from foo 7) 8)",
+  "want": "7"
+ },
+ {
+  "id": "callf",
+  "q": "(let ((x 1)) (cl-callf + x 5) x)",
+  "want": "6"
+ },
+ {
+  "id": "case1",
+  "q": "(cl-case 2 (1 'one) (2 'two) (t 'other))",
+  "want": "two"
+ },
+ {
+  "id": "case2",
+  "q": "(cl-case 'b ((a b) 'ab) (t 'other))",
+  "want": "ab"
+ },
+ {
+  "id": "case3",
+  "q": "(cl-case 9 (1 'one))",
+  "want": "nil"
+ },
+ {
+  "id": "case4",
+  "q": "(cl-ecase 9 (1 'one))",
+  "want": "(err (error \"cl-ecase failed: 9, (1)\"))"
+ },
+ {
+  "id": "case5",
+  "q": "(cl-typecase 1 (string 's) (integer 'i) (t 'o))",
+  "want": "i"
+ },
+ {
+  "id": "case6",
+  "q": "(cl-typecase \"x\" (string 's) (integer 'i))",
+  "want": "s"
+ },
+ {
+  "id": "case7",
+  "q": "(cl-etypecase 1.0 (string 's) (integer 'i))",
+  "want": "(err (error \"cl-etypecase failed: 1.0, (string integer)\"))"
+ },
+ {
+  "id": "cdb1",
+  "q": "(cl-destructuring-bind (a b) '(1 2) (+ a b))",
+  "want": "3"
+ },
+ {
+  "id": "cdb2",
+  "q": "(cl-destructuring-bind (a &optional b &key c) '(1 2 :c 3) (list a b c))",
+  "want": "(1 2 3)"
+ },
+ {
+  "id": "cdb3",
+  "q": "(cl-destructuring-bind (a (b c)) '(1 (2 3)) (list a b c))",
+  "want": "(1 2 3)"
+ },
+ {
+  "id": "cdb4",
+  "q": "(cl-destructuring-bind (a b) '(1) (list a b))",
+  "want": "(err (wrong-number-of-arguments (a b) 1))"
+ },
+ {
+  "id": "cdb5",
+  "q": "(cl-destructuring-bind (a &rest r) '(1 2 3) (list a r))",
+  "want": "(1 (2 3))"
+ },
+ {
+  "id": "char",
+  "q": "(list (char-to-string ?a) (string-to-char \"a\") (upcase ?a) (downcase ?A) (char-equal ?a ?A) (characterp 97) (max-char) (string ?a ?b) (make-string 3 ?x))",
+  "want": "(\"a\" 97 65 97 t t 4194303 \"ab\" \"xxx\")"
+ },
+ {
+  "id": "cl-assert",
+  "q": "(cl-assert (= 1 2))",
+  "want": "(err (cl-assertion-failed (= 1 2)))"
+ },
+ {
+  "id": "cl-assoc",
+  "q": "(list (cl-assoc 2 '((1 . a) (2 . b))) (cl-member 2 '(1 2 3)) (cl-getf '(:a 1 :b 2) :b) (cl-evenp 2))",
+  "want": "((2 . b) (2 3) 2 t)"
+ },
+ {
+  "id": "cl-check",
+  "q": "(cl-check-type \"x\" integer)",
+  "want": "(err (wrong-type-argument integer \"x\" \"x\"))"
+ },
+ {
+  "id": "cl-find",
+  "q": "(list (cl-find 2 '(1 2 3)) (cl-find-if #'cl-evenp '(1 2 3)) (cl-position 3 '(1 2 3)) (cl-count 1 '(1 1 2)) (cl-count-if #'cl-oddp '(1 2 3)))",
+  "want": "(2 2 2 2 2)"
+ },
+ {
+  "id": "cl-first",
+  "q": "(list (cl-first '(1 2 3)) (cl-second '(1 2 3)) (cl-third '(1 2 3)) (cl-rest '(1 2 3)) (cl-list* 1 2 '(3)))",
+  "want": "(1 2 3 (2 3) (1 2 3))"
+ },
+ {
+  "id": "cl-iter",
+  "q": "(let (r) (cl-loop for i from 1 to 3 do (push i r)) r)",
+  "want": "(3 2 1)"
+ },
+ {
+  "id": "cl-ldiff",
+  "q": "(list (cl-copy-list '(1 2 3)) (cl-ldiff '(1 2 3) nil) (cl-tailp nil '(1)) (cl-endp nil))",
+  "want": "((1 2 3) (1 2 3) t t)"
+ },
+ {
+  "id": "cl-mapcar",
+  "q": "(list (cl-mapcar #'+ '(1 2) '(10 20)) (cl-mapcar #'list '(1 2) '(a b c)))",
+  "want": "((11 22) ((1 a) (2 b)))"
+ },
+ {
+  "id": "cl-misc",
+  "q": "(list (cl-gcd 12 18) (cl-lcm 4 6) (cl-isqrt 17) (cl-floor 7 2) (cl-ceiling 7 2) (cl-truncate 7 2) (cl-round 7 2) (cl-mod 7 3) (cl-rem 7 3) (cl-signum -5))",
+  "want": "(6 12 4 (3 1) (4 -1) (3 1) (4 -1) 1 1 -1)"
+ },
+ {
+  "id": "cl-reduce",
+  "q": "(list (cl-reduce #'+ '(1 2 3)) (cl-reduce #'+ '(1 2 3) :initial-value 10) (cl-reduce #'list '(1 2 3)) (cl-reduce #'list '(1 2 3) :from-end t))",
+  "want": "(6 16 ((1 2) 3) (1 (2 3)))"
+ },
+ {
+  "id": "cl-remove",
+  "q": "(list (cl-remove-if #'cl-evenp '(1 2 3 4)) (cl-remove-if-not #'cl-evenp '(1 2 3 4)) (cl-remove 2 '(1 2 3)))",
+  "want": "((1 3) (2 4) (1 3))"
+ },
+ {
+  "id": "cl-return",
+  "q": "(cl-loop for i from 1 to 10 when (> (* i i) 20) return i)",
+  "want": "5"
+ },
+ {
+  "id": "cl-some",
+  "q": "(list (cl-some #'cl-evenp '(1 2 3)) (cl-every #'cl-evenp '(2 4)) (cl-notany #'cl-evenp '(1 3)) (cl-notevery #'cl-evenp '(2 3)))",
+  "want": "(t t t t)"
+ },
+ {
+  "id": "cl-sort",
+  "q": "(list (cl-sort (list 3 1 2) #'<) (cl-sort (list \"b\" \"a\") #'string< ) (cl-sort (list '(2 b) '(1 a)) #'< :key #'car))",
+  "want": "((1 2 3) (\"a\" \"b\") ((1 a) (2 b)))"
+ },
+ {
+  "id": "cl-subseq",
+  "q": "(list (cl-subseq '(1 2 3 4) 1 3) (cl-subseq \"abcd\" 2) (cl-subseq [1 2 3] 1))",
+  "want": "((2 3) \"cd\" [2 3])"
+ },
+ {
+  "id": "cl-the",
+  "q": "(list (cl-the integer 5) (cl-check-type 5 integer) (cl-assert t))",
+  "want": "(5 nil nil)"
+ },
+ {
+  "id": "cl-union",
+  "q": "(list (cl-union '(1 2) '(2 3)) (cl-intersection '(1 2 3) '(2 3 4)) (cl-set-difference '(1 2 3) '(2)) (cl-subsetp '(1) '(1 2)) (cl-remove-duplicates '(1 2 1 3 2)))",
+  "want": "((3 1 2) (3 2) (1 3) t (1 3 2))"
+ },
+ {
+  "id": "cl-values",
+  "q": "(list (cl-values 1 2) (cl-parse-integer \"42\") (cl-digit-char-p ?5) (cl-fill (list 1 2 3) 0))",
+  "want": "((1 2) 42 5 (0 0 0))"
+ },
+ {
+  "id": "cond1",
+  "q": "(list (cond ((= 1 2) 'a) ((= 1 1) 'b)) (cond (nil 1)) (cond (5)) (and) (or) (not nil) (xor t nil))",
+  "want": "(b nil 5 t nil t t)"
+ },
+ {
+  "id": "cu1",
+  "q": "(list (char-uppercase-p ?A) (char-uppercase-p ?a) (char-uppercase-p ?1))",
+  "want": "(t nil nil)"
+ },
+ {
+  "id": "defstruct1",
+  "q": "(progn (cl-defstruct pt x y) (let ((p (make-pt :x 1 :y 2))) (list (pt-x p) (pt-y p) (pt-p p) (type-of p))))",
+  "want": "(1 2 t pt)"
+ },
+ {
+  "id": "defstruct2",
+  "q": "(progn (cl-defstruct (pt2 (:constructor mk2 (x))) x) (pt2-x (mk2 3)))",
+  "want": "3"
+ },
+ {
+  "id": "defstruct3",
+  "q": "(progn (cl-defstruct pt3 x) (let ((p (make-pt3 :x 1))) (setf (pt3-x p) 5) (pt3-x p)))",
+  "want": "5"
+ },
+ {
+  "id": "defun-key",
+  "q": "(progn (cl-defun kf (a &key b (c 3)) (list a b c)) (list (kf 1) (kf 1 :b 2) (kf 1 :c 9)))",
+  "want": "((1 nil 3) (1 2 3) (1 nil 9))"
+ },
+ {
+  "id": "defun-opt",
+  "q": "(progn (cl-defun kg (a &optional (b 5)) (list a b)) (list (kg 1) (kg 1 2)))",
+  "want": "((1 5) (1 2))"
+ },
+ {
+  "id": "defvar",
+  "q": "(progn (defvar zdv 3 \"doc\") (defconst zdc 4) (defcustom zcc 5 \"d\") (list zdv zdc zcc))",
+  "want": "(3 4 5)"
+ },
+ {
+  "id": "dlet",
+  "q": "(progn (defvar zv 1) (dlet ((zv 2)) zv))",
+  "want": "2"
+ },
+ {
+  "id": "do1",
+  "q": "(cl-do ((i 0 (1+ i)) (r nil (cons i r))) ((= i 3) r))",
+  "want": "(2 1 0)"
+ },
+ {
+  "id": "dolist-vec",
+  "q": "(let (r) (seq-doseq (x [1 2]) (push x r)) r)",
+  "want": "(2 1)"
+ },
+ {
+  "id": "dolist1",
+  "q": "(cl-dolist (x '(1 2 3)) (when (= x 2) (cl-return x)))",
+  "want": "2"
+ },
+ {
+  "id": "dotimes1",
+  "q": "(cl-dotimes (i 5) (when (= i 3) (cl-return i)))",
+  "want": "3"
+ },
+ {
+  "id": "dt1",
+  "q": "(length (decode-time 0 t))",
+  "want": "9"
+ },
+ {
+  "id": "dt2",
+  "q": "(decode-time 86400 t)",
+  "want": "(0 0 0 2 1 1970 5 nil 0)"
+ },
+ {
+  "id": "dt3",
+  "q": "(decode-time (encode-time 0 0 12 25 12 2026 t) t)",
+  "want": "(0 0 12 25 12 2026 5 nil 0)"
+ },
+ {
+  "id": "dt4",
+  "q": "(decoded-time-year (decode-time 0 t))",
+  "want": "1970"
+ },
+ {
+  "id": "dt5",
+  "q": "(let ((d (decode-time 1000000000 t))) (list (decoded-time-second d) (decoded-time-minute d) (decoded-time-hour d) (decoded-time-day d) (decoded-time-month d) (decoded-time-year d) (decoded-time-weekday d) (decoded-time-dst d) (decoded-time-zone d)))",
+  "want": "(40 46 1 9 9 2001 0 nil 0)"
+ },
+ {
+  "id": "dt6",
+  "q": "(decode-time 0 3600)",
+  "want": "(0 0 1 1 1 1970 4 nil 3600)"
+ },
+ {
+  "id": "dt7",
+  "q": "(decode-time 0 '(-18000 \"EST\"))",
+  "want": "(0 0 19 31 12 1969 3 nil -18000)"
+ },
+ {
+  "id": "dt8",
+  "q": "(decode-time 0 t 'integer)",
+  "want": "(0 0 0 1 1 1970 4 nil 0)"
+ },
+ {
+  "id": "eval1",
+  "q": "(list (eval '(+ 1 2)) (eval '(+ 1 2) t) (eval 'nil) (funcall (eval '(lambda (x) x) t) 1))",
+  "want": "(3 3 nil 1)"
+ },
+ {
+  "id": "eval2",
+  "q": "(let ((x 5)) (eval 'x))",
+  "want": "(err (void-variable x))"
+ },
+ {
+  "id": "eval3",
+  "q": "(let ((x 5)) (eval 'x t))",
+  "want": "(err (void-variable x))"
+ },
+ {
+  "id": "eval4",
+  "q": "(eval 'x '((x . 7)))",
+  "want": "7"
+ },
+ {
+  "id": "flatten",
+  "q": "(list (flatten-tree '(1 (2 (3 nil)) 4)) (ensure-list 1) (ensure-list '(1)) (take 2 '(1 2 3)) (ntake 2 (list 1 2 3)) (proper-list-p '(1 2)) (length= '(1 2) 2) (length< '(1) 2) (length> '(1 2) 1))",
+  "want": "((1 2 3 4) (1) (1) (1 2) (1 2) 2 t t t)"
+ },
+ {
+  "id": "flet1",
+  "q": "(cl-flet ((f (x) (* x 2))) (f 4))",
+  "want": "8"
+ },
+ {
+  "id": "flet2",
+  "q": "(cl-flet ((f (x) (* x 2)) (g (x) (+ x 1))) (list (f 1) (g 1)))",
+  "want": "(2 2)"
+ },
+ {
+  "id": "format-misc",
+  "q": "(list (format \"%S\" \"a\") (format \"%s\" '(1 . 2)) (format \"%c\" 97) (format \"%x\" 255) (format \"%X\" 255) (format \"%o\" 8) (format \"%e\" 1.5) (format \"%g\" 1.5) (format \"%.2f\" 3.14159) (format \"%5s|\" \"ab\") (format \"%-5s|\" \"ab\") (format \"%%\") (format \"%2$s %1$s\" \"a\" \"b\") (format-message \"`a'\"))",
+  "want": "(\"\\\"a\\\"\" \"(1 . 2)\" \"a\" \"ff\" \"FF\" \"10\" \"1.500000e+00\" \"1.5\" \"3.14\" \"   ab|\" \"ab   |\" \"%\" \"b a\" \"‘a’\")"
+ },
+ {
+  "id": "hash-from",
+  "q": "(let ((h (make-hash-table))) (puthash 'a 1 h) (copy-hash-table h) (hash-table-contains-p 'a h))",
+  "want": "(err (void-function hash-table-contains-p))"
+ },
+ {
+  "id": "hash-print",
+  "q": "(let ((h (make-hash-table))) (puthash 1 2 h) h)",
+  "want": "#s(hash-table data (1 2))"
+ },
+ {
+  "id": "hash",
+  "q": "(let ((h (make-hash-table :test 'equal))) (puthash \"a\" 1 h) (puthash \"b\" 2 h) (list (hash-table-count h) (hash-table-keys h) (hash-table-values h) (gethash \"a\" h) (let (r) (maphash (lambda (k v) (push (cons k v) r)) h) r) (hash-table-p h) (hash-table-test h)))",
+  "want": "(2 (\"b\" \"a\") (2 1) 1 ((\"b\" . 2) (\"a\" . 1)) t equal)"
+ },
+ {
+  "id": "if-let",
+  "q": "(list (if-let ((a 1) (b 2)) (+ a b) 'no) (when-let ((a nil)) 1) (if-let* ((a 1)) a) (and-let* ((a 1) (b 2)) (+ a b)))",
+  "want": "(3 nil 1 3)"
+ },
+ {
+  "id": "ign",
+  "q": "(condition-case e (error \"boom %d\" 1) (error (error-message-string e)))",
+  "want": "\"boom 1\""
+ },
+ {
+  "id": "ign10",
+  "q": "(condition-case e (throw 'x 1) (no-catch e))",
+  "want": "(no-catch x 1)"
+ },
+ {
+  "id": "ign11",
+  "q": "(catch 'x (throw 'x 5) 6)",
+  "want": "5"
+ },
+ {
+  "id": "ign12",
+  "q": "(condition-case e (list 1 2) (:success (list 'ok e)) (error 'bad))",
+  "want": "(ok (1 2))"
+ },
+ {
+  "id": "ign13",
+  "q": "(unwind-protect 1 (setq zq 2))",
+  "want": "1"
+ },
+ {
+  "id": "ign14",
+  "q": "(ignore-errors (error \"x\") 1)",
+  "want": "nil"
+ },
+ {
+  "id": "ign15",
+  "q": "(ignore-error wrong-type-argument (car 1))",
+  "want": "nil"
+ },
+ {
+  "id": "ign16",
+  "q": "(with-demoted-errors \"E: %S\" (error \"x\"))",
+  "want": "nil"
+ },
+ {
+  "id": "ign17",
+  "q": "(error-message-string '(wrong-type-argument listp 1))",
+  "want": "\"Wrong type argument: listp, 1\""
+ },
+ {
+  "id": "ign18",
+  "q": "(error-message-string '(my-unknown 1))",
+  "want": "\"peculiar error: 1\""
+ },
+ {
+  "id": "ign19",
+  "q": "(error-message-string '(error \"a\" \"b\"))",
+  "want": "\"a: \\\"b\\\"\""
+ },
+ {
+  "id": "ign2",
+  "q": "(condition-case e (/ 1 0) (arith-error (list 'arith e)))",
+  "want": "(arith (arith-error))"
+ },
+ {
+  "id": "ign20",
+  "q": "(error-message-string '(args-out-of-range [1] 5))",
+  "want": "\"Args out of range: [1], 5\""
+ },
+ {
+  "id": "ign3",
+  "q": "(condition-case e (car 1) (wrong-type-argument (list (car e) (cdr e))))",
+  "want": "(wrong-type-argument (listp 1))"
+ },
+ {
+  "id": "ign5",
+  "q": "(condition-case e (user-error \"u %s\" 1) (user-error (error-message-string e)))",
+  "want": "\"u 1\""
+ },
+ {
+  "id": "ign6",
+  "q": "(condition-case nil (nth 1 2) (error 'caught))",
+  "want": "caught"
+ },
+ {
+  "id": "ign7",
+  "q": "(condition-case e (funcall 'zzz-nope) (void-function e))",
+  "want": "(void-function zzz-nope)"
+ },
+ {
+  "id": "ign8",
+  "q": "(condition-case e zzzvar (void-variable e))",
+  "want": "(void-variable zzzvar)"
+ },
+ {
+  "id": "ign9",
+  "q": "(condition-case e (aref [1] 5) (args-out-of-range e))",
+  "want": "(args-out-of-range [1] 5)"
+ },
+ {
+  "id": "incf1",
+  "q": "(let ((x 1)) (cl-incf x 5) (cl-decf x) x)",
+  "want": "5"
+ },
+ {
+  "id": "labels1",
+  "q": "(cl-labels ((fact (n) (if (< n 2) 1 (* n (fact (1- n)))))) (fact 10))",
+  "want": "3628800"
+ },
+ {
+  "id": "labels2",
+  "q": "(cl-labels ((ev (n) (if (= n 0) t (od (1- n)))) (od (n) (if (= n 0) nil (ev (1- n))))) (ev 10))",
+  "want": "t"
+ },
+ {
+  "id": "lam1",
+  "q": "(lambda (x) (* x 2))",
+  "want": "#[(x) ((* x 2)) (t)]"
+ },
+ {
+  "id": "lam10",
+  "q": "(macroexpand '(unless a b))",
+  "want": "(if a nil b)"
+ },
+ {
+  "id": "lam11",
+  "q": "(macroexpand '(push 1 x))",
+  "want": "(setq x (cons 1 x))"
+ },
+ {
+  "id": "lam12",
+  "q": "(macroexpand '(dolist (x l) x))",
+  "want": "(let ((tail l)) (while tail (let ((x (car tail))) x (setq tail (cdr tail)))))"
+ },
+ {
+  "id": "lam2",
+  "q": "(let ((n 3)) (lambda (x) (+ x n)))",
+  "want": "#[(x) ((+ x n)) ((n . 3))]"
+ },
+ {
+  "id": "lam3",
+  "q": "(progn (defun zf (x) \"doc\" (* x 2)) (list (symbol-function 'zf) (documentation 'zf)))",
+  "want": "(#[(x) ((* x 2)) (t) nil \"doc\"] \"doc\")"
+ },
+ {
+  "id": "lam4",
+  "q": "(function (lambda (x) x))",
+  "want": "#[(x) (x) (t)]"
+ },
+ {
+  "id": "lam5",
+  "q": "(list #'car 'car (quote car))",
+  "want": "(car car car)"
+ },
+ {
+  "id": "lam6",
+  "q": "(let ((lexical-binding t)) (funcall (let ((n 3)) (lambda (x) (+ x n))) 1))",
+  "want": "4"
+ },
+ {
+  "id": "lam7",
+  "q": "(defmacro zm (x) (list '+ x 1))",
+  "want": "zm"
+ },
+ {
+  "id": "lam8",
+  "q": "(progn (defmacro zm2 (x) `(+ ,x 1)) (list (zm2 2) (macroexpand '(zm2 3)) (macroexpand-1 '(zm2 3)) (macroexpand-all '(when a b))))",
+  "want": "(3 (+ 3 1) (+ 3 1) (if a (progn b)))"
+ },
+ {
+  "id": "lam9",
+  "q": "(macroexpand '(when a b c))",
+  "want": "(if a (progn b c))"
+ },
+ {
+  "id": "let-alist1",
+  "q": "(let-alist '((a . 1) (b . ((c . 2)))) (list .a .b.c))",
+  "want": "(1 2)"
+ },
+ {
+  "id": "let-alist2",
+  "q": "(let-alist '((x . 5)) (+ .x 1))",
+  "want": "6"
+ },
+ {
+  "id": "let-alist3",
+  "q": "(let-alist '((a . 1)) .zz)",
+  "want": "nil"
+ },
+ {
+  "id": "letf1",
+  "q": "(cl-letf (((symbol-function 'car) #'cdr)) (car '(1 2)))",
+  "want": "(2)"
+ },
+ {
+  "id": "letf2",
+  "q": "(let ((x (list 1 2))) (cl-letf (((car x) 9)) (list x)))",
+  "want": "((1 2))"
+ },
+ {
+  "id": "letrec",
+  "q": "(letrec ((f (lambda (n) (if (= n 0) 0 (+ n (funcall f (1- n))))))) (funcall f 4))",
+  "want": "10"
+ },
+ {
+  "id": "loop1",
+  "q": "(cl-loop for i from 1 to 5 collect (* i i))",
+  "want": "(1 4 9 16 25)"
+ },
+ {
+  "id": "loop10",
+  "q": "(cl-loop for k being the hash-keys of (let ((h (make-hash-table))) (puthash 'a 1 h) h) collect k)",
+  "want": "(a)"
+ },
+ {
+  "id": "loop11",
+  "q": "(cl-loop for x in '(1 2 3 4) if (> x 2) collect x into big else collect x into small finally return (list big small))",
+  "want": "((3 4) (1 2))"
+ },
+ {
+  "id": "loop12",
+  "q": "(cl-loop for i from 0 by 2 to 6 collect i)",
+  "want": "(err (error \"Expected a cl-loop keyword, found to\"))"
+ },
+ {
+  "id": "loop13",
+  "q": "(cl-loop for x in '(a b c) for i from 0 collect (cons i x))",
+  "want": "((0 . a) (1 . b) (2 . c))"
+ },
+ {
+  "id": "loop14",
+  "q": "(cl-loop for x in '(1 2 3) count (cl-oddp x))",
+  "want": "2"
+ },
+ {
+  "id": "loop15",
+  "q": "(cl-loop for x in '(3 1 2) minimize x)",
+  "want": "1"
+ },
+ {
+  "id": "loop16",
+  "q": "(cl-loop for x in '(1 2 3) thereis (and (> x 1) x))",
+  "want": "2"
+ },
+ {
+  "id": "loop17",
+  "q": "(cl-loop for x in '(1 2 3) always (> x 0))",
+  "want": "t"
+ },
+ {
+  "id": "loop18",
+  "q": "(cl-loop for x in '(1 2 3) never (> x 5))",
+  "want": "t"
+ },
+ {
+  "id": "loop19",
+  "q": "(cl-loop for x on '(1 2 3) collect x)",
+  "want": "((1 2 3) (2 3) (3))"
+ },
+ {
+  "id": "loop2",
+  "q": "(cl-loop for x in '(1 2 3) sum x)",
+  "want": "6"
+ },
+ {
+  "id": "loop20",
+  "q": "(cl-loop for x in '(1 2 3) append (list x x))",
+  "want": "(1 1 2 2 3 3)"
+ },
+ {
+  "id": "loop21",
+  "q": "(cl-loop for x in '(1 2 3) until (> x 2) collect x)",
+  "want": "(1 2)"
+ },
+ {
+  "id": "loop22",
+  "q": "(cl-loop for x in '(1 2 3) while (< x 3) collect x)",
+  "want": "(1 2)"
+ },
+ {
+  "id": "loop23",
+  "q": "(cl-loop for x = 1 then (* x 2) repeat 5 collect x)",
+  "want": "(1 2 4 8 16)"
+ },
+ {
+  "id": "loop24",
+  "q": "(cl-loop for x in '(1 2) and y in '(a b) collect (list x y))",
+  "want": "((1 a) (2 b))"
+ },
+ {
+  "id": "loop25",
+  "q": "(cl-loop for x in '(1 2 3) concat (number-to-string x))",
+  "want": "\"123\""
+ },
+ {
+  "id": "loop26",
+  "q": "(cl-loop for c across \"abc\" collect c)",
+  "want": "(97 98 99)"
+ },
+ {
+  "id": "loop27",
+  "q": "(cl-loop for x in '(1 2 3) vconcat (vector x))",
+  "want": "[1 2 3]"
+ },
+ {
+  "id": "loop28",
+  "q": "(cl-loop for i from 1 to 3 nconc (list i))",
+  "want": "(1 2 3)"
+ },
+ {
+  "id": "loop29",
+  "q": "(cl-loop for i in '(1 2 3) with n = 10 collect (+ i n))",
+  "want": "(11 12 13)"
+ },
+ {
+  "id": "loop3",
+  "q": "(cl-loop for x in '(1 2 3) for y = (* x 2) collect (list x y))",
+  "want": "((1 2) (2 4) (3 6))"
+ },
+ {
+  "id": "loop30",
+  "q": "(cl-loop for i from 1 to 3 collect i into r finally return (nreverse r))",
+  "want": "(3 2 1)"
+ },
+ {
+  "id": "loop4",
+  "q": "(cl-loop for i below 4 when (cl-evenp i) collect i)",
+  "want": "(0 2)"
+ },
+ {
+  "id": "loop5",
+  "q": "(cl-loop for (a . b) in '((1 . 2) (3 . 4)) collect (+ a b))",
+  "want": "(3 7)"
+ },
+ {
+  "id": "loop6",
+  "q": "(cl-loop repeat 3 collect 'x)",
+  "want": "(x x x)"
+ },
+ {
+  "id": "loop7",
+  "q": "(cl-loop for x across [1 2 3] maximize x)",
+  "want": "3"
+ },
+ {
+  "id": "loop8",
+  "q": "(cl-loop for i from 10 downto 7 collect i)",
+  "want": "(10 9 8 7)"
+ },
+ {
+  "id": "loop9",
+  "q": "(cl-loop with s = 0 for i in '(1 2 3) do (setq s (+ s i)) finally return s)",
+  "want": "6"
+ },
+ {
+  "id": "map1",
+  "q": "(map-elt '((a . 1)) 'a)",
+  "want": "1"
+ },
+ {
+  "id": "map10",
+  "q": "(map-delete '((a . 1) (b . 2)) 'a)",
+  "want": "((b . 2))"
+ },
+ {
+  "id": "map11",
+  "q": "(map-merge 'list '((a . 1)) '((b . 2)))",
+  "want": "((a . 1) (b . 2))"
+ },
+ {
+  "id": "map12",
+  "q": "(map-apply (lambda (k v) (list k v)) '((a . 1)))",
+  "want": "((a 1))"
+ },
+ {
+  "id": "map13",
+  "q": "(let ((m (list (cons 'a 1)))) (setf (map-elt m 'a) 5) m)",
+  "want": "((a . 5))"
+ },
+ {
+  "id": "map2",
+  "q": "(map-elt [1 2 3] 1)",
+  "want": "2"
+ },
+ {
+  "id": "map3",
+  "q": "(map-elt '((a . 1)) 'b 'dflt)",
+  "want": "dflt"
+ },
+ {
+  "id": "map4",
+  "q": "(map-keys '((a . 1) (b . 2)))",
+  "want": "(a b)"
+ },
+ {
+  "id": "map5",
+  "q": "(map-values '((a . 1) (b . 2)))",
+  "want": "(1 2)"
+ },
+ {
+  "id": "map6",
+  "q": "(map-pairs '((a . 1) (b . 2)))",
+  "want": "((a . 1) (b . 2))"
+ },
+ {
+  "id": "map7",
+  "q": "(map-contains-key '((a . 1)) 'a)",
+  "want": "t"
+ },
+ {
+  "id": "map8",
+  "q": "(map-length '((a . 1) (b . 2)))",
+  "want": "2"
+ },
+ {
+  "id": "map9",
+  "q": "(map-insert '((a . 1)) 'b 2)",
+  "want": "((b . 2) (a . 1))"
+ },
+ {
+  "id": "mapcan",
+  "q": "(list (mapcan (lambda (x) (list x x)) '(1 2)) (mapconcat #'identity '(\"a\" \"b\") \",\") (mapc #'ignore '(1)) (mapcar #'1+ [1 2]) (delete-dups (list 1 1 2)) (delq nil (list 1 nil 2)) (remq 1 '(1 2 1)) (remove 1 '(1 2)) (last '(1 2 3) 2) (butlast '(1 2 3)) (nbutlast (list 1 2 3) 2))",
+  "want": "((1 1 2 2) \"a,b\" (1) (2 3) (1 2) (1 2) (2) (2) (2 3) (1 2) (1))"
+ },
+ {
+  "id": "misc10",
+  "q": "(list (sort '(3 1 2) #'<) (sort [3 1 2] #'<) (sort '(\"b\" \"a\") #'string<) (sort '(3 1 2) :reverse t) (sort '((2 . a) (1 . b)) :key #'car) (reverse [1 2]) (nreverse (list 1 2)) (cl-sort (vector 3 1 2) #'>))",
+  "want": "((1 2 3) [1 2 3] (\"a\" \"b\") (3 2 1) ((1 . b) (2 . a)) [2 1] (2 1) [3 2 1])"
+ },
+ {
+  "id": "misc11",
+  "q": "(let ((l (list 3 1 2))) (sort l #'<) l)",
+  "want": "(1 2 3)"
+ },
+ {
+  "id": "misc13",
+  "q": "(list (type-of 1) (type-of 1.0) (type-of \"a\") (type-of 'a) (type-of nil) (type-of '(1)) (type-of [1]) (type-of (make-hash-table)) (type-of #'car) (type-of (lambda ())) (type-of ?a) (type-of t) (cl-typep 1 'integer) (cl-typep 1 'number) (cl-typep nil 'null) (cl-typep 1 '(or integer string)) (cl-typep 5 '(integer 0 10)) (cl-typep 'a 'symbol) (cl-typep 1 'atom))",
+  "want": "(integer float string symbol symbol cons vector hash-table symbol interpreted-function integer symbol t t t t t t t)"
+ },
+ {
+  "id": "misc14",
+  "q": "(list (copy-sequence '(1 2)) (copy-tree '((1) 2)) (append '(1) '(2) 3) (append) (nconc (list 1) (list 2)) (vconcat) (concat \"a\" '(?b) [?c]) (number-to-string 5) (list (cons 1 2)) (cons 1 (cons 2 nil)) '(1 . (2 . 3)) '(a . nil) (cons 'a 'b))",
+  "want": "((1 2) ((1) 2) (1 2 . 3) nil (1 2) [] \"abc\" \"5\" ((1 . 2)) (1 2) (1 2 . 3) (a) (a . b))"
+ },
+ {
+  "id": "misc15",
+  "q": "(list '(quote a) ''a '(function a) '#'a '`(a ,b ,@c) '(\\, a))",
+  "want": "('a 'a #'a #'a `(a ,b ,@c) (\\, a))"
+ },
+ {
+  "id": "misc16",
+  "q": "(list \"a\\tb\" \"a\\nb\" \"é\" \"\\x41\" \"\\u00e9\" \"\\\\\" \"\\\"\" ?\\n ?\\C-a ?\\^? ?é ?\\x41 (string 233) (string 7) (string 127) (string 0) \"\\e\")",
+  "want": "(\"a\tb\" \"a\nb\" \"é\" \"A\" \"é\" \"\\\\\" \"\\\"\" 10 1 127 233 65 \"é\" \"\u0007\" \"\" \"\u0000\" \"\u001b\")"
+ },
+ {
+  "id": "misc17",
+  "q": "(list 1.0 0.5 -0.5 1e10 1e21 1e-5 123456789.123 1.5e300 0.1 100.0 1e100 (/ 1.0 3) 3.14159265358979 (sqrt 2) 1e15 1e16 123456789012345678.0)",
+  "want": "(1.0 0.5 -0.5 10000000000.0 1e+21 1e-05 123456789.123 1.5e+300 0.1 100.0 1e+100 0.3333333333333333 3.14159265358979 1.4142135623730951 1e+15 1e+16 1.2345678901234568e+17)"
+ },
+ {
+  "id": "misc18",
+  "q": "(list (format \"%s\" 1e21) (format \"%s\" 0.0001) (format \"%s\" 1e-5) (number-to-string 1e16) (number-to-string 12345678901234567890.0) (format \"%f\" 1.0) (format \"%.3g\" 1234.5) (format \"%10.4f|\" 3.14159) (format \"%-10d|\" 5) (format \"%+.1f\" 2.0) (format \"% d\" 5) (format \"%#x\" 255) (format \"%#o\" 8) (format \"%.3s\" \"abcdef\") (format \"%5c|\" ?a))",
+  "want": "(\"1e+21\" \"0.0001\" \"1e-05\" \"1e+16\" \"1.2345678901234567e+19\" \"1.000000\" \"1.23e+03\" \"    3.1416|\" \"5         |\" \"+2.0\" \" 5\" \"0xff\" \"010\" \"abc\" \"    a|\")"
+ },
+ {
+  "id": "misc6",
+  "q": "(with-output-to-string (princ \"a\") (print 'b) (prin1 \"c\"))",
+  "want": "\"a\nb\n\\\"c\\\"\""
+ },
+ {
+  "id": "misc7",
+  "q": "(let ((standard-output (lambda (c) nil))) (princ \"a\"))",
+  "want": "\"a\""
+ },
+ {
+  "id": "mvb",
+  "q": "(cl-multiple-value-bind (a b) '(1 2) (+ a b))",
+  "want": "3"
+ },
+ {
+  "id": "named-let",
+  "q": "(named-let lp ((i 0) (acc nil)) (if (= i 3) acc (lp (1+ i) (cons i acc))))",
+  "want": "(2 1 0)"
+ },
+ {
+  "id": "number-seq",
+  "q": "(list (number-sequence 1 10 3) (number-sequence 5 1 -2) (number-sequence 1) (number-sequence 3 1))",
+  "want": "((1 4 7 10) (5 3 1) (1) nil)"
+ },
+ {
+  "id": "pcase-dolist",
+  "q": "(let (r) (pcase-dolist (`(,k . ,v) '((a . 1) (b . 2))) (push (list k v) r)) r)",
+  "want": "((b 2) (a 1))"
+ },
+ {
+  "id": "pcase-exhaustive",
+  "q": "(pcase-exhaustive 1 (1 'one))",
+  "want": "one"
+ },
+ {
+  "id": "pcase-lambda",
+  "q": "(funcall (pcase-lambda (`(,a ,b)) (+ a b)) '(1 2))",
+  "want": "3"
+ },
+ {
+  "id": "pcase-let*",
+  "q": "(pcase-let* ((`(,a ,b) '(1 2)) (c (+ a b))) c)",
+  "want": "3"
+ },
+ {
+  "id": "pcase-let",
+  "q": "(pcase-let ((`(,a ,b) '(1 2))) (+ a b))",
+  "want": "3"
+ },
+ {
+  "id": "pcase-setq",
+  "q": "(let (a b) (pcase-setq `(,a ,b) '(1 2)) (list a b))",
+  "want": "(1 2)"
+ },
+ {
+  "id": "pcase1",
+  "q": "(pcase 3 (1 'one) (3 'three) (_ 'other))",
+  "want": "three"
+ },
+ {
+  "id": "pcase10",
+  "q": "(pcase 7 ((pred (< 5)) 'big) (_ 'small))",
+  "want": "big"
+ },
+ {
+  "id": "pcase11",
+  "q": "(pcase 1 (2 'two))",
+  "want": "nil"
+ },
+ {
+  "id": "pcase12",
+  "q": "(pcase [1 2] (`[,a ,b] (list b a)))",
+  "want": "(2 1)"
+ },
+ {
+  "id": "pcase13",
+  "q": "(pcase '(1 . 2) (`(,a . ,b) (list a b)))",
+  "want": "(1 2)"
+ },
+ {
+  "id": "pcase14",
+  "q": "(pcase 3 ((app 1+ 4) 'yes))",
+  "want": "yes"
+ },
+ {
+  "id": "pcase15",
+  "q": "(pcase \"s\" ((and (pred stringp) s) (concat s s)))",
+  "want": "\"ss\""
+ },
+ {
+  "id": "pcase2",
+  "q": "(pcase '(1 2) (`(,a ,b) (+ a b)))",
+  "want": "3"
+ },
+ {
+  "id": "pcase3",
+  "q": "(pcase \"x\" ((pred stringp) 'str) (_ 'no))",
+  "want": "str"
+ },
+ {
+  "id": "pcase4",
+  "q": "(pcase 5 ((and n (guard (> n 3))) (* n 2)) (_ 0))",
+  "want": "10"
+ },
+ {
+  "id": "pcase5",
+  "q": "(pcase 'a ('a 1) ('b 2))",
+  "want": "1"
+ },
+ {
+  "id": "pcase6",
+  "q": "(pcase 4 ((or 1 2) 'low) ((or 3 4) 'mid))",
+  "want": "mid"
+ },
+ {
+  "id": "pcase7",
+  "q": "(pcase nil ('nil 'empty) (_ 'full))",
+  "want": "empty"
+ },
+ {
+  "id": "pcase8",
+  "q": "(pcase '(add 1 2) (`(add ,x ,y) (+ x y)) (`(sub ,x ,y) (- x y)))",
+  "want": "3"
+ },
+ {
+  "id": "plist",
+  "q": "(list (plist-get '(:a 1 :b 2) :b) (plist-put (list :a 1) :b 2) (plist-member '(:a 1) :a) (let ((p (list :a 1))) (setf (plist-get p :a) 9) p))",
+  "want": "(2 (:a 1 :b 2) (:a 1) (:a 9))"
+ },
+ {
+  "id": "psetq",
+  "q": "(let ((a 1) (b 2)) (cl-psetq a b b a) (list a b))",
+  "want": "(2 1)"
+ },
+ {
+  "id": "push1",
+  "q": "(let ((l nil)) (push 1 l) (push 2 l) (list l (pop l) l (add-to-list 'l 5) (add-to-list 'l 5)))",
+  "want": "(err (void-variable l))"
+ },
+ {
+  "id": "pushnew",
+  "q": "(let ((l '(1 2))) (cl-pushnew 3 l) (cl-pushnew 1 l) l)",
+  "want": "(3 1 2)"
+ },
+ {
+  "id": "read-err3",
+  "q": "(read \")\")",
+  "want": "(err (invalid-read-syntax \")\"))"
+ },
+ {
+  "id": "read",
+  "q": "(list (read \"(1 2)\") (read \"a\") (car (read-from-string \"1 2\")) (cdr (read-from-string \"1 2\")) (read \"?a\") (read \"\\\"x\\\"\") (read \"#'f\") (read \"[1 2]\") (read \"1.5e3\") (read \"#x10\"))",
+  "want": "((1 2) a 1 1 97 \"x\" #'f [1 2] 1500.0 16)"
+ },
+ {
+  "id": "rotatef",
+  "q": "(let ((a 1) (b 2)) (cl-rotatef a b) (list a b))",
+  "want": "(2 1)"
+ },
+ {
+  "id": "seq-let",
+  "q": "(seq-let (a b) '(1 2) (+ a b))",
+  "want": "3"
+ },
+ {
+  "id": "seq-let2",
+  "q": "(seq-let (a &rest r) '(1 2 3) (list a r))",
+  "want": "(1 (2 3))"
+ },
+ {
+  "id": "seq-let3",
+  "q": "(seq-let [a b] [1 2] (list b a))",
+  "want": "(2 1)"
+ },
+ {
+  "id": "setf3",
+  "q": "(let ((v (vector 1 2))) (cl-incf (aref v 0)) (push 5 (aref v 1)) v)",
+  "want": "[2 (5 . 2)]"
+ },
+ {
+  "id": "setq-local",
+  "q": "(progn (setq-local zl 5) (list zl (local-variable-p 'zl) (default-value 'zl)))",
+  "want": "(err (void-variable zl))"
+ },
+ {
+  "id": "sf1",
+  "q": "(symbol-function 'car)",
+  "want": "#<subr car>"
+ },
+ {
+  "id": "sf10",
+  "q": "(fboundp 'cl-loop)",
+  "want": "t"
+ },
+ {
+  "id": "sf11",
+  "q": "(indirect-function 'car)",
+  "want": "#<subr car>"
+ },
+ {
+  "id": "sf12",
+  "q": "(fmakunbound 'zzz)",
+  "want": "zzz"
+ },
+ {
+  "id": "sf2",
+  "q": "(progn (defun my-f (x) (* x 2)) (symbol-function 'my-f))",
+  "want": "#[(x) ((* x 2)) (t)]"
+ },
+ {
+  "id": "sf3",
+  "q": "(symbol-function 'zzz-undefined)",
+  "want": "nil"
+ },
+ {
+  "id": "sf4",
+  "q": "(progn (fset 'my-g (lambda (x) x)) (functionp (symbol-function 'my-g)))",
+  "want": "t"
+ },
+ {
+  "id": "sf5",
+  "q": "(symbol-function 'if)",
+  "want": "#<subr if>"
+ },
+ {
+  "id": "sf7",
+  "q": "(fboundp 'car)",
+  "want": "t"
+ },
+ {
+  "id": "sf9",
+  "q": "(func-arity (lambda (a &optional b &rest c) a))",
+  "want": "(1 . many)"
+ },
+ {
+  "id": "sg1",
+  "q": "(seq-group-by #'cl-evenp '(1 2 3 4))",
+  "want": "((nil 1 3) (t 2 4))"
+ },
+ {
+  "id": "sg2",
+  "q": "(seq-group-by #'length '(\"a\" \"bb\" \"c\"))",
+  "want": "((2 \"bb\") (1 \"a\" \"c\"))"
+ },
+ {
+  "id": "sq1",
+  "q": "(list (seq-filter #'cl-evenp '(1 2 3 4)) (seq-remove #'cl-evenp '(1 2 3 4)) (seq-reduce #'+ '(1 2 3) 0) (seq-map #'1+ '(1 2)) (seq-find #'cl-evenp '(1 2 3)))",
+  "want": "((2 4) (1 3) 6 (2 3) 2)"
+ },
+ {
+  "id": "sq2",
+  "q": "(list (seq-take '(1 2 3) 2) (seq-drop '(1 2 3) 2) (seq-uniq '(1 1 2)) (seq-reverse '(1 2 3)) (seq-sort #'< '(3 1 2)) (seq-elt '(1 2 3) 1) (seq-length [1 2 3]) (seq-empty-p nil))",
+  "want": "((1 2) (3) (1 2) (3 2 1) (1 2 3) 2 3 t)"
+ },
+ {
+  "id": "sq3",
+  "q": "(list (seq-some #'cl-evenp '(1 2)) (seq-every-p #'cl-evenp '(2 4)) (seq-count #'cl-evenp '(1 2 4)) (seq-contains-p '(1 2) 2) (seq-position '(a b) 'b) (seq-min '(3 1 2)) (seq-max '(3 1 2)))",
+  "want": "(t t 2 t 1 1 3)"
+ },
+ {
+  "id": "sq4",
+  "q": "(list (seq-mapn #'+ '(1 2) '(10 20)) (seq-partition '(1 2 3 4 5) 2) (seq-subseq '(1 2 3 4) 1 3) (seq-concatenate 'list '(1) '(2)) (seq-into [1 2] 'list) (seq-difference '(1 2 3) '(2)) (seq-union '(1 2) '(2 3)) (seq-intersection '(1 2) '(2 3)))",
+  "want": "((11 22) ((1 2) (3 4) (5)) (2 3) (1 2) (1 2) (1 3) (1 2 3) (2))"
+ },
+ {
+  "id": "sq5",
+  "q": "(list (seq-mapcat (lambda (x) (list x x)) '(1 2)) (seq-map-indexed #'cons '(a b)) (seq-do-indexed (lambda (e i) e) '(1)) (seq-first '(1 2)) (seq-rest '(1 2)) (seq-random-elt '(7)))",
+  "want": "((1 1 2 2) ((a . 0) (b . 1)) nil 1 (2) 7)"
+ },
+ {
+  "id": "sq6",
+  "q": "(list (seq-take-while #'cl-evenp '(2 4 5 6)) (seq-drop-while #'cl-evenp '(2 4 5 6)) (seq-split '(1 2 3 4 5) 2) (seq-keep #'car-safe '((1) 2 (3))) (seq-positions '(a b a) 'a) (seq-set-equal-p '(1 2) '(2 1)))",
+  "want": "((2 4) (5 6) ((1 2) (3 4) (5)) (1 3) (0 2) t)"
+ },
+ {
+  "id": "sq8",
+  "q": "(seq-let (a b) '(1) (list a b))",
+  "want": "(1 nil)"
+ },
+ {
+  "id": "sq9",
+  "q": "(seq-first nil)",
+  "want": "nil"
+ },
+ {
+  "id": "string-distance",
+  "q": "(list (string-distance \"abc\" \"abd\") (string-greaterp \"b\" \"a\") (string-collate-lessp \"a\" \"b\") (string-equal-ignore-case \"A\" \"a\") (string-width \"abc\") (truncate-string-to-width \"abcdef\" 3) (upcase-initials \"ab cd\") (capitalize \"ab cd\"))",
+  "want": "(1 t t t 3 \"abc\" \"Ab Cd\" \"Ab Cd\")"
+ },
+ {
+  "id": "string-misc",
+  "q": "(list (string-replace \"a\" \"b\" \"aaa\") (string-search \"b\" \"abc\") (string-prefix-p \"a\" \"abc\") (string-suffix-p \"c\" \"abc\") (string-remove-prefix \"a\" \"abc\") (string-remove-suffix \"c\" \"abc\") (string-join '(\"a\" \"b\") \",\") (string-trim \" a \") (string-reverse \"abc\") (string-empty-p \"\") (string-blank-p \" \") (string-to-list \"ab\") (string-to-vector \"ab\"))",
+  "want": "(\"bbb\" 1 t t \"bc\" \"ab\" \"a,b\" \"a\" \"cba\" t 0 (97 98) [97 98])"
+ },
+ {
+  "id": "svl1",
+  "q": "(list (string-version-lessp \"a2\" \"a10\") (string-version-lessp \"a10\" \"a2\") (string-version-lessp \"a\" \"a\"))",
+  "want": "(t nil nil)"
+ },
+ {
+  "id": "svl2",
+  "q": "(sort '(\"f10\" \"f2\" \"f1\") #'string-version-lessp)",
+  "want": "(\"f1\" \"f2\" \"f10\")"
+ },
+ {
+  "id": "sym",
+  "q": "(list (intern \"abc\") (symbol-name 'abc) (make-symbol \"x\") (gensym) (symbolp nil) (keywordp :a) (intern-soft \"zzzzqq\") (bare-symbol 'a))",
+  "want": "(abc \"abc\" x g0 t t nil a)"
+ },
+ {
+  "id": "thread",
+  "q": "(list (thread-first 5 (- 1) (* 2)) (thread-last '(1 2 3) (mapcar #'1+) (apply #'+)))",
+  "want": "(8 9)"
+ },
+ {
+  "id": "time1",
+  "q": "(list (format-time-string \"%Y-%m-%d\" 0 t) (format-time-string \"%H:%M:%S\" 3661 t) (format-time-string \"%a %b %e\" 0 t) (format-time-string \"%j %U %u\" 86400 t) (format-time-string \"%F %T\" 0 t) (format-time-string \"%s\" 5 t) (format-time-string \"%Z\" 0 t) (format-time-string \"%z\" 0 t))",
+  "want": "(\"1970-01-01\" \"01:01:01\" \"Thu Jan  1\" \"002 00 5\" \"1970-01-01 00:00:00\" \"5\" \"GMT\" \"+0000\")"
+ },
+ {
+  "id": "time4",
+  "q": "(list (time-stamp-string \"%Y\" 0) (format-seconds \"%h:%m:%s\" 3661) (format-seconds \"%d days\" 172800) (seconds-to-string 3661) (decoded-time-add (decode-time 0 t) (make-decoded-time :day 1)))",
+  "want": "(err (void-function time-stamp-string))"
+ },
+ {
+  "id": "vec",
+  "q": "(list (vconcat [1] '(2)) (make-vector 2 0) (vector 1 2) (aref [1 2] 1) (let ((v (vector 1 2))) (aset v 0 9) v) (vectorp [1]) (append [1 2] nil) (cl-coerce '(1 2) 'vector) (seq-into '(1 2) 'vector))",
+  "want": "([1 2] [0 0] [1 2] 2 [9 2] t (1 2) [1 2] [1 2])"
+ },
+ {
+  "id": "when-let*",
+  "q": "(when-let* ((a 1) (b (+ a 1))) (list a b))",
+  "want": "(1 2)"
+ },
+ {
+  "id": "with-memoization",
+  "q": "(let ((h (make-hash-table))) (list (with-memoization (gethash 1 h) 5) (gethash 1 h)))",
+  "want": "(5 5)"
+ },
+ {
+  "id": "with-temp",
+  "q": "(with-temp-buffer (insert \"abc\") (goto-char (point-min)) (list (point) (buffer-string) (looking-at \"a\") (re-search-forward \"c\") (char-after 1) (point-max) (bobp) (eobp) (line-number-at-pos)))",
+  "want": "(1 \"abc\" t 4 97 4 nil t 1)"
+ },
+ {
+  "id": "with-temp2",
+  "q": "(with-temp-buffer (insert \"a b c\") (goto-char 1) (let (r) (while (re-search-forward \"[a-z]\" nil t) (push (match-string 0) r)) r))",
+  "want": "(\"c\" \"b\" \"a\")"
+ },
+ {
+  "id": "with-temp3",
+  "q": "(with-temp-buffer (insert \"hello world\") (goto-char 1) (re-search-forward \"\\\\(wor\\\\)\\\\(ld\\\\)\") (list (match-string 1) (match-string 2) (match-beginning 0) (match-end 2) (replace-match \"X\") (buffer-string)))",
+  "want": "(\"wor\" \"ld\" 7 12 nil \"hello X\")"
+ }
+]
