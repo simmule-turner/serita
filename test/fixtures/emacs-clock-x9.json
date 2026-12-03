@@ -1,0 +1,390 @@
+{
+ "clockLine": [
+  {
+   "id": "cl-angle",
+   "input": "* H\n:LOGBOOK:\nCLOCK: <2026-11-26 Thu 08:00>--<2026-11-26 Thu 09:15>\n:END:\n",
+   "line": 2,
+   "want": null
+  },
+  {
+   "id": "cl-days",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] => 50:30\n:END:\n"
+  },
+  {
+   "id": "cl-fmt-dhm",
+   "input": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30]\n",
+   "line": 1,
+   "want": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] => 50:30\n"
+  },
+  {
+   "id": "cl-fmt-h",
+   "input": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30]\n",
+   "line": 1,
+   "want": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] => 50:30\n"
+  },
+  {
+   "id": "cl-fmt-hms",
+   "input": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30]\n",
+   "line": 1,
+   "want": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] => 50:30\n"
+  },
+  {
+   "id": "cl-fmt-special",
+   "input": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30]\n",
+   "line": 1,
+   "want": "* H\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] => 50:30\n"
+  },
+  {
+   "id": "cl-indent",
+   "input": "* H\n:LOGBOOK:\n  CLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\n  CLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15] =>  1:15\n:END:\n"
+  },
+  {
+   "id": "cl-long",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-01-01 Thu 00:00]--[2026-12-31 Thu 23:59]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-01-01 Thu 00:00]--[2026-12-31 Thu 23:59] => 8759:59\n:END:\n"
+  },
+  {
+   "id": "cl-lower",
+   "input": "* H\n:LOGBOOK:\nclock: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nclock: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15] =>  1:15\n:END:\n"
+  },
+  {
+   "id": "cl-midnight",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 23:00]--[2026-11-27 Fri 02:30] =>  0:00\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 23:00]--[2026-11-27 Fri 02:30] =>  3:30\n:END:\n"
+  },
+  {
+   "id": "cl-minutes-only",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:07]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:07] =>  0:07\n:END:\n"
+  },
+  {
+   "id": "cl-neg",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 08:00]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 08:00] => -1:00\n:END:\n"
+  },
+  {
+   "id": "cl-nodate",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26]--[2026-11-27]\n:END:\n",
+   "line": 2,
+   "want": null
+  },
+  {
+   "id": "cl-nodur",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15] =>  1:15\n:END:\n"
+  },
+  {
+   "id": "cl-open",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]\n:END:\n"
+  },
+  {
+   "id": "cl-seconds",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:00:59]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:00] =>  0:00\n:END:\n"
+  },
+  {
+   "id": "cl-stale",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15] =>  9:99\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15] =>  1:15\n:END:\n"
+  },
+  {
+   "id": "cl-zero",
+   "input": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:00]\n:END:\n",
+   "line": 2,
+   "want": "* H\n:LOGBOOK:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:00] =>  0:00\n:END:\n"
+  }
+ ],
+ "report": [
+  {
+   "id": "cr-before-heading",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 0,
+   "want": "Intro text\n#+BEGIN: clocktable :scope file :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     |   Time |      |\n|--------------+--------+------|\n| *Total time* | *2:30* |      |\n|--------------+--------+------|\n| Project A    |   1:30 |      |\n| \\_  Sub      |        | 0:30 |\n| Project B    |   1:00 |      |\n#+END:\n\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-blank-line",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 7,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n#+END:\n\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-body-line",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 3,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Sub      |        | 0:30 |\n#+END:\n\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-clock-line",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 2,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Sub      |        | 0:30 |\n#+END:\n\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-empty",
+   "input": "",
+   "line": 0,
+   "want": "#+BEGIN: clocktable :scope file :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "cr-heading-end",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 1,
+   "want": "Intro text\n* Project A :work:\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Sub      |        | 0:30 |\n#+END:\n\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-heading-line",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 1,
+   "want": "Intro text\n* Project A :work:\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Sub      |        | 0:30 |\n#+END:\n\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-heading-mid",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 1,
+   "want": "Intro text\n* Project A :work:\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *1:30* |      |\n|--------------+--------+------|\n| Project A    | 1:30   |      |\n| \\_  Sub      |        | 0:30 |\n#+END:\n\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  },
+  {
+   "id": "cr-last-line-end",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 11,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n#+END:\n"
+  },
+  {
+   "id": "cr-last-line",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 11,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *1:00* |\n|--------------+--------|\n| Project B    | 1:00   |\n#+END:\n"
+  },
+  {
+   "id": "cr-only-heading",
+   "input": "* H",
+   "line": 0,
+   "want": "* H\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |\n|--------------+--------|\n| *Total time* | *0:00* |\n#+END:\n"
+  },
+  {
+   "id": "cr-sub-heading",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line",
+   "line": 4,
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\n#+BEGIN: clocktable :scope subtree :maxlevel 2\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *0:30* |      |\n|--------------+--------+------|\n| \\_  Sub      |        | 0:30 |\n#+END:\n\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line"
+  }
+ ],
+ "dblock": [
+  {
+   "id": "dblock-all",
+   "input": "#+TODO: TODO | DONE\n* Project A :work:\n:PROPERTIES:\n:CATEGORY: pa\n:CUSTOM_ID: pa-id\n:Effort: 8:00\n:END:\nCLOCK: [2025-03-10 Mon 09:00]--[2025-03-10 Mon 10:00] =>  1:00\n** Task 1\n:LOGBOOK:\nCLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:30] =>  1:30\nCLOCK: [2026-11-24 Tue 14:00]--[2026-11-24 Tue 14:45] =>  0:45\n:END:\n*** Deep :x:\nCLOCK: [2026-11-25 Wed 08:00]--[2026-11-25 Wed 08:30] =>  0:30\n**** Deeper\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:20] =>  0:20\n** Task 2 :home:\nCLOCK: [2026-10-05 Mon 08:00]--[2026-10-05 Mon 12:00] =>  4:00\n* Project B\nCLOCK: [2026-01-15 Thu 10:00]--[2026-01-15 Thu 11:00] =>  1:00\nCLOCK: [2026-10-30 Fri 23:00]--[2026-10-31 Sat 01:00] =>  2:00\n* DONE Project C [[file:x.org][link]]\nCLOCK: [2026-11-26 Thu 06:00]--[2026-11-26 Thu 07:30] =>  1:30\n* Empty\n\n#+BEGIN: clocktable :maxlevel 1\n#+END:\n\n#+BEGIN: clocktable :maxlevel 2 :scope file\n#+END:\n",
+   "tail": 1100,
+   "want": "Thu 08:20] =>  0:20\n** Task 2 :home:\nCLOCK: [DATE]--[DATE] =>  4:00\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nCLOCK: [DATE]--[DATE] =>  2:00\n* DONE Project C [[file:x.org][link]]\nCLOCK: [DATE]--[DATE] =>  1:30\n* Empty\n\n#+BEGIN: clocktable :maxlevel 1\n#+CAPTION: Clock summary at [DATE]\n| Headline       |    Time |\n|----------------+---------|\n| *Total time*   | *12:35* |\n|----------------+---------|\n| Project A      |    8:05 |\n| Project B      |    3:00 |\n| Project C [[file:x.org][link]] |    1:30 |\n#+END:\n\n#+BEGIN: clocktable :maxlevel 2 :scope file\n#+CAPTION: Clock summary at [DATE]\n| Headline       |    Time |      |\n|----------------+---------+------|\n| *Total time*   | *12:35* |      |\n|----------------+---------+------|\n| Project A      |    8:05 |      |\n| \\_  Task 1     |         | 3:05 |\n| \\_  Task 2     |         | 4:00 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
+  },
+  {
+   "id": "dblock-caps",
+   "input": "#+TODO: TODO | DONE\n* Project A :work:\n:PROPERTIES:\n:CATEGORY: pa\n:CUSTOM_ID: pa-id\n:Effort: 8:00\n:END:\nCLOCK: [2025-03-10 Mon 09:00]--[2025-03-10 Mon 10:00] =>  1:00\n** Task 1\n:LOGBOOK:\nCLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:30] =>  1:30\nCLOCK: [2026-11-24 Tue 14:00]--[2026-11-24 Tue 14:45] =>  0:45\n:END:\n*** Deep :x:\nCLOCK: [2026-11-25 Wed 08:00]--[2026-11-25 Wed 08:30] =>  0:30\n**** Deeper\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:20] =>  0:20\n** Task 2 :home:\nCLOCK: [2026-10-05 Mon 08:00]--[2026-10-05 Mon 12:00] =>  4:00\n* Project B\nCLOCK: [2026-01-15 Thu 10:00]--[2026-01-15 Thu 11:00] =>  1:00\nCLOCK: [2026-10-30 Fri 23:00]--[2026-10-31 Sat 01:00] =>  2:00\n* DONE Project C [[file:x.org][link]]\nCLOCK: [2026-11-26 Thu 06:00]--[2026-11-26 Thu 07:30] =>  1:30\n* Empty\n\n#+begin: clocktable :maxlevel 1\n#+end:\n",
+   "tail": 300,
+   "want": "clocktable :maxlevel 1\n#+CAPTION: Clock summary at [DATE]\n| Headline       |    Time |\n|----------------+---------|\n| *Total time*   | *12:35* |\n|----------------+---------|\n| Project A      |    8:05 |\n| Project B      |    3:00 |\n| Project C [[file:x.org][link]] |    1:30 |\n#+end:\n"
+  },
+  {
+   "id": "dblock-indented",
+   "input": "* H\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\n  #+BEGIN: clocktable :scope file\n  #+END:\n",
+   "tail": 0,
+   "want": "* H\nCLOCK: [DATE]--[DATE] =>  1:00\n  #+BEGIN: clocktable :scope file\n  #+CAPTION: Clock summary at [DATE]\n  | Headline     | Time   |\n  |--------------+--------|\n  | *Total time* | *1:00* |\n  |--------------+--------|\n  | H            | 1:00   |\n  #+END:\n"
+  }
+ ],
+ "effort": [
+  {
+   "input": "1d 2h 3min",
+   "want": 1563
+  },
+  {
+   "input": "1d2h",
+   "want": 1560
+  },
+  {
+   "input": "1.5d",
+   "want": 2160
+  },
+  {
+   "input": "1.5w",
+   "want": 15120
+  },
+  {
+   "input": "2mo 1w",
+   "want": null
+  },
+  {
+   "input": "1y 1mo",
+   "want": null
+  },
+  {
+   "input": "1h 1h",
+   "want": 120
+  },
+  {
+   "input": "1d 1d",
+   "want": 2880
+  },
+  {
+   "input": "h",
+   "want": null
+  },
+  {
+   "input": "1 hour",
+   "want": null
+  },
+  {
+   "input": "1 hours",
+   "want": null
+  },
+  {
+   "input": "1hr",
+   "want": null
+  },
+  {
+   "input": "2 days",
+   "want": null
+  },
+  {
+   "input": "3 weeks",
+   "want": null
+  },
+  {
+   "input": "4 months",
+   "want": null
+  },
+  {
+   "input": "1 year",
+   "want": null
+  },
+  {
+   "input": "12:00:00",
+   "want": 720
+  },
+  {
+   "input": "0:00:30",
+   "want": 0.5
+  },
+  {
+   "input": "1:2:3",
+   "want": null
+  },
+  {
+   "input": "1:30:45.5",
+   "want": null
+  },
+  {
+   "input": "-0:30",
+   "want": null
+  },
+  {
+   "input": "+1:00",
+   "want": null
+  },
+  {
+   "input": "1h-30min",
+   "want": null
+  },
+  {
+   "input": "1,000h",
+   "want": null
+  },
+  {
+   "input": "1_000",
+   "want": null
+  },
+  {
+   "input": "1e2",
+   "want": null
+  },
+  {
+   "input": "١",
+   "want": null
+  },
+  {
+   "input": "1h\n",
+   "want": null
+  },
+  {
+   "input": "1h 30min 20s",
+   "want": null
+  },
+  {
+   "input": "0.5",
+   "want": 0.5
+  },
+  {
+   "input": ".5",
+   "want": null
+  },
+  {
+   "input": "5.",
+   "want": 5
+  },
+  {
+   "input": "1:30 ",
+   "want": 90
+  },
+  {
+   "input": "1d 0:30",
+   "want": 1470
+  },
+  {
+   "input": "1d 25h",
+   "want": 2940
+  },
+  {
+   "input": "24h",
+   "want": 1440
+  },
+  {
+   "input": "23:59",
+   "want": 1439
+  },
+  {
+   "input": "99999:59",
+   "want": 5999999
+  }
+ ],
+ "format": [
+  {
+   "id": "cr-format-h",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+END:\n",
+   "line": 10,
+   "format": "((\"h\" . t))",
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time |    |\n|--------------+------+----|\n| *Total time* | *2h* |    |\n|--------------+------+----|\n| Project A    | 1h   |    |\n| \\_  Sub      |      | 0h |\n| Project B    | 1h   |    |\n#+END:\n"
+  },
+  {
+   "id": "cr-format-hms",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+END:\n",
+   "line": 10,
+   "format": "h:mm:ss",
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+CAPTION: Clock summary at [DATE]\n| Headline     |      Time |         |\n|--------------+-----------+---------|\n| *Total time* | *2:30:00* |         |\n|--------------+-----------+---------|\n| Project A    |   1:30:00 |         |\n| \\_  Sub      |           | 0:30:00 |\n| Project B    |   1:00:00 |         |\n#+END:\n"
+  },
+  {
+   "id": "cr-format-special",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line\n* Long\nCLOCK: [2026-11-20 Fri 08:00]--[2026-11-22 Sun 10:30] =>  50:30\n\n#+BEGIN: clocktable :scope file\n#+END:\n",
+   "line": 13,
+   "format": "((\"d\" . nil) (\"h\" . t) (\"min\" . t))",
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n* Long\nCLOCK: [DATE]--[DATE] =>  50:30\n\n#+BEGIN: clocktable :scope file\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time         |          |\n|--------------+--------------+----------|\n| *Total time* | *2d 5h 0min* |          |\n|--------------+--------------+----------|\n| Project A    | 1h 30min     |          |\n| \\_  Sub      |              | 0h 30min |\n| Project B    | 1h 0min      |          |\n| Long         | 2d 2h 30min  |          |\n#+END:\n"
+  },
+  {
+   "id": "cr-format",
+   "input": "Intro text\n* Project A :work:\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:00] =>  1:00\ntext line\n** Sub\nCLOCK: [2026-11-26 Thu 09:00]--[2026-11-26 Thu 09:30] =>  0:30\n\n* Project B\nCLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 11:00] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+END:\n",
+   "line": 10,
+   "format": "((\"d\" . nil) (\"h\" . t) (\"min\" . t))",
+   "want": "Intro text\n* Project A :work:\nCLOCK: [DATE]--[DATE] =>  1:00\ntext line\n** Sub\nCLOCK: [DATE]--[DATE] =>  0:30\n\n* Project B\nCLOCK: [DATE]--[DATE] =>  1:00\nlast line\n#+BEGIN: clocktable :scope file\n#+CAPTION: Clock summary at [DATE]\n| Headline     | Time       |          |\n|--------------+------------+----------|\n| *Total time* | *2h 30min* |          |\n|--------------+------------+----------|\n| Project A    | 1h 30min   |          |\n| \\_  Sub      |            | 0h 30min |\n| Project B    | 1h 0min    |          |\n#+END:\n"
+  }
+ ]
+}

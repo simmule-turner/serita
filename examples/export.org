@@ -70,3 +70,7 @@ Export, Format, HTML, then Page numbers for printing: On, and open the file in a
 #+begin_example
 #+HTML_HEAD: <style>body { max-width: 40em }</style>
 #+end_example
+
+* Options and abbreviations
+#+LINK: gh https://github.com/%s
+Try [[gh:org/x][an abbreviation]], then export with #+OPTIONS: d:t stat:nil ':t to see drawers, no cookies and curly quotes.

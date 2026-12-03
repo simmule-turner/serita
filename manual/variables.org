@@ -234,7 +234,7 @@ The files kept on this device, as storage names separated by spaces. Set it with
 * Tasks and logging
 Settings, Emacs, Tasks and logging.
 ** org-duration-format
-How durations, such as clock sums and effort, are written: ~h:mm~, ~h:mm:ss~, or a list of units such as ~((special . h:mm))~ or ~(days hours minutes)~. Default: ~h:mm~. The init file takes ~h:mm~ and ~h:mm:ss~; a list is set in Settings. Settings: Duration format.
+How durations, such as clock sums and effort, are written: ~h:mm~, ~h:mm:ss~, or a list of units such as ~((special . h:mm))~ or ~(days hours minutes)~. Default: ~(("d" . nil) (special . h:mm))~, which shows days past 24 hours. The init file takes ~h:mm~ and ~h:mm:ss~; a list is set in Settings. Settings: Duration format.
 
 ** org-log-done
 What finishing a task records: ~nil~ nothing, ~time~ a ~CLOSED:~ stamp, ~note~ the stamp and a note. Settings: When a task is done.

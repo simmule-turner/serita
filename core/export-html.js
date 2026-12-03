@@ -4,7 +4,8 @@
 
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
-import { exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { translate } from './dictionary.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 
@@ -30,14 +31,14 @@ function plain(s, ctx) {
       if (o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); out += escapeHtml(m[0]); i += m[0].length; continue; }
       if (!o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; while (s[i] === ' ') i++; continue; }
       if (rest.startsWith('\\\\') && /^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); out += '<br />'; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; continue; }
-      if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
+      if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
       if (rest[1] === '-' && o['-']) { flush(); out += '&#x00ad;'; i += 2; continue; }
     }
-    if (c === '$' && o.tex !== undefined && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.tex) out += escapeHtml(`\\[${m[1]}\\]`); i += m[0].length; continue; }
+    if (c === '$' && o.tex !== undefined && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\[${m[1]}\\]`); i += m[0].length; continue; }
     if (c === '$' && o.tex !== undefined && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
-      flush(); if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
+      flush(); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
     }
-    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); out += `<code>${m[0]}</code>`; i += m[0].length; continue; }
+    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); if (o.stat !== false) out += `<code>${m[0]}</code>`; i += m[0].length; continue; }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let stamp = m[0];
       let tail = rest.slice(m[0].length);
@@ -63,6 +64,13 @@ function plain(s, ctx) {
     if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
       flush(); const keep = /:exports\s+(?:code|both)/.test(m[2] ?? ''); if (keep) out += `<code class="src src-${escapeHtml(m[1])}">${escapeHtml(m[3])}</code>`; i += m[0].length; if (!keep) while (s[i] === ' ') i++; continue;
     }
+    if (o["'"] && c === "'") { flush(); out += '&rsquo;'; i++; continue; }
+    if (o["'"] && c === '"') {
+      const prev = i > 0 ? s[i - 1] : '';
+      const next = s[i + 1] ?? '';
+      if ((prev === '' || /[\s(\[{\-\u2014]/.test(prev)) && next !== '' && !/\s/.test(next)) { flush(); ctx.dq = (ctx.dq ?? 0) + 1; out += '&ldquo;'; i++; continue; }
+      if (prev !== '' && !/[\s(\[{]/.test(prev) && (ctx.dq ?? 0) > 0) { flush(); ctx.dq--; out += '&rdquo;'; i++; continue; }
+    }
     if (c === '\n' && o.nl) { flush(); out += '<br />\n'; i++; continue; }
     text += c; i++;
   }
@@ -78,13 +86,14 @@ const noteNumber = (ctx, label, def) => {
 };
 
 function linkHtml(l, text, ctx) {
+  if (ctx.inToc) return l.desc !== undefined ? inline(l.desc, ctx) : escapeHtml(l.type === 'fuzzy' ? l.path ?? '' : `${l.type}:${l.path ?? ''}`);
   const type = l.type;
   const withDesc = l.desc !== undefined;
   const path = l.path ?? '';
   const render = () => (withDesc ? inline(l.desc, ctx) : null);
   const imgOf = (src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(src.replace(/^.*\//, ''))}" />`;
   if (type === 'http' || type === 'https' || type === 'ftp') {
-    const url = `${type}:${path}`;
+    const url = `${type}:${path}`.replace(/ /g, '%20').replace(/\[/g, '%5B').replace(/\]/g, '%5D');
     if (!withDesc && isImageUrl(path)) return imgOf(url);
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(url)}">${imgOf(l.desc.slice(5))}</a>`;
     return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(url)}</a>`;
@@ -100,9 +109,14 @@ function linkHtml(l, text, ctx) {
     return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(type === 'irc' ? path : url)}</a>`;
   }
   if (type === 'file') {
-    if (l.search !== undefined && /\.org$/i.test(path)) return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
     let href = path.replace(/^file:/, '');
-    if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
+    if (l.search !== undefined && /\.org$/i.test(path)) {
+      // a custom id names the place in the other page; a regexp is a reference that cannot be found; anything else is a broken link
+      if (/^#./.test(l.search)) href = `${href.replace(/\.org$/i, '.html')}${l.search}`;
+      else if (/^\/.+\/$/.test(l.search)) href = `${href.replace(/\.org$/i, '.html')}#MissingReference`;
+      else return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
+    } else if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
+    if (href.startsWith('//')) href = `file:${href}`; else if (href.startsWith('/')) href = `file://${href}`;
     if (!withDesc && isImageUrl(href)) return imgOf(href);
     if (withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(href)}">${imgOf(l.desc.slice(5))}</a>`;
     return `<a href="${escapeHtml(href)}">${withDesc ? render() : escapeHtml(href)}</a>`;
@@ -116,6 +130,7 @@ function linkHtml(l, text, ctx) {
   }
   let target;
   if (type === 'custom-id') target = ctx.byCustomId.get(path);
+  else if (type === 'id') target = ctx.byId.get(path);
   else if (type === 'fuzzy') {
     const name = path.startsWith('*') ? path.slice(1) : path;
     if (path.startsWith('*')) target = ctx.byTitle.get(name.trim().toLowerCase());
@@ -129,9 +144,10 @@ function linkHtml(l, text, ctx) {
 /** The HTML for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 export function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind)).map((o) => expandAbbrev(o, ctx.o));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
-  const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
+  const { found, emph: emph0 } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
+  const emph = ctx.o['*'] === false ? emph0.filter((e) => e.kind === 'verbatim' || e.kind === 'code') : emph0;
   const skip = skip0;
   const items = [...found.map((o) => ({ ...o, obj: true })), ...emph].sort((a, b) => a.start - b.start || b.end - a.end);
   let out = '';
@@ -174,7 +190,7 @@ const attrString = (a, skip = []) => Object.entries(a).filter(([k]) => !skip.inc
 
 function renderTable(el, ctx) {
   if (!ctx.o['|']) return null;
-  const rows = el.rows.map((r) => (/^\|[-+]*\|?$/.test(r) && /^\|-/.test(r) ? 'hline' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())));
+  const rows = dropSpecialColumn(el.rows.map((r) => (/^\|[-+]*\|?$/.test(r) && /^\|-/.test(r) ? 'hline' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()))), 'hline');
   const COOKIE = /^<([lrc])?(\d+)?>$/;
   const isCookie = (r) => r !== 'hline' && r.some((c) => c !== '') && r.every((c) => c === '' || COOKIE.test(c));
   const data = rows.filter((r) => r !== 'hline');
@@ -186,7 +202,7 @@ function renderTable(el, ctx) {
     let letter = null;
     for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
     let fields = 0; let numbers = 0;
-    for (const r of data) { if (isCookie(r)) continue; const c = r[j] ?? ''; if (c === '') continue; fields++; if (NUMBER.test(c)) numbers++; }
+    for (const r of data) { if (isCookie(r)) continue; if (r[j] === undefined) continue; const c = r[j]; fields++; if (NUMBER.test(c)) numbers++; }
     align.push(letter === 'l' ? 'left' : letter === 'r' ? 'right' : letter === 'c' ? 'center' : fields > 0 && numbers / fields >= 0.5 ? 'right' : 'left');
   }
   // groups: split at rules; a first group followed by a rule is the header
@@ -195,7 +211,7 @@ function renderTable(el, ctx) {
   if (!groups[groups.length - 1].length) groups.pop();
   const hasHeader = body.some((r) => r === 'hline') && groups.length > 1 && body.findIndex((r) => r === 'hline') > 0 && body[0] !== 'hline';
   const cell = (c, tag, j) => `<${tag}${tag === 'th' ? ' scope="col"' : ''} class="org-${align[j] ?? 'left'}">${c === '' ? NBSP : inline(c, ctx)}</${tag}>`;
-  const rowHtml = (r, tag) => `<tr>\n${Array.from({ length: n }, (_, j) => cell(r[j] ?? '', tag, j)).join('\n')}\n</tr>`;
+  const rowHtml = (r, tag) => `<tr>\n${Array.from({ length: r.length }, (_, j) => cell(r[j] ?? '', tag, j)).join('\n')}\n</tr>`;
   const a = attrsOf(el.aff.attr_html);
   const caption = el.aff.caption;
   const id = a.id ? ` id="${escapeHtml(a.id)}"` : el.aff.name ? ` id="${refOf(`name:${el.aff.name}`)}"` : '';
@@ -227,22 +243,25 @@ function renderItems(el, ctx, depth) {
     const els = parseElements(bodyLines, ctx);
     let inner = '';
     els.forEach((e, k) => {
-      const bare = e.type === 'paragraph' && k === 0 && els[k + 1]?.type !== 'paragraph';
+      // the first paragraph of an item goes without <p> only when nothing but a list follows it
+      const bare = e.type === 'paragraph' && k === 0 && (els.length === 1 || (els.length === 2 && els[1].type === 'list'));
       const h = bare ? inline(e.lines.map((l) => l.trim()).join('\n'), ctx) : renderElement(e, ctx, els, k);
       inner += (inner && !inner.endsWith('\n') ? '\n' : '') + h + (bare ? '' : '\n' + '\n'.repeat(e.postBlank));
     });
     inner = inner.replace(/\s+$/, '');
     const pb = it.post ? '\n'.repeat(it.post) : '';
-    if (kind === 'dl') out += `<dt>${term !== null ? inline(term, ctx) : '(no term)'}</dt><dd>${inner}</dd>\n${pb}`;
+    if (kind === 'dl') out += `<dt${cls}>${box}${term !== null ? inline(term, ctx) : '(no term)'}</dt><dd>${inner}</dd>\n${pb}`;
     else out += `<li${term !== null ? ` id="${escapeHtml(term)}"` : ''}${cls}${value}>${box}${inner}</li>\n${pb}`;
   }
   return `${out}</${kind}>`;
 }
 
-function srcCode(lines, args, ctx) {
-  return codeLines(lines, args, ctx.codeState).map((l) => {
-    const inner = (l.no !== null ? `<span class="linenr">${l.no}: </span>` : '') + escapeHtml(l.text);
-    return l.removed ? `<span id="coderef-${escapeHtml(l.label)}" class="coderef-off">${inner}</span>` : inner;
+function srcCode(lines, args, ctx, kind = 'src') {
+  const code = codeLines(lines, args, ctx.codeState, kind);
+  const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
+  return code.map((l) => {
+    const inner = (l.no !== null ? `<span class="linenr">${String(l.no).padStart(width)}: </span>` : '') + escapeHtml(l.text);
+    return l.label !== null ? `<span id="coderef-${escapeHtml(l.label)}" class="coderef-off">${inner}</span>` : inner;
   }).join('\n') + '\n';
 }
 
@@ -263,7 +282,7 @@ function renderBlock(el, ctx, siblings, k) {
     if (resultsEl && (exp === 'both' || exp === 'results')) { resultsEl.keep = true; }
     return out;
   }
-  if (kind === 'example') return `<pre class="example" id="${refOf(`ex:${body.join('\n')}`)}">\n${body.map(escapeHtml).join('\n')}\n</pre>`;
+  if (kind === 'example') return `<pre class="example" id="${refOf(`ex:${body.join('\n')}`)}">\n${body.length ? srcCode(body, args, ctx, 'example') : '\n'}</pre>`;
   if (kind === 'quote') return `<blockquote>\n${sub(body)}</blockquote>`;
   if (kind === 'center') return `<div class="org-center">\n${sub(body)}</div>`;
   if (kind === 'verse') return `<p class="verse">\n${body.map((l) => inline(l.replace(/^[ ]+/, (sp) => '\u0001'.repeat(sp.length)), ctx).replace(/\u0001/g, NBSP) + '<br />').join('\n')}\n</p>`;
@@ -299,9 +318,10 @@ function renderElement(el, ctx, siblings = [], k = 0) {
     case 'list': return renderItems(el, ctx, 0);
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k);
-    case 'fixed': return el.keep || !siblings[k - 1]?.aff?.results && !el.aff.results ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : (el.keep ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : null);
+    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return el.keep || !siblings[k - 1]?.aff?.results && !el.aff.results ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : (el.keep ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : null);
+    case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; const inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return '<hr />';
-    case 'latex-env': return ctx.o.tex ? el.lines.map(escapeHtml).join('\n').replace(/&amp;/g, '&amp;') : null;
+    case 'latex-env': return ctx.o.tex ? el.lines.join('\n') : null;
     case 'keyword': return el.key === 'html' ? el.value : null;
     default: return null;
   }
@@ -312,7 +332,7 @@ export function renderElements(els, ctx) {
   let out = '';
   els.forEach((el, k) => {
     if (el.aff?.results) { if (!el.keep) return; }
-    if (el.type === 'fndef' || el.type === 'drawer') { if (el.type === 'fndef') ctx.defs.set(el.label, el); return; }
+    if (el.type === 'fndef') { ctx.defs.set(el.label, el); return; }
     const h = renderElement(el, ctx, els, k);
     if (h === null) { if (out) out += '\n'.repeat(el.postBlank); return; }
     out += h + '\n' + '\n'.repeat(el.postBlank);
@@ -351,7 +371,30 @@ function headLines(text, key) {
 export function exportHtml(text, opts = {}) {
   text = expandDocument(text, opts);
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
+  // a named table, listing or figure with a caption is linked by its number
+  {
+    const count = { table: 0, listing: 0, figure: 0 };
+    for (const lns of [pre, ...live.map((h) => h.lines)]) {
+      for (const e of parseElements(lns, ctx)) {
+        let kind = null;
+        if (e.type === 'table') kind = 'table';
+        else if (e.type === 'block' && e.kind === 'src') kind = 'listing';
+        else if (e.type === 'paragraph' && e.aff?.caption) {
+          const t = e.lines.join('\n').trim();
+          const only = scanLine(t).filter((x) => x.kind === 'bracket');
+          const l = only[0];
+          if (only.length === 1 && l.start === 0 && l.end === t.length && l.desc === undefined && isImageUrl(l.path) && ['file', 'http', 'https'].includes(l.type)) kind = 'figure';
+        }
+        if (kind && e.aff?.caption) {
+          const n = ++count[kind];
+          const target = e.aff.name ? ctx.targets.get(e.aff.name.toLowerCase()) : null;
+          if (target) target.number = String(n);
+        }
+      }
+    }
+  }
   const sectionHtml = (lns, h) => {
+    ctx.cur = h ?? null;
     let body = lns;
     if (h) {
       // planning line and property drawer come first
@@ -363,25 +406,34 @@ export function exportHtml(text, opts = {}) {
       body = body.slice(k);
       if (props.length) body = ['#+BEGIN_EXPORT html', `<pre class="example">\n${props.map(escapeHtml).join('\n')}\n</pre>`, '#+END_EXPORT', ...body];
       if (o.p && planning.length) {
-        const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])/g)];
-        const spans = parts.map((p) => `<span class="timestamp-wrapper"><span class="timestamp-kwd">${p[1]}:</span> <span class="timestamp">${escapeHtml(p[2])}</span></span>`);
-        return `<p>${spans.join(' ')}</p>\n` + renderElements(parseElements(body, ctx), ctx);
+        const order = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
+        const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
+        const spans = parts.map((p) => `<span class="timestamp-kwd">${p[1]}:</span> <span class="timestamp">${escapeHtml(p[2])}${p[3]}</span>`);
+        return `<p><span class="timestamp-wrapper">${spans.join(' ')}</span></p>\n` + renderElements(parseElements(body, ctx), ctx);
       }
     }
     return renderElements(parseElements(body, ctx), ctx);
   };
 
-  const titleHtml = (h) => {
+  const titleHtml = (h, toc = false) => {
+    ctx.cur = h;
     const todo = h.todo && o.todo ? `<span class="${o.doneKw.includes(h.todo) ? 'done' : 'todo'} ${escapeHtml(h.todo)}">${escapeHtml(h.todo)}</span> ` : '';
     const pri = h.priority && o.pri ? `<span class="priority">[${escapeHtml(h.priority)}]</span> ` : '';
-    const tags = o.tags && h.tags.length ? `${NBSP}${NBSP}${NBSP}<span class="tag">${h.tags.map((t) => `<span class="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join(NBSP)}</span>` : '';
-    return `${todo}${pri}${inline(h.title, ctx)}${tags}`;
+    const tags = o.tags && !(toc && o.notInToc) && h.tags.length ? `${NBSP}${NBSP}${NBSP}<span class="tag">${h.tags.map((t) => `<span class="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join(NBSP)}</span>` : '';
+    ctx.inToc = toc;
+    const title = inline(h.title, ctx);
+    ctx.inToc = false;
+    return `${todo}${pri}${title}${tags}`;
   };
 
+  const container = (o.keywords.HTML_CONTAINER ?? '').trim() || 'div';
+  const fancy = o.htmlOpts['html5-fancy'] === true && /^x?html5$/i.test((o.keywords.HTML_DOCTYPE ?? '').trim());
+  const lang = (o.keywords.LANGUAGE ?? 'en').trim();
+  const T = (k) => translate(k, lang, 'html');
   const numberOf = (h) => (h.isNumbered ? `<span class="section-number-${h.depth + 1}">${h.number}.</span> ` : '');
   const headlineHtml = (h) => {
     const lvl = h.depth + 1;
-    if (h.archived) return `<div id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numberOf(h)}${titleHtml(h)}</h${lvl}>\n</div>\n`;
+    if (h.archived) return `<${container} id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numberOf(h)}${titleHtml(h)}</h${lvl}>\n</${container}>\n`;
     const kids = h.children.filter((c) => !c.dropped);
     const textHtml = sectionHtml(h.lines, h);
     const numSpan = numberOf(h);
@@ -390,12 +442,12 @@ export function exportHtml(text, opts = {}) {
     const highKids = kids.filter((c) => !c.low);
     const hasText = h.lines.some((l) => !isBlank(l)) && !(textHtml === '' && !kids.length);
     const tid = h.props.CUSTOM_ID ? h.props.CUSTOM_ID : h.numPath ? h.numPath.join('-') : h.id;
-    let out = `<div id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numSpan}${titleHtml(h)}</h${lvl}>\n`;
+    let out = `<${container} id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numSpan}${titleHtml(h)}</h${lvl}>\n`;
     const lowHtml = lowKids.length ? lowList(lowKids, h.numPath ? h.numPath.join('-') : h.id, lvl) : '';
     if (h.lines.some((l) => !isBlank(l)) || kids.length) out += `<div class="outline-text-${lvl}" id="text-${tid}">\n${textHtml}</div>\n`;
     out += lowHtml;
     for (const c of highKids) out += headlineHtml(c);
-    return `${out}</div>\n`;
+    return `${out}</${container}>\n`;
   };
   const lowList = (list, parentTid, parentLvl) => {
     const tag = o.num === true ? 'ol' : 'ul';
@@ -411,20 +463,23 @@ export function exportHtml(text, opts = {}) {
 
   // table of contents
   const tocDepth = o.toc === false ? 0 : o.toc === true ? o.H : Math.min(o.toc, o.H);
-  const tocList = (list, depth) => {
+  const tocList = (list, parent) => {
     const items = list.filter((h) => !h.dropped && h.depth <= tocDepth && !h.low);
     if (!items.length) return '';
     let out = '<ul>\n';
     for (const h of items) {
-      const sub = tocList(h.children, depth + 1);
-      out += `<li><a href="#${h.id}">${h.isNumbered ? `${h.number}. ` : ''}${titleHtml(h)}</a>${sub ? `\n${sub}</li>\n` : '</li>\n'}`;
+      const sub = h.archived ? '' : tocList(h.children, h.depth);
+      let li = `<li><a href="#${h.id}">${h.isNumbered ? `${h.number}. ` : ''}${titleHtml(h, true)}</a>${sub ? `\n${sub}</li>\n` : '</li>\n'}`;
+      // a skipped level is an empty item holding a list
+      for (let d = h.depth - 1; d > parent; d--) li = `<li>\n<ul>\n${li}</ul>\n</li>\n`;
+      out += li;
     }
     return `${out}</ul>\n`;
   };
   let toc = '';
   if (tocDepth > 0) {
-    const list = tocList(roots, 1);
-    if (list) toc = `<div id="table-of-contents" role="doc-toc">\n<h2>Table of Contents</h2>\n<div id="text-table-of-contents" role="doc-toc">\n${list.replace(/\n$/, '')}\n</div>\n</div>\n`;
+    const list = tocList(roots, 0);
+    if (list) toc = `<${fancy ? 'nav' : 'div'} id="table-of-contents" role="doc-toc">\n<h2>${T('Table of Contents')}</h2>\n<div id="text-table-of-contents" role="doc-toc">\n${list.replace(/\n$/, '')}\n</div>\n</${fancy ? 'nav' : 'div'}>\n`;
   }
 
   // content: the text before the first headline, then the headlines
@@ -444,7 +499,7 @@ export function exportHtml(text, opts = {}) {
   if (ctx.notes.length && o.f) {
     const defs = [];
     for (let k = 0; k < ctx.notes.length; k++) { const n = ctx.notes[k]; const id = n.label ?? n.number; defs.push(`<div class="footdef"><sup><a id="fn.${id}" class="footnum" href="#fnr.${id}" role="doc-backlink">${n.number}</a></sup> <div class="footpara" role="doc-footnote">${defHtml(n)}</div></div>`); }
-    notes = `<div id="footnotes">\n<h2 class="footnotes">Footnotes: </h2>\n<div id="text-footnotes">\n\n${defs.join('\n\n')}\n\n\n</div>\n</div>`;
+    notes = `<div id="footnotes">\n<h2 class="footnotes">${T('Footnotes')}: </h2>\n<div id="text-footnotes">\n\n${defs.join('\n\n')}\n\n\n</div>\n</div>`;
   }
   if (opts.subtree !== undefined && opts.subtree !== null) content = content.replace(/\n<\/p>\n(<\/div>\n<\/div>\n)$/, '</p>\n$1');
   const trimmed = content === '' ? '' : `${content.replace(/\n+$/, '')}\n`;
@@ -457,9 +512,11 @@ export function exportHtml(text, opts = {}) {
 const MATHJAX = '<script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>\n';
 
 function page(inner, o, opts, text) {
-  const title = o.title ?? '';
+  const fancy = o.htmlOpts['html5-fancy'] === true && /^x?html5$/i.test((o.keywords.HTML_DOCTYPE ?? '').trim());
+  const T = (k) => translate(k, (o.keywords.LANGUAGE ?? 'en').trim(), 'html');
+  const title = typeof o.title === 'string' ? o.title : '';
   const author = o.author ?? opts.user ?? '';
-  const date = o.date ?? '';
+  const date = (typeof o.date === 'string' ? o.date : '').replace(/^[<[](\d{4}-\d\d-\d\d[^>\]]*)[>\]]$/, '$1'); // a lone timestamp shows without its brackets
   const stamp = opts.now ? `${opts.now.toISOString().slice(0, 10)}` : '';
   const style = o.htmlOpts['html-style'] === false ? '' : `<style type="text/css">
 body { font-family: sans-serif; line-height: 1.5; }
@@ -489,8 +546,18 @@ img { max-width: 100%; }
   const keyHead = headLines(text, 'HTML_HEAD');
   const head = [keyHead.length ? keyHead.join('\n') : (opts.head ?? ''), headLines(text, 'HTML_HEAD_EXTRA').join('\n')].filter((x) => x.trim() !== '');
   const headBlock = [...(print ? [`<script>${opts.pagedJs.replace(/<\/script/gi, '<\\/script')}</script>`, PRINT_STYLE] : []), ...head].join('\n');
-  const post = o.htmlOpts['html-postamble'] === false ? '' : `<div id="postamble" class="status">\n${date ? `<p class="date">Date: ${escapeHtml(date)}</p>\n` : ''}${o.author !== false && o.author !== undefined && author ? `<p class="author">Author: ${escapeHtml(author)}</p>\n` : ''}${stamp ? `<p class="date">Created: ${stamp}</p>\n` : ''}</div>\n`;
-  const heading = o.title === false || o.title === null && !title ? '' : title ? `<h1 class="title">${escapeHtml(title)}</h1>\n` : '';
+  const postParts = [
+    date ? `<p class="date">${T('Date')}: ${escapeHtml(date)}</p>\n` : '',
+    o.author !== false && o.author !== undefined && author ? `<p class="author">${T('Author')}: ${escapeHtml(author)}</p>\n` : '',
+    o.creator ? `<p class="creator">${escapeHtml(o.creatorText ?? 'Serita')}</p>\n` : '',
+    stamp ? `<p class="date">${T('Created')}: ${stamp}</p>\n` : '',
+  ].join('');
+  const post = o.htmlOpts['html-postamble'] === false || postParts === '' ? '' : `<div id="postamble" class="status">\n${postParts}</div>\n`;
+  const subtitle = o.subtitle ? `\n<br />\n<span class="subtitle">${escapeHtml(o.subtitle)}</span>\n` : '';
+  const heading = o.title === false || o.title === null && !title ? '' : title ? (fancy ? `<header>\n<h1 class="title">${escapeHtml(title)}${subtitle}</h1>\n</header>` : `<h1 class="title">${escapeHtml(title)}${subtitle}</h1>\n`) : '';
+  // #+HTML_LINK_UP and #+HTML_LINK_HOME: a missing one takes the other's address
+  const up = (o.keywords.HTML_LINK_UP ?? '').trim(); const home = (o.keywords.HTML_LINK_HOME ?? '').trim();
+  const homeUp = up === '' && home === '' ? '' : `<div id="org-div-home-and-up">\n <a accesskey="h" href="${escapeHtml(up || home)}"> UP </a>\n |\n <a accesskey="H" href="${escapeHtml(home || up)}"> HOME </a>\n</div>`;
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
 "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
@@ -504,7 +571,7 @@ ${style}
 ${headBlock ? `${headBlock}\n` : ''}${o.tex && /\\[(\[]/.test(inner) ? MATHJAX : ''}
 </head>
 <body>
-<div id="content" class="content">
+${homeUp}<div id="content" class="content">
 ${heading}${inner}</div>
 ${post}</body>
 </html>

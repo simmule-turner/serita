@@ -3,25 +3,34 @@
 
 import { scanLine, radioNames } from './links.js';
 import { scanEmphasis } from './emphasis.js';
+import { evalLisp } from './tblisp.js';
+import { classify } from './links.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
-export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false, print: false };
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, '*': true, "'": false, stat: true, texVerbatim: false, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false, print: false };
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
-  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, keywords: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
+  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, linkAbbrevs: {}, keywords: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
   const kw = { todoOpen: [], todoDone: [] };
   for (const m of text.matchAll(/^[ \t]*#\+([A-Za-z_]+):[ \t]*(.*)$/gm)) {
     const k = m[1].toUpperCase(); const v = m[2].trim();
     if (!(k in o.keywords)) o.keywords[k] = v;
-    if (k === 'TITLE') o.title = v;
-    else if (k === 'AUTHOR') o.author = v;
-    else if (k === 'DATE') o.date = v;
-    else if (k === 'EMAIL') o.email = v;
+    // a keyword given on several lines is its lines joined by a space
+    const join = (old) => (typeof old === 'string' && old !== '' && v !== '' ? `${old} ${v}` : v);
+    if (k === 'TITLE') o.title = join(o.title);
+    else if (k === 'SUBTITLE') o.subtitle = join(o.subtitle);
+    else if (k === 'AUTHOR') o.author = join(o.author);
+    else if (k === 'DATE') o.date = join(o.date);
+    else if (k === 'EMAIL') o.email = join(o.email);
+    else if (k === 'DESCRIPTION') o.description = join(o.description);
+    else if (k === 'KEYWORDS') o.keywordList = join(o.keywordList);
+    else if (k === 'CREATOR') o.creatorText = v;
     else if (k === 'SELECT_TAGS') o.selectTags = v.split(/\s+/).filter(Boolean);
     else if (k === 'EXCLUDE_TAGS') o.excludeTags = v.split(/\s+/).filter(Boolean);
-    else if (k === 'MACRO') { const mm = /^(\S+)\s*(.*)$/.exec(v); if (mm) o.macros[mm[1]] = mm[2]; }
+    else if (k === 'LINK') { const mm = /^(\S+)\s+(\S.*)$/.exec(v); if (mm && !(mm[1] in o.linkAbbrevs)) o.linkAbbrevs[mm[1]] = mm[2].replace(/^"(.*)"$/, '$1'); }
+    else if (k === 'MACRO') { const mm = /^(\S+)\s*(.*)$/.exec(v); if (mm && !(mm[1] in o.macros)) o.macros[mm[1]] = mm[2]; }
     else if (k === 'TODO' || k === 'SEQ_TODO' || k === 'TYP_TODO') {
       const [open, done] = v.split('|');
       const strip = (s) => s.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/\(.*\)$/, ''));
@@ -38,14 +47,15 @@ export function exportSettings(text) {
         else if (key === 'prop') o.prop = val === 'nil' ? false : val === 't' ? true : names();
         else if (key === 'd') o.drawers = val === 'nil' ? { only: [] } : val === 't' ? { not: [] } : /^\(not\b/.test(val) ? { not: names() } : { only: names() };
         else if (key === 'tags' && val === 'not-in-toc') { o.tags = true; o.notInToc = true; }
+        else if (key === 'tex' && val === 'verbatim') { o.tex = true; o.texVerbatim = true; }
         else if (key === 'broken-links') o.brokenLinks = val === 't' ? true : val === 'mark' ? 'mark' : false;
         else if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'toc') o.toc = val === 'nil' ? false : val === 't' ? true : Number(val);
         else if (key === 'H') o.H = Number(val) || 3;
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
         else if (key === '\\n') o.nl = on;
-        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print'].includes(key)) o[key] = on;
-        else if (key.startsWith('html-')) o.htmlOpts[key] = on;
+        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print', '*', "'", 'stat'].includes(key)) o[key] = on;
+        else if (key.startsWith('html-') || key === 'html5-fancy') o.htmlOpts[key] = on;
       }
     }
   }
@@ -94,7 +104,7 @@ export function parseElements(lines, st) {
     if ((m = KEYWORD.exec(line)) && AFFILIATED.test(m[1]) && !/^begin_/i.test(m[1])) {
       const k = m[1].toUpperCase();
       if (k === 'CAPTION') aff.caption = m[2].replace(/^\[[^\]]*\]/, '');
-      else if (k === 'NAME') aff.name = m[2];
+      else if (/^(?:NAME|TBLNAME|SRCNAME|RESNAME|SOURCE|DATA|LABEL)$/.test(k)) aff.name = m[2];
       else if (k.startsWith('ATTR_')) aff[k.toLowerCase()] = [aff[k.toLowerCase()], m[2]].filter(Boolean).join(' ');
       else if (k === 'RESULTS') aff.results = true;
       i++; continue;
@@ -105,7 +115,8 @@ export function parseElements(lines, st) {
       const end = new RegExp(`^[ \\t]*#\\+end_${kind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'i');
       while (j < lines.length && !end.test(lines[j])) j++;
       const raw = lines.slice(i + 1, j);
-      const pad = Math.min(...raw.filter((l) => !isBlank(l)).map(indentOf), Infinity);
+      const keepIndent = /^(?:src|example)$/.test(kind) && /(?:^|\s)-i(?=\s|$)/.test(kind === 'src' ? (m[2] ?? '').replace(/^\s*\S+/, '') : (m[2] ?? ''));
+      const pad = keepIndent ? Infinity : Math.min(...raw.filter((l) => !isBlank(l)).map(indentOf), Infinity);
       push({ type: 'block', kind, args: (m[2] ?? '').trim(), lines: raw.map((l) => (pad === Infinity ? l : l.slice(Math.min(pad, indentOf(l))))) });
       i = Math.min(j + 1, lines.length); continue;
     }
@@ -237,9 +248,23 @@ export function expandMacros(s, o, cur) {
   return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([\s\S]*?)\))?\}\}\}/g, (all, name, args, at) => {
     if (inLiteral(at)) return all;
     const a = args === undefined ? [] : args.split(/(?<!\\),/).map((x) => x.replace(/\\,/g, ',').trim());
-    if (name === 'property') return cur?.props?.[(a[0] ?? '').toUpperCase()] ?? '';
+    if (name === 'property') {
+      if (a[1] !== undefined && a[1] !== '') {
+        const want = a[1].replace(/^\*/, '').trim().toLowerCase();
+        const find = (hs) => { for (const h of hs) { if (h.title.trim().toLowerCase() === want) return h; const f = find(h.children ?? []); if (f) return f; } return null; };
+        const h = find(o.roots ?? []);
+        return h ? (headlineProps(h)[(a[0] ?? '').toUpperCase()] ?? '') : '';
+      }
+      return (cur ? (cur.props ?? headlineProps(cur)) : {})[(a[0] ?? '').toUpperCase()] ?? '';
+    }
+    if (name === 'results') return args ?? '';
     if (name === 'keyword') return o.keywords[(a[0] ?? '').toUpperCase()] ?? '';
-    if (name in o.macros) return o.macros[name].replace(/\$(\d+)/g, (_, n) => a[Math.max(0, Number(n) - 1)] ?? '');
+    if (name in o.macros) {
+      const text = o.macros[name].replace(/\$(\d+)/g, (_, n) => a[Math.max(0, Number(n) - 1)] ?? '');
+      const ev = /^\(eval[ \t]+([\s\S]*)\)$/.exec(text);
+      if (!ev) return text;
+      try { return evalLisp(ev[1]); } catch (e) { throw new ExportError(`Macro "${name}" returned an error: ${e.message}`); }
+    }
     if (name === 'title') return o.title ?? '';
     if (name === 'author') return o.author ?? '';
     if (name === 'email') return o.email ?? '';
@@ -268,45 +293,55 @@ export function makeContext(o, root) {
 
 // ---- Code blocks: line numbers (-n, +n) and labels ((ref:name), removed by -r) ----------------------------------------------------
 
-const LABEL = /^(.*?)[ \t]*\(ref:([-a-zA-Z0-9_ ]+)\)[ \t]*$/;
+/** The pattern of a label at the end of a code line, from the block's -l format (default "(ref:%s)"): groups are the code, the space before the label, and the label. */
+function labelPattern(args, dflt = '(ref:%s)') {
+  const f = /(?:^|\s)-l\s+"((?:[^"\\]|\\.)*)"/.exec(args)?.[1].replace(/\\(["\\])/g, '$1') ?? dflt;
+  const at = f.indexOf('%s');
+  const lit = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return at < 0 ? null : new RegExp(`^(.*?)([ \\t]*)${lit(f.slice(0, at))}([-a-zA-Z0-9_ ]+)${lit(f.slice(at + 2))}[ \\t]*$`);
+}
 const switchOf = (args, flag) => new RegExp(`(?:^|\\s)${flag}(?=\\s|$)`).test(args);
 
 /**
  * The lines of a src or example block as exported: { text, no, label } for each; `no` is the line number (-n N starts at N, +n continues
- * from the block before, plus N), and with -r the (ref:name) labels are cut out of the text. `st` carries the last number between blocks.
+ * from the block before, plus N), and a label (the block's -l format, "(ref:name)" by default) is shown as "(name)", or with -r cut out of the text.
+ * `st` carries the last number between blocks. (Emacs 30.1 results, x9-cr-*.)
  */
-export function codeLines(lines, args, st) {
+export function codeLines(lines, args, st, kind = 'src') {
+  if (kind === 'src') args = args.replace(/^\s*\S+/, ''); // the first word of a src block is its language, even when it looks like a switch
   const n = /(?:^|\s)([-+])n(?:[ \t]+(\d+))?(?=\s|$)/.exec(args);
-  const start = n ? (n[1] === '+' ? st.last + 1 + (n[2] ? +n[2] : 0) : n[2] ? +n[2] : 1) : null;
+  const start = n ? (n[1] === '+' ? (n[2] ? st.last + +n[2] : st.last + 1) : n[2] ? +n[2] : 1) : null;
   const remove = switchOf(args, '-r');
+  const re = labelPattern(args, st.labelFormat);
   const out = lines.map((l, k) => {
-    const m = LABEL.exec(l);
-    return { text: m && remove ? m[1] : l, no: start === null ? null : start + k, label: m ? m[2] : null, removed: Boolean(m && remove) };
+    const m = re?.exec(l);
+    return { text: m ? (remove ? m[1] : `${m[1]}${m[2]}(${m[3]})`) : l, no: start === null ? null : start + k, loc: (start ?? 1) + k, label: m ? m[3] : null, removed: Boolean(m && remove) };
   });
   if (start !== null && lines.length) st.last = start + lines.length - 1;
   return out;
 }
 
 /** Every label in the document with its line number (null when its block has none): ctx.coderefs, found before the blocks are written. */
-export function findCoderefs(lines) {
+export function findCoderefs(lines, labelFormat) {
   const refs = new Map();
-  const st = { last: 0 };
+  const st = { last: 0, labelFormat };
   for (let i = 0; i < lines.length; i++) {
     const b = /^[ \t]*#\+BEGIN_(SRC|EXAMPLE)\b(.*)$/i.exec(lines[i]);
     if (!b) continue;
     let j = i + 1;
     while (j < lines.length && !new RegExp(`^[ \\t]*#\\+END_${b[1]}\\b`, 'i').test(lines[j])) j++;
-    for (const l of codeLines(lines.slice(i + 1, j).map(unescapeCode), b[2], st)) if (l.label !== null) refs.set(l.label, l.no);
+    for (const l of codeLines(lines.slice(i + 1, j).map(unescapeCode), b[2], st, b[1].toLowerCase())) if (l.label !== null) refs.set(l.label, { loc: l.loc, removed: l.removed });
     i = j;
   }
   return refs;
 }
 
-/** The text a [[(label)]] link shows: the line number, or the label when its block is not numbered; null when no block has the label. */
+/** The text a [[(label)]] link shows: the line number when the block cuts its labels out (-r) and is numbered, else the label; null when no block has the label. */
 export function coderefText(ctx, path) {
   const label = /^\((.+)\)$/.exec(path)?.[1];
   if (label === undefined || !ctx.coderefs.has(label)) return null;
-  return { label, text: String(ctx.coderefs.get(label) ?? label) };
+  const r = ctx.coderefs.get(label);
+  return { label, text: r.removed ? String(r.loc) : label };
 }
 
 export const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm)$/i;
@@ -385,7 +420,11 @@ function includedLines(content, search, props, target) {
       if (/^[ \t]*:PROPERTIES:[ \t]*$/i.test(lines[k] ?? '')) { while (k < lines.length && !/^[ \t]*:END:/i.test(lines[k])) k++; k++; }
       lines = lines.slice(k);
     }
-  } else if (search) throw new ExportError(`No match for fuzzy expression: ${search} for ${target}`);
+  } else if (search) {
+    // a text search must find the text; the other kinds (custom id, regexp, coderef, line) are not supported here
+    const norm = (t) => t.toLowerCase().replace(/\s+/g, ' ');
+    if (!/^[^#/(\d]/.test(search) || !lines.some((l) => norm(l).includes(norm(search)))) throw new ExportError(`No match for fuzzy expression: ${search} for ${target}`);
+  }
   const range = /^(\d*)-(\d*)$/.exec(props.lines ?? '');
   if (range) lines = lines.slice(range[1] ? Number(range[1]) - 1 : 0, range[2] ? Number(range[2]) - 1 : lines.length);
   return lines;
@@ -431,7 +470,8 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
     const props = {};
     for (const p of rest.matchAll(/:([\w-]+)[ \t]+(?:"([^"]*)"|(\S+))/g)) props[p[1].toLowerCase()] = p[2] ?? p[3];
     const words = rest.replace(/:[\w-]+[ \t]+(?:"[^"]*"|\S+)/g, '').trim().split(/\s+/).filter(Boolean);
-    const [env, lang] = words;
+    const [env, ...extra] = words;
+    const lang = extra.join(' ');
     let lines = includedLines(expandDocument(got, opts, depth + 1, full), search, props, target);
     if (!env) {
       const min = Math.min(Infinity, ...lines.flatMap((l) => HEADING.exec(l)?.[1].length ?? []));
@@ -449,7 +489,7 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
 /** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
 export function loadDocument(text, opts = {}) {
   const o = exportSettings(text);
-  o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, '');
+  o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, '');
   const ctx = makeContext(o, null);
   let lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
@@ -466,29 +506,37 @@ export function loadDocument(text, opts = {}) {
     region = region.filter((_, i) => opts.visible.has(base + i));
   }
   const { pre, heads, roots } = prepare(region, o, ctx);
+  o.roots = roots;
   const live = heads.filter((h) => !h.dropped);
   // numbering and ids
-  const counters = [];
   const numbered = (h, depth) => o.num === true || (typeof o.num === 'number' && depth <= o.num);
-  const walk = (list, depth, numPath) => {
-    let n = 0;
+  // a headline's level is its stars less those the shallowest one has; numbers pad a skipped level with 0 (1.0.1)
+  const minLevel = live.length ? Math.min(...live.map((h) => h.level)) : 1;
+  const counters = [];
+  const walk = (list) => {
     for (const h of list) {
       if (h.dropped) continue;
+      const depth = h.level - minLevel + 1;
       h.depth = depth;
       h.props = headlineProps(h);
       if (depth <= o.H) {
         h.isNumbered = numbered(h, depth);
-        if (h.isNumbered) { n++; h.numPath = [...numPath, n]; h.number = h.numPath.join('.'); } else { h.numPath = null; h.number = undefined; }
+        if (h.isNumbered) {
+          counters.length = Math.min(counters.length, depth);
+          while (counters.length < depth - 1) counters.push(0);
+          counters[depth - 1] = (counters[depth - 1] ?? 0) + 1;
+          h.numPath = [...counters]; h.number = h.numPath.join('.');
+        } else { h.numPath = null; h.number = undefined; }
       } else { h.low = true; }
       h.ref = refOf(`h:${h.index}:${h.title}`);
       h.id = h.props.CUSTOM_ID || h.ref;
       h.archived = o.arch === 'headline' && h.tags.includes('ARCHIVE');
-      walk(h.children, depth + 1, h.numPath ?? numPath);
+      walk(h.children);
     }
   };
-  walk(roots, 1, []);
-  ctx.byCustomId = new Map(); ctx.byTitle = new Map(); ctx.byRaw = new Map();
-  for (const h of live) { if (h.props.CUSTOM_ID) ctx.byCustomId.set(h.props.CUSTOM_ID, { id: h.id, ref: h.ref, number: h.number }); ctx.byTitle.set(h.title.trim().toLowerCase(), { id: h.id, ref: h.ref, number: h.number }); }
+  walk(roots);
+  ctx.byCustomId = new Map(); ctx.byId = new Map(); ctx.byTitle = new Map(); ctx.byRaw = new Map();
+  for (const h of live) { const entry = { id: h.id, ref: h.ref, number: h.number }; if (h.props.CUSTOM_ID) ctx.byCustomId.set(h.props.CUSTOM_ID, entry); if (h.props.ID) ctx.byId.set(h.props.ID, entry); ctx.byTitle.set(h.title.trim().toLowerCase(), { id: h.id, ref: h.ref, number: h.number }); }
   // targets and radio targets, with the headline each sits in
   const scanTargets = (lns, head) => {
     for (const l of lns) for (const t of scanLine(l)) {
@@ -499,9 +547,10 @@ export function loadDocument(text, opts = {}) {
   scanTargets(pre, null);
   for (const h of live) scanTargets(h.lines, h);
   ctx.radios = radioNames([...pre, ...live.flatMap((h) => h.lines)].join('\n'));
-  ctx.coderefs = findCoderefs([...pre, ...live.flatMap((h) => h.lines)]);
+  ctx.codeState.labelFormat = o.labelFormat;
+  ctx.coderefs = findCoderefs([...pre, ...live.flatMap((h) => h.lines)], o.labelFormat);
   // named elements
-  for (const h of [null, ...live]) for (const l of (h ? h.lines : pre)) { const nm = /^[ \t]*#\+NAME:[ \t]*(\S+)/i.exec(l); if (nm) ctx.targets.set(nm[1].toLowerCase(), { id: refOf(`name:${nm[1]}`), number: h?.number }); }
+  for (const h of [null, ...live]) for (const l of (h ? h.lines : pre)) { const nm = /^[ \t]*#\+(?:NAME|TBLNAME|SRCNAME|RESNAME|SOURCE|DATA|LABEL):[ \t]*(\S+)/i.exec(l); if (nm) ctx.targets.set(nm[1].toLowerCase(), { id: refOf(`name:${nm[1]}`), number: h?.number }); }
   return { o, ctx, pre, roots, live, heads };
 }
 
@@ -511,6 +560,49 @@ export function exportedProperties(drawerLines, prop) {
   for (const l of drawerLines) {
     const m = /^[ \t]*:([^:\s]+):[ \t]*(.*)$/.exec(l);
     if (m && (prop === true || prop.some((n) => n.toUpperCase() === m[1].toUpperCase()))) out.push(`${m[1]}: ${m[2]}`.trimEnd());
+  }
+  return out;
+}
+
+/** Whether a drawer is exported: any but PROPERTIES as the d: option says. */
+export function drawerShown(name, o) {
+  if (/^PROPERTIES$/i.test(name)) return false;
+  const d = o.drawers;
+  const listed = (d.only ?? d.not).some((n) => n.toUpperCase() === name.toUpperCase());
+  return d.only ? listed : !listed;
+}
+
+/** A link written with an abbreviation (#+LINK: gh https://github.com/%s) as the link it stands for: %s is the tag, %h the tag with its characters escaped for a URL, %(identity) the tag after the function. */
+export function expandAbbrev(it, o) {
+  if (it.kind !== 'bracket' || it.type !== 'fuzzy' || it.path.startsWith('*')) return it;
+  const m = /^([^:\s]+):([\s\S]*)$/.exec(it.path);
+  const template = m && Object.prototype.hasOwnProperty.call(o.linkAbbrevs ?? {}, m[1]) ? o.linkAbbrevs[m[1]] : null;
+  if (template === null) return it;
+  const tag = m[2];
+  const hexify = (t) => [...new TextEncoder().encode(t)].map((b) => (/[A-Za-z0-9\-_.~]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : `%${b.toString(16).toUpperCase().padStart(2, '0')}`)).join('');
+  let url;
+  if (/%(?:s|h|\(identity\))/.test(template)) url = template.replace(/%(s|h|\(identity\))/g, (_, k) => (k === 'h' ? hexify(tag) : tag));
+  else if (/%\(/.test(template)) return it;
+  else url = template + tag;
+  return { ...it, ...classify(url), expanded: url };
+}
+
+/**
+ * A table's rows without its special column: when every row's first cell is empty or a mark (# ! * _ ^ $ /) the column is not exported,
+ * and the rows marked ! _ ^ $ go with it; a / row stays only for the alignment cookies it holds.
+ */
+export function dropSpecialColumn(rows, rule) {
+  const MARKS = ['', '#', '!', '*', '_', '^', '$', '/'];
+  const data = rows.filter((r) => r !== rule);
+  if (!data.length || !data.every((r) => MARKS.includes(r[0] ?? ''))) return rows;
+  const COOKIE = /^<([lrc])?(\d+)?>$/;
+  const out = [];
+  for (const r of rows) {
+    if (r === rule) { out.push(r); continue; }
+    const rest = r.slice(1);
+    if (['!', '_', '^', '$'].includes(r[0])) continue;
+    if (r[0] === '/' && !(rest.some((c) => c !== '') && rest.every((c) => c === '' || COOKIE.test(c)))) continue;
+    out.push(rest);
   }
   return out;
 }

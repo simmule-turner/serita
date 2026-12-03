@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.3
+Exports and clocks follow Emacs 30.1 in more cases. New: the d:, *:, e:, ::, stat:, ':, tex:verbatim and tags:not-in-toc options, ARCHIVE trees, skipped heading levels (1.0.1), id: links, #+LINK: abbreviations, {{{property(NAME,HEADING)}}} and (eval ...) macros, special table columns, html5-fancy and HTML_CONTAINER. Durations show days past 24 hours; C-c C-c on a CLOCK line, org-clock-report and clocking out of a done task act as Emacs does.
+Verified: Emacs 30.1 oracle results for 760 cases, then unit tests.
+
 * 0.17.2
 Conformance fixes from the Emacs 30.1 runs. Clock reports: C-c C-x C-r inserts a clocktable, C-c C-x C-u and org-update-all-dblocks update dynamic blocks, C-c C-c on a CLOCK line rewrites its duration, and Duration format sets how times read. Settings shows the actual values of settings, and an init-file value opens read-only. Added Tag inheritance, Tags that are not inherited and Archive newest first; capture, refile, archive (datetree, %s), regexp, match strings, ICS, Lisp and attachment prompts follow Emacs more closely; HTML, LaTeX and ASCII export gain code line numbers and references, description-list and low-level headline output.
 Verified: Emacs 30.1 oracle comparisons, unit tests and related browser tests.

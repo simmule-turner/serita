@@ -65,7 +65,7 @@ export function readBegin(line) {
     if (key === null) continue;
     if (params.get(key) !== true) continue;
     if (t[2] !== undefined) params.set(key, JSON.parse(`"${t[2]}"`));
-    else if (t[3] !== undefined) params.set(key, [...t[3].matchAll(/"((?:[^"\\]|\\.)*)"|([^\s()"]+)/g)].map((x) => x[1] ?? x[2]));
+    else if (t[3] !== undefined) params.set(key, [...t[3].matchAll(/"((?:[^"\\]|\\.)*)"|([^\s()"]+)/g)].map((x) => x[1] ?? { sym: x[2] }));
     else params.set(key, { sym: t[4] });
   }
   return { name: m[1], params };
@@ -73,6 +73,15 @@ export function readBegin(line) {
 const sym = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v.sym : v);
 const isNil = (v) => v === undefined || sym(v) === 'nil' || v === false;
 const truthy = (v) => !isNil(v);
+const strList = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : x.sym)) : []);
+/** :maxlevel as Org reads it: 2 when absent, 3 when nil, a number, anything else is a type error. */
+function maxLevelOf(p) {
+  if (!p.has('maxlevel')) return 2;
+  const v = p.get('maxlevel');
+  if (typeof v === 'string' || Array.isArray(v)) throw new Error(`Wrong type argument: number-or-marker-p, ${JSON.stringify(v)}`);
+  if (isNil(v) || v === true) return 3;
+  return num(v, 3);
+}
 const num = (v, d) => { const s = sym(v); const n = typeof s === 'number' ? s : Number(s); return s === undefined || Number.isNaN(n) ? d : n; };
 
 // ---- ranges ---------------------------------------------------------------------------------------------------------------------
@@ -80,18 +89,16 @@ const num = (v, d) => { const s = sym(v); const n = typeof s === 'number' ? s : 
 const stamp = (d, dow = true) => `[${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}${dow ? ` ${DAYS[d.getUTCDay()].slice(0, 3)}` : ''}]`;
 
 function weekStart(d, wstart) { const back = (d.getUTCDay() - wstart + 7) % 7; return addDays(day(d), -back); }
-function monthStart(d, mstart) {
-  let s = utc(d.getUTCFullYear(), d.getUTCMonth(), mstart);
-  if (s > d) s = utc(d.getUTCFullYear(), d.getUTCMonth() - 1, mstart);
-  return s;
-}
+function monthStart(d, mstart) { return utc(d.getUTCFullYear(), d.getUTCMonth(), mstart); }
 
 /** The text of :tstart / :tend: a date and optionally a time, in <>, [] or bare, or a relative date such as -1w. */
 function readTime(v, now) {
   if (v instanceof Date) return v;
-  const s = String(sym(v)).replace(/^[<[]|[>\]]$/g, '').trim();
+  const raw = String(sym(v));
+  const s = raw.replace(/^[<[]|[>\]]$/g, '').trim();
   const m = /^(\d{4})-(\d\d)-(\d\d)(?:\s+[A-Za-z.]+)?(?:\s+(\d{1,2}):(\d\d))?$/.exec(s);
   if (m) return utc(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0));
+  if (!/^[<[]/.test(raw)) return null; // a bare text that is not a date leaves the range open
   try { const p = parseDate(s, day(now), day(now)); return p.date; } catch { throw new Error(`Invalid time: ${s}`); }
 }
 
@@ -100,43 +107,49 @@ function blockRange(spec, now, wstart, mstart) {
   const b = String(sym(spec));
   const today = day(now);
   const dayText = (d) => `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${two(d.getUTCDate())}, ${d.getUTCFullYear()}`;
-  const weekText = (d) => { const [y, w] = isoWeek(addDays(d, 3)); return `week ${y}-W${two(w)}`; };
+  const weekText = (d) => { const [y, w] = isoWeek(d); return `week ${y}-W${two(w)}`; };
   const monthText = (d) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const ordinal = (n) => ['1st', '2nd', '3rd', '4th'][n - 1];
   const dayR = (d) => ({ from: d, to: addDays(d, 1), text: dayText(d) });
   const weekR = (d) => ({ from: d, to: addDays(d, 7), text: weekText(d) });
   const monthR = (d) => ({ from: d, to: addMonths(d, 1), text: monthText(d) });
+  const quarterR = (y, q) => ({ from: utc(y, 3 * (q - 1), 1), to: utc(y, 3 * q, 1), text: `${ordinal(q)} quarter of ${y}` });
   const yearR = (y) => ({ from: utc(y, 0, 1), to: utc(y + 1, 0, 1), text: `the year ${y}` });
+  let m = /^(today|thisweek|thismonth|thisyear)([-+]\d+)?$/.exec(b);
+  if (m) {
+    const n = Number(m[2] ?? 0);
+    if (m[1] === 'today') return dayR(addDays(today, n));
+    if (m[1] === 'thisweek') return weekR(addDays(weekStart(today, wstart), 7 * n));
+    if (m[1] === 'thismonth') return monthR(addMonths(monthStart(today, mstart), n));
+    return yearR(today.getUTCFullYear() + n);
+  }
   switch (b) {
-    case 'today': return dayR(today);
     case 'yesterday': return dayR(addDays(today, -1));
-    case 'thisweek': return weekR(weekStart(today, wstart));
     case 'lastweek': return weekR(addDays(weekStart(today, wstart), -7));
-    case 'thismonth': return monthR(monthStart(today, mstart));
     case 'lastmonth': return monthR(addMonths(monthStart(today, mstart), -1));
-    case 'thisyear': return yearR(today.getUTCFullYear());
     case 'lastyear': return yearR(today.getUTCFullYear() - 1);
     case 'untilnow': return { from: null, to: null, text: 'now' };
     default: break;
   }
-  let m;
   if ((m = /^(\d{4})$/.exec(b))) return yearR(+m[1]);
+  if ((m = /^(\d{4})-[Qq]([1-4])$/.exec(b))) return quarterR(+m[1], +m[2]);
   if ((m = /^(\d{4})-(\d\d)$/.exec(b))) return monthR(utc(+m[1], +m[2] - 1, mstart));
   if ((m = /^(\d{4})-W(\d\d?)$/i.exec(b))) {
     const jan4 = utc(+m[1], 0, 4);
     const monday = addDays(jan4, -((jan4.getUTCDay() + 6) % 7) + (+m[2] - 1) * 7);
-    return weekR(addDays(monday, (wstart + 6) % 7));
+    return weekR(weekStart(monday, wstart));
   }
   if ((m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(b))) return dayR(utc(+m[1], +m[2] - 1, +m[3]));
-  throw new Error(`Unknown block range: ${b}`);
+  throw new Error(`No such time block ${b}`);
 }
 
-const STEPS = { day: 'Daily report: ', week: 'Weekly report starting on: ', month: 'Monthly report starting on: ', year: 'Yearly report starting on: ' };
+const STEPS = { day: 'Daily report: ', week: 'Weekly report starting on: ', month: 'Monthly report starting on: ', quarter: 'Quarterly report starting on: ', year: 'Annual report starting on: ' };
 
 function steps(unit, from, to, wstart, mstart) {
   const out = [];
-  let cur = unit === 'week' ? weekStart(from, wstart) : unit === 'month' ? monthStart(from, mstart) : unit === 'year' ? utc(from.getUTCFullYear(), 0, 1) : day(from);
+  let cur = unit === 'week' ? weekStart(from, wstart) : unit === 'month' ? monthStart(from, mstart) : unit === 'quarter' ? utc(from.getUTCFullYear(), 3 * Math.floor(from.getUTCMonth() / 3), 1) : unit === 'year' ? utc(from.getUTCFullYear(), 0, 1) : day(from);
   while (cur < to) {
-    const next = unit === 'week' ? addDays(cur, 7) : unit === 'month' ? addMonths(cur, 1) : unit === 'year' ? addMonths(cur, 12) : addDays(cur, 1);
+    const next = unit === 'week' ? addDays(cur, 7) : unit === 'month' ? addMonths(cur, 1) : unit === 'quarter' ? addMonths(cur, 3) : unit === 'year' ? addMonths(cur, 12) : addDays(cur, 1);
     out.push({ from: cur < from ? from : cur, to: next > to ? to : next, label: `${STEPS[unit]}${stamp(cur)}` });
     cur = next;
   }
@@ -148,6 +161,9 @@ function steps(unit, from, to, wstart, mstart) {
 const WORDS = {
   en: { file: 'File', level: 'L', timestamp: 'Timestamp', headline: 'Headline', time: 'Time', all: 'ALL', total: 'Total time', fileTime: 'File time', caption: 'Clock summary at' },
   de: { headline: 'Kopfzeile', time: 'Dauer', total: 'Gesamtdauer', caption: 'Erstellt am' },
+  fr: { headline: 'En-tête', time: 'Durée', total: 'Durée totale', caption: 'Horodatage sommaire à' },
+  es: { headline: 'Tarea', time: 'Duración', total: 'Duración total', caption: 'Generado el' },
+  nl: { headline: 'Rubriek', time: 'Duur', total: 'Totale duur', caption: 'Klok overzicht op' },
 };
 const wordsFor = (lang) => ({ ...WORDS.en, ...(WORDS[lang] ?? {}) });
 
@@ -161,13 +177,26 @@ function entriesOf(file, range, p, scopeHeads) {
   const { name, text } = file;
   const a = analyze(text);
   const lines = splitLines(text);
-  const { own, sub } = clockSum(text, range);
-  const maxlevel = num(p.get('maxlevel'), 2);
+  const { own: own0, sub: sub0 } = clockSum(text, range);
+  const maxlevel = maxLevelOf(p);
   let test = () => true;
   if (truthy(p.get('match')) && typeof p.get('match') === 'string') test = matcher(p.get('match'), a);
+  // with a match only the clocks of the matching headings count; a heading shows the sum of those in its subtree
+  let own = own0;
+  let sub = sub0;
+  if (truthy(p.get('match')) && typeof p.get('match') === 'string') {
+    own = new Map();
+    for (const h of a.heads) if (own0.has(h.line) && test(h, text)) own.set(h.line, own0.get(h.line));
+    sub = new Map();
+    for (const h of a.heads) { let m = 0; for (const [line, v] of own) if (line >= h.line && line < h.end) m += v; if (m > 0) sub.set(h.line, m); }
+  }
   const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(text)?.[1] ?? baseName(name);
-  const propsWanted = Array.isArray(p.get('properties')) ? p.get('properties') : [];
+  const propsWanted = strList(p.get('properties'));
   const propText = (h, prop) => {
+    if (prop.toUpperCase() === 'ITEM') return h.title;
+    if (prop.toUpperCase() === 'TODO') return h.todo ?? '';
+    if (prop.toUpperCase() === 'TAGS') return h.tags.length ? `:${h.tags.join(':')}:` : '';
+    if (prop.toUpperCase() === 'PRIORITY') return h.priority ?? '';
     if (prop.toUpperCase() === 'CATEGORY') {
       for (let x = h; x; x = x.parent) { const q = propertiesOf(text, x.line, lines).find(([n]) => n.toUpperCase() === 'CATEGORY'); if (q) return q[1]; }
       return fileCategory;
@@ -189,7 +218,6 @@ function entriesOf(file, range, p, scopeHeads) {
   const rows = [];
   let total = 0;
   for (const h of heads) {
-    if (!test(h, text)) continue;
     total += own.get(h.line) ?? 0;
     const minutes = sub.get(h.line);
     if (!minutes || h.level > maxlevel) continue;
@@ -201,15 +229,14 @@ function entriesOf(file, range, p, scopeHeads) {
   return { name, rows, total };
 }
 
-function table(files, range, p, ctx, w) {
-  const maxlevel = num(p.get('maxlevel'), 2);
-  const multi = files.length > 1;
+function table(files, range, p, ctx, w, multi) {
+  const maxlevel = maxLevelOf(p);
   const hideFiles = truthy(p.get('hidefiles'));
   const tags = truthy(p.get('tags'));
-  const showLevel = truthy(p.get('level'));
-  const stampOn = truthy(p.get('timestamp'));
-  const props = Array.isArray(p.get('properties')) ? p.get('properties') : [];
   const compact = truthy(p.get('compact'));
+  const showLevel = truthy(p.get('level')) && !compact;
+  const stampOn = truthy(p.get('timestamp'));
+  const props = strList(p.get('properties'));
   const emph = truthy(p.get('emphasize'));
   const indent = isNil(p.get('indent')) && p.has('indent') ? false : true;
   const link = truthy(p.get('link'));
@@ -217,7 +244,7 @@ function table(files, range, p, ctx, w) {
   const percent = sym(p.get('formula')) === '%';
   const formulaText = typeof p.get('formula') === 'string' ? p.get('formula') : null;
   const sets = files.map((f) => entriesOf(f, range, p, f.heads));
-  const kept = truthy(p.get('fileskip0')) ? sets.filter((s) => s.total > 0 || s.rows.length) : sets;
+  const kept = truthy(p.get('fileskip0')) ? sets.filter((s) => s.total > 0) : sets;
   const all = kept.flatMap((s) => s.rows);
   const grand = kept.reduce((m, s) => m + s.total, 0);
   const deepest = all.reduce((m, r) => Math.max(m, r.level), 0);
@@ -239,14 +266,18 @@ function table(files, range, p, ctx, w) {
   out.push(header, 'hline');
   const timeCells = (level, text) => { const t = pad(ntcol); t[Math.min(level, ntcol) - 1] = text; return t; };
   const pc = (m) => (grand > 0 ? (m / grand * 100).toFixed(1) : '0.0');
-  out.push(row('', '', '', '', props.map(() => ''), `${multi ? `${w.all} ` : ''}*${w.total}*`, [`*${dur(grand)}*`, ...pad(ntcol - 1)], percent ? '100.0' : ''));
+  // "ALL" marks the total of several files: in the first column after the file's, else ahead of the heading
+  const allCell = multi && !hideFiles;
+  const first = [showLevel, stampOn, tags, props.length > 0].findIndex(Boolean);
+  const totalRow = row('', allCell && first === 0 ? w.all : '', allCell && first === 1 ? w.all : '', allCell && first === 2 ? w.all : '', props.map((_, i) => (allCell && first === 3 && i === 0 ? w.all : '')), `${allCell && first < 0 ? `${w.all} ` : ''}*${w.total}*`, [`*${dur(grand)}*`, ...pad(ntcol - 1)], percent ? '100.0' : '');
+  out.push(totalRow);
   const limit = narrow.endsWith('!') ? Number.parseInt(narrow, 10) : null;
-  if (all.length) out.push('hline');
+  if (grand > 0) out.push('hline');
   let firstFile = true;
   for (const s of kept) {
-    if (!all.length) break;
-    if (multi && !hideFiles) { if (!firstFile) out.push('hline'); firstFile = false; }
-    if (multi && !hideFiles) out.push(row(s.name, '', '', '', props.map(() => ''), `*${w.fileTime}*`, [`*${dur(s.total)}*`, ...pad(ntcol - 1)], percent ? pc(s.total) : ''));
+    if (!(grand > 0)) break;
+    if (multi) { if (!firstFile) out.push('hline'); firstFile = false; }
+    if (multi && !hideFiles) out.push(row(s.name.replace(/^.*\//, ''), '', '', '', props.map(() => ''), `*${w.fileTime}*`, [`*${dur(s.total)}*`, ...pad(ntcol - 1)], percent ? pc(s.total) : ''));
     for (const r of s.rows) {
       let title = r.title;
       if (limit !== null && linkText(title).length > limit) title = `${linkText(title).slice(0, Math.max(limit - 3, 0))}...`;
@@ -274,22 +305,30 @@ export function clockTableBody(block, ctx) {
   const p = block.params;
   const wstart = num(p.get('wstart'), 1);
   const mstart = num(p.get('mstart'), 1);
+  maxLevelOf(p);
   const w = wordsFor(typeof p.get('lang') === 'string' ? p.get('lang') : sym(p.get('lang')) ?? 'en');
   // the scope: which files, and for a tree scope which headings
   const scope = p.has('scope') ? p.get('scope') : { sym: 'file' };
   const here = { name: ctx.fileName, text: ctx.text };
+  const fileOf = (n) => {
+    if (typeof n !== 'string') throw new Error(`Wrong type argument: stringp, ${n.sym}`);
+    if (ctx.files?.has(n)) return { name: n, text: ctx.files.get(n) };
+    if (n === ctx.fileName) return { name: n, text: ctx.text };
+    throw new Error('Abort');
+  };
+  let multi = false;
   const a = analyze(ctx.text);
   const above = (n) => { let h = null; for (const x of a.heads) { if (x.line < ctx.line) h = x; else break; } for (; h && n !== undefined && h.level > n && h.parent; h = h.parent); return h; };
   let files;
   const s = sym(scope);
-  if (Array.isArray(scope)) files = scope.map((n) => ({ name: n, text: ctx.files?.get(n) ?? (n === ctx.fileName ? ctx.text : '') }));
-  else if (s === 'file') files = [here];
-  else if (s === 'agenda') files = (ctx.agenda ?? []).map((n) => ({ name: n, text: ctx.files?.get(n) ?? (n === ctx.fileName ? ctx.text : '') }));
+  if (Array.isArray(scope)) { files = scope.map(fileOf); multi = true; }
+  else if (s === 'file' || s === 'file-with-archives') files = [here];
+  else if (s === 'agenda') { files = (ctx.agenda ?? []).map(fileOf); multi = true; }
   else if (s === 'subtree' || s === 'tree' || /^tree\d+$/.test(s)) {
     const n = s === 'subtree' ? undefined : s === 'tree' ? 1 : Number(s.slice(4));
     const h = above(n);
     files = [{ ...here, heads: h ? a.heads.filter((x) => x.line >= h.line && x.line < h.end) : [] }];
-  } else if (typeof scope === 'string') files = [{ name: scope, text: ctx.files?.get(scope) ?? (scope === ctx.fileName ? ctx.text : '') }];
+  } else if (typeof scope === 'string') throw new Error(`Unknown scope: ${JSON.stringify(scope)}`);
   else throw new Error(`Unknown scope: ${s}`);
   // the time range
   let range = { from: null, to: null };
@@ -300,18 +339,19 @@ export function clockTableBody(block, ctx) {
   const when = formatStamp(ctx.now, { time: true, active: false });
   if (!isNil(step) && step !== null) {
     if (!STEPS[step]) throw new Error(`Unknown step: ${step}`);
-    if (!range.from || !range.to) throw new Error('A step needs :block or both :tstart and :tend');
+    if (!range.from || !range.to) throw new Error('Clocktable ‘:step’ can only be used with ‘:block’ or ‘:tstart’, ‘:tend’');
     const body = [];
     for (const st of steps(step, range.from, range.to, wstart, mstart)) {
-      const t = table(files, st, p, ctx, w);
+      const t = table(files, st, p, ctx, w, multi);
       const lines = tableText(t);
       if (truthy(p.get('stepskip0')) && t.grand === 0) { body.push(''); continue; }
       body.push('', st.label, ...lines);
     }
-    return collapseBlanks(body);
+    return collapseBlanks(body.length ? body : ['']);
   }
-  const t = table(files, range, p, ctx, w);
-  return [`#+CAPTION: ${w.caption} ${when}${caption}`, ...tableText(t)];
+  const t = table(files, range, p, ctx, w, multi);
+  const header = typeof p.get('header') === 'string' ? p.get('header').replace(/\n$/, '').split('\n') : [`#+CAPTION: ${w.caption} ${when}${caption}`];
+  return [...header, ...tableText(t)];
 }
 
 const collapseBlanks = (lines) => lines.filter((l, i) => !(l === '' && lines[i - 1] === ''));
@@ -352,11 +392,12 @@ export function neededFiles(text) {
 /** Updates the block that starts at `line` (its #+BEGIN line); returns { text, line, said } or throws. */
 export function updateBlock(text, line, ctx) {
   const b = dynamicBlocks(text).find((x) => x.line === line);
-  if (!b) throw new Error('Not in a dynamic block');
-  if (b.name.toLowerCase() !== 'clocktable') throw new Error(`No such dynamic block: ${b.name}`);
+  if (!b) throw new Error('Not at a dynamic block');
+  if (b.name.toLowerCase() !== 'clocktable') throw new Error(`Symbol’s function definition is void: org-dblock-write:${b.name}`);
   const lines = splitLines(text);
   const eol = lines[line].eol || '\n';
-  const body = clockTableBody(b, { ...ctx, text, line });
+  const indent = /^[ \t]*/.exec(lines[line].text)[0];
+  const body = clockTableBody(b, { ...ctx, text, line }).map((l) => (l === '' ? l : indent + l));
   const next = [...lines.slice(0, line + 1).map((l) => l.text + l.eol), ...body.map((l) => l + eol), ...lines.slice(b.end).map((l) => l.text + l.eol)];
   return { text: next.join(''), line, said: `Updating dynamic block ‘${b.name}’ at line ${line + 1}...done` };
 }
@@ -373,16 +414,28 @@ export function updateAllBlocks(text, ctx) {
   return { text: t, count: n };
 }
 
-/** org-clock-report: puts a clocktable block at the line (before it, or after a heading line) and fills it. */
+/**
+ * org-clock-report: a clocktable block goes in after the line at `line` (a blank line follows it), scoped to the file before the first heading
+ * and to the subtree after it, and is filled. Inside a clocktable block, or with a prefix argument anywhere when the file has one, that block is updated instead. On an empty line the block takes that line's place. (Emacs 30.1 results, x9-cr-*.)
+ */
 export function clockReport(text, line, ctx) {
+  // inside a clocktable block the report updates it; with a prefix argument it updates the first one in the file
+  const tables = dynamicBlocks(text).filter((b) => b.name.toLowerCase() === 'clocktable');
+  const existing = ctx.prefix ? tables[0] : tables.find((b) => line >= b.line && line <= b.end);
+  if (existing) return updateBlock(text, existing.line, ctx);
   const lines = splitLines(text);
   const a = analyze(text);
-  const isHead = a.heads.some((h) => h.line === line);
-  const at = line >= lines.length ? lines.length : isHead ? (a.heads.find((h) => h.line === line).bodyEnd) : line;
-  const eol = lines[0]?.eol || '\n';
-  const before = lines.slice(0, at).map((l) => l.text + l.eol);
-  if (before.length && !before[before.length - 1].endsWith('\n')) before[before.length - 1] += eol;
-  const block = [`#+BEGIN: clocktable :scope subtree :maxlevel 2${eol}`, `#+END:${eol}`];
-  const t = [...before, ...block, ...lines.slice(at).map((l) => l.text + l.eol)].join('');
-  return updateBlock(t, before.length, ctx);
+  const first = a.heads.length ? a.heads[0].line : Infinity;
+  const eol = lines.find((l) => l.eol)?.eol || '\n';
+  const at = Math.min(line, Math.max(0, lines.length - 1));
+  const cur = lines[at] ?? { text: '', eol: '' };
+  const scope = at < first ? 'file' : 'subtree';
+  const block = `#+BEGIN: clocktable :scope ${scope} :maxlevel 2${eol}#+END:${eol}`;
+  let before = lines.slice(0, at).map((l) => l.text + l.eol).join('');
+  let t;
+  let blockLine;
+  if (cur.text === '' && !lines.length) { t = block; blockLine = 0; }
+  else if (cur.text === '') { t = before + block + lines.slice(at).map((l) => l.text + l.eol).join(''); blockLine = at; }
+  else { t = before + cur.text + eol + block + cur.eol + lines.slice(at + 1).map((l) => l.text + l.eol).join(''); blockLine = at + 1; }
+  return updateBlock(t, blockLine, ctx);
 }

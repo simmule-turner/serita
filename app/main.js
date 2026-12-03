@@ -19,7 +19,7 @@ import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, in
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine } from '../core/clock.js';
 import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles } from '../core/clocktable.js';
-import { parseFormat as parseDurationFormat } from '../core/duration.js';
+import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
@@ -1316,7 +1316,7 @@ const EMACS_ROWS = [
     if (kind === 'choice') return (opts.find((o) => o[0] === (v || ATTACH_DEFAULT[variable]))?.[1]) ?? v;
     return v || ({ 'org-attach-id-dir': 'data/', 'org-attach-auto-tag': 'ATTACH', 'org-attach-id-to-path-function-list': 'uuid ts fallback', 'attach.warnMb': '20', 'attach.maxMb': '95' }[variable]);
   }, words]),
-  ['Tasks and logging', 'duration', 'Duration format', () => setting('org-duration-format') || 'h:mm', 'clock time hours minutes clocktable'],
+  ['Tasks and logging', 'duration', 'Duration format', () => setting('org-duration-format') || DEFAULT_FORMAT_TEXT, 'clock time hours minutes clocktable'],
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
   ['Tasks and logging', 'log-redeadline', 'When a deadline changes', () => modeName('org-log-redeadline'), 'deadline log note'],
@@ -2282,10 +2282,10 @@ const archiveDoneDialog = () => lineSetting({ title: 'Archive marks done', key: 
   check: (v) => { if (v === 'nil' || v === '') return ''; if (v === 't' || /^[A-Z][A-Z0-9_-]*$/.test(v)) return v; throw new Error('Use nil, t or a keyword such as DONE'); },
   said: (v) => `Archive marks done: ${v || 'nil'}` });
 
-const durationDialog = () => lineSetting({ title: 'Duration format', key: 'org-duration-format', shown: setting('org-duration-format') || 'h:mm',
+const durationDialog = () => lineSetting({ title: 'Duration format', key: 'org-duration-format', shown: setting('org-duration-format') || DEFAULT_FORMAT_TEXT,
   help: 'How times are written in clock tables: h:mm, h:mm:ss, or a list of units such as (("d" . nil) ("h" . t) ("min" . t)); a unit marked t is always shown, and (special . h:mm) writes the rest as h:mm.',
-  check: (v) => { parseDurationFormat(v); return v === 'h:mm' ? '' : v; },
-  said: (v) => `Duration format: ${v || 'h:mm'}` });
+  check: (v) => { parseDurationFormat(v); return v === DEFAULT_FORMAT_TEXT ? '' : v; },
+  said: (v) => `Duration format: ${v || DEFAULT_FORMAT_TEXT}` });
 const tagInheritDialog = () => lineSetting({ title: 'Tag inheritance', key: 'org-use-tag-inheritance', shown: setting('org-use-tag-inheritance') || 't',
   help: 'Which tags a heading inherits from its parents when matching: t for all, nil for none, tags separated by spaces, or a regular expression in double quotes.',
   check: (v) => { if (v.startsWith('"')) { try { emacsRegexp(JSON.parse(v), false); } catch (e) { throw new Error(`Cannot read that: ${e.message}`); } } return v === 't' || v === '' ? '' : v; },
@@ -3398,6 +3398,7 @@ async function todoStep(dir) {
       if (c?.state && c.state !== from && stateMark(before.todo.marks, from, c.state) === 'note') kwNote = await askNote(from ?? '', c.state);
     } catch { /* the plain path reports it */ }
   }
+  const clockedHere = enclosingHead()?.line;
   const r = onEnclosingHeading((t, l) => {
     const out = step(t, l);
     if (said.length || same || !out.state || out.state === startState) return out;
@@ -3438,6 +3439,11 @@ async function todoStep(dir) {
     const seqs = analyze(currentBuffer().text).todo.sequences;
     const at = Math.max(0, seqs.findIndex((x) => [...x.open, ...x.done].includes(r?.state ?? null)));
     message(`Keyword-Set ${at + 1}/${seqs.length}: ${[...seqs[at].open, ...seqs[at].done].join(' ')}`);
+  }
+  // org-clock-out-when-done: reaching a done state stops the clock running on this heading
+  if (r?.state && analyze(currentBuffer().text).todo.done.includes(r.state)) {
+    const c = runningClock();
+    if (c && c.buffer.id === currentBuffer().id && c.headLine === clockedHere) message(await stopClock(c, localNow()));
   }
 }
 
@@ -3524,11 +3530,17 @@ async function askStamp(label, active = true, canToggle = false, preset = null, 
   } catch (e) { failure(e); return null; }
 }
 
+/** After a timestamp on a CLOCK line changes, its "=> H:MM" is written again (org-clock-update-time-maybe). */
+function withClockTime(text, offset) {
+  const line = text.slice(0, offset).split('\n').length - 1;
+  return updateClockLine(text, line)?.text ?? text;
+}
+
 /** S-up and S-down: on a timestamp they change the part under the cursor; elsewhere they are the priority keys. */
 function shiftOrPriority(dir) {
   if (viewMode() === 'text') {
     const r = shiftStamp(currentBuffer().text, cursorOffset(), -dir);
-    if (r) { const b = currentBuffer(); session.apply(b.id, { text: r.text }); placeOffset(r.pos); if (r.said) message(r.said); return; }
+    if (r) { const b = currentBuffer(); session.apply(b.id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); if (r.said) message(r.said); return; }
   }
   const r = onEnclosingHeading((t, l) => stepPriority(t, l, dir, tagsColumn()));
   if (r) sayPriority(r.line);
@@ -3538,7 +3550,7 @@ function shiftOrPriority(dir) {
 function shiftDayOrTodo(dir) {
   if (viewMode() === 'text') {
     const r = shiftStamp(currentBuffer().text, cursorOffset(), dir, { sideways: true });
-    if (r) { session.apply(currentBuffer().id, { text: r.text }); placeOffset(r.pos); return; }
+    if (r) { session.apply(currentBuffer().id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); return; }
   }
   todoStep(dir);
 }
@@ -3580,13 +3592,13 @@ async function stopClock(c, now) {
     }
   }
   session.apply(c.buffer.id, { text });
-  return `Clock stopped at ${r.stopped} after ${r.duration}`;
+  return `Clock stopped at ${r.stopped} after ${fromMinutes((now.getTime() - c.start.getTime()) / 60000, durationFormat())}`;
 }
 
 
-/** The format org-duration-format names; h:mm when it is unset or cannot be read. */
+/** The format org-duration-format names; the Emacs default when it is unset. */
 function durationFormat() {
-  try { return parseDurationFormat(setting('org-duration-format')); } catch { return 'h:mm'; }
+  return parseDurationFormat(setting('org-duration-format') || DEFAULT_FORMAT_TEXT);
 }
 
 /** Files a clocktable names (scope), read for it: the file list in the block and, for the agenda scope, the agenda files. */
@@ -3613,7 +3625,7 @@ async function updateDynamicBlock(all) {
       return;
     }
     const blk = dynamicBlocks(b.text).find((x) => at >= x.line && at <= x.end);
-    if (!blk) { message('Not in a dynamic block', true); return; }
+    if (!blk) { message('Not at a dynamic block', true); return; }
     const r = updateBlock(b.text, blk.line, ctx);
     runEdit(() => ({ text: r.text, line: at }));
     message(r.said);
@@ -3622,11 +3634,12 @@ async function updateDynamicBlock(all) {
 
 /** C-c C-x C-r: puts a clocktable block for the current subtree at the cursor and fills it. */
 async function clockReportHere() {
+  const prefix = !!arg;
   const b = currentBuffer();
   const ctx = await dblockContext(b.text);
   const at = viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
   try {
-    const r = clockReport(b.text, at, ctx);
+    const r = clockReport(b.text, at, { ...ctx, prefix });
     runEdit(() => ({ text: r.text, line: r.line }));
     message(r.said);
   } catch (e) { message(e.message, true); }

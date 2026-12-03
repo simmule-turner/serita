@@ -4,10 +4,10 @@
 
 import { ENTITIES } from './entities.js';
 import { ASCII_ENTITIES } from './entities-ascii.js';
-import { scanLine } from './links.js';
+import { scanLine, unescapeLink } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
 
 export { ExportError };
 
@@ -85,6 +85,7 @@ function plain(s, ctx) {
     const rest = s.slice(i);
     const c = s[i];
     let m;
+    if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { i += m[0].length; continue; }
     if (c === '\\') {
       if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
       if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { out += HARD; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (s[i] === '\n') i++; continue; }
@@ -141,18 +142,19 @@ const SECTION = (t) => (t.number !== undefined && t.number !== null ? t.number :
 
 /** The text of a link; a link with a description also adds an entry to the list at the end of its section. */
 function linkText(it, s, ctx) {
-  const raw0 = it.kind === 'bracket'
-    ? s.slice(it.start + 2, it.desc !== undefined ? it.end - it.desc.length - 4 : it.end - 2)
-    : `${it.type}:${it.path}`;
+  const raw0 = it.expanded ?? (it.kind === 'bracket'
+    ? unescapeLink(s.slice(it.start + 2, it.desc !== undefined ? it.end - it.desc.length - 4 : it.end - 2))
+    : `${it.type}:${it.path}`);
   const raw = it.type === 'doi' ? `https://doi.org/${it.path}` : raw0;
   const type = it.type;
+  const wasDesc = ctx.inDesc; ctx.inDesc = true;
   const desc = it.kind === 'bracket' && it.desc !== undefined ? inline(it.desc, ctx) : null;
+  ctx.inDesc = wasDesc;
   const path = it.path ?? '';
-  if (type === 'id') return brokenLink(ctx, path);
   if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path); }
-  if (type === 'custom-id' || type === 'fuzzy') {
+  if (type === 'custom-id' || type === 'fuzzy' || type === 'id') {
     let target = null; // { text, note }
-    if (type === 'custom-id') { const t = ctx.byCustomId.get(path); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
+    if (type === 'custom-id' || type === 'id') { const t = (type === 'id' ? ctx.byId : ctx.byCustomId).get(path); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
     else if (path.startsWith('*')) { const t = ctx.byTitle.get(path.slice(1).trim().toLowerCase()); if (t) target = { text: SECTION(t), note: tr(ctx, 'See section %s', SECTION(t)) }; }
     else {
       const key = path.toLowerCase();
@@ -178,7 +180,7 @@ function linkText(it, s, ctx) {
 /** Text with its objects: links, emphasis, footnote references, targets and plain text. */
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind));
+  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const skip = skip0;
@@ -230,8 +232,8 @@ function footnoteNumber(it, ctx) {
 
 // ---- Elements -----------------------------------------------------------------------------------------------------------------
 
-function srcCode(lines, args, ctx) {
-  const code = codeLines(lines, args, ctx.codeState);
+function srcCode(lines, args, ctx, kind = 'src') {
+  const code = codeLines(lines, args, ctx.codeState, kind);
   const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
   return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.text}` : l.text));
 }
@@ -244,7 +246,7 @@ const box = (lines, cs, tabs = false) => {
 
 function renderTable(el, ctx) {
   if (!ctx.o['|']) return null;
-  const rows = el.rows.map((r) => (/^\|-/.test(r) ? 'rule' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())));
+  const rows = dropSpecialColumn(el.rows.map((r) => (/^\|-/.test(r) ? 'rule' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()))), 'rule');
   const COOKIE = /^<([lrc])?(\d+)?>$/;
   const isCookie = (r) => r !== 'rule' && r.some((c) => c !== '') && r.every((c) => c === '' || COOKIE.test(c));
   const data = rows.filter((r) => r !== 'rule');
@@ -258,7 +260,7 @@ function renderTable(el, ctx) {
     let letter = null;
     for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
     let fields = 0; let numbers = 0;
-    for (const r of data) { if (isCookie(r)) continue; const c = r[j] ?? ''; if (c === '') continue; fields++; if (NUMBER.test(c)) numbers++; }
+    for (const r of data) { if (isCookie(r)) continue; if (r[j] === undefined) continue; const c = r[j]; fields++; if (NUMBER.test(c)) numbers++; }
     align.push(letter ?? (fields > 0 && numbers / fields >= 0.5 ? 'r' : 'l'));
     widths.push(Math.max(0, ...cells.filter((r) => r !== 'rule').map((r) => swidth(r[j]))));
   }
@@ -306,7 +308,7 @@ function renderItems(el, ctx, width) {
       ctx.itemPad = (before ?? 0) + 6;
       const inner = els.length && !(els.length === 1 && els[0].type === 'paragraph' && els[0].lines.every((l) => l.trim() === '')) ? renderElements(els, ctx, width - 6) : [];
       if (term !== null) lines = [`${box}${fill(inline(term, ctx), width).join(' ')}${box}`, ...(inner.length ? indentLines(inner, 6) : [''])];
-      else lines = ['', ...indentLines(inner, 6)];
+      else lines = [`${box}${box}`, ...indentLines(inner, 6)];
     } else {
       const bullet = numbered ? `${counter}${it.bullet.slice(-1)} ` : `${ctx.cs.name === 'utf-8' ? ({ '-': '•', '+': '⁃', '*': '‣' }[it.bullet] ?? it.bullet) : it.bullet} `;
       ctx.itemPad = (before ?? 0) + bullet.length;
@@ -336,7 +338,7 @@ function renderBlock(el, ctx, siblings, k, width) {
     if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Listing %d:', ++ctx.counters.listing), inline(el.aff.caption, ctx)));
     return lines;
   }
-  if (kind === 'example') return box(body, ctx.cs);
+  if (kind === 'example') return box(srcCode(body, args, ctx, 'example'), ctx.cs);
   if (kind === 'verse') return indentLines(body.map((l) => (isBlank(l) ? '' : inline(l, ctx).replace(/\n/g, ' '))), 6);
   if (kind === 'export') return /^ascii$/i.test(args) ? body.map((l) => spaces(ctx.itemPad ?? 0) + l) : null;
   if (kind === 'comment') return null;
@@ -374,7 +376,7 @@ function renderElement(el, ctx, siblings, k, width) {
   switch (el.type) {
     case 'paragraph': {
       const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).reduce((acc, l) => (acc === null ? l : acc + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
-      return fill(inline(text, ctx), width).map((l) => l.replace(/\\-/g, ''));
+      return fill(inline(text, ctx), width).map((l) => (ctx.o['-'] ? l.replace(/\\-/g, '') : l));
     }
     case 'list': return renderItems(el, ctx, width);
     case 'table': return renderTable(el, ctx);
@@ -448,23 +450,31 @@ export function exportAscii(text, opts = {}) {
   const top = asDocument ? kidsOf(roots[0]) : roots.filter((h) => !h.dropped);
   // numbering is kept here so that a subtree exported as a document starts again at 1
   const numbers = new Map();
-  const walk = (list, depth, path) => {
-    let n = 0;
+  const everyHead = (list) => list.flatMap((h) => [h, ...everyHead(kidsOf(h))]);
+  const minLevel = Math.min(1e9, ...everyHead(top).map((h) => h.level));
+  const counters = [];
+  const walk = (list) => {
     for (const h of list) {
+      const depth = h.level - minLevel + 1;
       const low = depth > o.H;
       const wanted = o.num === true || (typeof o.num === 'number' && depth <= o.num);
       const numbered = wanted && !/^(t|yes|true)$/i.test(h.props?.UNNUMBERED ?? '');
-      if (numbered) n++;
-      const p = numbered ? [...path, n] : path;
-      numbers.set(h, { depth, low, number: numbered ? p.join('.') : null, index: n });
-      walk(kidsOf(h), depth + 1, p);
+      let path = null;
+      if (numbered) {
+        counters.length = Math.min(counters.length, depth);
+        while (counters.length < depth - 1) counters.push(0);
+        counters[depth - 1] = (counters[depth - 1] ?? 0) + 1;
+        path = [...counters];
+      }
+      numbers.set(h, { depth, low, number: numbered ? path.join('.') : null, index: path ? path[path.length - 1] : 0 });
+      walk(kidsOf(h));
     }
   };
-  walk(top, 1, []);
+  walk(top);
   for (const [h, v] of numbers) {
     const m = ctx.byTitle.get(h.title.trim().toLowerCase());
     if (m) m.number = v.number ?? undefined;
-    if (h.props?.CUSTOM_ID) { const c = ctx.byCustomId.get(h.props.CUSTOM_ID); if (c) { c.number = v.number ?? undefined; c.title = h.title; } }
+    for (const [k, map] of [['CUSTOM_ID', ctx.byCustomId], ['ID', ctx.byId]]) if (h.props?.[k]) { const c = map.get(h.props[k]); if (c) { c.number = v.number ?? undefined; c.title = h.title; } }
   }
   const holder = new Map();
   for (const h of numbers.keys()) for (const l of h.lines) for (const t of scanLine(l)) if (t.kind === 'target' || t.kind === 'radio') holder.set(t.name.toLowerCase(), numbers.get(h).number ?? undefined);
@@ -473,7 +483,7 @@ export function exportAscii(text, opts = {}) {
   const titleLine = (h, toc = false) => {
     const todo = h.todo && o.todo ? `${h.todo} ` : '';
     const pri = h.priority && o.pri ? `(#${h.priority}) ` : '';
-    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/\n/g, ' ')}`, tags: o.tags && !(toc && o.notInToc) && h.tags.length ? `:${h.tags.join(':')}:` : '' };
+    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/\n/g, ' ').trimEnd()}`, tags: o.tags && !(toc && o.notInToc) && h.tags.length ? `:${h.tags.join(':')}:` : '' };
   };
   const withTags = (line, tags, w) => (tags ? line + spaces(Math.max(1, w - swidth(line) - swidth(tags))) + tags : line);
   const sectionLines = (h, w) => {
@@ -624,7 +634,7 @@ export function exportAscii(text, opts = {}) {
     if (!entries.length) tocPart += '\n';
   }
   let doc = head + tocPart + result;
-  if (o.creator) doc = `${doc.replace(/\n*$/, '\n')}\n\n\n${tabbed(width - 6)}Serita`;
+  if (o.creator) doc = `${doc.replace(/\n*$/, '\n')}\n\n\n${tabbed(width - 6)}${o.creatorText ?? 'Serita'}`;
   return doc;
 }
 

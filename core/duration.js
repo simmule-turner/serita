@@ -28,27 +28,31 @@ export function parseFormat(text) {
     return { sym: tok };
   };
   const form = read();
-  if (!Array.isArray(form)) throw new Error(`Invalid duration format: ${t}`);
+  if (!Array.isArray(form)) throw new Error('Invalid duration format specification: nil');
   const out = [];
   for (const e of form) {
-    if (!Array.isArray(e) || e.dotted === undefined) throw new Error(`wrong-type-argument listp ${t}`);
+    if (!Array.isArray(e) && e.sym !== undefined) throw new Error(`wrong-type-argument listp ${t}`);
+    if (!Array.isArray(e) || e.dotted === undefined) throw new Error('Unknown unit: nil');
     const car = e[0];
     const req = !(e.dotted.sym === 'nil');
     if (car?.sym === 'special') {
       const kind = e.dotted.sym;
-      if (kind !== 'h:mm' && kind !== 'h:mm:ss' && kind !== 'h:mm:ss') throw new Error(`Invalid duration format: ${t}`);
+      if (kind !== 'h:mm' && kind !== 'h:mm:ss') throw new Error(`Invalid duration format specification: ${kind}`);
       out.push({ special: kind });
     } else if (car?.str !== undefined && ORDER.includes(car.str)) out.push({ unit: car.str, required: req });
-    else throw new Error(`Invalid duration format: ${t}`);
+    else throw new Error(`Unknown unit: ${car?.str !== undefined ? JSON.stringify(car.str) : car?.sym ?? 'nil'}`);
   }
-  if (!out.length) throw new Error(`Invalid duration format: ${t}`);
+  if (!out.length) throw new Error('Invalid duration format specification: nil');
   return out;
 }
 
 const two = (n) => String(n).padStart(2, '0');
 
-/** org-duration-from-minutes: `minutes` written in `format` (a parsed format, h:mm when omitted). */
-export function fromMinutes(minutes, format = 'h:mm') {
+/** The text of org-duration-format when nothing sets it (as recorded from Emacs 30.1: days show once a duration passes 24 hours). */
+export const DEFAULT_FORMAT_TEXT = '(("d" . nil) (special . h:mm))';
+
+/** org-duration-from-minutes: `minutes` written in `format` (a parsed format; the default format when omitted). */
+export function fromMinutes(minutes, format = parseFormat(DEFAULT_FORMAT_TEXT)) {
   const neg = minutes < 0;
   let rest = Math.abs(minutes);
   const sign = neg ? '-' : '';
@@ -62,7 +66,7 @@ export function fromMinutes(minutes, format = 'h:mm') {
   for (const u of units) {
     const n = Math.floor(rest / SIZE[u.unit]);
     rest -= n * SIZE[u.unit];
-    if (n > 0 || u.required) parts.push(`${n}${u.unit}`);
+    if (n > 0 || (u.required && (!special || parts.length))) parts.push(`${n}${u.unit}`);
   }
   if (special) parts.push(clockForm(rest, special.special));
   else if (!parts.length) parts.push(`0${lastUnit.unit}`);
