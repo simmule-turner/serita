@@ -267,9 +267,12 @@ function jumpLabel(lines, line, col) {
 
 export const MENU = 'Footnotes: [s]ort | [r]enumber fn:N | [S]=r+s | [n]ormalize | [d]elete';
 
+/** org-footnote-auto-label random: 15 hexadecimal digits, as Emacs makes them. */
+const randomLabel = () => { const b = crypto.getRandomValues(new Uint8Array(8)); return [...b].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 15); };
+
 /**
  * C-c C-x f. `prefix` is null or any prefix argument. Returns { need: 'choice' } or { need: 'label' } when an answer is missing, or the
- * result of the command. `opts`: autoLabel ('t' | 'confirm' | 'nil'), section, defineInline, autoAdjust.
+ * result of the command. `opts`: autoLabel ('t', 'confirm', 'nil', 'anonymous' or 'random'), section, defineInline, autoAdjust.
  */
 export function action(text, line, col, { prefix = null, choice, label, opts = {} } = {}) {
   const lines = text.split('\n');
@@ -278,7 +281,9 @@ export function action(text, line, col, { prefix = null, choice, label, opts = {
     const j = jump(text, line, col);
     if (j !== undefined) return { ...j, text };
     if (allowedAt(lines, line)) {
-      if (autoLabel === 't') return create(text, line, col, { section, inline: defineInline });
+      if (autoLabel === 'anonymous') return create(text, line, col, { label: '', section, inline: defineInline });
+      if (autoLabel === 'random') return create(text, line, col, { label: randomLabel(), section, inline: defineInline });
+      if (autoLabel !== 'confirm' && autoLabel !== 'nil') return create(text, line, col, { section, inline: defineInline });
       if (label === undefined) return { need: 'label' };
       return create(text, line, col, { label, section, inline: defineInline });
     }

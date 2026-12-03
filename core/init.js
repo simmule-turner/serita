@@ -102,6 +102,7 @@ const SIMPLE = {
   'org-clock-in-switch-to-state': ['org-clock-in-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
   'org-clock-out-switch-to-state': ['org-clock-out-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
   'org-clock-out-when-done': ['org-clock-out-when-done', bool],
+  'org-clock-mode-line-total': ['org-clock-mode-line-total', word],
   'org-clock-out-remove-zero-time-clocks': ['org-clock-out-remove-zero-time-clocks', bool],
   'org-clock-into-drawer': ['org-clock-into-drawer', (v) => (typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : v === null ? 'nil' : ''), ],
   'org-duration-format': ['org-duration-format', (v) => printLisp(v)],

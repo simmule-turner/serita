@@ -61,6 +61,12 @@ ok(/Date\+time \[2026-11-23\]/.test(await page.locator('#findbar').textContent()
 await page.keyboard.type('++1d'); await page.keyboard.press('Enter');
 ok((await text()).includes('SCHEDULED: <2026-11-24 Tue>'), '++1d counts from the date already set');
 
+// org-log-reschedule t (or any value but time) asks for a note, as Emacs does
+await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 't' });
+await at('* TODO a\nSCHEDULED: <2026-11-23 Mon>\n', 1); await ctrl('c'); await ctrl('s'); await page.keyboard.type('+1d'); await page.keyboard.press('Enter');
+ok(await page.locator('.sheet').getByRole('button', { name: 'Skip', exact: true }).count() === 1, 'org-log-reschedule t asks for a note');
+await page.locator('.sheet').getByRole('button', { name: 'Skip', exact: true }).click();
+
 // org-log-reschedule note: saving it empty logs the line alone; Skip and the cross cancel it, so nothing is logged; the new date stays either way
 await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 'note' });
 const planned = '* TODO a\nSCHEDULED: <2026-11-23 Mon>\n';

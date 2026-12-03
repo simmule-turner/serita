@@ -233,12 +233,12 @@ async function sunMonthCommand() {
 }
 const startupOf = (name) => { const b = currentBuffer(); return b ? startupLog(b.text)[name] : undefined; };
 const logDrawer = (text, line) => (text !== undefined && propertiesOf(text, line).find(([k]) => k.toUpperCase() === 'LOG_INTO_DRAWER')?.[1]) || (startupOf('org-log-into-drawer') !== undefined ? startupOf('org-log-into-drawer') : setting('org-log-into-drawer')) || null;
-const logRepeatMode = () => { const v = startupOf('org-log-repeat') ?? setting('org-log-repeat'); return v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; };
+const logRepeatMode = () => { const v = startupOf('org-log-repeat') ?? setting('org-log-repeat'); return v === 'nil' ? 'off' : !v || v === 'time' || v === 't' ? 'time' : 'note'; }; // as Emacs: t is time, any other value is note
 const logRepeatOn = () => logRepeatMode() !== 'off';
 /** What a change of TODO state logs through the markers of its keywords (WAIT(w@/!)): the new state's enter mark, else the old state's leave mark. */
 const stateMark = (marks, from, to) => marks[to]?.enter ?? marks[from]?.leave ?? null;
 /** org-log-done, org-log-reschedule and org-log-redeadline: off, a time stamp, or a note. */
-const logMode = (name) => { const v = startupOf(name) ?? setting(name); return ['time', 'note'].includes(v) ? v : 'off'; };
+const logMode = (name) => { const v = startupOf(name) ?? setting(name); if (['org-log-reschedule', 'org-log-redeadline'].includes(name) && v && v !== 'nil') return v === 'time' ? 'time' : 'note'; return ['time', 'note'].includes(v) ? v : 'off'; }; // as Emacs: reschedule and redeadline take any value but time as note
 const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-log-done'); return !v || v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; }; // as Emacs: any other value than note records the time
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
@@ -1316,6 +1316,7 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'clock-drawer', 'Clock lines go in', () => setting('org-clock-into-drawer') || 'LOGBOOK', 'clock drawer logbook'],
   ['Tasks and logging', 'clock-in-state', 'Clock in changes state to', () => setting('org-clock-in-switch-to-state') || 'nil', 'clock todo keyword started'],
   ['Tasks and logging', 'clock-out-state', 'Clock out changes state to', () => setting('org-clock-out-switch-to-state') || 'nil', 'clock todo keyword done'],
+  ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
@@ -1352,7 +1353,7 @@ const EMACS_ROWS = [
   ['Links and footnotes', 'link-search', 'Link text search', () => ({ '': 'Ask to create', t: 'Exact headline', nil: 'Any text' }[setting('org-link-search-must-match-exact-headline') || '']), ''],
   ['Links and footnotes', 'link-keep', 'Keep stored links', () => yesNo(setting('org-link-keep-stored-after-insertion') === 't'), ''],
   ['Links and footnotes', 'link-id', 'Store links by ID', () => ({ '': 'Off', t: 'Create if missing', 'use-existing': 'Existing only' }[setting('org-id-link-to-org-use-id') || ''] ?? 'Off'), 'property'],
-  ['Links and footnotes', 'fn-label', 'Footnote labels', () => ({ '': 'Numbers', confirm: 'Ask', nil: 'Always ask' }[setting('org-footnote-auto-label') || ''] ?? 'Numbers'), ''],
+  ['Links and footnotes', 'fn-label', 'Footnote labels', () => ({ '': 'Numbers', confirm: 'Ask', nil: 'Always ask', anonymous: 'Anonymous', random: 'Random' }[setting('org-footnote-auto-label') || ''] ?? 'Numbers'), ''],
   ['Links and footnotes', 'fn-section', 'Footnote section', () => (setting('org-footnote-section') === 'nil' ? 'None' : (setting('org-footnote-section') || 'Footnotes')), ''],
   ['Links and footnotes', 'fn-inline', 'Define footnotes inline', () => yesNo(setting('org-footnote-define-inline') === 't'), ''],
   ['Links and footnotes', 'fn-adjust', 'Renumber footnotes automatically', () => yesNo(setting('org-footnote-auto-adjust') === 't'), ''],
@@ -1373,7 +1374,7 @@ const EMACS_ROWS = [
 const LOCK = { 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'clock-drawer': 'org-clock-into-drawer', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'clock-drawer': 'org-clock-into-drawer', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -3351,6 +3352,8 @@ async function setEffort(hd = enclosingHead()) {
 
 /** org-clock-into-drawer: a drawer name, null for none, or a count; org-clock-out-remove-zero-time-clocks. */
 /** Where the clock lines of the heading at `line` go: its CLOCK_INTO_DRAWER property (nil, t or a name), else org-clock-into-drawer; t means LOG_INTO_DRAWER, else org-log-into-drawer, else LOGBOOK. */
+/** The end of the message when a clock starts: what the clock total shows (org-clock-mode-line-total). */
+const CLOCK_TOTAL = { auto: 'showing entire task time.', all: 'showing entire task time.', current: 'showing time in current clock instance', repeat: 'showing task time since last repeat.', today: "showing today's task time.", nil: '' };
 function clockDrawer(text, line) {
   const prop = text === undefined ? undefined : propertiesOf(text, line).find(([k]) => k.toUpperCase() === 'CLOCK_INTO_DRAWER')?.[1];
   const raw = (prop !== undefined ? prop : setting('org-clock-into-drawer') ?? '').trim();
@@ -3466,7 +3469,7 @@ async function clockInHere(hd = enclosingHead(), back = false) {
   const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
   if (r) {
     lastClocked = { id: b.id, title: hd.title };
-    message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - showing entire task time.${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
+    message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - ${CLOCK_TOTAL[setting('org-clock-mode-line-total') || 'auto'] ?? ''}${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
   }
 }
 

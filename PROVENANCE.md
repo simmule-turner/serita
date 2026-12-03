@@ -304,6 +304,9 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.14.6: `app/main.js` (HTML head description), `app.css` (padding of sheet button rows)
 - Our own interface adjustment; no external source.
 
+### 0.17.6: `core/footnote.js`, `core/setting-lisp.js`, `core/init.js`, `app/main.js` (clock total, log modes, footnote labels), `app/ui/config.js`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/footnote.test.js`, `test/browser/logging.mjs`, `test/browser/commands.mjs`
+- Footnote label, clock total and log value behavior follows Emacs 30.1 results (Org 9.7.11) from conformance v0.1.117 and v0.1.118. Code is original.
+
 ### 0.17.5: `core/setting-lisp.js`, `core/export-html.js`, `core/export-latex.js`, `app/main.js` (log-done values, defaults shown, holiday flag), `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`, `test/export-x11.test.js`, `test/fixtures/emacs-export-x11.json`, `test/browser/commands.mjs`
 - URL encoding and the defaults of variables follow Emacs 30.1 results (Org 9.7.11) from conformance v0.1.116; the fixture is those results with ids, dates and file names masked. Code is original.
 

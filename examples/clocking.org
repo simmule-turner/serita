@@ -20,7 +20,10 @@ Put the cursor on the heading line above and press C-c C-x C-r; C-c C-c in the t
 Clock in on the task below with C-c C-x C-i, clock out with C-c C-x C-o, then press C-c C-x C-x to clock in on it again.
 ** TODO Write the summary
 * Where clock lines go
-Settings, Emacs, Tasks and logging, Clock lines go in takes LOGBOOK (the default), nil for no drawer, a drawer name such as CLOCKING, or a number such as 2 (the drawer is made once the heading has two clock lines). Remove clocks of no time drops a clock that ran for no time. The same in init.el: =(setq org-clock-into-drawer nil org-clock-out-remove-zero-time-clocks t)=.
+Settings, Emacs, Tasks and logging, Clock lines go in takes t (the default: the LOGBOOK drawer), nil for no drawer, a drawer name such as CLOCKING, or a number such as 2 (the drawer is made once the heading has two clock lines). Remove clocks of no time drops a clock that ran for no time. The same in init.el: =(setq org-clock-into-drawer nil org-clock-out-remove-zero-time-clocks t)=.
+* What the clock total shows
+Settings, Emacs, Tasks and logging, Clock total shown takes Auto (the default), All, Current, Repeat, Today or Nothing. Clock in on the heading below with Today set and the message says "showing today's task time."
+** TODO Write the notes
 * Changing the effort while clocked
 Clock in on the heading below, then press C-c C-x C-e and type +0:30 to add half an hour to its Effort.
 ** TODO Write the report

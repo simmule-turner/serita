@@ -25,6 +25,7 @@ Run a Lisp expression (asks first): [[elisp:(+ 1 2)][add]]. A shell link asks fi
 Write *bold*, /italic/, _underline_, +strike-through+, =verbatim= and ~code~. Select some text and press C-c C-x C-f to wrap it in a marker you choose; SPC removes one.
 
 Put the cursor at the end of this sentence and press C-c C-x f: a numbered footnote is added here and its definition goes under a Footnotes heading at the end of the file. C-c C-x f on the reference jumps to the definition, and on the definition back.
+Settings, Emacs, Footnote labels (~org-footnote-auto-label~) can ask for each label (~confirm~ or ~nil~), make anonymous ~[fn::]~ footnotes (~anonymous~) or label them with 15 hexadecimal digits (~random~).
 C-u C-c C-x f asks for s (sort), r (renumber), n (normalize) or d (delete); the second note [fn:2] exists already.
 
 * Making links

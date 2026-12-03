@@ -193,7 +193,7 @@ Settings, Emacs, Links and footnotes.
 ~t~ renumbers footnotes automatically. Default: ~nil~. Settings: Renumber footnotes automatically.
 
 ** org-footnote-auto-label
-How a new footnote is labeled: numbers, ~confirm~ asks, ~nil~ always asks. Settings: Footnote labels.
+How a new footnote is labeled: ~t~ numbers, ~confirm~ and ~nil~ ask, ~anonymous~ makes ~[fn::]~, ~random~ makes 15 hexadecimal digits. Settings: Footnote labels.
 
 ** org-footnote-define-inline
 ~t~ defines footnotes where they are referenced. Default: ~nil~. Settings: Define footnotes inline.
@@ -248,6 +248,9 @@ A TODO keyword such as ~DONE~ that a heading with a TODO keyword is given when i
 
 ** org-clock-out-when-done
 ~t~ (the default) stops the clock when its heading is set to a done state. Settings: Stop the clock when a task is done.
+
+** org-clock-mode-line-total
+Which total the clock shows and the clock-in message names: ~auto~ (the default) and ~all~ the whole task, ~current~ the running clock, ~repeat~ the time since the last repeat, ~today~ today's time, ~nil~ none. Settings: Clock total shown.
 
 ** org-duration-units
 The minutes in each unit of a duration, as pairs such as ~("d" . 480)~ for an 8-hour day. It changes how clock tables, effort values and the clock-out message count days and weeks. Settings: Duration units.
