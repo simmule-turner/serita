@@ -28,6 +28,9 @@ test('contacts are split into one resource per card, named from the UID or the n
   const cards = cardObjects(vcf);
   assert.equal(cards.length, 2);
   assert.ok(cards.every((c) => /^serita-[0-9a-f]{16}\.vcf$/.test(c.name) && c.text.startsWith('BEGIN:VCARD') && c.text.endsWith('END:VCARD\r\n')));
+  assert.ok(cards.every((c) => /\r\nUID:[0-9a-f]{16}@serita\r\n/.test(c.text)), 'a card without a UID is given one, as CardDAV servers such as Radicale require');
+  const own = cardObjects('BEGIN:VCARD\r\nVERSION:3.0\r\nUID:abc\r\nFN:Cy\r\nEND:VCARD\r\n')[0];
+  assert.equal((own.text.match(/^UID:/gm) ?? []).length, 1, 'a card with a UID keeps it');
 });
 
 test('a plan sends what is new or changed and deletes only our objects that are no longer wanted', () => {
@@ -134,6 +137,6 @@ test('the log names each request and, when a server refuses an object, what it s
   const log = lines.join('\n');
   assert.match(log, /PROPFIND https:\/\/dav\.example\.com\/book\/: 207/);
   assert.match(log, /PUT https:\/\/dav\.example\.com\/book\/serita-[0-9a-f]{16}\.vcf: 400, sent \d+ characters/);
-  assert.match(log, /refused: Bad Request\nsent: BEGIN:VCARD \| VERSION:3\.0 \| FN:Ann/);
+  assert.match(log, /refused: Bad Request\nsent: BEGIN:VCARD \| VERSION:3\.0 \| UID:[0-9a-f]{16}@serita \| FN:Ann/);
   assert.doesNotMatch(log, /pw/);
 });

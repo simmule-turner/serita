@@ -102,13 +102,16 @@ await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('c
 await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('t');
 ok((await text()) === '* TODO H\n', 'C-c C-t from typed letters changes the TODO state');
 
-// The key event log shows what the keyboard sends
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record key events/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+// The debug log shows what the keyboard sends
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record debug log/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await at('x\n', 1); await page.keyboard.press('Control+e');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); 
-const logged = await page.locator('.keylogtext').textContent();
-ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the key event log screen lists key events and the chord they became');
-ok(await btn('Copy').count() === 2 && await btn('Clear').count() === 2, 'each log can be copied and cleared');
+const logged = await page.locator('.debuglogtext').textContent();
+ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the debug log lists key events and the chord they became');
+ok(await btn('Copy').count() === 1 && await btn('Clear').count() === 1, 'the log can be copied and cleared');
+await btn('Sync', { exact: true }).click(); ok(!(await page.locator('.debuglogtext').textContent()).includes('keydown'), 'Show Sync leaves the key lines out');
+await btn('Keys', { exact: true }).click(); ok((await page.locator('.debuglogtext').textContent()).includes(' key keydown'), 'Show Keys lists the key lines, tagged key');
+await btn('All', { exact: true }).click();
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Settings: one search over every setting, the Emacs sections, new rows, Appearance and Debugging
@@ -132,7 +135,7 @@ await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) ===
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');
 await find('org-table-widget-zebra'); ok((await sheet.locator('.sec').allTextContents()).join() === 'Appearance · Tables' && (await btn(/Stripe table rows/).count()) === 1, 'search reaches Appearance rows by their variable');
 await find('token'); ok((await sheet.locator('.sec').allTextContents()).join() === 'GitHub' && (await btn(/Access token/).count()) === 1, 'search finds the GitHub token field');
-await find('keyboard'); ok((await btn(/Key event log/).count()) === 1, 'search finds the key event log');
+await find('keyboard'); ok((await btn(/Debug log/).count()) === 1, 'search finds the debug log by the word keyboard');
 await find('zzzz'); ok((await sheet.textContent()).includes('No setting matches'), 'a search with no match says so');
 await find('shift');
 await chip(/Shift-selection/, 'On');
@@ -150,8 +153,8 @@ ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cel
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
-ok((await btn(/Record key events/).count()) === 1 && (await btn(/Record export log/).count()) === 1 && (await btn('Clear').count()) === 2 && (await btn('Copy').count()) === 2 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log and the export log on one panel');
-ok((await sheet.locator('.keylogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
+ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await btn(/^(All|Keys|Export|Sync)$/).count()) === 4, 'Debugging has one debug log with All, Keys, Export and Sync');
+ok((await sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Screens that change a setting stay where they were scrolled; the Menu leaves an open keyboard alone; the capture menu takes typed keys

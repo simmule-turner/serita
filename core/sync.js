@@ -36,13 +36,16 @@ export function calendarObjects(ics) {
   return out;
 }
 
-/** The cards of a vCard text: [{ name, text }], named from the UID, or the formatted name when there is none. */
+/** The cards of a vCard text: [{ name, text }], named from the UID, or the formatted name when there is none. A card with no UID gets one made from that
+ * name, because a CardDAV server may refuse an object without it (Radicale does). */
 export function cardObjects(vcf) {
   const out = [];
   for (const m of vcf.matchAll(/BEGIN:VCARD\r?\n[\s\S]*?END:VCARD/g)) {
-    const text = m[0].replace(/\r?\n/g, '\r\n');
+    let text = m[0].replace(/\r?\n/g, '\r\n');
     const flat = unfold(text);
-    const key = /^UID:(.*)$/m.exec(flat)?.[1] ?? /^FN:(.*)$/m.exec(flat)?.[1] ?? flat;
+    const uid = /^UID:(.*)$/m.exec(flat)?.[1];
+    const key = uid ?? /^FN:(.*)$/m.exec(flat)?.[1] ?? flat;
+    if (uid === undefined) text = text.replace(/^VERSION:.*\r\n/m, `$&UID:${hash(key)}@serita\r\n`); // after VERSION, which vCard 4.0 wants first
     out.push({ name: `${PREFIX}${hash(key)}.vcf`, text: `${text}\r\n` });
   }
   return out;

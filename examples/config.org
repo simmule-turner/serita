@@ -21,8 +21,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.
 - view.beep :: beep on errors (on).
-- view.keyLog :: the key event log (off).
-- view.exportLog :: the export log (off).
+- view.debugLog :: the debug log of key events, exports and Syncing (off).
 - org.tagsColumn :: the column tags align to (-77).
 - session.restore :: reopen the files that were open (on).
 - serita-init-file :: the init file run at startup, a storage name such as github:org/init.el (none).

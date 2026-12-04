@@ -178,8 +178,7 @@ const fontChoice = () => setting('view.font') ?? 'monospace';
 const fontFamily = () => FONTS[fontChoice()] ?? `"${fontChoice().replace(/["\\]/g, '')}", monospace`;
 const paragraphSpacing = () => Math.min(32, Math.max(0, Number(setting('view.paragraphSpacing') ?? 10) || 0));
 const tagsColumn = () => { const n = Number(setting('org.tagsColumn')); return Number.isInteger(n) && setting('org.tagsColumn') !== undefined && setting('org.tagsColumn') !== '' ? n : DEFAULT_TAGS_COLUMN; };
-const keyLogOn = () => setting('view.keyLog') === 'true';
-const exportLogOn = () => setting('view.exportLog') === 'true';
+const debugLogOn = () => setting('view.debugLog') === 'true';
 const beepOn = () => setting('view.beep') !== 'false';
 /** org-log-into-drawer: the drawer's name, or null for none. org-log-repeat: on (time) unless set off. */
 /** org-log-note-headings: the headings the init file replaced, by kind. */
@@ -382,7 +381,7 @@ async function htmlHeadText(b) {
   const name = storageName(b, v);
   const got = name ? await app.storage.read(name).catch(() => null) : null;
   if (!got) throw new Error(`Cannot read the HTML head file ${v}. Settings, Emacs, HTML head`);
-  elog(`read HTML head ${v}`);
+  dlog(`read HTML head ${v}`);
   return got.text;
 }
 
@@ -439,18 +438,20 @@ async function includeReader(b) {
       let text = null;
       if (name) { try { text = (await app.storage.read(name))?.text ?? null; } catch { text = null; } }
       cache.set(p, text);
-      elog(`read ${p}: ${text === null ? (name ? 'not found' : 'not in the app storage') : 'found'}`);
+      dlog(`read ${p}: ${text === null ? (name ? 'not found' : 'not in the app storage') : 'found'}`);
     }));
   }
   return (p) => cache.get(p) ?? undefined;
 }
 
-/** What the exports did, for Settings, Debugging: the newest 300 lines, kept while the app is open, and only while Record export log is on. */
-const exportLines = [];
-function elog(text) {
-  if (!exportLogOn()) return;
-  exportLines.push(`${new Date().toTimeString().slice(0, 8)} ${text}`);
-  if (exportLines.length > 300) exportLines.shift();
+/** What the app did, for Settings, Debugging: the newest 300 lines of each kind (export, key, sync), kept while the app is open, and only while Record debug log is on. */
+const debugLines = [];
+function dlog(text, kind = 'export') {
+  if (!debugLogOn()) return;
+  const t = new Date();
+  debugLines.push({ kind, line: `${t.toTimeString().slice(0, 8)}.${String(t.getMilliseconds()).padStart(3, '0')} ${kind} ${text}` });
+  let n = 0;
+  for (let i = debugLines.length - 1; i >= 0; i--) if (debugLines[i].kind === kind && ++n > 300) { debugLines.splice(i, 1); break; }
 }
 
 /** Says where an unresolved link is: Org's message names the link but not the line. */
@@ -469,7 +470,7 @@ async function runExport(b0) {
   const copyLine = (line) => { const n = origin.indexOf(line); return n < 0 ? Math.min(line, origin.length - 1) : n; };
   if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
-  const o = { body: exportChoice.body, user: user.full, report: (what) => elog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
+  const o = { body: exportChoice.body, user: user.full, report: (what) => dlog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
   if (exportChoice.scope === 'subtree') {
     const at = copyLine(kindAtCursor().line);
     let i = Math.min(at, lines.length - 1);
@@ -537,10 +538,10 @@ async function exportDispatch() {
       // The export runs in one piece and cannot report a percentage; this line says it is working, and the pause lets it be drawn first.
       const started = performance.now();
       message(`Exporting ${b.text.split('\n').length} lines…`);
-      elog(`${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]}: ${b.name ?? b.title}, ${b.text.split('\n').length} lines, ${b.text.length.toLocaleString('en-US')} characters`);
+      dlog(`${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]}: ${b.name ?? b.title}, ${b.text.split('\n').length} lines, ${b.text.length.toLocaleString('en-US')} characters`);
       await new Promise((r) => setTimeout(r, 30));
-      try { out = await runExport(b); } catch (e) { const located = locateBrokenLink(e, b.text); elog(`failed after ${((performance.now() - started) / 1000).toFixed(1)} s: ${located.message.replace(/\n/g, ' ')}`); failure(located); continue; }
-      elog(`done in ${((performance.now() - started) / 1000).toFixed(1)} s, ${out.text.length.toLocaleString('en-US')} characters`);
+      try { out = await runExport(b); } catch (e) { const located = locateBrokenLink(e, b.text); dlog(`failed after ${((performance.now() - started) / 1000).toFixed(1)} s: ${located.message.replace(/\n/g, ' ')}`); failure(located); continue; }
+      dlog(`done in ${((performance.now() - started) / 1000).toFixed(1)} s, ${out.text.length.toLocaleString('en-US')} characters`);
       message(`Exported ${out.text.length.toLocaleString('en-US')} characters`);
       const file = out.files ? countOf(out.files.length, 'file', 'files') : `${exportBase(b)}${out.suffix ?? ''}.${out.ext}`;
       const next = await exportPreview(b, out, file);
@@ -1304,7 +1305,7 @@ async function setup(p) {
 
 /** Settings, Syncing: the calendar and the address book kept on a CalDAV and a CardDAV server. */
 const syncing = createSyncing({
-  config, store: localStorage, now: () => app.clock.now(), log: (t) => elog(`sync ${t}`),
+  config, store: localStorage, now: () => app.clock.now(), log: (t) => dlog(t, 'sync'),
   texts: {
     calendar: async () => [await agendaCalendarText()],
     contacts: async () => (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: '3.0' })),
@@ -1607,7 +1608,7 @@ function settingsIndex() {
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('tools') ? 'Tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
   return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), ...appearanceRows,
-    { where: 'Debugging', label: 'Key event log', meta: onOff(keyLogOn()), names: '', words: 'keyboard keys record', run: () => debugging() },
+    { where: 'Debugging', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging() },
     { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => { await exportDialog(); return 'closed'; } },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
 }
@@ -5080,39 +5081,29 @@ editor.addEventListener('keydown', (e) => {
   if (fromRow && !MODIFIER_KEYS.includes(e.key) && !SOFT_KEYS.includes(e.key) && e.keyCode !== 229) keyRow.clear();
 });
 
-// A log of what the keyboard sends the editor, for finding out why a key does not do what it should (Settings, Key event log).
-const keyLines = [];
-function klog(...parts) {
-  if (!keyLogOn()) return;
-  keyLines.push(`${new Date().toISOString().slice(11, 23)} ${parts.join(' ')}`);
-  if (keyLines.length > 400) keyLines.shift();
-}
+// What the keyboard sends the editor, for finding out why a key does not do what it should: a kind of line in the debug log.
+function klog(...parts) { dlog(parts.join(' '), 'key'); }
 
-/** The key event log as a screen of its own: what was recorded, with Copy, Clear and On or Off. */
-/** Settings, Debugging: tools for finding out why something does not work: the key event log and the export log, each off until turned on. */
+/** Settings, Debugging: the debug log, off until turned on; Show picks the kind of line. */
+let debugShow = 'all';
 async function debugging() {
+  const SHOW = [['all', 'All'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync']];
+  const shown = () => debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).map((l) => l.line);
   for (;;) {
     const act = await panel((sheet, close) => {
       put(sheet, h('h2', {}, 'Debugging'),
-        h('div', { class: 'sec' }, 'Key event log'),
-        h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record key events'), h('span', { class: 'meta' }, keyLogOn() ? 'On' : 'Off'))),
-        h('p', {}, keyLogOn() ? 'Recording. Press keys in the editor, then come back here to copy the log.' : 'Off. Turn it on, press keys in the editor, then come back here.'),
-        h('pre', { class: 'keylogtext', 'aria-label': 'Recorded key events' }, keyLines.length ? keyLines.join('\n') : '(nothing recorded yet)'),
+        h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record debug log'), h('span', { class: 'meta' }, debugLogOn() ? 'On' : 'Off'))),
+        h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
+        h('div', { class: 'row' }, ...SHOW.map(([k, label]) => h('button', { class: debugShow === k ? 'primary' : '', 'aria-pressed': String(debugShow === k), onclick: () => close(`show-${k}`) }, label))),
+        h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)'),
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
-        h('div', { class: 'sec' }, 'Export log'),
-        h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle-export') }, h('span', {}, 'Record export log'), h('span', { class: 'meta' }, exportLogOn() ? 'On' : 'Off'))),
-        h('p', {}, exportLogOn() ? 'Recording. Export or sync, then come back here to copy the log.' : 'Off. Turn it on, export or sync, then come back here.'),
-        h('pre', { class: 'exportlogtext', 'aria-label': 'Export log' }, exportLines.length ? exportLines.join('\n') : '(nothing recorded yet)'),
-        h('div', { class: 'row' }, h('button', { onclick: () => close('clear-export') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy-export') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'debugging' });
     if (act === undefined) return;
-    if (act === 'toggle') config.update({ settings: { 'view.keyLog': String(!keyLogOn()) } });
-    else if (act === 'toggle-export') config.update({ settings: { 'view.exportLog': String(!exportLogOn()) } });
-    else if (act === 'clear') keyLines.length = 0;
-    else if (act === 'clear-export') exportLines.length = 0;
-    else if (act === 'copy-export') { try { await navigator.clipboard.writeText(exportLines.join('\n')); message('Copied the export log'); } catch { message('Could not copy to the clipboard', true); } }
-    else if (act === 'copy') { try { await navigator.clipboard.writeText(keyLines.join('\n')); message('Copied the key event log'); } catch { message('Could not copy to the clipboard', true); } }
+    if (act === 'toggle') config.update({ settings: { 'view.debugLog': String(!debugLogOn()) } });
+    else if (act.startsWith('show-')) debugShow = act.slice(5);
+    else if (act === 'clear') debugLines.length = 0;
+    else if (act === 'copy') { try { await navigator.clipboard.writeText(shown().join('\n')); message('Copied the debug log'); } catch { message('Could not copy to the clipboard', true); } }
   }
 }
 for (const type of ['keydown', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend']) {

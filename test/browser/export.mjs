@@ -188,11 +188,11 @@ await chosen.setFiles({ name: 'friends.vcf', mimeType: 'text/vcard', buffer: Buf
 await page.waitForFunction(() => /Ada Lovelace/.test(document.querySelector('#editor')?.value ?? ''));
 ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf opens a new buffer with the contact');
 
-// The export log under Settings, Debugging: it records nothing until it is turned on
+// The debug log under Settings, Debugging: it records nothing until it is turned on
 await page.click('#btn-menu'); await b('Settings').click(); await sheet.getByRole('button', { name: /^Debugging/ }).click();
-ok((await sheet.getByRole('button', { name: /Record export log/ }).innerText()).includes('Off'), 'the export log is off at first');
-await sheet.getByRole('button', { name: /Record export log/ }).click();
-ok((await sheet.getByRole('button', { name: /Record export log/ }).innerText()).includes('On'), 'Record export log turns it on');
+ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('Off'), 'the debug log is off at first');
+await sheet.getByRole('button', { name: /Record debug log/ }).click();
+ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('On'), 'Record debug log turns it on');
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 await sheet.waitFor({ state: 'detached' }).catch(() => {});
@@ -208,8 +208,8 @@ await sheet.waitFor({ state: 'detached' });
 await page.click('#btn-menu');
 await b('Settings').click();
 await sheet.getByRole('button', { name: /^Debugging/ }).click();
-const elogText = await sheet.locator('pre[aria-label="Export log"]').innerText();
-ok(/failed after .*Nowhere.*line 2/.test(elogText), 'the export log names the link that stopped the export and its line');
+const elogText = await sheet.locator('pre[aria-label="Debug log"]').innerText();
+ok(/failed after .*Nowhere.*line 2/.test(elogText), 'the debug log names the link that stopped the export and its line');
 await page.keyboard.press('Escape');
 
 ok(errors.length === 0, `no page errors ${errors.join(';')}`);
