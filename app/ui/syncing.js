@@ -16,9 +16,10 @@ const KINDS = {
  *   texts: { calendar: () => Promise<string[]>, contacts: () => Promise<string[]> },
  *   now: () => Date,
  *   fetch?: typeof fetch,
+ *   log?: (line: string) => void,
  * }} o
  */
-export function createSyncing({ config, store, texts, now, fetch }) {
+export function createSyncing({ config, store, texts, now, fetch, log }) {
   const read = (k, dflt) => { const raw = store.getItem(k); return raw === null ? dflt : JSON.parse(raw); };
   const write = (k, v) => store.setItem(k, JSON.stringify(v));
 
@@ -45,9 +46,11 @@ export function createSyncing({ config, store, texts, now, fetch }) {
     const url = s[kind];
     if (!url) return null;
     if (!s.login.username || !s.login.password) throw new Error('Syncing needs a user name and password');
-    const col = createCollection({ url, ...s.login, ...(fetch ? { fetch } : {}) });
+    const col = createCollection({ url, ...s.login, ...(fetch ? { fetch } : {}), log });
+    log?.(`${k.label}: syncing${rebuild ? ' (rebuild)' : ''} to ${url}`);
     const desired = (await texts[kind]()).flatMap((t) => k.objects(t));
     const onServer = await col.list();
+    log?.(`${k.label}: ${desired.length} ${k.noun} to keep, ${onServer.length} on the server`);
     let removed = 0;
     if (rebuild) {
       for (const n of onServer.filter((x) => x.startsWith(PREFIX))) { await col.remove(n); removed++; }
@@ -57,6 +60,7 @@ export function createSyncing({ config, store, texts, now, fetch }) {
     for (const n of p.remove) { await col.remove(n); removed++; }
     write(`serita.sync.${kind}`, p.manifest);
     const done = { at: now().toISOString(), put: p.put.length, removed, total: desired.length };
+    log?.(`${k.label}: sent ${done.put}, deleted ${removed}`);
     remember(kind, done);
     return done;
   }
@@ -68,6 +72,7 @@ export function createSyncing({ config, store, texts, now, fetch }) {
       if (only && only !== kind) continue;
       try { out[kind] = await one(kind, { rebuild }); if (out[kind]) write('serita.sync.stopped', false); } catch (e) {
         out[kind] = { error: e.message };
+        log?.(`${KINDS[kind].label}: ${e.stack?.split('\n')[0] ?? e.message}`);
         remember(kind, { at: now().toISOString(), error: e.message });
         if (e.status === 401) write('serita.sync.stopped', true);
       }

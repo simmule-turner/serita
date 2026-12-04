@@ -68,3 +68,13 @@ test('a day outside the window has no events', () => {
   const t = agendaIcs(narrow, files, { now: new Date(0) });
   assert.doesNotMatch(t, /Dentist|Standup/);
 });
+
+test('a bare %%(...) line in an agenda file is an event without a heading to read properties from', () => {
+  const text = "* Plan\n%%(diary-float t 4 1) Thursday thing\n* Standup\n<2026-12-04 Fri 09:00>\n";
+  const fs = [{ name: 'plan.org', category: 'plan', text }];
+  const v = agenda(fs, { start: day(2026, 12, 1), span: 14, today: day(2026, 12, 3), now: '12:00', timeGrid: false, prefix: undefined });
+  assert.ok(v.days.some((d) => d.entries.some((e) => e.kind === 'sexp')), 'the agenda has the sexp entry');
+  const out = agendaIcs(v, fs, { now: new Date(Date.UTC(2026, 11, 3, 12)) });
+  assert.match(out, /SUMMARY:Thursday thing/);
+  assert.match(out, /SUMMARY:Standup/);
+});

@@ -37,7 +37,7 @@ export function agendaIcs(view, files, { now, alarm = 0, includeBody = true, exc
       lines.push(`SUMMARY:${escape(summary)}`);
       const cats = [...(e.tags ?? []), ...(file && e.category ? [e.category] : [])];
       if (cats.length) lines.push(`CATEGORIES:${cats.map(escape).join(',')}`);
-      if (file) {
+      if (file && e.kind !== 'sexp') { // a bare %%(...) line is not under a heading
         const loc = propertiesOf(file.text, e.line).find(([k]) => k.toUpperCase() === 'LOCATION')?.[1];
         if (loc) lines.push(`LOCATION:${escape(loc)}`);
         if (includeBody) {

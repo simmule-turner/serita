@@ -117,3 +117,23 @@ test('the collection reports a missing calendar', async () => {
   const col = createCollection({ url: 'https://dav.example.com/none/', username: 'a', password: 'b', fetch: async () => new Response('', { status: 404 }) });
   await assert.rejects(() => col.list(), /no calendar or address book/);
 });
+
+test('the log names each request and, when a server refuses an object, what it said and what was sent', async () => {
+  const lines = [];
+  const fetch = async (url, init) => {
+    if (init.method === 'PROPFIND') return new Response('<?xml version="1.0"?><multistatus xmlns="DAV:"><response><href>/book/</href></response></multistatus>', { status: 207 });
+    return new Response('Bad Request', { status: 400 });
+  };
+  const mem = new Map();
+  const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
+  const config = createConfig(store);
+  config.update({ settings: { 'sync.contacts': 'https://dav.example.com/book/', 'sync.webdav': 'false', 'sync.username': 'me' }, secrets: { 'sync.password': 'pw' } });
+  const s = createSyncing({ config, store, now: () => new Date(0), fetch, log: (t) => lines.push(t), texts: { calendar: async () => [], contacts: async () => ['BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann\r\nEND:VCARD\r\n'] } });
+  const r = await s.sync({ only: 'contacts' });
+  assert.match(r.contacts.error, /400: Bad Request/);
+  const log = lines.join('\n');
+  assert.match(log, /PROPFIND https:\/\/dav\.example\.com\/book\/: 207/);
+  assert.match(log, /PUT https:\/\/dav\.example\.com\/book\/serita-[0-9a-f]{16}\.vcf: 400, sent \d+ characters/);
+  assert.match(log, /refused: Bad Request\nsent: BEGIN:VCARD \| VERSION:3\.0 \| FN:Ann/);
+  assert.doesNotMatch(log, /pw/);
+});

@@ -371,3 +371,6 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.17.16: `core/sync-agenda.js`, `core/export-ics.js`, `core/init.js`, `core/manuals.js`, `app/ui/syncing.js`, `app/ui/config.js`, `app/main.js` (Syncing window, agenda calendar, heading emphasis), `app.css`, `sw.js`, `CHANGELOG.org`, `app/version.js`, `package.json`, `README.org`, `manual/variables.org`, `examples/config.org`, `examples/export.org`, `test/sync-agenda.test.js`, `test/browser/syncing.mjs`, `test/browser/scripts.mjs`
 - Original code. The agenda is turned into iCalendar events by our own conversion from RFC 5545; no code from any other program and no Emacs source was read.
+
+### 0.17.17: `core/sync-agenda.js`, `core/manuals.js`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `app/storage/davsync.js`, `app/ui/syncing.js`, `app/main.js` (Syncing log, Debugging text), `README.org`, `test/sync-agenda.test.js`, `test/syncing.test.js`
+- Original code. Requests to the calendar server are logged by our own wrapper around fetch; nothing is taken from any other program.

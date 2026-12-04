@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.17
+A bare ~%%(…)~ line in an agenda file, such as a birthday, no longer stops the calendar sync with "Not at a heading"; it is sent as an event. Record export log now also records Syncing: each request, the server's answer, and for an object the server refuses, what it said and what was sent, so a refused card or event can be found.
+Verified: the syncing and sync-agenda unit tests and the syncing browser test.
+
 * 0.17.16
 Syncing sends what the Agenda shows, so the Agenda settings decide what reaches your calendar: scheduled, deadline and repeating entries, diary, holidays, birthdays, and the weather and sun lines. Days back and Days ahead set the window, 30 and 183 by default, and events that fall out of it are deleted from the server. Timed events get an alarm ~appt-message-warning-time~ minutes before, 12 as in Emacs. Bold text in an Outline heading keeps the space after it.
 Verified: syncing, scripts, commands, weather, sun and update browser tests.

@@ -1304,7 +1304,7 @@ async function setup(p) {
 
 /** Settings, Syncing: the calendar and the address book kept on a CalDAV and a CardDAV server. */
 const syncing = createSyncing({
-  config, store: localStorage, now: () => app.clock.now(),
+  config, store: localStorage, now: () => app.clock.now(), log: (t) => elog(`sync ${t}`),
   texts: {
     calendar: async () => [await agendaCalendarText()],
     contacts: async () => (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: '3.0' })),
@@ -5101,7 +5101,7 @@ async function debugging() {
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         h('div', { class: 'sec' }, 'Export log'),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle-export') }, h('span', {}, 'Record export log'), h('span', { class: 'meta' }, exportLogOn() ? 'On' : 'Off'))),
-        h('p', {}, exportLogOn() ? 'Recording. Export, then come back here to copy the log.' : 'Off. Turn it on, export, then come back here.'),
+        h('p', {}, exportLogOn() ? 'Recording. Export or sync, then come back here to copy the log.' : 'Off. Turn it on, export or sync, then come back here.'),
         h('pre', { class: 'exportlogtext', 'aria-label': 'Export log' }, exportLines.length ? exportLines.join('\n') : '(nothing recorded yet)'),
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear-export') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy-export') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));

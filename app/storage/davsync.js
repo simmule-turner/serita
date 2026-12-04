@@ -20,13 +20,20 @@ const base64 = (s) => {
   return btoa(out);
 };
 
-/** @param {{ url: string, username: string, password: string, fetch?: typeof fetch }} o */
-export function createCollection({ url, username, password, fetch = fetchWithin() }) {
+/** @param {{ url: string, username: string, password: string, fetch?: typeof fetch, log?: (line: string) => void }} o */
+export function createCollection({ url, username, password, fetch = fetchWithin(), log }) {
   const root = url.endsWith('/') ? url : `${url}/`;
   async function call(method, target, { headers = {}, body } = {}) {
-    try { return await fetch(target, { method, headers: { Authorization: `Basic ${base64(`${username}:${password}`)}`, ...headers }, body, cache: 'no-store' }); } catch (e) { throw new NetworkUnavailable(e); }
+    let res;
+    try { res = await fetch(target, { method, headers: { Authorization: `Basic ${base64(`${username}:${password}`)}`, ...headers }, body, cache: 'no-store' }); } catch (e) { log?.(`${method} ${target}: no answer (${e?.message ?? e})`); throw new NetworkUnavailable(e); }
+    log?.(`${method} ${target}: ${res.status}${body === undefined ? '' : `, sent ${body.length} characters`}`);
+    return res;
   }
-  const fail = async (res) => new DavError(res.status, res.status === 401 ? 'the user name or password was refused' : (await res.text().catch(() => '')).slice(0, 200) || 'request failed');
+  const fail = async (res, sent) => {
+    const said = (await res.text().catch(() => '')).slice(0, 200);
+    if (sent !== undefined) log?.(`refused: ${said || '(no text)'}\nsent: ${sent.slice(0, 600).replace(/\r?\n/g, ' | ')}`);
+    return new DavError(res.status, res.status === 401 ? 'the user name or password was refused' : said || 'request failed');
+  };
   return {
     /** The names of the resources in the collection. */
     async list() {
@@ -46,7 +53,7 @@ export function createCollection({ url, username, password, fetch = fetchWithin(
     },
     async put(name, text, type) {
       const res = await call('PUT', root + encodeURIComponent(name), { headers: { 'Content-Type': `${type}; charset=utf-8` }, body: text });
-      if (res.status < 200 || res.status >= 300) throw await fail(res);
+      if (res.status < 200 || res.status >= 300) throw await fail(res, text);
     },
     async remove(name) {
       const res = await call('DELETE', root + encodeURIComponent(name));
