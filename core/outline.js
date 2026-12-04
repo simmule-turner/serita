@@ -3,7 +3,7 @@
 // under the heading, 'body' hides only its own text and keeps its sub-headings.
 // Every view (Outline, Text) reads this one model; none keeps folding of its own.
 
-import { parse, DEFAULT_TODO } from './parse.js';
+import { parseNodes, DEFAULT_TODO } from './parse.js';
 
 /**
  * Reads #+TODO, #+SEQ_TODO and #+TYP_TODO lines. Each is a sequence "A B | C"; without "|" the last word is the done state.
@@ -44,7 +44,8 @@ export function todoOptions(text) {
 export function analyze(text) {
   const hit = analyzed.get(text);
   if (hit) { analyzed.delete(text); analyzed.set(text, hit); return hit; } // the most recently used stay
-  const r = analyzeText(text);
+  const last = [...analyzed.values()].pop();
+  const r = analyzeText(text, last?.parsed);
   analyzed.set(text, r);
   if (analyzed.size > 8) analyzed.delete(analyzed.keys().next().value);
   return r;
@@ -52,30 +53,29 @@ export function analyze(text) {
 /** The last few analyses by text: views ask for the same text again for every heading and every move, and nothing changes the result. */
 const analyzed = new Map();
 
-function analyzeText(text) {
+function analyzeText(text, before) {
   const todo = todoOptions(text);
-  const { root } = parse(text, { todo: { open: todo.open, done: todo.done } });
+  const parsed = parseNodes(text, { todo: { open: todo.open, done: todo.done } }, before);
+  const nodes = parsed.nodes;
   /** @type {Head[]} */ const heads = [];
-  const nodes = [];
-  const walk = (list, parent) => {
-    for (const node of list) {
-      nodes.push(node);
-      if (node.type !== 'headline') continue;
-      const h = { line: nodes.length - 1, level: node.level, parent, children: [], end: 0, bodyEnd: 0,
-        todo: node.todo, title: node.title, tags: node.tags, priority: node.priority, comment: node.comment };
-      heads.push(h);
-      parent?.children.push(h);
-      walk(node.children, h);
-      h.end = nodes.length;
-      h.bodyEnd = h.children.length ? h.children[0].line : h.end;
-    }
-  };
-  walk(root.children, null);
+  /** @type {Head[]} */ const stack = [];
+  nodes.forEach((node, line) => {
+    if (node.type !== 'headline') return;
+    while (stack.length && stack[stack.length - 1].level >= node.level) { const t = stack.pop(); t.end = line; }
+    const parent = stack.length ? stack[stack.length - 1] : null;
+    const h = { line, level: node.level, parent, children: [], end: 0, bodyEnd: 0,
+      todo: node.todo, title: node.title, tags: node.tags, priority: node.priority, comment: node.comment };
+    heads.push(h);
+    parent?.children.push(h);
+    stack.push(h);
+  });
+  for (const h of stack) h.end = nodes.length;
+  for (const h of heads) h.bodyEnd = h.children.length ? h.children[0].line : h.end;
   const fileTags = [...text.matchAll(/^#\+FILETAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].split(/[:\s]+/).filter(Boolean));
   if (fileTags.length) for (const h of heads) h.fileTags = fileTags;
   const items = listItems(nodes);
   const drawers = drawersOf(nodes);
-  return { heads, items, drawers, foldables: [...heads, ...items, ...drawers].sort((a, b) => a.line - b.line), nodes, total: nodes.length, todo };
+  return { heads, items, drawers, foldables: [...heads, ...items, ...drawers].sort((a, b) => a.line - b.line), nodes, total: nodes.length, todo, parsed };
 }
 
 /** Drawers (:PROPERTIES: and the like) that have an :END: before the next heading. They fold like headings do. */

@@ -84,14 +84,48 @@ function classify(s) {
   return { type: 'text' };
 }
 
+const MARKER = /#\+(?:begin|end)_/i;
+const same = (x, y) => x === y || (x.text === y.text && x.eol === y.eol);
+const sameWords = (a, b) => a === b || (a.open.join('\0') === b.open.join('\0') && a.done.join('\0') === b.done.join('\0'));
+
+/** One line's node, outside any block. */
+function lineNode(line, kw) {
+  const c = classify(line.text);
+  if (c.type !== 'headline') return Object.freeze({ ...c, line });
+  const { rest, level } = c;
+  return Object.freeze({ type: 'headline', level, line, ...headlineParts(rest, kw) });
+}
+
 /**
+ * Every line as one node, in line order, with no nesting. A headline node has no children here; `parse` nests them.
+ * With the result for an earlier text as `prev`, the lines that did not change keep their nodes and only the changed
+ * lines are classified again. That holds while no block begins or ends in the changed lines and the TODO words are the
+ * same; otherwise the whole text is read again.
  * @param {string} text
  * @param {ParseOptions} [options]
- * @returns {{ root: Root, options: ParseOptions }}
+ * @param {{ lines: Line[], nodes: Node[], kw: any }} [prev]
+ * @returns {{ lines: Line[], nodes: Node[], kw: any }}
  */
-export function parse(text, options = {}) {
+export function parseNodes(text, options = {}, prev = null) {
   const kw = options.todo ?? DEFAULT_TODO;
   const lines = splitLines(text);
+  if (prev && sameWords(prev.kw, kw)) {
+    const old = prev.lines;
+    const most = Math.min(lines.length, old.length);
+    let head = 0;
+    while (head < most && same(lines[head], old[head])) head++;
+    let tail = 0;
+    while (tail < most - head && same(lines[lines.length - 1 - tail], old[old.length - 1 - tail])) tail++;
+    if (head === lines.length && head === old.length) return prev;
+    const touched = (ls, to) => { for (let i = head; i < to; i++) if (MARKER.test(ls[i].text)) return true; return false; };
+    if (!touched(lines, lines.length - tail) && !touched(old, old.length - tail)) {
+      const before = head > 0 ? prev.nodes[head - 1].type : '';
+      const inBlock = before === 'block-begin' || before === 'block-line';
+      const changed = lines.slice(head, lines.length - tail);
+      const mid = changed.map((l) => (inBlock ? Object.freeze({ type: 'block-line', line: l }) : lineNode(l, kw)));
+      return { kw, lines: [...old.slice(0, head), ...changed, ...old.slice(old.length - tail)], nodes: [...prev.nodes.slice(0, head), ...mid, ...prev.nodes.slice(prev.nodes.length - tail)] };
+    }
+  }
 
   // Where each block name ends, so a "#+begin_x" only opens a block when an end exists.
   const ends = new Map();
@@ -103,14 +137,7 @@ export function parse(text, options = {}) {
       ends.get(k).push(i);
     }
   });
-
-  /** @type {Root} */
-  const root = { type: 'root', children: [] };
-  /** @type {Node[]} */
-  const stack = [];
-  const parent = () => (stack.length ? stack[stack.length - 1] : root);
-  const add = (node) => { parent().children.push(node); };
-
+  const nodes = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const b = BLOCK_BEGIN.exec(line.text);
@@ -118,25 +145,37 @@ export function parse(text, options = {}) {
       const name = b[1].toLowerCase();
       const j = (ends.get(name) ?? []).find((k) => k > i && blockEnd(b[1]).test(lines[k].text));
       if (j !== undefined) {
-        add({ type: 'block-begin', name, line });
-        for (let k = i + 1; k < j; k++) add({ type: 'block-line', line: lines[k] });
-        add({ type: 'block-end', name, line: lines[j] });
+        nodes.push(Object.freeze({ type: 'block-begin', name, line }));
+        for (let k = i + 1; k < j; k++) nodes.push(Object.freeze({ type: 'block-line', line: lines[k] }));
+        nodes.push(Object.freeze({ type: 'block-end', name, line: lines[j] }));
         i = j;
         continue;
       }
     }
-    const c = classify(line.text);
-    if (c.type === 'headline') {
-      const { rest, level } = c;
-      const node = { type: 'headline', level, line, ...headlineParts(rest, kw), children: [] };
-      while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
-      add(node);
-      stack.push(node);
-    } else {
-      add({ ...c, line });
-    }
+    nodes.push(lineNode(line, kw));
   }
+  return { kw, lines, nodes };
+}
 
+/**
+ * @param {string} text
+ * @param {ParseOptions} [options]
+ * @returns {{ root: Root, options: ParseOptions }}
+ */
+export function parse(text, options = {}) {
+  /** @type {Root} */
+  const root = { type: 'root', children: [] };
+  /** @type {Node[]} */
+  const stack = [];
+  const parent = () => (stack.length ? stack[stack.length - 1] : root);
+  for (const n of parseNodes(text, options).nodes) {
+    if (n.type === 'headline') {
+      const node = { ...n, children: [] };
+      while (stack.length && stack[stack.length - 1].level >= n.level) stack.pop();
+      parent().children.push(node);
+      stack.push(node);
+    } else parent().children.push(n);
+  }
   return { root: deepFreeze(root), options: Object.freeze({ ...options }) };
 }
 

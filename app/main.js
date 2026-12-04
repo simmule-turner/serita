@@ -1384,17 +1384,18 @@ async function syncingSheet() {
   await panel((sheet, close) => {
     const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass));
     const box = h('button', { class: 'item check', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
-    const state = h('p', { class: 'syncstatus' });
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
       box.replaceChildren(h('span', {}, useWebdav ? '☑' : '☐'), h('span', {}, 'Use WebDAV credentials'));
       login.hidden = useWebdav;
-      state.textContent = `Calendar: ${syncing.line('calendar')}\nContacts: ${syncing.line('contacts')}`;
+      for (const kind of ['calendar', 'contacts']) status[kind].textContent = busy ? 'syncing…' : syncing.line(kind);
     };
     const chosen = { calendar: true, contacts: true };
+    const status = { calendar: h('span', { class: 'syncstatus' }), contacts: h('span', { class: 'syncstatus' }) };
+    let busy = false;
     const pick = (kind, label) => {
-      const b = h('button', { class: 'item check', role: 'checkbox', onclick: () => { chosen[kind] = !chosen[kind]; mark(); } });
-      const mark = () => { b.setAttribute('aria-checked', String(chosen[kind])); b.replaceChildren(h('span', {}, chosen[kind] ? '☑' : '☐'), h('span', {}, label)); };
+      const b = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { chosen[kind] = !chosen[kind]; mark(); } });
+      const mark = () => { b.setAttribute('aria-checked', String(chosen[kind])); b.replaceChildren(h('span', {}, chosen[kind] ? '☑' : '☐'), h('span', { class: 'kind' }, label), status[kind]); };
       mark();
       return b;
     };
@@ -1402,17 +1403,17 @@ async function syncingSheet() {
       if (!chosen.calendar && !chosen.contacts) { message('Tick Calendar or Contacts', true); return; }
       if (!(chosen.calendar && chosen.contacts)) opts = { ...opts, only: chosen.calendar ? 'calendar' : 'contacts' };
       try { save(); } catch (e) { message(e.message, true); return; }
-      state.textContent = 'Syncing…';
+      busy = true; draw();
       try { await syncing.sync(opts); } catch (e) { failure(e); }
-      draw();
+      busy = false; draw();
     };
     draw();
     put(sheet, h('h2', {}, 'Syncing'),
       h('div', {}, h('label', {}, 'Calendar address (CalDAV)'), cal),
       h('div', {}, h('label', {}, 'Contacts address (CardDAV)'), con),
       h('div', { class: 'login' }, h('div', {}, h('label', {}, 'Days back'), back), h('div', {}, h('label', {}, 'Days ahead'), ahead)),
-      box, login, state,
-      h('div', { class: 'row rebuild' }, h('button', { class: 'primary', onclick: () => run({}) }, 'Sync'), h('button', { onclick: () => run({ rebuild: true }) }, 'Rebuild'), pick('calendar', 'Calendar'), pick('contacts', 'Contacts')),
+      box, login, pick('calendar', 'Calendar'), pick('contacts', 'Contacts'),
+      h('div', { class: 'row rebuild' }, h('button', { onclick: () => run({}) }, 'Sync'), h('button', { onclick: () => run({ rebuild: true }) }, 'Rebuild')),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {

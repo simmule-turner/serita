@@ -22,7 +22,13 @@ import { serialize } from './serialize.js';
  * @returns {DocState}
  */
 export function createDocument(text, options = {}) {
-  return Object.freeze({ text, tree: parse(text, options), options, past: Object.freeze([]), future: Object.freeze([]) });
+  return state(text, options, Object.freeze([]), Object.freeze([]));
+}
+
+/** A state. The tree is read from the text the first time it is asked for, so an edit does not parse what nobody reads. */
+function state(text, options, past, future) {
+  let tree;
+  return Object.freeze({ text, get tree() { return (tree ??= parse(text, options)); }, options, past, future });
 }
 
 /**
@@ -53,8 +59,7 @@ function applyBatch(text, edits) {
   return { text: out + text.slice(pos), inverse };
 }
 
-const next = (doc, text, past, future) =>
-  Object.freeze({ text, tree: parse(text, doc.options), options: doc.options, past, future });
+const next = (doc, text, past, future) => state(text, doc.options, past, future);
 
 /**
  * Apply one undoable change made of one or more edits.

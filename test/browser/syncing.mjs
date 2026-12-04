@@ -85,7 +85,7 @@ const before = calls.length;
 await btn('Rebuild').click();
 await page.waitForFunction(() => /\d\d:\d\d, 2 events/.test(document.querySelector('#layer .sheet:last-child .syncstatus')?.textContent ?? ''));
 ok(calls.length > before && calls.includes('PROPFIND /cal/'), 'Rebuild talks to the server again');
-const tick = (n) => sheet.getByRole('checkbox', { name: n });
+const tick = (n) => sheet.getByRole('checkbox', { name: new RegExp(`^.?\\s*${n}`) });
 ok(await tick('Calendar').getAttribute('aria-checked') === 'true' && await tick('Contacts').getAttribute('aria-checked') === 'true', 'Calendar and Contacts both start ticked');
 await tick('Calendar').click();
 await tick('Contacts').click();

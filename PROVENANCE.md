@@ -387,3 +387,7 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.21: `core/vcard.js`, `test/vcard.test.js`, `app/main.js`, `app.css`, `test/browser/syncing.mjs`, `core/manuals.js`
 - Original code. A comma in an ORG value is escaped, from RFC 2426 and the server's error message; nothing is taken from any other program.
 - Original code. Syncing runs only at launch, on a new forecast (calendar only) and when asked; the calls after a save, on return to the app and on saving the Syncing sheet are removed. The Syncing sheet has Calendar and Contacts checkboxes that choose what Sync and Rebuild act on.
+
+### 0.17.22: `core/parse.js`, `core/outline.js`, `core/document.js`, `test/incremental.test.js`, `ROADMAP.org`, `app/main.js`, `app.css`, `test/browser/syncing.mjs`, `README.org`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `core/manuals.js`
+- Original code. Reading an edited text again from the earlier result (the lines before and after the change keep their nodes) and reading a document's tree only when asked for; nothing is taken from any other program.
+- Original code. The Syncing sheet puts the Calendar and Contacts checkboxes on their status lines and makes Sync plain.

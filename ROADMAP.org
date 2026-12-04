@@ -6,7 +6,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 - GitHub: files over 1 MB, branch names containing a slash, and an empty repository (none are verified against the live service yet).
 - Merge for very large, very different files (it asks the user to pick a side today).
 - Folder access in the browser (needs a stored folder handle; native apps do it fully).
-- Incremental reparse on edit (the document model reparses fully today).
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
 * Later: screen and views

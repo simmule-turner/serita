@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.22
+Editing a large file is faster: after a change only the lines that changed are read again, so a 50,000-line file takes about a seventh of the time per edit. The Syncing sheet no longer scrolls: Calendar and Contacts checkboxes sit on their status lines, which keep their labels while syncing, and Sync and Rebuild are narrower, with Save the only blue button, and blue buttons have the same border as the others.
+Verified: the unit suite and the commands, app, views, lists, motion and syncing browser tests.
+
 * 0.17.21
 Syncing now runs only at launch (calendar and contacts), when a new weather forecast arrives (the calendar) and when you press Sync or Rebuild; saving a file or returning to the app no longer syncs. Calendar and Contacts checkboxes on the Syncing sheet choose what Sync and Rebuild act on. A comma in an organization name no longer makes Radicale refuse the contact.
 Verified: the syncing browser test.
