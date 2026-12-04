@@ -65,6 +65,9 @@ export function killLines(text, p, n = null) {
 const swap = (text, a, b, c, d) => text.slice(0, a) + text.slice(c, d) + text.slice(b, c) + text.slice(a, b) + text.slice(d);
 
 /** Emacs's transpose-subr: `move(point, count)` moves by units and gives the new point, or null when there is nothing to move over. */
+export function transposeSubr(text, p, n, move) {
+  return transpose(text, p, n, move);
+}
 function transpose(text, p, n, move) {
   let pt = p;
   const aux = (x) => {
@@ -121,4 +124,10 @@ export function caseWords(text, p, n, how) {
 export function openLine(text, p, n = 1) {
   if (n < 0) return { error: 'Repetition argument has to be non-negative' };
   return { text: text.slice(0, p) + '\n'.repeat(n) + text.slice(p), pos: p };
+}
+
+/** C-y: the kill goes in as it is, wherever point is (no re-indenting, no level adjusting); point ends after it with the mark before it, and with C-u the other way round. */
+export function yankText(text, p, kill, arg = false) {
+  const end = p + kill.length;
+  return { text: text.slice(0, p) + kill + text.slice(p), pos: arg ? p : end, mark: arg ? end : p };
 }

@@ -41,9 +41,13 @@ import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
-import { caseWords, deleteChar, killLines, killWord, openLine, transposeChars, transposeWords } from '../core/wordedit.js';
+import { caseWords, killLines, killWord, openLine, transposeChars, transposeWords, yankText } from '../core/wordedit.js';
+import { backToIndentation, deleteBlankLines, deleteBackward, deleteForward, deleteHorizontalSpace, deleteIndentation, justOneSpace, newlineAtPoint, transposeLines, zapToChar } from '../core/spacekeys.js';
+import { backwardList, backwardSexp, backwardUpList, downList, forwardList, forwardSexp, killSexp, markSexp, transposeElement } from '../core/sexpkeys.js';
+import { backwardElement, backwardSentence, forwardElement, forwardSentence } from '../core/motionkeys.js';
+import { fillParagraph } from '../core/fill.js';
+import { tabKey } from '../core/tabkey.js';
 import { createFieldKeys } from './ui/fieldkeys.js';
-import { tab as tabText } from '../core/indentline.js';
 import { dragElement, dragLine, dragLines, elementAt } from '../core/elements.js';
 import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
@@ -181,6 +185,9 @@ const FONTS = { monospace: 'ui-monospace, Menlo, Consolas, monospace', 'sans-ser
 const fontChoice = () => setting('view.font') ?? 'monospace';
 const fontFamily = () => FONTS[fontChoice()] ?? `"${fontChoice().replace(/["\\]/g, '')}", monospace`;
 const paragraphSpacing = () => Math.min(32, Math.max(0, Number(setting('view.paragraphSpacing') ?? 10) || 0));
+/** A word setting with the quote of a symbol taken off, or `fallback` when it is not set. */
+const tabSetting = (k, fallback) => { const v = setting(k); return v === undefined || v === '' ? fallback : String(v).replace(/^'/, ''); };
+const fillColumn = () => { const n = Number(setting('fill-column')); return Number.isInteger(n) && n > 0 ? n : 70; };
 const tagsColumn = () => { const n = Number(setting('org.tagsColumn')); return Number.isInteger(n) && setting('org.tagsColumn') !== undefined && setting('org.tagsColumn') !== '' ? n : DEFAULT_TAGS_COLUMN; };
 const debugLogOn = () => setting('view.debugLog') === 'true';
 const beepOn = () => setting('view.beep') !== 'false';
@@ -1627,6 +1634,10 @@ const EMACS_ROWS = [
   ['Keys and editing', 'stars', 'Hide leading stars', () => yesNo(hideStars()), 'headings'],
   ['Keys and editing', 'indented', 'Indent files on open', () => yesNo(indentSetting()), 'org-indent-mode'],
   ['Keys and editing', 'tags-column', 'Tag column', () => String(tagsColumn()), 'tags align'],
+  ['Keys and editing', 'adapt-indent', 'Indent text under headlines', () => ({ nil: 'Off', t: 'On', 'headline-data': 'Headline data' }[tabSetting('org-adapt-indentation', 'nil')] ?? 'Off'), 'org-adapt-indentation tab indent line'],
+  ['Keys and editing', 'cycle-emulate', 'TAB in text', () => ({ t: 'Indent', nil: 'Cycle', whitestart: 'Indent in blanks' }[tabSetting('org-cycle-emulate-tab', 't')] ?? 'Indent'), 'org-cycle-emulate-tab tab fold cycle'],
+  ['Keys and editing', 'tab-indent', 'TAB indents', () => (tabSetting('tab-always-indent', 't') === 'nil' ? 'TAB character' : 'Indent'), 'tab-always-indent insert tab character'],
+  ['Keys and editing', 'fill-column', 'Fill column', () => String(fillColumn()), 'M-q wrap paragraph width'],
   ['Startup', 'inline-images', 'Show inline images', () => yesNo(setting('org-startup-with-inline-images') === 't'), 'picture image png jpg'],
   ['Startup', 'image-width', 'Image width', () => setting('org-image-actual-width') || 'Fit to screen', 'picture size attr_org'],
   ['Startup', 'remote-images', 'Fetch remote images', () => (remoteImages() ? 'On' : 'Off'), 'http https download'],
@@ -1635,7 +1646,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -3493,12 +3504,15 @@ async function tableCreate() {
 }
 
 /** Runs the edit for the heading or list item at the cursor, then puts the cursor on the line it ends on. */
-function editHere(onHeading, onItem, atEnd = false) {
+function editHere(onHeading, onItem, atEnd = false, keepColumn = false) {
   const { line, kind } = kindAtCursor();
+  const col = keepColumn && kind === 'item' ? cursorOffset() - lineOffset(currentBuffer().text, line) : null;
   const fn = kind === 'heading' ? onHeading : kind === 'item' ? onItem : null;
   if (!fn) { message(kind === null ? 'Not at a heading or list item' : kind === 'item' ? 'Not at a heading' : 'Not at a list item'); return; }
   const r = runEdit((t) => fn(t, line));
-  if (r) placeCursor(r.line, atEnd);
+  if (!r) return;
+  if (col === null) placeCursor(r.line, atEnd);
+  else { const t = currentBuffer().text; const at = lineOffset(t, r.line); placeOffset(at + Math.min(col, (t.indexOf('\n', at) < 0 ? t.length : t.indexOf('\n', at)) - at)); } // an item moves with the cursor in the same column of its line, as Emacs does
 }
 
 // What the last TAB left a heading in: pressing TAB again on it goes on from there, as in Emacs. Anything else forgets it.
@@ -4230,10 +4244,16 @@ const COMMANDS = {
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor();
     if (kind !== null) { cycleHeading(line); return; }
     if (viewMode() !== 'text') { message('Not at a heading or list item'); return; }
-    // Anywhere else in the text TAB indents the line, as org-indent-line does
-    let to = null;
-    runEdit((t) => { const r = tabText(t, cursorOffset()); if (!r || r.text === t) return null; to = r.pos; return { text: r.text }; });
-    if (to !== null) placeOffset(to);
+    // Anywhere else in the text TAB indents the line as org-indent-line does, or cycles the section (org-cycle-emulate-tab)
+    const d = tabKey(currentBuffer().text, cursorOffset(), { emulate: tabSetting('org-cycle-emulate-tab', 't'), always: tabSetting('tab-always-indent', 't'), adapt: tabSetting('org-adapt-indentation', 'nil') });
+    if (d.cycle) {
+      const head = [...cur.a.heads].reverse().find((x) => x.line <= line);
+      if (!head) { message(`Before first headline at position ${cursorOffset() + 1} in buffer ${(currentBuffer().name ?? currentBuffer().title).replace(/^[a-z]+:/, '').replace(/^.*\//, '')}`, true); beep(); return; }
+      cycleHeading(head.line);
+      return;
+    }
+    runEdit((t) => (d.text === t ? null : { text: d.text }));
+    placeOffset(d.pos);
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
   'export': () => exportDispatch(),
@@ -4250,11 +4270,11 @@ const COMMANDS = {
   'force-cycle-archived': () => { if (inTable()) return; const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line, true); },
   'cycle-global': () => { const a = arg; if (inTable() && !a) { tableEditAuto(table.previousField); return; } globalVisibility(a, false); },
   // Anywhere but a heading, list item or table row M-up and M-down drag the element at point, as org-drag-element-backward / -forward do
-  'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : plainDrag(-1) || editHere((t, l) => moveSubtree(t, l, -1), (t, l) => moveItem(t, l, -1)),
-  'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, 1)) : plainDrag(1) || editHere((t, l) => moveSubtree(t, l, 1), (t, l) => moveItem(t, l, 1)),
+  'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : plainDrag(-1) || editHere((t, l) => moveSubtree(t, l, -1), (t, l) => moveItem(t, l, -1), false, true),
+  'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, 1)) : plainDrag(1) || editHere((t, l) => moveSubtree(t, l, 1), (t, l) => moveItem(t, l, 1), false, true),
   // M-S-up / M-S-down: a table row goes away or comes in, anywhere else the line swaps places with its neighbour
-  'shiftmetaup': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-delete-row']() : keyEdit((t, p) => dragLine(t, p, -1, argN() ?? 1)),
-  'shiftmetadown': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-insert-row']() : keyEdit((t, p) => dragLine(t, p, 1, argN() ?? 1)),
+  'shiftmetaup': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-delete-row']() : lineDrag(-1),
+  'shiftmetadown': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-insert-row']() : lineDrag(1),
   // M-h marks the element at point: the mark goes to its end and point to its beginning
   'mark-element': () => {
     const r = elementAt(currentBuffer().text, cursorOffset());
@@ -4421,7 +4441,40 @@ const COMMANDS = {
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
   'kill-line': () => keyEdit((t, p) => killLines(t, p, argN()), { kill: true }),
-  'delete-char': () => keyEdit((t, p) => deleteChar(t, p, argN() ?? 1)),
+  'delete-char': () => keyEdit((t, p) => deleteForward(t, p, argN() ?? 1, tagsColumn())),
+  'back-to-indentation': () => keyEdit((t, p) => backToIndentation(t, p)),
+  'delete-indentation': () => keyEdit((t, p) => deleteIndentation(t, p, argN())),
+  'delete-horizontal-space': () => keyEdit((t, p) => deleteHorizontalSpace(t, p, argN())),
+  'cycle-spacing': () => keyEdit((t, p) => justOneSpace(t, p, argN())),
+  'delete-blank-lines': () => keyEdit((t, p) => deleteBlankLines(t, p)),
+  'transpose-lines': () => keyEdit((t, p) => transposeLines(t, p, argN() ?? 1)),
+  'newline-and-maybe-indent': () => keyEdit((t, p) => newlineAtPoint(t, p, tagsColumn())),
+  'zap-to-char': async () => {
+    const n = argN() ?? 1;
+    const ch = await askText({ prompt: 'Zap to char: ', title: 'Zap to char', ok: 'Cut' });
+    if (!ch) return;
+    keyEdit((t, p) => zapToChar(t, p, [...ch][0], n), { kill: true });
+  },
+  'org-fill-paragraph': () => { const a = arg; keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list) })); },
+  'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1)),
+  'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1)),
+  'backward-element': () => keyEdit((t, p) => backwardElement(t, p)),
+  'forward-element': () => keyEdit((t, p) => forwardElement(t, p)),
+  'forward-sexp': () => keyEdit((t, p) => forwardSexp(t, p, argN() ?? 1)),
+  'backward-sexp': () => keyEdit((t, p) => backwardSexp(t, p, argN() ?? 1)),
+  'kill-sexp': () => keyEdit((t, p) => killSexp(t, p, argN() ?? 1), { kill: true }),
+  'transpose-element': () => keyEdit((t, p) => transposeElement(t, p)),
+  'down-list': () => keyEdit((t, p) => downList(t, p, argN() ?? 1)),
+  'backward-up-list': () => keyEdit((t, p) => backwardUpList(t, p, argN() ?? 1)),
+  'forward-list': () => keyEdit((t, p) => forwardList(t, p, argN() ?? 1)),
+  'backward-list': () => keyEdit((t, p) => backwardList(t, p, argN() ?? 1)),
+  'mark-sexp': () => {
+    const r = markSexp(currentBuffer().text, cursorOffset(), argN() ?? 1);
+    if (r.error) { message(r.error, true); beep(); return; }
+    pushMark(r.mark);
+    markOf().active = true;
+    paintOverlay();
+  },
   'kill-word': () => keyEdit((t, p) => killWord(t, p, argN() ?? 1), { kill: true }),
   'backward-kill-word': () => keyEdit((t, p) => killWord(t, p, -(argN() ?? 1)), { kill: true }),
   'transpose-chars': () => keyEdit((t, p) => transposeChars(t, p, argN())),
@@ -4544,17 +4597,18 @@ Object.assign(COMMANDS, {
   'delete-backward-char': () => {
     const r = markOf().active ? regionBounds() : null;
     if (r) { runEdit((x) => ({ text: x.slice(0, r[0]) + x.slice(r[1]), pos: r[0] })); markOf().active = false; placeOffset(r[0]); return; }
-    keyEdit((t, p) => deleteChar(t, p, -(argN() ?? 1)));
+    keyEdit((t, p) => deleteBackward(t, p, argN() ?? 1, tagsColumn()));
   },
   'yank': () => {
     const text = killRing.get();
     if (text === undefined) { message('Kill ring is empty', true); return; }
     const p = cursorOffset();
-    const r = runEdit((t) => ({ text: t.slice(0, p) + text + t.slice(p) }));
+    const y = yankText(currentBuffer().text, p, text, arg !== null);
+    const r = runEdit(() => ({ text: y.text }));
     if (!r) return;
-    pushMark(arg !== null ? p + text.length : p);
+    pushMark(y.mark);
     lastYank = { start: p, end: p + text.length, n: 0 };
-    placeOffset(arg !== null ? p : p + text.length);
+    placeOffset(y.pos);
   },
   'yank-pop': () => {
     if (!wasYank) { message('Previous command was not a yank', true); return; }
@@ -4637,6 +4691,14 @@ function keyEdit(fn, { kill = false } = {}) {
   placeOffset(r.pos);
 }
 
+/** M-S-up / M-S-down on a line: it swaps with its neighbor and the mark moves as Emacs's marker handling moves it. */
+function lineDrag(dir) {
+  const m = markOf();
+  let mark = null;
+  keyEdit((t, p) => { const r = dragLine(t, p, dir, argN() ?? 1, m.at ?? null); mark = r.mark ?? null; return r; });
+  if (mark !== null && m.at !== null) m.at = mark;
+}
+
 /** M-up / M-down on a line that is not a heading, list item or table row in the Text view: true when it was handled. */
 function plainDrag(dir) {
   if (viewMode() !== 'text') return false;
@@ -4646,6 +4708,7 @@ function plainDrag(dir) {
   if (m.active && m.at !== null && m.at !== cursorOffset()) {
     // with a region the lines it touches move, and the region stays on them
     const r = dragLines(currentBuffer().text, cursorOffset(), m.at, dir);
+    if (r.error) { message(r.error, true); beep(); return true; }
     runEdit((t) => (r.text === t ? null : { text: r.text }));
     m.at = r.mark;
     m.active = true;
@@ -5381,8 +5444,8 @@ editor.addEventListener('keydown', (e) => {
   if (shiftSelectRefused(chord)) { e.preventDefault(); return; }
   if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && !held.ctrl && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from the key row
-  // DEL deletes an active region; with an argument it deletes that many characters. Without either the text area deletes as it always did.
-  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null)) { e.preventDefault(); invoke('delete-backward-char'); return; }
+  // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.
+  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); invoke('delete-backward-char'); return; }
   if (chord) runChord(chord, e, fromRow);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
   // An on-screen keyboard sends its letters as Unidentified or Process key presses followed by typed text (the beforeinput handler below); the held keys wait for that text.

@@ -201,6 +201,28 @@ Emacs's own keys, in the Text view.
 - backward-kill-word :: cuts back to the start of the word.
 - transpose-chars :: swaps the character before the cursor with the one at it.
 - transpose-words :: swaps the word before the cursor with the one after it.
+- back-to-indentation :: moves to the first character of the line that is not a space or tab.
+- org-delete-indentation :: joins the line with the one before it, leaving one space; with a prefix argument it joins the next line to this one.
+- delete-horizontal-space :: deletes the spaces and tabs around the cursor; with a prefix argument only those before it.
+- cycle-spacing :: leaves one space around the cursor; a prefix argument gives that many, and a negative one also removes line breaks.
+- delete-blank-lines :: on a blank line deletes the blank lines around it but one; on a text line deletes the blank lines after it.
+- transpose-lines :: swaps the line before the cursor with the current one and moves the cursor below them.
+- org-return-and-maybe-indent :: inserts a line break; in a heading's title the rest of the title moves to the new line and the tags stay on the heading.
+- zap-to-char :: asks for a character and cuts from the cursor through its next occurrence.
+- org-fill-paragraph :: wraps the paragraph at the cursor, or the item's text, at the fill column; a prefix argument also pads the lines to the full width.
+- org-backward-sentence :: moves back to the start of the sentence.
+- org-forward-sentence :: moves forward to the end of the sentence.
+- org-backward-element :: moves to the start of the element, or of the one before it when already there.
+- org-forward-element :: moves to the start of the next element.
+- forward-sexp :: moves over the next word, string or bracketed group.
+- backward-sexp :: moves back over the previous word, string or bracketed group.
+- kill-sexp :: cuts the next word, string or bracketed group.
+- org-transpose-element :: swaps the element at the cursor with the one before it and moves the cursor after both.
+- down-list :: moves just inside the next opening bracket.
+- backward-up-list :: moves to the opening bracket of the group around the cursor.
+- forward-list :: moves over the next bracketed group.
+- backward-list :: moves back over the previous bracketed group.
+- mark-sexp :: sets the mark after the next word, string or bracketed group and leaves the cursor.
 - open-line :: inserts a line break after the cursor and leaves the cursor in place.
 - upcase-word :: makes the word from the cursor uppercase.
 - downcase-word :: makes the word from the cursor lowercase.

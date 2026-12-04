@@ -307,7 +307,7 @@ export function moveRow(text, line, col, dir) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
   const to = line + dir;
-  if (to < t.start || to >= t.end) return { ...here(text, line, col), error: `Cannot move row ${dir < 0 ? 'up' : 'down'}` };
+  if (to < t.start || to >= t.end) return { ...here(text, line, col), error: 'Cannot move row further' };
   const lines = t.lines.slice(t.start, t.end);
   const a = line - t.start;
   [lines[a], lines[to - t.start]] = [lines[to - t.start], lines[a]];

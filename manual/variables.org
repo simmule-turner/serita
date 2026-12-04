@@ -80,7 +80,7 @@ Settings, Emacs, Babel.
 ** org-src-fontify-natively
 ~t~ colors the code of a source block as its language's mode does (Emacs Lisp for now); ~nil~ leaves it plain. Default: ~t~. Settings: Highlight source blocks.
 ** org-src-tab-acts-natively
-~t~ makes TAB in a source block (and in the C-c ' buffer) indent the line as the language does (Emacs Lisp for now), with spaces only; ~nil~ leaves TAB alone there. Default: ~t~. Settings: TAB works as in the language.
+~t~ makes TAB in a source block (and in the C-c ' buffer) indent the line and put the block's code two spaces in, with spaces only: Emacs Lisp by its own rules, every other language like the line above it; ~nil~ leaves TAB alone there. Default: ~t~. Settings: TAB works as in the language.
 
 * Attachments
 Settings, Emacs, Attachments.
@@ -198,6 +198,14 @@ Settings, Emacs, Keys and editing.
 ** org-startup-truncated
 ~t~ (the default in Emacs) cuts long lines at the screen edge; ~nil~ wraps them. Serita wraps by default, as a phone screen needs, and the Wrap lines button in the Text view toolbar toggles it. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
 
+** fill-column
+The width M-q wraps paragraphs to. Default: 70. Settings: Fill column.
+** org-adapt-indentation
+~t~ indents the text under a heading, and the planning line, by the heading's stars plus one when TAB indents it; ~headline-data~ does that for the planning line only and leaves the text alone; ~nil~ keeps them at the left margin. Default: ~nil~. Settings: Indent text under headlines.
+** org-cycle-emulate-tab
+What TAB does in text that is not a heading or an item: ~t~ indents the line, ~nil~ cycles the section's visibility, ~whitestart~ indents when the cursor is in the blanks that begin the line and cycles otherwise. Default: ~t~. Settings: TAB in text.
+** tab-always-indent
+~t~ lets TAB indent the line wherever the cursor is; ~nil~ inserts a TAB character instead; ~complete~ indents like ~t~ (there is no completion). Default: ~t~. Settings: TAB indents.
 ** org-support-shift-select
 ~t~ lets S-left and S-right select text where Org has no use for them. Default: ~nil~. Settings: Shift-selection.
 

@@ -764,19 +764,22 @@ export async function tangle(text, file, ctx) {
 
 // ---- TAB ---------------------------------------------------------------------------------------------------------------------------------
 /**
- * TAB on a body line of an Emacs Lisp source block (org-src-tab-acts-natively): the line indented as Emacs Lisp would, under the block's
- * own indentation and two spaces, with spaces only. Null when the line is not in such a block; `text` is unchanged when the line is left alone.
+ * TAB on a body line of a source block (org-src-tab-acts-natively): the line indented as the language would (Emacs Lisp by its rules, the others like the line above), under the block's
+ * own indentation and two spaces, with spaces only. Null when the line is not in a block; `text` is unchanged when the line is left alone.
  */
 export function tabLine(text, line) {
   const b = blockAt(text, line);
-  if (!b || line <= b.begin || line >= b.end || languageOf(b.lang) !== 'emacs-lisp') return null;
+  if (!b || line <= b.begin || line >= b.end) return null;
   const lines = text.split('\n');
   const body = lines.slice(b.begin + 1, b.end);
   const rel = line - b.begin - 1;
   const strip = Math.min(...body.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length), Infinity);
   const edit = body.map((l) => (l.trim() ? l.slice(strip) : ''));
   const old = /^[ \t]*/.exec(edit[rel])[0].length;
-  const want = indentOf(edit.join('\n'), rel);
+  // Emacs Lisp has its own rules; the other languages' modes line a body line up with the line above it
+  let want;
+  if (languageOf(b.lang) === 'emacs-lisp') want = indentOf(edit.join('\n'), rel);
+  else { let k = rel - 1; while (k >= 0 && !edit[k].trim()) k--; want = k < 0 ? 0 : /^[ \t]*/.exec(edit[k])[0].length; }
   if (want !== null) edit[rel] = ' '.repeat(want) + edit[rel].replace(/^[ \t]*/, '');
   // the whole block goes back the way C-c ' writes it: the block's indentation and two more on every line
   const pad = `${b.indent}  `;

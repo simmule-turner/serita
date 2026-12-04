@@ -136,6 +136,7 @@ export function createBabel(d) {
   function tab() {
     const b = currentBuffer();
     if (!b || b.kind || b.readOnly || setting('org-src-tab-acts-natively') === 'nil') return false;
+    if (String(setting('org-adapt-indentation') ?? '').replace(/^'/, '') === 'headline-data') return true; // with that setting Emacs leaves a source block's lines alone on TAB
     const at = d.cursorOffset();
     const { line } = where(b.text);
     let r;

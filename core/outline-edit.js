@@ -159,7 +159,7 @@ const oneLine = (s) => s.replace(/\s*[\r\n]+\s*/g, ' ').trim();
  * A headline's text with its tags aligned to `column`: a negative number is the column the line ends at, a positive one the column
  * the tags start at, and 0 puts them one space after the title. There is always at least one space.
  */
-function withTags(base, tags, column) {
+export function withTags(base, tags, column) {
   const tagText = tags.length ? `:${tags.join(':')}:` : '';
   if (tagText === '') return base;
   const pad = column < 0 ? -column - base.length - tagText.length : column > 0 ? column - base.length : 1;
@@ -248,7 +248,7 @@ export function moveItem(text, line, dir) {
   if (!it) throw ITEM_LOST;
   const lines = splitLines(text);
   const other = neighbor(a.items, lines, it, dir);
-  if (!other) throw new Error('Cannot move the item further');
+  if (!other) throw new Error(`Cannot move this item further ${dir < 0 ? 'up' : 'down'}`);
   const [first, second] = dir < 0 ? [other, it] : [it, other];
   const r = swapBlocks(lines, { from: first.line, to: first.end }, { from: second.line, to: second.end });
   const at = dir < 0 ? r.secondAt : r.firstAt;

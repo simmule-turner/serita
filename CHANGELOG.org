@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.26
+M-up and M-down now work on a paragraph, block or table inside a list item as they do in Emacs, with the same errors, and on a selection they move the lines it covers, including the empty line after the last one. M-S-up and M-S-down carry the mark the way Emacs does, and DEL on a heading keeps its tags aligned, so these keys give the same results as in Emacs.
+Verified: 600 conformance replays against Emacs 30.1 and the related unit and browser tests.
+
+* 0.17.25
+Org's own editing keys now behave as they do in Emacs, so muscle memory carries over: join and tidy lines and whitespace, transpose lines, move by sentence, element and balanced expression, kill a sexp, and M-q fills a paragraph. TAB follows the three indentation settings and indents source blocks by language. C-j, C-d and DEL keep a headline's tags aligned, and M-up and M-down on a selection now move exactly the lines it covers.
+Verified: 473 conformance replays against Emacs 30.1 and the related unit and browser tests.
+
 * 0.17.24
 Emacs's editing keys now work in the Text view and the minibuffer: delete, kill and transpose words and characters, change case, set the mark and cut or copy the region, and yank-pop. TAB indents plain lines as Org does, M-up and M-down swap elements, M-S-up and M-S-down move lines, and M-h marks an element. The C-c C-l prompt completes headings and files, and large files edit and switch views faster.
 Verified: 336 conformance replays against Emacs 30.1 and the full unit and browser suite.

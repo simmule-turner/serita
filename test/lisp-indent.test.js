@@ -13,7 +13,7 @@ for (const c of cases) test(`oracle: ${c.id}`, () => assert.equal(indentLisp(c.i
 
 const tabs = JSON.parse(readFileSync(new URL('./fixtures/oracle/lisp-tab.json', import.meta.url), 'utf8'));
 for (const c of tabs) test(`oracle TAB: ${c.id}`, () => assert.equal(tabLine(c.input, c.line)?.text ?? c.input, c.expect));
-test('TAB is for Emacs Lisp blocks only', () => assert.equal(tabLine('#+begin_src python\nx\n#+end_src\n', 1), null));
+test('TAB in a block of another language puts its code two spaces in, as Emacs does (conformance 0.1.132)', () => assert.equal(tabLine('#+begin_src python\nx\n#+end_src\n', 1).text, '#+begin_src python\n  x\n#+end_src\n'));
 
 // font-lock: the faces as Emacs names them, string and doc faces counted as one, comment and comment-delimiter faces as one
 const FACE = { 'fl-keyword': 'font-lock-keyword-face', 'fl-function': 'font-lock-function-name-face', 'fl-variable': 'font-lock-variable-name-face', 'fl-constant': 'font-lock-constant-face', 'fl-builtin': 'font-lock-builtin-face', 'fl-type': 'font-lock-type-face', 'fl-warning': 'font-lock-warning-face', 'fl-string': 'font-lock-string-face', 'fl-comment': 'font-lock-comment-face' };

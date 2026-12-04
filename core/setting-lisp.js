@@ -50,6 +50,10 @@ const VARS = {
   'org-confirm-babel-evaluate': ['word', 't', [['t', 'Ask'], ['nil', 'Run']]],
   'org-src-fontify-natively': ['word', 't', BOOL],
   'org-src-tab-acts-natively': ['word', 't', BOOL],
+  'org-adapt-indentation': ['word', 'nil', [['nil', 'Off'], ['t', 'On'], ["'headline-data", 'Headline data']]],
+  'org-cycle-emulate-tab': ['word', 't', [['t', 'Indent'], ['nil', 'Cycle'], ["'whitestart", 'Indent in blanks']]],
+  'tab-always-indent': ['word', 't', [['t', 'Indent'], ['nil', 'TAB character'], ["'complete", 'Indent']]],
+  'fill-column': ['int', '70'],
   'org-attach-id-to-path-function-list': ['layouts', "'(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format)"],
   'org-log-note-clock-out': ['word', 'nil', BOOL],
   'org-clock-in-switch-to-state': ['text', 'nil'],
@@ -87,6 +91,7 @@ const VARS = {
 const ROWS = {
   'agenda-files': ['org-agenda-files'], 'contacts-files': ['org-contacts-files'], 'diary-file': ['diary-file'], 'birthday-property': ['org-contacts-birthday-property'],
   'diary-on': ['org-agenda-include-diary'], 'holidays-agenda': ['diary-show-holidays-flag'], 'time-grid': ['org-agenda-use-time-grid'], 'date-style': ['calendar-date-style'],
+  'adapt-indent': ['org-adapt-indentation'], 'cycle-emulate': ['org-cycle-emulate-tab'], 'tab-indent': ['tab-always-indent'], 'fill-column': ['fill-column'],
   'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], markers: ['org-hide-emphasis-markers'], archive: ['org-archive-location'],
   'archive-done': ['org-archive-mark-done'], 'archive-reversed': ['org-archive-reversed-order'], 'archive-context': ['org-archive-save-context-info'],
   'ics-scheduled': ['org-icalendar-use-scheduled'], 'ics-deadline': ['org-icalendar-use-deadline'], 'ics-todo': ['org-icalendar-include-todo'],

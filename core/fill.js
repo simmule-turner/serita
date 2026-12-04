@@ -1,0 +1,104 @@
+// M-q (org-fill-paragraph): the paragraph at point, or the one a list item holds, is joined and wrapped at the fill column.
+// Pure function over the text and the offset of point; returns { text, pos }. The text is unchanged when point is not in a paragraph.
+import { parseNodes } from './parse.js';
+
+const SENTENCE_END = /[.?!…‽][\]"'”’)}»›]*$/;
+
+/** The lines [from, to) of the paragraph for point's line, with the indentation of its first line and of the rest. */
+function paragraphLines(rows, types, row) {
+  let r = row;
+  while (r < rows.length && types[r] === 'blank') r++; // on blank lines the paragraph after them is filled
+  if (r >= rows.length) return null;
+  const isItem = types[r] === 'list-item';
+  if (types[r] !== 'text' && !isItem) {
+    return null;
+  }
+  let from = r;
+  let hang = '';
+  let first = '';
+  if (isItem) {
+    const m = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ X-]\][ \t]+)?)/.exec(rows[r]);
+    first = m[1];
+    hang = ' '.repeat(m[1].length);
+  } else {
+    while (from > 0 && types[from - 1] === 'text') from--;
+    first = hang = /^[ \t]*/.exec(rows[from])[0];
+  }
+  let to = r + 1;
+  while (to < rows.length && types[to] === 'text' && (!isItem || /^[ \t]*/.exec(rows[to])[0].length >= hang.length)) to++;
+  return { from, to, first, hang, firstRow: isItem ? r : from };
+}
+
+export function fillParagraph(text, p, { column = 70, justify = false, random = Math.random } = {}) {
+  const trailing = text.endsWith('\n');
+  const rows = text.split('\n');
+  if (trailing) rows.pop();
+  const types = parseNodes(text).nodes.map((n) => n.type);
+  const starts = [];
+  let at = 0;
+  for (const r of rows) { starts.push(at); at += r.length + 1; }
+  let row = 0;
+  while (row + 1 < rows.length && starts[row + 1] <= p) row++;
+  const par = paragraphLines(rows, types, row);
+  if (!par) return { text, pos: p };
+  const { from, to, first, hang } = par;
+  // words with the gap that follows each: a sentence end followed by a line break or two or more spaces keeps a double space
+  const words = [];
+  const gapDouble = [];
+  for (let i = from; i < to; i++) {
+    const body = i === from ? rows[i].slice(first.length) : rows[i].replace(/^[ \t]*/, '');
+    const parts = body.split(/[ \t]+/).filter(Boolean);
+    const wide = /[ \t]{2,}/.exec(body);
+    for (const w of parts) words.push(w);
+    // a gap of two spaces after a sentence end inside this line
+    let k = 0;
+    const re = /\S+([ \t]*)/g;
+    let m;
+    while ((m = re.exec(body))) { gapDouble[words.length - parts.length + k] = SENTENCE_END.test(m[0].trimEnd()) && (m[1].length >= 2 || m.index + m[0].length >= body.length); k++; }
+    void wide;
+  }
+  // the offset of point among the non-blank characters of the paragraph
+  const parStart = starts[from];
+  const parEnd = starts[to - 1] + rows[to - 1].length;
+  const before = (p < parStart ? '' : text.slice(parStart, Math.min(p, parEnd))).replace(/\s/g, '');
+  const keep = p < parStart ? 0 : before.length;
+  // greedy wrap
+  const lines = [];
+  let cur = first;
+  let curWords = [];
+  words.forEach((w, i) => {
+    const gap = curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '';
+    if (curWords.length && (cur + gap + w).length > column) { lines.push({ prefix: lines.length ? hang : first, words: curWords }); curWords = []; cur = hang; }
+    cur += (curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '') + w;
+    curWords.push({ w, double: !!gapDouble[i] });
+  });
+  if (curWords.length) lines.push({ prefix: lines.length ? hang : first, words: curWords });
+  const out = lines.map((l, idx) => {
+    let s = l.prefix;
+    l.words.forEach((x, k) => { s += (k ? (l.words[k - 1].double ? '  ' : ' ') : '') + x.w; });
+    if (justify && idx < lines.length - 1 && l.words.length > 1) {
+      const gaps = l.words.length - 1;
+      let extra = column - s.length;
+      const add = new Array(gaps).fill(0);
+      while (extra-- > 0) add[Math.floor(random() * gaps)]++;
+      s = l.prefix;
+      l.words.forEach((x, k) => { s += (k ? (l.words[k - 1].double ? '  ' : ' ') + ' '.repeat(add[k - 1]) : '') + x.w; });
+    }
+    return s;
+  });
+  const newRows = [...rows.slice(0, from), ...out, ...rows.slice(to)];
+  const newText = newRows.join('\n') + (trailing ? '\n' : '');
+  // put point after the same number of non-blank characters
+  const nStart = newRows.slice(0, from).reduce((n, r) => n + r.length + 1, 0);
+  let pos = nStart;
+  let seen = 0;
+  const block = out.join('\n');
+  if (keep > 0 || p >= parStart) {
+    for (let i = 0; i < block.length && seen < keep; i++) { pos = nStart + i + 1; if (!/\s/.test(block[i])) seen++; }
+    if (seen < keep) pos = nStart + block.length;
+    // the leading prefix does not count as the paragraph's own characters
+    if (keep === 0) pos = nStart + (/^[ \t]*/.exec(block)[0].length || 0);
+  } else pos = p;
+  if (p < parStart || p > parEnd + 1) pos = p < parStart ? p : p + (newText.length - text.length);
+  return { text: newText, pos };
+}

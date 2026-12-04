@@ -33,10 +33,15 @@ The Text view shows the raw Org text, with ~...~ after a folded heading. A file'
 
 ** Emacs keys
 Settings, Emacs, Emacs keys, turns on these keys in the Text view:
-- TAB :: cycles the heading or list item at the cursor; S-TAB cycles the whole buffer: overview, contents, show all. On any other line of text it indents the line like the one above it (or like the item or block it is in); in a property line it aligns the value.
-- M-up, M-down :: move the subtree, or the list item with its sub-items, up or down. On a paragraph, keyword, block or other element they swap it with the one above or below; blank lines stay where they were.
+- TAB :: cycles the heading or list item at the cursor; S-TAB cycles the whole buffer: overview, contents, show all. On any other line of text it indents the line like the one above it (or like the item or block it is in); in a property line it aligns the value; in a source block it indents the line and puts the block's code two spaces in. Settings, Emacs, TAB in text chooses between indenting, cycling the section, or indenting only in the blanks that begin the line; TAB indents can insert a TAB character instead; Indent text under headlines indents the first text under a heading by its stars plus one.
+- M-up, M-down :: move the subtree, or the list item with its sub-items, up or down. On a paragraph, keyword, block or other element, also one inside a list item, they swap it with the one above or below; blank lines stay where they were. With a region they move the lines it covers.
 - M-S-up, M-S-down :: delete or insert a table row; elsewhere move the line up or down, a number prefix moving it that many lines.
 - M-h :: selects the element at the cursor, or the whole subtree on a heading.
+- M-m, M-^, M-\, M-SPC :: go to the first character of the line; join the line with the one above (with a number, with the one below); delete the spaces around the cursor (with a number, those before it); leave one space around the cursor (a number gives that many, a negative one also takes line breaks).
+- C-x C-o, C-x C-t, C-j :: delete blank lines around the cursor; swap the line with the one above; insert a line break (in a heading's title the rest of the title moves down and the tags stay).
+- M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width. M-z asks for a character and cuts through it.
+- M-a, M-e :: move to the start or end of the sentence. M-{, M-} move to the start of the element, or of the next one. C-M-t swaps the element with the one above.
+- C-M-f, C-M-b, C-M-k :: move over or cut a word, string or bracketed group. C-M-n, C-M-p move over a group, C-M-d goes into one and C-M-u out of it. C-M-@ (or C-M-SPC) marks the next one.
 - M-left, M-right :: promote or demote the heading; on a list item, change its indentation and leave its sub-items; with Shift, the whole subtree or the sub-items too.
 - C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body.
 - C-c C-x C-w, C-c C-x M-w, C-c C-x C-y :: cut, copy or paste a subtree (in a table they work on cells). A number before C-w or M-w takes that many sibling subtrees. Paste at the start of a heading puts the subtree before it, at that heading's level; anywhere else it goes after the subtree the cursor is in. A number before C-y sets the level. Palette: ~org-cut-subtree~, ~org-copy-subtree~, ~org-paste-subtree~.

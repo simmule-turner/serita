@@ -44,11 +44,24 @@ function itemParent(lines, n, within) {
   return null;
 }
 
+/** org-adapt-indentation: the text right under a headline, and with `t` or `headline-data` the planning line, is indented under the headline's stars plus one. */
+function adaptIndent(lines, n, adapt) {
+  if (adapt !== 't' && adapt !== 'headline-data') return null;
+  const PLANNING = /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/;
+  const planning = PLANNING.test(lines[n]);
+  if (!planning && adapt !== 't') return adapt === 'headline-data' && /^[ \t]/.test(lines[n]) && /^\*+[ \t]/.test(lines[n - 1] ?? '') ? 'keep' : null; // headline-data leaves text under a headline alone
+  if (/^[ \t]*:[^\s:]+:[ \t]*$/.test(lines[n])) return null; // drawers keep their place
+  let k = n - 1;
+  if (!planning && k >= 0 && PLANNING.test(lines[k])) k--;
+  const m = k >= 0 ? /^(\*+)[ \t]/.exec(lines[k]) : null;
+  return m ? m[1].length + 1 : null;
+}
+
 /**
  * What TAB does to line `n` (0-based) of `text`: {indent} the line's new indentation, {align} the new text of a property line, or null when it stays.
  * Lines of a source block are left to the language's own indentation rules (app/ui/babel.js).
  */
-export function tabLine(text, n) {
+export function tabLine(text, n, { adapt = 'nil' } = {}) {
   const lines = text.split('\n');
   const line = lines[n];
   if (line === undefined || HEADING.test(line) || blank(line) || isItem(line)) return null;
@@ -72,17 +85,21 @@ export function tabLine(text, n) {
   if (item) return { indent: item.indent + item.width };
   const startsElement = here || boundary(line);
   const inList = prev !== undefined && !blank(prev) && (isItem(prev) || itemParent(lines, n - 1, box ? box.line + 1 : 0));
-  if (n === 0 || (box && first) || blank(prev) || startsElement || boundary(prev) || inList) return { indent: base };
+  if (n === 0 || (box && first) || blank(prev) || startsElement || boundary(prev) || inList) {
+    const lead = box ? null : adaptIndent(lines, n, adapt);
+    if (lead === 'keep') return null;
+    return { indent: lead ?? base };
+  }
   return { indent: indentOf(prev) };
 }
 
 /** Applies it: the text, the caret and whether anything changed. The caret goes to the indentation when it was inside it and keeps its place in the text otherwise. */
-export function tab(text, pos) {
+export function tab(text, pos, opts = {}) {
   const lines = text.split('\n');
   let n = 0;
   let start = 0;
   while (start + lines[n].length < pos) { start += lines[n].length + 1; n++; }
-  const r = tabLine(text, n);
+  const r = tabLine(text, n, opts);
   if (!r) return null;
   const old = indentOf(lines[n]);
   const col = pos - start;
@@ -91,7 +108,7 @@ export function tab(text, pos) {
     lines[n] = r.align;
     return { text: lines.join('\n'), pos };
   }
-  if (r.indent === old) return { text, pos };
+  if (r.indent === old) return { text, pos: col < old ? start + old : pos };
   lines[n] = ' '.repeat(r.indent) + lines[n].slice(old);
   return { text: lines.join('\n'), pos: start + (col <= old ? r.indent : col + (r.indent - old)) };
 }

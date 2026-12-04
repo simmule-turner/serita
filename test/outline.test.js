@@ -162,7 +162,7 @@ test('toggling a checkbox updates the parent checkbox and the cookies', () => {
 test('list items move with their sub-items, and an ordered list keeps its numbers', () => {
   assert.equal(moveItem('1. a\n   - x\n2. b\n3. c\n', 0, 1).text, '1. b\n2. a\n   - x\n3. c\n');
   assert.equal(moveItem('- a\n- b', 0, 1).text, '- b\n- a');
-  assert.throws(() => moveItem('- a\n- b\n', 0, -1), /Cannot move the item further/);
+  assert.throws(() => moveItem('- a\n- b\n', 0, -1), /Cannot move this item further up/);
 });
 
 test('indenting a list item makes it a sub-item; outdenting moves it out; sub-items stay unless asked', () => {

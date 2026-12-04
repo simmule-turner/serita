@@ -71,7 +71,15 @@ Turn on Emacs keys, then put the cursor on a word of this paragraph. M-d cuts th
 
 Press C-SPC, move the cursor, then C-w cuts what you passed over; M-w copies it, C-y pastes and M-y replaces the paste with the cut before it. M-h selects this whole paragraph.
 
-This paragraph moves with M-up and M-down: it swaps with the one above or below.
+This paragraph moves with M-up and M-down: it swaps with the one above or below. The same works on a paragraph inside a list item, and with a region the lines it covers move together.
+
+M-q wraps this long paragraph at the fill column, joining its lines first, so a very long line that was typed without any breaks comes out as several lines of the same width, with the words and the double spaces after sentences kept. M-a and M-e jump between its sentences.
+
+On the line below, M-m goes to the first word, M-^ joins it to the line above, M-SPC leaves one space and M-\ deletes the spaces around the cursor.
+    spaced    out    line
+C-x C-t swaps the two lines around the cursor, and C-x C-o removes the blank lines near it.
+
+Put the cursor before "inner" and press C-M-f to jump over a group, C-M-k to cut it, C-M-d to go into one, C-M-u out of it: (outer (inner words) "a string" more).
 
 # TAB on the line below indents it like the line above it.
    an uneven line of text

@@ -1,0 +1,3 @@
+[{"id":"yank-subtree-end","input":"* A\n* B\n","point":7,"kill":"** Sub\nbody\n","text":"* A\n* B** Sub\nbody\n\n","expPoint":19,"expMark":7},
+{"id":"yank-subtree","input":"* A\n* B\n","point":4,"kill":"** Sub\nbody\n","text":"* A\n** Sub\nbody\n* B\n","expPoint":16,"expMark":4},
+{"id":"yank-text-in-item","input":"- item\n  more\n","point":13,"kill":"x\ny","text":"- item\n  morex\ny\n","expPoint":16,"expMark":13}]
