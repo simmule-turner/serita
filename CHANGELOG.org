@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.21
+Syncing now runs only at launch (calendar and contacts), when a new weather forecast arrives (the calendar) and when you press Sync or Rebuild; saving a file or returning to the app no longer syncs. Calendar and Contacts checkboxes on the Syncing sheet choose what Sync and Rebuild act on. A comma in an organization name no longer makes Radicale refuse the contact.
+Verified: the syncing browser test.
+
 * 0.17.20
 Syncing carries on when the server refuses one contact or event: the others are sent, the Syncing sheet shows the time of the last try, good or bad, and names what was refused, and the next sync tries it again. Contacts reach strict servers such as Radicale: a card gets a UID, an address is padded to its seven fields, and a web address for a photo says it is one. A ~:RAW:~ property on a vCard field heading is written as the value, and the verse under an address becomes its label.
 Verified: the syncing browser test.

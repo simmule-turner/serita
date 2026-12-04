@@ -116,7 +116,7 @@ function card(name, kind, fields, version) {
     if (f[2] === 'ANNIVERSARY' && version !== '4.0') out.push(line('X-ANNIVERSARY', null, value, version));
     else if (label && version === '4.0') out.push(line(f[2], f[3], value, version, `;LABEL="${label.join('\\n').replace(/"/g, "'")}"`)); // 4.0 keeps the formatted address in the LABEL parameter
     else {
-      out.push(line(f[2], f[3], value, version));
+      out.push(line(f[2], f[3], f[2] === 'ORG' ? value.replace(/(?<!\\),/g, '\\,') : value, version)); // a comma in an organization name is escaped, or a strict server reads it as a list and refuses the card
       if (label && version === '3.0') out.push(line('LABEL', f[3], escapeText(label), version)); // 3.0 has a LABEL line of its own; 2.1 has no way to write the line breaks
     }
   }

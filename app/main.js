@@ -208,7 +208,7 @@ async function refreshWeather(force = false) {
     if (!r.ok) throw new Error(`Open-Meteo answered ${r.status}`);
     weather.snapshot = parseForecast(await r.json(), Date.now());
     localStorage.setItem(WEATHER_KEY, JSON.stringify(weather.snapshot));
-    syncSoon().catch(failure); // a new forecast changes today's weather event
+    syncSoon('calendar').catch(failure); // a new forecast changes today's weather event
     return true;
   } catch (e) { message(`Weather not refreshed: ${e.message}`, true); return false; }
 }
@@ -796,7 +796,6 @@ async function handleSave(r, id) {
     const b = session.state().buffers.find((x) => x.id === id);
     recent.add(b.name);
     updatePending().catch(failure);
-    syncSoon().catch(failure);
     message(navigator.onLine ? `Wrote ${b.name}` : `Wrote ${b.name} (offline; it will be sent when you are back online)`);
     return true;
   }
@@ -1349,13 +1348,13 @@ function syncSummary() {
 }
 
 let syncRunning = false;
-/** Syncs without asking: after a file is saved, when the app returns, at launch. A refused login stops it until the settings change. */
-async function syncSoon() {
+/** Syncs without asking, only at launch (both) and when a new forecast arrives (the calendar). A refused login stops it until the settings change. */
+async function syncSoon(only = null) {
   const s = syncing.settings();
   if (syncRunning || syncing.stopped() || (!s.calendar && !s.contacts)) return;
   syncRunning = true;
   try {
-    const r = await syncing.sync();
+    const r = await syncing.sync({ only });
     const bad = Object.values(r).find((x) => x?.error);
     if (bad) message(`Syncing: ${bad.error}`, true);
     else { const n = Object.values(r).reduce((a, x) => a + (x?.refused?.length ?? 0), 0); if (n) message(`Syncing: the server refused ${n} ${n === 1 ? 'object' : 'objects'}; see Settings, Syncing`, true); }
@@ -1392,7 +1391,16 @@ async function syncingSheet() {
       login.hidden = useWebdav;
       state.textContent = `Calendar: ${syncing.line('calendar')}\nContacts: ${syncing.line('contacts')}`;
     };
+    const chosen = { calendar: true, contacts: true };
+    const pick = (kind, label) => {
+      const b = h('button', { class: 'item check', role: 'checkbox', onclick: () => { chosen[kind] = !chosen[kind]; mark(); } });
+      const mark = () => { b.setAttribute('aria-checked', String(chosen[kind])); b.replaceChildren(h('span', {}, chosen[kind] ? '☑' : '☐'), h('span', {}, label)); };
+      mark();
+      return b;
+    };
     const run = async (opts) => {
+      if (!chosen.calendar && !chosen.contacts) { message('Tick Calendar or Contacts', true); return; }
+      if (!(chosen.calendar && chosen.contacts)) opts = { ...opts, only: chosen.calendar ? 'calendar' : 'contacts' };
       try { save(); } catch (e) { message(e.message, true); return; }
       state.textContent = 'Syncing…';
       try { await syncing.sync(opts); } catch (e) { failure(e); }
@@ -1404,7 +1412,7 @@ async function syncingSheet() {
       h('div', {}, h('label', {}, 'Contacts address (CardDAV)'), con),
       h('div', { class: 'login' }, h('div', {}, h('label', {}, 'Days back'), back), h('div', {}, h('label', {}, 'Days ahead'), ahead)),
       box, login, state,
-      h('div', { class: 'row rebuild' }, h('button', { class: 'primary', onclick: () => run({}) }, 'Sync'), h('span', {}, 'Rebuild'), h('button', { onclick: () => run({ only: 'calendar', rebuild: true }) }, 'Calendar'), h('button', { onclick: () => run({ only: 'contacts', rebuild: true }) }, 'Contacts')),
+      h('div', { class: 'row rebuild' }, h('button', { class: 'primary', onclick: () => run({}) }, 'Sync'), h('button', { onclick: () => run({ rebuild: true }) }, 'Rebuild'), pick('calendar', 'Calendar'), pick('contacts', 'Contacts')),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
@@ -1412,7 +1420,7 @@ async function syncingSheet() {
           config.update({ settings: { 'sync.calendar': '', 'sync.contacts': '', 'sync.webdav': '', 'sync.username': '', 'sync.back': '', 'sync.ahead': '' }, secrets: { 'sync.password': '' } });
           message('Syncing reset'); close(true);
         } }, 'Reset'),
-        h('button', { class: 'primary', onclick: () => { try { save(); } catch (e) { message(e.message, true); return; } message('Syncing saved'); close(true); syncSoon(); } }, 'Save')));
+        h('button', { class: 'primary', onclick: () => { try { save(); } catch (e) { message(e.message, true); return; } message('Syncing saved'); close(true); } }, 'Save')));
   });
 }
 
@@ -5266,7 +5274,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (missedNotice) { message(missedNotice); missedNotice = null; }
   checkCurrent();
-  syncSoon().catch(failure);
 });
 window.addEventListener('online', checkCurrent);
 

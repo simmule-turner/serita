@@ -383,3 +383,7 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.17.20: `app/ui/syncing.js`, `core/sync.js`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `app/main.js` (refused-object message), `core/vcard.js` (:RAW:), `core/manuals.js`, `README.org`, `examples/contacts.org`, `test/syncing.test.js`, `test/vcard.test.js`
 - Original code. The Syncing sheet shows the time of a failed try as well as a good one; nothing is taken from any other program.
+
+### 0.17.21: `core/vcard.js`, `test/vcard.test.js`, `app/main.js`, `app.css`, `test/browser/syncing.mjs`, `core/manuals.js`
+- Original code. A comma in an ORG value is escaped, from RFC 2426 and the server's error message; nothing is taken from any other program.
+- Original code. Syncing runs only at launch, on a new forecast (calendar only) and when asked; the calls after a save, on return to the app and on saving the Syncing sheet are removed. The Syncing sheet has Calendar and Contacts checkboxes that choose what Sync and Rebuild act on.

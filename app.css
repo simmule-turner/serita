@@ -316,7 +316,7 @@ sup.em-script { top: -0.3em; }
 .sheet .item.check { justify-content: flex-start; gap: 8px; }
 .sheet p.syncstatus { white-space: pre-line; font-size: 12px; flex: none; }
 .sheet .row.rebuild { align-items: center; }
-.sheet .row.rebuild > span { flex: none; color: var(--muted); font-size: 13px; }
+.sheet .row.rebuild > .item.check { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
 .sheet .login { display: flex; gap: 8px; }
 .sheet .login > div { flex: 1 1 0; min-width: 0; }
 .sheet .row.rebuild > button { min-width: 0; }

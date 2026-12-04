@@ -139,3 +139,12 @@ test('a :RAW: property on a field heading is the value as it is, so an address k
   assert.doesNotMatch(exportVcard(org, { style: 'tree', version: '2.1' }), /LABEL/, '2.1 has no way to write the line breaks');
   assert.doesNotMatch(exportVcard(org.replace(/:RAW:.*\n/, ''), { style: 'tree', version: '3.0' }), /ADR;TYPE=work:;;12/, 'without it the verse is the value, as before');
 });
+
+test('a comma in an organization name is escaped, as vCard text requires, and one already escaped stays as it is', () => {
+  const org = (v) => `* Davinci Dentistry\n:PROPERTIES:\n:FIELDTYPE: name\n:END:\n** ${v}\n:PROPERTIES:\n:FIELDTYPE: org\n:END:\n`;
+  for (const version of ['2.1', '3.0', '4.0']) {
+    assert.match(exportVcard(org('Davinci Dentistry, PA'), { style: 'tree', version }), /\r\nORG:Davinci Dentistry\\, PA\r\n/, version);
+    assert.match(exportVcard(org('Davinci Dentistry\\, PA'), { style: 'tree', version }), /\r\nORG:Davinci Dentistry\\, PA\r\n/);
+  }
+  assert.match(exportVcard('* A B\n:PROPERTIES:\n:ORG: Acme, Inc;Sales\n:END:\n', { style: 'flat', version: '3.0' }), /\r\nORG:Acme\\, Inc;Sales\r\n/, 'the semicolon between organization and unit stays');
+});
