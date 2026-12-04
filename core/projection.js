@@ -56,7 +56,7 @@ export function toFull({ segs }, p) {
 /** An offset in the real text to the shown text. A place inside folded text becomes the end of the heading above it. */
 export function toShown({ segs }, f) {
   const s = segAt(segs, 'full', f);
-  return s ? s.pv + s.pre + Math.min(f - s.full, s.textLen) : 0;
+  return s ? s.pv + s.pre + Math.min(f - s.full, s.textLen + (s.dots === 0 ? 1 : 0)) : 0; // the line after the last line break is empty and has no segment: the place after the break is the end of the shown text
 }
 
 /** The line number (in the real text) at a place in the shown text. */

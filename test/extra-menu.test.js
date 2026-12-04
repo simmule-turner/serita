@@ -59,11 +59,12 @@ test('capture menu: a member key without a group entry is not shown (Emacs: v0.1
   assert.deepEqual(menuAt(t).map((m) => [m.key, m.group]), [['a', false]]);
 });
 
-test('the init file keeps the menu and the functions it uses as the extra-menu setting', async () => {
+test('the extra-menu setting is the menu form; the functions are kept once, apart from it', async () => {
   const { loadInit } = await import('../core/init.js');
   const r = await loadInit({ file: 'init.el', read: async () => MENU, trusted: async () => true });
   assert.deepEqual(r.report, []);
-  const { items } = parseExtraMenu(r.settings['serita-extra-menu']);
+  const { items } = parseExtraMenu(`${r.functions}\n\n${r.settings['serita-extra-menu']}`);
   assert.equal(items.length, 5);
-  assert.match(r.settings['serita-extra-menu'], /defun my-goto-olp/);
+  assert.doesNotMatch(r.settings['serita-extra-menu'], /defun/);
+  assert.match(r.functions, /defun my-goto-olp/);
 });

@@ -151,8 +151,11 @@ export function createBabel(d) {
     } else r = babel.tabLine(b.text, line);
     if (!r) return false;
     if (r.text !== b.text) session.apply(b.id, { text: r.text });
-    const start = b.text.split('\n').slice(0, line).reduce((a, l) => a + l.length + 1, 0);
-    d.placeOffset(at - start < r.old ? start + r.indent : at + (r.indent - r.old));
+    const lengths = (t) => t.split('\n').slice(0, line).reduce((a, l) => a + l.length + 1, 0);
+    const start = lengths(b.text);
+    // the lines above may have moved too (writing a block back re-indents all of it), so the caret follows the line's new start
+    const col = at - start;
+    d.placeOffset(lengths(r.text) + (col <= r.old ? r.indent : col + (r.indent - r.old)));
     return true;
   }
 

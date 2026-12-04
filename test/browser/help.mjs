@@ -33,6 +33,26 @@ await page.keyboard.press('Enter');
 await page.waitForFunction(() => /undefined/.test(document.querySelector('#message')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
 ok(/undefined/.test(await page.locator('#message').innerText()), 'an unbound key is reported as undefined');
 
+await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await palette('describe-key');
+const field = page.locator('#findbar input');
+const rowKey = (n) => page.locator('#keyrow').getByRole('button', { name: n, exact: true });
+await rowKey('Ctrl').click();
+await page.keyboard.insertText('c');
+ok(await field.inputValue() === 'C-c ', 'Text: the key row\'s Ctrl then c types C-c in the describe-key field');
+await rowKey('Meta').click();
+await page.keyboard.insertText('x');
+ok(await field.inputValue() === 'C-c M-x ', 'Text: Meta then x types M-x');
+await rowKey('Shift').click();
+await page.keyboard.insertText('c');
+ok(await field.inputValue() === 'C-c M-x S-c ', 'Text: Shift then c types S-c');
+await rowKey('Tab').click();
+ok(await field.inputValue() === 'C-c M-x S-c TAB ', 'Text: Tab types TAB');
+ok(await focused(), 'Text: the describe-key field keeps the focus');
+await page.keyboard.press('Escape');
+
 await palette('describe-variable');
 ok(await focused(), 'the describe-variable prompt has focus with no click');
 await page.keyboard.type('org-tag');

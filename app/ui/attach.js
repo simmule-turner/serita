@@ -215,14 +215,31 @@ export function createAttach(ctx) {
     return name === undefined ? null : { folder, name, full: `${folder}/${name}` };
   }
 
+  /** The type a browser needs to show a file; a stored blob may come back with none, and then it would be saved instead of shown. */
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain', html: 'text/html', htm: 'text/html', xhtml: 'application/xhtml+xml' };
+  const mimeOf = (name, given) => MIME[name.split('.').pop().toLowerCase()] ?? (given && given !== 'application/octet-stream' ? given : '');
+
+  /** Shows a file outside the app: the browser opens what it can, with its own type, and anything else is saved for the device to open. */
   async function view(full, name) {
     const blob = await store().readBytes(full);
     if (!blob) { ctx.message(`Cannot read ${name}`, true); return; }
-    const url = URL.createObjectURL(blob);
-    const shows = /^(image|audio|video|text)\//.test(blob.type) || /pdf/.test(blob.type) || /\.(?:png|jpe?g|gif|webp|svg|pdf|mp3|m4a|wav|ogg|mp4|webm|txt)$/i.test(name);
-    if (shows) { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
+    const type = mimeOf(name, blob.type);
+    const url = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
+    if (/^(image|audio|video|text)\//.test(type) || /pdf/.test(type)) { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
     save(url, name);
   }
+  /** Hands files to the device's share sheet, so any app that takes them (the gallery, Photos, a drive) can open or keep them. */
+  async function share(picked) {
+    const parts = [];
+    for (const f of picked) {
+      const blob = await store().readBytes(f.full);
+      if (!blob) { ctx.message(`Cannot read ${f.name}`, true); return; }
+      parts.push(new File([blob], f.name, { type: mimeOf(f.name, blob.type) }));
+    }
+    if (!navigator.canShare?.({ files: parts })) { ctx.message('This browser cannot share files', true); return; }
+    try { await navigator.share({ files: parts }); } catch (e) { if (e.name !== 'AbortError') ctx.message(e.message, true); }
+  }
+
   const save = (url, name) => {
     const a = h('a', { href: url, download: name.split('/').pop() });
     document.body.append(a); a.click(); a.remove();
@@ -235,8 +252,10 @@ export function createAttach(ctx) {
   }
   async function inApp(full, name) {
     if (!TEXT.test(name)) { ctx.message(`${name} is not a text file; use Open to view it`, true); return; }
-    await ctx.visit(full);
+    if (await ctx.visit(full)) ctx.showText();
   }
+  /** o: as org-file-apps does, a file Emacs edits opens in the app, in the Text view; an HTML page, a picture, a PDF and the rest go to the device. */
+  const open = (full, name) => (TEXT.test(name) && !/\.html?$/i.test(name) ? inApp(full, name) : view(full, name));
 
   async function remove(line, one) {
     if (one) {
@@ -351,13 +370,14 @@ export function createAttach(ctx) {
         ctx.put(sheet, h('h2', {}, `Attachments · ${headingTitle(line) || '(empty heading)'}`),
           h('p', { class: 'note' }, folder ? `${list.length} ${list.length === 1 ? 'file' : 'files'} in ${folder.replace(/^[a-z]+:/, '')}` : 'No folder yet'),
           h('div', { class: 'list' }, list.length ? list.map((f, i) => h('label', { class: 'item' }, boxes[i], h('span', {}, f.name), f.size === null ? null : h('span', { class: 'meta' }, size(f.size)))) : h('p', { class: 'note' }, 'No attachments')),
-          h('div', { class: 'row' }, h('button', { onclick: go('open') }, 'Open'), h('button', { onclick: go('save') }, 'Save'), h('button', { onclick: go('delete') }, 'Delete')),
+          h('div', { class: 'row' }, h('button', { onclick: go('open') }, 'Open'), h('button', { onclick: go('share') }, 'Share'), h('button', { onclick: go('save') }, 'Save'), h('button', { onclick: go('delete') }, 'Delete')),
           h('div', { class: 'row' }, h('button', { onclick: go('copy') }, 'Copy to heading…'), h('button', { onclick: go('move') }, 'Move to heading…'), h('button', { onclick: () => close({ what: 'add' }) }, 'Attach…')));
       });
       if (!act) return;
       try {
         if (act.what === 'add') { await dispatch(line); return; }
-        if (act.what === 'open') { for (const f of act.files) await view(f.full, f.name); return; }
+        if (act.what === 'open') { for (const f of act.files) await open(f.full, f.name); return; }
+        if (act.what === 'share') { await share(act.files); return; }
         if (act.what === 'save') { for (const f of act.files) await download(f.full, f.name); return; }
         if (act.what === 'delete') {
           if (!(await ctx.confirm(`Delete ${act.files.length === 1 ? act.files[0].name : `${act.files.length} files`}?`))) continue;
@@ -387,7 +407,7 @@ export function createAttach(ctx) {
   const KEYS = [
     ['a', 'Attach a file', 'attach'], ['c', 'Copy a file in', 'copy'], ['m', 'Move a file in', 'move'], ['l', 'Link to a file', 'link'],
     ['p', 'Photo or video', 'photo'], ['r', 'Record audio', 'record'], ['u', 'From a URL', 'url'], ['n', 'New text file', 'new'],
-    ['b', 'Attach a buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['f', 'Folder', 'folder'],
+    ['b', 'Attach a buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['x', 'Share…', 'share'], ['f', 'Folder', 'folder'],
     ['d', 'Delete one', 'delete'], ['D', 'Delete all', 'delete-all'], ['s', 'Set DIR', 'set-dir'], ['S', 'Unset DIR', 'unset-dir'], ['z', 'Sync', 'sync'],
   ];
 
@@ -403,7 +423,8 @@ export function createAttach(ctx) {
       case 'new': return newTextFile(line);
       case 'buffer': return attachBuffer(line);
       case 'app': { const f = await pickOne(line, 'Open which attachment?'); return f && inApp(f.full, f.name); }
-      case 'open': { const f = await pickOne(line, 'Open which attachment?'); return f && view(f.full, f.name); }
+      case 'open': { const f = await pickOne(line, 'Open which attachment?'); return f && open(f.full, f.name); }
+      case 'share': { const f = await pickOne(line, 'Share which attachment?'); return f && share([f]); }
       case 'folder': return folderView(line);
       case 'delete': return remove(line, true);
       case 'delete-all': return remove(line, false);

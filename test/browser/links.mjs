@@ -40,6 +40,16 @@ ok((await cursor()) === (await text()).indexOf('[fn:1] \n') + 6, 'the cursor is 
 await at('one two three\n', 1);
 await ctrl('c'); await ctrl('l');
 ok((await prompt()).startsWith('Insert link'), 'C-c C-l asks for the link');
+// The prompt offers completions: * headings, # IDs, file: names; a tap fills the field and RET answers with the text
+await at('* Alpha\n* Beta plan\n', 0);
+await ctrl('c'); await ctrl('l');
+await page.keyboard.type('*be');
+ok((await page.locator('.choice').first().textContent()).startsWith('*Beta plan'), 'a * offers the headings of the buffer');
+await page.locator('.choice').first().click();
+ok((await page.locator('#findbar input').inputValue()) === '*Beta plan' && (await prompt()).startsWith('Insert link'), 'a tap on a completion fills the field and keeps asking');
+await page.keyboard.press('Control+g');
+await at('one two three\n', 1);
+await ctrl('c'); await ctrl('l');
 await typeAnswer('http://x.y');
 ok((await prompt()) === 'Description:', 'then for the description');
 await typeAnswer('d');

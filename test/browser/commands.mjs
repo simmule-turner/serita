@@ -72,7 +72,7 @@ const box = await page.locator('#findbar button').first().boundingBox();
 ok(Math.round(box.width) === 36 && Math.round(box.height) === 36, 'the Find buttons are 36 px');
 await page.keyboard.type('zzz');
 ok(await page.locator('#findbar .prompt').textContent() === 'Failing I-search:', 'a failing search says so in the prompt');
-await page.keyboard.press('Control+a'); await page.keyboard.type('plant');
+await mini().fill('plant');
 ok(await page.locator('#findbar .prompt').textContent() === 'I-search:', 'a hit shows the plain prompt');
 await page.keyboard.press('Escape');
 
@@ -87,6 +87,23 @@ ok(await page.evaluate(() => { const e = document.getElementById('editor'); retu
 await page.keyboard.press('Control+r'); await page.keyboard.type('two');
 ok(await page.locator('#findbar .prompt').textContent() === 'I-search backward:', 'C-r opens a backward search');
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 4; }), 'C-r finds the match before the cursor');
+await page.keyboard.press('Escape');
+
+// Emacs's editing keys work in the minibuffer field: C-a, M-d, C-e, C-y, C-t, M-u, C-SPC with C-w
+await at('zzz\n', 1);
+await page.keyboard.press('Control+s'); await page.keyboard.type('abc def');
+await page.keyboard.press('Control+a'); await page.keyboard.press('Alt+d');
+ok(await mini().inputValue() === ' def', 'C-a goes to the start and M-d kills the word after it');
+await page.keyboard.press('Control+e'); await page.keyboard.press('Control+y');
+ok(await mini().inputValue() === ' defabc', 'C-y yanks what M-d killed');
+await page.keyboard.press('Control+t');
+ok(await mini().inputValue() === ' defacb', 'C-t swaps the characters around point');
+await page.keyboard.press('Alt+b'); await page.keyboard.press('Alt+u');
+ok(await mini().inputValue() === ' DEFACB', 'M-b and M-u uppercase the word');
+await page.keyboard.press('Control+a'); await page.keyboard.press('Control+f'); await page.keyboard.press('Control+Space'); await page.keyboard.press('Alt+f'); await page.keyboard.press('Control+w');
+ok(await mini().inputValue() === ' ', 'C-SPC, M-f and C-w cut the region');
+await page.keyboard.press('Control+w');
+ok(await mini().inputValue() === ' ', 'C-w without a region changes nothing');
 await page.keyboard.press('Escape');
 
 // Letters from an on-screen keyboard arrive as an Unidentified key press (code 229) and then typed text: with Ctrl held on the key row they are chords

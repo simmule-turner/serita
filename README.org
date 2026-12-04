@@ -33,8 +33,10 @@ The Text view shows the raw Org text, with ~...~ after a folded heading. A file'
 
 ** Emacs keys
 Settings, Emacs, Emacs keys, turns on these keys in the Text view:
-- TAB :: cycles the heading or list item at the cursor; S-TAB cycles the whole buffer: overview, contents, show all.
-- M-up, M-down :: move the subtree, or the list item with its sub-items, up or down.
+- TAB :: cycles the heading or list item at the cursor; S-TAB cycles the whole buffer: overview, contents, show all. On any other line of text it indents the line like the one above it (or like the item or block it is in); in a property line it aligns the value.
+- M-up, M-down :: move the subtree, or the list item with its sub-items, up or down. On a paragraph, keyword, block or other element they swap it with the one above or below; blank lines stay where they were.
+- M-S-up, M-S-down :: delete or insert a table row; elsewhere move the line up or down, a number prefix moving it that many lines.
+- M-h :: selects the element at the cursor, or the whole subtree on a heading.
 - M-left, M-right :: promote or demote the heading; on a list item, change its indentation and leave its sub-items; with Shift, the whole subtree or the sub-items too.
 - C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body.
 - C-c C-x C-w, C-c C-x M-w, C-c C-x C-y :: cut, copy or paste a subtree (in a table they work on cells). A number before C-w or M-w takes that many sibling subtrees. Paste at the start of a heading puts the subtree before it, at that heading's level; anywhere else it goes after the subtree the cursor is in. A number before C-y sets the level. Palette: ~org-cut-subtree~, ~org-copy-subtree~, ~org-paste-subtree~.
@@ -57,6 +59,12 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 - M-RET :: starts a heading at the cursor: above a heading when the cursor is at its start, below it at its end, and in other text the line breaks there and the rest becomes the heading.
 - C-/, C-_, C-x u :: undo; C-? redoes.
 - C-k :: kills to the end of the line, then the line break; consecutive kills join. C-S-DEL kills the whole line, and C-y yanks the latest kill.
+- C-d, M-d, M-DEL :: delete the character at the cursor, cut the word after it, cut the word before it. Cuts in a row join into one kill.
+- C-t, M-t :: swap the characters or the words around the cursor.
+- In the minibuffer (Find, M-x and the other one-line questions) C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c and C-SPC edit the field as they do in the text, with the same kill ring.
+- C-o :: opens a line after the cursor and keeps the cursor where it is.
+- M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
+- C-SPC :: sets the mark; moving the cursor then selects the region. C-SPC again turns it off, C-x C-x swaps cursor and mark, C-w cuts the region, M-w copies it, and M-y after C-y replaces the paste with the cut before it.
 - M-g g :: goes to a line. C-x h selects everything.
 
 To type C-c or C-x, use Ctrl on the key row and then the letter; a keyboard's own C-c and C-x still copy and cut.
@@ -193,7 +201,7 @@ A ~file:~ name is relative to the file you are in. A radio target's words match 
 
 Bold, italic, underline, code and verbatim text keep their markers in the Outline view, as in Emacs; Hide emphasis markers (Settings, Emacs, or ~org-hide-emphasis-markers~ in the init file) draws only the styled text. The Text view always shows the markers.
 
-C-c l stores a link to the heading at the cursor (to its ~:ID:~ with ~org-id-link-to-org-use-id~); C-c C-l inserts the last stored link or one you type, with a description, or edits the link at the cursor; with text selected the text becomes the description. C-u C-c C-l asks for a file and C-u C-u C-c C-l writes its full name. ~org-link-abbrev-alist~ shortens links such as ~gh:foo~.
+C-c l stores a link to the heading at the cursor (to its ~:ID:~ with ~org-id-link-to-org-use-id~); C-c C-l inserts the last stored link or one you type, with a description, or edits the link at the cursor; with text selected the text becomes the description. C-u C-c C-l asks for a file and C-u C-u C-c C-l writes its full name. ~org-link-abbrev-alist~ shortens links such as ~gh:foo~. The prompt lists the stored links and the link types as you type; ~*~ lists the headings of the file, ~#~ its custom IDs and ~file:~ the files you have open. A tap fills the field and RET accepts what is typed.
 
 C-c C-x f adds a footnote at the cursor, with its definition under a Footnotes heading (~org-footnote-section~), or jumps between a reference and its definition. C-u C-c C-x f asks for s (sort the definitions by their references), r (renumber), S (both), n (normalize: every footnote numbered, in one place) or d (delete). C-c C-x C-f wraps the selection in a marker you choose (asterisk, slash, underscore, equals, plus or tilde); SPC takes one off. In the Outline view emphasis shows styled with its markers; in the Text view links are underlined. Example: ~links.org~.
 
@@ -207,7 +215,7 @@ A picture is read from the same GitHub repository or WebDAV folder as the file, 
 Pictures keep their own width, never wider than the screen. Settings, Emacs, Image width (~org-image-actual-width~) is a number of pixels, ~nil~ to use ~#+ATTR_ORG: :width 300~ (or ~#+ATTR_HTML~; ~300px~ and ~50%~ also work) above the paragraph, or ~(400)~ to use the attribute and 400 where there is none. Fetch remote images (~org-display-remote-inline-images~) is off; when on, ~[[https://example.org/a.png]]~ is loaded from its site.
 
 ** Attachments
-C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A key picks a command, as in Emacs: ~a~ attach files, ~c~ copy, ~m~ move (then asks to delete the original), ~l~ store a ~[[file:…]]~ link, ~p~ photo or video, ~r~ record audio, ~u~ from a URL, ~n~ new text file, ~b~ attach an open buffer, ~O~ open a text file in the app, ~o~ open in the viewer, ~f~ the Folder view, ~d~ delete one, ~D~ delete all, ~s~ set DIR, ~S~ unset DIR, ~z~ sync the tag. In the Outline view the heading sheet has an Attach group and, once the heading is tagged ~ATTACH~, an Attach chip that opens the Folder view.
+C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A key picks a command, as in Emacs: ~a~ attach files, ~c~ copy, ~m~ move (then asks to delete the original), ~l~ store a ~[[file:…]]~ link, ~p~ photo or video, ~r~ record audio, ~u~ from a URL, ~n~ new text file, ~b~ attach an open buffer, ~O~ open a text file in the app, ~o~ open (a text file in the Text view, a picture or PDF in the browser, anything else saved), ~O~ open in the app, ~x~ share through the phone's share sheet, ~f~ the Folder view, ~d~ delete one, ~D~ delete all, ~s~ set DIR, ~S~ unset DIR, ~z~ sync the tag. In the Outline view the heading sheet has an Attach group and, once the heading is tagged ~ATTACH~, an Attach chip that opens the Folder view.
 
 Files go in ~data/8d/e8ca1c-…/~ next to the file, named from the heading's ~ID~ (created on first use, with the ~ATTACH~ tag). A ~DIR~ property names another folder; ~s~ sets it, and the heading is tagged when the first file arrives. Attachments need the file to be on GitHub or WebDAV. A name that is already in the folder is refused with "File already exists". Files over 20 MB ask first; files over 95 MB are refused (Settings, Emacs, Attachments).
 

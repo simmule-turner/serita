@@ -11,6 +11,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: screen and views
 - Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines, and god-mode for the C-c prefix.
 - Org Compact Guide keys not built, each for a reason: C-c C-x q (tag groups need the #+TAGS group syntax); C-' and C-, (cycle the agenda files; the agenda here chooses its files in a sheet); the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
+- Large files in the Outline view: it draws every row, so a 50,000-line file takes about 3 s to open and to redraw after an edit, most of it the browser laying out some 130,000 elements. Drawing only the rows on screen (with a spacer for the rest) is the fix; the Text view takes about 0.9 s an edit at that size, about half of it the browser's own text-area layout.
 - Narrowing applies to the Text view; the Outline view has no cursor to narrow around.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
@@ -30,10 +31,12 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: Emacs parity to revisit
 - Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
+- Emacs keys that org-mode binds and the Text view still lacks (conformance 0.1.131 lists them): M-m back-to-indentation, M-^ delete-indentation, M-\ delete-horizontal-space, M-SPC cycle-spacing, C-x C-o delete-blank-lines, C-x C-t transpose-lines, C-j org-return-and-maybe-indent, C-@ as C-SPC, M-z zap-to-char, M-q org-fill-paragraph, M-a and M-e by sentence, M-{ and M-} by element, C-M-f, C-M-b, C-M-k, C-M-t and C-M-@ by sexp, C-x z repeat and C-M-/ dabbrev. Each needs its oracle cases first.
+- ~org-adapt-indentation~, ~org-cycle-emulate-tab~ and ~tab-always-indent~ settings for TAB on plain text (the oracle's cases x31-tab-adapt, x31-tab-emulate-* and x31-tab-always); TAB in a source block of a language other than Emacs Lisp leaves the line alone, where Emacs runs that language's mode.
+- M-up and M-down on the paragraphs and other elements inside a list item (they swap with the sibling in the item); on a list item itself they already move the item.
+- In the minibuffer, C-u, C-x C-x and the rest of the prefix keys; the minibuffer's own M-r, M-s (history search), M-< and M-> are only partly there.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
 
 * Later: links and markup
-- Emphasis over a line break shows unstyled; Emacs finds it across line breaks.
 - Link types that need other programs (info, gnus, rmail, bbdb, w3m).
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
-- Link completion of headings and files at the C-c C-l prompt.

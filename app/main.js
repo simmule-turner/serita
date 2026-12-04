@@ -41,7 +41,11 @@ import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
-import { duplicateLine, indentLine, killLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
+import { caseWords, deleteChar, killLines, killWord, openLine, transposeChars, transposeWords } from '../core/wordedit.js';
+import { createFieldKeys } from './ui/fieldkeys.js';
+import { tab as tabText } from '../core/indentline.js';
+import { dragElement, dragLine, dragLines, elementAt } from '../core/elements.js';
+import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import * as table from '../core/table.js';
@@ -196,6 +200,9 @@ const placeForWeather = () => {
   weather.options = { format: setting('org-weather-format') || WEATHER_FORMAT, temperature: setting('org-weather-temperature-unit'), speed: setting('org-weather-speed-unit') };
 };
 
+/** How long a forecast request may take before the screen that waits for it goes on without it. */
+const FORECAST_TIMEOUT_MS = 8000;
+
 /** Fetches the forecast when it is due (or `force`), as org-weather-refresh-interval says; a failed fetch keeps the saved one. Returns true when a new forecast arrived. */
 async function refreshWeather(force = false) {
   placeForWeather();
@@ -204,7 +211,7 @@ async function refreshWeather(force = false) {
   const hours = Number(setting('org-weather-refresh-interval')) || 0;
   if (!force && !weatherDue(weather.snapshot, hours)) return false;
   try {
-    const r = await fetch(forecastUrl({ lat: solarWhere.lat, lon: solarWhere.lon }));
+    const r = await fetch(forecastUrl({ lat: solarWhere.lat, lon: solarWhere.lon }), { signal: AbortSignal.timeout(FORECAST_TIMEOUT_MS) });
     if (!r.ok) throw new Error(`Open-Meteo answered ${r.status}`);
     weather.snapshot = parseForecast(await r.json(), Date.now());
     localStorage.setItem(WEATHER_KEY, JSON.stringify(weather.snapshot));
@@ -625,13 +632,15 @@ setInterval(() => { if (runningClock()) renderModeLine(); }, 60000);
 $('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.clock-string')) e.preventDefault(); });
 $('modeline').addEventListener('click', (e) => { if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto'](); });
 
+let tabsShown = '';
 function render() {
   Object.assign(scriptDisplay, { markers: hideMarkers(), entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
   const s = session.state();
   $('tabs').replaceChildren(...s.buffers.map((b) => h('span', { class: `tab${b.id === s.current ? ' current' : ''}` },
     h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, b.title + (b.dirty ? ' *' : '')),
     h('button', { 'aria-label': `Close ${b.title}`, onclick: () => closeBuffer(b.id) }, '×'))));
-  $('tabs').querySelector('.tab.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // the current buffer's tab is always in view
+  const tabKey = `${s.current}\u0000${s.buffers.length}`; // the current buffer's tab is always in view; asking for it makes the browser lay the page out, which is slow on a large file
+  if (tabKey !== tabsShown) { tabsShown = tabKey; $('tabs').querySelector('.tab.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   const shown = s.buffers.find((x) => x.id === s.current);
   const mode = viewMode();
   const before = cur && cur.id === s.current && editor.value === cur.proj.value
@@ -696,10 +705,13 @@ editor.addEventListener('input', () => {
   const open = touchedFold(cur.proj, d.from, d.to, d.insert);
   const from = toFull(cur.proj, d.from);
   pendingSel = from + d.insert.length;
-  session.setText(b.id, b.text.slice(0, from) + d.insert + b.text.slice(toFull(cur.proj, d.to)));
+  const typed = b.text.slice(0, from) + d.insert + b.text.slice(toFull(cur.proj, d.to));
+  markFollows(b.text, typed);
+  session.setText(b.id, typed);
   if (open !== null) { const folds = { ...currentBuffer().folds }; delete folds[open]; session.setFolds(b.id, folds); }
 });
 editor.addEventListener('click', () => { lastCycle = null; });
+document.addEventListener('selectionchange', () => { if (document.activeElement === editor && regionForPaint()) paintOverlay(); });
 editor.addEventListener('scroll', () => { $('hl').scrollTop = editor.scrollTop; $('hl').scrollLeft = editor.scrollLeft; });
 window.addEventListener('resize', () => paintOverlay());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
@@ -737,29 +749,50 @@ function sourceLayer(text) {
   sourceLayerMemo = { key, layer: { rows, colored } };
   return sourceLayerMemo.layer;
 }
+/** The keys and elements of the rows paintOverlay drew last. */
+let overlay = { keys: [], nodes: [] };
+new ResizeObserver(() => { if (editor.clientWidth > 0) $('hl').style.width = `${editor.clientWidth}px`; }).observe(editor);
 function paintOverlay() {
   const hl = $('hl');
   const layer = cur && !editor.hidden ? sourceLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
-  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !/\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value))) { hl.replaceChildren(); return; }
-  hl.style.width = `${editor.clientWidth}px`;
-  let at = 0;
-  let number = 0;
-  const emph = emphasisOf(editor.value);
-  const radios = radioNames(editor.value);
-  const radioOk = radioLineSet(editor.value);
-  const broken = radioBreaks(editor.value, radios);
-  hl.replaceChildren(...editor.value.split('\n').map((text, row) => {
-    const start = at;
+  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !/\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  if (!hl.style.width) hl.style.width = `${editor.clientWidth}px`; // later changes of width come from the observer below; reading the width here would make the browser lay the whole text out first
+  const value = editor.value;
+  const emph = emphasisOf(value);
+  const radios = radioNames(value);
+  const radioOk = radioLineSet(value);
+  const broken = radioBreaks(value, radios);
+  const numbered = lineNumbers();
+  const rows = value.split('\n');
+  const starts = new Array(rows.length);
+  const keys = new Array(rows.length);
+  const numbers = new Array(rows.length);
+  for (let row = 0, at = 0, number = 0; row < rows.length; row++) {
+    const text = rows[row];
+    starts[row] = at;
+    if (numbered) number = at === value.length && number > 0 ? number + 1 : lineAt(cur.proj, at) + 1;
+    numbers[row] = number;
     at += text.length + 1;
-    number = start === editor.value.length && number > 0 ? number + 1 : lineAt(cur.proj, start) + 1;
+    const src = layer.rows.get(row);
+    const e = emph.get(row);
+    const br = broken.get(row);
+    // Everything a row is drawn from, so a row whose key is unchanged keeps its element.
+    keys[row] = e || br || src || numbered || radioOk.has(row) ? `${text}\u0001${numbered ? number : ''}\u0001${e ? JSON.stringify(e) : ''}\u0001${br ? JSON.stringify(br) : ''}\u0001${src ? src.line + JSON.stringify(src.spans ?? []) : ''}\u0001${radioOk.has(row) ? radios.join('\u0002') : ''}` : text;
+  }
+  const regionNow = regionForPaint();
+  const span = hit ?? regionNow;
+  const rowNode = (row) => {
+    const text = rows[row];
+    const start = starts[row];
+    const at = start + text.length + 1;
     const kids = [text];
-    if (hit && hit.start < at && hit.end > start) {
-      const a = Math.max(hit.start, start) - start;
-      const z = Math.min(hit.end, at - 1) - start;
-      kids.splice(0, 1, text.slice(0, a), h('mark', {}, text.slice(a, z)), text.slice(z));
+    if (span && span.start < at && span.end > start) {
+      const a = Math.max(span.start, start) - start;
+      const z = Math.min(span.end, at - 1) - start;
+      kids.splice(0, 1, text.slice(0, a), h('mark', span.region ? { class: 'region' } : {}, text.slice(a, z)), text.slice(z));
     }
-    if (!hit && marks.length) {
+    if (!span && marks.length) {
       const real = lineAt(cur.proj, start);
       const here = marks.filter((x) => x.line === real && x.to <= text.length).sort((a, b) => a.from - b.from);
       if (here.length) {
@@ -780,8 +813,30 @@ function paintOverlay() {
         kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const z = cut[i + 1]; const cls = d.filter((x) => x.from <= a && x.to >= z).map((x) => x.cls).join(' '); return cls ? h('span', { class: cls }, text.slice(a, z)) : text.slice(a, z); }));
       }
     }
-    return h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(lineNumbers() ? { 'data-n': String(number) } : {}) }, ...kids);
-  }));
+    return h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(numbered ? { 'data-n': String(numbers[row]) } : {}) }, ...kids);
+  };
+  // Drawing every line of a large file on each key costs seconds; only the rows between the unchanged top and bottom are redrawn.
+  // A search highlight or marks need the row's place in the whole text, so they redraw everything.
+  const before = overlay;
+  const whole = span || marks.length > 0 || before.nodes.length === 0 || before.nodes.length !== hl.children.length;
+  let top = 0;
+  let bottom = 0;
+  if (!whole) {
+    while (top < keys.length && top < before.keys.length && keys[top] === before.keys[top]) top++;
+    while (bottom < keys.length - top && bottom < before.keys.length - top && keys[keys.length - 1 - bottom] === before.keys[before.keys.length - 1 - bottom]) bottom++;
+  }
+  const fresh = [];
+  for (let row = top; row < keys.length - bottom; row++) fresh.push(rowNode(row));
+  if (whole) hl.replaceChildren(...fresh);
+  else {
+    const anchor = before.nodes[before.nodes.length - bottom] ?? null;
+    for (const n of before.nodes.slice(top, before.nodes.length - bottom)) n.remove();
+    const frag = document.createDocumentFragment();
+    frag.append(...fresh);
+    hl.insertBefore(frag, anchor);
+  }
+  // rows drawn with a highlight are not kept: the next paint draws them all again
+  overlay = span || marks.length > 0 ? { keys: [], nodes: [] } : { keys, nodes: whole ? fresh : [...before.nodes.slice(0, top), ...fresh, ...before.nodes.slice(before.nodes.length - bottom)] };
   hl.scrollTop = editor.scrollTop;
   hl.scrollLeft = editor.scrollLeft;
 }
@@ -1060,7 +1115,8 @@ async function openSamples() {
 
 let finding = null;
 let lastSearch = '';
-const mini = createMinibuffer({ root: $('findbar'), list: $('completions'), bell: () => beep(), restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
+const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
+const mini = createMinibuffer({ root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
 
 /** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false) {
@@ -2015,11 +2071,14 @@ async function builtinMenu() {
 
 // ---- The extra menu (an easy-menu-define form in the init file) ---------------------------------------------------------------
 
+/** The functions the init file defines, in front of a setting's own text, so a template or a menu can call them without each setting carrying a copy. */
+const withInitFunctions = (text) => (initResult.functions ? `${initResult.functions}\n\n${text}` : text);
+
 let extraMenuMemo = { text: null };
 function extraMenu() {
   const text = settingsNow()['serita-extra-menu'] ?? '';
   if (!text) return null;
-  if (extraMenuMemo.text !== text) { try { extraMenuMemo = { text, ...parseExtraMenu(text) }; } catch (e) { extraMenuMemo = { text, error: e }; } }
+  if (extraMenuMemo.text !== text) { try { extraMenuMemo = { text, ...parseExtraMenu(withInitFunctions(text)) }; } catch (e) { extraMenuMemo = { text, error: e }; } }
   return extraMenuMemo;
 }
 
@@ -2122,7 +2181,7 @@ $('extra').addEventListener('click', async () => {
 /** org-capture-templates as the text of its init.el form; Emacs's own template when none is set. */
 const DEFAULT_TEMPLATES = '(setq org-capture-templates \'(("t" "Task" entry (file+headline ".notes" "Tasks") "* TODO %?\\n  %u\\n  %a")))';
 const captureText = () => settingsNow()['org-capture-templates'] || DEFAULT_TEMPLATES;
-const captureTemplates = () => parseTemplates(captureText());
+const captureTemplates = () => parseTemplates(withInitFunctions(captureText()));
 
 /** The multi-line field of the capture screen, with the caret where %? was. */
 function askCapture(title, target, initial, caret) {
@@ -2872,6 +2931,7 @@ function runEdit(fn) {
       // the cursor stays at the same place in the text, though the edit added or removed lines above it
       const at = viewMode() === 'text' && r.text !== undefined && r.text !== b.text ? cursorOffset() : null;
       session.apply(b.id, r);
+      if (r.text !== undefined && r.text !== b.text) markFollows(b.text, r.text);
       if (at !== null) { const to = followOffset(b.text, r.text, at); if (to !== at) placeOffset(to); }
     }
     return r;
@@ -3999,6 +4059,16 @@ function insertHeadingAfterSubtree(atParentEnd) {
 /** The universal argument typed or tapped so far, and the one the running command sees (a command reads it before it first waits). */
 let argState = NO_ARG;
 let arg = null;
+/** prefix-numeric-value: the argument as a number (C-u is 4), or null when there is none. */
+/** Where `count` words forward (or back) from point lead; the argument gives the count and a negative one goes the other way. */
+function moveWords(dir) {
+  let n = (argN() ?? 1) * dir;
+  let p = focusPoint();
+  for (; n > 0; n--) p = forwardWord(editor.value, p);
+  for (; n < 0; n++) p = backwardWord(editor.value, p);
+  return p;
+}
+const argN = () => (arg === null ? null : arg.num ?? arg.list);
 const ARG_KEYS = /^(universal-argument|negative-argument|argument-\d)$/;
 function invoke(name) {
   if (ARG_KEYS.test(name)) return COMMANDS[name]();
@@ -4049,6 +4119,8 @@ const links = createLinkCommands({
   leave: () => leaveHere(),
   reveal: (line) => revealLine(line),
   ask: (o) => askText(o),
+  headings: () => cur.a.heads.map((x) => ({ title: x.title, line: x.line })),
+  fileNames: () => [...new Set([...session.state().buffers.map((x) => x.name).filter((n) => n && !/^[a-z][a-z0-9]*:/i.test(n)), ...agendaFileNames(), ...recent.list()])],
   choose: (title, items) => choose(title, items),
   chooseChar: ({ title, items }) => choose(title, items),
   confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
@@ -4075,6 +4147,7 @@ const attach = createAttach({
   tagsColumn: () => tagsColumn(),
   keepLink: (link, title) => links.keepLink(link, title),
   visit: async (name, search) => { const ok = await visitFile(name); if (ok && search) await links.searchHere(search); return ok; },
+  showText: () => setView('text'),
   pickHeading: () => pickHeading(),
   buffers: () => session.state().buffers,
   currentId: () => currentBuffer().id,
@@ -4099,8 +4172,8 @@ const COMMANDS = {
   'scroll-down': () => page(-1),
   'forward-char': () => moved(forwardChar(editor.value, focusPoint())),
   'backward-char': () => moved(backwardChar(editor.value, focusPoint())),
-  'forward-word': () => goTo(forwardWord(editor.value, focusPoint())),
-  'backward-word': () => goTo(backwardWord(editor.value, focusPoint())),
+  'forward-word': () => goTo(moveWords(1)),
+  'backward-word': () => goTo(moveWords(-1)),
   'beginning-of-line': () => goTo(startOfLine(editor.value, focusPoint())),
   'end-of-line': () => goTo(endOfLine(editor.value, focusPoint())),
   'beginning-of-buffer': () => { leaveHere(); goTo(0); },
@@ -4147,14 +4220,20 @@ const COMMANDS = {
   'clock-report': () => clockReportHere(),
   'agenda-file-add': () => agendaFileAdd(),
   'agenda-file-remove': () => agendaFileRemove(),
-  'quit': () => message('Quit', true),
+  'quit': () => { const m = cur && currentBuffer() && markStates.get(currentBuffer().id); if (m?.active) { m.active = false; paintOverlay(); } message('Quit', true); },
   'cycle': () => {
     const a = arg;
     if (a?.num !== undefined) { message('Cycling with a numeric argument is not supported', true); return; }
     // C-u TAB cycles the whole buffer; C-u C-u TAB goes back to the startup visibility and C-u C-u C-u TAB shows everything
     if (a) { globalVisibility(a, true); return; }
     if (viewMode() === 'text' && babelUI.tab()) return;
-    if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line);
+    if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor();
+    if (kind !== null) { cycleHeading(line); return; }
+    if (viewMode() !== 'text') { message('Not at a heading or list item'); return; }
+    // Anywhere else in the text TAB indents the line, as org-indent-line does
+    let to = null;
+    runEdit((t) => { const r = tabText(t, cursorOffset()); if (!r || r.text === t) return null; to = r.pos; return { text: r.text }; });
+    if (to !== null) placeOffset(to);
   },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
   'export': () => exportDispatch(),
@@ -4170,14 +4249,27 @@ const COMMANDS = {
   },
   'force-cycle-archived': () => { if (inTable()) return; const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line, true); },
   'cycle-global': () => { const a = arg; if (inTable() && !a) { tableEditAuto(table.previousField); return; } globalVisibility(a, false); },
-  'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : editHere((t, l) => moveSubtree(t, l, -1), (t, l) => moveItem(t, l, -1)),
-  'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, 1)) : editHere((t, l) => moveSubtree(t, l, 1), (t, l) => moveItem(t, l, 1)),
+  // Anywhere but a heading, list item or table row M-up and M-down drag the element at point, as org-drag-element-backward / -forward do
+  'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : plainDrag(-1) || editHere((t, l) => moveSubtree(t, l, -1), (t, l) => moveItem(t, l, -1)),
+  'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, 1)) : plainDrag(1) || editHere((t, l) => moveSubtree(t, l, 1), (t, l) => moveItem(t, l, 1)),
+  // M-S-up / M-S-down: a table row goes away or comes in, anywhere else the line swaps places with its neighbour
+  'shiftmetaup': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-delete-row']() : keyEdit((t, p) => dragLine(t, p, -1, argN() ?? 1)),
+  'shiftmetadown': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-insert-row']() : keyEdit((t, p) => dragLine(t, p, 1, argN() ?? 1)),
+  // M-h marks the element at point: the mark goes to its end and point to its beginning
+  'mark-element': () => {
+    const r = elementAt(currentBuffer().text, cursorOffset());
+    const m = markOf();
+    pushMark(r.end);
+    m.active = true;
+    placeOffset(r.begin);
+    paintOverlay();
+  },
   // On plain text Emacs's M-left moves a word back.
   'promote': () => inTable() ? tableEdit((t, l, c) => table.moveColumn(t, l, c, -1)) : (kindAtCursor().kind === null ? COMMANDS['backward-word']() : editHere((t, l) => changeLevel(t, l, -1, false), (t, l) => indentItem(t, l, -1, false))),
   // On plain text Emacs's M-right moves a word forward.
   'demote': () => inTable() ? tableEdit((t, l, c) => table.moveColumn(t, l, c, 1)) : (kindAtCursor().kind === null ? COMMANDS['forward-word']() : editHere((t, l) => changeLevel(t, l, 1, false), (t, l) => indentItem(t, l, 1, false))),
-  'promote-subtree': () => inTable() ? tableEdit(table.deleteColumn) : editHere((t, l) => changeLevel(t, l, -1, true), (t, l) => indentItem(t, l, -1, true)),
-  'demote-subtree': () => inTable() ? tableEdit(table.insertColumn) : editHere((t, l) => changeLevel(t, l, 1, true), (t, l) => indentItem(t, l, 1, true)),
+  'promote-subtree': () => inTable() ? tableEdit(table.deleteColumn) : plainShift() || editHere((t, l) => changeLevel(t, l, -1, true), (t, l) => indentItem(t, l, -1, true)),
+  'demote-subtree': () => inTable() ? tableEdit(table.insertColumn) : plainShift() || editHere((t, l) => changeLevel(t, l, 1, true), (t, l) => indentItem(t, l, 1, true)),
   // On a heading or in its body: a new sibling heading after the subtree, as C-RET does in Emacs.
   'insert-heading': () => insertHeadingAfterSubtree(false),
   'todo': () => todoStep(1),
@@ -4328,16 +4420,153 @@ const COMMANDS = {
   'read-only-mode': () => { const b = currentBuffer(); if (!b) return; message(session.setReadOnly(b.id, !b.readOnly) ? 'Read-only mode enabled' : 'Read-only mode disabled'); },
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
-  'kill-line': () => killWith(killLine, { append: wasKill }),
+  'kill-line': () => keyEdit((t, p) => killLines(t, p, argN()), { kill: true }),
+  'delete-char': () => keyEdit((t, p) => deleteChar(t, p, argN() ?? 1)),
+  'kill-word': () => keyEdit((t, p) => killWord(t, p, argN() ?? 1), { kill: true }),
+  'backward-kill-word': () => keyEdit((t, p) => killWord(t, p, -(argN() ?? 1)), { kill: true }),
+  'transpose-chars': () => keyEdit((t, p) => transposeChars(t, p, argN())),
+  'transpose-words': () => keyEdit((t, p) => transposeWords(t, p, argN() ?? 1)),
+  'open-line': () => keyEdit((t, p) => openLine(t, p, argN() ?? 1)),
+  'upcase-word': () => keyEdit((t, p) => caseWords(t, p, argN() ?? 1, 'up')),
+  'downcase-word': () => keyEdit((t, p) => caseWords(t, p, argN() ?? 1, 'down')),
+  'capitalize-word': () => keyEdit((t, p) => caseWords(t, p, argN() ?? 1, 'cap')),
   'kill-whole-line': () => killWith(killWholeLine, {}),
+};
+
+// ---- The mark and the region ------------------------------------------------------------------
+// As in Emacs the mark is a place of its own, apart from point: the region is what lies between them. The text area's selection stays at point,
+// so typing inserts as it does in Emacs; a selection made by touch or with Shift also counts as a region.
+
+/** Per buffer: `at` (an offset in the real text or null), whether the region is `active`, and the older marks, newest first. */
+const markStates = new Map();
+function markOf() {
+  const b = currentBuffer();
+  let m = markStates.get(b.id);
+  if (!m) { m = { at: null, active: false, ring: [] }; markStates.set(b.id, m); }
+  return m;
+}
+const MARK_RING_MAX = 16;
+function pushMark(p) {
+  const m = markOf();
+  if (m.at !== null) m.ring = [m.at, ...m.ring].slice(0, MARK_RING_MAX);
+  m.at = p;
+}
+/** The region as [start, end] in the real text: a selection, else the mark and point; null when there is none. */
+function regionBounds() {
+  if (editor.selectionStart !== editor.selectionEnd) return [toFull(cur.proj, editor.selectionStart), toFull(cur.proj, editor.selectionEnd)];
+  const m = markOf();
+  if (m.at === null) return null;
+  const p = cursorOffset();
+  return [Math.min(m.at, p), Math.max(m.at, p)];
+}
+/** What paintOverlay draws: the active region in the shown text. */
+function regionForPaint() {
+  if (!cur || !currentBuffer()) return null;
+  const m = markStates.get(currentBuffer().id);
+  if (!m || !m.active || m.at === null || editor.selectionStart !== editor.selectionEnd) return null;
+  const a = toShown(cur.proj, Math.min(m.at, cursorOffset()));
+  const z = toShown(cur.proj, Math.max(m.at, cursorOffset()));
+  return a < z ? { start: a, end: z, region: true } : null;
+}
+const NO_REGION = 'The mark is not set now, so there is no region';
+/** After an edit the mark keeps its place in the text around it, and the region stops being active. */
+function markFollows(before, after) {
+  const m = currentBuffer() && markStates.get(currentBuffer().id);
+  if (!m) return;
+  if (m.at !== null) m.at = followOffset(before, after, m.at);
+  m.ring = m.ring.map((x) => followOffset(before, after, x));
+  m.active = false;
+}
+let lastMarkSet = false;
+let wasMarkSet = false;
+let lastYank = null;
+let wasYank = null;
+/** Text in the kill ring goes to the clipboard too. */
+const toClipboard = () => navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+
+Object.assign(COMMANDS, {
+  'set-mark-command': () => {
+    const m = markOf();
+    if (arg?.list === 4) { // C-u C-SPC jumps back to the mark and takes the one before it
+      if (m.at === null) { message('No mark set in this buffer', true); return; }
+      if (cursorOffset() === m.at) message('Mark popped');
+      placeOffset(m.at);
+      if (m.ring.length) { m.ring = [...m.ring.slice(1), m.at]; m.at = m.ring.length ? m.ring[0] : m.at; }
+      return;
+    }
+    lastMarkSet = true;
+    if (wasMarkSet && m.active) { m.active = false; message('Mark deactivated'); paintOverlay(); return; }
+    pushMark(cursorOffset());
+    m.active = true;
+    message('Mark set');
+    paintOverlay();
+  },
+  'exchange-point-and-mark': () => {
+    const m = markOf();
+    if (m.at === null) { message('No mark set in this buffer', true); return; }
+    const p = cursorOffset();
+    const to = m.at;
+    m.at = p;
+    m.active = true;
+    placeOffset(to);
+    paintOverlay();
+  },
+  'mark-whole-buffer': () => {
+    const m = markOf();
+    pushMark(cursorOffset());
+    pushMark(currentBuffer().text.length);
+    m.active = true;
+    placeOffset(0);
+    paintOverlay();
+  },
+  'kill-region': () => {
+    const r = regionBounds();
+    if (!r) { message(NO_REGION, true); return; }
+    const t = currentBuffer().text;
+    const text = t.slice(r[0], r[1]);
+    const done = runEdit((x) => ({ text: x.slice(0, r[0]) + x.slice(r[1]), pos: r[0] }));
+    if (!done) return;
+    killRing.kill(text, { append: wasKill });
+    lastKill = true;
+    toClipboard();
+    markOf().active = false;
+    placeOffset(r[0]);
+  },
+  'kill-ring-save': () => {
+    const r = regionBounds();
+    if (!r) { message(NO_REGION, true); return; }
+    killRing.kill(currentBuffer().text.slice(r[0], r[1]), { append: false });
+    toClipboard();
+    markOf().active = false;
+    if (editor.selectionStart !== editor.selectionEnd) placeOffset(cursorOffset());
+    paintOverlay();
+  },
+  'delete-backward-char': () => {
+    const r = markOf().active ? regionBounds() : null;
+    if (r) { runEdit((x) => ({ text: x.slice(0, r[0]) + x.slice(r[1]), pos: r[0] })); markOf().active = false; placeOffset(r[0]); return; }
+    keyEdit((t, p) => deleteChar(t, p, -(argN() ?? 1)));
+  },
   'yank': () => {
     const text = killRing.get();
-    if (text === undefined) { message('Kill ring is empty'); return; }
+    if (text === undefined) { message('Kill ring is empty', true); return; }
     const p = cursorOffset();
     const r = runEdit((t) => ({ text: t.slice(0, p) + text + t.slice(p) }));
-    if (r) placeOffset(p + text.length);
+    if (!r) return;
+    pushMark(arg !== null ? p + text.length : p);
+    lastYank = { start: p, end: p + text.length, n: 0 };
+    placeOffset(arg !== null ? p : p + text.length);
   },
-};
+  'yank-pop': () => {
+    if (!wasYank) { message('Previous command was not a yank', true); return; }
+    const n = (wasYank.n + 1) % killRing.size();
+    const text = killRing.get(n);
+    const { start, end } = wasYank;
+    const r = runEdit((t) => ({ text: t.slice(0, start) + text + t.slice(end) }));
+    if (!r) return;
+    lastYank = { start, end: start + text.length, n };
+    placeOffset(start + text.length);
+  },
+});
 
 // ---- Lines and text ---------------------------------------------------------------------------
 
@@ -4392,6 +4621,53 @@ function stepHistory(which) {
 }
 
 /** Removes text with `fn(text, cursor)` and puts what it removed on the kill ring (and the clipboard). */
+/** One of the editing keys of core/wordedit.js: it edits at point, and a kill goes in the kill ring (joining the last kill when the key before was one). */
+function keyEdit(fn, { kill = false } = {}) {
+  let error = null;
+  let killed = null;
+  let before = false;
+  let stay = null;
+  const r = runEdit((t) => { const k = fn(t, cursorOffset()); if (k.error) { error = k.error; stay = k.pos ?? null; return null; } killed = k.killed ?? null; before = Boolean(k.before); return k; });
+  if (!r) { if (error) { if (stay !== null) placeOffset(stay); message(error, true); beep(); } return; }
+  if (kill) {
+    killRing.kill(killed, { append: wasKill, before });
+    lastKill = true;
+    if (killed) navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+  }
+  placeOffset(r.pos);
+}
+
+/** M-up / M-down on a line that is not a heading, list item or table row in the Text view: true when it was handled. */
+function plainDrag(dir) {
+  if (viewMode() !== 'text') return false;
+  const { kind } = kindAtCursor();
+  if (kind === 'heading' || kind === 'item') return false;
+  const m = markOf();
+  if (m.active && m.at !== null && m.at !== cursorOffset()) {
+    // with a region the lines it touches move, and the region stays on them
+    const r = dragLines(currentBuffer().text, cursorOffset(), m.at, dir);
+    runEdit((t) => (r.text === t ? null : { text: r.text }));
+    m.at = r.mark;
+    m.active = true;
+    placeOffset(r.point);
+    paintOverlay();
+    return true;
+  }
+  keyEdit((t, p) => dragElement(t, p, dir));
+  return true;
+}
+
+/** M-S-left / M-S-right outside headings, list items and tables: Org only has something to do there. */
+function plainShift() {
+  if (viewMode() !== 'text') return false;
+  const { kind } = kindAtCursor();
+  if (kind === 'heading' || kind === 'item') return false;
+  message('This command is active in special context like tables, headlines or items', true);
+  beep();
+  return true;
+}
+
+
 function killWith(fn, { append = false }) {
   let killed = null;
   const r = runEdit((t) => { const k = fn(t, cursorOffset()); if (k) killed = k.killed; return k; });
@@ -4406,18 +4682,19 @@ function killWith(fn, { append = false }) {
  * One line of input. In the Text view the minibuffer asks, as Emacs does; in the Outline view a touch dialog does.
  * Resolves with the text, or undefined when cancelled.
  */
-function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', ok = 'OK', key = null, showAll = false, require = false, historyKey = null }) {
-  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, key, showAll, require, historyKey });
+/** `fill`: choosing a completion puts it in the field (to finish typing) instead of answering with it, and RET answers with the text as typed. */
+function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false }) {
+  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, key, showAll, require, historyKey, fill });
   return panel((sheet, close) => {
     const input = h('input', { inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
     input.value = value;
     const list = h('div', { class: 'choices' });
     const showList = () => {
       const items = complete ? complete(input.value).slice(0, 8) : [];
-      list.replaceChildren(...items.map((it) => h('button', { class: 'choice', onclick: () => close(it.value) }, h('span', {}, it.label), it.hint ? h('span', { class: 'meta' }, it.hint) : null)));
+      list.replaceChildren(...items.map((it) => h('button', { class: 'choice', onclick: () => (fill ? (input.value = it.value, showList(), input.focus()) : close(it.value)) }, h('span', {}, it.label), it.hint ? h('span', { class: 'meta' }, it.hint) : null)));
     };
     input.addEventListener('input', showList);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = complete ? complete(input.value)[0] : null; close(first ? first.value : input.value); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = complete && !fill ? complete(input.value)[0] : null; close(first ? first.value : input.value); } });
     put(sheet, h('h2', {}, title), help ? h('p', {}, help) : null, input, list,
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close(input.value) }, ok)));
     showList();
@@ -4838,6 +5115,12 @@ function describeChords(seq) {
   else message(`${shown} is undefined`, true);
 }
 
+/** The Describe key prompt that is open in the Text view, so the key row types into it instead of pressing keys in the editor. */
+let describing = null;
+/** A key typed into a Describe key field in Emacs notation (Ctrl and c give C-c), the same in both views. */
+const keyText = (mods, name) => `${mods.ctrl ? 'C-' : ''}${mods.meta ? 'M-' : ''}${mods.shift ? 'S-' : ''}${name}`;
+const appendKey = (input, text) => { input.value += `${input.value && !input.value.endsWith(' ') ? ' ' : ''}${text} `; input.focus(); };
+
 /** Waits for a key: a chord is described as soon as it is complete. Modified and special keys count at once; plain letters go into the field, so a key can also be typed in Emacs notation (C-c C-s) and described with RET. */
 function describeKey() {
   return new Promise((resolve) => {
@@ -4849,7 +5132,8 @@ function describeKey() {
       if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); done(null); return true; }
       const typed = input.value.trim();
       if (e.key === 'Enter' && typed !== '') { e.preventDefault(); done(typed.split(/\s+/).map(upperModifiers)); return true; }
-      const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
+      const row = keyRow.sticky();
+      const chord = chordOf({ key: e.key, ctrl: e.ctrlKey || row.ctrl, meta: e.altKey || e.metaKey || row.meta, shift: e.shiftKey || row.shift });
       const plain = !chord || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey);
       if (plain || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
       e.preventDefault(); e.stopPropagation();
@@ -4860,7 +5144,11 @@ function describeKey() {
     };
     if (viewMode() === 'text') {
       const mb = mini.open({ prompt: 'Describe key:', buttons: [{ label: '✕', aria: 'Cancel', onclick: () => done(null) }], onKey });
-      input = mb.input; setPrompt = (t) => mb.setPrompt(t); finish = () => mb.close();
+      input = mb.input; setPrompt = (t) => mb.setPrompt(t);
+      finish = () => { describing = null; keyRow.clear(); mb.close(); };
+      // Meta, Ctrl and Shift on the key row wait for the next letter and write it in Emacs notation; Tab and the arrows type their names.
+      describing = { type: (text) => { appendKey(input, text); keyRow.clear(); } };
+      input.addEventListener('beforeinput', (e) => { const m = keyRow.sticky(); if (e.inputType === 'insertText' && e.data?.length === 1 && (m.ctrl || m.meta || m.shift)) { e.preventDefault(); describing?.type(keyText(m, e.data)); } });
       return;
     }
     panel((sheet, close) => {
@@ -4872,7 +5160,7 @@ function describeKey() {
       // Meta, Ctrl and Shift wait for the next letter and write it in Emacs notation (Ctrl, then c, types C-c); Tab types TAB.
       const held = { 'C-': false, 'M-': false, 'S-': false };
       const holds = ['Meta', 'Ctrl', 'Shift'].map((label, i) => { const k = ['M-', 'C-', 'S-'][i]; const b = h('button', { type: 'button', 'aria-pressed': 'false', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { held[k] = !held[k]; b.setAttribute('aria-pressed', String(held[k])); b.classList.toggle('primary', held[k]); } }, label); return b; });
-      const typeKey = (name) => { const pre = ['C-', 'M-', 'S-'].filter((k) => held[k]).join(''); input.value += `${input.value && !input.value.endsWith(' ') ? ' ' : ''}${pre}${name} `; for (const k of Object.keys(held)) held[k] = false; for (const b of holds) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('primary'); } input.focus(); };
+      const typeKey = (name) => { const pre = ['C-', 'M-', 'S-'].filter((k) => held[k]).join(''); appendKey(input, `${pre}${name}`); for (const k of Object.keys(held)) held[k] = false; for (const b of holds) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('primary'); } };
       input.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertText' && e.data?.length === 1 && Object.values(held).some(Boolean)) { e.preventDefault(); typeKey(e.data); } });
       const modRow = h('div', { class: 'row' }, ...holds, h('button', { type: 'button', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => typeKey('TAB') }, 'Tab'));
       put(sheet, h('h2', {}, 'Describe key'), prompt, input, modRow,
@@ -5058,7 +5346,7 @@ function moveCursor(key, extend) {
   renderModeLine();
 }
 
-const TABLE_ONLY = new Set(['RET', 'S-RET', 'M-S-<up>', 'M-S-<down>', 'C-c RET', 'C-c ?']);
+const TABLE_ONLY = new Set(['RET', 'S-RET', 'C-c RET', 'C-c ?']);
 const HEADING_ONLY = new Set(['S-<up>', 'S-<down>', 'S-<left>', 'S-<right>']);
 const SOFT_KEYS = ['Unidentified', 'Process'];
 /** S-left and S-right where Org has no use for them (not on a heading, a timestamp or an item line) select nothing unless org-support-shift-select is on, as in Emacs. */
@@ -5072,8 +5360,13 @@ function shiftSelectRefused(chord) {
 const MODIFIER_KEYS = ['Control', 'Alt', 'Meta', 'Shift'];
 
 editor.addEventListener('keydown', (e) => {
+  if (MODIFIER_KEYS.includes(e.key)) return; // a modifier alone is not a command: the kill, yank and mark that came before still count as the last command
   wasKill = lastKill;
   lastKill = false;
+  wasMarkSet = lastMarkSet;
+  lastMarkSet = false;
+  wasYank = lastYank;
+  lastYank = null;
   if (e.key !== 'Tab') lastCycle = null;
   if (!emacsKeys() || viewMode() !== 'text') return;
   const held = keyRow.sticky();
@@ -5088,6 +5381,8 @@ editor.addEventListener('keydown', (e) => {
   if (shiftSelectRefused(chord)) { e.preventDefault(); return; }
   if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && !held.ctrl && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from the key row
+  // DEL deletes an active region; with an argument it deletes that many characters. Without either the text area deletes as it always did.
+  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null)) { e.preventDefault(); invoke('delete-backward-char'); return; }
   if (chord) runChord(chord, e, fromRow);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
   // An on-screen keyboard sends its letters as Unidentified or Process key presses followed by typed text (the beforeinput handler below); the held keys wait for that text.
@@ -5173,6 +5468,7 @@ const keyRow = createKeyRow({
     focusEditor();
   },
   press(key, mods) {
+    if (describing) { const chord = chordOf({ key, ...mods }); if (chord) describing.type(chord); return; }
     focusEditor();
     const plainArrow = key.startsWith('Arrow') && !mods.ctrl && !mods.meta;
     if (plainArrow && !mods.shift) {

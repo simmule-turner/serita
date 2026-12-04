@@ -10,6 +10,7 @@ const gets = [];
 const dels = [];
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'etag' };
 const context = await browser.newContext({ viewport: { width: 393, height: 800 } });
+await context.addInitScript(() => { window.shared = []; navigator.canShare = () => true; navigator.share = async (d) => { window.shared.push(d.files.map((f) => `${f.name}:${f.type}`)); }; });
 const entry = (path, dir, size) => `<d:response><d:href>/dav/${encodeURI(path)}${dir ? '/' : ''}</d:href><d:propstat><d:prop>${dir ? '<d:resourcetype><d:collection/></d:resourcetype>' : `<d:resourcetype/><d:getcontentlength>${size}</d:getcontentlength>`}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
 await context.route('https://dav.test/**', async (route) => {
   const req = route.request();
@@ -152,6 +153,48 @@ await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 
 await page.locator('#outline .ol-link').first().click();
 await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org'));
 ok(true, 'following [[attachment:note.org]] opens the file as a buffer');
+// o opens a file Emacs edits in the app, in the Text view; a picture goes to the browser with its own type
+const home = async () => { await page.locator('.tab .title', { hasText: /(^|:)n\.org/ }).first().click(); };
+await home();
+await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
+await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
+const openWith = async (key, name) => {
+  await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
+  await sheet.getByRole('button', { name: /More…/ }).click();
+  await page.locator('#layer .sheet').last().getByRole('button', { name: new RegExp(`^Open ${key}$`) }).click();
+  await page.locator('#layer .sheet').last().getByRole('button', { name: new RegExp(`^${name}`) }).click();
+};
+await openWith('o', 'note.org');
+await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org') && !document.getElementById('editor').hidden);
+ok(await page.inputValue('#editor') === '* From attachment\n', 'o on a text attachment opens it in the app, in the Text view');
+await home();
+await settings({ 'view.mode': 'text' });
+await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
+const popup = page.waitForEvent('popup');
+await openWith('o', 'pic.png');
+const shown = await popup;
+await shown.waitForLoadState();
+ok(await shown.evaluate(() => document.contentType) === 'image/png', 'o on a picture opens it in the browser as image/png, not as the storage said');
+// Share hands the file to the share sheet with its type, from the menu and from the Folder view
+await home();
+await settings({ 'view.mode': 'text' });
+await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
+await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
+await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
+await sheet.getByRole('button', { name: /More…/ }).click();
+await page.locator('#layer .sheet').last().getByRole('button', { name: /^Share… x$/ }).click();
+await page.locator('#layer .sheet').last().getByRole('button', { name: /^pic.png/ }).click();
+await page.waitForFunction(() => window.shared.length === 1);
+ok(await page.evaluate(() => window.shared[0].join()) === 'pic.png:image/png', 'Share from the menu passes the file with its image type');
+await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
+await sheet.getByRole('button', { name: /More…/ }).click();
+await page.locator('#layer .sheet').last().getByRole('button', { name: /^Folder f$/ }).click();
+await page.locator('#layer .sheet').last().getByLabel('pic.png').check();
+await page.locator('#layer .sheet').last().getByRole('button', { name: 'Share', exact: true }).click();
+await page.waitForFunction(() => window.shared.length === 2);
+ok(await page.evaluate(() => window.shared[1].join()) === 'pic.png:image/png', 'Share in the Folder view passes the checked file');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

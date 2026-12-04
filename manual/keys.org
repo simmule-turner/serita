@@ -6,7 +6,7 @@ Every key of the Text view and every command of the Commands list, with what it 
 
 * Folding and visibility
 Folding is the same in the Outline and Text views.
-- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. In a table it aligns the table and moves to the next field.
+- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. In a table it aligns the table and moves to the next field. On any other line of the Text view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
 - org-shifttab :: cycles the whole buffer: overview, contents, show all.
 - org-force-cycle-archived :: folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
@@ -28,8 +28,10 @@ Folding is the same in the Outline and Text views.
 - org-metaright :: demotes the heading, or moves the table column right, or indents the list item.
 - org-shiftmetaleft :: promotes the whole subtree.
 - org-shiftmetaright :: demotes the whole subtree.
-- org-metaup :: moves the subtree, list item or table row up past its sibling.
-- org-metadown :: moves the subtree, list item or table row down past its sibling.
+- org-shiftmetaup :: deletes the table row at the cursor; anywhere else in the Text view it moves the line up, a prefix argument moving it that many lines.
+- org-shiftmetadown :: inserts a table row; anywhere else in the Text view it moves the line down, a prefix argument moving it that many lines.
+- org-metaup :: moves the subtree, list item or table row up past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one above.
+- org-metadown :: moves the subtree, list item or table row down past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one below.
 - org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
 - org-next-visible-heading :: ~C-c C-n~ moves to the next heading that is showing; past the last one it goes to the end of the buffer.
@@ -192,6 +194,22 @@ Emacs's own keys, in the Text view.
 - kill-line :: cuts from the cursor to the end of the line.
 - kill-whole-line :: cuts the whole line.
 - yank :: pastes what was last cut or copied.
+- yank-pop :: right after a paste, replaces it with the cut before it.
+- delete-char :: deletes the character at the cursor; a prefix argument deletes that many.
+- delete-backward-char :: deletes the character before the cursor, or the region when there is one.
+- kill-word :: cuts to the end of the word; cuts in a row join into one entry for paste.
+- backward-kill-word :: cuts back to the start of the word.
+- transpose-chars :: swaps the character before the cursor with the one at it.
+- transpose-words :: swaps the word before the cursor with the one after it.
+- open-line :: inserts a line break after the cursor and leaves the cursor in place.
+- upcase-word :: makes the word from the cursor uppercase.
+- downcase-word :: makes the word from the cursor lowercase.
+- capitalize-word :: capitalizes the word from the cursor.
+- set-mark-command :: sets the mark where the cursor is and starts the region; twice in a row it turns the region off, and a prefix argument returns to an earlier mark.
+- exchange-point-and-mark :: swaps the cursor and the mark.
+- org-mark-element :: selects the paragraph, block, list item or other element at the cursor, or the whole subtree on a heading.
+- kill-region :: cuts the region.
+- kill-ring-save :: copies the region.
 - next-line :: moves down a line.
 - previous-line :: moves up a line.
 - forward-char :: moves one character forward.
@@ -207,6 +225,7 @@ Emacs's own keys, in the Text view.
 - keyboard-quit :: stops what is in progress: a prompt, a prefix or a selection.
 
 * Prefix arguments and M-x
+In the minibuffer, the field of Find, M-x and the other one-line questions, C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c and C-SPC edit the text of the field as they do in the Text view, and share its kill ring.
 - universal-argument :: begins a prefix argument; each C-u multiplies by four, and digits give a number.
 - negative-argument :: makes the prefix argument negative.
 - digit-argument :: adds a digit to the prefix argument (C-0 to C-9).

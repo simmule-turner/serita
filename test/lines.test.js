@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duplicateLine, indentLine, killLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
+import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
 import { insertHeadingHere } from '../core/outline-edit.js';
 import { analyze, cycle } from '../core/outline.js';
@@ -21,10 +21,10 @@ test('duplicate, kill whole line, move and indent', () => {
   assert.deepEqual(indentLine('   ab', 4, -2), { text: ' ab', pos: 2 });
 });
 
-test('kill line takes the rest of the line, then the line break', () => {
-  assert.deepEqual(killLine('abc\nd', 1), { text: 'a\nd', killed: 'bc', pos: 1 });
-  assert.deepEqual(killLine('a\nd', 1), { text: 'ad', killed: '\n', pos: 1 });
-  assert.equal(killLine('ab', 2), null);
+test('a backward kill joins in front of the last kill', () => {
+  const k = createKillRing();
+  k.kill('world'); k.kill('hello ', { append: true, before: true });
+  assert.equal(k.get(), 'hello world');
 });
 
 test('the kill ring appends consecutive kills and keeps the newest first', () => {

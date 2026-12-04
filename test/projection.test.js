@@ -48,3 +48,9 @@ test('indent puts two columns per level before each line, and positions still ma
   for (const f of [0, 2, 4, 6, 9, 14]) assert.equal(toFull(p, toShown(p, f)), f);
   assert.equal(toFull(p, 5), 4);
 });
+
+test('the place after the last line break is the end of the shown text', () => {
+  const p = project('alpha\nzeta\n', new Set(), new Set());
+  assert.equal(toShown(p, 11), 11);
+  assert.equal(toShown(p, 10), 10);
+});

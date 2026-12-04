@@ -27,6 +27,7 @@ export async function start() {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async ({ firstRun = false, ...options } = {}) => {
     const context = await newContext(options);
+    await context.route(/open-meteo\.com/, (route) => route.abort()); // no test depends on a live forecast service; weather.mjs answers it itself
     if (!firstRun) await context.addInitScript(() => { try { localStorage.setItem('serita.samples', 'seen'); } catch { /* unavailable */ } });
     return context;
   };

@@ -65,3 +65,14 @@ Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to th
 *** Grandchild
 ** Third child
 C-x n s narrows to the subtree the cursor is in (the mode line says Narrow) and C-x n w shows everything again. C-c ; toggles COMMENT on a heading. C-c C-, wraps the selected lines in a block of the type you pick. M-TAB completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
+
+* Editing keys
+Turn on Emacs keys, then put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.
+
+Press C-SPC, move the cursor, then C-w cuts what you passed over; M-w copies it, C-y pastes and M-y replaces the paste with the cut before it. M-h selects this whole paragraph.
+
+This paragraph moves with M-up and M-down: it swaps with the one above or below.
+
+# TAB on the line below indents it like the line above it.
+   an uneven line of text
+M-S-up and M-S-down move a single line up or down.

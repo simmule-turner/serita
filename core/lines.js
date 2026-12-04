@@ -56,11 +56,3 @@ export function indentLine(text, p, delta) {
   const shift = next.length - line.length;
   return { text: text.slice(0, s) + next + text.slice(e), pos: Math.max(s, p + shift) };
 }
-
-/** Kills from `p` to the end of the line, or the line break itself when `p` is already at the end; null at the end of the text. */
-export function killLine(text, p) {
-  const e = text.indexOf('\n', p);
-  const to = e < 0 ? text.length : e === p ? e + 1 : e;
-  if (to === p) return null;
-  return { text: text.slice(0, p) + text.slice(to), killed: text.slice(p, to), pos: p };
-}

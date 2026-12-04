@@ -83,6 +83,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: break-word; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); padding: 10px 12px; }
 #hl { position: absolute; top: 0; left: 0; bottom: 0; overflow: hidden; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 #hl mark { background: var(--hit); color: transparent; }
+#hl mark.region { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .sheet .recent { max-height: 310px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
 .sheet .recent .item.current { background: var(--bar); }
 #outline { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 0 20px; }

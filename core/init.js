@@ -244,15 +244,17 @@ export async function loadInit({ file, read, trusted, now }) {
   }
   for (const [key, vars] of Object.entries(groupSeen)) settings[key] = vars.map((n) => `(setq ${n} ${valueText(value(n))})`).join('\n');
   if (kinds) settings['calendar-holidays'] = kinds.size === 3 ? '' : kinds.size ? [...kinds].join(' ') : 'nil';
-  if (menuForm) settings['serita-extra-menu'] = `${[...defuns.values()].join('\n\n')}\n\n${menuForm}\n`.trimStart();
+  const functions = [...defuns.values()].join('\n\n');
+  // Each setting keeps only its own form; the init file's functions are kept once, in `functions`, and the app puts them in front when it reads a setting.
+  if (menuForm) settings['serita-extra-menu'] = `${menuForm}\n`;
   if (touched.has('org-capture-templates')) {
     try {
-      const t = `${[...defuns.values()].join('\n\n')}\n\n(setq org-capture-templates ${valueText(value('org-capture-templates'))})\n`.trimStart();
-      parseTemplates(t);
+      const t = `(setq org-capture-templates ${valueText(value('org-capture-templates'))})\n`;
+      parseTemplates(`${functions}\n\n${t}`);
       settings['org-capture-templates'] = t;
     } catch (e) { problem('org-capture-templates', e); }
   }
-  return { settings, files, report, functions: [...defuns.values()].join('\n\n') };
+  return { settings, files, report, functions };
 }
 
 const valueText = (v) => (Array.isArray(v) || isSym(v) ? `'${printLisp(v)}` : printLisp(v));

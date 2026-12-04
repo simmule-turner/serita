@@ -3,6 +3,7 @@
 // under the heading, 'body' hides only its own text and keeps its sub-headings.
 // Every view (Outline, Text) reads this one model; none keeps folding of its own.
 
+import { lastText } from './memo.js';
 import { parseNodes, DEFAULT_TODO } from './parse.js';
 
 /**
@@ -267,20 +268,20 @@ export function startupFolds(text, { openArchived = false } = {}) {
 }
 
 /** What #+STARTUP says about indentation: true for indent, false for noindent, null when it says nothing (the last one wins). */
-export function startupIndent(text) {
+export const startupIndent = lastText(function startupIndent(text) {
   let on = null;
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'indent') on = true; else if (w === 'noindent') on = false; }
   }
   return on;
-}
+});
 
 /**
  * What #+STARTUP says about logging, by the Emacs variable it sets: 'time', 'note' or 'nil' for org-log-done, org-log-repeat, org-log-reschedule,
  * org-log-redeadline and org-log-refile, and 'LOGBOOK' or null for org-log-into-drawer. A variable that STARTUP does not mention is left out;
  * where several words name the same variable the last one wins.
  */
-export function startupLog(text) {
+export const startupLog = lastText(function startupLog(text) {
   const out = {};
   const forms = { done: 'org-log-done', repeat: 'org-log-repeat', reschedule: 'org-log-reschedule', redeadline: 'org-log-redeadline', refile: 'org-log-refile' };
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
@@ -292,7 +293,7 @@ export function startupLog(text) {
     }
   }
   return out;
-}
+});
 
 const count = (s) => (s.match(/\n/g) ?? []).length;
 

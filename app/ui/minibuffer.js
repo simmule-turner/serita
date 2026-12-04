@@ -1,15 +1,16 @@
 // The minibuffer: one line at the bottom of the screen where Emacs asks its questions. A field with the prompt inside it, buttons
 // on the right, and a short list of completions that sits above the key row. Find and every other one-line question use it.
 // Keys in the field: RET accepts, C-g or Escape cancels, TAB completes, up and down choose a completion, M-p and M-n go through
-// earlier answers.
+// earlier answers. With Emacs keys on, the editing keys of the Text view (C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC)
+// work in the field too.
 
 import { h } from './dom.js';
 
 /**
  * @param {{ root: HTMLElement, list: HTMLElement, bell: () => void, restoreFocus?: () => void }} deps  `root` is the row, `list` the completions,
- * `restoreFocus` puts the cursor back where it was when the minibuffer closes.
+ * `restoreFocus` puts the cursor back where it was when the minibuffer closes, `fieldKeys(event, input)` edits the field for Emacs's editing keys and says whether it did.
  */
-export function createMinibuffer({ root, list, bell, restoreFocus = () => {} }) {
+export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false }) {
   const history = new Map();
   let active = null;
 
@@ -59,6 +60,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {} }) 
     input.addEventListener('input', () => { at = 0; showList(); onInput(input.value); });
     input.addEventListener('keydown', (e) => {
       if (onKey(e)) return;
+      if (fieldKeys(e, input)) { e.preventDefault(); return; }
       const past = historyKey ? history.get(historyKey) ?? [] : [];
       if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); at = (at + 1) % Math.min(6, items.length); showList(); }
       else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); at = (at + Math.min(6, items.length) - 1) % Math.min(6, items.length); showList(); }
@@ -89,7 +91,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {} }) 
    * @returns {Promise<string | undefined>}
    */
   /** `key` is a regexp: an answer it matches is taken at once, like a question Emacs reads one key for. */
-  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', key = null, showAll = false }) {
+  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', key = null, showAll = false, fill = false }) {
     return new Promise((resolve) => {
       let mb;
       const done = (v) => { mb.remember(v ?? ''); mb.close(); resolve(v); };
@@ -103,7 +105,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {} }) 
         prompt, value, complete, historyKey, inputMode, showAll, longPrompt: prompt.length > 24,
         onInput: (t) => { if (key?.test(t)) done(t); },
         buttons: [{ label: '✓', aria: 'Accept', onclick: accept }, { label: '✕', aria: 'Cancel', onclick: cancel }],
-        onPick: complete ? (it) => done(it.value) : null,
+        onPick: complete && !fill ? (it) => done(it.value) : null,
         onKey(e) {
           if (e.key === 'Enter') { e.preventDefault(); accept(); return true; }
           if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); cancel(); return true; }

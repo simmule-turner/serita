@@ -3,6 +3,7 @@
 // `ctx` is what main.js lends: the current buffer, the cursor, prompts, and visiting files.
 
 import * as L from '../../core/links.js';
+import { linkCandidates } from '../../core/linkcomplete.js';
 import * as F from '../../core/footnote.js';
 import { emphasize, MARKERS } from '../../core/emphasize.js';
 import { evalLisp } from '../../core/tblisp.js';
@@ -177,7 +178,8 @@ export function createLinkCommands(ctx) {
       link = L.fileAnswer(picked, { absolute: arg.list >= 16, dir: dirAbs });
     } else {
       const def = stored[0];
-      link = await ctx.ask({ prompt: def ? `Insert link (default ${def.link}):` : 'Insert link:', title: 'Insert link', help: 'A URL, a file: link, a heading with *, a custom ID with #, or text to search for.', value: '', ok: 'Next', complete: (t) => L.LINK_TYPES.map((x) => `${x}:`).filter((x) => x.startsWith(t.trim())).map((x) => ({ label: x, value: x })) });
+      link = await ctx.ask({ prompt: def ? `Insert link (default ${def.link}):` : 'Insert link:', title: 'Insert link', help: 'A URL, a file: link, a heading with *, a custom ID with #, or text to search for.', value: '', ok: 'Next', fill: true, showAll: true,
+        complete: (t) => linkCandidates(t, { stored, heads: ctx.headings(), text: b.text, abbrevs: settings().alist.map(([k]) => k), files: ctx.fileNames() }) });
     }
     if (link === undefined) return;
     const initial = plan.mode === 'edit' ? plan.desc : plan.desc ?? (stored.find((x) => x.link === link)?.title ?? null);

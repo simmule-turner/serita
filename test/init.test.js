@@ -35,9 +35,11 @@ test('settings the app does not use yet are kept and reported, not dropped', asy
   assert.ok(!kept.includes('holiday-hebrew-holidays'));
 });
 
-test('capture templates: add-to-list puts the newest first, and the functions come along', async () => {
+test('capture templates: add-to-list puts the newest first, and the functions are kept once, apart from the setting', async () => {
   const r = await loadInit({ file: 'github:org/init.el', read: fromFixtures, trusted: yes });
-  const t = parseTemplates(r.settings['org-capture-templates']);
+  assert.doesNotMatch(r.settings['org-capture-templates'], /defun/);
+  assert.match(r.functions, /defun my-olp-target/);
+  const t = parseTemplates(`${r.functions}\n\n${r.settings['org-capture-templates']}`);
   assert.deepEqual(t.map((x) => x.key), ['w', 'm', 't', 'c', 'j', 'v', 'a']);
   assert.ok(t[0].lisp.has('my-olp-target') && t[0].lisp.has('my-year-heading'));
 });

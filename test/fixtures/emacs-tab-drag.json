@@ -1,0 +1,612 @@
+{
+ "tab": [
+  {
+   "id": "x31-tab-afterhead-2-0",
+   "text": "* Head\ntext right after\n",
+   "pos": 7,
+   "want": "* Head\ntext right after\n",
+   "wantPos": 7
+  },
+  {
+   "id": "x31-tab-afterhead-2-5",
+   "text": "* Head\ntext right after\n",
+   "pos": 12,
+   "want": "* Head\ntext right after\n",
+   "wantPos": 12
+  },
+  {
+   "id": "x31-tab-afterhead2-2-3",
+   "text": "* Head\n  indented text\nnext\n",
+   "pos": 10,
+   "want": "* Head\nindented text\nnext\n",
+   "wantPos": 8
+  },
+  {
+   "id": "x31-tab-afterhead2-3-0",
+   "text": "* Head\n  indented text\nnext\n",
+   "pos": 23,
+   "want": "* Head\n  indented text\n  next\n",
+   "wantPos": 25
+  },
+  {
+   "id": "x31-tab-comment-1-3",
+   "text": "# a comment\ntext\n",
+   "pos": 3,
+   "want": "# a comment\ntext\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-tab-comment-2-0",
+   "text": "# a comment\ntext\n",
+   "pos": 12,
+   "want": "# a comment\ntext\n",
+   "wantPos": 12
+  },
+  {
+   "id": "x31-tab-drawer-2-2",
+   "text": ":PROPERTIES:\n:A: b\n:END:\n",
+   "pos": 15,
+   "want": ":PROPERTIES:\n:A:        b\n:END:\n",
+   "wantPos": 15
+  },
+  {
+   "id": "x31-tab-empty-2-0",
+   "text": "a\n\nb\n",
+   "pos": 2,
+   "want": "a\n\nb\n",
+   "wantPos": 2
+  },
+  {
+   "id": "x31-tab-eob-1-4",
+   "text": "text",
+   "pos": 4,
+   "want": "text",
+   "wantPos": 4
+  },
+  {
+   "id": "x31-tab-example-2-1",
+   "text": "#+begin_example\n  x\ny\n#+end_example\n",
+   "pos": 17,
+   "want": "#+begin_example\nx\ny\n#+end_example\n",
+   "wantPos": 16
+  },
+  {
+   "id": "x31-tab-example-3-0",
+   "text": "#+begin_example\n  x\ny\n#+end_example\n",
+   "pos": 20,
+   "want": "#+begin_example\n  x\n  y\n#+end_example\n",
+   "wantPos": 22
+  },
+  {
+   "id": "x31-tab-folded-1-1",
+   "text": "* A\ntext\n** B\nmore\n",
+   "pos": 1,
+   "want": "* A\ntext\n** B\nmore\n",
+   "wantPos": 1
+  },
+  {
+   "id": "x31-tab-indented-2-0",
+   "text": "  indented line\nplain\n   deeper\nback\n",
+   "pos": 16,
+   "want": "  indented line\n  plain\n   deeper\nback\n",
+   "wantPos": 18
+  },
+  {
+   "id": "x31-tab-indented-2-3",
+   "text": "  indented line\nplain\n   deeper\nback\n",
+   "pos": 19,
+   "want": "  indented line\n  plain\n   deeper\nback\n",
+   "wantPos": 21
+  },
+  {
+   "id": "x31-tab-indented-3-0",
+   "text": "  indented line\nplain\n   deeper\nback\n",
+   "pos": 22,
+   "want": "  indented line\nplain\ndeeper\nback\n",
+   "wantPos": 22
+  },
+  {
+   "id": "x31-tab-indented-4-2",
+   "text": "  indented line\nplain\n   deeper\nback\n",
+   "pos": 34,
+   "want": "  indented line\nplain\n   deeper\n   back\n",
+   "wantPos": 37
+  },
+  {
+   "id": "x31-tab-keyword-1-3",
+   "text": "#+TITLE: T\ntext\n",
+   "pos": 3,
+   "want": "#+TITLE: T\ntext\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-tab-keyword-2-1",
+   "text": "#+TITLE: T\ntext\n",
+   "pos": 12,
+   "want": "#+TITLE: T\ntext\n",
+   "wantPos": 12
+  },
+  {
+   "id": "x31-tab-list-2-2",
+   "text": "- item\n  more\ntext after\n",
+   "pos": 9,
+   "want": "- item\n  more\ntext after\n",
+   "wantPos": 9
+  },
+  {
+   "id": "x31-tab-list-3-0",
+   "text": "- item\n  more\ntext after\n",
+   "pos": 14,
+   "want": "- item\n  more\ntext after\n",
+   "wantPos": 14
+  },
+  {
+   "id": "x31-tab-list-3-4",
+   "text": "- item\n  more\ntext after\n",
+   "pos": 18,
+   "want": "- item\n  more\ntext after\n",
+   "wantPos": 18
+  },
+  {
+   "id": "x31-tab-para-1-0",
+   "text": "intro text\nsecond line\n\nnext para\n",
+   "pos": 0,
+   "want": "intro text\nsecond line\n\nnext para\n",
+   "wantPos": 0
+  },
+  {
+   "id": "x31-tab-para-1-4",
+   "text": "intro text\nsecond line\n\nnext para\n",
+   "pos": 4,
+   "want": "intro text\nsecond line\n\nnext para\n",
+   "wantPos": 4
+  },
+  {
+   "id": "x31-tab-para-2-3",
+   "text": "intro text\nsecond line\n\nnext para\n",
+   "pos": 14,
+   "want": "intro text\nsecond line\n\nnext para\n",
+   "wantPos": 14
+  },
+  {
+   "id": "x31-tab-para-4-0",
+   "text": "intro text\nsecond line\n\nnext para\n",
+   "pos": 24,
+   "want": "intro text\nsecond line\n\nnext para\n",
+   "wantPos": 24
+  },
+  {
+   "id": "x31-tab-quote-2-2",
+   "text": "#+begin_quote\nq text\n#+end_quote\n",
+   "pos": 16,
+   "want": "#+begin_quote\nq text\n#+end_quote\n",
+   "wantPos": 16
+  }
+ ],
+ "drag": [
+  {
+   "id": "x31-ma-down-afterhead-2-2",
+   "kind": "down",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 9,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-afterhead-3-0",
+   "kind": "down",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 14,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-before-1-2",
+   "kind": "down",
+   "text": "text\n* Head\nbody\n",
+   "pos": 2,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-empty-2-0",
+   "kind": "down",
+   "text": "a\n\nb\n",
+   "pos": 2,
+   "want": "b\n\na\n",
+   "wantPos": 5
+  },
+  {
+   "id": "x31-ma-down-first-1-3",
+   "kind": "down",
+   "text": "only line\nsecond\n",
+   "pos": 3,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-indented-2-1",
+   "kind": "down",
+   "text": "  a\n  b\n  c\n",
+   "pos": 5,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-keyword-2-3",
+   "kind": "down",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 14,
+   "want": "#+TITLE: T\ntext\n#+AUTHOR: A\n",
+   "wantPos": 19
+  },
+  {
+   "id": "x31-ma-down-keyword-3-0",
+   "kind": "down",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 23,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-down-listafter-1-1",
+   "kind": "down",
+   "text": "text\n- item\n- item2\n",
+   "pos": 1,
+   "want": "- item\n- item2\ntext\n",
+   "wantPos": 16
+  },
+  {
+   "id": "x31-ma-down-para-2-3",
+   "kind": "down",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 17,
+   "want": "next para line1\nnext para line2\n\none two three\nfour five\n\nlast\n",
+   "wantPos": 50
+  },
+  {
+   "id": "x31-ma-down-para-4-3",
+   "kind": "down",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 28,
+   "want": "one two three\nfour five\n\nlast\n\nnext para line1\nnext para line2\n",
+   "wantPos": 34
+  },
+  {
+   "id": "x31-ma-down-para-5-0",
+   "kind": "down",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 41,
+   "want": "one two three\nfour five\n\nlast\n\nnext para line1\nnext para line2\n",
+   "wantPos": 47
+  },
+  {
+   "id": "x31-ma-down-para-7-1",
+   "kind": "down",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 59,
+   "error": "Cannot drag element forward"
+  },
+  {
+   "id": "x31-ma-sdown-afterhead-2-2",
+   "kind": "sdown",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 9,
+   "want": "* Head\ntext b\ntext a\n* Next\n",
+   "wantPos": 16
+  },
+  {
+   "id": "x31-ma-sdown-afterhead-3-0",
+   "kind": "sdown",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 14,
+   "want": "* Head\ntext a\n* Next\ntext b\n",
+   "wantPos": 21
+  },
+  {
+   "id": "x31-ma-sdown-before-1-2",
+   "kind": "sdown",
+   "text": "text\n* Head\nbody\n",
+   "pos": 2,
+   "want": "* Head\ntext\nbody\n",
+   "wantPos": 9
+  },
+  {
+   "id": "x31-ma-sdown-empty-2-0",
+   "kind": "sdown",
+   "text": "a\n\nb\n",
+   "pos": 2,
+   "want": "a\nb\n\n",
+   "wantPos": 4
+  },
+  {
+   "id": "x31-ma-sdown-first-1-3",
+   "kind": "sdown",
+   "text": "only line\nsecond\n",
+   "pos": 3,
+   "want": "second\nonly line\n",
+   "wantPos": 10
+  },
+  {
+   "id": "x31-ma-sdown-indented-2-1",
+   "kind": "sdown",
+   "text": "  a\n  b\n  c\n",
+   "pos": 5,
+   "want": "  a\n  c\n  b\n",
+   "wantPos": 9
+  },
+  {
+   "id": "x31-ma-sdown-keyword-2-3",
+   "kind": "sdown",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 14,
+   "want": "#+TITLE: T\ntext\n#+AUTHOR: A\n",
+   "wantPos": 19
+  },
+  {
+   "id": "x31-ma-sdown-keyword-3-0",
+   "kind": "sdown",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 23,
+   "want": "#+TITLE: T\n#+AUTHOR: A\n\ntext\n",
+   "wantPos": 24
+  },
+  {
+   "id": "x31-ma-sdown-listafter-1-1",
+   "kind": "sdown",
+   "text": "text\n- item\n- item2\n",
+   "pos": 1,
+   "want": "- item\ntext\n- item2\n",
+   "wantPos": 8
+  },
+  {
+   "id": "x31-ma-sdown-para-2-3",
+   "kind": "sdown",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 17,
+   "want": "one two three\n\nfour five\nnext para line1\nnext para line2\n\nlast\n",
+   "wantPos": 18
+  },
+  {
+   "id": "x31-ma-sdown-para-4-3",
+   "kind": "sdown",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 28,
+   "want": "one two three\nfour five\n\nnext para line2\nnext para line1\n\nlast\n",
+   "wantPos": 44
+  },
+  {
+   "id": "x31-ma-sdown-para-5-0",
+   "kind": "sdown",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 41,
+   "want": "one two three\nfour five\n\nnext para line1\n\nnext para line2\nlast\n",
+   "wantPos": 42
+  },
+  {
+   "id": "x31-ma-sdown-para-7-1",
+   "kind": "sdown",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 59,
+   "want": "one two three\nfour five\n\nnext para line1\nnext para line2\n\n\nlast\n",
+   "wantPos": 60
+  },
+  {
+   "id": "x31-ma-sup-afterhead-2-2",
+   "kind": "sup",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 9,
+   "want": "text a\n* Head\ntext b\n* Next\n",
+   "wantPos": 2
+  },
+  {
+   "id": "x31-ma-sup-afterhead-3-0",
+   "kind": "sup",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 14,
+   "want": "* Head\ntext b\ntext a\n* Next\n",
+   "wantPos": 7
+  },
+  {
+   "id": "x31-ma-sup-before-1-2",
+   "kind": "sup",
+   "text": "text\n* Head\nbody\n",
+   "pos": 2,
+   "want": "* Head\ntext\nbody\n",
+   "wantPos": 2
+  },
+  {
+   "id": "x31-ma-sup-empty-2-0",
+   "kind": "sup",
+   "text": "a\n\nb\n",
+   "pos": 2,
+   "want": "\na\nb\n",
+   "wantPos": 0
+  },
+  {
+   "id": "x31-ma-sup-first-1-3",
+   "kind": "sup",
+   "text": "only line\nsecond\n",
+   "pos": 3,
+   "want": "second\nonly line\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-ma-sup-indented-2-1",
+   "kind": "sup",
+   "text": "  a\n  b\n  c\n",
+   "pos": 5,
+   "want": "  b\n  a\n  c\n",
+   "wantPos": 1
+  },
+  {
+   "id": "x31-ma-sup-keyword-2-3",
+   "kind": "sup",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 14,
+   "want": "#+AUTHOR: A\n#+TITLE: T\ntext\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-ma-sup-keyword-3-0",
+   "kind": "sup",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 23,
+   "want": "#+TITLE: T\ntext\n#+AUTHOR: A\n",
+   "wantPos": 11
+  },
+  {
+   "id": "x31-ma-sup-listafter-1-1",
+   "kind": "sup",
+   "text": "text\n- item\n- item2\n",
+   "pos": 1,
+   "want": "- item\ntext\n- item2\n",
+   "wantPos": 1
+  },
+  {
+   "id": "x31-ma-sup-para-2-3",
+   "kind": "sup",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 17,
+   "want": "four five\none two three\n\nnext para line1\nnext para line2\n\nlast\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-ma-sup-para-4-3",
+   "kind": "sup",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 28,
+   "want": "one two three\nfour five\nnext para line1\n\nnext para line2\n\nlast\n",
+   "wantPos": 27
+  },
+  {
+   "id": "x31-ma-sup-para-5-0",
+   "kind": "sup",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 41,
+   "want": "one two three\nfour five\n\nnext para line2\nnext para line1\n\nlast\n",
+   "wantPos": 25
+  },
+  {
+   "id": "x31-ma-sup-para-7-1",
+   "kind": "sup",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 59,
+   "want": "one two three\nfour five\n\nnext para line1\nnext para line2\nlast\n\n",
+   "wantPos": 58
+  },
+  {
+   "id": "x31-ma-up-afterhead-2-2",
+   "kind": "up",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 9,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-afterhead-3-0",
+   "kind": "up",
+   "text": "* Head\ntext a\ntext b\n* Next\n",
+   "pos": 14,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-before-1-2",
+   "kind": "up",
+   "text": "text\n* Head\nbody\n",
+   "pos": 2,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-empty-2-0",
+   "kind": "up",
+   "text": "a\n\nb\n",
+   "pos": 2,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-first-1-3",
+   "kind": "up",
+   "text": "only line\nsecond\n",
+   "pos": 3,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-indented-2-1",
+   "kind": "up",
+   "text": "  a\n  b\n  c\n",
+   "pos": 5,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-keyword-2-3",
+   "kind": "up",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 14,
+   "want": "#+AUTHOR: A\n#+TITLE: T\ntext\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-ma-up-keyword-3-0",
+   "kind": "up",
+   "text": "#+TITLE: T\n#+AUTHOR: A\ntext\n",
+   "pos": 23,
+   "want": "#+TITLE: T\ntext\n#+AUTHOR: A\n",
+   "wantPos": 11
+  },
+  {
+   "id": "x31-ma-up-listafter-1-1",
+   "kind": "up",
+   "text": "text\n- item\n- item2\n",
+   "pos": 1,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-para-2-3",
+   "kind": "up",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 17,
+   "error": "Cannot drag element backward"
+  },
+  {
+   "id": "x31-ma-up-para-4-3",
+   "kind": "up",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 28,
+   "want": "next para line1\nnext para line2\n\none two three\nfour five\n\nlast\n",
+   "wantPos": 3
+  },
+  {
+   "id": "x31-ma-up-para-5-0",
+   "kind": "up",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 41,
+   "want": "next para line1\nnext para line2\n\none two three\nfour five\n\nlast\n",
+   "wantPos": 16
+  },
+  {
+   "id": "x31-ma-up-para-7-1",
+   "kind": "up",
+   "text": "one two three\nfour five\n\nnext para line1\nnext para line2\n\nlast\n",
+   "pos": 59,
+   "want": "one two three\nfour five\n\nlast\n\nnext para line1\nnext para line2\n",
+   "wantPos": 26
+  }
+ ],
+ "mark": [
+  {
+   "id": "x31-markelement-head",
+   "text": "* Heading one\nplain text under it\n- item a\n  more\n",
+   "pos": 0,
+   "begin": 0,
+   "end": 50
+  },
+  {
+   "id": "x31-markelement-item",
+   "text": "* Heading one\nplain text under it\n- item a\n  more\n",
+   "pos": 36,
+   "begin": 36,
+   "end": 50
+  },
+  {
+   "id": "x31-markelement",
+   "text": "* Heading one\nplain text under it\n- item a\n  more\n",
+   "pos": 14,
+   "begin": 14,
+   "end": 34
+  }
+ ]
+}

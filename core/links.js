@@ -63,7 +63,7 @@ const PLAIN_TYPES = LINK_TYPES.filter((t) => t !== 'file+sys' && t !== 'file+ema
 const PLAIN = new RegExp(`^(${PLAIN_TYPES}):((?:[^\\s<>()\\[\\]]|\\([^\\s<>()]*\\)|\\[[^\\s<>()\\[\\]]*\\])+)`);
 
 /** The names of the radio targets in a text, lowercased with runs of space made one. */
-export const radioNames = (text) => [...new Set(text.split('\n').flatMap((l) => scanLine(l).filter((o) => o.kind === 'radio').map((o) => o.name.replace(/\s+/g, ' ').toLowerCase())))];
+export const radioNames = (text) => [...new Set(text.split('\n').flatMap((l) => (l.includes('<<<') ? scanLine(l) : []).filter((o) => o.kind === 'radio').map((o) => o.name.replace(/\s+/g, ' ').toLowerCase())))];
 
 /** The lines of a text whose words may be radio links: text, list items, headings and tables, not blocks, drawers, keywords or comments. */
 export function radioLineSet(text) {

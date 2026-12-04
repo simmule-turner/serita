@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.24
+Emacs's editing keys now work in the Text view and the minibuffer: delete, kill and transpose words and characters, change case, set the mark and cut or copy the region, and yank-pop. TAB indents plain lines as Org does, M-up and M-down swap elements, M-S-up and M-S-down move lines, and M-h marks an element. The C-c C-l prompt completes headings and files, and large files edit and switch views faster.
+Verified: 336 conformance replays against Emacs 30.1 and the full unit and browser suite.
+
 * 0.17.23
 Panels no longer zoom when you pinch, like the views, so the app stays a fixed full-screen form. On the Syncing sheet, Sync and Rebuild line up with the buttons below them.
 Verified: the sheets and syncing browser tests.

@@ -32,7 +32,13 @@ function objects(line, spans, radios = [], pieces = []) {
 }
 
 /** Where emphasis may not start or end in a line: a bracket link's path, or a whole plain or angle link. */
-const skipOf = (line) => scanLine(line).filter((o) => LINKS.has(o.kind)).map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
+const skipOf = (line) => {
+  let r = skips.get(line);
+  if (r === undefined) { if (skips.size > 100000) skips.clear(); r = scanSkips(line); skips.set(line, r); }
+  return r;
+};
+const skips = new Map(); // a line is scanned once: an edit leaves nearly every line of a large file as it was
+const scanSkips = (line) => scanLine(line).filter((o) => LINKS.has(o.kind)).map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
 
 /** The emphasis of every line of a text, by line number; a span may run over several lines of one paragraph. */
 export const emphasisOf = (text) => emphasisByLine(analyze(text).nodes, skipOf);
