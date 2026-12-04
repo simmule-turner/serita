@@ -52,6 +52,7 @@ const SIMPLE = {
   'display-line-numbers-mode': ['view.lineNumbers', (v) => (v === null || v === 0 ? 'false' : 'true')],
   'org-startup-truncated': ['view.wrap', (v) => (v === null ? 'true' : 'false')],
   'org-hide-emphasis-markers': ['org-hide-emphasis-markers', bool],
+  'appt-message-warning-time': ['appt-message-warning-time', (v) => { if (!Number.isInteger(v) || v < 0) throw new Error('Expected a whole number of minutes'); return String(v); }],
   'org-hide-leading-stars': ['org-hide-leading-stars', bool],
   'org-archive-location': ['org-archive-location', text],
   'org-archive-mark-done': ['org-archive-mark-done', word],

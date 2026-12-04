@@ -76,5 +76,5 @@ Export, Format, HTML, then Page numbers for printing: On, and open the file in a
 Try [[gh:org/x][an abbreviation]], then export with #+OPTIONS: d:t stat:nil ':t to see drawers, no cookies and curly quotes.
 
 * Syncing the agenda to a calendar
-Settings, Syncing sends what the iCalendar export of your agenda files would write to a CalDAV calendar, and your contacts files to a CardDAV address book. Set the two addresses (for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/), tick Use WebDAV credentials or enter a user name and password, and press Sync. The Emacs, iCalendar settings (include body, deadlines, scheduled dates, exclude tags) decide what each event holds.
+Settings, Syncing sends what the Agenda shows, from Days back to Days ahead, to a CalDAV calendar, and your contacts files to a CardDAV address book. Set the two addresses (for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/), tick Use WebDAV credentials or enter a user name and password, and press Sync. The agenda's own settings (diary, holidays, birthdays) decide what is sent, and the Emacs, iCalendar settings include body and exclude tags apply to each event.
 <2026-12-14 Mon 09:30-10:30> Dentist; this line becomes one event the next time Sync runs.

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.16
+Syncing sends what the Agenda shows, so the Agenda settings decide what reaches your calendar: scheduled, deadline and repeating entries, diary, holidays, birthdays, and the weather and sun lines. Days back and Days ahead set the window, 30 and 183 by default, and events that fall out of it are deleted from the server. Timed events get an alarm ~appt-message-warning-time~ minutes before, 12 as in Emacs. Bold text in an Outline heading keeps the space after it.
+Verified: syncing, scripts, commands, weather, sun and update browser tests.
+
 * 0.17.15
 Settings, Syncing mirrors your agenda files into a CalDAV calendar and your contacts files into a CardDAV address book on your own server, one way, with one login for both or the WebDAV one. Settings fits one screen, GitHub, WebDAV and Syncing end in ‹ Settings, Reset and Save, and Restart to update is a row. Outline text lines sit at the left edge, emphasis markers can be hidden, the Light and Dark colors can be changed, and Babel Emacs Lisp gains buffer, heading, property and time functions.
 Verified: Emacs 30.1 oracle results for 162 Emacs Lisp buffer, entry, time and pp cases; unit tests and the syncing, update, appearance, logging and commands browser tests.

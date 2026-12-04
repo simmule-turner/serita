@@ -37,10 +37,10 @@ const UNIT = { h: 'HOURLY', d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY', y: 'YEARLY' }
 const stampDate = (s, t = s.time) => new Date(Date.UTC(s.y, s.m - 1, s.d, t?.[0] ?? 0, t?.[1] ?? 0));
 const dtValue = (date, allDay) => (allDay ? `;VALUE=DATE:${ymd(date)}` : `:${ymd(date)}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}00`);
 
-const escape = (s) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export const escape = (s) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /** Lines of more than 75 octets continue on the next line after a space. */
-function fold(s) {
+export function fold(s) {
   const enc = new TextEncoder();
   if (enc.encode(s).length <= 75) return s;
   const out = [];

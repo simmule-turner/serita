@@ -11,6 +11,8 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 * Settings kept in the app
 - github.owner, github.repo, github.branch :: the GitHub repository files are stored in.
 - webdav.url, webdav.username :: the WebDAV server.
+- sync.back, sync.ahead :: Settings, Syncing: how many days before and after today go to the calendar (30 and 183).
+- appt-message-warning-time :: minutes before a timed event that its calendar alarm rings (12, as in Emacs); set it in the init file with ~(setq appt-message-warning-time 10)~.
 - sync.calendar, sync.contacts, sync.webdav, sync.username :: Settings, Syncing: the CalDAV calendar address, the CardDAV address book address, ~false~ to use a login of its own instead of the WebDAV one, and that login's user name.
 - view.mode :: Text or Outline.
 - view.emacsKeys :: Emacs keys in the Text view (on).

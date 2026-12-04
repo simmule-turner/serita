@@ -28,7 +28,8 @@ export function createSyncing({ config, store, texts, now, fetch }) {
     const dav = { username: s['webdav.username'] ?? '', password: config.secrets()['webdav.password'] ?? '' };
     const own = s['sync.webdav'] === undefined ? !(dav.username && dav.password) : s['sync.webdav'] === 'false';
     const login = own ? { username: s['sync.username'] ?? '', password: config.secrets()['sync.password'] ?? '' } : dav;
-    return { calendar: s['sync.calendar'] ?? '', contacts: s['sync.contacts'] ?? '', useWebdav: !own, login };
+    const days = (k, dflt) => (/^\d+$/.test(s[k] ?? '') ? Number(s[k]) : dflt);
+    return { calendar: s['sync.calendar'] ?? '', contacts: s['sync.contacts'] ?? '', useWebdav: !own, login, back: days('sync.back', 30), ahead: days('sync.ahead', 183) };
   }
 
   /** What the last sync of each did: { at, put, removed, total, error } or null. */

@@ -7,6 +7,9 @@ Settings, Emacs shows each variable as the ~setq~ an init file would hold, so a 
 
 * Agenda and calendar
 Settings, Emacs, Agenda and calendar.
+** appt-message-warning-time
+Minutes before a timed event that its alarm rings in the calendar Settings, Syncing fills. Default: ~12~. Set in the init file; it has no Settings row.
+
 ** calendar-date-style
 How dates are written and read in the Calendar, the diary and prompts: ~american~ (Nov 5, 2026), ~european~ (5 Nov 2026) or ~iso~ (2026-11-05). Default: ~american~. Settings: Date style.
 

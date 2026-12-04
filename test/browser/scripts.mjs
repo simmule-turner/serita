@@ -68,6 +68,14 @@ await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
   ok(/Call clinic now/.test(o) && /item it and code and tilde and under/.test(o), 'with org-hide-emphasis-markers t the Outline draws the styled text without its markers');
   ok((await page.locator('#outline .title b').count()) === 1 && (await page.locator('#outline .em-italic, #outline i').count()) >= 1, 'the text stays bold and italic');
 }
+{
+  // a heading that starts with emphasis keeps the space after it (a flex title dropped the spaces next to an element)
+  await page.click('#btn-view'); await btn('Text').click().catch(() => {});
+  await page.fill('#editor', '* *2026 10* 34\n* a *b* c\n');
+  await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+  const titles = await page.locator('#outline .ol-head .title').evaluateAll((els) => els.map((e) => e.innerText));
+  ok(titles.join('|') === '2026 10 34|a b c', `spaces next to emphasis in a heading stay (${titles.join('|')})`);
+}
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

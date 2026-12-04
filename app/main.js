@@ -61,6 +61,7 @@ import { exportAscii } from '../core/export-ascii.js';
 import { exportIcs, ICS_DEFAULTS } from '../core/export-ics.js';
 import { exportVcard, importVcf } from '../core/vcard.js';
 import { createSyncing } from './ui/syncing.js';
+import { agendaIcs } from '../core/sync-agenda.js';
 import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
@@ -208,6 +209,7 @@ async function refreshWeather(force = false) {
     if (!r.ok) throw new Error(`Open-Meteo answered ${r.status}`);
     weather.snapshot = parseForecast(await r.json(), Date.now());
     localStorage.setItem(WEATHER_KEY, JSON.stringify(weather.snapshot));
+    syncSoon().catch(failure); // a new forecast changes today's weather event
     return true;
   } catch (e) { message(`Weather not refreshed: ${e.message}`, true); return false; }
 }
@@ -401,9 +403,8 @@ function icsOptions() {
 function icsList(k, dflt) { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); const l = v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); return l.length ? l.join(' ') : 'None'; }
 
 /** The agenda files as calendars, one per file, named as the file with .ics. */
-async function agendaCalendars({ empty = false } = {}) {
+async function agendaCalendars() {
   const files = await agendaSources();
-  if (!files.length && empty) return [];
   if (!files.length) throw new Error('No agenda files. Settings, Emacs, Agenda files');
   return files.map((f) => ({ name: `${f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, '')}.ics`, text: exportIcs(f.text, { ...icsOptions(), name: f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, ''), user: user.full, now: app.clock.now(), timezone: null }) }));
 }
@@ -1305,10 +1306,26 @@ async function setup(p) {
 const syncing = createSyncing({
   config, store: localStorage, now: () => app.clock.now(),
   texts: {
-    calendar: async () => (await agendaCalendars({ empty: true })).map((c) => c.text),
+    calendar: async () => [await agendaCalendarText()],
     contacts: async () => (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: '3.0' })),
   },
 });
+
+/** The calendar to send: the agenda over the Syncing window, with the agenda's own settings (diary, holidays, birthdays, weather and sun). */
+async function agendaCalendarText() {
+  const files = await agendaSources();
+  if (!files.length) return '';
+  await refreshWeather();
+  const diary = await diaryData();
+  placeForSun();
+  placeForWeather();
+  const { back, ahead } = syncing.settings();
+  const today = todayDate();
+  const view = agenda(files, { start: new Date(today.getTime() - back * 86400000), span: back + 1 + ahead, today, now: localClock(), timeGrid: false, filter: null, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
+  const ics = icsOptions();
+  const alarm = Number(setting('appt-message-warning-time') ?? 12);
+  return agendaIcs(view, files, { now: app.clock.now(), alarm: Number.isFinite(alarm) ? alarm : 12, includeBody: ics.includeBody, excludeTags: ics.excludeTags, name: 'Serita agenda' });
+}
 
 async function contactSources() {
   const files = [];
@@ -1347,17 +1364,20 @@ async function syncingSheet() {
   const field = (label, value, extra = {}) => h('input', { value, autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': label, ...extra });
   const cal = field('Calendar address (CalDAV)', s.calendar, { placeholder: 'https://example.com/me/calendar/' });
   const con = field('Contacts address (CardDAV)', s.contacts, { placeholder: 'https://example.com/me/contacts/' });
+  const back = field('Days back', String(s.back), { inputmode: 'numeric' });
+  const ahead = field('Days ahead', String(s.ahead), { inputmode: 'numeric' });
   const user = field('User name', config.settings()['sync.username'] ?? '');
   const pass = field('Password', '', { type: 'password', placeholder: hasPassword ? 'Unchanged' : '' });
+  const days = (input, label) => { const v = input.value.trim(); if (v !== '' && !/^\d+$/.test(v)) throw new Error(`${label} must be a whole number of days`); return v; };
   const save = () => {
+    const window = { 'sync.back': days(back, 'Days back'), 'sync.ahead': days(ahead, 'Days ahead') };
     config.update({
-      settings: { 'sync.calendar': cal.value.trim(), 'sync.contacts': con.value.trim(), 'sync.webdav': String(useWebdav), 'sync.username': user.value.trim() },
+      settings: { ...window, 'sync.calendar': cal.value.trim(), 'sync.contacts': con.value.trim(), 'sync.webdav': String(useWebdav), 'sync.username': user.value.trim() },
       secrets: pass.value ? { 'sync.password': pass.value } : {},
     });
     syncing.resume();
   };
   await panel((sheet, close) => {
-    sheet.classList.add('fit');
     const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass));
     const box = h('button', { class: 'item check', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
     const state = h('p', { class: 'syncstatus' });
@@ -1368,7 +1388,7 @@ async function syncingSheet() {
       state.textContent = `Calendar: ${syncing.line('calendar')}\nContacts: ${syncing.line('contacts')}`;
     };
     const run = async (opts) => {
-      save();
+      try { save(); } catch (e) { message(e.message, true); return; }
       state.textContent = 'Syncing…';
       try { await syncing.sync(opts); } catch (e) { failure(e); }
       draw();
@@ -1377,16 +1397,17 @@ async function syncingSheet() {
     put(sheet, h('h2', {}, 'Syncing'),
       h('div', {}, h('label', {}, 'Calendar address (CalDAV)'), cal),
       h('div', {}, h('label', {}, 'Contacts address (CardDAV)'), con),
+      h('div', { class: 'login' }, h('div', {}, h('label', {}, 'Days back'), back), h('div', {}, h('label', {}, 'Days ahead'), ahead)),
       box, login, state,
       h('div', { class: 'row rebuild' }, h('button', { class: 'primary', onclick: () => run({}) }, 'Sync'), h('span', {}, 'Rebuild'), h('button', { onclick: () => run({ only: 'calendar', rebuild: true }) }, 'Calendar'), h('button', { onclick: () => run({ only: 'contacts', rebuild: true }) }, 'Contacts')),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
           if (!(await ask('Reset Syncing?', 'The addresses and the saved login are removed. Items already on the server stay until you sync again.', [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, primary: true }]))) return;
-          config.update({ settings: { 'sync.calendar': '', 'sync.contacts': '', 'sync.webdav': '', 'sync.username': '' }, secrets: { 'sync.password': '' } });
+          config.update({ settings: { 'sync.calendar': '', 'sync.contacts': '', 'sync.webdav': '', 'sync.username': '', 'sync.back': '', 'sync.ahead': '' }, secrets: { 'sync.password': '' } });
           message('Syncing reset'); close(true);
         } }, 'Reset'),
-        h('button', { class: 'primary', onclick: () => { save(); message('Syncing saved'); close(true); syncSoon(); } }, 'Save')));
+        h('button', { class: 'primary', onclick: () => { try { save(); } catch (e) { message(e.message, true); return; } message('Syncing saved'); close(true); syncSoon(); } }, 'Save')));
   });
 }
 
@@ -1399,8 +1420,7 @@ async function settings() {
   let note = '';
   for (;;) {
     const what = await panel((sheet, close) => {
-      sheet.classList.add('fit');
-      const normal = h('div', { class: 'list compact' },
+      const normal = h('div', { class: 'list' },
         h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), h('span', { class: 'meta' }, `${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
         h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debugging'), h('span', { class: 'meta' }, '›')),
         h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
