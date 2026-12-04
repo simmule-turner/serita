@@ -391,3 +391,7 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.22: `core/parse.js`, `core/outline.js`, `core/document.js`, `test/incremental.test.js`, `ROADMAP.org`, `app/main.js`, `app.css`, `test/browser/syncing.mjs`, `README.org`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `core/manuals.js`
 - Original code. Reading an edited text again from the earlier result (the lines before and after the change keep their nodes) and reading a document's tree only when asked for; nothing is taken from any other program.
 - Original code. The Syncing sheet puts the Calendar and Contacts checkboxes on their status lines and makes Sync plain.
+
+### 0.17.23: `app.css`, `test/browser/sheets.mjs`, `app/version.js`, `package.json`, `sw.js`, `CHANGELOG.org`
+- Original code. Sync and Rebuild on the Syncing sheet take the first two of three equal columns, so they line up with the buttons below.
+- Original code. A panel and its scrim set `touch-action: pan-x pan-y`, so a pinch does not zoom the page while a panel is open.

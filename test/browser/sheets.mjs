@@ -19,6 +19,8 @@ await view('Outline');
 
 await page.locator('.ol-head .title').first().click();
 ok(await sheet.locator('.cols2 .col').count() === 2, 'the heading sheet has two columns');
+const touch = await page.evaluate(() => [document.querySelector('#layer .scrim'), document.querySelector('#layer .sheet'), document.querySelector('#layer .sheet button'), document.querySelector('#layer .sheet .body') ?? document.querySelector('#layer .sheet')].map((e) => getComputedStyle(e).touchAction));
+ok(touch.every((t) => t === 'pan-x pan-y'), `a panel and its scrim do not pinch-zoom (${touch.join(', ')})`);
 for (const n of ['Add note', 'TODO heading', 'Heading ↔ text', 'Clock in', 'Clock out', 'Cancel clock', 'Promote tree', 'Cut', 'Copy', 'Refile', 'Archive']) ok(await item(n).count() === 1, `heading sheet has ${n}`);
 await item('Archive').click();
 await item('ARCHIVE tag').click();

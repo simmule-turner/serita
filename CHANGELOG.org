@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.23
+Panels no longer zoom when you pinch, like the views, so the app stays a fixed full-screen form. On the Syncing sheet, Sync and Rebuild line up with the buttons below them.
+Verified: the sheets and syncing browser tests.
+
 * 0.17.22
 Editing a large file is faster: after a change only the lines that changed are read again, so a 50,000-line file takes about a seventh of the time per edit. The Syncing sheet no longer scrolls: Calendar and Contacts checkboxes sit on their status lines, which keep their labels while syncing, and Sync and Rebuild are narrower, with Save the only blue button, and blue buttons have the same border as the others.
 Verified: the unit suite and the commands, app, views, lists, motion and syncing browser tests.

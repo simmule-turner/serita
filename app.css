@@ -28,6 +28,7 @@ body:has(#layer .scrim) #message { position: relative; z-index: 11; background: 
 body:has(#layer .scrim) #message.error { color: var(--danger); }
 #layer .scrim { z-index: 10; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
 #layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+#layer .scrim, #layer .sheet, #layer .sheet * { touch-action: pan-x pan-y; } /* panels scroll and pan but do not pinch-zoom, like the views */
 #layer .sheet::before { content: ''; align-self: center; width: 52px; height: 5px; border-radius: 3px; background: var(--line); flex: none; }
 .sheet .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet .head button.dismiss { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
@@ -318,8 +319,7 @@ sup.em-script { top: -0.3em; }
 .sheet .row.rebuild { align-items: center; }
 .sheet .item.check.sync { gap: 8px; padding-top: 2px; padding-bottom: 2px; min-height: 0; }
 .sheet .item.check.sync .kind { flex: none; }
-.sheet .row.rebuild { justify-content: flex-start; }
-.sheet .row.rebuild > button { flex: 0 0 7em; }
+.sheet .row.rebuild { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sheet .login { display: flex; gap: 8px; }
 .sheet .login > div { flex: 1 1 0; min-width: 0; }
 .sheet .row.rebuild > button { min-width: 0; }
