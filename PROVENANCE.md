@@ -377,3 +377,6 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.17.18: `core/sync.js`, `core/manuals.js`, `app/main.js` (Debug log, Show filter), `app/ui/config.js`, `app.css`, `README.org`, `examples/config.org`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `test/syncing.test.js`, `test/browser/commands.mjs`, `test/browser/export.mjs`
 - Original code. A UID is added to a vCard that has none, from the same hash the resource name uses; written from RFC 6350 and 6352 and the server's answer, no code from any other program.
+
+### 0.17.19: `core/sync-agenda.js`, `core/manuals.js`, `app/main.js` (Debug log screen, kept log), `app.css`, `README.org`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `test/browser/commands.mjs`
+- Original code. The log is kept in localStorage by our own code; the heading check reads the outline analysis already in the app; nothing is taken from any other program.

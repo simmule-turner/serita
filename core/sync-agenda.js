@@ -3,6 +3,7 @@
 
 import { bodyOf } from './body.js';
 import { propertiesOf } from './properties.js';
+import { analyze } from './outline.js';
 import { escape, fold } from './export-ics.js';
 import { hash } from './sync.js';
 
@@ -19,6 +20,8 @@ const LATE = /^(?:Sched\.|In\s+\d+ d\.:|\d+ d\. ago:)/;
 export function agendaIcs(view, files, { now, alarm = 0, includeBody = true, excludeTags = [], name = 'agenda' }) {
   const stamp = `${ymd(now)}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
   const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', `X-WR-CALNAME:${name}`, 'PRODID:-//Serita//Org mode//EN', 'CALSCALE:GREGORIAN'];
+  const headings = new Map(); // file index: the lines of its headings; an entry on any other line (a sexp line, say) has no properties or body of its own
+  const atHeading = (fi, line) => { if (!headings.has(fi)) headings.set(fi, new Set(analyze(files[fi].text).heads.map((h) => h.line))); return headings.get(fi).has(line); };
   for (const day of view.days) {
     for (const e of day.entries) {
       if (e.done || LATE.test((e.label ?? '').trim())) continue;
@@ -37,7 +40,7 @@ export function agendaIcs(view, files, { now, alarm = 0, includeBody = true, exc
       lines.push(`SUMMARY:${escape(summary)}`);
       const cats = [...(e.tags ?? []), ...(file && e.category ? [e.category] : [])];
       if (cats.length) lines.push(`CATEGORIES:${cats.map(escape).join(',')}`);
-      if (file && e.kind !== 'sexp') { // a bare %%(...) line is not under a heading
+      if (file && atHeading(e.file, e.line)) {
         const loc = propertiesOf(file.text, e.line).find(([k]) => k.toUpperCase() === 'LOCATION')?.[1];
         if (loc) lines.push(`LOCATION:${escape(loc)}`);
         if (includeBody) {

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.19
+The Debug log in Settings, Debugging is a scrolling area with drop-downs for the kind of line (All, Keys, Export, Sync) and how many of the last lines to show. It keeps its lines across restarts, so an update no longer wipes what you recorded. Syncing no longer stops with "Not at a heading" for any agenda entry that is not on a heading line.
+Verified: the commands, export and syncing browser tests.
+
 * 0.17.18
 Settings, Debugging has one Debug log for what the keyboard sends, what exports did and what Syncing sent; Show picks All, Keys, Export or Sync, and Copy copies what is shown. Syncing contacts works with servers that need a UID on every card, such as Radicale: a card without one is given one when it is sent.
 Verified: the syncing, export and commands browser tests.

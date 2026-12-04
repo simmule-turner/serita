@@ -444,14 +444,17 @@ async function includeReader(b) {
   return (p) => cache.get(p) ?? undefined;
 }
 
-/** What the app did, for Settings, Debugging: the newest 300 lines of each kind (export, key, sync), kept while the app is open, and only while Record debug log is on. */
-const debugLines = [];
+/** What the app did, for Settings, Debugging: the newest 300 lines of each kind (export, key, sync), kept across restarts, and only added to while Record debug log is on. */
+const debugLines = JSON.parse(localStorage.getItem('serita.debugLog') ?? '[]');
+let debugSaving = null;
+const saveDebugLog = () => { clearTimeout(debugSaving); debugSaving = setTimeout(() => localStorage.setItem('serita.debugLog', JSON.stringify(debugLines)), 400); };
 function dlog(text, kind = 'export') {
   if (!debugLogOn()) return;
   const t = new Date();
   debugLines.push({ kind, line: `${t.toTimeString().slice(0, 8)}.${String(t.getMilliseconds()).padStart(3, '0')} ${kind} ${text}` });
   let n = 0;
   for (let i = debugLines.length - 1; i >= 0; i--) if (debugLines[i].kind === kind && ++n > 300) { debugLines.splice(i, 1); break; }
+  saveDebugLog();
 }
 
 /** Says where an unresolved link is: Org's message names the link but not the line. */
@@ -5086,23 +5089,35 @@ function klog(...parts) { dlog(parts.join(' '), 'key'); }
 
 /** Settings, Debugging: the debug log, off until turned on; Show picks the kind of line. */
 let debugShow = 'all';
+let debugCount = 100;
+
 async function debugging() {
   const SHOW = [['all', 'All'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync']];
-  const shown = () => debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).map((l) => l.line);
+  const COUNTS = [25, 50, 100, 300];
+  const shown = () => debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line);
+  const pick = (label, options, value, act) => {
+    const sel = h('select', { 'aria-label': label, onchange: () => close_(`${act}-${sel.value}`) }, ...options.map(([v, text]) => h('option', { value: String(v), ...(String(v) === String(value) ? { selected: '' } : {}) }, text)));
+    return h('div', {}, h('label', {}, label), sel);
+  };
+  let close_;
   for (;;) {
     const act = await panel((sheet, close) => {
+      close_ = close;
+      const log = h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)');
+      requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
       put(sheet, h('h2', {}, 'Debugging'),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record debug log'), h('span', { class: 'meta' }, debugLogOn() ? 'On' : 'Off'))),
         h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
-        h('div', { class: 'row' }, ...SHOW.map(([k, label]) => h('button', { class: debugShow === k ? 'primary' : '', 'aria-pressed': String(debugShow === k), onclick: () => close(`show-${k}`) }, label))),
-        h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)'),
+        h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
+        log,
         h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'toggle') config.update({ settings: { 'view.debugLog': String(!debugLogOn()) } });
     else if (act.startsWith('show-')) debugShow = act.slice(5);
-    else if (act === 'clear') debugLines.length = 0;
+    else if (act.startsWith('count-')) debugCount = Number(act.slice(6));
+    else if (act === 'clear') { debugLines.length = 0; saveDebugLog(); }
     else if (act === 'copy') { try { await navigator.clipboard.writeText(shown().join('\n')); message('Copied the debug log'); } catch { message('Could not copy to the clipboard', true); } }
   }
 }

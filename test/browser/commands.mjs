@@ -109,9 +109,10 @@ await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugg
 const logged = await page.locator('.debuglogtext').textContent();
 ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the debug log lists key events and the chord they became');
 ok(await btn('Copy').count() === 1 && await btn('Clear').count() === 1, 'the log can be copied and cleared');
-await btn('Sync', { exact: true }).click(); ok(!(await page.locator('.debuglogtext').textContent()).includes('keydown'), 'Show Sync leaves the key lines out');
-await btn('Keys', { exact: true }).click(); ok((await page.locator('.debuglogtext').textContent()).includes(' key keydown'), 'Show Keys lists the key lines, tagged key');
-await btn('All', { exact: true }).click();
+await sheet.getByLabel('Show').selectOption('sync'); ok(!(await page.locator('.debuglogtext').textContent()).includes('keydown'), 'Show Sync leaves the key lines out');
+await sheet.getByLabel('Show').selectOption('key'); ok((await page.locator('.debuglogtext').textContent()).includes(' key keydown'), 'Show Keys lists the key lines, tagged key');
+await sheet.getByLabel('Last lines').selectOption('25'); ok((await page.locator('.debuglogtext').textContent()).split('\n').length <= 25, 'Last lines limits how many lines show');
+await sheet.getByLabel('Show').selectOption('all');
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Settings: one search over every setting, the Emacs sections, new rows, Appearance and Debugging
@@ -153,7 +154,8 @@ ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cel
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
-ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await btn(/^(All|Keys|Export|Sync)$/).count()) === 4, 'Debugging has one debug log with All, Keys, Export and Sync');
+ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await sheet.getByLabel('Show').locator('option').allTextContents()).join() === 'All,Keys,Export,Sync' && (await sheet.getByLabel('Last lines').locator('option').count()) === 4, 'Debugging has one debug log with drop-downs for the kind and the number of lines');
+ok((await sheet.locator('.debuglogtext').boundingBox()).height >= 120 && (await btn('Copy').isVisible()) && (await btn('Copy').boundingBox()).y + 44 <= 740, 'the log is a scrolling area of its own and Copy stays on screen');
 ok((await sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 
