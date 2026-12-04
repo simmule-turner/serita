@@ -60,6 +60,7 @@ import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
 import { exportIcs, ICS_DEFAULTS } from '../core/export-ics.js';
 import { exportVcard, importVcf } from '../core/vcard.js';
+import { createSyncing } from './ui/syncing.js';
 import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
@@ -71,6 +72,7 @@ import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
 import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
+import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
 import { blocks as sourceBlocks, languageOf as babelLanguage } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
 import { indentLisp } from '../core/lisp-indent.js';
@@ -145,6 +147,7 @@ const imageShow = new Map(); // buffer id -> { on, linked }: what C-c C-x C-v ch
 const imagesOn = (b) => imageShow.get(b.id)?.on ?? startupImages(b.text) ?? setting('org-startup-with-inline-images') === 't';
 const remoteImages = () => ['download', 'cache'].includes(setting('org-display-remote-inline-images'));
 const prettyEntities = () => setting('org-pretty-entities') === 't';
+const hideMarkers = () => setting('org-hide-emphasis-markers') === 't';
 const hideStars = () => setting('org-hide-leading-stars') === 't';
 const wrapCells = () => setting('org-table-widget-wrap-columns') === 't';
 /** C-c } and C-c { are on for this session only, as Emacs's are for the buffer. */
@@ -161,7 +164,14 @@ const setView = (mode) => config.update({ settings: { 'view.mode': mode } });
 const toolRowOn = (mode) => (mode === 'text' ? setting('view.toolRowText') !== 'false' : setting('view.toolRowOutline') === 'true');
 const THEMES = ['system', 'light', 'dark'];
 const theme = () => (THEMES.includes(setting('view.theme')) ? setting('view.theme') : 'system');
-const applyTheme = () => { document.documentElement.dataset.theme = theme() === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme(); };
+const colorMeta = (mode) => { const n = Object.keys(colorsOf(mode)).length; return n === 0 ? 'Default' : `${n} changed`; };
+const colorsOf = (mode) => savedColors(setting(`view.colors.${mode}`));
+const applyColors = () => {
+  let el = document.getElementById('user-colors');
+  if (!el) { el = document.createElement('style'); el.id = 'user-colors'; document.head.append(el); }
+  el.textContent = colorStyle(colorsOf('light'), colorsOf('dark'));
+};
+const applyTheme = () => { document.documentElement.dataset.theme = theme() === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme(); applyColors(); };
 const FONTS = { monospace: 'ui-monospace, Menlo, Consolas, monospace', 'sans-serif': 'system-ui, sans-serif', serif: 'ui-serif, Georgia, serif', system: 'system-ui, sans-serif' };
 const fontChoice = () => setting('view.font') ?? 'monospace';
 const fontFamily = () => FONTS[fontChoice()] ?? `"${fontChoice().replace(/["\\]/g, '')}", monospace`;
@@ -391,8 +401,9 @@ function icsOptions() {
 function icsList(k, dflt) { const v = (setting(`org-icalendar-${k}`) ?? '').trim(); const l = v === '' ? dflt : v === 'nil' ? [] : v.split(/\s+/); return l.length ? l.join(' ') : 'None'; }
 
 /** The agenda files as calendars, one per file, named as the file with .ics. */
-async function agendaCalendars() {
+async function agendaCalendars({ empty = false } = {}) {
   const files = await agendaSources();
+  if (!files.length && empty) return [];
   if (!files.length) throw new Error('No agenda files. Settings, Emacs, Agenda files');
   return files.map((f) => ({ name: `${f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, '')}.ics`, text: exportIcs(f.text, { ...icsOptions(), name: f.name.replace(/\.org$/i, '').replace(/^.*\//, '').replace(/^[a-z]+:/, ''), user: user.full, now: app.clock.now(), timezone: null }) }));
 }
@@ -610,7 +621,7 @@ $('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.cl
 $('modeline').addEventListener('click', (e) => { if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto'](); });
 
 function render() {
-  Object.assign(scriptDisplay, { entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
+  Object.assign(scriptDisplay, { markers: hideMarkers(), entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
   const s = session.state();
   $('tabs').replaceChildren(...s.buffers.map((b) => h('span', { class: `tab${b.id === s.current ? ' current' : ''}` },
     h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, b.title + (b.dirty ? ' *' : '')),
@@ -780,6 +791,7 @@ async function handleSave(r, id) {
     const b = session.state().buffers.find((x) => x.id === id);
     recent.add(b.name);
     updatePending().catch(failure);
+    syncSoon().catch(failure);
     message(navigator.onLine ? `Wrote ${b.name}` : `Wrote ${b.name} (offline; it will be sent when you are back online)`);
     return true;
   }
@@ -1272,11 +1284,12 @@ async function setup(p) {
       h('div', {}, h('label', {}, def.secret[1]), secret),
       h('p', {}, 'Stored in this browser, on this device only.'),
       h('div', { class: 'row' },
+        h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
+          if (!(await ask(`Reset ${def.title}?`, `The ${def.title} settings and the saved ${def.secret[1].toLowerCase()} are removed.`, [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, primary: true }]))) return;
           config.update({ settings: Object.fromEntries(def.fields.map(([k]) => [k, ''])), secrets: { [def.secret[0]]: '' } });
-          await rebuild(); await updatePending(); message(`${def.title} removed`); close(true);
-        } }, 'Remove'),
-        h('button', { onclick: () => close(undefined) }, 'Cancel'),
+          await rebuild(); await updatePending(); message(`${def.title} reset`); close(true);
+        } }, 'Reset'),
         h('button', { class: 'primary', onclick: async () => {
           // A token never has spaces or line breaks; they come from copying, and the browser refuses to send them.
           const secretValue = p === 'github' ? secret.value.trim() : secret.value;
@@ -1285,6 +1298,95 @@ async function setup(p) {
           try { await rebuild(); await updatePending(); message(config[`${p}Ready`]() ? `${def.title} set up` : `${def.title} needs every field before it can be used`); } catch (e) { failure(e); }
           close(true);
         } }, 'Save')));
+  });
+}
+
+/** Settings, Syncing: the calendar and the address book kept on a CalDAV and a CardDAV server. */
+const syncing = createSyncing({
+  config, store: localStorage, now: () => app.clock.now(),
+  texts: {
+    calendar: async () => (await agendaCalendars({ empty: true })).map((c) => c.text),
+    contacts: async () => (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: '3.0' })),
+  },
+});
+
+async function contactSources() {
+  const files = [];
+  for (const name of contactFiles()) {
+    const open = session.state().buffers.find((b) => b.name === name);
+    if (open) { files.push({ name, text: open.text }); continue; }
+    const r = await readSaved(name).catch(() => null);
+    if (r) files.push({ name, text: r.text });
+  }
+  return files;
+}
+
+function syncSummary() {
+  const s = syncing.settings();
+  const on = [s.calendar && 'Calendar', s.contacts && 'Contacts'].filter(Boolean);
+  return on.length ? on.join(', ') : 'Not set up';
+}
+
+let syncRunning = false;
+/** Syncs without asking: after a file is saved, when the app returns, at launch. A refused login stops it until the settings change. */
+async function syncSoon() {
+  const s = syncing.settings();
+  if (syncRunning || syncing.stopped() || (!s.calendar && !s.contacts)) return;
+  syncRunning = true;
+  try {
+    const r = await syncing.sync();
+    const bad = Object.values(r).find((x) => x?.error);
+    if (bad) message(`Syncing: ${bad.error}`, true);
+  } finally { syncRunning = false; }
+}
+
+async function syncingSheet() {
+  const s = syncing.settings();
+  const hasPassword = !!config.secrets()['sync.password'];
+  let useWebdav = s.useWebdav;
+  const field = (label, value, extra = {}) => h('input', { value, autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': label, ...extra });
+  const cal = field('Calendar address (CalDAV)', s.calendar, { placeholder: 'https://example.com/me/calendar/' });
+  const con = field('Contacts address (CardDAV)', s.contacts, { placeholder: 'https://example.com/me/contacts/' });
+  const user = field('User name', config.settings()['sync.username'] ?? '');
+  const pass = field('Password', '', { type: 'password', placeholder: hasPassword ? 'Unchanged' : '' });
+  const save = () => {
+    config.update({
+      settings: { 'sync.calendar': cal.value.trim(), 'sync.contacts': con.value.trim(), 'sync.webdav': String(useWebdav), 'sync.username': user.value.trim() },
+      secrets: pass.value ? { 'sync.password': pass.value } : {},
+    });
+    syncing.resume();
+  };
+  await panel((sheet, close) => {
+    sheet.classList.add('fit');
+    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass));
+    const box = h('button', { class: 'item check', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
+    const state = h('p', { class: 'syncstatus' });
+    const draw = () => {
+      box.setAttribute('aria-checked', String(useWebdav));
+      box.replaceChildren(h('span', {}, useWebdav ? '☑' : '☐'), h('span', {}, 'Use WebDAV credentials'));
+      login.hidden = useWebdav;
+      state.textContent = `Calendar: ${syncing.line('calendar')}\nContacts: ${syncing.line('contacts')}`;
+    };
+    const run = async (opts) => {
+      save();
+      state.textContent = 'Syncing…';
+      try { await syncing.sync(opts); } catch (e) { failure(e); }
+      draw();
+    };
+    draw();
+    put(sheet, h('h2', {}, 'Syncing'),
+      h('div', {}, h('label', {}, 'Calendar address (CalDAV)'), cal),
+      h('div', {}, h('label', {}, 'Contacts address (CardDAV)'), con),
+      box, login, state,
+      h('div', { class: 'row rebuild' }, h('button', { class: 'primary', onclick: () => run({}) }, 'Sync'), h('span', {}, 'Rebuild'), h('button', { onclick: () => run({ only: 'calendar', rebuild: true }) }, 'Calendar'), h('button', { onclick: () => run({ only: 'contacts', rebuild: true }) }, 'Contacts')),
+      h('div', { class: 'row' },
+        h('button', { onclick: () => close(undefined) }, '‹ Settings'),
+        h('button', { class: 'danger', onclick: async () => {
+          if (!(await ask('Reset Syncing?', 'The addresses and the saved login are removed. Items already on the server stay until you sync again.', [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, primary: true }]))) return;
+          config.update({ settings: { 'sync.calendar': '', 'sync.contacts': '', 'sync.webdav': '', 'sync.username': '' }, secrets: { 'sync.password': '' } });
+          message('Syncing reset'); close(true);
+        } }, 'Reset'),
+        h('button', { class: 'primary', onclick: () => { save(); message('Syncing saved'); close(true); syncSoon(); } }, 'Save')));
   });
 }
 
@@ -1297,16 +1399,19 @@ async function settings() {
   let note = '';
   for (;;) {
     const what = await panel((sheet, close) => {
-      const normal = h('div', { class: 'list' },
+      sheet.classList.add('fit');
+      const normal = h('div', { class: 'list compact' },
         h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), h('span', { class: 'meta' }, `${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
         h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debugging'), h('span', { class: 'meta' }, '›')),
         h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
         h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), h('span', { class: 'meta' }, `${summary('github')} ›`)),
         h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), h('span', { class: 'meta' }, `${summary('webdav')} ›`)),
+        h('button', { class: 'item', onclick: () => close('syncing') }, h('span', {}, 'Syncing'), h('span', { class: 'meta' }, `${syncSummary()} ›`)),
         h('div', { class: 'item' }, h('span', {}, 'Settings file'),
           h('span', { class: 'btns' }, h('button', { onclick: () => close('export') }, 'Export'), h('button', { onclick: () => close('import') }, 'Import'))),
-        h('p', { class: 'note' }, 'Tokens and passwords are stored on this device.'),
-        h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)));
+        waiting ? h('button', { class: 'item', onclick: () => close('restart') }, h('span', {}, 'Restart to update'), h('span', { class: 'meta' }, `${VERSION} to ${waiting.version} ›`)) : null,
+        h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
+        h('p', { class: 'note' }, 'Tokens and passwords are stored on this device.'));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
       const fill = () => {
@@ -1324,14 +1429,14 @@ async function settings() {
       const input = h('input', { type: 'search', value: query, placeholder: 'Search settings', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Search settings' });
       input.addEventListener('input', () => { query = input.value; fill(); });
       fill();
-      put(sheet, h('h2', {}, 'Settings'), note ? h('p', {}, note) : null, input, normal, found,
-        waiting ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => { close(undefined); restart(); } }, 'Restart to update')) : null,
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Close')));
+      put(sheet, h('h2', {}, 'Settings'), note ? h('p', {}, note) : null, input, normal, found);
     }, { keep: 'settings' });
     note = '';
     if (what?.run) { const r = await what.run(); if (r === 'closed') return; if (typeof r === 'string') note = r; continue; }
     if (what === undefined) return;
+    if (what === 'restart') { restart(); return; }
     if (what === 'github' || what === 'webdav') await setup(what);
+    else if (what === 'syncing') await syncingSheet();
     else if (what === 'emacs-settings') await emacsSettings();
     else if (what === 'appearance') await appearance();
     else if (what === 'debugging') await debugging();
@@ -1428,6 +1533,7 @@ const EMACS_ROWS = [
   ['Keys and editing', 'emacs', 'Emacs keys', () => yesNo(emacsKeys()), 'keyboard bindings'],
   ['Keys and editing', 'shift-select', 'Shift-selection', () => yesNo(setting('org-support-shift-select') === 't'), 'S-left S-right shift arrow'],
   ['Keys and editing', 'beep', 'Beep on errors', () => yesNo(beepOn()), 'sound'],
+  ['Keys and editing', 'markers', 'Hide emphasis markers', () => yesNo(hideMarkers()), 'bold italic underline code verbatim asterisk slash markup'],
   ['Keys and editing', 'stars', 'Hide leading stars', () => yesNo(hideStars()), 'headings'],
   ['Keys and editing', 'indented', 'Indent files on open', () => yesNo(indentSetting()), 'org-indent-mode'],
   ['Keys and editing', 'tags-column', 'Tag column', () => String(tagsColumn()), 'tags align'],
@@ -1441,7 +1547,7 @@ const EMACS_ROWS = [
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
 const LOCK = { 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
-  stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
+  markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
@@ -1598,6 +1704,29 @@ async function tableWidthDialog() {
   config.update({ settings: { 'org-table-widget-max-width-fraction': String(n / 100) } });
 }
 
+/** Settings, Appearance, Light colors or Dark colors: each color with a picker and its hex value. Save keeps only the colors that differ from the default. */
+async function colorsDialog(mode) {
+  const title = mode === 'dark' ? 'Dark colors' : 'Light colors';
+  const saved = colorsOf(mode);
+  const values = Object.fromEntries(COLORS.map(([name]) => [name, saved[name] ?? defaultColor(mode, name)]));
+  const result = await panel((sheet, close) => {
+    const rows = COLORS.map(([name, label]) => {
+      const picker = h('input', { type: 'color', value: values[name], 'aria-label': `${label} picker` });
+      const text = h('input', { value: values[name], autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': `${label} as #rrggbb`, class: 'hex' });
+      picker.addEventListener('input', () => { values[name] = picker.value; text.value = picker.value; });
+      text.addEventListener('input', () => { if (isHex(text.value.trim())) { values[name] = text.value.trim().toLowerCase(); picker.value = values[name]; } });
+      return h('div', { class: 'colorrow' }, h('span', {}, label), picker, text);
+    });
+    put(sheet, h('h2', {}, title), h('p', {}, 'Each color as #rrggbb. A color left at its default follows the app.'), h('div', { class: 'list' }, ...rows),
+      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Appearance'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(values) }, 'Save')));
+  });
+  if (result === undefined) return;
+  const key = `view.colors.${mode}`;
+  if (result === RESET) { config.update({ settings: { [key]: '' } }); message(`${title} are the defaults`); return; }
+  const changed = Object.fromEntries(COLORS.filter(([name]) => result[name].toLowerCase() !== defaultColor(mode, name).toLowerCase()).map(([name]) => [name, result[name].toLowerCase()]));
+  config.update({ settings: { [key]: Object.keys(changed).length ? JSON.stringify(changed) : '' } });
+}
+
 /** The rows of Appearance that are a toggle or a dialog; true when `what` is one of them. */
 async function appearanceRow(what) {
   if (what === 'tools-text') config.update({ settings: { 'view.toolRowText': String(!toolRowOn('text')) } });
@@ -1605,6 +1734,7 @@ async function appearanceRow(what) {
   else if (what === 'table-wrap') config.update({ settings: { 'org-table-widget-wrap-columns': wrapCells() ? '' : 't' } });
   else if (what === 'table-zebra') config.update({ settings: { 'org-table-widget-zebra-stripe': zebraRows() ? '' : 't' } });
   else if (what === 'table-width') await tableWidthDialog();
+  else if (what === 'colors-light' || what === 'colors-dark') await colorsDialog(what.slice(7));
   else if (what === 'pretty') config.update({ settings: { 'org-pretty-entities': prettyEntities() ? '' : 't' } });
   else if (what === 'scripts') config.update({ settings: { 'org-use-sub-superscripts': setting('org-use-sub-superscripts') === '{}' ? 't' : '{}' } });
   else return false;
@@ -1635,6 +1765,8 @@ async function appearance() {
         h('div', { class: 'list' }, row('tools-text', 'Tool row in the Text view', toolRowOn('text') ? 'On' : 'Off'), row('tools-outline', 'Tool row in the Outline view', toolRowOn('outline') ? 'On' : 'Off')),
         h('div', { class: 'sec' }, 'Tables'),
         h('div', { class: 'list' }, row('table-wrap', 'Wrap table cells', wrapCells() ? 'On' : 'Off'), row('table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`), row('table-zebra', 'Stripe table rows', zebraRows() ? 'On' : 'Off')),
+        h('div', { class: 'sec' }, 'Colors'),
+        h('div', { class: 'list' }, row('colors-dark', 'Dark colors', colorMeta('dark')), row('colors-light', 'Light colors', colorMeta('light'))),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'appearance' });
     if (what === undefined) return;
@@ -5107,6 +5239,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (missedNotice) { message(missedNotice); missedNotice = null; }
   checkCurrent();
+  syncSoon().catch(failure);
 });
 window.addEventListener('online', checkCurrent);
 
@@ -5210,6 +5343,7 @@ async function startSession() {
     if (file) await openSample(file); else session.newScratch();
   }
   restoring = false;
+  syncSoon().catch(failure);
   saveSession();
   // The files were opened from their saved copies; storage is looked at now, without holding anything up.
   for (const b of session.state().buffers) if (b.name) checkChanged(b.id);

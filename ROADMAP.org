@@ -3,17 +3,13 @@
 Planned work only. Phase order is in SPEC.md section 12.
 
 * Phase 1: Foundations (in progress)
-- WebDAV from a browser needs the server to allow cross-origin requests for its methods and headers; check this against your server.
 - GitHub: files over 1 MB, branch names containing a slash, and an empty repository (none are verified against the live service yet).
 - Merge for very large, very different files (it asks the user to pick a side today).
 - Folder access in the browser (needs a stored folder handle; native apps do it fully).
 - Incremental reparse on edit (the document model reparses fully today).
-
-- Try Device files on a real Chromebook, including reopening a device file from Recents after a restart (the tests use fake file handles).
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
 * Later: screen and views
-- Empty folders are not shown when browsing, because storage lists files only.
 - Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines, and god-mode for the C-c prefix.
 - Org Compact Guide keys not built, each for a reason: C-c C-x q (tag groups need the #+TAGS group syntax); C-' and C-, (cycle the agenda files; the agenda here chooses its files in a sheet); the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
 - Narrowing applies to the Text view; the Outline view has no cursor to narrow around.
@@ -22,9 +18,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Search: C-s with the context of the view.
 - What Emacs does with the folds a search opened when the search is accepted (this build leaves them open and closes them on cancel).
 - The heading title popup's three buttons, which insert at the cursor: footnote (A with a superscript 1), timer (stopwatch), and timestamp (calendar: C-c ., C-c !, C-u C-c ., S-up and S-down change it). They arrive with their features: timestamps and timers in the dates phase; the footnote command (C-c C-x f) exists, its button does not.
-
-* Later: init file
-- Settings an init file can set that Serita keeps but does not use yet: org-babel-load-languages (with Babel, when it comes).
 
 * Later: tables
 - Sorting a table with a function of your own (lambda or any Lisp function), which needs the Lisp interpreter; the built-in names work.
@@ -36,25 +29,12 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Agenda: agenda files other than the open ones, filters by top headline and by saved views, bulk actions that need a prompt Emacs shows (refile, scatter, function), the order of items of equal priority beyond what was recorded, an effort filter's sign (Emacs ignored it in our results).
 
 
-* Later: capture, refile and archive
-- Refile: ~org-refile-use-cache~ as a setting (the list is built each time here).
-
-* Later: Appearance
-- Customize Light and Dark colors.
-
 * Later: Emacs parity to revisit
-- Check against interactive Emacs, since batch Emacs has no window: C-n and C-p by screen line on wrapped lines, C-v and M-v by screen, and C-p on the first line away from column 0.
+- Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
 - After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
-
-* Later: Babel
-- Emacs Lisp functions a block cannot call yet that blocks commonly use: ~pp~, ~buffer-name~, ~time-convert~, and ~org-version~ and ~org-get-heading~.
-
-* Later: documentation
-- A Babel reference for the Info reader (~manual/babel.org~), written when Babel comes, with its keys and commands in the same test that checks the others.
 
 * Later: links and markup
 - Emphasis over a line break shows unstyled; Emacs finds it across line breaks.
-- The Text view underlines links and marks code, strike-through and underline, but cannot show bold or italic without moving letters; a later layer could.
 - Link types that need other programs (info, gnus, rmail, bbdb, w3m).
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 - Link completion of headings and files at the C-c C-l prompt.

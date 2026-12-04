@@ -51,6 +51,7 @@ const SIMPLE = {
   'org-startup-indented': ['org-startup-indented', bool],
   'display-line-numbers-mode': ['view.lineNumbers', (v) => (v === null || v === 0 ? 'false' : 'true')],
   'org-startup-truncated': ['view.wrap', (v) => (v === null ? 'true' : 'false')],
+  'org-hide-emphasis-markers': ['org-hide-emphasis-markers', bool],
   'org-hide-leading-stars': ['org-hide-leading-stars', bool],
   'org-archive-location': ['org-archive-location', text],
   'org-archive-mark-done': ['org-archive-mark-done', word],

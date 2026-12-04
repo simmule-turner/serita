@@ -1,0 +1,822 @@
+[
+ {
+  "id": "buf-cur",
+  "input": "#+begin_src emacs-lisp \n(bufferp (current-buffer))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(bufferp (current-buffer))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "buf-file",
+  "input": "#+begin_src emacs-lisp \n(and buffer-file-name (file-name-nondirectory buffer-file-name))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(and buffer-file-name (file-name-nondirectory buffer-file-name))\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "buf-major",
+  "input": "#+begin_src emacs-lisp \nmajor-mode\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nmajor-mode\n#+end_src\n\n#+RESULTS:\n: org-mode\n"
+ },
+ {
+  "id": "buf-modified",
+  "input": "#+begin_src emacs-lisp \n(buffer-modified-p)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(buffer-modified-p)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "buf-name-cur",
+  "input": "#+begin_src emacs-lisp \n(buffer-name (current-buffer))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(buffer-name (current-buffer))\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "buf-name-gb",
+  "input": "#+begin_src emacs-lisp \n(buffer-name (get-buffer (buffer-name)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(buffer-name (get-buffer (buffer-name)))\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "buf-name-type",
+  "input": "#+begin_src emacs-lisp \n(stringp (buffer-name))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(stringp (buffer-name))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "buf-name",
+  "input": "#+begin_src emacs-lisp \n(buffer-name)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(buffer-name)\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "buf-point",
+  "input": "#+begin_src emacs-lisp \n(> (point) 1)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(> (point) 1)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "gh-after",
+  "input": "* Parent\n** Child\nbody\n* Next sibling\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n",
+  "expect": "* Parent\n** Child\nbody\n* Next sibling\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n\n#+RESULTS:\n: Next sibling\n"
+ },
+ {
+  "id": "gh-comment-all",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Commented\n"
+ },
+ {
+  "id": "gh-comment-default",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-comment-nh",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: Commented\n"
+ },
+ {
+  "id": "gh-comment-np",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-comment-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-comment-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-comment-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-comment-nt",
+  "input": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* COMMENT Commented\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: COMMENT Commented\n"
+ },
+ {
+  "id": "gh-cookie-all",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-default",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-nh",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-np",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-cookie-nt",
+  "input": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Cookie [1/2] title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: Cookie [1/2] title\n"
+ },
+ {
+  "id": "gh-done-all",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Finished\n"
+ },
+ {
+  "id": "gh-done-default",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: DONE Finished\n"
+ },
+ {
+  "id": "gh-done-nh",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: DONE Finished\n"
+ },
+ {
+  "id": "gh-done-np",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: DONE Finished\n"
+ },
+ {
+  "id": "gh-done-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Finished\n"
+ },
+ {
+  "id": "gh-done-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Finished\n"
+ },
+ {
+  "id": "gh-done-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Finished\n"
+ },
+ {
+  "id": "gh-done-nt",
+  "input": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE Finished\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: DONE Finished\n"
+ },
+ {
+  "id": "gh-entry",
+  "input": "* H\n:PROPERTIES:\n:A: 1\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"A\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:A: 1\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"A\")\n#+end_src\n\n#+RESULTS:\n: 1\n"
+ },
+ {
+  "id": "gh-error",
+  "input": "#+TODO: TODO | DONE\n#+begin_src emacs-lisp \n(condition-case e (org-get-heading) (error (list (quote err) e)))\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n#+begin_src emacs-lisp \n(condition-case e (org-get-heading) (error (list (quote err) e)))\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "gh-full-all",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Everything here\n"
+ },
+ {
+  "id": "gh-full-default",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: TODO [#B] Everything here :x:\n"
+ },
+ {
+  "id": "gh-full-nh",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: TODO [#B] Everything here :x:\n"
+ },
+ {
+  "id": "gh-full-np",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: TODO Everything here :x:\n"
+ },
+ {
+  "id": "gh-full-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Everything here\n"
+ },
+ {
+  "id": "gh-full-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: [#B] Everything here\n"
+ },
+ {
+  "id": "gh-full-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: [#B] Everything here :x:\n"
+ },
+ {
+  "id": "gh-full-nt",
+  "input": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO [#B] Everything here :x:\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: TODO [#B] Everything here\n"
+ },
+ {
+  "id": "gh-lev",
+  "input": "** Level two\n#+begin_src emacs-lisp \n(org-current-level)\n#+end_src\n",
+  "expect": "** Level two\n#+begin_src emacs-lisp \n(org-current-level)\n#+end_src\n\n#+RESULTS:\n: 2\n"
+ },
+ {
+  "id": "gh-lev0",
+  "input": "#+begin_src emacs-lisp \n(org-current-level)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(org-current-level)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "gh-link-all",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-default",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-nh",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-np",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-link-nt",
+  "input": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Link [[https://x.org][site]] end\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: Link [[https://x.org][site]] end\n"
+ },
+ {
+  "id": "gh-nested",
+  "input": "* Parent\n** Child title\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n",
+  "expect": "* Parent\n** Child title\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n\n#+RESULTS:\n: Child title\n"
+ },
+ {
+  "id": "gh-none",
+  "input": "#+TODO: TODO | DONE\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "gh-plain-all",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-default",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-nh",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-np",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-plain-nt",
+  "input": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Plain title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: Plain title\n"
+ },
+ {
+  "id": "gh-prio-all",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Prioritized\n"
+ },
+ {
+  "id": "gh-prio-default",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: [#A] Prioritized\n"
+ },
+ {
+  "id": "gh-prio-nh",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: [#A] Prioritized\n"
+ },
+ {
+  "id": "gh-prio-np",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: Prioritized\n"
+ },
+ {
+  "id": "gh-prio-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Prioritized\n"
+ },
+ {
+  "id": "gh-prio-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: [#A] Prioritized\n"
+ },
+ {
+  "id": "gh-prio-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: [#A] Prioritized\n"
+ },
+ {
+  "id": "gh-prio-nt",
+  "input": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* [#A] Prioritized\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: [#A] Prioritized\n"
+ },
+ {
+  "id": "gh-prio",
+  "input": "* [#A] H\n#+begin_src emacs-lisp \n(org-entry-get nil \"PRIORITY\")\n#+end_src\n",
+  "expect": "* [#A] H\n#+begin_src emacs-lisp \n(org-entry-get nil \"PRIORITY\")\n#+end_src\n\n#+RESULTS:\n: A\n"
+ },
+ {
+  "id": "gh-star",
+  "input": "*** Deep one\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n",
+  "expect": "*** Deep one\n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n\n#+RESULTS:\n: Deep one\n"
+ },
+ {
+  "id": "gh-tags-all",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Tagged title\n"
+ },
+ {
+  "id": "gh-tags-default",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: Tagged title :a:b:\n"
+ },
+ {
+  "id": "gh-tags-nh",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: Tagged title :a:b:\n"
+ },
+ {
+  "id": "gh-tags-np",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: Tagged title :a:b:\n"
+ },
+ {
+  "id": "gh-tags-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Tagged title\n"
+ },
+ {
+  "id": "gh-tags-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Tagged title\n"
+ },
+ {
+  "id": "gh-tags-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Tagged title :a:b:\n"
+ },
+ {
+  "id": "gh-tags-nt",
+  "input": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* Tagged title :a:b:\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: Tagged title\n"
+ },
+ {
+  "id": "gh-tags",
+  "input": "* H :a:b:\n#+begin_src emacs-lisp \n(org-get-tags)\n#+end_src\n",
+  "expect": "* H :a:b:\n#+begin_src emacs-lisp \n(org-get-tags)\n#+end_src\n\n#+RESULTS:\n| a | b |\n"
+ },
+ {
+  "id": "gh-todo-all",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t t t)\n#+end_src\n\n#+RESULTS:\n: Task title\n"
+ },
+ {
+  "id": "gh-todo-default",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading )\n#+end_src\n\n#+RESULTS:\n: TODO Task title\n"
+ },
+ {
+  "id": "gh-todo-nh",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil nil nil t)\n#+end_src\n\n#+RESULTS:\n: TODO Task title\n"
+ },
+ {
+  "id": "gh-todo-np",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil nil t)\n#+end_src\n\n#+RESULTS:\n: TODO Task title\n"
+ },
+ {
+  "id": "gh-todo-nt-nc-np",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t t)\n#+end_src\n\n#+RESULTS:\n: Task title\n"
+ },
+ {
+  "id": "gh-todo-nt-nc",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t t)\n#+end_src\n\n#+RESULTS:\n: Task title\n"
+ },
+ {
+  "id": "gh-todo-nt-only-nc",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading nil t)\n#+end_src\n\n#+RESULTS:\n: Task title\n"
+ },
+ {
+  "id": "gh-todo-nt",
+  "input": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO Task title\n#+begin_src emacs-lisp \n(org-get-heading t)\n#+end_src\n\n#+RESULTS:\n: TODO Task title\n"
+ },
+ {
+  "id": "gh-todo",
+  "input": "#+TODO: TODO | DONE\n* TODO H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n: TODO\n"
+ },
+ {
+  "id": "gh-trail",
+  "input": "* Spaced title   \n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n",
+  "expect": "* Spaced title   \n#+begin_src emacs-lisp \n(org-get-heading)\n#+end_src\n\n#+RESULTS:\n: Spaced title\n"
+ },
+ {
+  "id": "pp-fn",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (list 1 (list 2 3)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (list 1 (list 2 3)))\n#+end_src\n\n#+RESULTS:\n: (1 (2 3))\n"
+ },
+ {
+  "id": "pp-out-alist",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '((a . 1) (b . 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '((a . 1) (b . 2)))\n#+end_src\n\n#+RESULTS:\n: ((a . 1) (b . 2))\n"
+ },
+ {
+  "id": "pp-out-cons",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(1 . 2))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(1 . 2))\n#+end_src\n\n#+RESULTS:\n: (1 . 2)\n"
+ },
+ {
+  "id": "pp-out-deep",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '((name . \"Alice\") (langs . (\"en\" \"fr\" \"de\")) (address . ((street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '((name . \"Alice\") (langs . (\"en\" \"fr\" \"de\")) (address . ((street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))))\n#+end_src\n\n#+RESULTS:\n: ((name . \"Alice\") (langs \"en\" \"fr\" \"de\")\n:  (address (street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))\n"
+ },
+ {
+  "id": "pp-out-empty",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '())\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '())\n#+end_src\n\n#+RESULTS:\n: nil\n"
+ },
+ {
+  "id": "pp-out-float",
+  "input": "#+begin_src emacs-lisp :results output\n(pp 1.5)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp 1.5)\n#+end_src\n\n#+RESULTS:\n: 1.5\n"
+ },
+ {
+  "id": "pp-out-int",
+  "input": "#+begin_src emacs-lisp :results output\n(pp 42)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp 42)\n#+end_src\n\n#+RESULTS:\n: 42\n"
+ },
+ {
+  "id": "pp-out-list",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(1 2 3))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(1 2 3))\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n"
+ },
+ {
+  "id": "pp-out-longlist",
+  "input": "#+begin_src emacs-lisp :results output\n(pp (number-sequence 1 40))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp (number-sequence 1 40))\n#+end_src\n\n#+RESULTS:\n: (1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26\n:    27 28 29 30 31 32 33 34 35 36 37 38 39 40)\n"
+ },
+ {
+  "id": "pp-out-longstr",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\" \"kappa lambda mu\" \"nu xi omicron pi\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\" \"kappa lambda mu\" \"nu xi omicron pi\"))\n#+end_src\n\n#+RESULTS:\n: (\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\"\n:  \"kappa lambda mu\" \"nu xi omicron pi\")\n"
+ },
+ {
+  "id": "pp-out-nested",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(a (b (c d)) e))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(a (b (c d)) e))\n#+end_src\n\n#+RESULTS:\n: (a (b (c d)) e)\n"
+ },
+ {
+  "id": "pp-out-nil",
+  "input": "#+begin_src emacs-lisp :results output\n(pp nil)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp nil)\n#+end_src\n\n#+RESULTS:\n: nil\n"
+ },
+ {
+  "id": "pp-out-quote",
+  "input": "#+begin_src emacs-lisp :results output\n(pp ''x)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp ''x)\n#+end_src\n\n#+RESULTS:\n: 'x\n"
+ },
+ {
+  "id": "pp-out-str",
+  "input": "#+begin_src emacs-lisp :results output\n(pp \"a b\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp \"a b\")\n#+end_src\n\n#+RESULTS:\n: \"a b\"\n"
+ },
+ {
+  "id": "pp-out-sym",
+  "input": "#+begin_src emacs-lisp :results output\n(pp 'foo)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp 'foo)\n#+end_src\n\n#+RESULTS:\n: foo\n"
+ },
+ {
+  "id": "pp-out-vec",
+  "input": "#+begin_src emacs-lisp :results output\n(pp [1 2 3])\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp [1 2 3])\n#+end_src\n\n#+RESULTS:\n: [1 2 3]\n"
+ },
+ {
+  "id": "pp-print",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(1 2)) (princ \"done\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(1 2)) (princ \"done\")\n#+end_src\n\n#+RESULTS:\n: (1 2)\n: done\n"
+ },
+ {
+  "id": "pp-str-alist",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '((a . 1) (b . 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '((a . 1) (b . 2)))\n#+end_src\n\n#+RESULTS:\n: ((a . 1) (b . 2))\n"
+ },
+ {
+  "id": "pp-str-cons",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(1 . 2))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(1 . 2))\n#+end_src\n\n#+RESULTS:\n: (1 . 2)\n"
+ },
+ {
+  "id": "pp-str-deep",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '((name . \"Alice\") (langs . (\"en\" \"fr\" \"de\")) (address . ((street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '((name . \"Alice\") (langs . (\"en\" \"fr\" \"de\")) (address . ((street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))))\n#+end_src\n\n#+RESULTS:\n: ((name . \"Alice\") (langs \"en\" \"fr\" \"de\")\n:  (address (street . \"1 Main St\") (city . \"Springfield\") (zip . 12345)))\n"
+ },
+ {
+  "id": "pp-str-empty",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '())\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '())\n#+end_src\n\n#+RESULTS:\n: nil\n"
+ },
+ {
+  "id": "pp-str-float",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string 1.5)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string 1.5)\n#+end_src\n\n#+RESULTS:\n: 1.5\n"
+ },
+ {
+  "id": "pp-str-int",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string 42)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string 42)\n#+end_src\n\n#+RESULTS:\n: 42\n"
+ },
+ {
+  "id": "pp-str-list",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(1 2 3))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(1 2 3))\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n"
+ },
+ {
+  "id": "pp-str-longlist",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (number-sequence 1 40))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (number-sequence 1 40))\n#+end_src\n\n#+RESULTS:\n: (1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26\n:    27 28 29 30 31 32 33 34 35 36 37 38 39 40)\n"
+ },
+ {
+  "id": "pp-str-longstr",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\" \"kappa lambda mu\" \"nu xi omicron pi\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\" \"kappa lambda mu\" \"nu xi omicron pi\"))\n#+end_src\n\n#+RESULTS:\n: (\"alpha beta gamma\" \"delta epsilon zeta\" \"eta theta iota\"\n:  \"kappa lambda mu\" \"nu xi omicron pi\")\n"
+ },
+ {
+  "id": "pp-str-nested",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(a (b (c d)) e))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(a (b (c d)) e))\n#+end_src\n\n#+RESULTS:\n: (a (b (c d)) e)\n"
+ },
+ {
+  "id": "pp-str-nil",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string nil)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string nil)\n#+end_src\n\n#+RESULTS:\n: nil\n"
+ },
+ {
+  "id": "pp-str-quote",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string ''x)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string ''x)\n#+end_src\n\n#+RESULTS:\n: 'x\n"
+ },
+ {
+  "id": "pp-str-str",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string \"a b\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string \"a b\")\n#+end_src\n\n#+RESULTS:\n: \"a b\"\n"
+ },
+ {
+  "id": "pp-str-sym",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string 'foo)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string 'foo)\n#+end_src\n\n#+RESULTS:\n: foo\n"
+ },
+ {
+  "id": "pp-str-vec",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string [1 2 3])\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string [1 2 3])\n#+end_src\n\n#+RESULTS:\n: [1 2 3]\n"
+ },
+ {
+  "id": "pp-two",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(1 2)) (pp 'x)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(1 2)) (pp 'x)\n#+end_src\n\n#+RESULTS:\n: (1 2)\n: x\n"
+ },
+ {
+  "id": "pp-value",
+  "input": "#+begin_src emacs-lisp \n(pp '(1 2))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp '(1 2))\n#+end_src\n\n#+RESULTS:\n: (1 2)\n"
+ },
+ {
+  "id": "tc-bad",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1 'nope)\n#+end_src\n",
+  "error": "Invalid time frequency"
+ },
+ {
+  "id": "tc-big",
+  "input": "#+begin_src emacs-lisp \n(time-convert 4294967296 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 4294967296 'list)\n#+end_src\n\n#+RESULTS:\n| 65536 | 0 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-cons-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 'integer)\n#+end_src\n\n#+RESULTS:\n: 3\n"
+ },
+ {
+  "id": "tc-cons-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 'list)\n#+end_src\n\n#+RESULTS:\n| 0 | 3 | 500000 | 0 |\n"
+ },
+ {
+  "id": "tc-cons-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) t)\n#+end_src\n\n#+RESULTS:\n: (7 . 2)\n"
+ },
+ {
+  "id": "tc-enc-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 12 1 6 2020 nil nil t)) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 12 1 6 2020 nil nil t)) 'list)\n#+end_src\n\n#+RESULTS:\n| 24276 | 60864 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-enc",
+  "input": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 12 1 6 2020 nil nil t)) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 12 1 6 2020 nil nil t)) 'integer)\n#+end_src\n\n#+RESULTS:\n: 1591012800\n"
+ },
+ {
+  "id": "tc-float-1000",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1.5 1000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1.5 1000)\n#+end_src\n\n#+RESULTS:\n: (1500 . 1000)\n"
+ },
+ {
+  "id": "tc-float-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1.5 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1.5 'integer)\n#+end_src\n\n#+RESULTS:\n: 1\n"
+ },
+ {
+  "id": "tc-float-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1.5 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1.5 'list)\n#+end_src\n\n#+RESULTS:\n| 0 | 1 | 500000 | 0 |\n"
+ },
+ {
+  "id": "tc-float-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1.5 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1.5 t)\n#+end_src\n\n#+RESULTS:\n: (6755399441055744 . 4503599627370496)\n"
+ },
+ {
+  "id": "tc-format",
+  "input": "#+begin_src emacs-lisp \n(format-time-string \"%Y-%m-%d\" (time-convert 1700000000 'list) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(format-time-string \"%Y-%m-%d\" (time-convert 1700000000 'list) t)\n#+end_src\n\n#+RESULTS:\n: 2023-11-14\n"
+ },
+ {
+  "id": "tc-int-100",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1700000000 100)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1700000000 100)\n#+end_src\n\n#+RESULTS:\n: (170000000000 . 100)\n"
+ },
+ {
+  "id": "tc-int-1000",
+  "input": "#+begin_src emacs-lisp \n(time-convert 3 1000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 3 1000)\n#+end_src\n\n#+RESULTS:\n: (3000 . 1000)\n"
+ },
+ {
+  "id": "tc-int-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1700000000 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1700000000 'integer)\n#+end_src\n\n#+RESULTS:\n: 1700000000\n"
+ },
+ {
+  "id": "tc-int-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert 0 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 0 'list)\n#+end_src\n\n#+RESULTS:\n| 0 | 0 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-int-list2",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1700000000 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1700000000 'list)\n#+end_src\n\n#+RESULTS:\n| 25939 | 61696 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-int-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1700000000 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1700000000 t)\n#+end_src\n\n#+RESULTS:\n: (1700000000 . 1)\n"
+ },
+ {
+  "id": "tc-list-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 'integer)\n#+end_src\n\n#+RESULTS:\n: 1703971712\n"
+ },
+ {
+  "id": "tc-list-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 'list)\n#+end_src\n\n#+RESULTS:\n| 26000 | 35712 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-list-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) t)\n#+end_src\n\n#+RESULTS:\n: (1703971712 . 1)\n"
+ },
+ {
+  "id": "tc-list4-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 0) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 0) 'integer)\n#+end_src\n\n#+RESULTS:\n: 1703971712\n"
+ },
+ {
+  "id": "tc-list4-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 0) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 0) t)\n#+end_src\n\n#+RESULTS:\n: (1703971712000005000000 . 1000000000000)\n"
+ },
+ {
+  "id": "tc-neg-float",
+  "input": "#+begin_src emacs-lisp \n(time-convert -1.5 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert -1.5 'integer)\n#+end_src\n\n#+RESULTS:\n: -2\n"
+ },
+ {
+  "id": "tc-neg",
+  "input": "#+begin_src emacs-lisp \n(time-convert -5 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert -5 'list)\n#+end_src\n\n#+RESULTS:\n| -1 | 65531 | 0 | 0 |\n"
+ },
+ {
+  "id": "tc-nil-type",
+  "input": "#+begin_src emacs-lisp \n(integerp (time-convert nil 'integer))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(integerp (time-convert nil 'integer))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "tc-str",
+  "input": "#+begin_src emacs-lisp \n(time-convert \"x\" t)\n#+end_src\n",
+  "error": "Invalid time specification"
+ },
+ {
+  "id": "ver-both",
+  "input": "#+begin_src emacs-lisp \n(org-version t t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nOrg mode version 9.7.11 (release_9.7.11)(org-version t t)\n#+end_src\n\n#+RESULTS:\n: Org mode version 9.7.11 (release_9.7.11)\n"
+ },
+ {
+  "id": "ver-fboundp",
+  "input": "#+begin_src emacs-lisp \n(fboundp 'org-version)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(fboundp 'org-version)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "ver-fmt",
+  "input": "#+begin_src emacs-lisp \n(format \"Org %s\" (org-version))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(format \"Org %s\" (org-version))\n#+end_src\n\n#+RESULTS:\n: Org 9.7.11\n"
+ },
+ {
+  "id": "ver-full",
+  "input": "#+begin_src emacs-lisp \n(org-version t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n9.7.11(org-version t)\n#+end_src\n\n#+RESULTS:\n: 9.7.11\n"
+ },
+ {
+  "id": "ver-git",
+  "input": "#+begin_src emacs-lisp \n(org-git-version)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(org-git-version)\n#+end_src\n\n#+RESULTS:\n: release_9.7.11\n"
+ },
+ {
+  "id": "ver-message",
+  "input": "#+begin_src emacs-lisp \n(org-version nil t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(org-version nil t)\n#+end_src\n\n#+RESULTS:\n: Org mode version 9.7.11 (release_9.7.11)\n"
+ },
+ {
+  "id": "ver-plain",
+  "input": "#+begin_src emacs-lisp \n(org-version)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(org-version)\n#+end_src\n\n#+RESULTS:\n: 9.7.11\n"
+ },
+ {
+  "id": "ver-release",
+  "input": "#+begin_src emacs-lisp \n(org-release)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(org-release)\n#+end_src\n\n#+RESULTS:\n: 9.7.11\n"
+ },
+ {
+  "id": "ver-type",
+  "input": "#+begin_src emacs-lisp \n(stringp (org-version))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(stringp (org-version))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "ver-var",
+  "input": "#+begin_src emacs-lisp \norg-version\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \norg-version\n#+end_src\n\n#+RESULTS:\n: 9.7.11\n"
+ }
+]

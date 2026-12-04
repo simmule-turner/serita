@@ -1,0 +1,812 @@
+[
+ {
+  "id": "x25-bf-bolp",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(bolp)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(bolp)\n#+end_src\n\n#+RESULTS:\n: t\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-bstring",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-string)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-string)\n#+end_src\n\n#+RESULTS:\n: * Heading\n: text\n: #+begin_src emacs-lisp \n: (buffer-string)\n: #+end_src\n: after\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-bsub",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-substring-no-properties (point-min) (line-end-position))\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-substring-no-properties (point-min) (line-end-position))\n#+end_src\n\n#+RESULTS:\n: * Heading\n: text\n: #+begin_src emacs-lisp \n: (buffer-substring-no-properties (point-min) (line-end-position))\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-bufsize",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-size)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(buffer-size)\n#+end_src\n\n#+RESULTS:\n: 69\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-char",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(char-after)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(char-after)\n#+end_src\n\n#+RESULTS:\n: 40\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-delete",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(delete-region (point) (line-end-position))\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-eolp",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(eolp)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(eolp)\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-forward-line",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(forward-line -1) (point)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(forward-line -1) (point)\n#+end_src\n\n#+RESULTS:\n: 16\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-goto-max",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(goto-char (point-max)) (insert \"BOTTOM\\n\")\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(goto-char (point-max)) (insert \"BOTTOM\\n\")\n#+end_src\n\n#+RESULTS:\n\nafter\nBOTTOM\n"
+ },
+ {
+  "id": "x25-bf-goto-min",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(goto-char (point-min)) (insert \"TOP\\n\")\n#+end_src\nafter\n",
+  "expect": "TOP\n* Heading\ntext\n#+begin_src emacs-lisp \n(goto-char (point-min)) (insert \"TOP\\n\")\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-cache",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :cache yes\n(insert \"c\") 1\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :cache yes\nc(insert \"c\") 1\n#+end_src\n\n#+RESULTS[fb84feabe87868025e6c50865487f00292753301]:\n: 1\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-name",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(insert \"n\") 1\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \nn(insert \"n\") 1\n#+end_src\n\n#+RESULTS:\n: 1\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-nl",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(insert \"a\\nb\")\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \na\nb(insert \"a\\nb\")\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-none",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :results none\n(insert \"v\") 1\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :results none\nv(insert \"v\") 1\n#+end_src\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-output",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :results output\n(insert \"v\") (princ \"o\")\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :results output\nv(insert \"v\") (princ \"o\")\n#+end_src\n\n#+RESULTS:\n: o\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-ret",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(insert \"A\") 5\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \nA(insert \"A\") 5\n#+end_src\n\n#+RESULTS:\n: 5\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-silent",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :results silent\n(insert \"v\") 1\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :results silent\nv(insert \"v\") 1\n#+end_src\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-value",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :results value\n(insert \"v\") \"r\"\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :results value\nv(insert \"v\") \"r\"\n#+end_src\n\n#+RESULTS:\n: r\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert-var",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp :var x=5\n(insert (format \"%s\" x))\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp :var x=5\n5(insert (format \"%s\" x))\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-insert",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(insert \"X\")\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \nX(insert \"X\")\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-lbp",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-beginning-position)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-beginning-position)\n#+end_src\n\n#+RESULTS:\n: 40\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-lep",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-end-position)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-end-position)\n#+end_src\n\n#+RESULTS:\n: 59\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-line",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-number-at-pos)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(line-number-at-pos)\n#+end_src\n\n#+RESULTS:\n: 4\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-look",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(looking-at \"(\")\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(looking-at \"(\")\n#+end_src\n\n#+RESULTS:\n: t\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-named",
+  "input": "* Heading\n#+NAME: nm\n#+begin_src emacs-lisp \n(insert \"n\") 1\n#+end_src\n",
+  "expect": "* Heading\n#+NAME: nm\n#+begin_src emacs-lisp \nn(insert \"n\") 1\n#+end_src\n\n#+RESULTS: nm\n: 1\n"
+ },
+ {
+  "id": "x25-bf-pmax",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(point-max)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(point-max)\n#+end_src\n\n#+RESULTS:\n: 68\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-point",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(point)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(point)\n#+end_src\n\n#+RESULTS:\n: 40\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-save-exc",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(save-excursion (goto-char (point-min)) (insert \"Z\")) (point)\n#+end_src\nafter\n",
+  "expect": "Z* Heading\ntext\n#+begin_src emacs-lisp \n(save-excursion (goto-char (point-min)) (insert \"Z\")) (point)\n#+end_src\n\n#+RESULTS:\n: 41\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-search-back",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(re-search-backward \"^\\\\* \\\\(.*\\\\)\" nil t) (match-string 1)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(re-search-backward \"^\\\\* \\\\(.*\\\\)\" nil t) (match-string 1)\n#+end_src\n\n#+RESULTS:\n: Heading\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-search-fwd",
+  "input": "* Heading\ntext\n#+begin_src emacs-lisp \n(re-search-forward \"^[*] \" nil t)\n#+end_src\nafter\n",
+  "expect": "* Heading\ntext\n#+begin_src emacs-lisp \n(re-search-forward \"^[*] \" nil t)\n#+end_src\n\n#+RESULTS:\n\nafter\n"
+ },
+ {
+  "id": "x25-bf-second",
+  "input": "* H\n#+begin_src emacs-lisp \n1\n#+end_src\n#+begin_src emacs-lisp \n(insert \"n\") 2\n#+end_src\n",
+  "expect": "* H\n#+begin_src emacs-lisp \n1\n#+end_src\n\n#+RESULTS:\n: 1\n\n#+begin_src emacs-lisp \n(insert \"n\") 2\n#+end_src\n"
+ },
+ {
+  "id": "x25-bn-abs",
+  "input": "#+begin_src emacs-lisp \n(file-name-absolute-p buffer-file-name)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(file-name-absolute-p buffer-file-name)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-dir",
+  "input": "#+begin_src emacs-lisp \n(stringp default-directory)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(stringp default-directory)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-file",
+  "input": "#+begin_src emacs-lisp \n(stringp buffer-file-name)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(stringp buffer-file-name)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-fmt",
+  "input": "#+begin_src emacs-lisp \n(format \"%s\" (current-buffer))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(format \"%s\" (current-buffer))\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "x25-bn-gcb",
+  "input": "#+begin_src emacs-lisp \n(buffer-name (get-buffer-create \"tmp1\"))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(buffer-name (get-buffer-create \"tmp1\"))\n#+end_src\n\n#+RESULTS:\n: tmp1\n"
+ },
+ {
+  "id": "x25-bn-list",
+  "input": "#+begin_src emacs-lisp \n(and (memq (current-buffer) (buffer-list)) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(and (memq (current-buffer) (buffer-list)) t)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-mode",
+  "input": "#+begin_src emacs-lisp \n(derived-mode-p 'org-mode)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(derived-mode-p 'org-mode)\n#+end_src\n\n#+RESULTS:\n: org-mode\n"
+ },
+ {
+  "id": "x25-bn-modes",
+  "input": "#+begin_src emacs-lisp \n(eq major-mode 'org-mode)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(eq major-mode 'org-mode)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-other",
+  "input": "#+begin_src emacs-lisp \n(get-buffer \"nope\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(get-buffer \"nope\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-bn-print",
+  "input": "#+begin_src emacs-lisp \n(prin1-to-string (current-buffer))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(prin1-to-string (current-buffer))\n#+end_src\n\n#+RESULTS:\n: #<buffer FILE.org>\n"
+ },
+ {
+  "id": "x25-bn-result",
+  "input": "#+begin_src emacs-lisp \n(current-buffer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(current-buffer)\n#+end_src\n\n#+RESULTS:\n: #<buffer FILE.org>\n"
+ },
+ {
+  "id": "x25-bn-ro",
+  "input": "#+begin_src emacs-lisp \nbuffer-read-only\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nbuffer-read-only\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-bn-rw",
+  "input": "#+begin_src emacs-lisp \n(insert \"x\") (buffer-modified-p)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \nx(insert \"x\") (buffer-modified-p)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-bn-wcb",
+  "input": "#+begin_src emacs-lisp \n(with-current-buffer (current-buffer) (buffer-name))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(with-current-buffer (current-buffer) (buffer-name))\n#+end_src\n\n#+RESULTS:\n: FILE.org\n"
+ },
+ {
+  "id": "x25-bn-wtb",
+  "input": "#+begin_src emacs-lisp \n(with-temp-buffer (insert \"x\") (buffer-string))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(with-temp-buffer (insert \"x\") (buffer-string))\n#+end_src\n\n#+RESULTS:\n: x\n"
+ },
+ {
+  "id": "x25-ep-delete",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-delete nil \"P\")\n#+end_src\n",
+  "expect": "* H\n#+begin_src emacs-lisp \n(org-entry-delete nil \"P\")\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-ep-empty",
+  "input": "* H\n:PROPERTIES:\n:P:\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P:\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-getall",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-properties nil \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-properties nil \"P\")\n#+end_src\n\n#+RESULTS:\n: ((P . v))\n"
+ },
+ {
+  "id": "x25-ep-inherit-own",
+  "input": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n:PROPERTIES:\n:P: down\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" t)\n#+end_src\n",
+  "expect": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n:PROPERTIES:\n:P: down\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" t)\n#+end_src\n\n#+RESULTS:\n: down\n"
+ },
+ {
+  "id": "x25-ep-inherit-sel",
+  "input": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" 'selective)\n#+end_src\n",
+  "expect": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" 'selective)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-inherit",
+  "input": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" t)\n#+end_src\n",
+  "expect": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" t)\n#+end_src\n\n#+RESULTS:\n: up\n"
+ },
+ {
+  "id": "x25-ep-is-done",
+  "input": "#+TODO: TODO | DONE\n* DONE H\n#+begin_src emacs-lisp \n(org-entry-is-done-p)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE H\n#+begin_src emacs-lisp \n(org-entry-is-done-p)\n#+end_src\n\n#+RESULTS:\n| DONE |\n"
+ },
+ {
+  "id": "x25-ep-is-todo",
+  "input": "#+TODO: TODO | DONE\n* TODO H\n#+begin_src emacs-lisp \n(org-entry-is-todo-p)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO H\n#+begin_src emacs-lisp \n(org-entry-is-todo-p)\n#+end_src\n\n#+RESULTS:\n| TODO |\n"
+ },
+ {
+  "id": "x25-ep-literal",
+  "input": "* H\n:PROPERTIES:\n:P: nil\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" nil t)\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: nil\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\" nil t)\n#+end_src\n\n#+RESULTS:\n: nil\n"
+ },
+ {
+  "id": "x25-ep-lowercase-drawer",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"p\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"p\")\n#+end_src\n\n#+RESULTS:\n: v\n"
+ },
+ {
+  "id": "x25-ep-noinherit",
+  "input": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n",
+  "expect": "* Parent\n:PROPERTIES:\n:P: up\n:END:\n** Child\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-nonliteral",
+  "input": "* H\n:PROPERTIES:\n:P: nil\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: nil\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-plus",
+  "input": "* H\n:PROPERTIES:\n:P: a\n:P+: b\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: a\n:P+: b\n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n\n#+RESULTS:\n: a b\n"
+ },
+ {
+  "id": "x25-ep-pom-heading",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get (save-excursion (goto-char (point-min)) (point)) \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get (save-excursion (goto-char (point-min)) (point)) \"P\")\n#+end_src\n\n#+RESULTS:\n: v\n"
+ },
+ {
+  "id": "x25-ep-pom",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get (point-min) \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-get (point-min) \"P\")\n#+end_src\n\n#+RESULTS:\n: v\n"
+ },
+ {
+  "id": "x25-ep-put-new",
+  "input": "* H\n#+begin_src emacs-lisp \n(org-entry-put nil \"Q\" \"w\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:Q:        w\n:END:\n#+begin_src emacs-lisp \n(org-entry-put nil \"Q\" \"w\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-put",
+  "input": "* H\n:PROPERTIES:\n:P: v\n:END:\n#+begin_src emacs-lisp \n(org-entry-put nil \"Q\" \"w\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P: v\n:Q:        w\n:END:\n#+begin_src emacs-lisp \n(org-entry-put nil \"Q\" \"w\")\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ep-spaces",
+  "input": "* H\n:PROPERTIES:\n:P:   spaced value   \n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n",
+  "expect": "* H\n:PROPERTIES:\n:P:   spaced value   \n:END:\n#+begin_src emacs-lisp \n(org-entry-get nil \"P\")\n#+end_src\n\n#+RESULTS:\n: spaced value\n"
+ },
+ {
+  "id": "x25-pp-backquote",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(a `(b ,c ,@d)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(a `(b ,c ,@d)))\n#+end_src\n\n#+RESULTS:\n: (a `(b ,c ,@d))\n"
+ },
+ {
+  "id": "x25-pp-big",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (expt 2 70))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (expt 2 70))\n#+end_src\n\n#+RESULTS:\n: 1180591620717411303424\n"
+ },
+ {
+  "id": "x25-pp-chars",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(?a ?b ?\\n))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(?a ?b ?\\n))\n#+end_src\n\n#+RESULTS:\n: (97 98 10)\n"
+ },
+ {
+  "id": "x25-pp-cond",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(cond ((eq x 1) (message \"one\") (foo bar baz)) ((eq x 2) (message \"two\")) (t (message \"other things happen here\"))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(cond ((eq x 1) (message \"one\") (foo bar baz)) ((eq x 2) (message \"two\")) (t (message \"other things happen here\"))))\n#+end_src\n\n#+RESULTS:\n: (cond ((eq x 1) (message \"one\") (foo bar baz))\n:       ((eq x 2) (message \"two\"))\n:       (t (message \"other things happen here\")))\n"
+ },
+ {
+  "id": "x25-pp-defun",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(defun foo (x) (if (> x 1) (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900)) (message \"small value that is long enough\"))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(defun foo (x) (if (> x 1) (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900)) (message \"small value that is long enough\"))))\n#+end_src\n\n#+RESULTS:\n: (defun foo (x)\n:   (if (> x 1)\n:       (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900))\n:     (message \"small value that is long enough\")))\n"
+ },
+ {
+  "id": "x25-pp-dotted",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(a . (b . (c . d))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(a . (b . (c . d))))\n#+end_src\n\n#+RESULTS:\n: (a b c . d)\n"
+ },
+ {
+  "id": "x25-pp-emptystr",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string \"\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string \"\")\n#+end_src\n\n#+RESULTS:\n: \"\"\n"
+ },
+ {
+  "id": "x25-pp-exact70",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    gggggggggg)\n"
+ },
+ {
+  "id": "x25-pp-exact71",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff ggggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff ggggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    ggggggggggg)\n"
+ },
+ {
+  "id": "x25-pp-exact72",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    gggggggggggg)\n"
+ },
+ {
+  "id": "x25-pp-floats",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(1.5 2.25 -0.5 1e10 3.0))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(1.5 2.25 -0.5 1e10 3.0))\n#+end_src\n\n#+RESULTS:\n: (1.5 2.25 -0.5 10000000000.0 3.0)\n"
+ },
+ {
+  "id": "x25-pp-function",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(#'car #'cdr))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(#'car #'cdr))\n#+end_src\n\n#+RESULTS:\n: (#'car #'cdr)\n"
+ },
+ {
+  "id": "x25-pp-hash",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (let ((h (make-hash-table))) (puthash 'a 1 h) h))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (let ((h (make-hash-table))) (puthash 'a 1 h) h))\n#+end_src\n\n#+RESULTS:\n: #s(hash-table data (a 1))\n"
+ },
+ {
+  "id": "x25-pp-keyword",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(:key value :other (1 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(:key value :other (1 2)))\n#+end_src\n\n#+RESULTS:\n: (:key value :other (1 2))\n"
+ },
+ {
+  "id": "x25-pp-lambda",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(lambda (x) (+ x 1)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(lambda (x) (+ x 1)))\n#+end_src\n\n#+RESULTS:\n: (lambda (x) (+ x 1))\n"
+ },
+ {
+  "id": "x25-pp-let",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(let ((alpha 1) (beta 2) (gamma 3)) (setq alpha (+ beta gamma)) (list alpha beta gamma delta epsilon zeta eta theta iota kappa)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(let ((alpha 1) (beta 2) (gamma 3)) (setq alpha (+ beta gamma)) (list alpha beta gamma delta epsilon zeta eta theta iota kappa)))\n#+end_src\n\n#+RESULTS:\n: (let ((alpha 1) (beta 2) (gamma 3))\n:   (setq alpha (+ beta gamma))\n:   (list alpha beta gamma delta epsilon zeta eta theta iota kappa))\n"
+ },
+ {
+  "id": "x25-pp-lisp",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(1 2 3) nil)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(1 2 3) nil)\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n"
+ },
+ {
+  "id": "x25-pp-longnested",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '((a b c d e f g h i j k l m n o p q r s t u v w x y z) (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '((a b c d e f g h i j k l m n o p q r s t u v w x y z) (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2)))\n#+end_src\n\n#+RESULTS:\n: ((a b c d e f g h i j k l m n o p q r s t u v w x y z)\n:  (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2))\n"
+ },
+ {
+  "id": "x25-pp-longsym",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(this-is-a-very-long-symbol-name-that-fills-the-line another-very-long-symbol-name-here and-one-more-symbol))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(this-is-a-very-long-symbol-name-that-fills-the-line another-very-long-symbol-name-here and-one-more-symbol))\n#+end_src\n\n#+RESULTS:\n: (this-is-a-very-long-symbol-name-that-fills-the-line\n:  another-very-long-symbol-name-here and-one-more-symbol)\n"
+ },
+ {
+  "id": "x25-pp-longvec",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (vconcat (number-sequence 1 40)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (vconcat (number-sequence 1 40)))\n#+end_src\n\n#+RESULTS:\n: [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26\n:    27 28 29 30 31 32 33 34 35 36 37 38 39 40]\n"
+ },
+ {
+  "id": "x25-pp-multi",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '((a . 1) (b . 2))) (pp \"s\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '((a . 1) (b . 2))) (pp \"s\")\n#+end_src\n\n#+RESULTS:\n: ((a . 1) (b . 2))\n: \"s\"\n"
+ },
+ {
+  "id": "x25-pp-onelong",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string (list (make-string 80 ?x)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string (list (make-string 80 ?x)))\n#+end_src\n\n#+RESULTS:\n: (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")\n"
+ },
+ {
+  "id": "x25-pp-progn",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(progn (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6) (setq t1 7)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(progn (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6) (setq t1 7)))\n#+end_src\n\n#+RESULTS:\n: (progn\n:   (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6)\n:   (setq t1 7))\n"
+ },
+ {
+  "id": "x25-pp-stream",
+  "input": "#+begin_src emacs-lisp \n(with-output-to-string (pp '(1 2 3)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(with-output-to-string (pp '(1 2 3)))\n#+end_src\n\n#+RESULTS:\n: (1 2 3)\n"
+ },
+ {
+  "id": "x25-pp-stresc",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string \"say \\\"hi\\\" \\\\ x\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string \"say \\\"hi\\\" \\\\ x\")\n#+end_src\n\n#+RESULTS:\n: \"say \\\"hi\\\" \\\\ x\"\n"
+ },
+ {
+  "id": "x25-pp-strnl",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string \"a\\nb\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string \"a\\nb\")\n#+end_src\n\n#+RESULTS:\n: \"a\\nb\"\n"
+ },
+ {
+  "id": "x25-pp-when",
+  "input": "#+begin_src emacs-lisp \n(pp-to-string '(when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc) (dddddddddddddddd) (eeeeeeeeeeeeeeeeee)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(pp-to-string '(when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc) (dddddddddddddddd) (eeeeeeeeeeeeeeeeee)))\n#+end_src\n\n#+RESULTS:\n: (when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc)\n:   (dddddddddddddddd) (eeeeeeeeeeeeeeeeee))\n"
+ },
+ {
+  "id": "x25-ppo-backquote",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(a `(b ,c ,@d)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(a `(b ,c ,@d)))\n#+end_src\n\n#+RESULTS:\n: (a `(b ,c ,@d))\n"
+ },
+ {
+  "id": "x25-ppo-big",
+  "input": "#+begin_src emacs-lisp :results output\n(pp (expt 2 70))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp (expt 2 70))\n#+end_src\n\n#+RESULTS:\n: 1180591620717411303424\n"
+ },
+ {
+  "id": "x25-ppo-chars",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(?a ?b ?\\n))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(?a ?b ?\\n))\n#+end_src\n\n#+RESULTS:\n: (97 98 10)\n"
+ },
+ {
+  "id": "x25-ppo-cond",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(cond ((eq x 1) (message \"one\") (foo bar baz)) ((eq x 2) (message \"two\")) (t (message \"other things happen here\"))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(cond ((eq x 1) (message \"one\") (foo bar baz)) ((eq x 2) (message \"two\")) (t (message \"other things happen here\"))))\n#+end_src\n\n#+RESULTS:\n: (cond ((eq x 1) (message \"one\") (foo bar baz))\n:       ((eq x 2) (message \"two\"))\n:       (t (message \"other things happen here\")))\n"
+ },
+ {
+  "id": "x25-ppo-defun",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(defun foo (x) (if (> x 1) (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900)) (message \"small value that is long enough\"))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(defun foo (x) (if (> x 1) (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900)) (message \"small value that is long enough\"))))\n#+end_src\n\n#+RESULTS:\n: (defun foo (x)\n:   (if (> x 1)\n:       (list x (* x x) (+ x 100 200 300 400 500 600 700 800 900))\n:     (message \"small value that is long enough\")))\n"
+ },
+ {
+  "id": "x25-ppo-dotted",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(a . (b . (c . d))))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(a . (b . (c . d))))\n#+end_src\n\n#+RESULTS:\n: (a b c . d)\n"
+ },
+ {
+  "id": "x25-ppo-emptystr",
+  "input": "#+begin_src emacs-lisp :results output\n(pp \"\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp \"\")\n#+end_src\n\n#+RESULTS:\n: \"\"\n"
+ },
+ {
+  "id": "x25-ppo-exact70",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    gggggggggg)\n"
+ },
+ {
+  "id": "x25-ppo-exact71",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff ggggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff ggggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    ggggggggggg)\n"
+ },
+ {
+  "id": "x25-ppo-exact72",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggggg))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff gggggggggggg))\n#+end_src\n\n#+RESULTS:\n: (aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee ffffffffff\n: \t    gggggggggggg)\n"
+ },
+ {
+  "id": "x25-ppo-floats",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(1.5 2.25 -0.5 1e10 3.0))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(1.5 2.25 -0.5 1e10 3.0))\n#+end_src\n\n#+RESULTS:\n: (1.5 2.25 -0.5 10000000000.0 3.0)\n"
+ },
+ {
+  "id": "x25-ppo-function",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(#'car #'cdr))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(#'car #'cdr))\n#+end_src\n\n#+RESULTS:\n: (#'car #'cdr)\n"
+ },
+ {
+  "id": "x25-ppo-hash",
+  "input": "#+begin_src emacs-lisp :results output\n(pp (let ((h (make-hash-table))) (puthash 'a 1 h) h))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp (let ((h (make-hash-table))) (puthash 'a 1 h) h))\n#+end_src\n\n#+RESULTS:\n: #s(hash-table data (a 1))\n"
+ },
+ {
+  "id": "x25-ppo-keyword",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(:key value :other (1 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(:key value :other (1 2)))\n#+end_src\n\n#+RESULTS:\n: (:key value :other (1 2))\n"
+ },
+ {
+  "id": "x25-ppo-lambda",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(lambda (x) (+ x 1)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(lambda (x) (+ x 1)))\n#+end_src\n\n#+RESULTS:\n: (lambda (x) (+ x 1))\n"
+ },
+ {
+  "id": "x25-ppo-let",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(let ((alpha 1) (beta 2) (gamma 3)) (setq alpha (+ beta gamma)) (list alpha beta gamma delta epsilon zeta eta theta iota kappa)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(let ((alpha 1) (beta 2) (gamma 3)) (setq alpha (+ beta gamma)) (list alpha beta gamma delta epsilon zeta eta theta iota kappa)))\n#+end_src\n\n#+RESULTS:\n: (let ((alpha 1) (beta 2) (gamma 3))\n:   (setq alpha (+ beta gamma))\n:   (list alpha beta gamma delta epsilon zeta eta theta iota kappa))\n"
+ },
+ {
+  "id": "x25-ppo-longnested",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '((a b c d e f g h i j k l m n o p q r s t u v w x y z) (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '((a b c d e f g h i j k l m n o p q r s t u v w x y z) (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2)))\n#+end_src\n\n#+RESULTS:\n: ((a b c d e f g h i j k l m n o p q r s t u v w x y z)\n:  (a b c d e f g h i j k l m n o p q r s t u v w x y z) (1 2))\n"
+ },
+ {
+  "id": "x25-ppo-longsym",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(this-is-a-very-long-symbol-name-that-fills-the-line another-very-long-symbol-name-here and-one-more-symbol))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(this-is-a-very-long-symbol-name-that-fills-the-line another-very-long-symbol-name-here and-one-more-symbol))\n#+end_src\n\n#+RESULTS:\n: (this-is-a-very-long-symbol-name-that-fills-the-line\n:  another-very-long-symbol-name-here and-one-more-symbol)\n"
+ },
+ {
+  "id": "x25-ppo-longvec",
+  "input": "#+begin_src emacs-lisp :results output\n(pp (vconcat (number-sequence 1 40)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp (vconcat (number-sequence 1 40)))\n#+end_src\n\n#+RESULTS:\n: [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26\n:    27 28 29 30 31 32 33 34 35 36 37 38 39 40]\n"
+ },
+ {
+  "id": "x25-ppo-onelong",
+  "input": "#+begin_src emacs-lisp :results output\n(pp (list (make-string 80 ?x)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp (list (make-string 80 ?x)))\n#+end_src\n\n#+RESULTS:\n: (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")\n"
+ },
+ {
+  "id": "x25-ppo-progn",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(progn (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6) (setq t1 7)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(progn (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6) (setq t1 7)))\n#+end_src\n\n#+RESULTS:\n: (progn\n:   (setq x 1) (setq y 2) (setq z 3) (setq w 4) (setq v 5) (setq u 6)\n:   (setq t1 7))\n"
+ },
+ {
+  "id": "x25-ppo-stresc",
+  "input": "#+begin_src emacs-lisp :results output\n(pp \"say \\\"hi\\\" \\\\ x\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp \"say \\\"hi\\\" \\\\ x\")\n#+end_src\n\n#+RESULTS:\n: \"say \\\"hi\\\" \\\\ x\"\n"
+ },
+ {
+  "id": "x25-ppo-strnl",
+  "input": "#+begin_src emacs-lisp :results output\n(pp \"a\\nb\")\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp \"a\\nb\")\n#+end_src\n\n#+RESULTS:\n: \"a\\nb\"\n"
+ },
+ {
+  "id": "x25-ppo-when",
+  "input": "#+begin_src emacs-lisp :results output\n(pp '(when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc) (dddddddddddddddd) (eeeeeeeeeeeeeeeeee)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp :results output\n(pp '(when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc) (dddddddddddddddd) (eeeeeeeeeeeeeeeeee)))\n#+end_src\n\n#+RESULTS:\n: (when (and aaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbb cccccccccccccccccc)\n:   (dddddddddddddddd) (eeeeeeeeeeeeeeeeee))\n"
+ },
+ {
+  "id": "x25-tc-bignum",
+  "input": "#+begin_src emacs-lisp \n(time-convert (expt 2 70) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (expt 2 70) 'list)\n#+end_src\n\n#+RESULTS:\n| 18014398509481984 | 0 | 0 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-cons-hz",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 10)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(7 . 2) 10)\n#+end_src\n\n#+RESULTS:\n: (35 . 10)\n"
+ },
+ {
+  "id": "x25-tc-cons-list-neg",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(-7 . 2) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(-7 . 2) 'list)\n#+end_src\n\n#+RESULTS:\n| -1 | 65532 | 500000 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-cons-neg",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(-7 . 2) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(-7 . 2) 'integer)\n#+end_src\n\n#+RESULTS:\n: -4\n"
+ },
+ {
+  "id": "x25-tc-days",
+  "input": "#+begin_src emacs-lisp \n(time-convert (days-to-time 1) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (days-to-time 1) 'integer)\n#+end_src\n\n#+RESULTS:\n: 86400\n"
+ },
+ {
+  "id": "x25-tc-decode",
+  "input": "#+begin_src emacs-lisp \n(decode-time (time-convert 1700000000 'list) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(decode-time (time-convert 1700000000 'list) t)\n#+end_src\n\n#+RESULTS:\n| 20 | 13 | 22 | 14 | 11 | 2023 | 2 | nil | 0 |\n"
+ },
+ {
+  "id": "x25-tc-encode-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 0 1 1 2000 nil nil t)) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (encode-time '(0 0 0 1 1 2000 nil nil t)) 'list)\n#+end_src\n\n#+RESULTS:\n| 14445 | 17280 | 0 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-float-1000-frac",
+  "input": "#+begin_src emacs-lisp \n(time-convert 0.0005 1000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 0.0005 1000)\n#+end_src\n\n#+RESULTS:\n: (0 . 1000)\n"
+ },
+ {
+  "id": "x25-tc-float-frac-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1700000000.25 (quote list))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1700000000.25 (quote list))\n#+end_src\n\n#+RESULTS:\n| 25939 | 61696 | 250000 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-float-large-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert 1e20 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 1e20 t)\n#+end_src\n\n#+RESULTS:\n: (100000000000000000000 . 1)\n"
+ },
+ {
+  "id": "x25-tc-float-neg-1000",
+  "input": "#+begin_src emacs-lisp \n(time-convert -1.5 1000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert -1.5 1000)\n#+end_src\n\n#+RESULTS:\n: (-1500 . 1000)\n"
+ },
+ {
+  "id": "x25-tc-float-neg-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert -0.5 (quote list))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert -0.5 (quote list))\n#+end_src\n\n#+RESULTS:\n| -1 | 65535 | 500000 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-float-neg-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert -1.5 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert -1.5 t)\n#+end_src\n\n#+RESULTS:\n: (-6755399441055744 . 4503599627370496)\n"
+ },
+ {
+  "id": "x25-tc-float-small-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert 0.1 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 0.1 t)\n#+end_src\n\n#+RESULTS:\n: (7205759403792794 . 72057594037927936)\n"
+ },
+ {
+  "id": "x25-tc-float-time-list",
+  "input": "#+begin_src emacs-lisp \n(float-time '(26000 35712))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(float-time '(26000 35712))\n#+end_src\n\n#+RESULTS:\n: 1703971712.0\n"
+ },
+ {
+  "id": "x25-tc-float-zero-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert 0.0 t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 0.0 t)\n#+end_src\n\n#+RESULTS:\n: (0 . 1)\n"
+ },
+ {
+  "id": "x25-tc-huge-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert (expt 2 70) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (expt 2 70) t)\n#+end_src\n\n#+RESULTS:\n: (1180591620717411303424 . 1)\n"
+ },
+ {
+  "id": "x25-tc-l2-1000",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 1000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712) 1000)\n#+end_src\n\n#+RESULTS:\n: (1703971712000 . 1000)\n"
+ },
+ {
+  "id": "x25-tc-l3-integer",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) 'integer)\n#+end_src\n\n#+RESULTS:\n: 1703971712\n"
+ },
+ {
+  "id": "x25-tc-l3-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) 'list)\n#+end_src\n\n#+RESULTS:\n| 26000 | 35712 | 5 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-l3-t",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) t)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5) t)\n#+end_src\n\n#+RESULTS:\n: (1703971712000005 . 1000000)\n"
+ },
+ {
+  "id": "x25-tc-l4-list",
+  "input": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 7) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert '(26000 35712 5 7) 'list)\n#+end_src\n\n#+RESULTS:\n| 26000 | 35712 | 5 | 7 |\n"
+ },
+ {
+  "id": "x25-tc-nil-hz",
+  "input": "#+begin_src emacs-lisp \n(cdr (time-convert nil 1000))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(cdr (time-convert nil 1000))\n#+end_src\n\n#+RESULTS:\n: 1000\n"
+ },
+ {
+  "id": "x25-tc-nil-list",
+  "input": "#+begin_src emacs-lisp \n(length (time-convert nil (quote list)))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(length (time-convert nil (quote list)))\n#+end_src\n\n#+RESULTS:\n: 4\n"
+ },
+ {
+  "id": "x25-tc-nil-t",
+  "input": "#+begin_src emacs-lisp \n(consp (time-convert nil t))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(consp (time-convert nil t))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-tc-seconds-to-time",
+  "input": "#+begin_src emacs-lisp \n(seconds-to-time 1.5)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(seconds-to-time 1.5)\n#+end_src\n\n#+RESULTS:\n| 0 | 1 | 500000 | 0 |\n"
+ },
+ {
+  "id": "x25-tc-t-form-int",
+  "input": "#+begin_src emacs-lisp \n(time-convert 5 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert 5 'integer)\n#+end_src\n\n#+RESULTS:\n: 5\n"
+ },
+ {
+  "id": "x25-tc-time-add",
+  "input": "#+begin_src emacs-lisp \n(time-convert (time-add 10 20) 'integer)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (time-add 10 20) 'integer)\n#+end_src\n\n#+RESULTS:\n: 30\n"
+ },
+ {
+  "id": "x25-tc-time-equal",
+  "input": "#+begin_src emacs-lisp \n(time-equal-p 65536 '(1 0))\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-equal-p 65536 '(1 0))\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-tc-time-less",
+  "input": "#+begin_src emacs-lisp \n(time-less-p '(1 0) 70000)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-less-p '(1 0) 70000)\n#+end_src\n\n#+RESULTS:\n: t\n"
+ },
+ {
+  "id": "x25-tc-time-sub",
+  "input": "#+begin_src emacs-lisp \n(time-convert (time-subtract 30 20) 'list)\n#+end_src\n",
+  "expect": "#+begin_src emacs-lisp \n(time-convert (time-subtract 30 20) 'list)\n#+end_src\n\n#+RESULTS:\n| 0 | 10 | 0 | 0 |\n"
+ },
+ {
+  "id": "x25-tg-alltags",
+  "input": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil nil)\n#+end_src\n",
+  "expect": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil nil)\n#+end_src\n\n#+RESULTS:\n| x | a |\n"
+ },
+ {
+  "id": "x25-tg-deep",
+  "input": "* A :one:\n** B :two:\n*** C :three:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "* A :one:\n** B :two:\n*** C :three:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n| one | two | three |\n"
+ },
+ {
+  "id": "x25-tg-dup",
+  "input": "* P :a:\n** H :a:b:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "* P :a:\n** H :a:b:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n| a | b |\n"
+ },
+ {
+  "id": "x25-tg-filetags-local",
+  "input": "#+FILETAGS: :f:\n* H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n",
+  "expect": "#+FILETAGS: :f:\n* H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n\n#+RESULTS:\n| a |\n"
+ },
+ {
+  "id": "x25-tg-filetags",
+  "input": "#+FILETAGS: :f:\n* H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "#+FILETAGS: :f:\n* H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n| f | a |\n"
+ },
+ {
+  "id": "x25-tg-inherit",
+  "input": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n| x | a |\n"
+ },
+ {
+  "id": "x25-tg-local",
+  "input": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n",
+  "expect": "* P :x:\n** H :a:\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n\n#+RESULTS:\n| a |\n"
+ },
+ {
+  "id": "x25-tg-nested-local",
+  "input": "* P :a:\n** H\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n",
+  "expect": "* P :a:\n** H\n#+begin_src emacs-lisp \n(org-get-tags nil t)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-tg-none",
+  "input": "* H\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "* H\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-tg-own",
+  "input": "* H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n",
+  "expect": "* H :a:\n#+begin_src emacs-lisp \n(org-get-tags )\n#+end_src\n\n#+RESULTS:\n| a |\n"
+ },
+ {
+  "id": "x25-tg-pos",
+  "input": "* H :a:\n#+begin_src emacs-lisp \n(org-get-tags (point-min))\n#+end_src\n",
+  "expect": "* H :a:\n#+begin_src emacs-lisp \n(org-get-tags (point-min))\n#+end_src\n\n#+RESULTS:\n| a |\n"
+ },
+ {
+  "id": "x25-ts-done",
+  "input": "#+TODO: TODO | DONE\n* DONE H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* DONE H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n: DONE\n"
+ },
+ {
+  "id": "x25-ts-next",
+  "input": "#+TODO: TODO NEXT | DONE\n* NEXT H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "#+TODO: TODO NEXT | DONE\n* NEXT H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n: NEXT\n"
+ },
+ {
+  "id": "x25-ts-none",
+  "input": "* H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "* H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ts-parent",
+  "input": "#+TODO: TODO | DONE\n* TODO P\n** H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "#+TODO: TODO | DONE\n* TODO P\n** H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n"
+ },
+ {
+  "id": "x25-ts-seq2",
+  "input": "#+TODO: A | B\n#+TODO: X | Y\n* X H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n",
+  "expect": "#+TODO: A | B\n#+TODO: X | Y\n* X H\n#+begin_src emacs-lisp \n(org-get-todo-state)\n#+end_src\n\n#+RESULTS:\n: X\n"
+ }
+]

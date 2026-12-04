@@ -27,6 +27,53 @@ export function timeSeconds(t, now) {
 const localOffset = (secs) => -new Date(secs * 1000).getTimezoneOffset() * 60;
 const standardOffset = (secs) => { const y = new Date(secs * 1000).getFullYear(); return Math.min(-new Date(y, 0, 1).getTimezoneOffset(), -new Date(y, 6, 1).getTimezoneOffset()) * 60; };
 
+/** A Lisp time as an exact fraction of seconds { n, d } and the ticks per second a form t keeps for it; time-convert reads it. */
+function exactTime(t, now) {
+  if (t === null || t === undefined) return { n: BigInt(timeSeconds(null, now)), d: 1n, hz: 1n };
+  if (isFlo(t)) {
+    const f = t.f;
+    if (!Number.isFinite(f)) return fail('error', 'Invalid time specification');
+    let m = f; let e = 0n;
+    while (!Number.isInteger(m)) { m *= 2; e++; }
+    const n = BigInt(m); const d = 1n << e;
+    if (f === 0) return { n: 0n, d: 1n, hz: 1n };
+    let ex = Math.floor(Math.log2(Math.abs(f))) + 1;
+    while (Math.abs(f) / 2 ** ex >= 1) ex++;
+    while (Math.abs(f) / 2 ** ex < 0.5) ex--;
+    const hz = ex > 53 ? 1n : 1n << BigInt(53 - ex);
+    return { n, d, hz };
+  }
+  if (isInt(t)) return { n: BigInt(t), d: 1n, hz: 1n };
+  if (t instanceof Pair && isInt(t.car) && isInt(t.cdr) && BigInt(t.cdr) > 0n) return { n: BigInt(t.car), d: BigInt(t.cdr), hz: BigInt(t.cdr) };
+  const p = listParts(t);
+  if (p && p.items.length >= 2 && p.items.length <= 4 && p.tail === null && p.items.every(isInt)) {
+    const [hi, lo, us = 0n, ps = 0n] = p.items.map(BigInt);
+    const secs = hi * 65536n + lo;
+    if (p.items.length === 2) return { n: secs, d: 1n, hz: 1n };
+    if (p.items.length === 3) return { n: secs * 1000000n + us, d: 1000000n, hz: 1000000n };
+    return { n: secs * 1000000000000n + us * 1000000n + ps, d: 1000000000000n, hz: 1000000000000n };
+  }
+  return fail('error', 'Invalid time specification');
+}
+const floorDiv = (a, b) => (a >= 0n ? a / b : -((-a + b - 1n) / b));
+
+/** time-convert: the time as an integer, a (HI LO US PS) list, a (TICKS . HZ) pair, or ticks at a given frequency. */
+function timeConvert(t, form, now) {
+  const x = exactTime(t, now);
+  const name = nameOf(form);
+  if (name === 'integer') return norm(floorDiv(x.n, x.d));
+  if (name === 'list') {
+    const secs = floorDiv(x.n, x.d);
+    const rem = x.n - secs * x.d;
+    const ps = floorDiv(rem * 1000000000000n, x.d);
+    const hi = floorDiv(secs, 65536n);
+    return [norm(hi), norm(secs - hi * 65536n), norm(ps / 1000000n), norm(ps % 1000000n)];
+  }
+  if (form === true) return new Pair(norm(x.n * x.hz / x.d), norm(x.hz));
+  if (isInt(form) && BigInt(form) > 0n) return new Pair(norm(floorDiv(x.n * BigInt(form), x.d)), form);
+  return fail('error', 'Invalid time frequency', form);
+}
+
 let gensymCount = 0;
 export function moreLib({ callFn, now }) {
   const call1 = (f, ...a) => callFn(f, a);
@@ -61,6 +108,9 @@ export function moreLib({ callFn, now }) {
     'make-decoded-time': (...kw) => { const o = kwargs(kw); return [o[':second'] ?? null, o[':minute'] ?? null, o[':hour'] ?? null, o[':day'] ?? null, o[':month'] ?? null, o[':year'] ?? null, null, o[':dst'] ?? -1, o[':zone'] ?? null]; },
     'time-add': (a, b) => norm(BigInt(Math.round(timeSeconds(a, now) + timeSeconds(b, now)))), 'time-subtract': (a, b) => norm(BigInt(Math.round(timeSeconds(a, now) - timeSeconds(b, now)))),
     'time-less-p': (a, b) => timeSeconds(a, now) < timeSeconds(b, now), 'time-equal-p': (a, b) => timeSeconds(a, now) === timeSeconds(b, now),
+    'time-convert': (t, form) => timeConvert(t, form, now),
+    'seconds-to-time': (x) => timeConvert(x, { sym: 'list' }, now),
+    'days-to-time': (d) => timeConvert(isFlo(d) ? new Flo(d.f * 86400) : isInt(d) ? BigInt(d) * 86400n : wrong('numberp', d), { sym: 'list' }, now),
     'float-time': (t) => new Flo(timeSeconds(t ?? null, now)), 'time-to-seconds': (t) => new Flo(timeSeconds(t ?? null, now)),
     'date-leap-year-p': (y) => (int(y) % 4 === 0 && int(y) % 100 !== 0) || y % 400 === 0, 'calendar-leap-year-p': (y) => (int(y) % 4 === 0 && int(y) % 100 !== 0) || y % 400 === 0,
     'date-days-in-month': (y, m) => new Date(Date.UTC(int(y), int(m), 0)).getUTCDate(),

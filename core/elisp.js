@@ -9,7 +9,10 @@ import { analyze } from './outline.js';
 import { Flo, isFlo, isInt, norm, ElispError } from './lisp-num.js';
 import { makeLib, show, format, fail, truthy, datum, errorMessage, eq, cons, car, cdr, CONSTANTS, Pair } from './lisp-lib.js';
 import { installForms } from './lisp-forms.js';
-import { moreLib } from './lisp-more.js';
+import { moreLib, timeSeconds } from './lisp-more.js';
+import { pretty as ppText } from './lisp-pp.js';
+import { propertiesOf, setProperty, deleteProperty } from './properties.js';
+import { tagsOf } from './inherit.js';
 
 export { ElispError };
 /** find-file for a file whose text the caller has not given yet; the caller reads it and runs the form again. */
@@ -34,6 +37,8 @@ function strftime(fmt, d, zone) {
   return fmt.replace(/%(.)/g, (all, c) => (c in f ? String(f[c]) : all));
 }
 
+const ORG_VERSION = '9.7.11';
+
 const regexpQuote = (s) => s.replace(/[[*.\\?+^$]/g, (c) => `\\${c}`);
 
 /**
@@ -50,6 +55,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   for (const f of forms) if (Array.isArray(f) && sym(f[0]) === 'defun') defs.set(sym(f[1]), { params: f[2].map(sym), body: f.slice(3) });
   const globals = new Map();
   let buf = { text: '', pt: 1 };
+  let info = { name: null, file: null, modified: false, readOnly: false, text0: '' }; // the buffer a Babel block runs in: its name, its file and whether it is modified
   let match = null; // [[start, end], ...] 1-based, end exclusive
   let matchString = null; // the string string-match matched, which match-string then reads
   let narrow = null; // [start, end] of narrow-to-region
@@ -66,7 +72,24 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   const lineEnd = (p) => { const i = buf.text.indexOf('\n', p - 1); return (i < 0 ? buf.text.length : i) + 1; };
   const num = (x) => (typeof x === 'number' ? x : typeof x === 'bigint' ? Number(x) : fail('wrong-type-argument', { sym: 'number-or-marker-p' }, x));
   const str = (x) => (typeof x === 'string' ? x : fail('wrong-type-argument', { sym: 'stringp' }, x));
-  const edit = (from, to, s) => { buf.text = buf.text.slice(0, from - 1) + s + buf.text.slice(to - 1); };
+  const thisBuffer = () => (info.obj ??= { buffer: info.name ?? '*scratch*' }); // one object, so eq and memq see the same buffer
+  const markers = new Set(); // positions save-excursion keeps: they move with the text as Emacs's markers do
+  const edit = (from, to, s) => {
+    buf.text = buf.text.slice(0, from - 1) + s + buf.text.slice(to - 1);
+    for (const m of markers) { if (to <= m.p && from < m.p) m.p += s.length - (to - from); else if (from < m.p && m.p < to) m.p = from; }
+  };
+
+  /** Replaces the buffer's text by `text`, keeping point and the saved positions where the unchanged text around the change puts them. */
+  const replaceText = (text) => {
+    const old = buf.text;
+    let a = 0; while (a < old.length && a < text.length && old[a] === text[a]) a++;
+    let b = 0; while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
+    edit(a + 1, old.length - b + 1, text.slice(a, text.length - b));
+    if (a + 1 < buf.pt) buf.pt = Math.min(Math.max(buf.pt + text.length - old.length, a + 1), text.length + 1);
+  };
+
+  /** The heading the point is in or under: the last heading line at or before it. */
+  const headingAt = (p = buf.pt) => { const L = buf.text.slice(0, p - 1).split('\n').length - 1; const hs = analyze(buf.text).heads.filter((h) => h.line <= L); return hs.length ? hs[hs.length - 1] : null; };
 
   const folding = () => { const v = dynamic('case-fold-search'); return v === undefined ? true : truthy(v); }; // searches ignore case unless case-fold-search is nil
   const search = (forward, args) => {
@@ -132,6 +155,63 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
       const lines = text.split('\n');
       return lines.slice(0, found.line).reduce((n, l) => n + l.length + 1, 0) + 1;
     },
+    // ---- buffers and the heading at point ----
+    'current-buffer': () => thisBuffer(),
+    bufferp: (x) => !!x && x.buffer !== undefined,
+    'get-buffer': (x) => (x && x.buffer !== undefined ? x : typeof x === 'string' ? (x === (info.name ?? '*scratch*') ? thisBuffer() : null) : fail('wrong-type-argument', { sym: 'stringp' }, x)),
+    'buffer-name': (x = null) => (x === null ? (info.name ?? '*scratch*') : x.buffer !== undefined ? x.buffer : fail('wrong-type-argument', { sym: 'bufferp' }, x)),
+    'buffer-modified-p': () => (info.modified || buf.text !== info.text0 ? true : null),
+    'buffer-size': () => buf.text.length,
+    'buffer-list': () => [thisBuffer()],
+    'get-buffer-create': (x) => (x && x.buffer !== undefined ? x : str(x) === (info.name ?? '*scratch*') ? thisBuffer() : { buffer: str(x) }),
+    'derived-mode-p': (...modes) => (modes.flat().some((m) => sym(m) === 'org-mode') ? { sym: 'org-mode' } : null),
+    'file-name-absolute-p': (f) => /^[/~]/.test(str(f)),
+    'org-current-level': () => headingAt()?.level ?? null,
+    'org-get-todo-state': () => headingAt()?.todo ?? null,
+    'org-get-tags': (pos = null, local = null) => { const h = headingAt(); const t = h ? (truthy(local) ? h.tags : tagsOf(h)) : []; return t.length ? [...t] : null; },
+    'org-get-heading': (noTags = null, noTodo = null, noPriority = null, noComment = null) => {
+      const h = headingAt();
+      if (!h) return null;
+      return [truthy(noTodo) ? null : h.todo, truthy(noPriority) || !h.priority ? null : `[#${h.priority}]`, truthy(noComment) || !h.comment ? null : 'COMMENT', h.title, truthy(noTags) || !h.tags.length ? null : `:${h.tags.join(':')}:`]
+        .filter((x) => x !== null && x !== '').join(' ');
+    },
+    'org-entry-get': (pom, property, inherit = null, literalNil = null) => {
+      if (pom !== null && typeof pom !== 'number') bad('error org-entry-get: a position or nil is expected');
+      const h = headingAt(pom ?? buf.pt);
+      if (!h) return null;
+      const name = str(property).toUpperCase();
+      if (name === 'PRIORITY' && h.priority) return h.priority;
+      if (['TODO', 'PRIORITY', 'ITEM', 'TAGS', 'ALLTAGS', 'CATEGORY', 'FILE', 'BLOCKED', 'CLOSED', 'DEADLINE', 'SCHEDULED', 'TIMESTAMP', 'TIMESTAMP_IA', 'LEVEL', 'CLOCKSUM', 'ANYTIME'].includes(name)) bad(`error org-entry-get: the special property ${name} is not supported`);
+      const own = (x) => { const all = propertiesOf(buf.text, x.line); const base = all.find(([k]) => k.toUpperCase() === name); if (!base) return undefined; return [base[1], ...all.filter(([k]) => k.toUpperCase() === `${name}+`).map(([, v]) => v)].join(' '); };
+      let v = own(h);
+      if (v === undefined && inherit !== null && sym(inherit) !== 'selective') for (let x = h.parent; x && v === undefined; x = x.parent) v = own(x);
+      return v === undefined || (v === 'nil' && !truthy(literalNil)) ? null : v;
+    },
+    'org-entry-properties': (pom, which = null) => {
+      if (typeof which !== 'string') bad('error org-entry-properties: only one named property is supported');
+      const h = headingAt(typeof pom === 'number' ? pom : buf.pt);
+      const found = h ? propertiesOf(buf.text, h.line).find(([k]) => k.toUpperCase() === which.toUpperCase()) : null;
+      return found ? [new Pair(found[0], found[1])] : null;
+    },
+    'org-entry-put': (pom, property, value) => { const h = headingAt(typeof pom === 'number' ? pom : buf.pt); if (!h) bad('error Before first headline at position 1'); replaceText(setProperty(buf.text, h.line, str(property), value === null ? '' : str(value)).text); return null; },
+    'org-entry-delete': (pom, property) => {
+      const h = headingAt(typeof pom === 'number' ? pom : buf.pt);
+      if (!h || !propertiesOf(buf.text, h.line).some(([k]) => k.toUpperCase() === str(property).toUpperCase())) return null;
+      replaceText(deleteProperty(buf.text, h.line, str(property)).text);
+      return true;
+    },
+    'org-entry-is-todo-p': () => { const h = headingAt(); const list = analyze(buf.text).todo.open; const i = h?.todo ? list.indexOf(h.todo) : -1; return i < 0 ? null : list.slice(i); },
+    'org-entry-is-done-p': () => { const h = headingAt(); const list = analyze(buf.text).todo.done; const i = h?.todo ? list.indexOf(h.todo) : -1; return i < 0 ? null : list.slice(i); },
+    // (org-version HERE FULL MESSAGE): HERE inserts the text at point, FULL gives the long form, MESSAGE shows it in the message line.
+    'org-version': (here = null, full = null, message = null) => {
+      const t = truthy(full) ? `Org mode version ${ORG_VERSION} (release_${ORG_VERSION})` : ORG_VERSION;
+      if (truthy(here)) { edit(buf.pt, buf.pt, t); buf.pt += t.length; }
+      if (truthy(message)) onMessage(t);
+      return t;
+    },
+    'file-name-nondirectory': (f) => str(f).slice(str(f).lastIndexOf('/') + 1),
+    'org-release': () => ORG_VERSION, 'org-git-version': () => `release_${ORG_VERSION}`,
+    pp: (x) => { const s = ppText(show(x, true)); out(s); return s; }, 'pp-to-string': (x) => ppText(show(x, true)),
     funcall: (f, ...a) => callFn(f, a), apply: (f, ...a) => callFn(f, [...a.slice(0, -1), ...(a[a.length - 1] ?? [])]),
     'string-match': (re, t, start = 0) => { const r0 = emacsRegexp(str(re), folding()); const r = new RegExp(r0.source, `${r0.flags}d`); r.lastIndex = start ?? 0; const m = r.exec(str(t)); if (!m) { match = null; return null; } match = [[m.index + 1, m.index + 1 + m[0].length], ...m.indices.slice(1).map((g) => (g ? [g[0] + 1, g[1] + 1] : null))]; matchString = t; return m.index; },
     'string-match-p': (re, t, start = 0) => { const r0 = emacsRegexp(str(re), folding()); const r = new RegExp(r0.source, r0.flags.replace('g', '')); const from = start ?? 0; const m = r.exec(str(t).slice(from)); return m ? m.index + from : null; },
@@ -139,7 +219,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     'buffer-string': () => buf.text.slice((narrow?.[0] ?? 1) - 1, (narrow?.[1] ?? buf.text.length + 1) - 1), 'narrow-to-region': (x, y) => { narrow = [Math.min(x, y), Math.max(x, y)]; return null; }, widen: () => { narrow = null; return null; },
     error: (f, ...a) => fail('error', format(f, a)), 'user-error': (f, ...a) => fail('user-error', format(f, a)), signal: (name, data) => fail(sym(name), ...(Array.isArray(data) ? data : [])),
     'regexp-quote': (s) => regexpQuote(str(s)),
-    'format-time-string': (f, t = null, zone = null) => strftime(str(f), t === null ? (typeof now === 'function' ? now() : now) : new Date(num(t) * 1000), zone === true ? 'GMT' : undefined),
+    'format-time-string': (f, t = null, zone = null) => strftime(str(f), t === null ? (typeof now === 'function' ? now() : now) : new Date(timeSeconds(t, now) * 1000), zone === true ? 'GMT' : undefined),
     point: () => buf.pt, 'point-min': () => narrow?.[0] ?? 1, 'point-max': () => narrow?.[1] ?? buf.text.length + 1,
     'goto-char': (p) => { at(num(p)); buf.pt = p; return p; },
     'forward-line': (n) => forwardLine(n ?? 1), 'beginning-of-line': () => { buf.pt = lineStart(buf.pt); return null; }, 'end-of-line': () => { buf.pt = lineEnd(buf.pt); return null; },
@@ -276,7 +356,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
         throw e;
       }
     },
-    'save-excursion': (a, env) => { const pt = buf.pt; try { return evalBody(a, env); } finally { buf.pt = Math.min(pt, buf.text.length + 1); } },
+    'save-excursion': (a, env) => { const m = { p: buf.pt }; markers.add(m); try { return evalBody(a, env); } finally { markers.delete(m); buf.pt = Math.min(m.p, buf.text.length + 1); } },
     'save-restriction': (a, env) => { const n = narrow; try { return evalBody(a, env); } finally { narrow = n; } }, 'save-match-data': (a, env) => evalBody(a, env),
     defun: (a, env) => { const body = a.slice(2); const doc = typeof body[0] === 'string' && body.length > 1 ? body[0] : undefined; defs.set(sym(a[0]), { params: a[1].map(sym), body: doc === undefined ? body : body.slice(1), env, doc }); return a[0]; },
     defvar: (a, env) => { const n = sym(a[0]); if (a.length > 1 && !globals.has(n)) globals.set(n, ev(a[1], env)); return a[0]; },
@@ -328,6 +408,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   SPECIAL.catch = (a, env) => { const tag = ev(a[0], env); catches.push(tag); try { return evalBody(a.slice(1), env); } catch (e) { if (e instanceof Throw && eq(e.tag, tag)) return e.value; throw e; } finally { catches.pop(); } };
   FUNCS.throw = (tag, value) => { if (!catches.some((t) => eq(t, tag))) fail('no-catch', tag, value); throw new Throw(tag, value); };
   SPECIAL['unwind-protect'] = (a, env) => { try { return ev(a[0], env); } finally { evalBody(a.slice(1), env); } };
+  SPECIAL['with-current-buffer'] = (a, env) => { const b = ev(a[0], env); const name = b && b.buffer !== undefined ? b.buffer : b; if (name !== (info.name ?? '*scratch*')) bad(`error Buffer ${typeof name === 'string' ? name : show(name)} does not exist`); return evalBody(a.slice(1), env); };
   SPECIAL['with-output-to-string'] = (a, env) => { outputs.push(''); try { evalBody(a, env); } catch (e) { outputs.pop(); throw e; } return outputs.pop(); };
   SPECIAL['named-let'] = (a, env) => {
     const name = sym(a[0]); const params = (a[1] ?? []).map((b) => (Array.isArray(b) ? sym(b[0]) : sym(b)));
@@ -406,6 +487,15 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     evaluateIn(forms, vars = new Map()) { steps = 0; depth = 0; return guard(() => evalBody(forms, { vars, up: null })); },
     /** Runs a form in a buffer that find-file may switch; returns its value and the file and point it ended at. May throw NeedFile. */
     run(form) { steps = 0; depth = 0; visiting = null; buf = { text: '', pt: 1 }; match = null; const value = guard(() => ev(form, null)); return { value, file: visiting, point: buf.pt, text: buf.text }; },
+    /** Puts the document in the buffer a block runs in: its text, the point (1-based), the buffer's name and file, and whether it is modified. */
+    setBuffer(text, pt, { name = null, file = null, modified = false, readOnly = false } = {}) {
+      const path = file !== null && !file.startsWith('/') ? `/${file}` : file;
+      buf = { text, pt }; info = { name, file: path, modified, readOnly, text0: text, obj: null }; match = null;
+      globals.set('buffer-file-name', path); globals.set('major-mode', { sym: 'org-mode' }); globals.set('org-version', ORG_VERSION);
+      globals.set('default-directory', path === null ? '/' : path.slice(0, path.lastIndexOf('/') + 1)); globals.set('buffer-read-only', readOnly ? true : null);
+    },
+    /** The text of the buffer a block ran in, as the block left it. */
+    bufferText: () => buf.text,
     /** The value of a global variable, or undefined when nothing has set it. */
     get: (name) => globals.get(name),
     /** Runs the function NAME (no arguments) in a buffer; returns the new text and where point is, 1-based. */

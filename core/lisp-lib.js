@@ -27,12 +27,14 @@ export function show(x, quote = true) {
   if (isSym(x)) return x.sym;
   if (x instanceof Pair) { const parts = [show(x.car, quote)]; let r = x.cdr; while (r instanceof Pair) { parts.push(show(r.car, quote)); r = r.cdr; } return `(${parts.join(' ')}${r === null ? '' : ` . ${show(r, quote)}`})`; }
   if (isVec(x)) return `[${x.map((y) => show(y, quote)).join(' ')}]`;
+  if (Array.isArray(x) && x.length === 0 && x.tail === undefined) return 'nil';
   if (Array.isArray(x)) {
     const mark = x.length === 2 && isSym(x[0]) ? QUOTES[x[0].sym] : undefined;
     if (mark !== undefined && x.tail === undefined) return mark + show(x[1], quote);
     return `(${x.map((y) => show(y, quote)).join(' ')})`;
   }
   if (x instanceof HashTable) return showTable(x, quote);
+  if (x && x.buffer !== undefined) return `#<buffer ${x.buffer}>`;
   if (x && x.quote !== undefined) return `'${show(x.quote, quote)}`;
   if (x && x.subr) return `#<subr ${x.subr}>`;
   if (x && x.native) return '#<function>';
@@ -142,7 +144,7 @@ export function format(fmt, args) {
     const a = args[n++];
     const numeric = 'doxXefg'.includes(c);
     let s;
-    if (c === 's') s = show(a, false);
+    if (c === 's') s = a && a.buffer !== undefined ? a.buffer : show(a, false);
     else if (c === 'S') s = show(a, true);
     else if (c === 'c') s = isInt(a) ? String.fromCodePoint(Number(a)) : fail('error', 'Format specifier doesn’t match argument type');
     else {

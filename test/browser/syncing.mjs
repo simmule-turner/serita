@@ -1,0 +1,84 @@
+// Settings fits one screen, the GitHub and WebDAV sheets end in [‹ Settings][Reset][Save], and Syncing talks to a calendar server (faked here).
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}syncing: ${m}`); if (!c) failed++; };
+const context = await browser.newContext({ viewport: { width: 360, height: 600 } });
+const files = new Map([['serita-stale.ics', 'old'], ['mine.ics', 'keep']]);
+const calls = [];
+await context.route('https://dav.test/**', async (route) => {
+  const req = route.request();
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  if (req.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
+  calls.push(`${req.method()} ${new URL(req.url()).pathname}`);
+  const name = decodeURIComponent(new URL(req.url()).pathname.split('/').pop());
+  if (req.method() === 'PROPFIND') {
+    const rows = [...files.keys()].map((n) => `<response><href>/cal/${encodeURIComponent(n)}</href></response>`).join('');
+    await route.fulfill({ status: 207, headers: { ...cors, 'content-type': 'application/xml' }, body: `<?xml version="1.0"?><multistatus xmlns="DAV:"><response><href>/cal/</href></response>${rows}</multistatus>` });
+  } else if (req.method() === 'DELETE') { files.delete(name); await route.fulfill({ status: 204, headers: cors }); }
+  else if (req.method() === 'PUT') { files.set(name, req.postData()); await route.fulfill({ status: 201, headers: cors }); }
+  else await route.fulfill({ status: 405, headers: cors });
+});
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('#layer .sheet').last();
+const btn = (name) => sheet.getByRole('button', { name, exact: true });
+
+await page.click('#btn-menu'); await btn('Settings').click();
+const rows = await sheet.locator('.body .item').evaluateAll((els) => els.map((e) => e.querySelector('span')?.textContent));
+ok(rows.indexOf('Syncing') === rows.indexOf('WebDAV') + 1, 'Syncing comes right after WebDAV');
+ok(!(await sheet.textContent()).includes('Close') && !(await sheet.textContent()).includes('Restart to update'), 'Settings has no Close button and no Restart row while the app is current');
+const room = await sheet.evaluate((el) => ({ over: el.querySelector('.body').scrollHeight - el.querySelector('.body').clientHeight, slack: innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--message-h') || '0') - el.getBoundingClientRect().height }));
+ok(room.over <= 0, `Settings does not scroll at 360 by 600 (${room.over}px over)`);
+ok(room.slack >= 40, `there is room for the Restart row (${Math.round(room.slack)}px free)`);
+
+await sheet.getByRole('button', { name: /^GitHub/ }).click();
+const labels = await sheet.locator('.row button').allTextContents();
+ok(labels.join('|') === '‹ Settings|Reset|Save', `GitHub ends in [‹ Settings][Reset][Save] (${labels.join(' ')})`);
+await btn('Reset').click();
+ok((await sheet.locator('h2').textContent()) === 'Reset GitHub?', 'Reset asks first');
+await btn('Cancel').click();
+await btn('‹ Settings').click();
+await sheet.getByRole('button', { name: /^WebDAV/ }).click();
+ok((await sheet.locator('.row button').allTextContents()).join('|') === '‹ Settings|Reset|Save', 'WebDAV ends in [‹ Settings][Reset][Save]');
+await btn('‹ Settings').click();
+
+await sheet.getByRole('button', { name: /^Syncing/ }).click();
+ok((await sheet.locator('h2').textContent()) === 'Syncing', 'Syncing opens');
+const box = sheet.getByRole('checkbox', { name: /Use WebDAV credentials/ });
+ok(await box.getAttribute('aria-checked') === 'false', 'the checkbox starts off with no WebDAV login saved');
+ok(await sheet.getByLabel('Password').isVisible(), 'its own user name and password show');
+await box.click();
+ok(await box.getAttribute('aria-checked') === 'true' && !(await sheet.getByLabel('Password').isVisible()), 'checking it hides the login fields');
+await box.click();
+const over = await sheet.locator('.body').evaluate((b) => b.scrollHeight - b.clientHeight);
+ok(over <= 0, `the tallest Syncing sheet does not scroll (${over}px over)`);
+const edge = await sheet.evaluate((s) => { const r = s.getBoundingClientRect(); return [...s.querySelectorAll('button, input')].every((e) => { const b = e.getBoundingClientRect(); return b.width === 0 || (b.right <= r.right + 0.5 && b.left >= r.left - 0.5); }); });
+ok(edge, 'nothing sticks out past the sheet at 360 wide');
+
+await sheet.getByLabel('Calendar address (CalDAV)').fill('https://dav.test/cal/');
+await sheet.getByLabel('User name').fill('me');
+await sheet.getByLabel('Password').fill('pw');
+await btn('Sync').click();
+await page.waitForFunction(() => /\d\d:\d\d, 0 events/.test(document.querySelector('#layer .sheet:last-child .syncstatus')?.textContent ?? ''));
+ok(!files.has('serita-stale.ics') && files.has('mine.ics'), 'Sync removes the object of ours that is no longer wanted and leaves the others');
+const before = calls.length;
+await btn('Calendar').click();
+await page.waitForFunction(() => /\d\d:\d\d, 0 events/.test(document.querySelector('#layer .sheet:last-child .syncstatus')?.textContent ?? ''));
+ok(calls.length > before && calls.includes('PROPFIND /cal/'), 'Rebuild Calendar talks to the server again');
+await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent === 'Syncing saved');
+await sheet.getByRole('button', { name: /^Syncing/ }).click();
+ok((await sheet.getByLabel('Calendar address (CalDAV)').inputValue()) === 'https://dav.test/cal/', 'Save keeps the address');
+await btn('Reset').click();
+await btn('Reset').last().click();
+await page.waitForFunction(() => document.getElementById('message').textContent === 'Syncing reset');
+await sheet.getByRole('button', { name: /^Syncing/ }).click();
+ok((await sheet.getByLabel('Calendar address (CalDAV)').inputValue()) === '', 'Reset clears the address');
+ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
+await close();
+process.exit(failed ? 1 : 0);

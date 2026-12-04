@@ -1,0 +1,89 @@
+#+TITLE: Serita Babel Reference
+
+This manual describes source blocks: how to run them, the header arguments they take, the results they write, and how the Emacs Lisp in them runs. Only Emacs Lisp blocks (~emacs-lisp~ or ~elisp~) and ~calc~ blocks run; a block in another language is kept as text, and can still be tangled and exported. The keys and commands are listed in the Keys manual.
+#+CINDEX: Babel
+#+CINDEX: source blocks
+
+* Running a block
+C-c C-c on a ~#+begin_src emacs-lisp~ block asks first, then writes the value under the block as ~#+RESULTS:~. Run the block again and the results are replaced.
+#+CINDEX: running a block
+#+FINDEX: org-babel-execute-src-block
+
+C-c C-v e runs the block at the cursor, C-c C-v b every block of the file, C-c C-v s the blocks of the subtree, and C-c C-v k removes the results of the block (with a prefix, of every block).
+
+Settings, Emacs, Babel, Ask before running code turns the question off. A block with ~:eval query~ still asks; ~:eval no~ never runs; ~:eval never-export~ and ~:eval no-export~ keep the block from running when it is exported. A block that does not run says so in the message line.
+#+CINDEX: confirmation
+#+CINDEX: :eval
+
+* Header arguments
+Header arguments go after the language on the ~#+begin_src~ line, on ~#+HEADER:~ lines above the block, in a ~#+PROPERTY: header-args~ line for the whole file, or in a heading's ~:header-args:~ property. The nearest one wins: the block, then its ~#+HEADER:~ lines, then the heading and the headings above it, then the file.
+#+CINDEX: header arguments
+#+CINDEX: :header-args
+
+** Variables
+~:var x=5~ passes a number, ~:var s="a b"~ a string, ~:var l='(1 2)~ a list, ~:var t=tbl~ the table named by ~#+NAME: tbl~, and ~tbl[1,0]~ one cell of it. ~:var v=other(n=4)~ passes the value of another block, run with ~n~ set to 4.
+#+CINDEX: :var
+
+~:colnames yes~ takes the first row of a table as its column names and hands the rest to the block, ~:rownames yes~ does the same for the first column, and ~:hlines yes~ keeps the horizontal rules as the symbol ~hline~.
+#+CINDEX: :colnames
+#+CINDEX: :rownames
+#+CINDEX: :hlines
+
+** Results
+~:results~ takes ~value~ (what the last form returns) or ~output~ (what ~princ~ and the other printing functions wrote), and then a form: ~table~, ~list~, ~scalar~, ~raw~, ~code~, ~drawer~, ~html~, ~latex~, ~org~, ~pp~, ~verbatim~, ~wrap~ or ~file~ (a link to the name given by ~:file~). After the form: ~replace~ (the default), ~append~, ~prepend~ or ~silent~, which shows the result in the message line and leaves the buffer as it is.
+#+CINDEX: :results
+#+CINDEX: results
+
+A result of ten or more lines goes in an example block. A table becomes an Org table, a list a plain list, and a string of one line stays on one line.
+
+** Caching
+~:cache yes~ keeps the result under ~#+RESULTS[hash]:~ and skips the run while the code and its variables are unchanged.
+#+CINDEX: :cache
+
+** Noweb
+~:noweb yes~ replaces ~<<name>>~ in the code with the code of the block named ~name~ before it runs, tangles or exports. ~:noweb tangle~ does it only for tangling, ~:noweb no-export~ for everything but export, ~:noweb strip-export~ and ~:noweb strip-tangle~ take the references out on export or tangle. A block named by ~:noweb-ref~ is added to the references of that name, each part followed by ~:noweb-sep~ (a newline by default).
+#+CINDEX: :noweb
+#+CINDEX: noweb
+
+** Export
+~:exports code~ (the default) writes the code, ~results~ the results, ~both~ both, and ~none~ neither. A block marked ~results~ or ~both~ runs on export, after asking.
+#+CINDEX: :exports
+
+** Tangle
+~:tangle yes~ writes the block to a file beside this one with the extension of its language (~notes.org~ gives ~notes.el~); ~:tangle name.el~ names the file, and ~:tangle no~ leaves the block out. ~:comments link~ adds a link back to the heading above each block, and ~:comments org~ the heading or the text before the block.
+#+CINDEX: :tangle
+#+CINDEX: :comments
+#+FINDEX: org-babel-tangle
+
+* Calls
+~#+CALL: name(x=4)~ runs the block named ~name~ with new values; C-c C-c on the line writes the result below it.
+#+CINDEX: #+CALL
+#+FINDEX: org-babel-lob-execute-maybe
+
+An inline block, ~src_emacs-lisp{(+ 1 2)}~, and an inline call, ~call_name(x=4)~, get ~{{{results(=3=)}}}~ after them when they run.
+#+CINDEX: inline blocks
+
+* Editing a block
+C-c ' opens the block in a buffer of its own; C-c ' again (or Save and return) puts the code back, indented two spaces, and C-c C-k (or Abandon) leaves the block as it was.
+#+CINDEX: editing a block
+#+FINDEX: org-edit-special
+
+TAB on a line of the block, or in the edit buffer, indents it as Emacs Lisp does, with spaces. Settings, Emacs, Babel, TAB works as in the language turns that off. The code is colored as emacs-lisp-mode colors it; Highlight source blocks turns the coloring off, and the block keeps its background.
+#+CINDEX: TAB in a block
+#+CINDEX: coloring
+
+C-c C-v v shows the code a block would run, with its variables and noweb references filled in. C-c C-v d splits the block at the cursor in two, or, outside a block or on its first or last line, asks for a language and makes a new block, around the selected lines when there are any.
+#+FINDEX: org-babel-expand-src-block
+#+FINDEX: org-babel-demarcate-block
+
+* Emacs Lisp
+Emacs Lisp runs in the app's own interpreter: integers of any size, floats, strings, lists, vectors, hash tables, ~let~, ~defun~, ~lambda~, loops, ~format~ and about two hundred functions. A block runs in the buffer it is in: ~buffer-name~, ~buffer-file-name~, ~buffer-modified-p~ and ~major-mode~ answer for that file, ~org-current-level~, ~org-get-heading~ (with its no-tags, no-todo, no-priority and no-comment arguments), ~org-get-todo-state~, ~org-get-tags~ and ~org-entry-get~ read the heading the block is under, ~org-version~ (HERE inserts it at point; its long form omits the folder Org is installed in), ~pp~ and ~pp-to-string~ fill long lists to 70 columns, and ~time-convert~ turns a time into an integer, a list or ticks. ~org-entry-get~ reads properties in the drawer (inherited with its INHERIT argument) and PRIORITY, ~org-entry-put~ and ~org-entry-delete~ change them, and ~org-entry-properties~ answers for one named property; the other special properties are not available. A block can also insert text into its buffer and move point (~save-excursion~ keeps its place), ~seconds-to-time~ and ~days-to-time~ give times, and ~derived-mode-p~, ~buffer-size~ and ~buffer-list~ answer for the one buffer it is in. A function it does not have is an error that names it. Nothing a block does reaches outside the app: files, processes and the network are not available to it.
+#+CINDEX: Emacs Lisp
+#+CINDEX: interpreter
+
+* Settings
+Settings, Emacs, Babel has three rows: Ask before running code (~org-confirm-babel-evaluate~), Highlight source blocks (~org-src-fontify-natively~) and TAB works as in the language (~org-src-tab-acts-natively~). The init file sets them with ~setq~, as Emacs does.
+#+CINDEX: settings
+#+VINDEX: org-confirm-babel-evaluate
+#+VINDEX: org-src-fontify-natively
+#+VINDEX: org-src-tab-acts-natively

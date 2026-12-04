@@ -109,3 +109,18 @@ C-c C-v d with the cursor on the line (setq y (* x 2)) splits the block there in
 (setq y (* x 2))
 (+ x y)
 #+end_src
+
+* Buffer and heading functions
+:PROPERTIES:
+:OWNER: me
+:END:
+The block below runs under this heading, so it can ask where it is: the buffer name, the heading, its level, a property, a time as a list and the Org version.
+#+begin_src emacs-lisp
+(list (buffer-name) (org-get-heading t t t t) (org-current-level) (org-entry-get nil "OWNER")
+      (time-convert 1700000000 'list) (org-version))
+#+end_src
+A block can also change its own entry: this one sets a property, then reads it back.
+#+begin_src emacs-lisp
+(org-entry-put nil "SEEN" "yes")
+(org-entry-get nil "SEEN")
+#+end_src

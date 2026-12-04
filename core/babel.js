@@ -5,7 +5,7 @@
 
 import { indentLisp, indentOf } from './lisp-indent.js';
 import { readForms, sym } from './lisp-read.js';
-import { show, cons, errorMessage } from './lisp-lib.js';
+import { show, cons, errorMessage, Pair } from './lisp-lib.js';
 import { Flo, norm } from './lisp-num.js';
 import { evaluate as calcEvaluate, text as calcText, DEFAULTS as CALC } from './calc.js';
 import { alignLines } from './table.js';
@@ -381,7 +381,7 @@ async function runBlock(text, b, ctx, over = {}) {
     let forms;
     try { forms = readForms(body, { floats: true }); } catch (e) { fail(errorMessage(e)); }
     if (w.output) forms = [[sym('with-output-to-string'), ...forms]];
-    try { value = ctx.lisp.evaluateIn(forms, new Map(vars)); } catch (e) { fail(e instanceof BabelError ? e.message : errorMessage(e)); }
+    try { value = ctx.lisp.evaluateIn(forms, new Map(vars)); if (value === false) value = null; } catch (e) { fail(e instanceof BabelError ? e.message : errorMessage(e)); }
   }
   return { value, params, vars, back, body, lang };
 }
@@ -406,7 +406,7 @@ const isList = (x) => Array.isArray(x) && !x.vector;
 const cellText = (x) => (typeof x === 'string' ? x : show(x, false));
 /** A value as the lines of an Org table; null when it is not a list. */
 function tableLines(value) {
-  if (!isList(value) || !value.length) return null;
+  if (!isList(value) || !value.length || value.some((r) => r instanceof Pair)) return null;
   const flat = !value.some((r) => isList(r) || isHline(r));
   const rows = flat ? [`| ${value.map(cellText).join(' | ')} |`] : value.map((r) => (isHline(r) ? '|-' : `| ${(isList(r) ? r : [r]).map(cellText).join(' | ')} |`));
   return alignLines(rows);
@@ -440,7 +440,7 @@ export function resultLines(value, params, b, { inline = false } = {}) {
   else if (f.includes('list') && !out) lines = isList(value) ? value.map((x) => `- ${cellText(x)}`) : prefixed(`- ${plain(value)}`);
   else if (f.includes('list')) lines = prefixed(`- ${plain(value)}`);
   else if (!out && (f.includes('table') || f.includes('vector') || f.includes('wrap') || !f.length) && (isList(value) || f.includes('table') || f.includes('vector'))) {
-    lines = tableLines(isList(value) ? value : [[value]]) ?? [];
+    lines = tableLines(isList(value) ? value : [[value]]) ?? prefixed(show(value, false)); // a list of dotted pairs is not a table
     if (f.includes('wrap') && !isList(value)) lines = textOf(value);
   } else if (f.includes('wrap')) lines = textOf(value);
   else {
@@ -595,6 +595,7 @@ export async function executeBlock(text, line, ctx, over = {}) {
 
 async function executeFound(text, b, ctx, over = {}) {
   const lines = text.split('\n');
+  ctx.lisp.setBuffer(text, lines.slice(0, b.begin + 1).reduce((n, l) => n + l.length + 1, 0) + 1, ctx.buffer);
   try {
     const params = headerArgs(text, b);
     let hash = null;
@@ -611,8 +612,16 @@ async function executeFound(text, b, ctx, over = {}) {
     }
     const r = await runBlock(text, b, ctx, over);
     const value = withBack(r.value, r.back, r.params);
-    const res = resultLines(value, r.params, b);
-    const out = placeResults(text, b.end, b.indent, b.name, hash, r.params, res);
+    const edited = ctx.lisp.bufferText(); // a block that inserts text (org-version with HERE, insert) changes the buffer before the results go in
+    let here = b;
+    if (edited !== text) {
+      const was = text.split('\n'); const now = edited.split('\n');
+      let d = 0; while (d < was.length && d < now.length && was[d] === now[d]) d++;
+      const shift = d <= b.begin ? now.length - was.length : 0; // text put in above the block moves it down
+      here = blocks(edited).find((x) => x.begin === b.begin + shift) ?? b;
+    }
+    const res = resultLines(value, r.params, here);
+    const out = placeResults(edited, here.end, here.indent, here.name, hash, r.params, res);
     return { text: out, value, params: r.params };
   } catch (e) {
     if (e instanceof BabelError && e.skipped) return { text, message: e.message };

@@ -6,7 +6,7 @@ import { makeLisp } from '../core/elisp.js';
 import { blocks, executeBlock, executeCall, sha1, cacheInput, headerArgs, resultLines, tangle, writeBack, removeResult, executeInline, prepareExport, executeRange } from '../core/babel.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/oracle/babel.json', import.meta.url), 'utf8'));
-const ctx = () => ({ lisp: makeLisp([]), ask: async () => true, confirm: true });
+const ctx = () => ({ lisp: makeLisp([]), ask: async () => true, confirm: true, buffer: { name: 'FILE.org', file: 'FILE.org', modified: false } });
 
 for (const c of cases) {
   test(`oracle: ${c.id}`, async () => {

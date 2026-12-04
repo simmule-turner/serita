@@ -12,6 +12,18 @@ const shift = (list = [], base) => list.map((e) => ({ ...e, start: Math.max(0, e
 
 const CHECKBOX = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?)\[([ X-])\](.*)$/s;
 
+/** The width of a character of the Outline's text font, in pixels. */
+function charWidth(root) {
+  const probe = document.createElement('span');
+  probe.className = 'ol-line';
+  probe.style.cssText = 'position:absolute;visibility:hidden;padding:0;white-space:pre';
+  probe.textContent = '0'.repeat(10);
+  root.append(probe);
+  const w = probe.getBoundingClientRect().width / 10;
+  probe.remove();
+  return w || 8;
+}
+
 /**
  * @param {HTMLElement} root
  * @param {{ text: string, folds: object, tables?: object,
@@ -27,6 +39,7 @@ export function renderOutline(root, { text, folds, tables = null, on }) {
   const broken = on.link ? radioBreaks(text, radios) : new Map();
   const spans = on.link ? emphasisOf(text) : new Map();
   const rows = [];
+  root.style.setProperty('--ind', `${2 * charWidth(root)}px`); // two characters of the text font: one level of indent, for headings and text alike
   let level = 0;
   let tableEnd = 0;
   nodes.forEach((node, line) => {
@@ -36,14 +49,15 @@ export function renderOutline(root, { text, folds, tables = null, on }) {
     if (node.type === 'table-row' || node.type === 'table-rule') {
       const v = tableView(text, line);
       tableEnd = v.end;
-      rows.push(drawTable(v, on, tables, `calc(36px + 1ch + ${level * 2}ch)`));
+      rows.push(drawTable(v, on, tables, `calc(13px + var(--ind) * ${level})`));
       return;
     }
     if (hd) {
       const hasContent = hd.end > hd.line + 1;
       const isDone = hd.todo !== null && todo.done.includes(hd.todo);
-      rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: ${(hd.level - 1) * 2}ch` },
+      rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: calc(var(--ind) * ${hd.level - 1})` },
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
+        h('span', { class: 'gap' }, '  '),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
         h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null) : [hd.title])),
         hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
@@ -56,7 +70,7 @@ export function renderOutline(root, { text, folds, tables = null, on }) {
     const m = CHECKBOX.exec(raw);
     const it = itemAt.get(line);
     const chev = it && it.end > it.line + 1 ? h('button', { class: 'ichev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, folds[line] ? '▸' : '▾') : null;
-    rows.push(h('div', { class: `ol-line${raw.trim() === '' ? ' blank' : ''}`, 'data-line': String(line), style: `--pad: calc(36px + 1ch + ${level * 2}ch)`, ...(node.type === 'list-item' && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : {}) }, chev, m ? [m[1], h('button', { class: 'box', 'aria-label': m[2] === 'X' ? 'Checked' : 'Unchecked', onclick: () => on.checkbox(line) }, `[${m[2]}]`), ...rich(m[3], m[1].length + 3)] : raw === '' ? ' ' : rich(raw, 0)));
+    rows.push(h('div', { class: `ol-line${raw.trim() === '' ? ' blank' : ''}`, 'data-line': String(line), style: `--pad: calc(${chev && level === 0 ? 37 : 13}px + var(--ind) * ${level})`, ...(node.type === 'list-item' && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : {}) }, chev, m ? [m[1], h('button', { class: 'box', 'aria-label': m[2] === 'X' ? 'Checked' : 'Unchecked', onclick: () => on.checkbox(line) }, `[${m[2]}]`), ...rich(m[3], m[1].length + 3)] : raw === '' ? ' ' : rich(raw, 0)));
   });
   root.replaceChildren(...rows);
 }

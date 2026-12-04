@@ -14,7 +14,7 @@ const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const lisp = async (label, text) => { await btn(label).click(); await sheet.locator('textarea').fill(text); await btn('Save').click(); };
 const chip = async (label, name) => { await btn(label).click(); await sheet.getByRole('button', { name, exact: true }).click(); await btn('Save').click(); };
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await chip(/Emacs keys/, 'On'); await btn('‹ Settings').click(); await btn('Close').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await chip(/Emacs keys/, 'On'); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const setting = async (v) => { await page.evaluate((x) => localStorage.setItem('serita.settings', JSON.stringify(x)), v); await page.reload(); await page.waitForSelector('.tab.current'); };
 const at = async (text, line) => {
   await page.fill('#editor', text);
@@ -103,13 +103,13 @@ await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('t
 ok((await text()) === '* TODO H\n', 'C-c C-t from typed letters changes the TODO state');
 
 // The key event log shows what the keyboard sends
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record key events/).click(); await btn('‹ Settings').click(); await btn('Close').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record key events/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await at('x\n', 1); await page.keyboard.press('Control+e');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); 
 const logged = await page.locator('.keylogtext').textContent();
 ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the key event log screen lists key events and the chord they became');
 ok(await btn('Copy').count() === 2 && await btn('Clear').count() === 2, 'each log can be copied and cleared');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Settings: one search over every setting, the Emacs sections, new rows, Appearance and Debugging
 await page.click('#btn-menu'); await btn('Settings').click();
@@ -152,7 +152,7 @@ await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
 ok((await btn(/Record key events/).count()) === 1 && (await btn(/Record export log/).count()) === 1 && (await btn('Clear').count()) === 2 && (await btn('Copy').count()) === 2 && (await sheet.locator('.keylogtext').count()) === 1, 'Debugging has the key event log and the export log on one panel');
 ok((await sheet.locator('.keylogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Screens that change a setting stay where they were scrolled; the Menu leaves an open keyboard alone; the capture menu takes typed keys
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
@@ -162,7 +162,7 @@ await chip(/Beep on errors/, 'Off');
 const now = await sheet.locator('.body').evaluate((e) => e.scrollTop);
 ok(was > 100 && Math.abs(now - was) < 2, 'Settings, Emacs stays scrolled where it was after a setting changes');
 await chip(/Beep on errors/, 'On');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.evaluate(() => document.getElementById('editor').focus());
 await page.click('#btn-menu');
 ok(await page.evaluate(() => document.activeElement.id) === 'editor', 'the Menu button leaves the focus, and so an open keyboard, in the editor');
@@ -392,7 +392,7 @@ await sheet.locator('textarea').fill('(setq org-agenda-files nil)'); await btn('
 ok((await btn(/Agenda files/).textContent()).includes('None'), 'Saving nil takes the file off the list');
 await lisp(/Agenda files/, `(setq org-agenda-files '("agenda-test.org"))`);
 ok((await btn(/Agenda files/).textContent()).includes('local:agenda-test.org'), 'a file name is stored with its storage, as the init file would give it');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.click('#btn-view'); await btn('Agenda').click();
 ok(JSON.stringify((await page.locator('.sheet.agenda .abar button').allTextContents()).filter((t) => t.trim())).includes('"Day","Week","2 weeks","Month","Year"'), 'the agenda has Day, Week, 2 weeks, Month and Year');
 await page.locator('.sheet.agenda .abar button', { hasText: '2 weeks' }).click();
@@ -533,7 +533,7 @@ await page.keyboard.press('Escape');
 // Capture: templates are set as init.el writes them; Capture asks the template's questions, shows the text, and files it
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
 ok((await btn(/Capture templates/).textContent()).includes('(setq org-capture'), 'Emacs\'s default Task template is a real setting, shown as Lisp');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.click('#btn-menu'); await btn(/Commands/).click(); await page.keyboard.type('org-capture'); await page.keyboard.press('Enter'); await btn(/Task/).click();
 ok((await sheet.locator('textarea').inputValue()).startsWith('* TODO '), 'the default Task template expands');
 await btn('Save').click();
@@ -541,7 +541,7 @@ await page.waitForFunction(() => /^Captured|does not exist|Heading|Cannot/.test(
 ok((await page.locator('#message').textContent()) === 'Captured to .notes', 'the default Task template files to .notes');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await lisp(/Capture templates/, `(setq org-capture-templates '(("t" "Todo" entry (file+headline "agenda-test.org" "Inbox") "* TODO %^{What}\\n")))`);
 ok((await page.locator('#message').textContent()) === 'Capture templates saved', 'saving the templates says so');
-await btn('‹ Settings').click(); await btn('Close').click();
+await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.click('#btn-menu'); await btn(/Commands/).click(); await page.keyboard.type('org-capture'); await page.keyboard.press('Enter');
 ok((await sheet.textContent()).includes('t  Todo'), 'Capture lists the templates by key and description');
 await btn(/Todo/).click();

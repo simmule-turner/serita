@@ -85,8 +85,8 @@ function sexpStamps(text) {
 
 const KIND_RANK = { scheduled: 0, deadline: 1, range: 1.5, stamp: 2 };
 /** Priority letters count down from the lowest (C): A is 3, B 2, C 1, and a letter past the lowest is below it. */
-/** How late an entry is for the sort. An overdue deadline counts for less than a day late, so it stays below scheduled entries that are late and above one due today. */
-const urgency = (e) => (e.kind === 'deadline' && e.late > 0 ? e.late / 100 : e.late);
+/** How late an entry is for the sort. A scheduled entry counts a day more than it is late, so it comes before an overdue deadline, which in turn comes before anything due today. */
+const urgency = (e) => (e.kind === 'scheduled' ? e.late + 1 : e.kind === 'deadline' && e.late > 0 ? e.late / (e.late + 1) : e.late);
 const prioOf = (e) => 'C'.charCodeAt(0) - (e.priority ?? 'B').charCodeAt(0) + 1;
 
 /** Every heading of every file as the pieces the views use. */
@@ -182,7 +182,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
         // A task that was due before today shows again on today, counted in days late; each repeat also shows on its own day.
         const overdue = todayIn && st.date < today && !done(hd) && diffDays(today, st.date) >= st.delay;
         if (overdue) put(today, { ...base(hd), kind: 'scheduled', label: `Sched.${String(diffDays(today, st.date)).padStart(2)}x:`, late: diffDays(today, st.date) });
-        for (const d of st.delay ? [] : occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today)) {
+        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today).filter((x) => !st.delay || (st.repeat && !done(hd) && x >= addDays(st.date, st.delay)))) {
           if (overdue && st.repeat && d.getTime() === today.getTime()) continue;
           const own = d.getTime() === st.date.getTime();
           put(d, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', clock: own && st.time ? timeLabel(st) : '', late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)), time: own ? st.time : null });

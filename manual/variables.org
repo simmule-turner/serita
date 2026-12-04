@@ -183,6 +183,9 @@ How a SCHEDULED date is written, a list of ~event-if-todo~, ~event-if-todo-not-d
 
 * Keys and editing
 Settings, Emacs, Keys and editing.
+** org-hide-emphasis-markers
+~t~ hides the markers of bold, italic, underline, code and verbatim text in the Outline view. Default: ~nil~. Settings: Hide emphasis markers.
+
 ** org-hide-leading-stars
 ~t~ hides all stars of a heading but the last. Default: ~nil~. Settings: Hide leading stars.
 

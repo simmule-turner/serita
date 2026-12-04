@@ -20,6 +20,7 @@ const VARS = {
   'calendar-date-style': ['word', "'american", [["'american", 'American'], ["'european", 'European'], ["'iso", 'ISO']]],
   'org-tags-column': ['int', '-77'],
   'org-startup-indented': ['word', 'nil', BOOL],
+  'org-hide-emphasis-markers': ['word', 'nil', BOOL],
   'org-hide-leading-stars': ['word', 'nil', BOOL],
   'org-archive-location': ['text', '"%s_archive::"'],
   'org-archive-mark-done': ['word', 'nil', [['nil', 'Off'], ['t', 'On']]],
@@ -86,7 +87,7 @@ const VARS = {
 const ROWS = {
   'agenda-files': ['org-agenda-files'], 'contacts-files': ['org-contacts-files'], 'diary-file': ['diary-file'], 'birthday-property': ['org-contacts-birthday-property'],
   'diary-on': ['org-agenda-include-diary'], 'holidays-agenda': ['diary-show-holidays-flag'], 'time-grid': ['org-agenda-use-time-grid'], 'date-style': ['calendar-date-style'],
-  'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], archive: ['org-archive-location'],
+  'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], markers: ['org-hide-emphasis-markers'], archive: ['org-archive-location'],
   'archive-done': ['org-archive-mark-done'], 'archive-reversed': ['org-archive-reversed-order'], 'archive-context': ['org-archive-save-context-info'],
   'ics-scheduled': ['org-icalendar-use-scheduled'], 'ics-deadline': ['org-icalendar-use-deadline'], 'ics-todo': ['org-icalendar-include-todo'],
   'ics-body': ['org-icalendar-include-body'], 'ics-sexps': ['org-icalendar-include-sexps'], 'ics-exclude': ['org-icalendar-exclude-tags'],

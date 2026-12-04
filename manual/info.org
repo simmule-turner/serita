@@ -4,7 +4,7 @@ The Info reader shows Serita's manuals the way Emacs's Info does: a manual is a 
 #+CINDEX: Info reader
 #+CINDEX: manuals
 
-Three manuals come with the app: the Serita Guide, the Keys manual (every key and command), and this one. The directory lists them; press d to reach it.
+Five manuals come with the app: the Serita Guide, the Keys manual (every key and command), the Variables manual (every setting), the Babel reference, and this one. The directory lists them; press d to reach it.
 
 * Starting
 Info opens at the Top node of the Serita Guide, or, when you ask for help from a command or a setting, at the node that describes it. The title line shows the manual and the node. The line under it shows the links of the node: Next, Prev and Up.

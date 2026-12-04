@@ -8,7 +8,7 @@ import { h } from './dom.js';
 import { pretty } from '../../core/pretty.js';
 
 /** What the Outline view draws of \\name and of _ and ^ scripts (org-pretty-entities and org-use-sub-superscripts); the app sets it from the settings. */
-export const display = { entities: false, scripts: false, braces: false };
+export const display = { markers: false, entities: false, scripts: false, braces: false };
 
 /** `text` with entities and scripts drawn as `display` says; a plain string when there is nothing to draw. */
 function drawn(text) {
@@ -64,7 +64,7 @@ export function inlineNodes(line, onLink, base = 0, spans = undefined, radios = 
       const m = MARK[o.kind];
       const open = o.open ?? true;
       const close = o.close ?? true;
-      out.push(h(TAG[o.kind], { class: `em-${o.kind}` }, open ? m : null, ...(o.kind === 'verbatim' || o.kind === 'code' ? [line.slice(o.inner[0], o.inner[1])] : inlineNodes(line.slice(o.inner[0], o.inner[1]), onLink, base + o.inner[0], undefined, radios)), close ? m : null));
+      out.push(h(TAG[o.kind], { class: `em-${o.kind}` }, open && !display.markers ? m : null, ...(o.kind === 'verbatim' || o.kind === 'code' ? [line.slice(o.inner[0], o.inner[1])] : inlineNodes(line.slice(o.inner[0], o.inner[1]), onLink, base + o.inner[0], undefined, radios)), close && !display.markers ? m : null));
     }
     pos = o.end;
   }

@@ -39,9 +39,10 @@ await sheet.getByRole('button', { name: 'Cancel' }).click();
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
 const t = await sheet.textContent();
 ok(t.includes(`Versions (latest/installed)${next}/${now}`), 'Settings shows the latest and the installed version');
+ok(t.includes(`Restart to update${now} to ${next}`), 'Settings lists Restart to update while a version waits');
 const gap = await sheet.locator('.item', { hasText: 'Versions (latest/installed)' }).evaluate((el) => { const [l, v] = el.querySelectorAll('span'); return v.getBoundingClientRect().left - l.getBoundingClientRect().right; });
 ok(gap >= 16, `the version value sits in its own column (${Math.round(gap)}px from the label)`);
-await sheet.getByRole('button', { name: 'Close' }).click();
+await sheet.getByRole('button', { name: 'Dismiss' }).click();
 
 await page.click('#btn-menu');
 await Promise.all([page.waitForEvent('load'), sheet.getByRole('button', { name: /Restart to update/ }).click()]);

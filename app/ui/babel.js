@@ -25,7 +25,7 @@ export function createBabel(d) {
       h('div', { class: 'row' }, h('button', { onclick: () => close(false) }, 'No'), h('button', { class: 'primary', onclick: () => close(true) }, 'Yes')));
   }).then((v) => v === true);
 
-  const ctx = () => ({ lisp, ask, confirm: setting('org-confirm-babel-evaluate') !== 'nil' });
+  const ctx = () => { const b = currentBuffer(); return { lisp, ask, confirm: setting('org-confirm-babel-evaluate') !== 'nil', buffer: { name: b.title ?? null, file: b.name ?? null, modified: Boolean(b.dirty), readOnly: Boolean(b.readOnly) } }; };
   const apply = (b, r) => { if (r.message) message(r.message); if (r.text !== undefined && r.text !== b.text) session.apply(b.id, { text: r.text }); };
   const guard = async (b, f) => { try { apply(b, await f()); return true; } catch (e) { failure(e); return true; } };
 

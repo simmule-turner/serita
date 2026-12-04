@@ -95,8 +95,9 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 #backnote { position: absolute; left: 10px; bottom: 56px; z-index: 6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); font-size: 13px; }
 .ol-head { display: flex; align-items: center; gap: 0; min-height: 48px; padding: 0; border-bottom: 1px solid var(--line); }
 .ol-head button { min-height: 44px; border: 0; background: transparent; padding: 0 6px; }
-.ol-head .chev { width: 36px; flex: none; margin-right: 1ch; padding: 0; font-size: 20px; color: var(--muted); }
-.ol-head .title { flex: 1; justify-content: flex-start; text-align: left; font-weight: 600; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
+.ol-head .chev { width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
+.ol-head .gap { flex: none; white-space: pre; pointer-events: none; }
+.ol-head .title { flex: 1; padding-left: 0; justify-content: flex-start; text-align: left; font-weight: 600; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
 .ol-head .st { min-height: 28px; padding: 0 8px; border: 1px solid; border-radius: 8px; font-size: 13px; }
 .ol-head .st.todo { color: var(--danger); }
 .ol-head .st.done { color: #3b6d11; }
@@ -120,7 +121,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 18px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: 0; }
 .ol-line { position: relative; }
-.ol-line .ichev { position: absolute; left: calc(var(--pad, 32px) - 36px); top: 0; min-height: 1.5em; height: 1.5em; width: 36px; font-size: 20px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.ol-line .ichev { position: absolute; left: max(0px, calc(var(--pad, 32px) - 24px)); top: 0; min-height: 1.5em; height: 1.5em; width: 24px; font-size: 20px; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .ol-line .dots { color: var(--muted); }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
@@ -306,3 +307,19 @@ sup.em-script { top: -0.3em; }
 .sheet p.error { color: var(--danger); }
 
 #modeline .clock-string { cursor: pointer; text-decoration: underline dotted; }
+.sheet .colorrow { display: flex; align-items: center; gap: 8px; padding: 4px 4px; }
+.sheet .colorrow span { flex: 1; min-width: 0; }
+.sheet .colorrow input[type=color] { flex: none; width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+.sheet .colorrow input.hex { flex: none; width: 7.5em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.sheet .item.check { justify-content: flex-start; gap: 8px; }
+.sheet p.syncstatus { white-space: pre-line; font-size: 12px; flex: none; }
+.sheet .row.rebuild { align-items: center; }
+.sheet .row.rebuild > span { flex: none; color: var(--muted); font-size: 13px; }
+.sheet .list.compact .item { min-height: 40px; }
+.sheet .list.compact p.note { padding: 0 14px; margin: 4px 0 0; font-size: 12px; }
+#layer .sheet.fit { max-height: calc(100% - var(--message-h, 0px)); gap: 8px; }
+.sheet.fit .login { display: flex; gap: 8px; }
+.sheet.fit .login > div { flex: 1 1 0; min-width: 0; }
+.sheet.fit .row.rebuild > button { min-width: 0; }
+.sheet.fit .item.check { min-height: 40px; }
+.sheet .login[hidden] { display: none; }

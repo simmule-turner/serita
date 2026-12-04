@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.14';
+const VERSION = '0.17.15';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -26,6 +26,7 @@ const FILES = [
   'app/ui/dom.js',
   'app/ui/find.js',
   'app/ui/inline.js',
+  'app/ui/colors.js',
   'app/ui/images.js',
   'app/ui/keyrow.js',
   'app/ui/attach.js',
@@ -103,6 +104,10 @@ const FILES = [
   'core/lisp-indent.js',
   'core/lisp-forms.js',
   'core/lisp-more.js',
+  'core/lisp-pp.js',
+  'core/sync.js',
+  'app/storage/davsync.js',
+  'app/ui/syncing.js',
   'core/effort.js',
   'core/inherit.js',
   'core/duration.js',

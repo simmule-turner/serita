@@ -26,12 +26,22 @@ await btn('Dark').click();
 ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'choosing Dark switches the theme');
 await btn('Light').click();
 ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'choosing Light switches it back');
+await sheet.getByRole('button', { name: /Dark colors/ }).click();
+await sheet.locator('input.hex').first().waitFor();
+ok((await sheet.locator('.colorrow').count()) === 21 && (await sheet.locator('.colorrow span').first().textContent()) === 'Accent', 'Dark colors lists each color by name');
+await sheet.locator('.colorrow', { hasText: 'Background' }).locator('input.hex').fill('#102030');
+await btn('Save').click();
+ok(await page.evaluate(() => document.getElementById('user-colors').textContent.includes('--bg: #102030') && document.getElementById('user-colors').textContent.includes('data-theme="dark"')), 'saving a color applies it to the Dark theme only');
+ok((await sheet.getByRole('button', { name: /Dark colors/ }).textContent()).includes('1 changed'), 'the row says how many colors differ');
+await sheet.getByRole('button', { name: /Dark colors/ }).click();
+await btn('Reset').click();
+ok(await page.evaluate(() => document.getElementById('user-colors').textContent.trim() === ''), 'Reset goes back to the defaults');
 await btn('Font size larger').click();
 ok((await css('#editor', 'fontSize')) === '19px', 'the size stepper changes the text size');
 await btn('Paragraph spacing larger').click();
 ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ps').trim())) === '11px', 'the paragraph spacing stepper changes the gap');
 await btn('‹ Settings').click();
-await btn('Close').click();
+await btn('Dismiss').click();
 
 // Heading swipe
 await page.evaluate(() => document.getElementById('editor').focus());

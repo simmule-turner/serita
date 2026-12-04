@@ -41,7 +41,7 @@ ok((await title()).includes('Files'), 'Prev goes back');
 await info.getByRole('button', { name: 'More' }).click();
 ok((await top().locator('.item span:first-child').allInnerTexts()).join('|') === 'Bookmarks|Contents|History|Manuals|Search', 'the more sheet is in alphabetical order');
 await top().getByRole('button', { name: 'Manuals' }).click();
-ok((await top().locator('.item').allInnerTexts()).length === 4, 'Manuals lists the four manuals');
+ok((await top().locator('.item').allInnerTexts()).length === 5, 'Manuals lists the five manuals');
 await top().locator('.item', { hasText: 'Serita Keys and Commands' }).click();
 ok(await title() === '(keys) Top', 'a manual opens at its Top node');
 

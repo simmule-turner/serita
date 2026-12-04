@@ -9,7 +9,7 @@ import { TEXT_KEYS } from '../app/ui/keys.js';
 import { SETTING_KEYS } from '../app/ui/config.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MANUALS = [['serita', null], ['keys', 'keys.org'], ['variables', 'variables.org'], ['info', 'info.org']];
+const MANUALS = [['serita', null], ['keys', 'keys.org'], ['variables', 'variables.org'], ['babel', 'babel.org'], ['info', 'info.org']];
 
 /** The guide is the Use section of README.org: its sections become the nodes, so the manual and the README never say two things. */
 function guideText() {

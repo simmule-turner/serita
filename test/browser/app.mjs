@@ -109,7 +109,7 @@ await sheet2.getByLabel('Server address').fill('https://dav.test/dav/');
 await sheet2.getByLabel('User name').fill('me');
 await sheet2.getByLabel('Password').fill('pw');
 await b2('Save').click();
-await b2('Close').click();
+await b2('Dismiss').click();
 await p2.fill('#editor', 'base\n');
 await p2.click('#btn-files'); await b2('Save as').click();
 await sheet2.getByRole('button', { name: /Storage/ }).click();

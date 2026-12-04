@@ -4,7 +4,7 @@
 // Emacs 30.1 results; no Emacs source was read.
 
 /** How many arguments a function's form treats as "distinguished" (indented four); 'defun' is the defun-style: name and arguments, then a body. */
-const SPECIAL = {
+export const SPECIAL = {
   if: 2, when: 1, unless: 1, while: 1, let: 1, 'let*': 1, letrec: 1, progn: 0, prog1: 1, prog2: 2, 'unwind-protect': 1, 'condition-case': 2, catch: 1,
   'save-excursion': 0, 'save-restriction': 0, 'save-match-data': 0, 'save-current-buffer': 0, 'with-temp-buffer': 0, 'with-current-buffer': 1, 'with-output-to-string': 0,
   dolist: 1, dotimes: 1, 'cl-dolist': 1, 'cl-dotimes': 1, pcase: 1, 'pcase-let': 1, 'pcase-let*': 1, 'pcase-dolist': 1, 'seq-let': 2, 'cl-case': 1, 'cl-ecase': 1, 'cl-typecase': 1, 'cl-flet': 1, 'cl-labels': 1,

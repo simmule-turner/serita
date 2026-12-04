@@ -13,7 +13,7 @@ const keysManual = built.manuals.find((m) => m.file === 'keys');
 test('manual: the build finds no problem and core/manuals.js is current', () => {
   assert.deepEqual(built.problems, []);
   assert.equal(fs.readFileSync(new URL('../core/manuals.js', import.meta.url), 'utf8'), render(built.manuals));
-  assert.equal(MANUALS.length, 4);
+  assert.equal(MANUALS.length, 5);
 });
 
 test('manual: every command of the palette and every key is described', () => {

@@ -11,10 +11,12 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 * Settings kept in the app
 - github.owner, github.repo, github.branch :: the GitHub repository files are stored in.
 - webdav.url, webdav.username :: the WebDAV server.
+- sync.calendar, sync.contacts, sync.webdav, sync.username :: Settings, Syncing: the CalDAV calendar address, the CardDAV address book address, ~false~ to use a login of its own instead of the WebDAV one, and that login's user name.
 - view.mode :: Text or Outline.
 - view.emacsKeys :: Emacs keys in the Text view (on).
 - view.lineNumbers, view.wrap :: line numbers and wrapping in the Text view.
 - view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
+- view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.
 - view.beep :: beep on errors (on).
 - view.keyLog :: the key event log (off).
@@ -83,7 +85,7 @@ org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or
 org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (nil keeps them closed, as in Emacs).
 org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
 org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
-org-hide-leading-stars is t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on. display-line-numbers-mode is t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent.
+org-hide-emphasis-markers is t to draw bold, italic, underlined and code text without its * / _ = ~ markers in the Outline view. org-hide-leading-stars is t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on. display-line-numbers-mode is t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent.
 org-duration-format is h:mm (the default) or h:mm:ss; a list such as ((special . h:mm)) or (days hours minutes) is set in Settings, Emacs, Duration format. org-use-tag-inheritance is t, nil or a regexp, and org-tags-exclude-from-inheritance is a list of tags, for example (setq org-tags-exclude-from-inheritance '("crypt")). org-archive-reversed-order t puts the newest archived entry first.
 ** Babel
 org-confirm-babel-evaluate is t to ask before a source block runs (the default) or nil to run it without asking; a block with :eval query always asks (see examples/babel.org).

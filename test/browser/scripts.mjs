@@ -36,7 +36,7 @@ ok((await page.locator('#outline sub, #outline sup').count()) === 0 && /x_\{1\}/
 
 // C-c / c cycles the date type for the next C-c / b, and the sparse menu stays open for it (sp2-*)
 await setting({ 'view.mode': 'text' });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Close').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-20 Fri>\n* b\nDEADLINE: <2026-11-22 Sun>\n');
 const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
@@ -57,6 +57,17 @@ await page.keyboard.press('Tab');
 await page.keyboard.press('Tab');
 ok((await page.locator('#message').innerText()) === 'CHILDREN', 'the second TAB on an archived heading still says CHILDREN');
 
+const EMPH = '* Call *clinic* now\n- item /it/ and =code= and ~tilde~ and _under_\n';
+await setting({});
+await outlineOf(EMPH);
+ok((await page.locator('#outline').innerText()).includes('*clinic*') && (await page.locator('#outline').innerText()).includes('/it/'), 'by default the Outline keeps the emphasis markers, as Emacs does');
+await setting({ 'org-hide-emphasis-markers': 't' });
+await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+{
+  const o = (await page.locator('#outline').innerText()).replace(/\s+/g, ' ');
+  ok(/Call clinic now/.test(o) && /item it and code and tilde and under/.test(o), 'with org-hide-emphasis-markers t the Outline draws the styled text without its markers');
+  ok((await page.locator('#outline .title b').count()) === 1 && (await page.locator('#outline .em-italic, #outline i').count()) >= 1, 'the text stays bold and italic');
+}
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);
