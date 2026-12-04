@@ -29,6 +29,15 @@ test('contacts are split into one resource per card, named from the UID or the n
   assert.equal(cards.length, 2);
   assert.ok(cards.every((c) => /^serita-[0-9a-f]{16}\.vcf$/.test(c.name) && c.text.startsWith('BEGIN:VCARD') && c.text.endsWith('END:VCARD\r\n')));
   assert.ok(cards.every((c) => /\r\nUID:[0-9a-f]{16}@serita\r\n/.test(c.text)), 'a card without a UID is given one, as CardDAV servers such as Radicale require');
+  const adr = (line) => cardObjects(`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Pat\r\n${line}\r\nEND:VCARD\r\n`)[0].text.replace(/\r\n /g, '').split('\r\n').find((l) => l.startsWith('ADR'));
+  assert.equal(adr('ADR;TYPE=work:100 W Southlake Blvd\\nSouthlake\\, TX 76092\\nUSA'), 'ADR;TYPE=work:100 W Southlake Blvd\\nSouthlake\\, TX 76092\\nUSA;;;;;;', 'an address of one field gets the six empty ones');
+  assert.equal(adr('ADR;TYPE=work:;;100 W;Town;TX;76092;USA'), 'ADR;TYPE=work:;;100 W;Town;TX;76092;USA', 'seven fields stay as they are');
+  assert.equal(adr('ADR;TYPE="work";LABEL="a: b":;;1 St;C'), 'ADR;TYPE="work";LABEL="a: b":;;1 St;C;;;', 'a colon in a quoted LABEL is not the start of the value');
+  assert.equal(adr('ADR;TYPE=home:a\\;b;c'), 'ADR;TYPE=home:a\\;b;c;;;;;', 'an escaped semicolon is not a separator');
+  const photo = (v) => cardObjects(`BEGIN:VCARD\r\nVERSION:${v}\r\nFN:Pat\r\nPHOTO:https://x.example/p.jpg\r\nEND:VCARD\r\n`)[0].text;
+  assert.match(photo('3.0'), /\r\nPHOTO;VALUE=uri:https:\/\/x\.example\/p\.jpg\r\n/, 'a 3.0 photo address says it is a URI');
+  assert.match(photo('2.1'), /\r\nPHOTO;VALUE=url:https:/);
+  assert.match(photo('4.0'), /\r\nPHOTO:https:/, 'in 4.0 a URI is the default');
   const own = cardObjects('BEGIN:VCARD\r\nVERSION:3.0\r\nUID:abc\r\nFN:Cy\r\nEND:VCARD\r\n')[0];
   assert.equal((own.text.match(/^UID:/gm) ?? []).length, 1, 'a card with a UID keeps it');
 });
@@ -103,6 +112,7 @@ test('the WebDAV login is used when asked, and a refused login stops automatic s
   const bad = syncer(server(new Map(), { user: 'dav', pass: 'other' }), { 'sync.calendar': 'https://dav.example.com/cal/', 'webdav.username': 'dav' }, { 'webdav.password': 'secret' });
   const r = await bad.sync();
   assert.match(r.calendar.error, /refused/);
+  assert.match(bad.line('calendar'), /^\d\d:\d\d, Server 401: the user name or password was refused$/);
   assert.equal(bad.stopped(), true);
   bad.resume();
   assert.equal(bad.stopped(), false);
@@ -133,10 +143,41 @@ test('the log names each request and, when a server refuses an object, what it s
   config.update({ settings: { 'sync.contacts': 'https://dav.example.com/book/', 'sync.webdav': 'false', 'sync.username': 'me' }, secrets: { 'sync.password': 'pw' } });
   const s = createSyncing({ config, store, now: () => new Date(0), fetch, log: (t) => lines.push(t), texts: { calendar: async () => [], contacts: async () => ['BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann\r\nEND:VCARD\r\n'] } });
   const r = await s.sync({ only: 'contacts' });
-  assert.match(r.contacts.error, /400: Bad Request/);
+  assert.match(r.contacts.refused[0].error, /400: Bad Request/);
   const log = lines.join('\n');
   assert.match(log, /PROPFIND https:\/\/dav\.example\.com\/book\/: 207/);
   assert.match(log, /PUT https:\/\/dav\.example\.com\/book\/serita-[0-9a-f]{16}\.vcf: 400, sent \d+ characters/);
   assert.match(log, /refused: Bad Request\nsent: BEGIN:VCARD \| VERSION:3\.0 \| UID:[0-9a-f]{16}@serita \| FN:Ann/);
   assert.doesNotMatch(log, /pw/);
+  assert.match(s.line('contacts'), /^\d\d:\d\d, 0 contacts, 1 refused: Ann \(Server 400: Bad Request\)$/, 'the sheet shows the time of a try with refusals as well');
+});
+
+test('a refused object does not stop the others, is named, and is tried again next time; a refused login still stops', async () => {
+  const files = new Map();
+  let refuse = true;
+  const calls = [];
+  const fetch = async (url, init) => {
+    const name = decodeURIComponent(new URL(url).pathname.split('/').pop());
+    if (init.method === 'PROPFIND') return new Response(`<?xml version="1.0"?><multistatus xmlns="DAV:"><response><href>/book/</href></response>${[...files.keys()].map((n) => `<response><href>/book/${n}</href></response>`).join('')}</multistatus>`, { status: 207 });
+    calls.push(name);
+    if (init.method === 'PUT' && refuse && init.body.includes('FN:Bad Card')) return new Response('Bad Request', { status: 400 });
+    if (init.method === 'PUT') { files.set(name, init.body); return new Response('', { status: 201 }); }
+    return new Response(null, { status: 204 });
+  };
+  const card = (fn) => `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${fn}\r\nN:;${fn};;;\r\nEND:VCARD\r\n`;
+  const mem = new Map();
+  const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
+  const config = createConfig(store);
+  config.update({ settings: { 'sync.contacts': 'https://dav.example.com/book/', 'sync.webdav': 'false', 'sync.username': 'me' }, secrets: { 'sync.password': 'pw' } });
+  const s = createSyncing({ config, store, now: () => new Date(2026, 11, 3, 22, 22), fetch, texts: { calendar: async () => [], contacts: async () => [card('Ann'), card('Bad Card'), card('Cy')] } });
+  const r = await s.sync({ only: 'contacts' });
+  assert.equal(r.contacts.error, undefined);
+  assert.equal(r.contacts.put, 2, 'the cards after the refused one were sent');
+  assert.equal(files.size, 2);
+  assert.deepEqual(r.contacts.refused.map((x) => x.label), ['Bad Card']);
+  assert.equal(s.line('contacts'), '22:22, 2 contacts, 1 refused: Bad Card (Server 400: Bad Request)');
+  refuse = false;
+  const again = await s.sync({ only: 'contacts' });
+  assert.equal(again.contacts.put, 1, 'only the refused card is sent again');
+  assert.equal(s.line('contacts'), '22:22, 3 contacts');
 });

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.20
+Syncing carries on when the server refuses one contact or event: the others are sent, the Syncing sheet shows the time of the last try, good or bad, and names what was refused, and the next sync tries it again. Contacts reach strict servers such as Radicale: a card gets a UID, an address is padded to its seven fields, and a web address for a photo says it is one. A ~:RAW:~ property on a vCard field heading is written as the value, and the verse under an address becomes its label.
+Verified: the syncing browser test.
+
 * 0.17.19
 The Debug log in Settings, Debugging is a scrolling area with drop-downs for the kind of line (All, Keys, Export, Sync) and how many of the last lines to show. It keeps its lines across restarts, so an update no longer wipes what you recorded. Syncing no longer stops with "Not at a heading" for any agenda entry that is not on a heading line.
 Verified: the commands, export and syncing browser tests.

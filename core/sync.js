@@ -2,6 +2,8 @@
 // A CalDAV or CardDAV collection holds one object per resource, so the iCalendar and vCard exports are split into objects, each named
 // serita-<hash>.ics or .vcf. Only resources with that prefix are ever replaced or deleted. No code from any other program.
 
+import { fold } from './export-ics.js';
+
 export const PREFIX = 'serita-';
 
 /** A short stable name from a text: two FNV-1a passes of 32 bits, as 16 hex digits. */
@@ -46,6 +48,18 @@ export function cardObjects(vcf) {
     const uid = /^UID:(.*)$/m.exec(flat)?.[1];
     const key = uid ?? /^FN:(.*)$/m.exec(flat)?.[1] ?? flat;
     if (uid === undefined) text = text.replace(/^VERSION:.*\r\n/m, `$&UID:${hash(key)}@serita\r\n`); // after VERSION, which vCard 4.0 wants first
+    // An ADR has seven fields (post box, extended address, street, city, region, post code, country); a card with fewer, such as an address written as one block of text, is given the empty ones, which is the form servers have accepted.
+    text = text.split(/\r\n(?![ \t])/).map((l) => {
+      const u = l.replace(/\r\n[ \t]/g, '');
+      const colon = /^ADR(?:;(?:[^:;"]|"[^"]*")*)*:/i.exec(u)?.[0].length ?? -1; // after the parameters, which may hold a quoted LABEL with colons
+      if (colon < 0) return l;
+      let fields = 1;
+      for (let i = colon; i < u.length; i++) { if (u[i] === '\\') i++; else if (u[i] === ';') fields++; }
+      return fields >= 7 ? l : fold(u + ';'.repeat(7 - fields));
+    }).join('\r\n');
+    // In vCard 3.0 and 2.1 a PHOTO is binary unless it says it is a URL (VALUE=uri, VALUE=url); a strict server reads the web address as encoded data and refuses the card.
+    const version = /^VERSION:(.*)$/m.exec(flat)?.[1]?.trim();
+    if (version === '3.0' || version === '2.1') text = text.replace(/^PHOTO:(https?:)/gim, `PHOTO;VALUE=${version === '3.0' ? 'uri' : 'url'}:$1`);
     out.push({ name: `${PREFIX}${hash(key)}.vcf`, text: `${text}\r\n` });
   }
   return out;

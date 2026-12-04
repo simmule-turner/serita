@@ -128,3 +128,14 @@ test('free-text fields: commas and semicolons are escaped in the vCard and not i
   const back = importVcf(vcf, { style: 'tree' });
   for (const part of ['** Realtor, Broker', '** x@y.z, w@y.z', ':FIELDTYPE: phone-home', ':FIELDTYPE: phone-work', ':FIELDTYPE: job-title']) assert.ok(back.includes(part), part);
 });
+
+test('a :RAW: property on a field heading is the value as it is, so an address keeps its seven fields (a deliberate difference from org-vcard)', () => {
+  const org = '* Riverside Dental\n:PROPERTIES:\n:FIELDTYPE: name\n:END:\n** 12 River Rd, Springfield, IL\n:PROPERTIES:\n:FIELDTYPE: address-work\n:RAW: ;;12 River Rd;Springfield;IL;62701;USA\n:END:\n#+BEGIN_VERSE\n12 River Rd\nSpringfield, IL 62701\nUSA\n#+END_VERSE\n';
+  const out = exportVcard(org, { style: 'tree', version: '3.0' });
+  assert.match(out, /\r\nADR;TYPE=work:;;12 River Rd;Springfield;IL;62701;USA\r\n/);
+  assert.match(out, /\r\nLABEL;TYPE=work:12 River Rd\\nSpringfield\\, IL 62701\\nUSA\r\n/, '3.0 writes the verse as a LABEL line');
+  const v4 = exportVcard(org, { style: 'tree', version: '4.0' }).replace(/\r\n /g, '');
+  assert.match(v4, /\r\nADR;TYPE="work";LABEL="12 River Rd\\nSpringfield, IL 62701\\nUSA":;;12 River Rd;Springfield;IL;62701;USA\r\n/, '4.0 writes it as the LABEL parameter');
+  assert.doesNotMatch(exportVcard(org, { style: 'tree', version: '2.1' }), /LABEL/, '2.1 has no way to write the line breaks');
+  assert.doesNotMatch(exportVcard(org.replace(/:RAW:.*\n/, ''), { style: 'tree', version: '3.0' }), /ADR;TYPE=work:;;12/, 'without it the verse is the value, as before');
+});

@@ -2,7 +2,7 @@
 // What goes in is the iCalendar and vCard export, with the export settings; see core/sync.js for the pieces and what is sent or deleted.
 
 import { calendarObjects, cardObjects, plan, PREFIX } from '../../core/sync.js';
-import { createCollection } from '../storage/davsync.js';
+import { createCollection, DavError } from '../storage/davsync.js';
 
 const KINDS = {
   calendar: { key: 'sync.calendar', type: 'text/calendar', label: 'Calendar', noun: 'events', objects: calendarObjects },
@@ -51,17 +51,27 @@ export function createSyncing({ config, store, texts, now, fetch, log }) {
     const desired = (await texts[kind]()).flatMap((t) => k.objects(t));
     const onServer = await col.list();
     log?.(`${k.label}: ${desired.length} ${k.noun} to keep, ${onServer.length} on the server`);
-    let removed = 0;
-    if (rebuild) {
-      for (const n of onServer.filter((x) => x.startsWith(PREFIX))) { await col.remove(n); removed++; }
-    }
     const p = plan(desired, rebuild ? [] : onServer, rebuild ? {} : read(`serita.sync.${kind}`, {}));
-    for (const d of p.put) await col.put(d.name, d.text, k.type);
-    for (const n of p.remove) { await col.remove(n); removed++; }
+    // One object the server refuses does not stop the others; a refused login (401) or no answer at all does. A refused object stays out of the manifest, so the next sync tries it again.
+    const refused = [];
+    const attempt = async (name, text, act) => {
+      try { await act(); return true; } catch (e) {
+        if (!(e instanceof DavError) || e.status === 401) throw e;
+        const label = /^(?:FN|SUMMARY):(.*)$/m.exec(text.replace(/\r?\n[ \t]/g, ''))?.[1]?.replace(/\\([,;])/g, '$1') ?? name;
+        refused.push({ name, label, error: e.message });
+        delete p.manifest[name];
+        return false;
+      }
+    };
+    let removed = 0;
+    if (rebuild) for (const n of onServer.filter((x) => x.startsWith(PREFIX))) if (await attempt(n, '', () => col.remove(n))) removed++;
+    let sent = 0;
+    for (const d of p.put) if (await attempt(d.name, d.text, () => col.put(d.name, d.text, k.type))) sent++;
+    for (const n of p.remove) if (await attempt(n, '', () => col.remove(n))) removed++;
     write(`serita.sync.${kind}`, p.manifest);
-    const done = { at: now().toISOString(), put: p.put.length, removed, total: desired.length };
-    log?.(`${k.label}: sent ${done.put}, deleted ${removed}`);
+    const done = { at: now().toISOString(), put: sent, removed, total: desired.length, refused: refused.map(({ label, error }) => ({ label, error })) };
     remember(kind, done);
+    log?.(`${k.label}: sent ${sent}, deleted ${removed}${refused.length ? `, refused ${refused.length}` : ''}`);
     return done;
   }
 
@@ -80,14 +90,18 @@ export function createSyncing({ config, store, texts, now, fetch, log }) {
     return out;
   }
 
-  /** A line for the sheet: "19:41, 212 events", "not synced yet", or the error. */
+  /** A line for the sheet: "19:41, 212 events", "19:41, Server 400: Bad Request", "not synced yet" or "off". The time is that of the last try, good or bad. */
   function line(kind) {
     const w = status()[kind];
     if (!settings()[kind]) return 'off';
     if (!w) return 'not synced yet';
-    if (w.error) return w.error;
     const d = new Date(w.at);
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}, ${w.total} ${KINDS[kind].noun}`;
+    const at = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (w.error) return `${at}, ${w.error}`;
+    const bad = w.refused ?? [];
+    if (!bad.length) return `${at}, ${w.total} ${KINDS[kind].noun}`;
+    const names = bad.slice(0, 3).map((x) => x.label).join(', ') + (bad.length > 3 ? ` and ${bad.length - 3} more` : '');
+    return `${at}, ${w.total - bad.length} ${KINDS[kind].noun}, ${bad.length} refused: ${names} (${bad[0].error})`;
   }
 
   return { settings, sync, line, stopped, KINDS, resume: () => write('serita.sync.stopped', false) };

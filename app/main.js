@@ -1358,6 +1358,7 @@ async function syncSoon() {
     const r = await syncing.sync();
     const bad = Object.values(r).find((x) => x?.error);
     if (bad) message(`Syncing: ${bad.error}`, true);
+    else { const n = Object.values(r).reduce((a, x) => a + (x?.refused?.length ?? 0), 0); if (n) message(`Syncing: the server refused ${n} ${n === 1 ? 'object' : 'objects'}; see Settings, Syncing`, true); }
   } finally { syncRunning = false; }
 }
 

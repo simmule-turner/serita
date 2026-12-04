@@ -380,3 +380,6 @@ A separate repository holds questions (case files written by us) and results rec
 
 ### 0.17.19: `core/sync-agenda.js`, `core/manuals.js`, `app/main.js` (Debug log screen, kept log), `app.css`, `README.org`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `test/browser/commands.mjs`
 - Original code. The log is kept in localStorage by our own code; the heading check reads the outline analysis already in the app; nothing is taken from any other program.
+
+### 0.17.20: `app/ui/syncing.js`, `core/sync.js`, `CHANGELOG.org`, `app/version.js`, `package.json`, `sw.js`, `app/main.js` (refused-object message), `core/vcard.js` (:RAW:), `core/manuals.js`, `README.org`, `examples/contacts.org`, `test/syncing.test.js`, `test/vcard.test.js`
+- Original code. The Syncing sheet shows the time of a failed try as well as a good one; nothing is taken from any other program.

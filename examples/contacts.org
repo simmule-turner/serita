@@ -27,3 +27,22 @@ Jane and John use the flat layout of org-vcard; Ada uses its tree layout, where 
 :PROPERTIES:
 :FIELDTYPE: email-work
 :END:
+* Riverside Dental :Business:
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+** Dental;Riverside;;;
+:PROPERTIES:
+:FIELDTYPE: n
+:END:
+** 12 River Rd, Springfield, IL, 62701, USA
+:PROPERTIES:
+:FIELDTYPE: address-work
+:RAW: ;;12 River Rd;Springfield;IL;62701;USA
+:END:
+#+BEGIN_VERSE
+12 River Rd
+Springfield, IL 62701
+USA
+#+END_VERSE

@@ -1,7 +1,7 @@
 // Contacts as vCard: export of the flat and the tree layout (the layouts org-vcard reads), and import of .vcf into either.
 // Written from the behavior org-vcard showed in Emacs 30.1 (conformance probes vcard-probe and vcard-probe2) and the author's description
 // (SPEC 13.6); no code from org-vcard. Where it differs on purpose: a single N: line (derived from the heading when absent), the properties in
-// document order, the work and home phones, GEO, TZ and UID round-trip, X-* properties are kept, lines are folded at 75 octets.
+// document order, the work and home phones, GEO, TZ and UID round-trip, X-* properties are kept, lines are folded at 75 octets, and a :RAW: property on a field heading is the value as it is.
 
 /** One row per field: the flat property, the tree FIELDTYPE, the vCard property and its TYPE parameter. */
 const FIELDS = [
@@ -79,9 +79,10 @@ export function nameOf(title) {
 // ---- vCard side ---------------------------------------------------------------------------------------------------------------
 
 /** One content line for a version: 4.0 quotes the TYPE, 3.0 does not, 2.1 writes the type as a bare parameter. */
-function line(name, type, value, version) {
+function line(name, type, value, version, extra = '') {
   let params = '';
   if (type) params = version === '2.1' ? `;${type.toUpperCase()}` : version === '4.0' ? `;TYPE="${type}"` : `;TYPE=${type}`;
+  params += extra;
   // eslint-disable-next-line no-control-regex
   if (version === '2.1' && /[^\x00-\x7f]/.test(value)) params += ';CHARSET=UTF-8';
   return fold(`${name}${params}:${value}`);
@@ -107,13 +108,17 @@ function card(name, kind, fields, version) {
   if (kind === 'org' && version === '4.0') out.push(line('KIND', null, 'org', version));
   const own = fields.find((f) => f[0] === 'N');
   out.push(line('N', null, own ? own[1] : kind === 'org' ? `${name};;;;` : nameOf(name), version));
-  for (const [key, value] of fields) {
+  for (const [key, value, label] of fields) {
     if (key === 'N') continue;
     if (key.startsWith('X_')) { out.push(line(key.replace(/_/g, '-'), null, value, version)); continue; }
     const f = BY_FLAT.get(key) ?? BY_TREE.get(key.toLowerCase());
     if (!f) continue;
     if (f[2] === 'ANNIVERSARY' && version !== '4.0') out.push(line('X-ANNIVERSARY', null, value, version));
-    else out.push(line(f[2], f[3], value, version));
+    else if (label && version === '4.0') out.push(line(f[2], f[3], value, version, `;LABEL="${label.join('\\n').replace(/"/g, "'")}"`)); // 4.0 keeps the formatted address in the LABEL parameter
+    else {
+      out.push(line(f[2], f[3], value, version));
+      if (label && version === '3.0') out.push(line('LABEL', f[3], escapeText(label), version)); // 3.0 has a LABEL line of its own; 2.1 has no way to write the line breaks
+    }
   }
   out.push('END:VCARD');
   return out.join('\r\n');
@@ -143,7 +148,9 @@ export function exportVcard(text, { style = 'tree', version = '3.0' } = {}) {
         if (ft && (BY_TREE.has(ft) || ft.startsWith('x-'))) {
           const verse = verseOf(heads[n]);
           const key = ft.startsWith('x-') ? ft.toUpperCase().replace(/-/g, '_') : BY_TREE.get(ft)[0];
-          fields.push([key, verse ? escapeText(verse) : TEXTY.has(key) ? escapeText([heads[n].title]) : heads[n].title]);
+          const raw = prop(heads[n], 'RAW'); // the value already in vCard form, such as an address's ;;street;city;region;postcode;country
+          const f = BY_TREE.get(ft);
+          fields.push([key, raw !== undefined ? raw : verse ? escapeText(verse) : TEXTY.has(key) ? escapeText([heads[n].title]) : heads[n].title, ...(raw !== undefined && verse && f?.[2] === 'ADR' ? [verse] : [])]); // the verse of an address with a :RAW: value is its LABEL
         }
       }
       const raw = prop(h, 'CATEGORIES_RAW');
