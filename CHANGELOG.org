@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.30
+The mode line is shorter and says what mode the buffer is in: GitHub files read G:notes.org, WebDAV W:notes.org and device files D:notes.org, followed by (Org), (Text), (Fundamental) or (ELisp/d); typing g:notes.org opens github:notes.org. In Emacs Lisp buffers C-M-a, C-M-e and C-M-h move to and mark the defun, and M-q wraps a comment. Changing the mode of a read-only buffer now refuses, as Emacs does.
+Verified: the Emacs 30.1 replays for defun motion and comment fill, and the mode and mode-line browser tests.
+
 * 0.17.29
 C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line in the Text view, until you edit or press C-c C-c; C-u removes it and C-u C-u counts only a time block you name. M-q in text and plain buffers wraps a paragraph by blank lines, not Org structure, and in Emacs Lisp buffers it leaves the code as it is, as Emacs does. M-a, M-e, M-^ and C-j already matched Emacs outside Org.
 Verified: 20 replays against Emacs 30.1 (sentence motion, M-q, M-^) and the clock display browser test.

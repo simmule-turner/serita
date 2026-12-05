@@ -39,3 +39,12 @@ for (const c of load('emacs-lisp-font.json')) test(`lisp faces ${c.id}`, () => {
   fontify(c.text).forEach((spans, n) => { for (const s of spans) for (let i = s.from; i < s.to; i++) got[at + i] = s.cls; at += lines[n].length + 1; });
   for (let i = 0; i < c.text.length; i++) if (c.text[i] !== '\n') assert.equal(got[i], exp[i], `${JSON.stringify(c.text.slice(Math.max(0, i - 6), i + 6))} at ${i}`);
 });
+
+import { fillComment } from '../core/lisp-mode.js';
+// Emacs 30.1 (conformance 0.1.138): M-q on a long comment line wraps it at column 70 and repeats the prefix.
+test('M-q fills a comment', () => {
+  const r = fillComment(';; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n', 5);
+  assert.equal(r.text, ';; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq\n;; rrr sss ttt uuu vvv www xxx yyy zzz\n');
+  assert.equal(r.pos, 5);
+});
+test('M-q leaves a line that is not a comment alone', () => assert.equal(fillComment('(foo bar)\n', 2), null));

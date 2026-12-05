@@ -14,3 +14,13 @@ const LINE = [['# -*- mode: org -*-', 'org'], ['# -*- mode: text -*-', 'text'], 
 for (const [line, mode] of LINE) test(`marker ${line}`, () => assert.equal(chooseMode('a.txt', `${line}\nbody\n`), mode));
 test('a marker on a later line is ignored', () => assert.equal(chooseMode('a.txt', 'x\n\n# -*- mode: org -*-\nbody\n'), 'text'));
 test('the marker may follow a #! line', () => assert.equal(markerMode('#!/bin/sh\n# -*- mode: text -*-\n'), 'text'));
+
+import { canonicalName, parseName } from '../core/names.js';
+test('a one-letter prefix is the provider spelled out', () => {
+  assert.equal(canonicalName('g:notes.org'), 'github:notes.org');
+  assert.equal(canonicalName('w:a/b.org'), 'webdav:a/b.org');
+  assert.equal(canonicalName('d:x.txt'), 'device:x.txt');
+  assert.equal(canonicalName('c:x.txt'), 'c:x.txt');
+  assert.equal(canonicalName('notes.org'), 'notes.org');
+  assert.deepEqual(parseName('g:notes.org'), { provider: 'github', path: 'notes.org' });
+});

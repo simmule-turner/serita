@@ -277,6 +277,9 @@ A file opens in the mode its name gives: .org is Org, .txt, .text and README are
 - forward-paragraph :: M-} moves to the end of the paragraph; paragraphs are separated by lines of whitespace. Org buffers keep org-forward-element on this key.
 - backward-paragraph :: M-{ moves to the start of the paragraph.
 - mark-paragraph :: M-h marks the paragraph around point.
+- beginning-of-defun :: C-M-a moves to the start of the defun before the cursor. A defun starts at an open parenthesis in column 0, as in Emacs.
+- end-of-defun :: C-M-e moves to the end of the defun at or after the cursor.
+- mark-defun :: C-M-h selects the defun around the cursor.
 - indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).
 - comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40.
 - transpose-sexps :: C-M-t swaps the expression before point with the one after it (outside Org).

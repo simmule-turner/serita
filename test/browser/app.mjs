@@ -27,7 +27,7 @@ await page.keyboard.type('x'); await page.keyboard.press('Backspace');
 ok(await page.evaluate(() => document.activeElement === window.__nameField && document.body.contains(window.__nameField)), 'typing in the Save as name keeps the field and its focus');
 await btn('Save').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote local:notes.org'));
-ok((await page.locator('#modeline').textContent()).includes('notes.org (App storage)'), 'Save as names the buffer and the mode line shows the storage');
+ok((await page.locator('#modeline').textContent()).includes('notes.org  (Org)'), 'Save as names the buffer and the mode line shows the file and its mode');
 
 await page.click('#btn-files'); await btn('New').click();
 await page.click('#btn-files'); await btn('Open').click();

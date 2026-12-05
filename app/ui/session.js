@@ -7,6 +7,7 @@
 //   folds    what is folded (see core/outline.js); every view reads it, none keeps its own
 //   undo, redo  earlier and later texts; typing within a second joins one step, other edits are steps of their own
 
+import { canonicalName } from '../../core/names.js';
 import { merge3, resolve } from '../storage/conflict.js';
 import { chooseMode } from '../../core/modes.js';
 import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
@@ -111,6 +112,7 @@ export function createSession({ app, openArchived = () => false }) {
 
     /** @returns {Promise<{ ok: true, id: number } | { ok: false, reason: 'missing' }>} */
     async openFile(name) {
+      name = canonicalName(name);
       const open = buffers.find((b) => b.name === name);
       if (open) { current = open.id; changed(); return { ok: true, id: open.id }; }
       const r = await app.storage.read(name, { cached: true });
@@ -238,6 +240,7 @@ export function createSession({ app, openArchived = () => false }) {
      * @returns {Promise<SaveResult>}
      */
     async saveAs(id, name, { overwrite = false } = {}) {
+      name = canonicalName(name);
       const b = find(id);
       if (!overwrite && name !== b.name) {
         const there = await app.storage.read(name);

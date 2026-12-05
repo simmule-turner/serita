@@ -5,6 +5,7 @@
 import { indentOf } from './lisp-indent.js';
 import { TAB_WIDTH, columnOf, indentTo } from './plaintext.js';
 import { backwardSexp, forwardSexp } from './sexpkeys.js';
+import { fillParagraph } from './fill.js';
 
 const COMMENT_COLUMN = 40;
 const lineStart = (t, p) => (p === 0 ? 0 : t.lastIndexOf('\n', p - 1) + 1);
@@ -141,3 +142,36 @@ export function transposeSexps(text, pos) {
 }
 
 export { TAB_WIDTH };
+
+/**
+ * M-q on a comment: the run of comment lines around point with the same prefix (indentation, semicolons, space) is joined and wrapped at the fill column.
+ * Returns null when point is not on a comment line, so the caller leaves the text alone (M-q elsewhere in Emacs Lisp only reindents).
+ */
+export function fillComment(text, pos, { column = 70 } = {}) {
+  const lines = text.split('\n');
+  const starts = [];
+  for (let i = 0, a = 0; i < lines.length; i++) { starts.push(a); a += lines[i].length + 1; }
+  let row = 0;
+  while (row + 1 < lines.length && starts[row + 1] <= pos) row++;
+  const prefixOf = (l) => /^[ \t]*;+[ \t]?/.exec(l)?.[0] ?? null;
+  const prefix = prefixOf(lines[row]);
+  if (prefix === null || lines[row].slice(prefix.length).trim() === '') return null;
+  const same = (l) => prefixOf(l) === prefix && l.slice(prefix.length).trim() !== '';
+  let from = row; let to = row;
+  while (from > 0 && same(lines[from - 1])) from--;
+  while (to + 1 < lines.length && same(lines[to + 1])) to++;
+  const body = lines.slice(from, to + 1).map((l) => l.slice(prefix.length)).join('\n');
+  let off = 0;
+  for (let i = from; i < row; i++) off += lines[i].length + 1 - prefix.length;
+  off += Math.max(0, pos - starts[row] - prefix.length);
+  const r = fillParagraph(`${body}\n`, off, { column: column - columnOf(prefix), plain: true });
+  const out = r.text.replace(/\n$/, '').split('\n').map((l) => prefix + l);
+  const head = lines.slice(0, from).join('\n') + (from > 0 ? '\n' : '');
+  const tail = (to + 1 < lines.length ? '\n' : '') + lines.slice(to + 1).join('\n');
+  // point: the same place among the words, counted past the prefixes
+  let rest = r.pos;
+  let at = head.length;
+  for (const l of r.text.replace(/\n$/, '').split('\n')) { if (rest <= l.length) { at += prefix.length + rest; rest = -1; break; } rest -= l.length + 1; at += prefix.length + l.length + 1; }
+  if (rest !== -1) at = head.length + out.join('\n').length;
+  return { text: head + out.join('\n') + tail, pos: at };
+}

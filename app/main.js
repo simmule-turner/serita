@@ -9,7 +9,7 @@ import { createProviders } from './ui/providers.js';
 import { search } from './ui/find.js';
 import { createRecent } from './ui/recent.js';
 import { children, parentDir } from './storage/browse.js';
-import { formatName, parseName } from '../core/names.js';
+import { formatName, parseName, LETTER_OF } from '../core/names.js';
 import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
@@ -77,6 +77,7 @@ import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
+import * as defun from '../core/defun.js';
 import * as lispMode from '../core/lisp-mode.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
 import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
@@ -616,6 +617,9 @@ function cursorPosition() {
   return { line, col: before.length - (before.lastIndexOf('\n') + 1) };
 }
 
+const MODE_LABEL = { org: 'Org', text: 'Text', fundamental: 'Fundamental', 'emacs-lisp': 'ELisp' };
+/** The mode name as Emacs's mode line writes it; ELisp carries /l or /d for lexical or dynamic binding. */
+const bufferModeName = (b) => (b.mode === 'emacs-lisp' ? `ELisp${/^[^\n]*-\*-.*lexical-binding:\s*(?!nil)\S/.test(b.text) ? '/l' : '/d'}` : MODE_LABEL[b.mode] ?? 'Org');
 const STORAGE_LABEL = { local: 'App storage', device: 'Device', github: 'GitHub', webdav: 'WebDAV' };
 
 /** Where the window is in the text, as Emacs's mode line says it: All, Top, Bot or a percentage. */
@@ -632,7 +636,8 @@ function renderModeLine() {
   const b = s.buffers.find((x) => x.id === s.current);
   if (!b) { $('modeline').textContent = ''; return; }
   const { line, col } = cursorPosition();
-  const where = b.name === null ? b.title : `${parseName(b.name).path} (${STORAGE_LABEL[parseName(b.name).provider]})`;
+  const at = b.name === null ? null : parseName(b.name);
+  const where = `${at === null ? b.title : `${LETTER_OF[at.provider] ? `${LETTER_OF[at.provider]}:` : ''}${at.path}`}  (${bufferModeName(b)})`;
   const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
@@ -4125,6 +4130,7 @@ const ARG_KEYS = /^(universal-argument|negative-argument|argument-\d)$/;
 function setMajorMode(mode) {
   const b = currentBuffer();
   if (!b || b.kind) return;
+  if (b.readOnly) { message(`Buffer is read-only: #<buffer ${b.title}>`, true); beep(); return; }
   leaveHere();
   session.setMode(b.id, mode);
 }
@@ -4262,6 +4268,21 @@ const COMMANDS = {
     if (mode === 'emacs-lisp') keyEdit((t, p) => lispMode.commentDwim(t, p));
     else if (mode === 'org') message('M-; is undefined', true);
     else message('No comment syntax is defined.  Set `comment-start\'.', true);
+  },
+  'beginning-of-defun': () => {
+    const t = currentBuffer().text; const at = defun.beginningOfDefun(t, cursorOffset(), argN() ?? 1);
+    if (at === null) { message('Beginning of buffer', true); beep(); return; }
+    pushMark(cursorOffset()); placeOffset(at);
+  },
+  'end-of-defun': () => {
+    const t = currentBuffer().text; const at = defun.endOfDefun(t, cursorOffset(), argN() ?? 1);
+    if (at === null) { message('End of buffer', true); beep(); return; }
+    pushMark(cursorOffset()); placeOffset(at);
+  },
+  'mark-defun': () => {
+    const r = defun.defunAt(currentBuffer().text, cursorOffset());
+    if (!r) { message('No defun here', true); beep(); return; }
+    pushMark(r.end); markOf().active = true; placeOffset(r.begin); paintOverlay();
   },
   'indent-pp-sexp': () => {
     if (bufferMode() !== 'emacs-lisp') { message('C-M-q is undefined', true); return; }
@@ -4571,7 +4592,7 @@ const COMMANDS = {
   'org-fill-paragraph': () => {
     const a = arg;
     const mode = bufferMode();
-    if (mode === 'emacs-lisp') return; // M-q in Emacs Lisp only reindents; this text is already indented
+    if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillComment(t, p, { column: fillColumn() }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
     keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
   },
   'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1)),
