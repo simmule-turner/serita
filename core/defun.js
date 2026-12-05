@@ -76,21 +76,75 @@ export function defunAt(text, p) {
   return { begin, end: ends[k] };
 }
 
-// ---- Org buffers (Emacs 30.1, conformance 0.1.139 and 0.1.140): the defun keys move over elements.
+// ---- Org buffers (Emacs 30.1, conformance 0.1.139 to 0.1.141): the defun keys move over elements.
 import { elementAt } from './elements.js';
-import { backwardElement } from './motionkeys.js';
+import { backwardElement, forwardElement, propertyDrawerEnd } from './motionkeys.js';
 
-/** C-M-a in Org: the start of the element at point, or of the one before it when point is already there. */
-export function orgBeginningOfDefun(text, p) {
-  const r = elementAt(text, p);
-  return p > r.begin ? r.begin : backwardElement(text, p).pos;
+const lineStartOf = (t, p) => t.lastIndexOf('\n', p - 1) + 1;
+/** The end of the element for C-M-e: a heading or list item ends after its last line that is not blank; the other elements keep their blank lines. */
+function elementEnd(text, p) {
+  const el = elementAt(text, p);
+  const line = text.slice(lineStartOf(text, el.begin), text.indexOf('\n', el.begin) < 0 ? text.length : text.indexOf('\n', el.begin));
+  if (!/^(?:\*+ |[ \t]*(?:[-+*]|\d+[.)])[ \t])/.test(line) || el.begin !== lineStartOf(text, el.begin)) return el.end;
+  const im = !/^\*+[ \t]/.test(line) && /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(line);
+  if (im) { // an item with a sub-list ends where the sub-list starts (conformance 0.1.141)
+    let q = text.indexOf('\n', el.begin) < 0 ? text.length : text.indexOf('\n', el.begin) + 1;
+    while (q < el.end) {
+      const nl = text.indexOf('\n', q);
+      const ln = text.slice(q, nl < 0 ? text.length : nl);
+      const m2 = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(ln);
+      if (m2 && m2[1].length > im[1].length) return q;
+      if (nl < 0) break;
+      q = nl + 1;
+    }
+  }
+  let e = el.end;
+  while (e > el.begin + 1 && text[e - 1] === '\n' && text[e - 2] === '\n') e--;
+  return e;
 }
-/** C-M-e in Org: the end of the element at point. */
-export const orgEndOfDefun = (text, p) => elementAt(text, p).end;
-/** C-M-h in Org: from the start of the element before the end of the one at point, taking a blank line before it. */
+
+/** C-M-a in Org: the start of the element at point, or of the one before it when point is already there; a number repeats it, and a negative one is C-M-e. */
+export function orgBeginningOfDefun(text, p, n = 1) {
+  if (n < 0) return orgEndOfDefun(text, p, -n);
+  let at = p;
+  for (let k = 0; k < Math.max(1, n); k++) {
+    const r = elementAt(text, at);
+    if (at > r.begin) { at = r.begin; continue; }
+    const b = backwardElement(text, at);
+    if (b.error) return k === 0 ? { error: b.error, pos: p } : { pos: at };
+    at = b.pos;
+  }
+  return { pos: at };
+}
+/** C-M-e in Org: the end of the element at point; a number repeats it. A negative number goes back one element further than its size (one datum, conformance 0.1.141). */
+export function orgEndOfDefun(text, p, n = 1) {
+  if (n < 0) return orgBeginningOfDefun(text, p, -n + 1);
+  let at = p;
+  for (let k = 0; k < Math.max(1, n); k++) {
+    if (at >= text.length) return k === 0 ? { error: 'Cannot move further down', pos: p } : { pos: at };
+    const d = propertyDrawerEnd(text, at);
+    const e = d || elementEnd(text, at);
+    const ls = lineStartOf(text, at);
+    if (/^\*+[ \t]/.test(text.slice(ls, text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls))) && !/^\*+[ \t]/m.test(text.slice(text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls)))) return { error: 'Cannot move further down', pos: p };
+    if (e <= at) { const f = forwardElement(text, at); if (f.error) return { error: f.error, pos: p }; at = f.pos; } else at = e;
+  }
+  return { pos: at };
+}
+/** C-M-h in Org (mark-defun): the defun at point, or when it ends at or before point the one that contains the end of this element; a blank line before it is taken. */
 export function orgDefunAt(text, p) {
-  const end = elementAt(text, p).end;
-  let begin = orgBeginningOfDefun(text, end);
-  if (begin > 0 && text[begin - 1] === '\n' && (begin === 1 || text[begin - 2] === '\n')) begin--;
-  return { begin, end };
+  let b = orgBeginningOfDefun(text, p);
+  if (b.error) return b;
+  let e = orgEndOfDefun(text, b.pos);
+  if (e.error) return e;
+  if (e.pos <= p) {
+    const e2 = orgEndOfDefun(text, p);
+    if (e2.error) return e2;
+    b = orgBeginningOfDefun(text, e2.pos);
+    if (b.error) return b;
+    e = orgEndOfDefun(text, b.pos);
+    if (e.error) return e;
+  }
+  let begin = lineStartOf(text, b.pos);
+  if (begin > 0 && text[begin - 1] === '\n' && (begin === 1 || text[begin - 2] === '\n')) begin = lineStartOf(text, begin - 1);
+  return { begin, end: e.pos };
 }

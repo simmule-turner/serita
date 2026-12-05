@@ -1,0 +1,612 @@
+[
+{
+"id": "x41-o2-a2",
+"mode": "org-mode",
+"keys": "C-u 2 C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": 78
+},
+{
+"id": "x41-o2-am",
+"mode": "org-mode",
+"keys": "C-u -1 C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": 57
+},
+{
+"id": "x41-o2-b2",
+"mode": "org-mode",
+"keys": "C-u 2 M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": null
+},
+{
+"id": "x41-o2-e2",
+"mode": "org-mode",
+"keys": "C-u 2 C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 78,
+"expectMark": 57
+},
+{
+"id": "x41-o2-em",
+"mode": "org-mode",
+"keys": "C-u -1 C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": 78
+},
+{
+"id": "x41-o2-f2",
+"mode": "org-mode",
+"keys": "C-u 2 M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": null
+},
+{
+"id": "x41-o2-h1-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 64,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": 64
+},
+{
+"id": "x41-o2-h1-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 64,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": null
+},
+{
+"id": "x41-o2-h1-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 64,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 78,
+"expectMark": 64
+},
+{
+"id": "x41-o2-h1-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 64,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 78,
+"expectMark": null
+},
+{
+"id": "x41-o2-h1-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 64,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 26,
+"expectMark": 104
+},
+{
+"id": "x41-o2-h2-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": 78
+},
+{
+"id": "x41-o2-h2-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": null
+},
+{
+"id": "x41-o2-h2-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 104,
+"expectMark": 78
+},
+{
+"id": "x41-o2-h2-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105,
+"expectMark": null
+},
+{
+"id": "x41-o2-h2-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 78,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 84,
+"expectMark": 90
+},
+{
+"id": "x41-o2-ha-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 27,
+"err": "Cannot move further up",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27
+},
+{
+"id": "x41-o2-ha-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 27,
+"err": "Cannot move further up",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27
+},
+{
+"id": "x41-o2-ha-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 27,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 104,
+"expectMark": 27
+},
+{
+"id": "x41-o2-ha-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 27,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105,
+"expectMark": null
+},
+{
+"id": "x41-o2-ha-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 27,
+"err": "Cannot move further up",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27
+},
+{
+"id": "x41-o2-hb-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 105,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": 105
+},
+{
+"id": "x41-o2-hb-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 105,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": null
+},
+{
+"id": "x41-o2-hb-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 105,
+"err": "Cannot move further down",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105
+},
+{
+"id": "x41-o2-hb-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 105,
+"err": "Cannot move further down",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105
+},
+{
+"id": "x41-o2-hb-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 105,
+"err": "Cannot move further down",
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105
+},
+{
+"id": "x41-o2-kw-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 3,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 0,
+"expectMark": 3
+},
+{
+"id": "x41-o2-kw-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 3,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-o2-kw-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 3,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 12,
+"expectMark": 3
+},
+{
+"id": "x41-o2-kw-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 3,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 12,
+"expectMark": null
+},
+{
+"id": "x41-o2-kw-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 3,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 0,
+"expectMark": 12
+},
+{
+"id": "x41-o2-one-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 87,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 86,
+"expectMark": 87
+},
+{
+"id": "x41-o2-one-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 87,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 86,
+"expectMark": null
+},
+{
+"id": "x41-o2-one-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 87,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 90,
+"expectMark": 87
+},
+{
+"id": "x41-o2-one-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 87,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 90,
+"expectMark": null
+},
+{
+"id": "x41-o2-one-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 87,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 84,
+"expectMark": 90
+},
+{
+"id": "x41-o2-pre-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 15,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 12,
+"expectMark": 15
+},
+{
+"id": "x41-o2-pre-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 15,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 12,
+"expectMark": null
+},
+{
+"id": "x41-o2-pre-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 15,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": 15
+},
+{
+"id": "x41-o2-pre-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 15,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 27,
+"expectMark": null
+},
+{
+"id": "x41-o2-pre-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 15,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 11,
+"expectMark": 27
+},
+{
+"id": "x41-o2-prop-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 46,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 44,
+"expectMark": 46
+},
+{
+"id": "x41-o2-prop-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 46,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 44,
+"expectMark": null
+},
+{
+"id": "x41-o2-prop-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 46,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 57,
+"expectMark": 46
+},
+{
+"id": "x41-o2-prop-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 46,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 57,
+"expectMark": null
+},
+{
+"id": "x41-o2-prop-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 46,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 44,
+"expectMark": 57
+},
+{
+"id": "x41-o2-sub-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 95,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 94,
+"expectMark": 95
+},
+{
+"id": "x41-o2-sub-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 95,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 94,
+"expectMark": null
+},
+{
+"id": "x41-o2-sub-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 95,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 98,
+"expectMark": 95
+},
+{
+"id": "x41-o2-sub-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 95,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 98,
+"expectMark": null
+},
+{
+"id": "x41-o2-sub-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 95,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 90,
+"expectMark": 98
+},
+{
+"id": "x41-o2-two-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 98,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 84,
+"expectMark": 98
+},
+{
+"id": "x41-o2-two-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 98,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 84,
+"expectMark": null
+},
+{
+"id": "x41-o2-two-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 98,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 104,
+"expectMark": 98
+},
+{
+"id": "x41-o2-two-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 98,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 105,
+"expectMark": null
+},
+{
+"id": "x41-o2-two-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 98,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 84,
+"expectMark": 90
+},
+{
+"id": "x41-o2-txt-a",
+"mode": "org-mode",
+"keys": "C-M-a",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 31,
+"expectMark": 57
+},
+{
+"id": "x41-o2-txt-b",
+"mode": "org-mode",
+"keys": "M-{",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 31,
+"expectMark": null
+},
+{
+"id": "x41-o2-txt-e",
+"mode": "org-mode",
+"keys": "C-M-e",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": 57
+},
+{
+"id": "x41-o2-txt-f",
+"mode": "org-mode",
+"keys": "M-}",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 64,
+"expectMark": null
+},
+{
+"id": "x41-o2-txt-h",
+"mode": "org-mode",
+"keys": "C-M-h",
+"text": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"point": 57,
+"expect": "#+TITLE: T\n\npreamble text\n\n* A\n:PROPERTIES:\n:ID: x\n:END:\ntext a\n** A1\ntext a1\n** A2\n- one\n  - sub\n- two\n\n* B\n",
+"expectPoint": 26,
+"expectMark": 104
+}
+]

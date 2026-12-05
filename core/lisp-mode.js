@@ -250,12 +250,58 @@ export function commentKill(text, pos) {
   return { text: text.slice(0, a) + text.slice(e), pos: Math.min(pos, a) };
 }
 
-/** M-; in an Org buffer (conformance 0.1.139 and 0.1.140): a line that is not a comment gets a comment line "# " above it, a blank line gets the "# " itself, and on a comment point goes to its text, always after the "# ". A heading toggles COMMENT, which the caller does. */
+/**
+ * M-; in an Org buffer (conformance 0.1.139 to 0.1.141): a line that is not a comment gets a comment line "# " above it, indented like the line
+ * before it (a list item's text for an item line); a blank line becomes "# "; on a comment point goes to its text, and a comment that has
+ * indentation moves out to column 32 by tabs; in an Emacs Lisp source block the line gets a ";" comment in column 40. A heading is the caller's.
+ */
 export function orgComment(text, pos) {
   const ls = lineStart(text, pos);
   const line = text.slice(ls, lineEnd(text, pos));
-  const mark = /^[ \t]*#(?: |$)/.exec(line);
-  if (mark) return { text, pos: ls + mark[0].length }; // an existing comment: point goes to its text
-  if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls)}`, pos: ls + 2 };
-  return { text: `${text.slice(0, ls)}# \n${text.slice(ls)}`, pos: ls + 2 };
+  const mark = /^([ \t]*)#(?: |$)/.exec(line);
+  if (mark) {
+    if (mark[1]) return { text: `${text.slice(0, ls)}\t\t\t\t${line}${text.slice(ls + line.length)}`, pos: ls + 4 + mark[0].length };
+    return { text, pos: ls + mark[0].length }; // an existing comment: point goes to its text
+  }
+  if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls + line.length)}`, pos: ls + 2 };
+  if (inLispBlock(text, ls)) {
+    const r = commentDwim(text, pos);
+    if (/^[ \t]/.test(line)) return r;
+    return { text: `${r.text.slice(0, ls)}  ${r.text.slice(ls)}`, pos: r.pos + 2 };
+  }
+  const prev = ls === 0 ? '' : text.slice(lineStart(text, ls - 1), ls - 1);
+  const item = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(prev);
+  const ind = /^\*+ /.test(prev) ? '' : item ? ' '.repeat(columnOf(item[0])) : /^[ \t]*/.exec(prev)[0];
+  return { text: `${text.slice(0, ls)}${ind}# \n${text.slice(ls)}`, pos: ls + ind.length + 2 };
+}
+
+/** The line is inside a #+BEGIN_SRC emacs-lisp block. */
+function inLispBlock(text, ls) {
+  const before = text.slice(0, ls).split('\n');
+  for (let i = before.length - 1; i >= 0; i--) {
+    if (/^[ \t]*#\+END_SRC/i.test(before[i])) return false;
+    const m = /^[ \t]*#\+BEGIN_SRC[ \t]+(\S+)/i.exec(before[i]);
+    if (m) return /^(emacs-lisp|elisp)$/i.test(m[1]);
+  }
+  return false;
+}
+
+/** C-u M-; in an Org buffer: the comment of the line is removed, and the line is left empty. */
+export function orgCommentKill(text, pos) {
+  const ls = lineStart(text, pos);
+  const le = lineEnd(text, pos);
+  if (!/^[ \t]*#(?: |$)/.test(text.slice(ls, le))) return { text, pos };
+  return { text: text.slice(0, ls) + text.slice(le), pos: ls };
+}
+
+/** C-u N M-; in Emacs Lisp without a region: the comments of N lines are killed and point goes to the start of the line after them. */
+export function commentKillLines(text, pos, n) {
+  let t = text; let p = pos;
+  for (let k = 0; k < n; k++) {
+    const r = commentKill(t, p);
+    t = r.text;
+    const le = lineEnd(t, r.pos);
+    p = le >= t.length ? t.length : le + 1;
+  }
+  return { text: t, pos: n > 0 ? p : pos };
 }

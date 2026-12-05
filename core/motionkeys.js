@@ -86,11 +86,35 @@ export function forwardSentence(text, p, n = 1, { plain = false } = {}) {
 }
 export const backwardSentence = (text, p, n = 1, o) => forwardSentence(text, p, -n, o);
 
-/** M-}: to the start of the next element. */
+/** The end of the property drawer when `p` is on one of its property lines, else null. */
+export function propertyDrawerEnd(text, p) {
+  const ls = text.lastIndexOf('\n', p - 1) + 1;
+  const before = text.slice(0, ls).split('\n');
+  for (let i = before.length - 2; i >= 0; i--) {
+    if (/^[ \t]*:END:[ \t]*$/i.test(before[i])) return null;
+    if (/^[ \t]*:PROPERTIES:[ \t]*$/i.test(before[i])) {
+      const re = /^[ \t]*:END:[ \t]*$/gim;
+      re.lastIndex = ls;
+      const m = re.exec(text);
+      if (!m) return null;
+      const nl = text.indexOf('\n', m.index);
+      return nl < 0 ? text.length : nl + 1;
+    }
+  }
+  return null;
+}
+/** M-}: to the start of the next element (conformance 0.1.141): blank lines after it are passed, and the last heading has none to go to. */
 export function forwardElement(text, p) {
   if (p >= text.length) return { error: 'Cannot move further down', pos: p };
+  const ls = text.lastIndexOf('\n', p - 1) + 1;
+  const line = text.slice(ls, text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls));
+  if (HEADING.test(line) && !/^\*+[ \t]/m.test(text.slice(text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls)))) return { error: 'Cannot move further down', pos: p };
   const el = elementAt(text, p);
-  return { text, pos: el && el.end > p ? el.end : text.length };
+  let e = el && el.end > p ? el.end : text.length;
+  const d = propertyDrawerEnd(text, p);
+  if (d && d > e) e = d;
+  while (e < text.length && text[e] === '\n') e++;
+  return { text, pos: e };
 }
 /** M-{: to the start of the element, or of the one before it when point is already there. */
 export function backwardElement(text, p) {
@@ -107,6 +131,21 @@ export function backwardElement(text, p) {
     let found = null;
     for (let m = re.exec(text); m && m.index < p; m = re.exec(text)) if (m[1].length <= here[1].length) found = m.index;
     if (found !== null) return { text, pos: found };
+    return { error: 'Cannot move further up', pos: p };
+  }
+  const ind = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(text.slice(p, text.indexOf('\n', p) < 0 ? text.length : text.indexOf('\n', p)));
+  if (ind && p === text.lastIndexOf('\n', p - 1) + 1) {
+    // A list item: the item before it in the same list (conformance 0.1.141).
+    let ls = p;
+    while (ls > 0) {
+      const bs = text.lastIndexOf('\n', ls - 2) + 1;
+      const ln = text.slice(bs, ls - 1);
+      const m = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(ln);
+      if (m && m[1].length === ind[1].length) return { text, pos: bs };
+      if (ln.trim() && /^[ \t]*/.exec(ln)[0].length < ind[1].length) break;
+      if (!ln.trim() || HEADING.test(ln)) break;
+      ls = bs;
+    }
   }
   // The element before: its start is found from the start of its last line, so a list item is the item and not its first paragraph.
   const ls = text.lastIndexOf('\n', q - 1) + 1;

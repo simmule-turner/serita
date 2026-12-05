@@ -78,7 +78,7 @@ import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
 import * as defun from '../core/defun.js';
-import { commentOrUncomment, fillRegion, hasCommentSyntax } from '../core/regioncmds.js';
+import { commentOrUncomment, fillRegion, hasCommentSyntax, orgToggleComment } from '../core/regioncmds.js';
 import * as lispMode from '../core/lisp-mode.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
 import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
@@ -4267,28 +4267,42 @@ const COMMANDS = {
   'comment-dwim': () => {
     const mode = bufferMode();
     if (!hasCommentSyntax(mode)) { message('No comment syntax defined', true); beep(); return; }
-    if (regionPM()) { regionEdit((t, p, m) => commentOrUncomment(t, p, m, mode, { uncomment: Boolean(arg?.list) })); return; }
-    if (mode === 'emacs-lisp') { keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p))); return; }
-    const t = currentBuffer().text; const p = cursorOffset();
-    if (/^\*+ /.test(t.slice(t.lastIndexOf('\n', p - 1) + 1))) toggleCommentHere(); // M-; on a heading toggles COMMENT
-    else keyEdit((x, q) => lispMode.orgComment(x, q));
+    const t0 = currentBuffer().text; const p0 = cursorOffset();
+    const onHeading = mode === 'org' && /^\*+ /.test(t0.slice(t0.lastIndexOf('\n', p0 - 1) + 1));
+    if (onHeading) { keyEdit((t, p) => orgToggleComment(t, p)); return; } // M-; on a heading toggles COMMENT, with or without a region
+    if (regionPM()) { regionEdit((t, p, m) => commentOrUncomment(t, p, m, mode, arg)); return; }
+    if (mode === 'emacs-lisp') {
+      if (arg?.num !== undefined) keyEdit((t, p) => lispMode.commentKillLines(t, p, arg.num));
+      else keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p)));
+      return;
+    }
+    keyEdit((t, p) => (arg?.list ? lispMode.orgCommentKill(t, p) : lispMode.orgComment(t, p)));
   },
   // In an Org buffer Emacs's defun keys move over elements (conformance 0.1.139): the start and end of the paragraph, block or table at point.
   'beginning-of-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
     let at;
-    at = bufferMode() === 'org' ? defun.orgBeginningOfDefun(t, p) : defun.beginningOfDefun(t, p, argN() ?? 1);
+    if (bufferMode() === 'org') {
+      const r = defun.orgBeginningOfDefun(t, p, argN() ?? 1);
+      if (r.error) { message(r.error, true); beep(); return; }
+      at = r.pos;
+    } else at = defun.beginningOfDefun(t, p, argN() ?? 1);
     pushMark(p); placeOffset(at);
   },
   'end-of-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
-    const at = bufferMode() === 'org' ? defun.orgEndOfDefun(t, p) : defun.endOfDefun(t, p, argN() ?? 1);
+    let at;
+    if (bufferMode() === 'org') {
+      const r = defun.orgEndOfDefun(t, p, argN() ?? 1);
+      if (r.error) { message(r.error, true); beep(); return; }
+      at = r.pos;
+    } else at = defun.endOfDefun(t, p, argN() ?? 1);
     pushMark(p); placeOffset(at);
   },
   'mark-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
     const r = bufferMode() === 'org' ? defun.orgDefunAt(t, p) : defun.defunAt(t, p);
-    if (!r) { message('No defun here', true); beep(); return; }
+    if (!r || r.error) { message(r ? r.error : 'No defun here', true); beep(); return; }
     pushMark(r.end); markOf().active = true; placeOffset(r.begin); paintOverlay();
   },
   'indent-pp-sexp': () => {
@@ -4599,7 +4613,7 @@ const COMMANDS = {
   'org-fill-paragraph': () => {
     const a = arg;
     const mode = bufferMode();
-    if (mode !== 'org' && regionPM()) { regionEdit((t, p, m) => fillRegion(t, p, m, { column: fillColumn(), justify: Boolean(a?.list) })); return; }
+    if (regionPM()) { regionEdit((t, p, m) => fillRegion(t, p, m, { column: fillColumn(), justify: Boolean(a?.list), org: mode === 'org', lisp: mode === 'emacs-lisp' })); return; }
     if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillLisp(t, p, { column: fillColumn(), justify: Boolean(a?.list) }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
     keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
   },
@@ -4659,7 +4673,7 @@ function regionPM() {
     return cursorOffset() === a ? { point: a, mark: b } : { point: b, mark: a };
   }
   const m = markOf();
-  return m.active && m.at !== null ? { point: cursorOffset(), mark: m.at } : null;
+  return m.active && m.at !== null && m.at !== cursorOffset() ? { point: cursorOffset(), mark: m.at } : null;
 }
 /** Runs a command on the active region: fn(text, point, mark) returns the new text, point and mark; the region is then off. */
 function regionEdit(fn) {

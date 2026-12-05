@@ -217,5 +217,918 @@
 "err": "No comment syntax defined",
 "expect": "abc\ndef\n",
 "expectPoint": 4
+},
+{
+"id": "x41-fr-back",
+"mode": "text-mode",
+"keys": "C-SPC C-p C-p C-p C-p M-q",
+"text": "a b c\nd e f\n\ng h i\nj k l\n",
+"point": 19,
+"expect": "a b c d e f\n\ng h i\nj k l\n",
+"expectPoint": 0,
+"expectMark": 19
+},
+{
+"id": "x41-fr-bol",
+"mode": "text-mode",
+"keys": "C-SPC C-n C-n C-n M-q",
+"text": "a b c\nd e f\n\ng h i\nj k l\n",
+"point": 0,
+"expect": "a b c d e f\n\ng h i\nj k l\n",
+"expectPoint": 13,
+"expectMark": 0
+},
+{
+"id": "x41-fr-cmt2",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-q",
+"text": ";; one two\n; three four\n;; five six\n",
+"point": 0,
+"expect": ";; one two three four ; five six\n",
+"expectPoint": 0,
+"expectMark": 33
+},
+{
+"id": "x41-fr-code",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-q",
+"text": "(defun f ()\n  (a)\n  (b))\n",
+"point": 0,
+"expect": "(defun f ()\n  (a)\n  (b))\n",
+"expectPoint": 0,
+"expectMark": 25
+},
+{
+"id": "x41-fr-dq",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-q",
+"text": "(defun f ()\n  \"a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\"\n  (a))\n",
+"point": 0,
+"expect": "(defun f ()\n  \"a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\"\n  (a))\n",
+"expectPoint": 0,
+"expectMark": 143
+},
+{
+"id": "x41-fr-fund",
+"mode": "fundamental-mode",
+"keys": "C-x h M-q",
+"text": "a b c\nd e f\n\n> g h i\n> j k l\n",
+"point": 0,
+"expect": "a b c d e f\n\n> g h i j k l\n",
+"expectPoint": 0,
+"expectMark": 27
+},
+{
+"id": "x41-fr-just",
+"mode": "text-mode",
+"keys": "C-x h C-u M-q",
+"text": "w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\n\nv01 v02 v03 v04 v05 v06 v07 v08 v09 v10 v11 v12 v13 v14 v15 v16 v17 v18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29\n",
+"point": 0,
+"expect": "w01 w02 w03  w04 w05 w06 w07 w08  w09 w10 w11 w12 w13 w14  w15 w16 w17\nw18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\n\nv01 v02 v03  v04 v05 v06 v07 v08  v09 v10 v11 v12 v13 v14  v15 v16 v17\nv18 v19 v20 v21 v22 v23 v24 v25 v26 v27 v28 v29\n",
+"expectPoint": 0,
+"expectMark": 239
+},
+{
+"id": "x41-fr-one",
+"mode": "text-mode",
+"keys": "C-SPC C-n C-n M-q",
+"text": "a b c\nd e f\n\ng h i\nj k l\n",
+"point": 0,
+"expect": "a b c d e f\n\ng h i\nj k l\n",
+"expectPoint": 12,
+"expectMark": 0
+},
+{
+"id": "x41-fr-org",
+"mode": "org-mode",
+"keys": "C-x h M-q",
+"text": "* H\nfirst para line one\nfirst para line two\n\n- item one\n  continues here\n- item two\n\nlast para\nsecond line\n",
+"point": 0,
+"expect": "* H\nfirst para line one first para line two\n\n- item one continues here\n- item two\n\nlast para second line\n",
+"expectPoint": 0,
+"expectMark": 105
+},
+{
+"id": "x41-fr-orgp",
+"mode": "org-mode",
+"keys": "C-x h M-q",
+"text": "para one a\nline two b\n\npara two a\nline two b\n",
+"point": 0,
+"expect": "para one a line two b\n\npara two a line two b\n",
+"expectPoint": 0,
+"expectMark": 45
+},
+{
+"id": "x41-fr-orgpart",
+"mode": "org-mode",
+"keys": "C-SPC C-n C-n C-n M-q",
+"text": "para one a\nline two b\n\npara two a\nline two b\n",
+"point": 5,
+"expect": "para one a line two b\n\npara two a line two b\n",
+"expectPoint": 28,
+"expectMark": 5
+},
+{
+"id": "x41-fr-part",
+"mode": "text-mode",
+"keys": "C-SPC C-n C-n C-n C-n M-q",
+"text": "a b c\nd e f\n\n- g h i\n  j k l\n\nm n o\np q r\n",
+"point": 2,
+"expect": "a b c d e f\n\n- g h ij k l\n\nm n o\np q r\n",
+"expectPoint": 20,
+"expectMark": 2
+},
+{
+"id": "x41-fr-text",
+"mode": "text-mode",
+"keys": "C-x h M-q",
+"text": "a b c\nd e f\n\n- g h i\n  j k l\n\nm n o\np q r\n",
+"point": 0,
+"expect": "a b c d e f\n\n- g h i j k l\n\nm n o p q r\n",
+"expectPoint": 0,
+"expectMark": 40
+},
+{
+"id": "x41-j-L01",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7\n",
+"point": 0,
+"expect": "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7  8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5\n6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2  3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0\n1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7  8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5\n6 7\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L02",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11 22 33 44 55 66 77 88 99 00 11\n",
+"point": 0,
+"expect": "11 22 33 44 55 66  77 88 99 00 11 22 33 44 55 66 77  88 99 00 11 22 33\n44 55 66 77 88 99  00 11 22 33 44 55 66 77 88 99 00  11 22 33 44 55 66\n77 88 99 00 11 22  33 44 55 66 77 88 99 00 11 22 33  44 55 66 77 88 99\n00 11\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L03",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53\n",
+"point": 0,
+"expect": "01 02 03 04 05 06  07 08 09 10 11 12 13 14 15 16 17  18 19 20 21 22 23\n24 25 26 27 28 29  30 31 32 33 34 35 36 37 38 39 40  41 42 43 44 45 46\n47 48 49 50 51 52 53\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L04",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37 a38 a39 a40 a41 a42 a43 a44\n",
+"point": 0,
+"expect": "a01 a02 a03  a04 a05 a06 a07 a08  a09 a10 a11 a12 a13 a14  a15 a16 a17\na18 a19 a20  a21 a22 a23 a24 a25  a26 a27 a28 a29 a30 a31  a32 a33 a34\na35 a36 a37 a38 a39 a40 a41 a42 a43 a44\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L05",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aa01 aa02 aa03 aa04 aa05 aa06 aa07 aa08 aa09 aa10 aa11 aa12 aa13 aa14 aa15 aa16 aa17 aa18 aa19 aa20 aa21 aa22 aa23 aa24 aa25 aa26 aa27 aa28 aa29 aa30 aa31 aa32 aa33 aa34 aa35\n",
+"point": 0,
+"expect": "aa01 aa02 aa03 aa04 aa05 aa06 aa07  aa08 aa09 aa10 aa11 aa12 aa13 aa14\naa15 aa16 aa17 aa18 aa19 aa20 aa21  aa22 aa23 aa24 aa25 aa26 aa27 aa28\naa29 aa30 aa31 aa32 aa33 aa34 aa35\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L06",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaa01 aaa02 aaa03 aaa04 aaa05 aaa06 aaa07 aaa08 aaa09 aaa10 aaa11 aaa12 aaa13 aaa14 aaa15 aaa16 aaa17 aaa18 aaa19 aaa20 aaa21 aaa22 aaa23 aaa24 aaa25 aaa26 aaa27 aaa28 aaa29 aaa30 aaa31 aaa32\n",
+"point": 0,
+"expect": "aaa01  aaa02 aaa03  aaa04 aaa05  aaa06 aaa07  aaa08 aaa09  aaa10 aaa11\naaa12  aaa13 aaa14  aaa15 aaa16  aaa17 aaa18  aaa19 aaa20  aaa21 aaa22\naaa23 aaa24 aaa25 aaa26 aaa27 aaa28 aaa29 aaa30 aaa31 aaa32\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L07",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaa01 aaaa02 aaaa03 aaaa04 aaaa05 aaaa06 aaaa07 aaaa08 aaaa09 aaaa10 aaaa11 aaaa12 aaaa13 aaaa14 aaaa15 aaaa16 aaaa17 aaaa18 aaaa19 aaaa20 aaaa21 aaaa22 aaaa23 aaaa24 aaaa25 aaaa26\n",
+"point": 0,
+"expect": "aaaa01 aaaa02 aaaa03 aaaa04 aaaa05  aaaa06 aaaa07 aaaa08 aaaa09 aaaa10\naaaa11 aaaa12 aaaa13 aaaa14 aaaa15  aaaa16 aaaa17 aaaa18 aaaa19 aaaa20\naaaa21 aaaa22 aaaa23 aaaa24 aaaa25 aaaa26\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L08",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaaa01 aaaaa02 aaaaa03 aaaaa04 aaaaa05 aaaaa06 aaaaa07 aaaaa08 aaaaa09 aaaaa10 aaaaa11 aaaaa12 aaaaa13 aaaaa14 aaaaa15 aaaaa16 aaaaa17 aaaaa18 aaaaa19 aaaaa20 aaaaa21 aaaaa22 aaaaa23\n",
+"point": 0,
+"expect": "aaaaa01  aaaaa02  aaaaa03  aaaaa04  aaaaa05  aaaaa06  aaaaa07  aaaaa08\naaaaa09  aaaaa10  aaaaa11  aaaaa12  aaaaa13  aaaaa14  aaaaa15  aaaaa16\naaaaa17 aaaaa18 aaaaa19 aaaaa20 aaaaa21 aaaaa22 aaaaa23\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L10",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaaaaa01 aaaaaaa02 aaaaaaa03 aaaaaaa04 aaaaaaa05 aaaaaaa06 aaaaaaa07 aaaaaaa08 aaaaaaa09 aaaaaaa10 aaaaaaa11 aaaaaaa12 aaaaaaa13 aaaaaaa14 aaaaaaa15 aaaaaaa16 aaaaaaa17 aaaaaaa18 aaaaaaa19 aaaaaaa20\n",
+"point": 0,
+"expect": "aaaaaaa01 aaaaaaa02 aaaaaaa03  aaaaaaa04 aaaaaaa05 aaaaaaa06 aaaaaaa07\naaaaaaa08 aaaaaaa09 aaaaaaa10  aaaaaaa11 aaaaaaa12 aaaaaaa13 aaaaaaa14\naaaaaaa15 aaaaaaa16 aaaaaaa17 aaaaaaa18 aaaaaaa19 aaaaaaa20\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L11",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaaaaaa01 aaaaaaaa02 aaaaaaaa03 aaaaaaaa04 aaaaaaaa05 aaaaaaaa06 aaaaaaaa07 aaaaaaaa08 aaaaaaaa09 aaaaaaaa10 aaaaaaaa11 aaaaaaaa12 aaaaaaaa13 aaaaaaaa14 aaaaaaaa15 aaaaaaaa16 aaaaaaaa17\n",
+"point": 0,
+"expect": "aaaaaaaa01  aaaaaaaa02  aaaaaaaa03  aaaaaaaa04  aaaaaaaa05  aaaaaaaa06\naaaaaaaa07  aaaaaaaa08  aaaaaaaa09  aaaaaaaa10  aaaaaaaa11  aaaaaaaa12\naaaaaaaa13 aaaaaaaa14 aaaaaaaa15 aaaaaaaa16 aaaaaaaa17\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L16",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaaaaaaaaaaa01 aaaaaaaaaaaaa02 aaaaaaaaaaaaa03 aaaaaaaaaaaaa04 aaaaaaaaaaaaa05 aaaaaaaaaaaaa06 aaaaaaaaaaaaa07 aaaaaaaaaaaaa08 aaaaaaaaaaaaa09 aaaaaaaaaaaaa10 aaaaaaaaaaaaa11 aaaaaaaaaaaaa12 aaaaaaaaaaaaa13 aaaaaaaaaaaaa14\n",
+"point": 0,
+"expect": "aaaaaaaaaaaaa01   aaaaaaaaaaaaa02    aaaaaaaaaaaaa03   aaaaaaaaaaaaa04\naaaaaaaaaaaaa05   aaaaaaaaaaaaa06    aaaaaaaaaaaaa07   aaaaaaaaaaaaa08\naaaaaaaaaaaaa09   aaaaaaaaaaaaa10    aaaaaaaaaaaaa11   aaaaaaaaaaaaa12\naaaaaaaaaaaaa13 aaaaaaaaaaaaa14\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-L20",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaaaaaaaaaaaaaaa01 aaaaaaaaaaaaaaaaa02 aaaaaaaaaaaaaaaaa03 aaaaaaaaaaaaaaaaa04 aaaaaaaaaaaaaaaaa05 aaaaaaaaaaaaaaaaa06 aaaaaaaaaaaaaaaaa07 aaaaaaaaaaaaaaaaa08 aaaaaaaaaaaaaaaaa09 aaaaaaaaaaaaaaaaa10 aaaaaaaaaaaaaaaaa11\n",
+"point": 0,
+"expect": "aaaaaaaaaaaaaaaaa01       aaaaaaaaaaaaaaaaa02      aaaaaaaaaaaaaaaaa03\naaaaaaaaaaaaaaaaa04       aaaaaaaaaaaaaaaaa05      aaaaaaaaaaaaaaaaa06\naaaaaaaaaaaaaaaaa07       aaaaaaaaaaaaaaaaa08      aaaaaaaaaaaaaaaaa09\naaaaaaaaaaaaaaaaa10 aaaaaaaaaaaaaaaaa11\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-cmt",
+"mode": "emacs-lisp-mode",
+"keys": "C-u M-q",
+"text": ";; a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"point": 6,
+"expect": ";; a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17\n;; a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"expectPoint": 6,
+"expectMark": null
+},
+{
+"id": "x41-j-dash",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "- a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"point": 4,
+"expect": "- a01 a02 a03 a04 a05 a06 a07 a08  a09 a10 a11 a12 a13 a14 a15 a16 a17\n  a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"expectPoint": 4,
+"expectMark": null
+},
+{
+"id": "x41-j-doc",
+"mode": "emacs-lisp-mode",
+"keys": "C-u M-q",
+"text": "(defun f ()\n  \"a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"a01 a02 a03 a04 a05 a06 a07 a08 a09  a10 a11 a12 a13 a14 a15 a16 a17 a18\na19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\"\n  (a))\n",
+"expectPoint": 20,
+"expectMark": null
+},
+{
+"id": "x41-j-fc30-L5",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aa01 aa02 aa03 aa04 aa05 aa06 aa07 aa08 aa09 aa10 aa11 aa12 aa13 aa14 aa15 aa16 aa17\n",
+"point": 0,
+"fc": 30,
+"expect": "aa01 aa02 aa03  aa04 aa05 aa06\naa07 aa08 aa09  aa10 aa11 aa12\naa13 aa14 aa15 aa16 aa17\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-fc40-L3",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32\n",
+"point": 0,
+"fc": 40,
+"expect": "01 02 03  04 05 06 07 08 09  10 11 12 13\n14 15 16  17 18 19 20 21 22  23 24 25 26\n27 28 29 30 31 32\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-fc50-L7",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "aaaa01 aaaa02 aaaa03 aaaa04 aaaa05 aaaa06 aaaa07 aaaa08 aaaa09 aaaa10 aaaa11 aaaa12 aaaa13 aaaa14 aaaa15 aaaa16 aaaa17 aaaa18 aaaa19 aaaa20\n",
+"point": 0,
+"fc": 50,
+"expect": "aaaa01 aaaa02  aaaa03 aaaa04 aaaa05  aaaa06 aaaa07\naaaa08 aaaa09  aaaa10 aaaa11 aaaa12  aaaa13 aaaa14\naaaa15 aaaa16 aaaa17 aaaa18 aaaa19 aaaa20\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-mixed",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "The quick brown fox jumps over the lazy dog and then runs away from the angry farmer who owns the field where it was resting in the sun all afternoon long\n",
+"point": 0,
+"expect": "The quick brown  fox jumps over the  lazy dog and then  runs away from\nthe angry farmer  who owns the field  where it was resting  in the sun\nall afternoon long\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-org",
+"mode": "org-mode",
+"keys": "C-u M-q",
+"text": "a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"point": 0,
+"expect": "a01 a02 a03  a04 a05 a06 a07 a08  a09 a10 a11 a12 a13 a14  a15 a16 a17\na18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-j-orgitem",
+"mode": "org-mode",
+"keys": "C-u M-q",
+"text": "- a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"point": 4,
+"expect": "- a01 a02 a03 a04 a05 a06 a07 a08  a09 a10 a11 a12 a13 a14 a15 a16 a17\n  a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30\n",
+"expectPoint": 4,
+"expectMark": null
+},
+{
+"id": "x41-j-sent",
+"mode": "text-mode",
+"keys": "C-u M-q",
+"text": "One two three.  Four five six seven.  Eight nine ten eleven twelve. Thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one\n",
+"point": 0,
+"expect": "One  two  three.   Four  five   six  seven.   Eight  nine  ten  eleven\ntwelve. Thirteen fourteen fifteen  sixteen seventeen eighteen nineteen\ntwenty twenty-one\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-om-blankind",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "abc\n  \ndef\n",
+"point": 5,
+"expect": "abc\n# \ndef\n",
+"expectPoint": 6,
+"expectMark": null
+},
+{
+"id": "x41-om-c0",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "# abc\n",
+"point": 0,
+"expect": "# abc\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-cbare",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "#\n",
+"point": 0,
+"expect": "#\n",
+"expectPoint": 1,
+"expectMark": null
+},
+{
+"id": "x41-om-cend",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "# abc\n",
+"point": 5,
+"expect": "# abc\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-cind",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "  # abc\n",
+"point": 0,
+"expect": "\t\t\t\t  # abc\n",
+"expectPoint": 8,
+"expectMark": null
+},
+{
+"id": "x41-om-cmid",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "# abc def\n",
+"point": 4,
+"expect": "# abc def\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-cmtblock",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "#+BEGIN_COMMENT\nx\n#+END_COMMENT\n",
+"point": 16,
+"expect": "#+BEGIN_COMMENT\n# \nx\n#+END_COMMENT\n",
+"expectPoint": 18,
+"expectMark": null
+},
+{
+"id": "x41-om-cu",
+"mode": "org-mode",
+"keys": "C-u M-;",
+"text": "# abc\n",
+"point": 2,
+"expect": "\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-om-cu2",
+"mode": "org-mode",
+"keys": "C-u M-;",
+"text": "abc\n",
+"point": 1,
+"expect": "abc\n",
+"expectPoint": 1,
+"expectMark": null
+},
+{
+"id": "x41-om-drawer",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "* H\n:PROPERTIES:\n:ID: x\n:END:\n",
+"point": 19,
+"expect": "* H\n:PROPERTIES:\n# \n:ID: x\n:END:\n",
+"expectPoint": 19,
+"expectMark": null
+},
+{
+"id": "x41-om-eob",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "abc",
+"point": 3,
+"expect": "# \nabc",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-headend",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "* H\n",
+"point": 3,
+"expect": "* COMMENT H\n",
+"expectPoint": 11,
+"expectMark": null
+},
+{
+"id": "x41-om-indent",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "* H\n  text\n  more\n",
+"point": 14,
+"expect": "* H\n  text\n  # \n  more\n",
+"expectPoint": 15,
+"expectMark": null
+},
+{
+"id": "x41-om-item",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "- one\n- two\n",
+"point": 10,
+"expect": "- one\n  # \n- two\n",
+"expectPoint": 10,
+"expectMark": null
+},
+{
+"id": "x41-om-itemsub",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "- one\n  - sub\n",
+"point": 11,
+"expect": "- one\n  # \n  - sub\n",
+"expectPoint": 10,
+"expectMark": null
+},
+{
+"id": "x41-om-kw",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "#+TITLE: x\n",
+"point": 3,
+"expect": "# \n#+TITLE: x\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-src",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "#+BEGIN_SRC emacs-lisp\n(foo)\n#+END_SRC\n",
+"point": 25,
+"expect": "#+BEGIN_SRC emacs-lisp\n  (foo)\t\t\t\t\t;\n#+END_SRC\n",
+"expectPoint": 36,
+"expectMark": null
+},
+{
+"id": "x41-om-table",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "| a | b |\n",
+"point": 2,
+"expect": "# \n| a | b |\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-om-todo",
+"mode": "org-mode",
+"keys": "M-;",
+"text": "* TODO H\n",
+"point": 0,
+"expect": "* TODO COMMENT H\n",
+"expectPoint": 0,
+"expectMark": null
+},
+{
+"id": "x41-pc-c4",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u C-u M-;",
+"text": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"point": 0,
+"err": "Beginning of buffer",
+"expect": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"expectPoint": 23
+},
+{
+"id": "x41-pc-m1",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u -1 M-;",
+"text": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"point": 0,
+"expect": ";;(foo a)\n;;;(bar b)\n; (baz c)\n",
+"expectPoint": 21,
+"expectMark": 0
+},
+{
+"id": "x41-pc-n1",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 1 M-;",
+"text": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"point": 0,
+"expect": "; (foo a)\n;; (bar b)\n; (baz c)\n",
+"expectPoint": 21,
+"expectMark": 0
+},
+{
+"id": "x41-pc-n2",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 2 M-;",
+"text": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"point": 0,
+"expect": "(foo a)\n; (bar b)\n; (baz c)\n",
+"expectPoint": 18,
+"expectMark": 0
+},
+{
+"id": "x41-pc-n3",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 3 M-;",
+"text": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"point": 0,
+"err": "Beginning of buffer",
+"expect": ";; (foo a)\n;;; (bar b)\n; (baz c)\n",
+"expectPoint": 23
+},
+{
+"id": "x41-pl-n0",
+"mode": "emacs-lisp-mode",
+"keys": "C-u 0 M-;",
+"text": "(foo a) ; note\n",
+"point": 2,
+"expect": "(foo a) ; note\n",
+"expectPoint": 2,
+"expectMark": null
+},
+{
+"id": "x41-pl-n1",
+"mode": "emacs-lisp-mode",
+"keys": "C-u 1 M-;",
+"text": "(foo a)\n",
+"point": 2,
+"expect": "(foo a)\n",
+"expectPoint": 8,
+"expectMark": null
+},
+{
+"id": "x41-pl-n2",
+"mode": "emacs-lisp-mode",
+"keys": "C-u 2 M-;",
+"text": "(foo a)\n",
+"point": 2,
+"expect": "(foo a)\n",
+"expectPoint": 8,
+"expectMark": null
+},
+{
+"id": "x41-pn-c4",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u C-u M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 0,
+"expect": "(foo a)\n(bar b)\n(baz c)\n",
+"expectPoint": 16,
+"expectMark": 0
+},
+{
+"id": "x41-pn-m1",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u -1 M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 0,
+"expect": "(foo a)\n(bar b)\n(baz c)\n",
+"expectPoint": 16,
+"expectMark": 0
+},
+{
+"id": "x41-pn-n1",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 1 M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 0,
+"expect": "; (foo a)\n; (bar b)\n(baz c)\n",
+"expectPoint": 20,
+"expectMark": 0
+},
+{
+"id": "x41-pn-n2",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 2 M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 0,
+"expect": ";; (foo a)\n;; (bar b)\n(baz c)\n",
+"expectPoint": 22,
+"expectMark": 0
+},
+{
+"id": "x41-pn-n3",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-u 3 M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 0,
+"expect": ";;; (foo a)\n;;; (bar b)\n(baz c)\n",
+"expectPoint": 24,
+"expectMark": 0
+},
+{
+"id": "x41-rl-blankc",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": ";; (foo)\n\n;; (bar)\n",
+"point": 0,
+"expect": "(foo)\n\n(bar)\n",
+"expectPoint": 0,
+"expectMark": 13
+},
+{
+"id": "x41-rl-code-after",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-f C-f C-f C-f M-;",
+"text": "(defun f ()\n  (a) (b)\n  (c))\n",
+"point": 17,
+"expect": "(defun f ()\n  (a) ;; (b)\n  (c))\n",
+"expectPoint": 24,
+"expectMark": 17
+},
+{
+"id": "x41-rl-double",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": ";; ;; (foo)\n;; (bar)\n",
+"point": 0,
+"expect": ";; (foo)\n(bar)\n",
+"expectPoint": 0,
+"expectMark": 15
+},
+{
+"id": "x41-rl-empty",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC M-;",
+"text": "(foo a)\n(bar b)\n",
+"point": 0,
+"expect": "(foo a)\t\t\t\t\t;\n(bar b)\n",
+"expectPoint": 13,
+"expectMark": 0
+},
+{
+"id": "x41-rl-eobnonl",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": "(foo a)\n(bar b)",
+"point": 0,
+"expect": ";; (foo a)\n;; (bar b)",
+"expectPoint": 0,
+"expectMark": 21
+},
+{
+"id": "x41-rl-eolend",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-e M-;",
+"text": "(foo a)\n(bar b)\n",
+"point": 0,
+"expect": ";; (foo a)\n(bar b)\n",
+"expectPoint": 10,
+"expectMark": 0
+},
+{
+"id": "x41-rl-ind",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n M-;",
+"text": "(defun f ()\n  ;; (a)\n  ;; (b)\n  (c))\n",
+"point": 12,
+"expect": "(defun f ()\n  (a)\n  (b)\n  (c))\n",
+"expectPoint": 24,
+"expectMark": 12
+},
+{
+"id": "x41-rl-midbeg",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n C-f M-;",
+"text": "(foo a)\n(bar b)\n(baz c)\n",
+"point": 3,
+"expect": "(fo;; o a)\n;; (bar b)\n;; (baz\n c)\n",
+"expectPoint": 29,
+"expectMark": 3
+},
+{
+"id": "x41-rl-nested",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n M-;",
+"text": "(defun f ()\n  (let ((x 1))\n    (a)\n    (b)))\n",
+"point": 27,
+"expect": "(defun f ()\n  (let ((x 1))\n    ;; (a)\n    ;; (b)))\n",
+"expectPoint": 51,
+"expectMark": 27
+},
+{
+"id": "x41-rl-single",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": "; (foo)\n; (bar)\n",
+"point": 0,
+"expect": "(foo)\n(bar)\n",
+"expectPoint": 0,
+"expectMark": 12
+},
+{
+"id": "x41-rl-spaced",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": ";;   (foo)\n;;   (bar)\n",
+"point": 0,
+"expect": "  (foo)\n  (bar)\n",
+"expectPoint": 0,
+"expectMark": 16
+},
+{
+"id": "x41-rl-strlines",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": "(foo \"a\nb\")\n",
+"point": 0,
+"expect": ";; (foo \"a\n;; b\")\n",
+"expectPoint": 0,
+"expectMark": 18
+},
+{
+"id": "x41-rl-tabs",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n M-;",
+"text": "(a)\t\t\t\t\t; note\n\t(b)\n",
+"point": 0,
+"expect": ";; (a)\t\t\t\t\t; note\n;; \t(b)\n",
+"expectPoint": 26,
+"expectMark": 0
+},
+{
+"id": "x41-rl-trail",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-n M-;",
+"text": "(a) ; note\n(b)\n",
+"point": 0,
+"expect": ";; (a) ; note\n;; (b)\n",
+"expectPoint": 21,
+"expectMark": 0
+},
+{
+"id": "x41-rl-triple",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-;",
+"text": ";;; (foo)\n;;; (bar)\n",
+"point": 0,
+"expect": "(foo)\n(bar)\n",
+"expectPoint": 0,
+"expectMark": 12
+},
+{
+"id": "x41-rl-twice",
+"mode": "emacs-lisp-mode",
+"keys": "C-x h M-; C-x h M-;",
+"text": "(foo a)\n(bar b)\n",
+"point": 0,
+"expect": "(foo a)\n(bar b)\n",
+"expectPoint": 0,
+"expectMark": 16
+},
+{
+"id": "x41-rl-twoend",
+"mode": "emacs-lisp-mode",
+"keys": "C-SPC C-n C-e M-;",
+"text": "(foo a)\n(bar b)\n",
+"point": 3,
+"expect": "(fo;; o a)\n;; (bar b)\n",
+"expectPoint": 21,
+"expectMark": 3
+},
+{
+"id": "x41-ro-fund",
+"mode": "fundamental-mode",
+"keys": "C-x h M-;",
+"text": "abc\ndef\n",
+"point": 0,
+"err": "No comment syntax defined",
+"expect": "abc\ndef\n",
+"expectPoint": 0
+},
+{
+"id": "x41-ro-hash",
+"mode": "org-mode",
+"keys": "C-x h M-;",
+"text": "#+TITLE: x\n#+AUTHOR: y\n",
+"point": 0,
+"expect": "# #+TITLE: x\n# #+AUTHOR: y\n",
+"expectPoint": 0,
+"expectMark": 27
+},
+{
+"id": "x41-ro-head",
+"mode": "org-mode",
+"keys": "C-x h M-;",
+"text": "* H\ntext\n** G\nmore\n",
+"point": 0,
+"expect": "* COMMENT H\ntext\n** G\nmore\n",
+"expectPoint": 0,
+"expectMark": 27
+},
+{
+"id": "x41-ro-ind",
+"mode": "org-mode",
+"keys": "C-x h M-;",
+"text": "* H\n  text one\n  - item\n    more\n",
+"point": 4,
+"expect": "* COMMENT H\n  text one\n  - item\n    more\n",
+"expectPoint": 0,
+"expectMark": 41
+},
+{
+"id": "x41-ro-part",
+"mode": "org-mode",
+"keys": "C-SPC C-f C-f C-f M-;",
+"text": "abc def ghi\n",
+"point": 4,
+"expect": "# abc def ghi\n",
+"expectPoint": 9,
+"expectMark": 6
+},
+{
+"id": "x41-ro-un",
+"mode": "org-mode",
+"keys": "C-SPC C-n C-n M-;",
+"text": "# one\n# two\nthree\n",
+"point": 0,
+"expect": "one\ntwo\nthree\n",
+"expectPoint": 8,
+"expectMark": 0
+},
+{
+"id": "x41-ro-un2",
+"mode": "org-mode",
+"keys": "C-SPC C-n C-n C-p M-;",
+"text": "# one\n# two\nthree\n",
+"point": 0,
+"expect": "one\n# two\nthree\n",
+"expectPoint": 4,
+"expectMark": 0
 }
 ]

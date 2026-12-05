@@ -228,18 +228,6 @@ export function createAttach(ctx) {
     if (/^(image|audio|video|text)\//.test(type) || /pdf/.test(type)) { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
     save(url, name);
   }
-  /** Hands files to the device's share sheet, so any app that takes them (the gallery, Photos, a drive) can open or keep them. */
-  async function share(picked) {
-    const parts = [];
-    for (const f of picked) {
-      const blob = await store().readBytes(f.full);
-      if (!blob) { ctx.message(`Cannot read ${f.name}`, true); return; }
-      parts.push(new File([blob], f.name, { type: mimeOf(f.name, blob.type) }));
-    }
-    if (!navigator.canShare?.({ files: parts })) { ctx.message('This browser cannot share files', true); return; }
-    try { await navigator.share({ files: parts }); } catch (e) { if (e.name !== 'AbortError') ctx.message(e.message, true); }
-  }
-
   const save = (url, name) => {
     const a = h('a', { href: url, download: name.split('/').pop() });
     document.body.append(a); a.click(); a.remove();
@@ -370,14 +358,13 @@ export function createAttach(ctx) {
         ctx.put(sheet, h('h2', {}, `Attachments · ${headingTitle(line) || '(empty heading)'}`),
           h('p', { class: 'note' }, folder ? `${list.length} ${list.length === 1 ? 'file' : 'files'} in ${folder.replace(/^[a-z]+:/, '')}` : 'No folder yet'),
           h('div', { class: 'list' }, list.length ? list.map((f, i) => h('label', { class: 'item' }, boxes[i], h('span', {}, f.name), f.size === null ? null : h('span', { class: 'meta' }, size(f.size)))) : h('p', { class: 'note' }, 'No attachments')),
-          h('div', { class: 'row' }, h('button', { onclick: go('open') }, 'Open'), h('button', { onclick: go('share') }, 'Share'), h('button', { onclick: go('save') }, 'Save'), h('button', { onclick: go('delete') }, 'Delete')),
+          h('div', { class: 'row' }, h('button', { onclick: go('open') }, 'Open'), h('button', { onclick: go('save') }, 'Download'), h('button', { onclick: go('delete') }, 'Delete')),
           h('div', { class: 'row' }, h('button', { onclick: go('copy') }, 'Copy to heading…'), h('button', { onclick: go('move') }, 'Move to heading…'), h('button', { onclick: () => close({ what: 'add' }) }, 'Attach…')));
       });
       if (!act) return;
       try {
         if (act.what === 'add') { await dispatch(line); return; }
         if (act.what === 'open') { for (const f of act.files) await open(f.full, f.name); return; }
-        if (act.what === 'share') { await share(act.files); return; }
         if (act.what === 'save') { for (const f of act.files) await download(f.full, f.name); return; }
         if (act.what === 'delete') {
           if (!(await ctx.confirm(`Delete ${act.files.length === 1 ? act.files[0].name : `${act.files.length} files`}?`))) continue;
@@ -407,7 +394,7 @@ export function createAttach(ctx) {
   const KEYS = [
     ['a', 'Attach a file', 'attach'], ['c', 'Copy a file in', 'copy'], ['m', 'Move a file in', 'move'], ['l', 'Link to a file', 'link'],
     ['p', 'Photo or video', 'photo'], ['r', 'Record audio', 'record'], ['u', 'From a URL', 'url'], ['n', 'New text file', 'new'],
-    ['b', 'Attach a buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['x', 'Share…', 'share'], ['f', 'Folder', 'folder'],
+    ['b', 'Attach a buffer', 'buffer'], ['o', 'Open', 'open'], ['O', 'Open in the app', 'app'], ['x', 'Download…', 'download'], ['f', 'Folder', 'folder'],
     ['d', 'Delete one', 'delete'], ['D', 'Delete all', 'delete-all'], ['s', 'Set DIR', 'set-dir'], ['S', 'Unset DIR', 'unset-dir'], ['z', 'Sync', 'sync'],
   ];
 
@@ -424,7 +411,7 @@ export function createAttach(ctx) {
       case 'buffer': return attachBuffer(line);
       case 'app': { const f = await pickOne(line, 'Open which attachment?'); return f && inApp(f.full, f.name); }
       case 'open': { const f = await pickOne(line, 'Open which attachment?'); return f && open(f.full, f.name); }
-      case 'share': { const f = await pickOne(line, 'Share which attachment?'); return f && share([f]); }
+      case 'download': { const f = await pickOne(line, 'Download which attachment?'); return f && download(f.full, f.name); }
       case 'folder': return folderView(line);
       case 'delete': return remove(line, true);
       case 'delete-all': return remove(line, false);

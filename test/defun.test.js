@@ -9,7 +9,7 @@ for (const c of cases) test(`defun ${c.id}`, () => {
   const m = /^(?:C-u (-?\d+) )?(C-M-[aeh])$/.exec(c.keys);
   const n = m[1] === undefined ? 1 : Number(m[1]);
   const org = c.mode === 'org';
-  if (m[2] === 'C-M-a') assert.deepEqual([org ? orgBeginningOfDefun(c.text, c.point) : beginningOfDefun(c.text, c.point, n), c.point], [c.expectPoint, c.expectMark]);
-  else if (m[2] === 'C-M-e') assert.deepEqual([org ? orgEndOfDefun(c.text, c.point) : endOfDefun(c.text, c.point, n), c.point], [c.expectPoint, c.expectMark]);
+  if (m[2] === 'C-M-a') assert.deepEqual([org ? orgBeginningOfDefun(c.text, c.point).pos : beginningOfDefun(c.text, c.point, n), c.point], [c.expectPoint, c.expectMark]);
+  else if (m[2] === 'C-M-e') assert.deepEqual([org ? orgEndOfDefun(c.text, c.point).pos : endOfDefun(c.text, c.point, n), c.point], [c.expectPoint, c.expectMark]);
   else { const r = org ? orgDefunAt(c.text, c.point) : defunAt(c.text, c.point); assert.deepEqual([r.begin, r.end], [c.expectPoint, c.expectMark]); }
 });

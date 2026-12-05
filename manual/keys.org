@@ -174,7 +174,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-attach-url :: u fetches a URL into the folder, when the site allows it.
 - org-attach-open :: o opens an attachment in the browser's viewer, or saves it.
 - org-attach-buffer :: b attaches the contents of an open buffer under a name you give; O opens a text attachment in the app.
-- org-attach-reveal-in-emacs :: f shows the folder: pick files to open, save, delete, or copy or move to another heading.
+- org-attach-reveal-in-emacs :: f shows the folder: pick files to open, download, delete, or copy or move to another heading.
 - org-attach-delete-one :: d deletes one attachment.
 - org-attach-delete-all :: D removes the attachment folder and every attachment of the heading.
 - org-attach-set-directory :: s sets the DIR property.

@@ -104,4 +104,4 @@ M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: 
 "Say hello."
 (let ((text (format "Hello, %s" name)))
 (message text)))
-Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width.
+Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.

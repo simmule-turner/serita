@@ -50,11 +50,14 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   const par = paragraphLines(rows, types, row);
   if (!par) return { text, pos: p };
   const { from, to, first, hang, isItem } = par;
+  // the lines after the first lose their blanks and, once, the fill prefix without its trailing blanks (conformance 0.1.141)
+  const lit = hang.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const strip = new RegExp(`^[ \\t]*(?:${lit})?`);
   // words with the gap that follows each: a sentence end followed by a line break or two or more spaces keeps a double space
   const words = [];
   const gapDouble = [];
   for (let i = from; i < to; i++) {
-    const body = i === from ? rows[i].slice(first.length) : rows[i].replace(isItem ? /^[ \t]*/ : ADAPTIVE, '');
+    const body = i === from ? rows[i].slice(first.length) : rows[i].replace(isItem ? /^[ \t]*/ : strip, '');
     const parts = body.split(/[ \t]+/).filter(Boolean);
     const wide = /[ \t]{2,}/.exec(body);
     for (const w of parts) words.push(w);
@@ -76,7 +79,14 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   let curWords = [];
   words.forEach((w, i) => {
     const gap = curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '';
-    if (curWords.length && colLen(cur + gap + w) > column) { lines.push({ prefix: lines.length ? hang : first, words: curWords }); curWords = []; cur = hang; }
+    if (curWords.length && colLen(cur + gap + w) > column) {
+      // a break is not made after a period followed by one space (conformance 0.1.141): that word goes down to the next line
+      const carry = [];
+      while (curWords.length > 1 && /\.$/.test(curWords[curWords.length - 1].w) && !curWords[curWords.length - 1].double) carry.unshift(curWords.pop());
+      lines.push({ prefix: lines.length ? hang : first, words: curWords });
+      curWords = carry; cur = hang;
+      carry.forEach((x, k) => { cur += (k ? (carry[k - 1].double ? '  ' : ' ') : '') + x.w; });
+    }
     cur += (curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '') + w;
     curWords.push({ w, double: !!gapDouble[i] });
   });
