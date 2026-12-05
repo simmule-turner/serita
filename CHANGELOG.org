@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.29
+C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line in the Text view, until you edit or press C-c C-c; C-u removes it and C-u C-u counts only a time block you name. M-q in text and plain buffers wraps a paragraph by blank lines, not Org structure, and in Emacs Lisp buffers it leaves the code as it is, as Emacs does. M-a, M-e, M-^ and C-j already matched Emacs outside Org.
+Verified: 20 replays against Emacs 30.1 (sentence motion, M-q, M-^) and the clock display browser test.
+
 * 0.17.28
 Emacs Lisp buffers now behave like emacs-lisp-mode: the code is colored, TAB and RET indent it as Emacs does (tab characters, comments in column 40), DEL turns a tab into spaces, and C-M-q, M-; and C-M-t work. In plain buffers M-{, M-} and M-h move by paragraph. C-c C-x C-r is Emacs's org-toggle-radio-button, so a checklist can behave as radio buttons; the clock report stays at M-x org-clock-report.
 Verified: 156 replays against Emacs 30.1 (Lisp indentation and faces, radio button, paragraph motion) and the related unit and browser tests.

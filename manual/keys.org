@@ -131,6 +131,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-plot/gnuplot :: draws the table as a plot in the Outline view.
 
 * Lists and checkboxes
+- org-clock-display :: C-c C-x C-d shows the time clocked under each heading, in grey at the end of its line, in the Text view. A parent counts its children, and a heading with no clocked time shows nothing. The totals go away when the text changes and after C-c C-c; C-u removes them and shows nothing; C-u C-u asks for a time block (today, thisweek, 2026-12 and the rest of the clocktable ~:block~ values) and counts only the time inside it.
 - org-toggle-radio-button :: C-c C-x C-r makes the item the only checked one of its list, and gives every item of the list a checkbox; on the checked item it clears them all. C-u only adds the missing checkboxes, and C-u C-u removes the checkbox of this item. The clock report is M-x org-clock-report.
 - org-toggle-checkbox :: toggles the checkbox of the item, and on a heading line adds or removes one; on a ~#+TBLFM:~ line it recalculates the table.
 - org-insert-todo-heading :: inserts a list item with a checkbox, or a heading with a TODO keyword.

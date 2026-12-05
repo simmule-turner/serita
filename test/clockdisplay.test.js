@@ -13,3 +13,7 @@ test('clock display of three headings', () => {
   assert.equal(r[2].display, `C${'·'.repeat(56)}      0:45 `);
 });
 test('a heading with nothing clocked has no overlay', () => assert.equal(clockDisplay('* D\n').length, 0));
+test('a time block counts only the clocks inside it', () => {
+  const r = clockDisplay(TEXT, 71, { from: new Date(Date.UTC(2026, 10, 2)), to: new Date(Date.UTC(2026, 10, 3)) });
+  assert.deepEqual(r.map((x) => [x.line, x.minutes]), [[0, 45], [3, 45]]);
+});

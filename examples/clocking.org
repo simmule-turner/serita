@@ -1,5 +1,5 @@
 #+TITLE: Clocking and effort
-# CC0 1.0: public domain. C-c C-x C-i starts a clock on a heading, C-c C-x C-o stops it, C-c C-x e sets an effort, M-x org-clock-report inserts a clock report.
+# CC0 1.0: public domain. C-c C-x C-i starts a clock on a heading, C-c C-x C-o stops it, C-c C-x e sets an effort, M-x org-clock-report inserts a clock report, and C-c C-x C-d shows the clocked time at the end of each heading until you edit.
 
 * TODO Write the proposal
 :PROPERTIES:

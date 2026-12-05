@@ -12,11 +12,12 @@ export const DEFAULT_WIDTH = 71;
 /**
  * For each heading whose subtree has clocked time: the line, the minutes, and the text that replaces the last character of the headline
  * (that character, dots up to the time, and the time right-aligned in ten columns with a space after it), so the line is `width` wide.
+ * `range` is { from, to } (dates) when only the time inside a block counts.
  * @returns {{ line: number, minutes: number, display: string }[]}
  */
-export function clockDisplay(text, width = DEFAULT_WIDTH) {
+export function clockDisplay(text, width = DEFAULT_WIDTH, range = {}) {
   const lines = splitLines(text);
-  const { sub } = clockSum(text);
+  const { sub } = clockSum(text, range);
   const out = [];
   for (const h of analyze(text).heads) {
     const minutes = sub.get(h.line);

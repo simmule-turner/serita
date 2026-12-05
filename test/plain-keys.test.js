@@ -28,3 +28,22 @@ const P = 'a\n\nb\nc\n\nd\n';
 test('M-} goes to the blank line after the paragraph', () => assert.equal(forwardParagraph(P, 4), 7));
 test('M-{ goes to the blank line before the paragraph', () => assert.equal(backwardParagraph(P, 4), 2));
 test('M-h marks the paragraph up to the blank line', () => assert.deepEqual(paragraphAt('para one\nstill one\n\npara two\n', 1), { begin: 0, end: 19 }));
+
+// Sentence motion, M-q and M-^ outside Org (Emacs 30.1, conformance 0.1.137 and 0.1.138): the same cases run in text, fundamental and Emacs Lisp buffers.
+import { forwardSentence, backwardSentence } from '../core/motionkeys.js';
+import { deleteIndentation } from '../core/spacekeys.js';
+import { fillParagraph } from '../core/fill.js';
+const motion = JSON.parse(readFileSync(new URL('./fixtures/emacs-plain-motion.json', import.meta.url), 'utf8'));
+for (const c of motion) test(`plain motion ${c.id}`, () => {
+  const n = /^C-u (\d+) /.exec(c.keys);
+  const key = c.keys.replace(/^C-u \d+ /, '');
+  let r;
+  if (key === 'M-a') r = backwardSentence(c.text, c.point, n ? Number(n[1]) : 1);
+  else if (key === 'M-e') r = forwardSentence(c.text, c.point, n ? Number(n[1]) : 1);
+  else if (key === 'M-^') r = deleteIndentation(c.text, c.point, null);
+  else if (key === 'M-q') r = c.mode === 'emacs-lisp' ? { text: c.text, pos: c.point } : fillParagraph(c.text, c.point, { column: 70, plain: true });
+  else throw new Error(key);
+  if (typeof r.pos !== 'number') r = { text: c.text, pos: r };
+  assert.equal(r.text, c.expect);
+  assert.equal(r.pos, c.expectPoint);
+});

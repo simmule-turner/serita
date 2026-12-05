@@ -29,11 +29,11 @@ function paragraphLines(rows, types, row) {
   return { from, to, first, hang, firstRow: isItem ? r : from };
 }
 
-export function fillParagraph(text, p, { column = 70, justify = false, random = Math.random } = {}) {
+export function fillParagraph(text, p, { column = 70, justify = false, random = Math.random, plain = false } = {}) {
   const trailing = text.endsWith('\n');
   const rows = text.split('\n');
   if (trailing) rows.pop();
-  const types = parseNodes(text).nodes.map((n) => n.type);
+  const types = plain ? rows.map((r) => (r.trim() === '' ? 'blank' : 'text')) : parseNodes(text).nodes.map((n) => n.type); // outside Org only blank lines end a paragraph
   const starts = [];
   let at = 0;
   for (const r of rows) { starts.push(at); at += r.length + 1; }

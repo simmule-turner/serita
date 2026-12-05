@@ -34,8 +34,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 - In the minibuffer, C-u and its digits, C-x C-x, M-<, M->, undo and C-q; the minibuffer's own M-p, M-n, M-r and M-s (history) are only partly there. Batch Emacs cannot read the minibuffer from keys, so the oracle can only be asked which commands those keys run there.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.
 - Emacs Lisp mode: M-q on a docstring and on a comment (conformance 0.1.138 shows the fill column Emacs used), C-M-a, C-M-e and C-M-h for the defun around point, M-; on a region, and the indentation of forms other than the ones probed (a macro's own indent property is not read).
-- org-clock-display (C-c C-x C-d): the totals at the end of each headline until the next change, as probed in conformance 0.1.138; the display of it in the Text view waits for a mockup, and C-u C-u asks for a time block.
-- In the plain modes M-a and M-e keep Org's element-aware motion at headings and lists; M-q, M-^ and C-j still use Org's versions on plain text.
 
 * Later: links and markup
 - Link types that need other programs (info, gnus, rmail, bbdb, w3m).

@@ -283,7 +283,7 @@ C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ dr
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 
 ** Clock reports
-M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. Settings, Emacs, Duration format sets how times read (h:mm by default).
+M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line, until you edit or press C-c C-c; C-u C-u counts only a time block you name. Settings, Emacs, Duration format sets how times read (h:mm by default).
 
 ** Effort
 C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:00~, ~2h~, ~30min~ or ~1d~. An empty answer leaves the property empty.

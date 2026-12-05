@@ -18,7 +18,8 @@ import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfL
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
-import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles } from '../core/clocktable.js';
+import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
+import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
@@ -771,6 +772,18 @@ function lispLayer(text) {
   lispLayerMemo = { text, layer: { rows, colored: true } };
   return lispLayerMemo.layer;
 }
+/** M-x org-clock-display: the totals shown at the ends of headlines, { id, text, rows: Map(real line -> display) }. They go away when the text changes or C-c C-c is pressed. */
+let clockShown = null;
+const clockActive = () => clockShown !== null && cur && clockShown.id === currentBuffer()?.id && clockShown.text === currentBuffer().text;
+let charProbe = null;
+/** How many columns of the current font fit across the text area. */
+function editorCols() {
+  const cs = getComputedStyle(editor);
+  charProbe ??= document.createElement('canvas').getContext('2d');
+  charProbe.font = `${cs.fontSize} ${cs.fontFamily}`;
+  const w = charProbe.measureText('0').width || 8;
+  return Math.max(20, Math.floor((editor.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / w));
+}
 /** The keys and elements of the rows paintOverlay drew last. */
 let overlay = { keys: [], nodes: [] };
 new ResizeObserver(() => { if (editor.clientWidth > 0) $('hl').style.width = `${editor.clientWidth}px`; }).observe(editor);
@@ -779,7 +792,7 @@ function paintOverlay() {
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
   const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
-  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   if (!hl.style.width) hl.style.width = `${editor.clientWidth}px`; // later changes of width come from the observer below; reading the width here would make the browser lay the whole text out first
   const value = editor.value;
   const markup = org ? value : '';
@@ -788,6 +801,7 @@ function paintOverlay() {
   const radioOk = radioLineSet(markup);
   const broken = radioBreaks(markup, radios);
   const numbered = lineNumbers();
+  const clocks = clockActive() ? clockShown.rows : null;
   const rows = value.split('\n');
   const starts = new Array(rows.length);
   const keys = new Array(rows.length);
@@ -802,7 +816,8 @@ function paintOverlay() {
     const e = emph.get(row);
     const br = broken.get(row);
     // Everything a row is drawn from, so a row whose key is unchanged keeps its element.
-    keys[row] = e || br || src || numbered || radioOk.has(row) ? `${text}\u0001${numbered ? number : ''}\u0001${e ? JSON.stringify(e) : ''}\u0001${br ? JSON.stringify(br) : ''}\u0001${src ? src.line + JSON.stringify(src.spans ?? []) : ''}\u0001${radioOk.has(row) ? radios.join('\u0002') : ''}` : text;
+    const ck = clocks?.get(lineAt(cur.proj, starts[row]))?.display ?? '';
+    keys[row] = e || br || src || numbered || radioOk.has(row) || ck ? `${text}\u0001${numbered ? number : ''}\u0001${e ? JSON.stringify(e) : ''}\u0001${br ? JSON.stringify(br) : ''}\u0001${src ? src.line + JSON.stringify(src.spans ?? []) : ''}\u0001${radioOk.has(row) ? radios.join('\u0002') : ''}\u0001${ck}` : text;
   }
   const regionNow = regionForPaint();
   const span = hit ?? regionNow;
@@ -837,6 +852,8 @@ function paintOverlay() {
         kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const z = cut[i + 1]; const cls = d.filter((x) => x.from <= a && x.to >= z).map((x) => x.cls).join(' '); return cls ? h('span', { class: cls }, text.slice(a, z)) : text.slice(a, z); }));
       }
     }
+    const total = clocks?.get(lineAt(cur.proj, starts[row]));
+    if (total && text.length + 12 <= total.cols) kids.push(h('span', { class: 'clock-total', style: `left:${text.length - 1}ch` }, total.display));
     return h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(numbered ? { 'data-n': String(numbers[row]) } : {}) }, ...kids);
   };
   // Drawing every line of a large file on each key costs seconds; only the rows between the unchanged top and bottom are redrawn.
@@ -4283,6 +4300,24 @@ const COMMANDS = {
   'fundamental-mode': () => setMajorMode('fundamental'),
   'emacs-lisp-mode': () => setMajorMode('emacs-lisp'),
   'clock-report': () => clockReportHere(),
+  'clock-display': async () => {
+    if (bufferMode() !== 'org') { message('org-clock-display is undefined', true); return; }
+    if (viewMode() !== 'text') { message('The clock display is shown in the Text view'); return; }
+    const b = currentBuffer();
+    clockShown = null;
+    if (arg?.list === 4) { paintOverlay(); return; } // C-u removes the display and shows nothing
+    let range = {};
+    if (arg?.list === 16) { // C-u C-u shows the time inside a block
+      const spec = await askText({ prompt: 'Block (e.g. today, thisweek, 2026-12): ', title: 'Clock display', ok: 'Show' });
+      if (spec === null || spec === undefined) { paintOverlay(); return; }
+      try { range = blockRange(spec.trim(), localNow()); } catch (e) { message(e.message, true); paintOverlay(); return; }
+    }
+    const cols = editorCols();
+    const rows = new Map();
+    for (const d of clockDisplay(b.text, cols, range)) rows.set(d.line, { display: d.display, cols });
+    clockShown = { id: b.id, text: b.text, rows };
+    paintOverlay();
+  },
   'agenda-file-add': () => agendaFileAdd(),
   'agenda-file-remove': () => agendaFileRemove(),
   'quit': () => { const m = cur && currentBuffer() && markStates.get(currentBuffer().id); if (m?.active) { m.active = false; paintOverlay(); } message('Quit', true); },
@@ -4388,6 +4423,7 @@ const COMMANDS = {
   'sparse-tree-after': () => sparseDates('after'),
   'sparse-tree-between': () => sparseDates('between'),
   'toggle-checkbox': () => {
+    if (clockShown) { clockShown = null; paintOverlay(); } // C-c C-c removes the clock display
     if (viewMode() === 'text' && /^[ \t]*#\+TBLFM:/i.test(currentBuffer().text.split('\n')[lineAt(cur.proj, editor.selectionStart)] ?? '') && formulaHere()) { recalculateCommand(); return; }
     if (viewMode() === 'text' && !inTable() && babelUI.ctrlCC()) return;
     if (inTable()) {
@@ -4532,7 +4568,12 @@ const COMMANDS = {
     if (!ch) return;
     keyEdit((t, p) => zapToChar(t, p, [...ch][0], n), { kill: true });
   },
-  'org-fill-paragraph': () => { const a = arg; keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list) })); },
+  'org-fill-paragraph': () => {
+    const a = arg;
+    const mode = bufferMode();
+    if (mode === 'emacs-lisp') return; // M-q in Emacs Lisp only reindents; this text is already indented
+    keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
+  },
   'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1)),
   'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1)),
   'backward-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? backwardElement(t, p) : { text: t, pos: plain.backwardParagraph(t, p, argN() ?? 1) })),

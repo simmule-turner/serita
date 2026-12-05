@@ -1,0 +1,35 @@
+// org-clock-display (C-c C-x C-d) in the Text view, in headless Chrome: grey totals at the ends of headlines, gone after an edit or C-c C-c.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}clockdisplay: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await page.keyboard.press('Escape');
+const TEXT = '* A\n** B\n   CLOCK: [2026-11-01 Sun 09:00]--[2026-11-01 Sun 10:30] =>  1:30\n** C\n   CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 09:45] =>  0:45\n* D\n';
+await page.fill('#editor', TEXT);
+await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
+const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const totals = () => page.locator('.clock-total').allTextContents();
+await ctrl('c'); await ctrl('x'); await ctrl('d');
+const t = await totals();
+ok(t.length === 3, `three headlines show a total (${t.length})`);
+ok(/2:15 $/.test(t[0] ?? '') && /1:30 $/.test(t[1] ?? '') && /0:45 $/.test(t[2] ?? ''), 'the totals are 2:15, 1:30 and 0:45, parents counting their children');
+ok(t.every((x) => x.includes('·')), 'dots fill the line up to the time');
+await page.keyboard.press('x');
+ok((await totals()).length === 0, 'an edit removes the display');
+await page.fill('#editor', TEXT);
+await ctrl('c'); await ctrl('x'); await ctrl('d');
+ok((await totals()).length === 3, 'pressed again the display is back');
+await ctrl('c'); await ctrl('c');
+ok((await totals()).length === 0, 'C-c C-c removes the display');
+ok(errors.length === 0, `no page errors ${errors.join(';')}`);
+await close();
+process.exit(failed ? 1 : 0);

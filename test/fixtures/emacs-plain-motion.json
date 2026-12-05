@@ -1,0 +1,182 @@
+[
+ {
+  "id": "x37-ma-text",
+  "mode": "text",
+  "text": "One two. Three four. Five six.\n",
+  "point": 18,
+  "keys": "M-a",
+  "expect": "One two. Three four. Five six.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x37-ma-fund",
+  "mode": "fundamental",
+  "text": "One two. Three four. Five six.\n",
+  "point": 18,
+  "keys": "M-a",
+  "expect": "One two. Three four. Five six.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x37-ma-el",
+  "mode": "emacs-lisp",
+  "text": "One two. Three four. Five six.\n",
+  "point": 18,
+  "keys": "M-a",
+  "expect": "One two. Three four. Five six.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x37-me-text",
+  "mode": "text",
+  "text": "One two. Three four. Five six.\n",
+  "point": 2,
+  "keys": "M-e",
+  "expect": "One two. Three four. Five six.\n",
+  "expectPoint": 30
+ },
+ {
+  "id": "x37-me-el",
+  "mode": "emacs-lisp",
+  "text": "One two. Three four. Five six.\n",
+  "point": 2,
+  "keys": "M-e",
+  "expect": "One two. Three four. Five six.\n",
+  "expectPoint": 30
+ },
+ {
+  "id": "x37-mq-text",
+  "mode": "text",
+  "text": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "point": 3,
+  "keys": "M-q",
+  "expect": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq\nrrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "expectPoint": 3
+ },
+ {
+  "id": "x37-mq-fund",
+  "mode": "fundamental",
+  "text": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "point": 3,
+  "keys": "M-q",
+  "expect": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq\nrrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "expectPoint": 3
+ },
+ {
+  "id": "x37-mq-el",
+  "mode": "emacs-lisp",
+  "text": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "point": 3,
+  "keys": "M-q",
+  "expect": "aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "expectPoint": 3
+ },
+ {
+  "id": "x37-mcaret-text",
+  "mode": "text",
+  "text": "a\nb\n",
+  "point": 2,
+  "keys": "M-^",
+  "expect": "a b\n",
+  "expectPoint": 1
+ },
+ {
+  "id": "x37-mcaret-fund",
+  "mode": "fundamental",
+  "text": "a\nb\n",
+  "point": 2,
+  "keys": "M-^",
+  "expect": "a b\n",
+  "expectPoint": 1
+ },
+ {
+  "id": "x37-mcaret-el",
+  "mode": "emacs-lisp",
+  "text": "a\nb\n",
+  "point": 2,
+  "keys": "M-^",
+  "expect": "a b\n",
+  "expectPoint": 1
+ },
+ {
+  "id": "x38-pm-ma1",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 20,
+  "keys": "M-a",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 10
+ },
+ {
+  "id": "x38-pm-ma2",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 6,
+  "keys": "M-a",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x38-pm-ma3",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 0,
+  "keys": "M-a",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x38-pm-ma5",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 20,
+  "keys": "C-u 2 M-a",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "x38-pm-me1",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 0,
+  "keys": "M-e",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 8
+ },
+ {
+  "id": "x38-pm-me2",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 10,
+  "keys": "M-e",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 21
+ },
+ {
+  "id": "x38-pm-me3",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 32,
+  "keys": "M-e",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 53
+ },
+ {
+  "id": "x38-pm-me4",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 54,
+  "keys": "M-e",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 54
+ },
+ {
+  "id": "x38-pm-me5",
+  "mode": "text",
+  "text": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "point": 0,
+  "keys": "C-u 2 M-e",
+  "expect": "One two.  Three four.  Five six.\n\nNext para. Another.\n",
+  "expectPoint": 21
+ }
+]

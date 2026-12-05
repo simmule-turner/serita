@@ -104,7 +104,7 @@ function readTime(v, now) {
 }
 
 /** :block as a range: { from, to, text } (the text goes in the caption), or null for none. */
-function blockRange(spec, now, wstart, mstart) {
+export function blockRange(spec, now, wstart = 1, mstart = 1) {
   const b = String(sym(spec));
   const today = day(now);
   const dayText = (d) => `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${two(d.getUTCDate())}, ${d.getUTCFullYear()}`;
