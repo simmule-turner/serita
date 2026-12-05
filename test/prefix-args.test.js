@@ -58,7 +58,7 @@ test('Emacs S-TAB steps overview, contents, show all', () => {
   const vis = (folds) => H.split('\n').slice(0, -1).map((_, i) => !hiddenLines(a.heads, folds).has(i));
   const one = cycleGlobal(a.heads, {});
   assert.deepEqual(vis(one.folds), F['ua-cy-backtab'].lines.slice(0, 9));
-  const two = cycleGlobal(a.heads, one.folds);
+  const two = cycleGlobal(a.heads, one.folds, { last: one.state });
   assert.deepEqual(vis(two.folds), F['ua-cy-backtab_backtab'].lines.slice(0, 9));
   assert.deepEqual(vis(startupFolds(H)), F['ua-cy-C-u_C-u_TAB'].lines.slice(0, 9));
 });

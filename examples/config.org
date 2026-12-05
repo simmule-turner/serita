@@ -94,6 +94,13 @@ org-confirm-babel-evaluate is t to ask before a source block runs (the default) 
 org-src-fontify-natively is t to color the code of source blocks (the default); org-src-tab-acts-natively is t to make TAB in a source block indent the line as the language does (the default).
 (setq org-src-fontify-natively t)
 (setq org-src-tab-acts-natively t)
+** Pasting
+org-yank-folded-subtrees is t to fold a pasted subtree of several lines when it goes in at the start of a line below a shallower heading (the default); nil leaves it open.
+(setq org-yank-folded-subtrees t)
+** TAB
+tab-always-indent is t to indent the line on TAB (the default), nil to insert a TAB character, or complete to indent and, on a line that needs no indenting, complete what M-TAB would: put the cursor after #+ti below and press TAB.
+(setq tab-always-indent 'complete)
+#+ti
 ** Attachments
 org-attach-id-dir is the folder for attachment folders named from IDs (data/ by default). org-attach-id-to-path-function-list is the layouts tried in order: '(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format), or add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-…. org-attach-method is cp or mv, org-attach-preferred-new-method is id, dir, ask or nil, org-attach-auto-tag is "ATTACH" or nil, org-attach-use-inheritance is t, nil or selective, org-attach-dir-relative t stores DIR relative to the file, org-attach-store-link-p is nil, t, file or attached (the default) and stores a link for C-c C-l, org-attach-archive-delete is nil, t or query, and org-attach-expert t shows a prompt instead of the menu. attach.warnMb and attach.maxMb are the sizes in megabytes (20 and 95) above which a file asks first or is refused.
 (setq org-attach-id-dir "data/" org-attach-method 'cp org-attach-auto-tag "ATTACH")

@@ -191,6 +191,24 @@ function withCookie(text, done, total) {
   return text.replace(COOKIE, (all, a, b) => (a !== undefined ? `[${done}/${total}]` : `[${total ? Math.floor((100 * done) / total) : 0}%]`));
 }
 
+/** After a checkbox changed: the boxes and cookies of the items above it and of the heading follow what is below them. */
+export function refreshAbove(a, lines, item, line) {
+  const set = (n, patch) => { lines[n] = { ...lines[n], text: patch(lines[n].text) }; };
+  const boxes = (list) => list.map((c) => CHECKBOX.exec(lines[c.line].text)).filter(Boolean);
+  const count = (list) => { const b = boxes(list); return { done: b.filter((x) => x[2] === 'X').length, open: b.filter((x) => x[2] === '-').length, total: b.length }; };
+  for (let p = item.parent; p; p = p.parent) {
+    const { done, open, total } = count(p.children);
+    if (total === 0) continue;
+    const state = done === total ? 'X' : done === 0 && open === 0 ? ' ' : '-';
+    set(p.line, (t) => withCookie(t.replace(CHECKBOX, (all, pre) => `${pre}${state}]`), done, total));
+  }
+  const head = a.heads.filter((x) => x.line < line && x.bodyEnd > line).pop();
+  if (head) {
+    const { done, total } = count(a.items.filter((x) => !x.parent && x.line > head.line && x.line < head.bodyEnd));
+    if (total > 0) set(head.line, (t) => withCookie(t, done, total));
+  }
+}
+
 /**
  * Turns a checkbox on or off: [ ] and [-] become [X], [X] becomes [ ]. The checkboxes of the items above it, and the
  * cookies ([2/4], [50%]) of those items and of the heading, are brought up to date. Returns null when the line has no checkbox.
@@ -211,19 +229,7 @@ export function toggleCheckbox(text, line, { lenient = false } = {}) {
     const open = kids.filter((c) => CHECKBOX.exec(lines[c.line].text)[2] === '-').length;
     set(line, (t) => t.replace(CHECKBOX, (all, pre) => `${pre}${done === kids.length ? 'X' : done === 0 && open === 0 ? ' ' : '-'}]`));
   } else set(line, (t) => `${m[1]}${m[2] === 'X' ? ' ' : 'X'}${t.slice(m[0].length - 1)}`);
-  const boxes = (list) => list.map((c) => CHECKBOX.exec(lines[c.line].text)).filter(Boolean);
-  const count = (list) => { const b = boxes(list); return { done: b.filter((x) => x[2] === 'X').length, open: b.filter((x) => x[2] === '-').length, total: b.length }; };
-  for (let p = item.parent; p; p = p.parent) {
-    const { done, open, total } = count(p.children);
-    if (total === 0) continue;
-    const state = done === total ? 'X' : done === 0 && open === 0 ? ' ' : '-';
-    set(p.line, (t) => withCookie(t.replace(CHECKBOX, (all, pre) => `${pre}${state}]`), done, total));
-  }
-  const head = a.heads.filter((x) => x.line < line && x.bodyEnd > line).pop();
-  if (head) {
-    const { done, total } = count(a.items.filter((x) => !x.parent && x.line > head.line && x.line < head.bodyEnd));
-    if (total > 0) set(head.line, (t) => withCookie(t, done, total));
-  }
+  refreshAbove(a, lines, item, line);
   return { text: join(lines), line, remap: same };
 }
 

@@ -126,8 +126,18 @@ export function openLine(text, p, n = 1) {
   return { text: text.slice(0, p) + '\n'.repeat(n) + text.slice(p), pos: p };
 }
 
-/** C-y: the kill goes in as it is, wherever point is (no re-indenting, no level adjusting); point ends after it with the mark before it, and with C-u the other way round. */
+/**
+ * C-y: the kill goes in as it is, wherever point is (no re-indenting, no level adjusting); point ends after it with the mark before it, and with C-u the other way round.
+ * `fold` is the line of the yanked subtree to fold (org-yank-folded-subtrees): the kill is a subtree of several lines, it goes in at the start of a line, and its level is deeper than the heading above.
+ */
 export function yankText(text, p, kill, arg = false) {
   const end = p + kill.length;
-  return { text: text.slice(0, p) + kill + text.slice(p), pos: arg ? p : end, mark: arg ? end : p };
+  const own = /^(\*+) /.exec(kill);
+  let fold = null;
+  if (own && kill.replace(/\n+$/, '').includes('\n') && (p === 0 || text[p - 1] === '\n')) {
+    let level = 0;
+    for (const line of text.slice(0, p).split('\n')) { const m = /^(\*+) /.exec(line); if (m) level = m[1].length; }
+    if (own[1].length > level) fold = text.slice(0, p).split('\n').length - 1;
+  }
+  return { text: text.slice(0, p) + kill + text.slice(p), pos: arg ? p : end, mark: arg ? end : p, fold };
 }

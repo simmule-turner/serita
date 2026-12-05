@@ -45,10 +45,10 @@ test('global cycling goes overview, contents, show all', () => {
   const a = cycleGlobal(heads, {});
   assert.equal(a.state, 'overview');
   assert.deepEqual(a.folds, { 1: 'all', 6: 'all' });
-  const b = cycleGlobal(heads, a.folds);
+  const b = cycleGlobal(heads, a.folds, { last: a.state });
   assert.equal(b.state, 'contents');
   assert.deepEqual(b.folds, contents(heads));
-  assert.deepEqual(cycleGlobal(heads, b.folds), { folds: {}, state: 'show all' });
+  assert.deepEqual(cycleGlobal(heads, b.folds, { last: b.state }), { folds: {}, state: 'show all' });
 });
 
 test('the text before the first heading stays visible in overview', () => {

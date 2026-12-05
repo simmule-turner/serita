@@ -1,0 +1,360 @@
+[
+ {
+  "id": "tab-let2",
+  "text": "(let ((a 1)\n(b 2))\n(c))\n",
+  "point": 12,
+  "keys": "TAB",
+  "expect": "(let ((a 1)\n      (b 2))\n(c))\n",
+  "expectPoint": 18
+ },
+ {
+  "id": "tab-let3",
+  "text": "(let ((a 1)\n(b 2))\n(c))\n",
+  "point": 19,
+  "keys": "TAB",
+  "expect": "(let ((a 1)\n(b 2))\n  (c))\n",
+  "expectPoint": 21
+ },
+ {
+  "id": "tab-if",
+  "text": "(if (a)\n(b)\n(c))\n",
+  "point": 12,
+  "keys": "TAB",
+  "expect": "(if (a)\n(b)\n(c))\n",
+  "expectPoint": 12
+ },
+ {
+  "id": "tab-call",
+  "text": "(foo a\nb)\n",
+  "point": 7,
+  "keys": "TAB",
+  "expect": "(foo a\n     b)\n",
+  "expectPoint": 12
+ },
+ {
+  "id": "tab-mid",
+  "text": "(foo a\n    b c)\n",
+  "point": 13,
+  "keys": "TAB",
+  "expect": "(foo a\n     b c)\n",
+  "expectPoint": 14
+ },
+ {
+  "id": "tab-end",
+  "text": "(foo a\n   b)\n",
+  "point": 12,
+  "keys": "TAB",
+  "expect": "(foo a\n     b)\n",
+  "expectPoint": 14
+ },
+ {
+  "id": "tab-cmt",
+  "text": "(foo\n;; x\n)\n",
+  "point": 5,
+  "keys": "TAB",
+  "expect": "(foo\n ;; x\n)\n",
+  "expectPoint": 6
+ },
+ {
+  "id": "tab-str",
+  "text": "(foo \"a\nb\")\n",
+  "point": 8,
+  "keys": "TAB",
+  "expect": "(foo \"a\nb\")\n",
+  "expectPoint": 8
+ },
+ {
+  "id": "tab-blank",
+  "text": "(foo\n\n(a))\n",
+  "point": 5,
+  "keys": "TAB",
+  "expect": "(foo\n \n(a))\n",
+  "expectPoint": 6
+ },
+ {
+  "id": "tab-top",
+  "text": "  (foo)\n",
+  "point": 0,
+  "keys": "TAB",
+  "expect": "(foo)\n",
+  "expectPoint": 0
+ },
+ {
+  "id": "tab-after",
+  "text": "(foo\n  (a) (b))\n",
+  "point": 10,
+  "keys": "TAB",
+  "expect": "(foo\n (a) (b))\n",
+  "expectPoint": 9
+ },
+ {
+  "id": "ret-arg",
+  "text": "(foo a",
+  "point": 6,
+  "keys": "RET",
+  "expect": "(foo a\n     ",
+  "expectPoint": 12,
+  "expectMark": null
+ },
+ {
+  "id": "ret-let",
+  "text": "(let ((a 1)",
+  "point": 11,
+  "keys": "RET",
+  "expect": "(let ((a 1)\n      ",
+  "expectPoint": 18,
+  "expectMark": null
+ },
+ {
+  "id": "ret-let2",
+  "text": "(let ((a 1)\n      (b 2))\n  (c))\n",
+  "point": 25,
+  "keys": "RET",
+  "expect": "(let ((a 1)\n      (b 2))\n\n  (c))\n",
+  "expectPoint": 28,
+  "expectMark": null
+ },
+ {
+  "id": "ret-top",
+  "text": "(a)\n",
+  "point": 3,
+  "keys": "RET",
+  "expect": "(a)\n\n",
+  "expectPoint": 4,
+  "expectMark": null
+ },
+ {
+  "id": "ret-cmt",
+  "text": ";; a comment\n",
+  "point": 12,
+  "keys": "RET",
+  "expect": ";; a comment\n\n",
+  "expectPoint": 13,
+  "expectMark": null
+ },
+ {
+  "id": "ret-str",
+  "text": "(foo \"abc",
+  "point": 9,
+  "keys": "RET",
+  "expect": "(foo \"abc\n",
+  "expectPoint": 10,
+  "expectMark": null
+ },
+ {
+  "id": "ret-mid",
+  "text": "(defun f ()\n  (a b))\n",
+  "point": 17,
+  "keys": "RET",
+  "expect": "(defun f ()\n  (a\n   b))\n",
+  "expectPoint": 20,
+  "expectMark": null
+ },
+ {
+  "id": "cj-arg",
+  "text": "(foo a",
+  "point": 6,
+  "keys": "C-j",
+  "expect": "(foo a\n",
+  "expectPoint": 7,
+  "expectMark": null
+ },
+ {
+  "id": "cj-defun",
+  "text": "(defun f ()",
+  "point": 11,
+  "keys": "C-j",
+  "expect": "(defun f ()\n",
+  "expectPoint": 12,
+  "expectMark": null
+ },
+ {
+  "id": "del-tab",
+  "text": "(a\n\t\t(b))\n",
+  "point": 5,
+  "keys": "DEL",
+  "expect": "(a\n\t       (b))\n",
+  "expectPoint": 11,
+  "expectMark": null
+ },
+ {
+  "id": "del-sp",
+  "text": "(a\n    (b))\n",
+  "point": 7,
+  "keys": "DEL",
+  "expect": "(a\n   (b))\n",
+  "expectPoint": 6,
+  "expectMark": null
+ },
+ {
+  "id": "mq-cmt",
+  "text": ";; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "point": 5,
+  "keys": "M-q",
+  "expect": ";; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq\n;; rrr sss ttt uuu vvv www xxx yyy zzz\n",
+  "expectPoint": 5,
+  "expectMark": null
+ },
+ {
+  "id": "mq-doc",
+  "text": "(defun f ()\n  \"aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\"\n  (a))\n",
+  "point": 20,
+  "keys": "M-q",
+  "expect": "(defun f ()\n  \"aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr\nsss ttt uuu vvv www xxx yyy zzz\"\n  (a))\n",
+  "expectPoint": 20,
+  "expectMark": null
+ },
+ {
+  "id": "cmq-let",
+  "text": "(let ((a 1)\n(b 2))\n(foo a\nb))\n",
+  "point": 0,
+  "keys": "C-M-q",
+  "expect": "(let ((a 1)\n      (b 2))\n  (foo a\n       b))\n",
+  "expectPoint": 0,
+  "expectMark": null
+ },
+ {
+  "id": "cmq-mid",
+  "text": "(defun f ()\n(a)\n(let ((x 1))\n(b)))\n",
+  "point": 19,
+  "keys": "C-M-q",
+  "expect": "(defun f ()\n(a)\n(let ((x 1))\n(b)))\n",
+  "expectPoint": 19,
+  "expectMark": null
+ },
+ {
+  "id": "cmf",
+  "text": "(a (b c) d) e\n",
+  "point": 0,
+  "keys": "C-M-f",
+  "expect": "(a (b c) d) e\n",
+  "expectPoint": 11,
+  "expectMark": null
+ },
+ {
+  "id": "cmb",
+  "text": "(a (b c) d) e\n",
+  "point": 11,
+  "keys": "C-M-b",
+  "expect": "(a (b c) d) e\n",
+  "expectPoint": 0,
+  "expectMark": null
+ },
+ {
+  "id": "cmk",
+  "text": "(a (b c) d) e\n",
+  "point": 3,
+  "keys": "C-M-k",
+  "expect": "(a  d) e\n",
+  "expectPoint": 3,
+  "expectMark": null
+ },
+ {
+  "id": "cmt",
+  "text": "(a b) (c d)\n",
+  "point": 5,
+  "keys": "C-M-t",
+  "expect": "(c d) (a b)\n",
+  "expectPoint": 11,
+  "expectMark": null
+ },
+ {
+  "id": "cma",
+  "text": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "point": 13,
+  "keys": "C-M-a",
+  "expect": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "expectPoint": 12,
+  "expectMark": 13
+ },
+ {
+  "id": "cme",
+  "text": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "point": 2,
+  "keys": "C-M-e",
+  "expect": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "expectPoint": 17,
+  "expectMark": 2
+ },
+ {
+  "id": "cmn",
+  "text": "(a (b c) d)\n",
+  "point": 3,
+  "keys": "C-M-n",
+  "expect": "(a (b c) d)\n",
+  "expectPoint": 8,
+  "expectMark": null
+ },
+ {
+  "id": "cmu",
+  "text": "(a (b c) d)\n",
+  "point": 6,
+  "keys": "C-M-u",
+  "expect": "(a (b c) d)\n",
+  "expectPoint": 3,
+  "expectMark": null
+ },
+ {
+  "id": "cmd",
+  "text": "(a (b c) d)\n",
+  "point": 0,
+  "keys": "C-M-d",
+  "expect": "(a (b c) d)\n",
+  "expectPoint": 1,
+  "expectMark": null
+ },
+ {
+  "id": "cmspc",
+  "text": "(a b) c\n",
+  "point": 0,
+  "keys": "C-M-SPC",
+  "expect": "(a b) c\n",
+  "expectPoint": 0,
+  "expectMark": 5
+ },
+ {
+  "id": "cmh",
+  "text": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "point": 13,
+  "keys": "C-M-h",
+  "expect": "(defun f ()\n(a))\n\n(defun g ()\n(b))\n",
+  "expectPoint": 12,
+  "expectMark": 15
+ },
+ {
+  "id": "mcolon",
+  "text": "(a)\n",
+  "point": 3,
+  "keys": "M-;",
+  "expect": "(a)\t\t\t\t\t;\n",
+  "expectPoint": 9,
+  "expectMark": null
+ },
+ {
+  "id": "mcolon2",
+  "text": "(a) ; x\n",
+  "point": 0,
+  "keys": "M-;",
+  "expect": "(a)\t\t\t\t\t; x\n",
+  "expectPoint": 10,
+  "expectMark": null
+ },
+ {
+  "id": "mcolon3",
+  "text": "\n",
+  "point": 0,
+  "keys": "M-;",
+  "expect": ";; \n",
+  "expectPoint": 3,
+  "expectMark": null
+ },
+ {
+  "id": "mcolon4",
+  "text": "(a)\n(b)\n",
+  "point": 0,
+  "keys": "C-SPC C-n C-n M-;",
+  "expect": "(a)\n(b)\n;; ",
+  "expectPoint": 11,
+  "expectMark": 0
+ }
+]

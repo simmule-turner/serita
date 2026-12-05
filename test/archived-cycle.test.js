@@ -19,8 +19,9 @@ for (const [id, c] of Object.entries(F)) {
     const said = [];
     for (let i = 0; i < Number(count); i++) {
       if (kind === 'g') {
-        const r = cycleGlobal(a.heads, i === 0 ? {} : folds, { openArchived });
+        const r = cycleGlobal(a.heads, i === 0 ? {} : folds, { openArchived, last });
         folds = r.folds;
+        last = r.state;
         said.push(r.state === 'show all' ? 'SHOW ALL' : r.state.toUpperCase());
       } else {
         const r = cycle(a.foldables, folds, kind === 'a' ? 0 : 7, last, { openArchived });

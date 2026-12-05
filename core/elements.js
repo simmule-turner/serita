@@ -164,12 +164,12 @@ export function dragElement(text, pos, dir) {
   if (d.rows.length === 0) return fail;
   // inside a source block M-up and M-down are Babel's session commands; there are no sessions here, so they say what Emacs says when a block has none
   for (let i = n; i >= 0; i--) {
-    if (d.nodes[i] === 'block-end') break;
+    if (i < n && d.nodes[i] === 'block-end') break;
     const m = d.nodes[i] === 'block-begin' ? /#\+begin_src[ \t]*(\S*)/i.exec(d.rows[i]) : null;
     if (m) {
       let e = i + 1;
       while (e < d.rows.length && d.nodes[e] !== 'block-end') e++;
-      if (n < e) return { error: dir < 0 ? `No org-babel-load-session function for ${m[1]}!` : 'This block is not using a session!' };
+      if (n <= e) return { error: dir < 0 ? `No org-babel-load-session function for ${m[1]}!` : 'This block is not using a session!' };
       break;
     }
   }
@@ -330,6 +330,11 @@ export function dragLines(text, point, mark, dir) {
   if (dir < 0 && s > 0) { const [prev] = out.splice(s - 1, 1); out.splice(e, 0, prev); s -= 1; e -= 1; }
   else if (dir > 0) {
     if (e + 1 >= rows.length) return { error: 'Transposed regions overlap' };
+    // a region whose last line is blank does not move down: the text stays and the end of the region that came first goes one character past the start of its first line
+    if (rows[e].trim() === '') {
+      const from = starts[s] + 1;
+      return { text, point: mark <= point ? point : from, mark: mark <= point ? from : mark };
+    }
     const [next] = out.splice(e + 1, 1); out.splice(s, 0, next); s += 1; e += 1;
   }
   const first = out.slice(0, s).reduce((n, r) => n + r.length + 1, 0);

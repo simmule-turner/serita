@@ -13,7 +13,7 @@ import { formatName, parseName } from '../core/names.js';
 import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
-import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
+import { analyze, contents, cycle, revealMatch, cycleGlobal, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
@@ -41,6 +41,7 @@ import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
+import { complete as dabbrevComplete, expand as dabbrevExpand } from '../core/dabbrev.js';
 import { caseWords, killLines, killWord, openLine, transposeChars, transposeWords, yankText } from '../core/wordedit.js';
 import { backToIndentation, deleteBlankLines, deleteBackward, deleteForward, deleteHorizontalSpace, deleteIndentation, justOneSpace, newlineAtPoint, transposeLines, zapToChar } from '../core/spacekeys.js';
 import { backwardList, backwardSexp, backwardUpList, downList, forwardList, forwardSexp, killSexp, markSexp, transposeElement } from '../core/sexpkeys.js';
@@ -74,8 +75,10 @@ import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
+import * as plain from '../core/plaintext.js';
+import * as lispMode from '../core/lisp-mode.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
-import { PALETTE, emacsName } from './ui/palette.js';
+import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
 import { createInfo } from './ui/info.js';
 import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
@@ -149,7 +152,9 @@ const setting = (k) => settingsNow()[k];
 Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?? '' }, full: { get: () => setting('user-full-name') ?? '' } });
 const fromInit = (k) => k in initResult.settings;
 tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
-const viewMode = () => (setting('view.mode') === 'outline' && !babelUI?.inEdit(shownId) ? 'outline' : 'text'); // a source edit buffer is always drawn as text
+const viewMode = () => (setting('view.mode') === 'outline' && !babelUI?.inEdit(shownId) && bufferMode() === 'org' ? 'outline' : 'text'); // a source edit buffer is always drawn as text
+/** The major mode of the shown buffer; the Outline view and Org's folding belong to Org buffers only. */
+const bufferMode = () => session?.state().buffers.find((x) => x.id === shownId)?.mode ?? 'org';
 const emacsKeys = () => setting('view.emacsKeys') === 'true';
 const openArchived = () => setting('org-cycle-open-archived-trees') === 't';
 const imageShow = new Map(); // buffer id -> { on, linked }: what C-c C-x C-v chose for that buffer
@@ -680,8 +685,8 @@ function render() {
     editor.value = '';
     $('outline').replaceChildren();
   } else if (shown) {
-    const a = analyze(shown.text);
-    const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: hideStars(), indent: indentOn(shown) });
+    const a = shown.mode === 'org' ? analyze(shown.text) : analyze('');
+    const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: shown.mode === 'org' && hideStars(), indent: shown.mode === 'org' && indentOn(shown) });
     cur = { id: shown.id, a, proj };
     if (editor.value !== proj.value) {
       editor.value = proj.value;
@@ -704,6 +709,7 @@ function render() {
 // An edit of the shown text becomes an edit of the real text; a change touching a "..." opens that fold first.
 editor.addEventListener('input', () => {
   hit = null;
+  lastRepeatable = { self: true };
   lastCycle = null;
   const b = currentBuffer();
   if (!b || !cur) return;
@@ -756,20 +762,31 @@ function sourceLayer(text) {
   sourceLayerMemo = { key, layer: { rows, colored } };
   return sourceLayerMemo.layer;
 }
+/** emacs-lisp-mode: every line colored by the Lisp font-lock rules. */
+let lispLayerMemo = { text: null, layer: null };
+function lispLayer(text) {
+  if (lispLayerMemo.text === text) return lispLayerMemo.layer;
+  const rows = new Map();
+  fontify(text).forEach((spans, r) => rows.set(r, { line: '', spans }));
+  lispLayerMemo = { text, layer: { rows, colored: true } };
+  return lispLayerMemo.layer;
+}
 /** The keys and elements of the rows paintOverlay drew last. */
 let overlay = { keys: [], nodes: [] };
 new ResizeObserver(() => { if (editor.clientWidth > 0) $('hl').style.width = `${editor.clientWidth}px`; }).observe(editor);
 function paintOverlay() {
   const hl = $('hl');
-  const layer = cur && !editor.hidden ? sourceLayer(editor.value) : { rows: new Map(), colored: false };
+  const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
+  const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
-  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !/\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   if (!hl.style.width) hl.style.width = `${editor.clientWidth}px`; // later changes of width come from the observer below; reading the width here would make the browser lay the whole text out first
   const value = editor.value;
-  const emph = emphasisOf(value);
-  const radios = radioNames(value);
-  const radioOk = radioLineSet(value);
-  const broken = radioBreaks(value, radios);
+  const markup = org ? value : '';
+  const emph = emphasisOf(markup);
+  const radios = radioNames(markup);
+  const radioOk = radioLineSet(markup);
+  const broken = radioBreaks(markup, radios);
   const numbered = lineNumbers();
   const rows = value.split('\n');
   const starts = new Array(rows.length);
@@ -813,7 +830,7 @@ function paintOverlay() {
     if (src?.spans && kids.length === 1 && typeof kids[0] === 'string') {
       const cut = [...new Set([0, text.length, ...src.spans.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
       kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const cls = src.spans.find((x) => x.from <= a && x.to >= cut[i + 1])?.cls; return cls ? h('span', { class: cls }, text.slice(a, cut[i + 1])) : text.slice(a, cut[i + 1]); }));
-    } else if (!src && kids.length === 1 && typeof kids[0] === 'string') {
+    } else if (org && !src && kids.length === 1 && typeof kids[0] === 'string') {
       const d = decorations(text, emph.get(row) ?? [], radioOk.has(row) ? radios : [], broken.get(row) ?? []);
       if (d.length) {
         const cut = [...new Set([0, text.length, ...d.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
@@ -1254,7 +1271,7 @@ function startFind(backward = false, regexp = false) {
   const input = () => mb.input;
   const show = (found) => {
     const b = currentBuffer();
-    const opened = reveal(cur.a.foldables, b.folds, b.text.slice(0, found.start).split('\n').length - 1);
+    const opened = revealMatch(cur.a.foldables, finding.folds, b.text.slice(0, found.start).split('\n').length - 1);
     if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened);
     const start = toShown(cur.proj, found.start);
     const m = { start, end: start + (found.end - found.start) };
@@ -1566,6 +1583,7 @@ const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inh
 const EMACS_ROWS = [
   ['Babel', 'babel-confirm', 'Ask before running code', () => (setting('org-confirm-babel-evaluate') === 'nil' ? 'Run' : 'Ask'), 'babel evaluate confirm eval code block'],
   ['Babel', 'babel-fontify', 'Highlight source blocks', () => yesNo(setting('org-src-fontify-natively') !== 'nil'), 'babel source code color font lock fontify'],
+  ['Keys and editing', 'yank-folded', 'Fold a pasted subtree', () => yesNo(setting('org-yank-folded-subtrees') !== 'nil'), 'yank paste folded subtrees kill'],
   ['Babel', 'babel-tab', 'TAB works as in the language', () => yesNo(setting('org-src-tab-acts-natively') !== 'nil'), 'babel source code tab indent natively'],
   ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
     const v = setting(variable);
@@ -1636,7 +1654,7 @@ const EMACS_ROWS = [
   ['Keys and editing', 'tags-column', 'Tag column', () => String(tagsColumn()), 'tags align'],
   ['Keys and editing', 'adapt-indent', 'Indent text under headlines', () => ({ nil: 'Off', t: 'On', 'headline-data': 'Headline data' }[tabSetting('org-adapt-indentation', 'nil')] ?? 'Off'), 'org-adapt-indentation tab indent line'],
   ['Keys and editing', 'cycle-emulate', 'TAB in text', () => ({ t: 'Indent', nil: 'Cycle', whitestart: 'Indent in blanks' }[tabSetting('org-cycle-emulate-tab', 't')] ?? 'Indent'), 'org-cycle-emulate-tab tab fold cycle'],
-  ['Keys and editing', 'tab-indent', 'TAB indents', () => (tabSetting('tab-always-indent', 't') === 'nil' ? 'TAB character' : 'Indent'), 'tab-always-indent insert tab character'],
+  ['Keys and editing', 'tab-indent', 'TAB indents', () => ({ nil: 'TAB character', complete: 'Indent, then complete' }[tabSetting('tab-always-indent', 't')] ?? 'Indent'), 'tab-always-indent insert tab character'],
   ['Keys and editing', 'fill-column', 'Fill column', () => String(fillColumn()), 'M-q wrap paragraph width'],
   ['Startup', 'inline-images', 'Show inline images', () => yesNo(setting('org-startup-with-inline-images') === 't'), 'picture image png jpg'],
   ['Startup', 'image-width', 'Image width', () => setting('org-image-actual-width') || 'Fit to screen', 'picture size attr_org'],
@@ -1646,7 +1664,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -3517,6 +3535,8 @@ function editHere(onHeading, onItem, atEnd = false, keepColumn = false) {
 
 // What the last TAB left a heading in: pressing TAB again on it goes on from there, as in Emacs. Anything else forgets it.
 let lastCycle = null;
+// What the last S-TAB left the buffer in; any other key forgets it.
+let lastGlobal = null;
 function cycleHeading(line, force = false) {
   const b = currentBuffer();
   const again = lastCycle && lastCycle.id === b.id && lastCycle.line === line ? lastCycle.state : null;
@@ -4084,12 +4104,27 @@ function moveWords(dir) {
 }
 const argN = () => (arg === null ? null : arg.num ?? arg.list);
 const ARG_KEYS = /^(universal-argument|negative-argument|argument-\d)$/;
+/** M-x org-mode, text-mode, fundamental-mode, emacs-lisp-mode: the buffer keeps its text and undo history. */
+function setMajorMode(mode) {
+  const b = currentBuffer();
+  if (!b || b.kind) return;
+  leaveHere();
+  session.setMode(b.id, mode);
+}
+
 function invoke(name) {
   if (ARG_KEYS.test(name)) return COMMANDS[name]();
   arg = argValue(argState);
   argState = NO_ARG;
+  if (name !== 'repeat') lastRepeatable = { name, arg };
   try { return COMMANDS[name](); } finally { arg = null; }
 }
+/** C-x z: the last command with its argument, and a bare z after it repeats it again; typing a character repeats as a z. */
+let lastRepeatable = null;
+let repeatArmed = false;
+/** The M-/ in progress: the state it left, kept only while M-/ is the command before. */
+let lastDab = null;
+let wasDab = null;
 const echoArg = () => message(`${argLabel(argState)}-`);
 
 /** Whole-buffer visibility with an argument: S-TAB with a number shows the headings down to that level and C-u goes back to the startup visibility; TAB's C-u cycles, C-u C-u is the startup visibility and C-u C-u C-u shows everything. */
@@ -4098,9 +4133,10 @@ function globalVisibility(a, fromTab) {
   const set = (folds, text) => { session.setFolds(b.id, folds); message(text); };
   if (!fromTab && a?.num > 0) { set(contents(cur.a.heads, a.num), `Content view to level: ${a.num}`); return; }
   if (!fromTab && a?.list === 4) { set(startupFolds(b.text, { openArchived: openArchived() }), 'Startup visibility, plus VISIBILITY properties.'); return; }
-  if (fromTab && a?.list === 16) { set(startupFolds(b.text, { openArchived: openArchived() }), 'Startup visibility, plus VISIBILITY properties'); return; }
+  if (fromTab && a?.list === 16) { set(startupFolds(b.text, { openArchived: openArchived(), drawers: false }), 'Startup visibility, plus VISIBILITY properties'); return; }
   if (fromTab && a?.list >= 64) { set({}, 'Entire buffer visible, including drawers'); return; }
-  const r = cycleGlobal(cur.a.heads, b.folds, { openArchived: openArchived() });
+  const r = cycleGlobal(cur.a.heads, b.folds, { openArchived: openArchived(), last: lastGlobal && lastGlobal.id === b.id ? lastGlobal.state : null });
+  lastGlobal = { id: b.id, state: r.state };
   set(r.folds, r.state.toUpperCase());
 }
 
@@ -4203,6 +4239,17 @@ const COMMANDS = {
   'complete-at-point': () => completeAtPoint(),
   'widen': () => widen(),
   'toggle-comment': () => toggleCommentHere(),
+  'toggle-radio-button': () => listEdit((t, l, c) => lists.toggleRadio(t, l, c, { list: arg?.list ? (arg.list >= 16 ? 16 : 4) : null })),
+  'comment-dwim': () => {
+    const mode = bufferMode();
+    if (mode === 'emacs-lisp') keyEdit((t, p) => lispMode.commentDwim(t, p));
+    else if (mode === 'org') message('M-; is undefined', true);
+    else message('No comment syntax is defined.  Set `comment-start\'.', true);
+  },
+  'indent-pp-sexp': () => {
+    if (bufferMode() !== 'emacs-lisp') { message('C-M-q is undefined', true); return; }
+    keyEdit((t, p) => lispMode.indentSexp(t, p));
+  },
   'structure-template': () => structureTemplateHere(),
   'info': () => openInfo(),
   'describe-variable': () => describeVariable(),
@@ -4231,6 +4278,10 @@ const COMMANDS = {
   'clock-goto': () => clockGoto(!!arg),
   'update-dblock': () => updateDynamicBlock(false),
   'update-all-dblocks': () => updateDynamicBlock(true),
+  'org-mode': () => setMajorMode('org'),
+  'text-mode': () => setMajorMode('text'),
+  'fundamental-mode': () => setMajorMode('fundamental'),
+  'emacs-lisp-mode': () => setMajorMode('emacs-lisp'),
   'clock-report': () => clockReportHere(),
   'agenda-file-add': () => agendaFileAdd(),
   'agenda-file-remove': () => agendaFileRemove(),
@@ -4239,6 +4290,7 @@ const COMMANDS = {
     const a = arg;
     if (a?.num !== undefined) { message('Cycling with a numeric argument is not supported', true); return; }
     // C-u TAB cycles the whole buffer; C-u C-u TAB goes back to the startup visibility and C-u C-u C-u TAB shows everything
+    if (bufferMode() !== 'org') { keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.tab(t, p) : plain.tab(t, p))); return; } // TAB outside Org lines up with the line above, as Emacs's plain modes do
     if (a) { globalVisibility(a, true); return; }
     if (viewMode() === 'text' && babelUI.tab()) return;
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor();
@@ -4252,6 +4304,8 @@ const COMMANDS = {
       cycleHeading(head.line);
       return;
     }
+    // tab-always-indent complete: a line that was already indented, with point where it was, gets what M-TAB would complete
+    if (tabSetting('tab-always-indent', 't') === 'complete' && d.text === currentBuffer().text && d.pos === cursorOffset()) { completeAtPoint(); return; }
     runEdit((t) => (d.text === t ? null : { text: d.text }));
     placeOffset(d.pos);
   },
@@ -4277,7 +4331,7 @@ const COMMANDS = {
   'shiftmetadown': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-insert-row']() : lineDrag(1),
   // M-h marks the element at point: the mark goes to its end and point to its beginning
   'mark-element': () => {
-    const r = elementAt(currentBuffer().text, cursorOffset());
+    const r = bufferMode() === 'org' ? elementAt(currentBuffer().text, cursorOffset()) : plain.paragraphAt(currentBuffer().text, cursorOffset());
     const m = markOf();
     pushMark(r.end);
     m.active = true;
@@ -4447,8 +4501,31 @@ const COMMANDS = {
   'delete-horizontal-space': () => keyEdit((t, p) => deleteHorizontalSpace(t, p, argN())),
   'cycle-spacing': () => keyEdit((t, p) => justOneSpace(t, p, argN())),
   'delete-blank-lines': () => keyEdit((t, p) => deleteBlankLines(t, p)),
+  'repeat': () => {
+    if (!lastRepeatable) { message('There is nothing to repeat', true); return; }
+    repeatArmed = true;
+    if (lastRepeatable.self) { runEdit((t) => { const q = cursorOffset(); return { text: t.slice(0, q) + 'z' + t.slice(q) }; }); placeOffset(cursorOffset() + 1); return; }
+    const { name, arg: saved } = lastRepeatable;
+    message(`Repeating command ${emacsName(name)}`);
+    arg = saved;
+    try { COMMANDS[name](); } finally { arg = null; }
+  },
+  'dabbrev-expand': () => {
+    const b = currentBuffer();
+    const r = dabbrevExpand(b.text, cursorOffset(), wasDab, session.otherTexts());
+    if (r.error) { if (r.text !== undefined) { runEdit(() => ({ text: r.text })); placeOffset(r.pos); } message(r.error, true); return; }
+    runEdit(() => ({ text: r.text }));
+    placeOffset(r.pos);
+    lastDab = r.state;
+  },
+  'dabbrev-completion': () => {
+    const r = dabbrevComplete(currentBuffer().text, cursorOffset());
+    if (r.error) { message(r.error, true); return; }
+    if (r.text !== currentBuffer().text) runEdit(() => ({ text: r.text }));
+    placeOffset(r.pos);
+  },
   'transpose-lines': () => keyEdit((t, p) => transposeLines(t, p, argN() ?? 1)),
-  'newline-and-maybe-indent': () => keyEdit((t, p) => newlineAtPoint(t, p, tagsColumn())),
+  'newline-and-maybe-indent': () => keyEdit((t, p) => (bufferMode() === 'org' ? newlineAtPoint(t, p, tagsColumn()) : plain.newlineOnly(t, p))),
   'zap-to-char': async () => {
     const n = argN() ?? 1;
     const ch = await askText({ prompt: 'Zap to char: ', title: 'Zap to char', ok: 'Cut' });
@@ -4458,12 +4535,12 @@ const COMMANDS = {
   'org-fill-paragraph': () => { const a = arg; keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list) })); },
   'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1)),
   'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1)),
-  'backward-element': () => keyEdit((t, p) => backwardElement(t, p)),
-  'forward-element': () => keyEdit((t, p) => forwardElement(t, p)),
+  'backward-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? backwardElement(t, p) : { text: t, pos: plain.backwardParagraph(t, p, argN() ?? 1) })),
+  'forward-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? forwardElement(t, p) : { text: t, pos: plain.forwardParagraph(t, p, argN() ?? 1) })),
   'forward-sexp': () => keyEdit((t, p) => forwardSexp(t, p, argN() ?? 1)),
   'backward-sexp': () => keyEdit((t, p) => backwardSexp(t, p, argN() ?? 1)),
   'kill-sexp': () => keyEdit((t, p) => killSexp(t, p, argN() ?? 1), { kill: true }),
-  'transpose-element': () => keyEdit((t, p) => transposeElement(t, p)),
+  'transpose-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? transposeElement(t, p) : lispMode.transposeSexps(t, p))),
   'down-list': () => keyEdit((t, p) => downList(t, p, argN() ?? 1)),
   'backward-up-list': () => keyEdit((t, p) => backwardUpList(t, p, argN() ?? 1)),
   'forward-list': () => keyEdit((t, p) => forwardList(t, p, argN() ?? 1)),
@@ -4597,6 +4674,7 @@ Object.assign(COMMANDS, {
   'delete-backward-char': () => {
     const r = markOf().active ? regionBounds() : null;
     if (r) { runEdit((x) => ({ text: x.slice(0, r[0]) + x.slice(r[1]), pos: r[0] })); markOf().active = false; placeOffset(r[0]); return; }
+    if (bufferMode() === 'emacs-lisp' && arg === null) { keyEdit((t, p) => lispMode.deleteBackward(t, p)); return; } // DEL in Emacs Lisp turns a tab into spaces before deleting one column
     keyEdit((t, p) => deleteBackward(t, p, argN() ?? 1, tagsColumn()));
   },
   'yank': () => {
@@ -4609,6 +4687,7 @@ Object.assign(COMMANDS, {
     pushMark(y.mark);
     lastYank = { start: p, end: p + text.length, n: 0 };
     placeOffset(y.pos);
+    if (y.fold !== null && setting('org-yank-folded-subtrees') !== 'nil') session.setFolds(currentBuffer().id, { ...currentBuffer().folds, [y.fold]: 'all' });
   },
   'yank-pop': () => {
     if (!wasYank) { message('Previous command was not a yank', true); return; }
@@ -5374,10 +5453,12 @@ function page(dir) {
 }
 
 function runChord(chord, event, fromRow) {
+  const typed = [keymap.pending(), chord].filter(Boolean).join(' ');
   const r = keymap.press(chord);
   klog('chord', chord, r.kind, r.command ?? r.echo ?? '');
   if (r.echo === 'Quit') sparseType = null;
-  if (r.kind === 'run') {
+  if (r.kind === 'run' && bufferMode() !== 'org' && ORG_ONLY.has(r.command)) { event.preventDefault(); message(`${typed} is undefined`, true); beep(); }
+  else if (r.kind === 'run') {
     event.preventDefault();
     message('');
     if (!VERTICAL.has(r.command)) goal = null;
@@ -5430,11 +5511,16 @@ editor.addEventListener('keydown', (e) => {
   lastMarkSet = false;
   wasYank = lastYank;
   lastYank = null;
-  if (e.key !== 'Tab') lastCycle = null;
+  wasDab = lastDab;
+  lastDab = null;
+  if (repeatArmed && e.key === 'z' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '') { e.preventDefault(); COMMANDS.repeat(); return; }
+  if (!(e.key === 'x' && e.ctrlKey) && !(e.key === 'z' && keymap.pending() !== '')) repeatArmed = false;
+  if (e.key !== 'Tab') { lastCycle = null; lastGlobal = null; }
   if (!emacsKeys() || viewMode() !== 'text') return;
   const held = keyRow.sticky();
   const fromRow = held.ctrl || held.meta || held.shift;
   const chord = chordOf({ key: e.key, ctrl: e.ctrlKey || held.ctrl, meta: e.altKey || e.metaKey || held.meta, shift: e.shiftKey || held.shift });
+  if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && !held.ctrl && !held.meta && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.newline(t, p) : plain.newline(t, p))); return; } // RET outside Org starts a line indented like the one above
   if (keymap.pending() === '' && TABLE_ONLY.has(chord) && !inTable()) { // elsewhere these keys do what they always did, but RET in an item's text indents the new line
     if (chord === 'RET' && !held.ctrl && !held.meta && listEdit(lists.returnInItem)) e.preventDefault();
     return;

@@ -1,0 +1,247 @@
+[
+ {
+  "id": "defun",
+  "text": "(defun f (a b)\n\"Doc.\"\n(let ((x 1)\n(y 2))\n(if x\n(foo a)\n(bar b))))\n",
+  "expect": "(defun f (a b)\n  \"Doc.\"\n  (let ((x 1)\n\t(y 2))\n    (if x\n\t(foo a)\n      (bar b))))\n"
+ },
+ {
+  "id": "let",
+  "text": "(let ((a 1)\n(b 2))\n(foo a)\n(bar b))\n",
+  "expect": "(let ((a 1)\n      (b 2))\n  (foo a)\n  (bar b))\n"
+ },
+ {
+  "id": "letstar",
+  "text": "(let* ((a 1)\n(b 2))\n(foo a))\n",
+  "expect": "(let* ((a 1)\n       (b 2))\n  (foo a))\n"
+ },
+ {
+  "id": "if",
+  "text": "(if (a)\n(b)\n(c)\n(d))\n",
+  "expect": "(if (a)\n    (b)\n  (c)\n  (d))\n"
+ },
+ {
+  "id": "when",
+  "text": "(when (a)\n(b)\n(c))\n",
+  "expect": "(when (a)\n  (b)\n  (c))\n"
+ },
+ {
+  "id": "unless",
+  "text": "(unless (a)\n(b))\n",
+  "expect": "(unless (a)\n  (b))\n"
+ },
+ {
+  "id": "cond",
+  "text": "(cond ((a)\n(b))\n((c)\n(d)\n(e))\n(t\n(f)))\n",
+  "expect": "(cond ((a)\n       (b))\n      ((c)\n       (d)\n       (e))\n      (t\n       (f)))\n"
+ },
+ {
+  "id": "progn",
+  "text": "(progn\n(a)\n(b))\n",
+  "expect": "(progn\n  (a)\n  (b))\n"
+ },
+ {
+  "id": "lambda",
+  "text": "(lambda (x)\n(foo x)\n(bar))\n",
+  "expect": "(lambda (x)\n  (foo x)\n  (bar))\n"
+ },
+ {
+  "id": "dolist",
+  "text": "(dolist (x list)\n(foo x)\n(bar x))\n",
+  "expect": "(dolist (x list)\n  (foo x)\n  (bar x))\n"
+ },
+ {
+  "id": "condcase",
+  "text": "(condition-case e\n(foo)\n(error (bar e)\n(baz)))\n",
+  "expect": "(condition-case e\n    (foo)\n  (error (bar e)\n\t (baz)))\n"
+ },
+ {
+  "id": "saveex",
+  "text": "(save-excursion\n(foo)\n(bar))\n",
+  "expect": "(save-excursion\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "withbuf",
+  "text": "(with-current-buffer b\n(foo)\n(bar))\n",
+  "expect": "(with-current-buffer b\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "setq",
+  "text": "(setq a 1\nb 2\nc (foo\nbar))\n",
+  "expect": "(setq a 1\n      b 2\n      c (foo\n\t bar))\n"
+ },
+ {
+  "id": "call",
+  "text": "(foo a\nb\nc)\n",
+  "expect": "(foo a\n     b\n     c)\n"
+ },
+ {
+  "id": "callnl",
+  "text": "(foo\na\nb)\n",
+  "expect": "(foo\n a\n b)\n"
+ },
+ {
+  "id": "call2",
+  "text": "(foo (bar a\nb)\nc)\n",
+  "expect": "(foo (bar a\n\t  b)\n     c)\n"
+ },
+ {
+  "id": "nested",
+  "text": "(a (b (c\nd)\ne)\nf)\n",
+  "expect": "(a (b (c\n       d)\n      e)\n   f)\n"
+ },
+ {
+  "id": "quote",
+  "text": "'(a\nb\nc)\n",
+  "expect": "'(a\n  b\n  c)\n"
+ },
+ {
+  "id": "quote2",
+  "text": "(foo '(a\nb)\nc)\n",
+  "expect": "(foo '(a\n       b)\n     c)\n"
+ },
+ {
+  "id": "vec",
+  "text": "[a\nb\nc]\n",
+  "expect": "[a\n b\n c]\n"
+ },
+ {
+  "id": "bq",
+  "text": "`(a ,b\n,@c\nd)\n",
+  "expect": "`(a ,b\n    ,@c\n    d)\n"
+ },
+ {
+  "id": "str",
+  "text": "(foo \"a\nb\"\nc)\n",
+  "expect": "(foo \"a\nb\"\n     c)\n"
+ },
+ {
+  "id": "doc",
+  "text": "(defun g ()\n\"One\nTwo\"\n(a))\n",
+  "expect": "(defun g ()\n  \"One\nTwo\"\n  (a))\n"
+ },
+ {
+  "id": "cmt1",
+  "text": "(a\n;; comment\n(b)\n; one\n(c)\n;;; three\n(d))\n",
+  "expect": "(a\n ;; comment\n (b)\n\t\t\t\t\t; one\n (c)\n;;; three\n (d))\n"
+ },
+ {
+  "id": "cmt2",
+  "text": ";;; Title\n;; two\n; one\n(a)\n",
+  "expect": ";;; Title\n;; two\n\t\t\t\t\t; one\n(a)\n"
+ },
+ {
+  "id": "defvar",
+  "text": "(defvar v 1\n\"Doc.\")\n",
+  "expect": "(defvar v 1\n  \"Doc.\")\n"
+ },
+ {
+  "id": "defmacro",
+  "text": "(defmacro m (a)\n\"Doc.\"\n`(foo ,a\n,a))\n",
+  "expect": "(defmacro m (a)\n  \"Doc.\"\n  `(foo ,a\n\t,a))\n"
+ },
+ {
+  "id": "cldefun",
+  "text": "(cl-defun f (&key a)\n(foo a)\n(bar))\n",
+  "expect": "(cl-defun f (&key a)\n  (foo a)\n  (bar))\n"
+ },
+ {
+  "id": "pcase",
+  "text": "(pcase x\n(1 (a)\n(b))\n(_ (c)))\n",
+  "expect": "(pcase x\n  (1 (a)\n     (b))\n  (_ (c)))\n"
+ },
+ {
+  "id": "whenlet",
+  "text": "(when-let ((a (foo)))\n(bar a)\n(baz))\n",
+  "expect": "(when-let ((a (foo)))\n  (bar a)\n  (baz))\n"
+ },
+ {
+  "id": "iflet",
+  "text": "(if-let ((a (foo)))\n(bar a)\n(baz))\n",
+  "expect": "(if-let ((a (foo)))\n    (bar a)\n  (baz))\n"
+ },
+ {
+  "id": "andor",
+  "text": "(and (a)\n(b)\n(or (c)\n(d)))\n",
+  "expect": "(and (a)\n     (b)\n     (or (c)\n\t (d)))\n"
+ },
+ {
+  "id": "while",
+  "text": "(while (a)\n(b)\n(c))\n",
+  "expect": "(while (a)\n  (b)\n  (c))\n"
+ },
+ {
+  "id": "dotimes",
+  "text": "(dotimes (i 3)\n(foo i))\n",
+  "expect": "(dotimes (i 3)\n  (foo i))\n"
+ },
+ {
+  "id": "unwind",
+  "text": "(unwind-protect\n(a)\n(b)\n(c))\n",
+  "expect": "(unwind-protect\n    (a)\n  (b)\n  (c))\n"
+ },
+ {
+  "id": "funcall",
+  "text": "(funcall #'foo a\nb)\n",
+  "expect": "(funcall #'foo a\n\t b)\n"
+ },
+ {
+  "id": "mapcar",
+  "text": "(mapcar (lambda (x)\n(foo x))\nlist)\n",
+  "expect": "(mapcar (lambda (x)\n\t  (foo x))\n\tlist)\n"
+ },
+ {
+  "id": "ifbody",
+  "text": "(if a b\nc\nd)\n",
+  "expect": "(if a b\n  c\n  d)\n"
+ },
+ {
+  "id": "lets",
+  "text": "(let (a b)\n(foo))\n",
+  "expect": "(let (a b)\n  (foo))\n"
+ },
+ {
+  "id": "tabs",
+  "text": "(foo\n\t(a)\n    (b))\n",
+  "expect": "(foo\n (a)\n (b))\n"
+ },
+ {
+  "id": "blank",
+  "text": "(a\n\n(b)\n\n\n(c))\n",
+  "expect": "(a\n\n (b)\n\n\n (c))\n"
+ },
+ {
+  "id": "deep",
+  "text": "(a (b (c (d\ne))))\n",
+  "expect": "(a (b (c (d\n\t  e))))\n"
+ },
+ {
+  "id": "dot",
+  "text": "(a . b)\n(c\n. d)\n",
+  "expect": "(a . b)\n(c\n . d)\n"
+ },
+ {
+  "id": "defcustom",
+  "text": "(defcustom v 1\n\"Doc.\"\n:type 'integer\n:group 'g)\n",
+  "expect": "(defcustom v 1\n  \"Doc.\"\n  :type 'integer\n  :group 'g)\n"
+ },
+ {
+  "id": "declare",
+  "text": "(defun f ()\n(declare (indent 1))\n(a))\n",
+  "expect": "(defun f ()\n  (declare (indent 1))\n  (a))\n"
+ },
+ {
+  "id": "interactive",
+  "text": "(defun f ()\n(interactive)\n(a))\n",
+  "expect": "(defun f ()\n  (interactive)\n  (a))\n"
+ },
+ {
+  "id": "ifelse2",
+  "text": "(if (a)\n(progn\n(b)\n(c))\n(d))\n",
+  "expect": "(if (a)\n    (progn\n      (b)\n      (c))\n  (d))\n"
+ },
+ {
+  "id": "letbody2",
+  "text": "(let ((a (foo\nbar)))\n(baz))\n",
+  "expect": "(let ((a (foo\n\t  bar)))\n  (baz))\n"
+ }
+]

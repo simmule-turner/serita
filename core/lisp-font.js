@@ -45,7 +45,7 @@ export function fontify(text) {
     const c = text[i];
     if (c === "'" && text[i - 1] === '#') { i++; continue; } // #'(lambda ...) is the function form, not a quoted list
     if (c === "'" || c === '`') { quote = c; i++; continue; }
-    if (c === ';') { let j = i; while (j < text.length && text[j] !== '\n') j++; put(i, j, 'fl-comment'); i = j; continue; }
+    if (c === ';') { let j = i; while (j < text.length && text[j] !== '\n') j++; put(i, j, 'fl-comment'); if (/^;;;###autoload/.test(text.slice(i, j)) && (i === 0 || text[i - 1] === '\n')) put(i + 6, i + 14, 'fl-warning'); i = j; continue; }
     if (c === '"') {
       let j = i + 1;
       while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;

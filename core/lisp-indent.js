@@ -22,7 +22,7 @@ const DELIM = /[\s()[\]";]/;
  * The indentation, in columns, each line of `text` should have; null for a line that starts inside a string (it is left alone) and for blank lines.
  * @returns {(number|null)[]}
  */
-function indents(text, { keep = false, force = -1 } = {}) {
+function indents(text, { keep = false, force = -1, comments = false } = {}) {
   const out = [];
   const stack = []; // open forms: { col, elems: [{ col, line }], head }
   let line = 0; let col = 0; let i = 0; let inString = false;
@@ -38,7 +38,7 @@ function indents(text, { keep = false, force = -1 } = {}) {
     const c = text[i];
     if (c === undefined || c === '\n') { out.push(line === force ? indentFor() : null); return; }
     if (c === ';' && text[i + 1] === ';' && text[i + 2] === ';') { out.push(0); return; }
-    if (c === ';' && text[i + 1] !== ';') { out.push(undefined); return; } // a single ; comment: left as it is
+    if (c === ';' && text[i + 1] !== ';') { out.push(comments ? 40 : undefined); return; } // a single ; comment: left as it is, or in comment-column (40) for emacs-lisp-mode
     out.push(indentFor());
   };
   const indentFor = () => {
@@ -47,21 +47,19 @@ function indents(text, { keep = false, force = -1 } = {}) {
     const n = top.elems.length;
     if (n === 0) return top.col + 1;
     if (top.head === null) return top.elems[0].col;
-    const spec = SPECIAL[top.head];
+    const spec = SPECIAL[top.head] ?? (top.head.length > 3 && top.head.startsWith('def') ? 'defun' : undefined); // any def... form indents its body two
+    // Without a rule of its own a line goes under the first element of the line holding the last element before it, or under the first argument when that is the form's own line.
+    const normal = () => {
+      const last = top.elems[n - 1];
+      if (last.line === top.elems[0].line) return n === 1 ? top.col + 1 : top.elems[1].col;
+      return top.elems.find((e) => e.line === last.line).col;
+    };
+    if (spec === 'defun') return top.elems[n - 1].line === top.elems[0].line ? top.col + 2 : normal();
     if (spec !== undefined) {
-      const k = n - 1; // the index of the argument this line starts
-      if (spec === 'defun') { // the line after the form's first line is indented two; later ones line up with the sibling above
-        if (k < 1) return top.col + 4;
-        if (top.elems.every((e) => e.line === top.elems[0].line)) return top.col + 2;
-        const prev = top.elems[n - 1];
-        return top.elems.find((e) => e.line === prev.line).col;
-      }
-      if (k < spec) {
-        if (k <= 1) return top.col + 4;
-        const prev = [...top.elems].reverse().find((e) => e.line < line && top.elems.findIndex((x) => x.line === e.line) === top.elems.indexOf(e));
-        return (prev ?? top.elems[n - 1]).col;
-      }
-      return top.col + 2;
+      const k = n - 1; // how many arguments come before this line
+      if (k < spec) return k <= 1 ? top.col + 4 : normal();
+      if (k === spec) { const body = top.col + 2; const at = normal(); return spec === 0 || body <= at ? body : at; }
+      return normal();
     }
     if (n === 1) return top.col + 1;
     return top.elems[1].col;
@@ -118,8 +116,8 @@ function indents(text, { keep = false, force = -1 } = {}) {
 }
 
 /** The text with every line's indentation replaced by the Lisp indentation; lines inside strings, blank lines and `;` comment lines are left alone. */
-export function indentLisp(text) {
-  const levels = indents(text);
+export function indentLisp(text, { comments = false } = {}) {
+  const levels = indents(text, { comments });
   return text.split('\n').map((l, k) => (levels[k] === null || levels[k] === undefined ? l : ' '.repeat(levels[k]) + l.replace(/^[ \t]+/, ''))).join('\n');
 }
 
@@ -127,7 +125,7 @@ export function indentLisp(text) {
  * The indentation line `n` (0-based) of `text` should have as TAB gives it: the lines above stay as they are. Null when the line is left alone.
  * Blank lines get the indentation a line there would have.
  */
-export function indentOf(text, n) {
-  const v = indents(text, { keep: true, force: n })[n];
+export function indentOf(text, n, { comments = false } = {}) {
+  const v = indents(text, { keep: true, force: n, comments })[n];
   return v === undefined ? null : v;
 }

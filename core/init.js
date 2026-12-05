@@ -116,6 +116,7 @@ const SIMPLE = {
   'org-confirm-babel-evaluate': ['org-confirm-babel-evaluate', bool],
   'org-src-fontify-natively': ['org-src-fontify-natively', bool],
   'org-src-tab-acts-natively': ['org-src-tab-acts-natively', bool],
+  'org-yank-folded-subtrees': ['org-yank-folded-subtrees', bool],
   'org-adapt-indentation': ['org-adapt-indentation', word],
   'org-cycle-emulate-tab': ['org-cycle-emulate-tab', word],
   'tab-always-indent': ['tab-always-indent', word],

@@ -76,6 +76,7 @@ Folding is the same in the Outline and Text views.
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
 - completion-at-point :: ~M-TAB~ completes what is at the cursor: a tag after ~:~ on a heading, a keyword after ~#+~ (written as ~#+title: ~, in the case you typed), a property name inside a drawer, an entity after ~\~. A sole match is inserted; otherwise the shared prefix is, and the matches are listed to pick from.
+- complete-symbol :: the command M-TAB is bound to in an Org buffer; it does what completion-at-point does.
 - org-set-property :: sets a property of the entry.
 - org-delete-property :: removes a property from the entry.
 
@@ -83,6 +84,7 @@ Folding is the same in the Outline and Text views.
 Source blocks run in the Text view; each run first asks, unless Settings, Emacs, Babel turns the question off.
 - org-ctrl-c-ctrl-c :: on a source block, a #+CALL: line or an inline src_ or call_ runs it and writes the result.
 - org-babel-execute-src-block :: runs the source block at the cursor and writes its results under it.
+- org-babel-execute-maybe :: the command C-c C-v e is bound to; it runs the source block at the cursor as org-babel-execute-src-block does.
 - org-babel-execute-buffer :: runs every source block and #+CALL: line of the document.
 - org-babel-execute-subtree :: runs the source blocks and #+CALL: lines under the heading at the cursor.
 - org-babel-remove-result-one-or-many :: removes the results of the block at the cursor; with a prefix argument, of every block.
@@ -129,6 +131,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-plot/gnuplot :: draws the table as a plot in the Outline view.
 
 * Lists and checkboxes
+- org-toggle-radio-button :: C-c C-x C-r makes the item the only checked one of its list, and gives every item of the list a checkbox; on the checked item it clears them all. C-u only adds the missing checkboxes, and C-u C-u removes the checkbox of this item. The clock report is M-x org-clock-report.
 - org-toggle-checkbox :: toggles the checkbox of the item, and on a heading line adds or removes one; on a ~#+TBLFM:~ line it recalculates the table.
 - org-insert-todo-heading :: inserts a list item with a checkbox, or a heading with a TODO keyword.
 - org-ctrl-c-minus :: changes the bullet of the list among -, +, 1. and 1), or makes the line a list item.
@@ -192,15 +195,23 @@ Emacs's own keys, in the Text view.
 - undo-redo :: does again what undo undid.
 - mark-whole-buffer :: selects everything.
 - kill-line :: cuts from the cursor to the end of the line.
+- org-kill-line :: the command C-k is bound to in an Org buffer; it does what kill-line does here.
 - kill-whole-line :: cuts the whole line.
-- yank :: pastes what was last cut or copied.
+- yank :: pastes what was last cut or copied. A subtree of several lines that lands at the start of a line under a shallower heading is left folded (org-yank-folded-subtrees).
+- org-yank :: the command C-y is bound to in an Org buffer; it does what yank does here.
+- repeat :: C-x z runs the last command again with its prefix argument; z then repeats it once more each time, and any other key ends the repeating.
+- dabbrev-expand :: M-/ completes the word before the cursor with the nearest word of the text that starts with it, looking back first and then forward; again, it takes the next one, and after the last it puts back what you typed. The case of what you typed decides the case of the result.
+- dabbrev-completion :: C-M-/ completes the word before the cursor as far as all the words that start with it agree.
 - yank-pop :: right after a paste, replaces it with the cut before it.
 - delete-char :: deletes the character at the cursor; a prefix argument deletes that many.
+- org-delete-char :: the command C-d is bound to in an Org buffer; it does what delete-char does here.
 - delete-backward-char :: deletes the character before the cursor, or the region when there is one.
+- org-delete-backward-char :: the command DEL is bound to in an Org buffer; it does what delete-backward-char does here.
 - kill-word :: cuts to the end of the word; cuts in a row join into one entry for paste.
 - backward-kill-word :: cuts back to the start of the word.
 - transpose-chars :: swaps the character before the cursor with the one at it.
 - transpose-words :: swaps the word before the cursor with the one after it.
+- org-transpose-words :: the command M-t is bound to in an Org buffer; it does what transpose-words does here.
 - back-to-indentation :: moves to the first character of the line that is not a space or tab.
 - org-delete-indentation :: joins the line with the one before it, leaving one space; with a prefix argument it joins the next line to this one.
 - delete-horizontal-space :: deletes the spaces and tabs around the cursor; with a prefix argument only those before it.
@@ -224,6 +235,7 @@ Emacs's own keys, in the Text view.
 - backward-list :: moves back over the previous bracketed group.
 - mark-sexp :: sets the mark after the next word, string or bracketed group and leaves the cursor.
 - open-line :: inserts a line break after the cursor and leaves the cursor in place.
+- org-open-line :: the command C-o is bound to in an Org buffer; it does what open-line does here.
 - upcase-word :: makes the word from the cursor uppercase.
 - downcase-word :: makes the word from the cursor lowercase.
 - capitalize-word :: capitalizes the word from the cursor.
@@ -239,7 +251,9 @@ Emacs's own keys, in the Text view.
 - forward-word :: moves forward a word.
 - backward-word :: moves back a word.
 - move-beginning-of-line :: moves to the start of the line.
+- org-beginning-of-line :: the command C-a is bound to in an Org buffer; it does what move-beginning-of-line does here.
 - move-end-of-line :: moves to the end of the line.
+- org-end-of-line :: the command C-e is bound to in an Org buffer; it does what move-end-of-line does here.
 - beginning-of-buffer :: moves to the start of the document.
 - end-of-buffer :: moves to the end of the document.
 - scroll-up-command :: scrolls down a page.
@@ -252,6 +266,21 @@ In the minibuffer, the field of Find, M-x and the other one-line questions, C-a,
 - negative-argument :: makes the prefix argument negative.
 - digit-argument :: adds a digit to the prefix argument (C-0 to C-9).
 - execute-extended-command :: asks for a command by name, with completion.
+
+* Modes
+A file opens in the mode its name gives: .org is Org, .txt, .text and README are text, .el and .emacs are Emacs Lisp, and every other name is fundamental (plain text). A first line such as # -*- mode: text -*- overrides the name, as in Emacs; a mode Serita does not have is ignored. A buffer with no file is Org. Org buffers have the Outline and Text views; the other modes have the Text view only, with no folding, no Org highlighting and no Org keys (they answer "is undefined", as in Emacs).
+- org-mode :: makes the buffer an Org buffer; the text and the undo history stay.
+- text-mode :: makes the buffer plain text.
+- fundamental-mode :: makes the buffer plain text with no mode-specific keys.
+- emacs-lisp-mode :: makes the buffer Emacs Lisp. Serita edits it as plain text.
+- forward-paragraph :: M-} moves to the end of the paragraph; paragraphs are separated by lines of whitespace. Org buffers keep org-forward-element on this key.
+- backward-paragraph :: M-{ moves to the start of the paragraph.
+- mark-paragraph :: M-h marks the paragraph around point.
+- indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).
+- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40.
+- transpose-sexps :: C-M-t swaps the expression before point with the one after it (outside Org).
+In an Emacs Lisp buffer TAB indents the line as Lisp (forms line up under their first argument, a body is indented two, tab characters fill the indentation) and highlights the code as Emacs does; RET starts the new line indented; DEL on a tab turns it into spaces and deletes one column.
+In the plain modes TAB lines up with the next word on the line above, or goes to the next tab stop (tab characters, width 8), and RET starts a line indented like the one above; C-j starts one with no indentation.
 
 * Files and the app
 - info :: opens the Info reader at the Serita Guide. [[info:info#Starting][The reader's manual]] says how it works.

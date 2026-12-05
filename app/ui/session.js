@@ -8,6 +8,7 @@
 //   undo, redo  earlier and later texts; typing within a second joins one step, other edits are steps of their own
 
 import { merge3, resolve } from '../storage/conflict.js';
+import { chooseMode } from '../../core/modes.js';
 import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
 import { fileReadOnly } from '../../core/filevars.js';
 
@@ -30,7 +31,12 @@ export function createSession({ app, openArchived = () => false }) {
   let current = null;
   let nextId = 1;
   const listeners = new Set();
-  const changed = () => { for (const cb of listeners) cb(); };
+  /** The buffers in the order they were last current, newest first (Emacs's buffer list). */
+  let recent = [];
+  const changed = () => {
+    if (current !== null) recent = [current, ...recent.filter((x) => x !== current)];
+    for (const cb of listeners) cb();
+  };
   const find = (id) => {
     const b = buffers.find((x) => x.id === id);
     if (!b) throw new Error(`no buffer ${id}`);
@@ -56,7 +62,7 @@ export function createSession({ app, openArchived = () => false }) {
     let folds;
     if (remap) folds = Object.fromEntries(Object.entries(b.folds).map(([k, v]) => [remap(Number(k)), v]).filter(([k]) => k !== null));
     else { const d = diff(b.text, text); folds = remapFolds(b.folds, b.text, d.from, d.to, d.insert); }
-    return { text, folds: validFolds(analyze(text).foldables, folds) };
+    return { text, folds: b.mode === 'org' ? validFolds(analyze(text).foldables, folds) : {} };
   };
 
   const HISTORY = 200;
@@ -86,7 +92,7 @@ export function createSession({ app, openArchived = () => false }) {
       return {
         current,
         buffers: buffers.map((b) => ({
-          id: b.id, name: b.name, text: b.text, version: b.version, folds: b.folds,
+          id: b.id, name: b.name, text: b.text, version: b.version, folds: b.folds, mode: b.mode,
           title: b.name === null ? b.title : baseName(b.name),
           kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
@@ -97,7 +103,7 @@ export function createSession({ app, openArchived = () => false }) {
     newScratch(name = null, text = '') {
       const id = nextId++;
       const title = name ?? scratchTitle(id);
-      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(null, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
       current = id;
       changed();
       return id;
@@ -110,7 +116,7 @@ export function createSession({ app, openArchived = () => false }) {
       const r = await app.storage.read(name, { cached: true });
       if (!r) return { ok: false, reason: 'missing' };
       const id = nextId++;
-      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: startupFolds(r.text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: chooseMode(name, r.text) === 'org' ? startupFolds(r.text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, r.text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
       current = id;
       changed();
       return { ok: true, id, opened: true };
@@ -119,7 +125,7 @@ export function createSession({ app, openArchived = () => false }) {
     /** Opens a file that does not exist yet as an unsaved buffer. */
     createFile(name, text) {
       const id = nextId++;
-      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: startupFolds(text, { openArchived: openArchived() }), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: chooseMode(name, text) === 'org' ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
       changed();
       return id;
     },
@@ -144,7 +150,7 @@ export function createSession({ app, openArchived = () => false }) {
       return {
         current: at < 0 ? 0 : at,
         buffers: kept.map((b) => ({
-          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds,
+          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
         })),
       };
@@ -163,14 +169,14 @@ export function createSession({ app, openArchived = () => false }) {
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, folds: validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -191,6 +197,9 @@ export function createSession({ app, openArchived = () => false }) {
     /** C-x C-q: read-only or not; returns the new state. */
     setReadOnly(id, value) { find(id); replace(id, { readOnly: value }); changed(); return value; },
 
+    /** M-x org-mode, text-mode and the like: the text and the undo history stay; folds only make sense in Org. */
+    setMode(id, mode) { find(id); replace(id, { mode, folds: mode === 'org' ? startupFolds(find(id).text, { openArchived: openArchived() }) : {} }); changed(); },
+
     setFolds(id, folds) { find(id); replace(id, { folds }); changed(); },
 
     /** Closes a buffer. Returns false, leaving it open, when it has unsaved changes and force is not set. */
@@ -204,6 +213,12 @@ export function createSession({ app, openArchived = () => false }) {
       if (current === id) current = buffers[Math.min(i, buffers.length - 1)]?.id ?? null;
       changed();
       return true;
+    },
+
+    /** The text of every buffer but the current one, the one visited last first: where M-/ looks after the current buffer. */
+    otherTexts() {
+      const rank = (b) => { const i = recent.indexOf(b.id); return i < 0 ? recent.length : i; };
+      return buffers.filter((b) => b.id !== current && b.text !== '').sort((a, b) => rank(a) - rank(b)).map((b) => b.text);
     },
 
     /** Buffers that Save some buffers asks about: file buffers with unsaved changes, and scratch buffers with text. */

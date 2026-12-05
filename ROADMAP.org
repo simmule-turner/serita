@@ -31,12 +31,11 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: Emacs parity to revisit
 - Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
-- Emacs keys that org-mode binds and the Text view still lacks: C-x z repeat and C-M-/, M-/ dabbrev (conformance 0.1.132 has one case each; the oracle's answers need decoding), and DEL on a heading keeping its tags aligned. M-z has no oracle case (the harness could not feed it a character), so it follows the documentation of zap-to-char.
-- TAB in a source block of C or JavaScript: Emacs runs that language's mode, which indents the line differently from the line above it (the oracle's cases x32-tab-src-c and x32-tab-src-js); ~tab-always-indent~ ~complete~ indents without the completion Emacs then offers.
-- M-down with a region that ends with a blank line at the start of the last line (0.1.132 x32-ma-down-region-last: Emacs left the text alone; conformance 0.1.134 asks with 24 cases, x34-*), and source-block ~M-S-up~ at its edges, and the yank fold state.
-- M-up and M-down on the paragraphs and other elements inside a list item (they swap with the sibling in the item); on a list item itself they already move the item.
-- In the minibuffer, C-u, C-x C-x and the rest of the prefix keys; the minibuffer's own M-r, M-s (history search), M-< and M-> are only partly there.
-- After a search is accepted, which folds stay closed (Emacs keeps some closed, depending on the matches made while typing; ours opens the folds around the match).
+- In the minibuffer, C-u and its digits, C-x C-x, M-<, M->, undo and C-q; the minibuffer's own M-p, M-n, M-r and M-s (history) are only partly there. Batch Emacs cannot read the minibuffer from keys, so the oracle can only be asked which commands those keys run there.
+- When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.
+- Emacs Lisp mode: M-q on a docstring and on a comment (conformance 0.1.138 shows the fill column Emacs used), C-M-a, C-M-e and C-M-h for the defun around point, M-; on a region, and the indentation of forms other than the ones probed (a macro's own indent property is not read).
+- org-clock-display (C-c C-x C-d): the totals at the end of each headline until the next change, as probed in conformance 0.1.138; the display of it in the Text view waits for a mockup, and C-u C-u asks for a time block.
+- In the plain modes M-a and M-e keep Org's element-aware motion at headings and lists; M-q, M-^ and C-j still use Org's versions on plain text.
 
 * Later: links and markup
 - Link types that need other programs (info, gnus, rmail, bbdb, w3m).

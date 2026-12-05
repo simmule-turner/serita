@@ -1,0 +1,144 @@
+[
+ {
+  "id": "r1",
+  "text": "- [ ] a\n- [ ] b\n- [ ] c\n",
+  "point": 10,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [X] b\n- [ ] c\n",
+  "expectPoint": 10
+ },
+ {
+  "id": "r2",
+  "text": "- [X] a\n- [ ] b\n- [ ] c\n",
+  "point": 10,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [X] b\n- [ ] c\n",
+  "expectPoint": 10
+ },
+ {
+  "id": "r3",
+  "text": "- [X] a\n- [ ] b\n",
+  "point": 2,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n",
+  "expectPoint": 2
+ },
+ {
+  "id": "r4",
+  "text": "- a\n- b\n",
+  "point": 6,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [X] b\n",
+  "expectPoint": 10
+ },
+ {
+  "id": "r5",
+  "text": "- a\n- b\n",
+  "point": 6,
+  "keys": "C-u C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n",
+  "expectPoint": 10
+ },
+ {
+  "id": "r6",
+  "text": "- [ ] a\n  - [ ] b\n  - [ ] c\n- [ ] d\n",
+  "point": 22,
+  "keys": "C-c C-x C-r",
+  "expect": "- [-] a\n  - [ ] b\n  - [X] c\n- [ ] d\n",
+  "expectPoint": 22
+ },
+ {
+  "id": "r7",
+  "text": "plain\n",
+  "point": 0,
+  "keys": "C-c C-x C-r",
+  "error": "Cannot toggle checkbox outside of a list"
+ },
+ {
+  "id": "r8",
+  "text": "* H\n- [ ] a\n- [ ] b\n",
+  "point": 0,
+  "keys": "C-c C-x C-r",
+  "error": "Cannot toggle checkbox outside of a list"
+ },
+ {
+  "id": "r9",
+  "text": "- [-] a\n- [X] b\n- [ ] c\n",
+  "point": 18,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n- [X] c\n",
+  "expectPoint": 18
+ },
+ {
+  "id": "r10",
+  "text": "1. [ ] a\n2. [ ] b\n",
+  "point": 12,
+  "keys": "C-c C-x C-r",
+  "expect": "1. [ ] a\n2. [X] b\n",
+  "expectPoint": 12
+ },
+ {
+  "id": "r11",
+  "text": "- [ ] a\n- [ ] b\n",
+  "point": 10,
+  "keys": "C-u C-u C-c C-x C-r",
+  "expect": "- [ ] a\n- b\n",
+  "expectPoint": 9
+ },
+ {
+  "id": "r12",
+  "text": "- [ ] a\n- [ ] b\n",
+  "point": 2,
+  "keys": "C-c C-x C-r C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n",
+  "expectPoint": 2
+ },
+ {
+  "id": "r13",
+  "text": "- [X] a\n- [X] b\n- [ ] c\n",
+  "point": 18,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n- [X] c\n",
+  "expectPoint": 18
+ },
+ {
+  "id": "r14",
+  "text": "- [ ] a\n- b\n- [ ] c\n",
+  "point": 14,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [ ] b\n- [X] c\n",
+  "expectPoint": 18
+ },
+ {
+  "id": "r15",
+  "text": "- [ ] a\n\n- [ ] b\n",
+  "point": 11,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n\n- [X] b\n",
+  "expectPoint": 11
+ },
+ {
+  "id": "r16",
+  "text": "- [ ] a [0/0]\n  - [ ] b\n  - [ ] c\n",
+  "point": 18,
+  "keys": "C-c C-x C-r",
+  "expect": "- [-] a [1/2]\n  - [X] b\n  - [ ] c\n",
+  "expectPoint": 18
+ },
+ {
+  "id": "r17",
+  "text": "- [ ] a\n- [ ] b\n",
+  "point": 8,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [X] b\n",
+  "expectPoint": 8
+ },
+ {
+  "id": "r18",
+  "text": "- [ ] a\n- [ ] b\n",
+  "point": 15,
+  "keys": "C-c C-x C-r",
+  "expect": "- [ ] a\n- [X] b\n",
+  "expectPoint": 15
+ }
+]

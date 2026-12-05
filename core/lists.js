@@ -4,7 +4,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
-import { updateCheckboxCounts } from './outline-edit.js';
+import { refreshAbove, updateCheckboxCounts } from './outline-edit.js';
 
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
 const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
@@ -258,6 +258,40 @@ export function boxCommand(text, line, col, { list, region = null }) {
     if (n === line) at = track(col, span[0], span[1], span[2]);
   }
   return { text: updateCheckboxCounts(join(lines)), line, col: at };
+}
+
+/**
+ * org-toggle-radio-button (C-c C-x C-r): the item gets a checkbox and is the only checked one of its list, which gets a checkbox on every
+ * item; on the checked item it clears them all. C-u only adds the missing checkboxes; C-u C-u removes the checkbox of this item.
+ * @param {{ list?: 4|16|null }} opts the prefix argument
+ */
+export function toggleRadio(text, line, col, { list = null } = {}) {
+  const lines = splitLines(text);
+  const a = analyze(text);
+  const it = itemAt(a, line);
+  if (!it) return { error: 'Cannot toggle checkbox outside of a list' };
+  if (list === 16) return boxCommand(text, line, col, { list: 4 });
+  const chain = chainOf(a, lines, it);
+  const was = info(lines[it.line].text).box;
+  let at = col;
+  for (const item of chain) {
+    let t = lines[item.line].text;
+    let m = info(t);
+    if (m.box === null) {
+      const p = m.bulletEnd + (m.counter !== null ? t.slice(m.bulletEnd).search(/\]/) + 2 : 0);
+      t = `${t.slice(0, p)}[ ] ${t.slice(p)}`;
+      if (item === it && line === it.line) at = track(at, p, p, 4);
+      m = info(t);
+    }
+    const state = list === 4 ? m.box : item === it && was !== 'X' ? 'X' : ' ';
+    lines[item.line] = { ...lines[item.line], text: `${t.slice(0, m.boxAt + 1)}${state ?? ' '}${t.slice(m.boxAt + 2)}` };
+  }
+  const next = join(lines);
+  const a2 = analyze(next);
+  const lines2 = splitLines(next);
+  const it2 = a2.items.find((x) => x.line === it.line);
+  if (it2) refreshAbove(a2, lines2, it2, it.line);
+  return { text: updateCheckboxCounts(join(lines2)), line, col: at };
 }
 
 const TIME = /[<[](\d{4})-(\d\d)-(\d\d)(?:\s+\S+)?(?:\s+(\d\d?):(\d\d))?[^>\]]*[>\]]/;

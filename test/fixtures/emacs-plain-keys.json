@@ -1,0 +1,200 @@
+[
+ {
+  "id": "tab-end-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\t\nplain\n\n  after blank\n",
+  "expectPoint": 27
+ },
+ {
+  "id": "tab-end-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\t\nplain\n\n  after blank\n",
+  "expectPoint": 27
+ },
+ {
+  "id": "tab-bol-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 27,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\n  plain\n\n  after blank\n",
+  "expectPoint": 29
+ },
+ {
+  "id": "tab-bol-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 27,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\n  plain\n\n  after blank\n",
+  "expectPoint": 29
+ },
+ {
+  "id": "tab-mid-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 30,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\npla\t   in\n\n  after blank\n",
+  "expectPoint": 34
+ },
+ {
+  "id": "tab-mid-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 30,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\npla\t   in\n\n  after blank\n",
+  "expectPoint": 34
+ },
+ {
+  "id": "tab-blank-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 33,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\nplain\n\t\n  after blank\n",
+  "expectPoint": 34
+ },
+ {
+  "id": "tab-blank-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 33,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\nplain\n\t\n  after blank\n",
+  "expectPoint": 34
+ },
+ {
+  "id": "tab-after-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 36,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\nplain\n\n\tafter blank\n",
+  "expectPoint": 35
+ },
+ {
+  "id": "tab-after-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 36,
+  "keys": "TAB",
+  "expect": "intro line\n  indented text\nplain\n\n\tafter blank\n",
+  "expectPoint": 35
+ },
+ {
+  "id": "tab-2-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 27,
+  "keys": "TAB TAB",
+  "expect": "intro line\n  indented text\n  \t   plain\n\n  after blank\n",
+  "expectPoint": 33
+ },
+ {
+  "id": "tab-2-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 27,
+  "keys": "TAB TAB",
+  "expect": "intro line\n  indented text\n  \t   plain\n\n  after blank\n",
+  "expectPoint": 33
+ },
+ {
+  "id": "ret-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "RET",
+  "expect": "intro line\n  indented text\n  \nplain\n\n  after blank\n",
+  "expectPoint": 29
+ },
+ {
+  "id": "ret-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "RET",
+  "expect": "intro line\n  indented text\n  \nplain\n\n  after blank\n",
+  "expectPoint": 29
+ },
+ {
+  "id": "ret-mid-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 16,
+  "keys": "RET",
+  "expect": "intro line\n  ind\n  ented text\nplain\n\n  after blank\n",
+  "expectPoint": 19
+ },
+ {
+  "id": "ret-mid-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 16,
+  "keys": "RET",
+  "expect": "intro line\n  ind\n  ented text\nplain\n\n  after blank\n",
+  "expectPoint": 19
+ },
+ {
+  "id": "ret-bol-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 11,
+  "keys": "RET",
+  "expect": "intro line\n\nindented text\nplain\n\n  after blank\n",
+  "expectPoint": 12
+ },
+ {
+  "id": "ret-bol-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 11,
+  "keys": "RET",
+  "expect": "intro line\n\nindented text\nplain\n\n  after blank\n",
+  "expectPoint": 12
+ },
+ {
+  "id": "cj-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "C-j",
+  "expect": "intro line\n  indented text\n\nplain\n\n  after blank\n",
+  "expectPoint": 27
+ },
+ {
+  "id": "cj-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 26,
+  "keys": "C-j",
+  "expect": "intro line\n  indented text\n\nplain\n\n  after blank\n",
+  "expectPoint": 27
+ },
+ {
+  "id": "co-text",
+  "mode": "text",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 16,
+  "keys": "C-o",
+  "expect": "intro line\n  ind\nented text\nplain\n\n  after blank\n",
+  "expectPoint": 16
+ },
+ {
+  "id": "co-fund",
+  "mode": "fund",
+  "text": "intro line\n  indented text\nplain\n\n  after blank\n",
+  "point": 16,
+  "keys": "C-o",
+  "expect": "intro line\n  ind\nented text\nplain\n\n  after blank\n",
+  "expectPoint": 16
+ }
+]

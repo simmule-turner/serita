@@ -1,0 +1,13 @@
+[{"id":"is-t1-back","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":5,"vec":["01","11","11","11","00","00"]},
+{"id":"is-t1-fwd","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":3,"vec":["00","00","00","00","01","11"]},
+{"id":"is-t1-fwd2","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":5,"vec":["01","11","11","11","00","00"]},
+{"id":"is-t1-fwd3","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":5,"vec":["01","11","11","11","00","00"]},
+{"id":"is-t1-mid","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":5,"vec":["01","11","11","11","00","00"]},
+{"id":"is-t1-part","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":3,"vec":["00","00","00","00","01","11"]},
+{"id":"is-t1-typo","input":"* A\nbody\n** B\nneedle b\n* C\nneedle c\n","line":3,"vec":["00","00","00","00","01","11"]},
+{"id":"is-t2-fwd","input":"* A\n:PROPERTIES:\n:X: needle\n:END:\nbody\n* B\n","line":2,"vec":["00","00","00","00","00","01"]},
+{"id":"is-t2-fwd2","input":"* A\n:PROPERTIES:\n:X: needle\n:END:\nbody\n* B\n","line":2,"vec":["00","00","00","00","00","01"]},
+{"id":"is-t3-fwd","input":"* A\n** needle B\nbody\n* C\n","line":1,"vec":["00","00","00","01"]},
+{"id":"is-t3-fwd2","input":"* A\n** needle B\nbody\n* C\n","line":1,"vec":["00","00","00","01"]},
+{"id":"is-t4-fwd","input":"* A\nneedle a\n** B\nneedle b\n*** C\nneedle c\n","line":1,"vec":["00","00","00","00","00","00"]},
+{"id":"is-t4-fwd2","input":"* A\nneedle a\n** B\nneedle b\n*** C\nneedle c\n","line":3,"vec":["01","11","00","00","00","00"]}]

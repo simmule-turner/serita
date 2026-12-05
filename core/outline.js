@@ -227,7 +227,11 @@ export function cycle(heads, folds, line, last = null, { openArchived = false } 
 }
 
 /** Headings only (everything folded to the top level). The text before the first heading stays visible. */
-export const overview = (heads) => Object.fromEntries(heads.filter((h) => h.level === Math.min(...heads.map((x) => x.level)) && !h.parent && hasContent(h)).map((h) => [h.line, 'all']));
+export const overview = (heads) => {
+  const real = heads.filter((h) => !h.isDrawer);
+  const top = Math.min(...real.map((x) => x.level));
+  return Object.fromEntries(real.filter((h) => h.level === top && !h.parent && hasContent(h)).map((h) => [h.line, 'all']));
+};
 
 /** Every heading shown, with its own text hidden. With `depth`, headings deeper than that are hidden too. */
 export function contents(heads, depth = Infinity) {
@@ -239,22 +243,22 @@ export function contents(heads, depth = Infinity) {
   return f;
 }
 
-/** Buffer-wide cycle: overview, then contents, then everything shown. */
-export function cycleGlobal(heads, folds, { openArchived = false } = {}) {
-  const own = new Set(heads.map((h) => h.line));
-  const key = (f) => JSON.stringify(Object.entries(f).filter(([k]) => own.has(Number(k))).sort((a, b) => a[0] - b[0]));
+/**
+ * Buffer-wide cycle (S-TAB): overview, then contents, then everything shown, as Emacs does. `last` is the state the previous press left when that was the
+ * previous command too; after any other command the cycle starts again at overview, whatever is folded.
+ */
+export function cycleGlobal(heads, folds, { openArchived = false, last = null } = {}) {
   const shape = (f) => (openArchived ? f : foldArchived(heads, f));
-  const here = key(folds);
-  if (here === key(overview(heads))) return { folds: shape(contents(heads)), state: 'contents' };
-  if (here === key(shape(contents(heads)))) return { folds: shape({}), state: 'show all' };
+  if (last === 'overview') return { folds: shape(contents(heads)), state: 'contents' };
+  if (last === 'contents') return { folds: shape({}), state: 'show all' };
   return { folds: overview(heads), state: 'overview' };
 }
 
 /** The folds a file asks for with #+STARTUP. Without one, everything is shown. */
-export function startupFolds(text, { openArchived = false } = {}) {
+export function startupFolds(text, { openArchived = false, drawers: foldDrawers = true } = {}) {
   const { heads, drawers } = analyze(text);
   const done = (f) => (openArchived ? f : foldArchived(heads, f));
-  const closed = Object.fromEntries(drawers.map((d) => [d.line, 'all']));
+  const closed = Object.fromEntries((foldDrawers ? drawers : []).map((d) => [d.line, 'all']));
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) {
       if (w === 'overview') return done({ ...closed, ...overview(heads) });
@@ -351,6 +355,19 @@ export function reveal(heads, folds, line, { entry = false } = {}) {
       if (f[h.line] === 'body' && ((line > h.line && line < h.bodyEnd) || (entry && h === target))) delete f[h.line];
       if (exposed && !h.isDrawer) foldChildren(h);
     }
+  }
+  return f;
+}
+
+/**
+ * What a search accepted on `line` leaves open: every fold over the line opens whole (the subtrees and drawers inside it come open too), and nothing
+ * else changes. The caller starts from the folds the search began with, so a match passed on the way leaves nothing open.
+ */
+export function revealMatch(heads, folds, line) {
+  const f = { ...folds };
+  for (const h of heads) {
+    if (!(h.line < line && line < h.end)) continue;
+    if (f[h.line] === 'all' || (f[h.line] === 'body' && line < h.bodyEnd)) delete f[h.line];
   }
   return f;
 }

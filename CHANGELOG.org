@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.28
+Emacs Lisp buffers now behave like emacs-lisp-mode: the code is colored, TAB and RET indent it as Emacs does (tab characters, comments in column 40), DEL turns a tab into spaces, and C-M-q, M-; and C-M-t work. In plain buffers M-{, M-} and M-h move by paragraph. C-c C-x C-r is Emacs's org-toggle-radio-button, so a checklist can behave as radio buttons; the clock report stays at M-x org-clock-report.
+Verified: 156 replays against Emacs 30.1 (Lisp indentation and faces, radio button, paragraph motion) and the related unit and browser tests.
+
+* 0.17.27
+Files that are not Org now open as plain text, so attachments opened with o or O are no longer treated as outlines: the mode comes from the file name or a first-line -*- mode -*- marker, with M-x org-mode, text-mode, fundamental-mode and emacs-lisp-mode to change it. TAB and RET follow Emacs there. Also new: C-x z repeats a command, M-/ and C-M-/ complete words from the open tabs, a yanked subtree folds as in Emacs, TAB can complete, and S-TAB cycling and folds after a search match Emacs.
+Verified: 163 mode and key replays plus the cycle, dabbrev and fold replays against Emacs 30.1, and the related unit and browser tests.
+
 * 0.17.26
 M-up and M-down now work on a paragraph, block or table inside a list item as they do in Emacs, with the same errors, and on a selection they move the lines it covers, including the empty line after the last one. M-S-up and M-S-down carry the mark the way Emacs does, and DEL on a heading keeps its tags aligned, so these keys give the same results as in Emacs.
 Verified: 600 conformance replays against Emacs 30.1 and the related unit and browser tests.

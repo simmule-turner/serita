@@ -54,16 +54,16 @@ for (const c of fx) {
 
 // M-up and M-down with an active region move the lines it touches, and M-S-up and M-S-down move the line at point with the mark following Emacs's markers;
 // the fixture holds point and mark as Emacs left them (test/fixtures/emacs-drag-region.json). The empty line after a final line break swaps like a line, and moving down
-// below the last line of a text without a final line break is an error. A region ending at the start of the last line with M-down in a longer text (x32-ma-down-region-last)
-// is not covered: Emacs left the text alone and moved the mark.
+// below the last line of a text without a final line break is an error. M-down does not move a region whose last line
+// is blank: the text stays and the mark goes one character past the start of the first line.
 const rg = JSON.parse(readFileSync(new URL('./fixtures/emacs-drag-region.json', import.meta.url)));
 for (const c of rg) {
   test(`${c.line ? 'M-S-' : 'M-'}${c.dir < 0 ? 'up' : 'down'} with a region (${c.id})`, () => {
     let t = c.input, point = c.point, mark = c.mark, error = null;
     for (let i = 0; i < c.presses && !error; i++) {
-      const r = c.line ? dragLine(t, point, c.dir, 1, mark) : dragLines(t, point, mark, c.dir);
+      const r = c.line ? dragLine(t, point, c.dir, 1, mark) : point === mark ? dragElement(t, point, c.dir) : dragLines(t, point, mark, c.dir); // point on the mark is no region
       if (r.error) { error = r.error; break; }
-      t = r.text; point = r.point ?? r.pos; mark = r.mark;
+      t = r.text; point = r.point ?? r.pos; mark = r.mark ?? point;
     }
     if (c.err) { assert.equal(error, c.err); return; }
     assert.equal(error, null);

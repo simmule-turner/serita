@@ -205,10 +205,12 @@ The width M-q wraps paragraphs to. Default: 70. Settings: Fill column.
 ** org-cycle-emulate-tab
 What TAB does in text that is not a heading or an item: ~t~ indents the line, ~nil~ cycles the section's visibility, ~whitestart~ indents when the cursor is in the blanks that begin the line and cycles otherwise. Default: ~t~. Settings: TAB in text.
 ** tab-always-indent
-~t~ lets TAB indent the line wherever the cursor is; ~nil~ inserts a TAB character instead; ~complete~ indents like ~t~ (there is no completion). Default: ~t~. Settings: TAB indents.
+~t~ lets TAB indent the line wherever the cursor is; ~nil~ inserts a TAB character instead; ~complete~ indents, and on a line that needs no indenting completes what M-TAB would (a #+ keyword, a block name, an \\ entity; a heading, item or table row still gets its own TAB). Default: ~t~. Settings: TAB indents.
 ** org-support-shift-select
 ~t~ lets S-left and S-right select text where Org has no use for them. Default: ~nil~. Settings: Shift-selection.
 
+** org-yank-folded-subtrees
+~t~ leaves a pasted subtree of several lines folded when it goes in at the start of a line and is deeper than the heading above it; ~nil~ leaves it open. Default: ~t~. Settings: Fold a pasted subtree.
 ** org-tags-column
 The column the tags of a heading are aligned to; negative aligns the last character. Settings: Tag column.
 

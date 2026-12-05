@@ -79,8 +79,28 @@ On the line below, M-m goes to the first word, M-^ joins it to the line above, M
     spaced    out    line
 C-x C-t swaps the two lines around the cursor, and C-x C-o removes the blank lines near it.
 
+M-/ completes a word from the text: put the cursor after "exa" below and press M-/, then M-/ again for the next candidate; C-M-/ completes only as far as the candidates agree. C-x z repeats the last command, so C-d C-x z z deletes three characters.
+example examples exact exacting
+exa
+
 Put the cursor before "inner" and press C-M-f to jump over a group, C-M-k to cut it, C-M-d to go into one, C-M-u out of it: (outer (inner words) "a string" more).
 
 # TAB on the line below indents it like the line above it.
    an uneven line of text
 M-S-up and M-S-down move a single line up or down.
+
+* Modes
+A file that is not Org opens as plain text: attach a .txt file and open it with o, and it has no headings or folding. M-x text-mode, fundamental-mode or org-mode changes the mode of the buffer you are in. In a plain buffer TAB lines up with the line above and RET keeps the indentation, so try both below after M-x text-mode in a scratch buffer.
+  indented line
+
+* Radio buttons and Emacs Lisp
+C-c C-x C-r on an item of the list below makes it the only checked one: try it on each item in turn.
+- [ ] small
+- [ ] medium
+- [ ] large
+
+M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: type the form below with no indentation and press TAB on each line.
+(defun greet (name)
+"Say hello."
+(let ((text (format "Hello, %s" name)))
+(message text)))
