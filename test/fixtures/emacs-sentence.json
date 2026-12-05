@@ -1,0 +1,130 @@
+[
+ {
+  "id": "x39-sent-org-h-a",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 3,
+  "keys": "M-a",
+  "expectPoint": 0
+ },
+ {
+  "id": "x39-sent-org-h-e",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 3,
+  "keys": "M-e",
+  "expectPoint": 22
+ },
+ {
+  "id": "x39-sent-org-i-a",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 27,
+  "keys": "M-a",
+  "expectPoint": 25
+ },
+ {
+  "id": "x39-sent-org-i-e",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 27,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-org-i3-a",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 48,
+  "keys": "M-a",
+  "expectPoint": 46
+ },
+ {
+  "id": "x39-sent-org-i3-e",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 48,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-org-t-a",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 59,
+  "keys": "M-a",
+  "expectPoint": 57
+ },
+ {
+  "id": "x39-sent-org-t-e",
+  "mode": "org",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 59,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-text-h-a",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 3,
+  "keys": "M-a",
+  "expectPoint": 0
+ },
+ {
+  "id": "x39-sent-text-h-e",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 3,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-text-i-a",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 27,
+  "keys": "M-a",
+  "expectPoint": 0
+ },
+ {
+  "id": "x39-sent-text-i-e",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 27,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-text-i3-a",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 48,
+  "keys": "M-a",
+  "expectPoint": 0
+ },
+ {
+  "id": "x39-sent-text-i3-e",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 48,
+  "keys": "M-e",
+  "expectPoint": 67
+ },
+ {
+  "id": "x39-sent-text-t-a",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 59,
+  "keys": "M-a",
+  "expectPoint": 0
+ },
+ {
+  "id": "x39-sent-text-t-e",
+  "mode": "text",
+  "text": "* Head. Not a sentence\n- item one. item two\n- item three\nText here.  More here.\n",
+  "point": 59,
+  "keys": "M-e",
+  "expectPoint": 67
+ }
+]

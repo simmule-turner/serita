@@ -1,0 +1,282 @@
+[
+ {
+  "id": "x39-defun-a2",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 52,
+  "keys": "C-u 2 C-M-a",
+  "expectPoint": 0,
+  "expectMark": 52
+ },
+ {
+  "id": "x39-defun-a3",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 62,
+  "keys": "C-u 3 C-M-a",
+  "expectPoint": 0,
+  "expectMark": 62
+ },
+ {
+  "id": "x39-defun-am",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-u -1 C-M-a",
+  "expectPoint": 37,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-between-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 25,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 25
+ },
+ {
+  "id": "x39-defun-between-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 25,
+  "keys": "C-M-e",
+  "expectPoint": 56,
+  "expectMark": 25
+ },
+ {
+  "id": "x39-defun-between-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 25,
+  "keys": "C-M-h",
+  "expectPoint": 25,
+  "expectMark": 56
+ },
+ {
+  "id": "x39-defun-comment-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 29,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 29
+ },
+ {
+  "id": "x39-defun-comment-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 29,
+  "keys": "C-M-e",
+  "expectPoint": 56,
+  "expectMark": 29
+ },
+ {
+  "id": "x39-defun-comment-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 29,
+  "keys": "C-M-h",
+  "expectPoint": 25,
+  "expectMark": 56
+ },
+ {
+  "id": "x39-defun-e2",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-u 2 C-M-e",
+  "expectPoint": 56,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-e3",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-u 3 C-M-e",
+  "expectPoint": 70,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-em",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 52,
+  "keys": "C-u -1 C-M-e",
+  "expectPoint": 25,
+  "expectMark": 52
+ },
+ {
+  "id": "x39-defun-f-end-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 24,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 24
+ },
+ {
+  "id": "x39-defun-f-end-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 24,
+  "keys": "C-M-e",
+  "expectPoint": 25,
+  "expectMark": 24
+ },
+ {
+  "id": "x39-defun-f-end-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 24,
+  "keys": "C-M-h",
+  "expectPoint": 0,
+  "expectMark": 25
+ },
+ {
+  "id": "x39-defun-f-start-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 0,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 0
+ },
+ {
+  "id": "x39-defun-f-start-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 0,
+  "keys": "C-M-e",
+  "expectPoint": 25,
+  "expectMark": 0
+ },
+ {
+  "id": "x39-defun-f-start-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 0,
+  "keys": "C-M-h",
+  "expectPoint": 0,
+  "expectMark": 25
+ },
+ {
+  "id": "x39-defun-fund",
+  "text": "(a)\n(b)\n",
+  "point": 5,
+  "keys": "C-M-h",
+  "expectPoint": 4,
+  "expectMark": 8
+ },
+ {
+  "id": "x39-defun-in-f-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-in-f-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-M-e",
+  "expectPoint": 25,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-in-f-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 15,
+  "keys": "C-M-h",
+  "expectPoint": 0,
+  "expectMark": 25
+ },
+ {
+  "id": "x39-defun-in-g-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 52,
+  "keys": "C-M-a",
+  "expectPoint": 37,
+  "expectMark": 52
+ },
+ {
+  "id": "x39-defun-in-g-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 52,
+  "keys": "C-M-e",
+  "expectPoint": 56,
+  "expectMark": 52
+ },
+ {
+  "id": "x39-defun-in-g-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 52,
+  "keys": "C-M-h",
+  "expectPoint": 25,
+  "expectMark": 56
+ },
+ {
+  "id": "x39-defun-last-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 62,
+  "keys": "C-M-a",
+  "expectPoint": 57,
+  "expectMark": 62
+ },
+ {
+  "id": "x39-defun-last-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 62,
+  "keys": "C-M-e",
+  "expectPoint": 70,
+  "expectMark": 62
+ },
+ {
+  "id": "x39-defun-last-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 62,
+  "keys": "C-M-h",
+  "expectPoint": 56,
+  "expectMark": 70
+ },
+ {
+  "id": "x39-defun-nonl",
+  "text": "(defun f ()\n  (a))",
+  "point": 15,
+  "keys": "C-M-e",
+  "expectPoint": 18,
+  "expectMark": 15
+ },
+ {
+  "id": "x39-defun-str",
+  "text": "(defun f ()\n  \"doc\n(not a defun)\n  more\"\n  (a))\n",
+  "point": 44,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 44
+ },
+ {
+  "id": "x39-defun-text",
+  "text": "para one (foo)\n\n(bar baz)\nmore\n",
+  "point": 28,
+  "keys": "C-M-a",
+  "expectPoint": 16,
+  "expectMark": 28
+ },
+ {
+  "id": "x39-defun-texte",
+  "text": "para one (foo)\n\n(bar baz)\nmore\n",
+  "point": 2,
+  "keys": "C-M-e",
+  "expectPoint": 5,
+  "expectMark": 2
+ },
+ {
+  "id": "x39-defun-top-a",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 5,
+  "keys": "C-M-a",
+  "expectPoint": 0,
+  "expectMark": 5
+ },
+ {
+  "id": "x39-defun-top-e",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 5,
+  "keys": "C-M-e",
+  "expectPoint": 25,
+  "expectMark": 5
+ },
+ {
+  "id": "x39-defun-top-h",
+  "text": "(defun f ()\n  (a)\n  (b))\n\n;; between\n(defun g ()\n  (c))\n\n(defvar v 1)\n",
+  "point": 5,
+  "keys": "C-M-h",
+  "expectPoint": 0,
+  "expectMark": 25
+ }
+]

@@ -47,3 +47,19 @@ for (const c of motion) test(`plain motion ${c.id}`, () => {
   assert.equal(r.text, c.expect);
   assert.equal(r.pos, c.expectPoint);
 });
+
+// M-q on text with a prefix of -, >, ; or spaces (Emacs 30.1, conformance 0.1.139): the same in text and fundamental buffers.
+const fills = JSON.parse(readFileSync(new URL('./fixtures/emacs-text-fill.json', import.meta.url), 'utf8'));
+for (const c of fills) test(`plain fill ${c.id}`, () => {
+  const r = fillParagraph(c.text, c.point, { column: 70, plain: c.mode !== 'org' });
+  assert.equal(r.text, c.expect);
+  assert.equal(r.pos, c.expectPoint);
+});
+
+// M-a and M-e next to headings and list items, in Org and plain buffers (Emacs 30.1, conformance 0.1.139).
+const sentences = JSON.parse(readFileSync(new URL('./fixtures/emacs-sentence.json', import.meta.url), 'utf8'));
+for (const c of sentences) test(`sentence ${c.id}`, () => {
+  const o = { plain: c.mode !== 'org' };
+  const r = c.keys === 'M-e' ? forwardSentence(c.text, c.point, 1, o) : backwardSentence(c.text, c.point, 1, o);
+  assert.equal(r.pos, c.expectPoint);
+});

@@ -4265,22 +4265,25 @@ const COMMANDS = {
   'toggle-radio-button': () => listEdit((t, l, c) => lists.toggleRadio(t, l, c, { list: arg?.list ? (arg.list >= 16 ? 16 : 4) : null })),
   'comment-dwim': () => {
     const mode = bufferMode();
-    if (mode === 'emacs-lisp') keyEdit((t, p) => lispMode.commentDwim(t, p));
-    else if (mode === 'org') message('M-; is undefined', true);
-    else message('No comment syntax is defined.  Set `comment-start\'.', true);
+    if (mode === 'emacs-lisp') keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p)));
+    else if (mode === 'org') keyEdit((t, p) => lispMode.orgComment(t, p));
+    else { message('No comment syntax defined', true); beep(); }
   },
+  // In an Org buffer Emacs's defun keys move over elements (conformance 0.1.139): the start and end of the paragraph, block or table at point.
   'beginning-of-defun': () => {
-    const t = currentBuffer().text; const at = defun.beginningOfDefun(t, cursorOffset(), argN() ?? 1);
-    if (at === null) { message('Beginning of buffer', true); beep(); return; }
-    pushMark(cursorOffset()); placeOffset(at);
+    const t = currentBuffer().text; const p = cursorOffset();
+    let at;
+    if (bufferMode() === 'org') { const r = elementAt(t, p); at = p > r.begin ? r.begin : backwardElement(t, p).pos; } else at = defun.beginningOfDefun(t, p, argN() ?? 1);
+    pushMark(p); placeOffset(at);
   },
   'end-of-defun': () => {
-    const t = currentBuffer().text; const at = defun.endOfDefun(t, cursorOffset(), argN() ?? 1);
-    if (at === null) { message('End of buffer', true); beep(); return; }
-    pushMark(cursorOffset()); placeOffset(at);
+    const t = currentBuffer().text; const p = cursorOffset();
+    const at = bufferMode() === 'org' ? elementAt(t, p).end : defun.endOfDefun(t, p, argN() ?? 1);
+    pushMark(p); placeOffset(at);
   },
   'mark-defun': () => {
-    const r = defun.defunAt(currentBuffer().text, cursorOffset());
+    const t = currentBuffer().text; const p = cursorOffset();
+    const r = bufferMode() === 'org' ? elementAt(t, p) : defun.defunAt(t, p);
     if (!r) { message('No defun here', true); beep(); return; }
     pushMark(r.end); markOf().active = true; placeOffset(r.begin); paintOverlay();
   },
@@ -4592,11 +4595,11 @@ const COMMANDS = {
   'org-fill-paragraph': () => {
     const a = arg;
     const mode = bufferMode();
-    if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillComment(t, p, { column: fillColumn() }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
+    if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillLisp(t, p, { column: fillColumn(), justify: Boolean(a?.list) }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
     keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
   },
-  'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1)),
-  'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1)),
+  'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1, { plain: bufferMode() !== 'org' })),
+  'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1, { plain: bufferMode() !== 'org' })),
   'backward-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? backwardElement(t, p) : { text: t, pos: plain.backwardParagraph(t, p, argN() ?? 1) })),
   'forward-element': () => keyEdit((t, p) => (bufferMode() === 'org' ? forwardElement(t, p) : { text: t, pos: plain.forwardParagraph(t, p, argN() ?? 1) })),
   'forward-sexp': () => keyEdit((t, p) => forwardSexp(t, p, argN() ?? 1)),

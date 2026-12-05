@@ -2,6 +2,9 @@
 // Pure function over the text and the offset of point; returns { text, pos }. The text is unchanged when point is not in a paragraph.
 import { parseNodes } from './parse.js';
 
+const ADAPTIVE = /^[-–!|#%;>*·•‣⁃◦ \t]*/;
+/** The width of a string in columns, a tab going to the next multiple of eight. */
+const colLen = (str) => { let c = 0; for (const ch of str) c = ch === '\t' ? (Math.floor(c / 8) + 1) * 8 : c + 1; return c; };
 const SENTENCE_END = /[.?!…‽][\]"'”’)}»›]*$/;
 
 /** The lines [from, to) of the paragraph for point's line, with the indentation of its first line and of the rest. */
@@ -22,11 +25,16 @@ function paragraphLines(rows, types, row) {
     hang = ' '.repeat(m[1].length);
   } else {
     while (from > 0 && types[from - 1] === 'text') from--;
-    first = hang = /^[ \t]*/.exec(rows[from])[0];
+    // adaptive fill (Emacs 30.1, conformance 0.1.139): the first line keeps its own prefix of -, >, ; and the like, the lines after it take
+    // the prefix of the second line, or the first line's prefix written as spaces when the paragraph is one line
+    first = ADAPTIVE.exec(rows[from])[0];
+    let to2 = r + 1;
+    while (to2 < rows.length && types[to2] === 'text') to2++;
+    hang = to2 - from > 1 ? ADAPTIVE.exec(rows[from + 1])[0] : first.replace(/[^ \t]/g, ' ');
   }
   let to = r + 1;
   while (to < rows.length && types[to] === 'text' && (!isItem || /^[ \t]*/.exec(rows[to])[0].length >= hang.length)) to++;
-  return { from, to, first, hang, firstRow: isItem ? r : from };
+  return { from, to, first, hang, isItem, firstRow: isItem ? r : from };
 }
 
 export function fillParagraph(text, p, { column = 70, justify = false, random = Math.random, plain = false } = {}) {
@@ -41,12 +49,12 @@ export function fillParagraph(text, p, { column = 70, justify = false, random = 
   while (row + 1 < rows.length && starts[row + 1] <= p) row++;
   const par = paragraphLines(rows, types, row);
   if (!par) return { text, pos: p };
-  const { from, to, first, hang } = par;
+  const { from, to, first, hang, isItem } = par;
   // words with the gap that follows each: a sentence end followed by a line break or two or more spaces keeps a double space
   const words = [];
   const gapDouble = [];
   for (let i = from; i < to; i++) {
-    const body = i === from ? rows[i].slice(first.length) : rows[i].replace(/^[ \t]*/, '');
+    const body = i === from ? rows[i].slice(first.length) : rows[i].replace(isItem ? /^[ \t]*/ : ADAPTIVE, '');
     const parts = body.split(/[ \t]+/).filter(Boolean);
     const wide = /[ \t]{2,}/.exec(body);
     for (const w of parts) words.push(w);
@@ -68,7 +76,7 @@ export function fillParagraph(text, p, { column = 70, justify = false, random = 
   let curWords = [];
   words.forEach((w, i) => {
     const gap = curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '';
-    if (curWords.length && (cur + gap + w).length > column) { lines.push({ prefix: lines.length ? hang : first, words: curWords }); curWords = []; cur = hang; }
+    if (curWords.length && colLen(cur + gap + w) > column) { lines.push({ prefix: lines.length ? hang : first, words: curWords }); curWords = []; cur = hang; }
     cur += (curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '') + w;
     curWords.push({ w, double: !!gapDouble[i] });
   });
@@ -78,7 +86,7 @@ export function fillParagraph(text, p, { column = 70, justify = false, random = 
     l.words.forEach((x, k) => { s += (k ? (l.words[k - 1].double ? '  ' : ' ') : '') + x.w; });
     if (justify && idx < lines.length - 1 && l.words.length > 1) {
       const gaps = l.words.length - 1;
-      let extra = column - s.length;
+      let extra = column - colLen(s);
       const add = new Array(gaps).fill(0);
       while (extra-- > 0) add[Math.floor(random() * gaps)]++;
       s = l.prefix;
@@ -98,6 +106,8 @@ export function fillParagraph(text, p, { column = 70, justify = false, random = 
     if (seen < keep) pos = nStart + block.length;
     // the leading prefix does not count as the paragraph's own characters
     if (keep === 0) pos = nStart + (/^[ \t]*/.exec(block)[0].length || 0);
+    // point just before a word stays before it
+    else if (p > parStart && p <= parEnd && /\s/.test(text[p - 1]) && text[p] !== undefined && /\S/.test(text[p])) { let k = pos - nStart; while (k < block.length && /\s/.test(block[k])) k++; pos = nStart + k; }
   } else pos = p;
   if (p < parStart || p > parEnd + 1) pos = p < parStart ? p : p + (newText.length - text.length);
   return { text: newText, pos };

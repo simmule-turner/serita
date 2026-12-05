@@ -9,7 +9,7 @@ export const SPECIAL = {
   'save-excursion': 0, 'save-restriction': 0, 'save-match-data': 0, 'save-current-buffer': 0, 'with-temp-buffer': 0, 'with-current-buffer': 1, 'with-output-to-string': 0,
   dolist: 1, dotimes: 1, 'cl-dolist': 1, 'cl-dotimes': 1, pcase: 1, 'pcase-let': 1, 'pcase-let*': 1, 'pcase-dolist': 1, 'seq-let': 2, 'cl-case': 1, 'cl-ecase': 1, 'cl-typecase': 1, 'cl-flet': 1, 'cl-labels': 1,
   'cl-block': 1, 'cl-destructuring-bind': 2, 'cl-multiple-value-bind': 2, 'when-let': 1, 'if-let': 2, 'when-let*': 1, 'if-let*': 2, 'and-let*': 1, 'dlet': 1, 'named-let': 2,
-  'condition-case-unless-debug': 2, 'ignore-errors': 0, 'with-demoted-errors': 1, 'let-alist': 1, 'cl-letf': 1, 'cl-letf*': 1, 'with-memoization': 1,
+  'condition-case-unless-debug': 2, 'ignore-errors': 0, 'with-demoted-errors': 1, 'let-alist': 1, 'cl-letf': 1, 'cl-letf*': 1, 'with-memoization': 1, 'with-eval-after-load': 1, 'thread-first': 0,
   defun: 'defun', defmacro: 'defun', 'cl-defun': 'defun', 'cl-defmacro': 'defun', 'cl-defstruct': 1, defsubst: 'defun', 'define-minor-mode': 'defun', lambda: 'defun', 'pcase-lambda': 'defun',
   defvar: 'defun', defconst: 'defun', defcustom: 'defun', 'defvar-local': 'defun', defgroup: 'defun', defface: 'defun', 'cl-defgeneric': 'defun', 'cl-defmethod': 'defun', 'define-derived-mode': 'defun', 'define-error': 'defun',
 };

@@ -9,7 +9,10 @@ const sepRe = (() => { const r = emacsRegexp(PARAGRAPH_LINE, false); return new 
 
 const lineStart = (t, p) => (p <= 0 ? 0 : t.lastIndexOf('\n', p - 1) + 1);
 const lineEnd = (t, p) => { const e = t.indexOf('\n', p); return e < 0 ? t.length : e; };
-const isSeparator = (t, ls) => { sepRe.lastIndex = ls; return sepRe.test(t); };
+let plainMode = false; // outside Org only blank lines separate paragraphs
+const isSeparator = (t, ls) => { if (plainMode) return /^[ \t]*(?:\n|$)/.test(t.slice(ls, lineEnd(t, ls) + 1)); sepRe.lastIndex = ls; return sepRe.test(t); };
+const HEADING = /^\*+ /;
+const ITEM = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ X-]\][ \t]+)?/;
 
 /** forward-paragraph: past the separator lines, then past the lines of one paragraph, to the start of the line that follows. */
 function forwardParagraph(t, p) {
@@ -45,6 +48,12 @@ function sentenceEndAt(t, i) { SENTENCE_END.lastIndex = i; const m = SENTENCE_EN
 
 /** M-e: to the end of the sentence (just after its period), or the end of the paragraph's text when there is none. */
 function forwardOne(t, p) {
+  const ls = lineStart(t, p);
+  const eol = lineEnd(t, p);
+  if (!plainMode && HEADING.test(t.slice(ls, eol)) && p < eol) { // a heading is a paragraph of its own (conformance 0.1.139)
+    for (let i = p; i < eol; i++) { const e = sentenceEndAt(t, i); if (e >= 0 && e <= eol && e > p) { let k = e; while (k > p && /[ \t\n]/.test(t[k - 1])) k--; return k; } }
+    return eol;
+  }
   const parEnd = endOfParagraphText(t, p);
   for (let i = p; i <= parEnd; i++) {
     const e = sentenceEndAt(t, i);
@@ -54,6 +63,13 @@ function forwardOne(t, p) {
 }
 /** M-a: to the start of the sentence. */
 function backwardOne(t, p) {
+  const ls = lineStart(t, p);
+  const row = t.slice(ls, lineEnd(t, p));
+  const lead = plainMode ? null : HEADING.test(row) ? { from: ls } : ITEM.exec(row) ? { from: ls + ITEM.exec(row)[0].length } : null;
+  if (lead && p > lead.from) { // a heading starts at its stars and an item after its bullet; sentences end inside the line as usual
+    for (let i = p - 1; i >= lead.from; i--) { const e = sentenceEndAt(t, i); if (e >= 0 && e < p && e > lead.from) return e; }
+    return lead.from;
+  }
   const parTextBeg = startOfParagraphText(t, p);
   const parBeg = lineStart(t, parTextBeg);
   const search = (from) => { for (let i = from; i >= parBeg; i--) { const e = sentenceEndAt(t, i); if (e >= 0) return { start: i, end: e }; } return null; };
@@ -62,12 +78,13 @@ function backwardOne(t, p) {
   return m ? m.end : parTextBeg;
 }
 
-export function forwardSentence(text, p, n = 1) {
+export function forwardSentence(text, p, n = 1, { plain = false } = {}) {
   let at = p;
-  for (let k = 0; k < Math.abs(n); k++) at = n > 0 ? forwardOne(text, at) : backwardOne(text, at);
+  plainMode = plain;
+  try { for (let k = 0; k < Math.abs(n); k++) at = n > 0 ? forwardOne(text, at) : backwardOne(text, at); } finally { plainMode = false; }
   return { text, pos: at };
 }
-export const backwardSentence = (text, p, n = 1) => forwardSentence(text, p, -n);
+export const backwardSentence = (text, p, n = 1, o) => forwardSentence(text, p, -n, o);
 
 /** M-}: to the start of the next element. */
 export function forwardElement(text, p) {

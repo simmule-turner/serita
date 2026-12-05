@@ -143,35 +143,120 @@ export function transposeSexps(text, pos) {
 
 export { TAB_WIDTH };
 
-/**
- * M-q on a comment: the run of comment lines around point with the same prefix (indentation, semicolons, space) is joined and wrapped at the fill column.
- * Returns null when point is not on a comment line, so the caller leaves the text alone (M-q elsewhere in Emacs Lisp only reindents).
- */
-export function fillComment(text, pos, { column = 70 } = {}) {
+/** Where the strings and comments of Lisp text are: [open quote, closing quote] pairs, and for each line the offset of the semicolon that starts a comment. */
+function syntax(text) {
+  const strings = [];
+  const comments = new Map();
+  let line = 0; let open = -1;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (open >= 0) { if (ch === '\\') i++; else if (ch === '"') { strings.push([open, i]); open = -1; } else if (ch === '\n') line++; continue; }
+    if (ch === '\n') line++;
+    else if (ch === '"') open = i;
+    else if (ch === ';') { comments.set(line, i); const e = text.indexOf('\n', i); if (e < 0) break; i = e - 1; }
+    else if (ch === '?') i += text[i + 1] === '\\' ? 2 : 1;
+  }
+  if (open >= 0) strings.push([open, text.length]);
+  return { strings, comments };
+}
+
+/** M-q in Emacs Lisp: wraps the comment on point's line (a line of its own or after code, at column 70), or the paragraph of the string around point (at column 72). Null elsewhere. */
+export function fillLisp(text, pos, { column = 70, docColumn = 72, justify = false } = {}) {
+  const { strings, comments } = syntax(text);
+  const row = lineNo(text, pos);
+  const ls = lineStart(text, pos);
+  const semi = comments.get(row);
+  if (semi !== undefined) return fillComment(text, pos, semi, column, justify);
+  const str = strings.find(([a, b]) => a < pos && pos <= b);
+  if (str) return fillString(text, pos, str, docColumn, justify);
+  void ls;
+  return null;
+}
+
+/** A comment on point's line: the run of comment lines with the same prefix, or the comment after code, joined and wrapped with the prefix repeated. */
+function fillComment(text, pos, semi, column, justify) {
   const lines = text.split('\n');
   const starts = [];
   for (let i = 0, a = 0; i < lines.length; i++) { starts.push(a); a += lines[i].length + 1; }
-  let row = 0;
-  while (row + 1 < lines.length && starts[row + 1] <= pos) row++;
-  const prefixOf = (l) => /^[ \t]*;+[ \t]?/.exec(l)?.[0] ?? null;
-  const prefix = prefixOf(lines[row]);
-  if (prefix === null || lines[row].slice(prefix.length).trim() === '') return null;
-  const same = (l) => prefixOf(l) === prefix && l.slice(prefix.length).trim() !== '';
+  const row = lineNo(text, pos);
+  const beforeSemi = text.slice(starts[row], semi);
+  const trailing = beforeSemi.trim() !== '';
+  const marker = /^;+[ \t]?/.exec(text.slice(semi))[0];
+  const prefix = trailing ? beforeSemi + marker : beforeSemi + marker;
+  const cont = trailing ? indentTo(0, columnOf(beforeSemi)) + marker : prefix;
+  const textOf = (l) => l.slice(prefix.length);
+  const sameKind = (l) => !trailing ? l.startsWith(prefix) && textOf(l).trim() !== '' : /^[ \t]*;/.test(l) && l.startsWith(cont) && textOf(l).trim() !== '' && columnOf(/^[ \t]*/.exec(l)[0]) === columnOf(beforeSemi);
+  if (!trailing && textOf(lines[row]).trim() === '') return null;
   let from = row; let to = row;
-  while (from > 0 && same(lines[from - 1])) from--;
-  while (to + 1 < lines.length && same(lines[to + 1])) to++;
-  const body = lines.slice(from, to + 1).map((l) => l.slice(prefix.length)).join('\n');
+  if (!trailing) { while (from > 0 && lines[from - 1].startsWith(prefix) && textOf(lines[from - 1]).trim() !== '') from--; }
+  while (to + 1 < lines.length && (trailing ? (lines[to + 1].startsWith(cont) && columnOf(/^[ \t]*/.exec(lines[to + 1])[0]) === columnOf(beforeSemi) && !/\S/.test(lines[to + 1].slice(0, cont.length - marker.length))) : lines[to + 1].startsWith(prefix) && textOf(lines[to + 1]).trim() !== '')) to++;
+  void sameKind;
+  const first = trailing ? lines[from].slice(prefix.length) : textOf(lines[from]);
+  const body = [first, ...lines.slice(from + 1, to + 1).map((l) => l.slice(cont.length))].join('\n');
   let off = 0;
-  for (let i = from; i < row; i++) off += lines[i].length + 1 - prefix.length;
-  off += Math.max(0, pos - starts[row] - prefix.length);
-  const r = fillParagraph(`${body}\n`, off, { column: column - columnOf(prefix), plain: true });
-  const out = r.text.replace(/\n$/, '').split('\n').map((l) => prefix + l);
+  for (let i = from; i < row; i++) off += (i === from ? first.length : lines[i].length - cont.length) + 1;
+  const rowStart = starts[row] + (row === from ? prefix.length : cont.length);
+  off += Math.max(0, pos - rowStart);
+  if (pos < rowStart) { const r0 = fillParagraph(`${body}\n`, 0, { column: column - columnOf(prefix), plain: true, justify, random: () => 0.5 }); return { text: head2(lines, from, to, r0.text, prefix, cont, trailing, lines[from]), pos }; }
+  const r = fillParagraph(`${body}\n`, off, { column: column - columnOf(prefix), plain: true, justify, random: () => 0.5 });
+  const out = r.text.replace(/\n$/, '').split('\n');
+  const firstLine = (row === from || trailing ? lines[from].slice(0, prefix.length) : prefix) ;
+  const rows = out.map((l, k) => (k === 0 ? firstLine : cont) + l);
   const head = lines.slice(0, from).join('\n') + (from > 0 ? '\n' : '');
   const tail = (to + 1 < lines.length ? '\n' : '') + lines.slice(to + 1).join('\n');
-  // point: the same place among the words, counted past the prefixes
-  let rest = r.pos;
-  let at = head.length;
-  for (const l of r.text.replace(/\n$/, '').split('\n')) { if (rest <= l.length) { at += prefix.length + rest; rest = -1; break; } rest -= l.length + 1; at += prefix.length + l.length + 1; }
-  if (rest !== -1) at = head.length + out.join('\n').length;
-  return { text: head + out.join('\n') + tail, pos: at };
+  let rest = r.pos; let at = head.length;
+  for (let k = 0; k < out.length; k++) { const pre = k === 0 ? firstLine.length : cont.length; if (rest <= out[k].length) { at += pre + rest; rest = -1; break; } rest -= out[k].length + 1; at += pre + out[k].length + 1; }
+  if (rest !== -1) at = head.length + rows.join('\n').length;
+  return { text: head + rows.join('\n') + tail, pos: at };
+}
+
+function head2(lines, from, to, filled, prefix, cont, trailing, firstLineText) {
+  const out = filled.replace(/\n$/, '').split('\n');
+  const rows = out.map((l, k) => (k === 0 ? firstLineText.slice(0, prefix.length) : cont) + l);
+  return lines.slice(0, from).concat(rows, lines.slice(to + 1)).join('\n');
+}
+
+/** A string: the paragraph (lines between blank lines) around point, from the character after the quote, wrapped at `column` with the lines after the first flush left. */
+function fillString(text, pos, [open, close], column, justify) {
+  const end = close < text.length ? close + 1 : close; // the closing quote belongs to the last word
+  const inner = text.slice(open + 1, end);
+  const lines = inner.split('\n');
+  const startsAt = [];
+  for (let i = 0, a = 0; i < lines.length; i++) { startsAt.push(a); a += lines[i].length + 1; }
+  const rel = pos - (open + 1);
+  let row = 0;
+  while (row + 1 < lines.length && startsAt[row + 1] <= rel) row++;
+  if (/^[ \t]*$/.test(lines[row])) return null;
+  let from = row; let to = row;
+  while (from > 0 && !/^[ \t]*$/.test(lines[from - 1])) from--;
+  while (to + 1 < lines.length && !/^[ \t]*$/.test(lines[to + 1])) to++;
+  const body = lines.slice(from, to + 1).join('\n');
+  const off = rel - startsAt[from];
+  const r = fillParagraph(`${body}\n`, off, { column, plain: true, justify, random: () => 0.5 });
+  const filled = r.text.replace(/\n$/, '');
+  const before = inner.slice(0, startsAt[from]);
+  const after = inner.slice(startsAt[to] + lines[to].length);
+  return { text: text.slice(0, open + 1) + before + filled + after + text.slice(end), pos: open + 1 + before.length + r.pos };
+}
+
+/** C-u M-; (comment-kill): removes the comment of the line, and the blanks before it. */
+export function commentKill(text, pos) {
+  const { comments } = syntax(text);
+  const row = lineNo(text, pos);
+  const semi = comments.get(row);
+  if (semi === undefined) return { text, pos };
+  const ls = lineStart(text, pos);
+  let a = semi;
+  while (a > ls && (text[a - 1] === ' ' || text[a - 1] === '\t')) a--;
+  const e = lineEnd(text, semi);
+  return { text: text.slice(0, a) + text.slice(e), pos: Math.min(pos, a) };
+}
+
+/** M-; in an Org buffer (conformance 0.1.139): a line that is not a comment gets a comment line "# " above it, with point after the "# ". */
+export function orgComment(text, pos) {
+  const ls = lineStart(text, pos);
+  const line = text.slice(ls, lineEnd(text, pos));
+  if (/^[ \t]*#( |$)/.test(line)) return { text, pos };
+  if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls)}`, pos: ls + 2 };
+  return { text: `${text.slice(0, ls)}# \n${text.slice(ls)}`, pos: ls + 2 };
 }

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.31
+M-q in Emacs Lisp now wraps docstrings (column 72) as well as comments, including a comment after code, and in text and plain buffers a line that starts with -, >, ; or spaces keeps that prefix on the lines that follow. C-M-a, C-M-e and C-M-h skip column-0 parentheses inside strings and mark a defun with its comments, and in Org buffers they move over elements. M-a and M-e stop at headings and list items, plain buffers use blank lines only, C-u M-; removes a comment, M-; in Org opens a comment line, and more forms (with-eval-after-load, thread-first) indent as Emacs does.
+Verified: 160 replays against Emacs 30.1 (fill, defun motion, sentence motion, comments, indentation).
+
 * 0.17.30
 The mode line is shorter and says what mode the buffer is in: GitHub files read G:notes.org, WebDAV W:notes.org and device files D:notes.org, followed by (Org), (Text), (Fundamental) or (ELisp/d); typing g:notes.org opens github:notes.org. In Emacs Lisp buffers C-M-a, C-M-e and C-M-h move to and mark the defun, and M-q wraps a comment. Changing the mode of a read-only buffer now refuses, as Emacs does.
 Verified: the Emacs 30.1 replays for defun motion and comment fill, and the mode and mode-line browser tests.

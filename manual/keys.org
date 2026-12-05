@@ -221,7 +221,7 @@ Emacs's own keys, in the Text view.
 - transpose-lines :: swaps the line before the cursor with the current one and moves the cursor below them.
 - org-return-and-maybe-indent :: inserts a line break; in a heading's title the rest of the title moves to the new line and the tags stay on the heading.
 - zap-to-char :: asks for a character and cuts from the cursor through its next occurrence.
-- org-fill-paragraph :: wraps the paragraph at the cursor, or the item's text, at the fill column; a prefix argument also pads the lines to the full width.
+- org-fill-paragraph :: wraps the paragraph at the cursor, or the item's text, at the fill column; a prefix argument also pads the lines to the full width. A line that starts with -, >, ; or spaces gives the lines after it the same indentation. In Emacs Lisp buffers it wraps the comment on the line (at column 70) or the paragraph of the string around the cursor (at column 72).
 - org-backward-sentence :: moves back to the start of the sentence.
 - org-forward-sentence :: moves forward to the end of the sentence.
 - org-backward-element :: moves to the start of the element, or of the one before it when already there.
@@ -277,7 +277,7 @@ A file opens in the mode its name gives: .org is Org, .txt, .text and README are
 - forward-paragraph :: M-} moves to the end of the paragraph; paragraphs are separated by lines of whitespace. Org buffers keep org-forward-element on this key.
 - backward-paragraph :: M-{ moves to the start of the paragraph.
 - mark-paragraph :: M-h marks the paragraph around point.
-- beginning-of-defun :: C-M-a moves to the start of the defun before the cursor. A defun starts at an open parenthesis in column 0, as in Emacs.
+- beginning-of-defun :: C-M-a moves to the start of the defun before the cursor (in an Org buffer, of the element). A defun starts at an open parenthesis in column 0, as in Emacs.
 - end-of-defun :: C-M-e moves to the end of the defun at or after the cursor.
 - mark-defun :: C-M-h selects the defun around the cursor.
 - indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).

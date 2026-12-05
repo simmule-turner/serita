@@ -1,0 +1,262 @@
+[
+ {
+  "id": "andlong",
+  "text": "(and a\nb\n(c\nd))\n",
+  "expect": "(and a\n     b\n     (c\n      d))\n"
+ },
+ {
+  "id": "apply",
+  "text": "(apply #'foo\na\nb)\n",
+  "expect": "(apply #'foo\n       a\n       b)\n"
+ },
+ {
+  "id": "bq2",
+  "text": "`(a\n,(foo\nbar)\nb)\n",
+  "expect": "`(a\n  ,(foo\n    bar)\n  b)\n"
+ },
+ {
+  "id": "catch",
+  "text": "(catch 'x\n(foo)\n(bar))\n",
+  "expect": "(catch 'x\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "charlit",
+  "text": "(foo ?\\(\nbar)\n",
+  "expect": "(foo ?\\(\n     bar)\n"
+ },
+ {
+  "id": "clcase",
+  "text": "(cl-case x\n(a (foo)\n(bar))\n(t (baz)))\n",
+  "expect": "(cl-case x\n  (a (foo)\n     (bar))\n  (t (baz)))\n"
+ },
+ {
+  "id": "cldefmacro",
+  "text": "(cl-defmacro m (&key a)\n(foo a))\n",
+  "expect": "(cl-defmacro m (&key a)\n  (foo a))\n"
+ },
+ {
+  "id": "clflet",
+  "text": "(cl-flet ((f (x) x))\n(foo)\n(bar))\n",
+  "expect": "(cl-flet ((f (x) x))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "cllabels",
+  "text": "(cl-labels ((f (x) x))\n(foo)\n(bar))\n",
+  "expect": "(cl-labels ((f (x) x))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "clloop",
+  "text": "(cl-loop for x in y\ndo (foo)\ncollect x)\n",
+  "expect": "(cl-loop for x in y\n\t do (foo)\n\t collect x)\n"
+ },
+ {
+  "id": "clmethod",
+  "text": "(cl-defmethod m ((x integer))\n\"Doc.\"\n(foo x))\n",
+  "expect": "(cl-defmethod m ((x integer))\n  \"Doc.\"\n  (foo x))\n"
+ },
+ {
+  "id": "cmtin",
+  "text": "(foo a ; one\nb ; two\nc)\n",
+  "expect": "(foo a ; one\n     b ; two\n     c)\n"
+ },
+ {
+  "id": "concat",
+  "text": "(concat \"a\"\n\"b\"\n\"c\")\n",
+  "expect": "(concat \"a\"\n\t\"b\"\n\t\"c\")\n"
+ },
+ {
+  "id": "cond2",
+  "text": "(cond\n((a) (b))\n((c)\n(d)))\n",
+  "expect": "(cond\n ((a) (b))\n ((c)\n  (d)))\n"
+ },
+ {
+  "id": "declare",
+  "text": "(defun f (x)\n(declare (indent 1))\n(foo x))\n",
+  "expect": "(defun f (x)\n  (declare (indent 1))\n  (foo x))\n"
+ },
+ {
+  "id": "declfn",
+  "text": "(declare-function foo \"x\"\n(a))\n",
+  "expect": "(declare-function foo \"x\"\n\t\t  (a))\n"
+ },
+ {
+  "id": "defalias",
+  "text": "(defalias 'a\n'b)\n",
+  "expect": "(defalias 'a\n  'b)\n"
+ },
+ {
+  "id": "defconst",
+  "text": "(defconst c 1\n\"Doc.\")\n",
+  "expect": "(defconst c 1\n  \"Doc.\")\n"
+ },
+ {
+  "id": "defcustom",
+  "text": "(defcustom v 1\n\"Doc.\"\n:type 'integer\n:group 'g)\n",
+  "expect": "(defcustom v 1\n  \"Doc.\"\n  :type 'integer\n  :group 'g)\n"
+ },
+ {
+  "id": "defface",
+  "text": "(defface f '((t :weight bold))\n\"Doc.\")\n",
+  "expect": "(defface f '((t :weight bold))\n  \"Doc.\")\n"
+ },
+ {
+  "id": "defgroup",
+  "text": "(defgroup g nil\n\"Doc.\"\n:group 'x)\n",
+  "expect": "(defgroup g nil\n  \"Doc.\"\n  :group 'x)\n"
+ },
+ {
+  "id": "definline",
+  "text": "(define-inline f (x)\n(foo x))\n",
+  "expect": "(define-inline f (x)\n  (foo x))\n"
+ },
+ {
+  "id": "defsubst",
+  "text": "(defsubst f (x)\n\"Doc.\"\n(foo x))\n",
+  "expect": "(defsubst f (x)\n  \"Doc.\"\n  (foo x))\n"
+ },
+ {
+  "id": "dlet",
+  "text": "(dlet ((a 1))\n(foo)\n(bar))\n",
+  "expect": "(dlet ((a 1))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "dmm",
+  "text": "(define-minor-mode m\n\"Doc.\"\n:lighter \" m\"\n(foo))\n",
+  "expect": "(define-minor-mode m\n  \"Doc.\"\n  :lighter \" m\"\n  (foo))\n"
+ },
+ {
+  "id": "dotimes",
+  "text": "(dotimes (i 3)\n(foo)\n(bar))\n",
+  "expect": "(dotimes (i 3)\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "format",
+  "text": "(format \"%s %s\"\na\nb)\n",
+  "expect": "(format \"%s %s\"\n\ta\n\tb)\n"
+ },
+ {
+  "id": "funcall",
+  "text": "(funcall f\na\nb)\n",
+  "expect": "(funcall f\n\t a\n\t b)\n"
+ },
+ {
+  "id": "ifnest",
+  "text": "(if (a)\n(progn (b)\n(c))\n(d))\n",
+  "expect": "(if (a)\n    (progn (b)\n\t   (c))\n  (d))\n"
+ },
+ {
+  "id": "ignoreerr",
+  "text": "(ignore-errors\n(foo)\n(bar))\n",
+  "expect": "(ignore-errors\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "interactive",
+  "text": "(defun f (x)\n(interactive \"p\")\n(foo x))\n",
+  "expect": "(defun f (x)\n  (interactive \"p\")\n  (foo x))\n"
+ },
+ {
+  "id": "lambdaq",
+  "text": "(mapcar (lambda (x)\n(foo x)\n(bar))\nlist)\n",
+  "expect": "(mapcar (lambda (x)\n\t  (foo x)\n\t  (bar))\n\tlist)\n"
+ },
+ {
+  "id": "let2",
+  "text": "(let ((a (foo\nbar))\n(b 2))\n(baz))\n",
+  "expect": "(let ((a (foo\n\t  bar))\n      (b 2))\n  (baz))\n"
+ },
+ {
+  "id": "letalist",
+  "text": "(let-alist x\n(foo)\n(bar))\n",
+  "expect": "(let-alist x\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "letrec",
+  "text": "(letrec ((a 1))\n(foo)\n(bar))\n",
+  "expect": "(letrec ((a 1))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "letstarlong",
+  "text": "(let* ((a 1)\n(b 2)\n(c 3))\n(foo)\n(bar))\n",
+  "expect": "(let* ((a 1)\n       (b 2)\n       (c 3))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "namedlet",
+  "text": "(named-let loop ((i 0))\n(foo)\n(bar))\n",
+  "expect": "(named-let loop ((i 0))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "pcaselet",
+  "text": "(pcase-let ((`(,a ,b) x))\n(foo)\n(bar))\n",
+  "expect": "(pcase-let ((`(,a ,b) x))\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "prog1",
+  "text": "(prog1 (a)\n(b)\n(c))\n",
+  "expect": "(prog1 (a)\n  (b)\n  (c))\n"
+ },
+ {
+  "id": "prog2",
+  "text": "(prog2 (a)\n(b)\n(c)\n(d))\n",
+  "expect": "(prog2 (a)\n    (b)\n  (c)\n  (d))\n"
+ },
+ {
+  "id": "put2",
+  "text": "(put 'my-t 'lisp-indent-function 2)\n(my-t x y\n(a)\n(b))\n",
+  "expect": "(put 'my-t 'lisp-indent-function 2)\n(my-t x y\n      (a)\n      (b))\n"
+ },
+ {
+  "id": "putdefun",
+  "text": "(put 'my-d 'lisp-indent-function 'defun)\n(my-d x\n(a)\n(b))\n",
+  "expect": "(put 'my-d 'lisp-indent-function 'defun)\n(my-d x\n      (a)\n      (b))\n"
+ },
+ {
+  "id": "putindent",
+  "text": "(put 'my-m 'lisp-indent-function 1)\n(my-m x\n(a)\n(b))\n",
+  "expect": "(put 'my-m 'lisp-indent-function 1)\n(my-m x\n      (a)\n      (b))\n"
+ },
+ {
+  "id": "savematch",
+  "text": "(save-match-data\n(foo)\n(bar))\n",
+  "expect": "(save-match-data\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "saverestr",
+  "text": "(save-restriction\n(foo)\n(bar))\n",
+  "expect": "(save-restriction\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "threadfirst",
+  "text": "(thread-first x\n(foo)\n(bar))\n",
+  "expect": "(thread-first x\n\t      (foo)\n\t      (bar))\n"
+ },
+ {
+  "id": "unwind",
+  "text": "(unwind-protect\n(foo)\n(bar)\n(baz))\n",
+  "expect": "(unwind-protect\n    (foo)\n  (bar)\n  (baz))\n"
+ },
+ {
+  "id": "wde",
+  "text": "(with-demoted-errors \"E: %s\"\n(foo)\n(bar))\n",
+  "expect": "(with-demoted-errors \"E: %s\"\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "weval",
+  "text": "(with-eval-after-load 'x\n(foo)\n(bar))\n",
+  "expect": "(with-eval-after-load 'x\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "while",
+  "text": "(while (a)\n(foo)\n(bar))\n",
+  "expect": "(while (a)\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "wots",
+  "text": "(with-output-to-string\n(foo)\n(bar))\n",
+  "expect": "(with-output-to-string\n  (foo)\n  (bar))\n"
+ },
+ {
+  "id": "wtb",
+  "text": "(with-temp-buffer\n(foo)\n(bar))\n",
+  "expect": "(with-temp-buffer\n  (foo)\n  (bar))\n"
+ }
+]

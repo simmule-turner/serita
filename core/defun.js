@@ -1,55 +1,77 @@
-// C-M-a, C-M-e and C-M-h: a defun starts at an open parenthesis in column 0 (Emacs's open-paren-in-column-0-is-defun-start), wherever it is,
-// in a string or not. Written from what Emacs 30.1 did in conformance probes (0.1.138); no Emacs source was read.
+// C-M-a, C-M-e and C-M-h: a defun starts at an open parenthesis in column 0 that is not inside a string or a comment, as Emacs 30.1 answered in
+// conformance probes (0.1.138 and 0.1.139); no Emacs source was read. In Org buffers the same keys move over elements.
 
 import { forwardSexp } from './sexpkeys.js';
 
-/** The offsets of the lines that start with an open parenthesis. */
+/** The offsets of the lines that start with an open parenthesis outside strings and comments. */
 function starts(text) {
   const out = [];
-  for (let i = 0; i < text.length; i = text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i) + 1) if (text[i] === '(') out.push(i);
+  let str = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (str) { if (ch === '\\') i++; else if (ch === '"') str = false; continue; }
+    if (ch === '(' && (i === 0 || text[i - 1] === '\n')) out.push(i);
+    if (ch === '"') str = true;
+    else if (ch === ';') { const e = text.indexOf('\n', i); if (e < 0) break; i = e; }
+    else if (ch === '?') i += text[i + 1] === '\\' ? 2 : 1;
+  }
   return out;
 }
 
-/** Where the defun that begins at `s` ends: after its sexp, and past the line break when only blanks follow. */
+/** Where the defun that begins at `s` ends: after its sexp and any blanks, and past the line break when that is where it stands. */
 function endOf(text, s) {
   const r = forwardSexp(text, s, 1);
   if (r.error) return text.length;
   let e = r.pos;
-  const rest = /^[ \t]*(\n|$)/.exec(text.slice(e));
-  if (rest) e = Math.min(text.length, e + rest[0].length);
+  while (text[e] === ' ' || text[e] === '\t') e++;
+  if (text[e] === '\n') e++;
   return e;
 }
 
-/** C-M-a: the start of the defun before point (n of them); null when there is none. */
+/** C-M-a: the start of the defun before point (n of them); a negative n goes to the start of the next ones. Point-min when there are none. */
 export function beginningOfDefun(text, p, n = 1) {
   const all = starts(text);
   let at = p;
-  for (let i = 0; i < n; i++) {
-    const before = all.filter((s) => s < at);
-    if (before.length === 0) return i === 0 ? null : at;
-    at = before[before.length - 1];
+  for (let i = 0; i < Math.abs(n); i++) {
+    if (n > 0) at = all.filter((s) => s < at).pop() ?? 0;
+    else { const next = all.find((s) => s > at); if (next === undefined) return text.length; at = next; }
   }
   return at;
 }
 
-/** C-M-e: the end of the defun at or after point (n of them); null when there is none. */
+/** C-M-e: the end of the defun at or after point (n of them); a negative n goes to the ends of the ones before it. */
 export function endOfDefun(text, p, n = 1) {
   const all = starts(text);
+  const ends = all.map((s) => endOf(text, s));
   let at = p;
-  for (let i = 0; i < n; i++) {
-    const here = all.filter((s) => s <= at).pop();
-    let e = here === undefined ? -1 : endOf(text, here);
-    if (e <= at) { const next = all.find((s) => s > at); if (next === undefined) return i === 0 ? null : at; e = endOf(text, next); }
-    at = e;
+  for (let i = 0; i < Math.abs(n); i++) {
+    if (n > 0) {
+      const here = all.filter((s) => s <= at).pop();
+      let e = here === undefined ? endOf(text, 0) : ends[all.indexOf(here)];
+      if (e <= at) { const k = all.findIndex((s) => s > at); if (k < 0) return text.length; e = ends[k]; }
+      at = e;
+    } else {
+      const before = ends.filter((e) => e < at).pop();
+      if (before === undefined) return 0;
+      at = before;
+    }
   }
   return at;
 }
 
-/** C-M-h: the defun around point as { begin, end }; null when point is before every defun. */
+/** C-M-h: the defun around point, or the next one, as { begin, end }; its comments and blank lines before it belong to it. Null when there is no defun. */
 export function defunAt(text, p) {
   const all = starts(text);
-  const s = all.filter((x) => x <= p).pop() ?? all.find((x) => x > p);
-  if (s === undefined) return null;
-  const r = forwardSexp(text, s, 1);
-  return { begin: s, end: r.error ? text.length : r.pos };
+  if (all.length === 0) return null;
+  const ends = all.map((s) => endOf(text, s));
+  let k = all.findIndex((s, i) => s <= p && p < ends[i]);
+  if (k < 0) k = all.findIndex((s) => s > p);
+  if (k < 0) k = all.length - 1;
+  let begin = all[k];
+  const lines = text.slice(0, begin).split('\n');
+  lines.pop();
+  let i = lines.length - 1;
+  while (i >= 0 && /^[ \t]*(;.*)?$/.test(lines[i])) i--;
+  begin = lines.slice(i + 1).reduce((a, l) => a - l.length - 1, begin);
+  return { begin, end: ends[k] };
 }

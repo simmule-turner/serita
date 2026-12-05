@@ -40,11 +40,34 @@ for (const c of load('emacs-lisp-font.json')) test(`lisp faces ${c.id}`, () => {
   for (let i = 0; i < c.text.length; i++) if (c.text[i] !== '\n') assert.equal(got[i], exp[i], `${JSON.stringify(c.text.slice(Math.max(0, i - 6), i + 6))} at ${i}`);
 });
 
-import { fillComment } from '../core/lisp-mode.js';
+import { fillLisp } from '../core/lisp-mode.js';
 // Emacs 30.1 (conformance 0.1.138): M-q on a long comment line wraps it at column 70 and repeats the prefix.
 test('M-q fills a comment', () => {
-  const r = fillComment(';; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n', 5);
+  const r = fillLisp(';; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq rrr sss ttt uuu vvv www xxx yyy zzz\n', 5);
   assert.equal(r.text, ';; aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll mmm nnn ooo ppp qqq\n;; rrr sss ttt uuu vvv www xxx yyy zzz\n');
   assert.equal(r.pos, 5);
 });
-test('M-q leaves a line that is not a comment alone', () => assert.equal(fillComment('(foo bar)\n', 2), null));
+test('M-q leaves a line that is not a comment alone', () => assert.equal(fillLisp('(foo bar)\n', 2), null));
+
+// Indentation of more forms, from Emacs 30.1 (conformance 0.1.139): indent-region on text that starts at column 0.
+const MORE = JSON.parse(readFileSync(new URL('./fixtures/emacs-lisp-indent2.json', import.meta.url), 'utf8'));
+const spaces = (s) => s.split('\n').map((l) => l.replace(/^(\t*)( *)/, (a, t, sp) => ' '.repeat(8 * t.length) + sp)).join('\n');
+for (const c of MORE) test(`lisp indent ${c.id}`, () => {
+  const r = indentLisp(c.text, { comments: true });
+  assert.equal(spaces(typeof r === 'string' ? r : r.text), spaces(c.expect));
+});
+
+// M-q on docstrings and comments, from Emacs 30.1 (conformance 0.1.138 and 0.1.139).
+const FILLS = JSON.parse(readFileSync(new URL('./fixtures/emacs-lisp-fill.json', import.meta.url), 'utf8'));
+for (const c of FILLS) test(`lisp fill ${c.id}`, () => {
+  const r = fillLisp(c.text, c.point, { column: 70, docColumn: 72 }) ?? { text: c.text, pos: c.point };
+  assert.equal(r.text, c.expect);
+  assert.equal(r.pos, c.expectPoint);
+});
+
+import { commentDwim, commentKill, orgComment } from '../core/lisp-mode.js';
+// M-; and C-u M-; (Emacs 30.1, conformance 0.1.139; a batch Emacs has no active region, so these are the no-region answers).
+const MC = [['2lines', '(foo a)\n(bar b)\n(baz c)\n', 8, '(foo a)\n(bar b)\t\t\t\t\t;\n(baz c)\n', 21], ['eol', '(foo a)\n(bar b)\n(baz c)\n', 7, '(foo a)\t\t\t\t\t;\n(bar b)\n(baz c)\n', 13], ['codecmt', '(foo a) ; note\n', 2, '(foo a)\t\t\t\t\t; note\n', 14], ['uncomment', ';; (foo a)\n', 3, ';; (foo a)\n', 3], ['blank', '(a\n    \n b)\n', 5, '(a\n ;; \n b)\n', 7]];
+for (const [n, t, p, e, ep] of MC) test(`comment-dwim ${n}`, () => { const r = commentDwim(t, p); assert.equal(r.text, e); assert.equal(r.pos, ep); });
+test('C-u M-; kills the comment', () => assert.deepEqual(commentKill('(foo a) ; note\n', 2), { text: '(foo a)\n', pos: 2 }));
+test('M-; in an Org buffer opens a comment line above', () => assert.deepEqual(orgComment('abc\n', 1), { text: '# \nabc\n', pos: 2 }));
