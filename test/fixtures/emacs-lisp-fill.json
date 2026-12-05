@@ -1,135 +1,184 @@
 [
- {
-  "id": "x39-dq-deep",
-  "text": "(defun f ()\n  (let ((x 1))\n    \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n    (a)))\n",
-  "point": 35,
-  "expect": "(defun f ()\n  (let ((x 1))\n    \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n    (a)))\n",
-  "expectPoint": 35
- },
- {
-  "id": "x39-dq-defun",
-  "text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
-  "point": 20,
-  "expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n  (a))\n",
-  "expectPoint": 20
- },
- {
-  "id": "x39-dq-defvar",
-  "text": "(defvar v 1\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\")\n",
-  "point": 20,
-  "expect": "(defvar v 1\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\")\n",
-  "expectPoint": 20
- },
- {
-  "id": "x39-dq-multi",
-  "text": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\n\nThird paragraph is also long long long long long long long long long long long.\"\n  (a))\n",
-  "point": 20,
-  "expect": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\n\nThird paragraph is also long long long long long long long long long long long.\"\n  (a))\n",
-  "expectPoint": 20
- },
- {
-  "id": "x39-dq-open",
-  "text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
-  "point": 14,
-  "expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
-  "expectPoint": 14
- },
- {
-  "id": "x39-dq-quote",
-  "text": "(defun f ()\n  \"Use \\\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\\\" here and \\\\= there.\"\n  (a))\n",
-  "point": 24,
-  "expect": "(defun f ()\n  \"Use \\\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16\nw17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34\nw35 w36 w37 w38 w39\\\" here and \\\\= there.\"\n  (a))\n",
-  "expectPoint": 24
- },
- {
-  "id": "x39-dq-second",
-  "text": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\"\n  (a))\n",
-  "point": 85,
-  "expect": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\"\n  (a))\n",
-  "expectPoint": 85
- },
- {
-  "id": "x39-dq-short",
-  "text": "(defun f ()\n  \"Short docstring.\"\n  (a))\n",
-  "point": 20,
-  "expect": "(defun f ()\n  \"Short docstring.\"\n  (a))\n",
-  "expectPoint": 20
- },
- {
-  "id": "x39-dq-top",
-  "text": "\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n",
-  "point": 5,
-  "expect": "\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-before",
-  "text": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n(foo)\n",
-  "point": 5,
-  "expect": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;; c35 c36 c37 c38 c39\n(foo)\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-code",
-  "text": "(foo a b) ; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "point": 5,
-  "expect": "(foo a b) ; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14\n\t  ; c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28\n\t  ; c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-ind",
-  "text": "(defun f ()\n  ;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n  (a))\n",
-  "point": 18,
-  "expect": "(defun f ()\n  ;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16\n  ;; c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32\n  ;; c33 c34 c35 c36 c37 c38 c39\n  (a))\n",
-  "expectPoint": 18
- },
- {
-  "id": "x39-cq-mixed",
-  "text": ";; one two three\n; four five six\n;; seven eight\n",
-  "point": 5,
-  "expect": ";; one two three\n; four five six\n;; seven eight\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-nospace",
-  "text": ";;c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "point": 5,
-  "expect": ";;c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;;c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;;c35 c36 c37 c38 c39\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-short",
-  "text": ";; short\n;; lines\n;; here\n",
-  "point": 5,
-  "expect": ";; short lines here\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-single",
-  "text": "; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "point": 5,
-  "expect": "; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n; c35 c36 c37 c38 c39\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-top",
-  "text": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "point": 5,
-  "expect": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;; c35 c36 c37 c38 c39\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-triple",
-  "text": ";;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
-  "point": 5,
-  "expect": ";;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16\n;;; c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32\n;;; c33 c34 c35 c36 c37 c38 c39\n",
-  "expectPoint": 5
- },
- {
-  "id": "x39-cq-two",
-  "text": ";; first paragraph one two three four five six seven eight nine ten eleven twelve thirteen\n;; still first\n;;\n;; second paragraph one two three four five six seven eight nine ten eleven twelve\n",
-  "point": 5,
-  "expect": ";; first paragraph one two three four five six seven eight nine ten\n;; eleven twelve thirteen still first\n;;\n;; second paragraph one two three four five six seven eight nine ten eleven twelve\n",
-  "expectPoint": 5
- }
+{
+"id": "x39-dq-deep",
+"text": "(defun f ()\n  (let ((x 1))\n    \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n    (a)))\n",
+"point": 35,
+"expect": "(defun f ()\n  (let ((x 1))\n    \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n    (a)))\n",
+"expectPoint": 35
+},
+{
+"id": "x39-dq-defun",
+"text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x39-dq-defvar",
+"text": "(defvar v 1\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\")\n",
+"point": 20,
+"expect": "(defvar v 1\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\")\n",
+"expectPoint": 20
+},
+{
+"id": "x39-dq-multi",
+"text": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\n\nThird paragraph is also long long long long long long long long long long long.\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\n\nThird paragraph is also long long long long long long long long long long long.\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x39-dq-open",
+"text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
+"point": 14,
+"expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n  (a))\n",
+"expectPoint": 14
+},
+{
+"id": "x39-dq-quote",
+"text": "(defun f ()\n  \"Use \\\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\\\" here and \\\\= there.\"\n  (a))\n",
+"point": 24,
+"expect": "(defun f ()\n  \"Use \\\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16\nw17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34\nw35 w36 w37 w38 w39\\\" here and \\\\= there.\"\n  (a))\n",
+"expectPoint": 24
+},
+{
+"id": "x39-dq-second",
+"text": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\"\n  (a))\n",
+"point": 85,
+"expect": "(defun f ()\n  \"First line is a long one that goes on and on and on and on and on.\nSecond line.\"\n  (a))\n",
+"expectPoint": 85
+},
+{
+"id": "x39-dq-short",
+"text": "(defun f ()\n  \"Short docstring.\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"Short docstring.\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x39-dq-top",
+"text": "\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39\"\n",
+"point": 5,
+"expect": "\"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36\nw37 w38 w39\"\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-before",
+"text": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n(foo)\n",
+"point": 5,
+"expect": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;; c35 c36 c37 c38 c39\n(foo)\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-code",
+"text": "(foo a b) ; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"point": 5,
+"expect": "(foo a b) ; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14\n\t  ; c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28\n\t  ; c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-ind",
+"text": "(defun f ()\n  ;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n  (a))\n",
+"point": 18,
+"expect": "(defun f ()\n  ;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16\n  ;; c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32\n  ;; c33 c34 c35 c36 c37 c38 c39\n  (a))\n",
+"expectPoint": 18
+},
+{
+"id": "x39-cq-mixed",
+"text": ";; one two three\n; four five six\n;; seven eight\n",
+"point": 5,
+"expect": ";; one two three\n; four five six\n;; seven eight\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-nospace",
+"text": ";;c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"point": 5,
+"expect": ";;c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;;c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;;c35 c36 c37 c38 c39\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-short",
+"text": ";; short\n;; lines\n;; here\n",
+"point": 5,
+"expect": ";; short lines here\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-single",
+"text": "; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"point": 5,
+"expect": "; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n; c35 c36 c37 c38 c39\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-top",
+"text": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"point": 5,
+"expect": ";; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17\n;; c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34\n;; c35 c36 c37 c38 c39\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-triple",
+"text": ";;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36 c37 c38 c39\n",
+"point": 5,
+"expect": ";;; c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16\n;;; c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32\n;;; c33 c34 c35 c36 c37 c38 c39\n",
+"expectPoint": 5
+},
+{
+"id": "x39-cq-two",
+"text": ";; first paragraph one two three four five six seven eight nine ten eleven twelve thirteen\n;; still first\n;;\n;; second paragraph one two three four five six seven eight nine ten eleven twelve\n",
+"point": 5,
+"expect": ";; first paragraph one two three four five six seven eight nine ten\n;; eleven twelve thirteen still first\n;;\n;; second paragraph one two three four five six seven eight nine ten eleven twelve\n",
+"expectPoint": 5
+},
+{
+"id": "x40-cq-cont",
+"text": "(foo) ; one two three four five six seven eight nine ten eleven twelve thirteen\n      ; fourteen fifteen sixteen seventeen\n",
+"point": 2,
+"expect": "(foo) ; one two three four five six seven eight nine ten eleven twelve\n      ; thirteen fourteen fifteen sixteen seventeen\n",
+"expectPoint": 2
+},
+{
+"id": "x40-cq-two",
+"text": "(a) ; one two three four five six seven eight nine ten eleven twelve thirteen fourteen\n(b) ; second\n",
+"point": 2,
+"expect": "(a) ; one two three four five six seven eight nine ten eleven twelve\n    ; thirteen fourteen\n(b) ; second\n",
+"expectPoint": 2
+},
+{
+"id": "x40-dq-close",
+"text": "(defun f ()\n  \"xx01 xx02 xx03 xx04 xx05 xx06 xx07 xx08 xx09 xx10 xx11 xx12 xx13 xx14 xx15 xx16 xx17 xx18 xx19\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"xx01 xx02 xx03 xx04 xx05 xx06 xx07 xx08 xx09 xx10 xx11 xx12 xx13 xx14\nxx15 xx16 xx17 xx18 xx19\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x40-dq-cmtfirst",
+"text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 ; not a comment\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 ; not a comment\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x40-dq-indented",
+"text": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\n  more words here\"\n  (a))\n",
+"point": 20,
+"expect": "(defun f ()\n  \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\n  more words here\"\n  (a))\n",
+"expectPoint": 20
+},
+{
+"id": "x40-dq-msg",
+"text": "(message \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\")\n",
+"point": 12,
+"expect": "(message \"w01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\")\n",
+"expectPoint": 12
+},
+{
+"id": "x40-dq-paras",
+"text": "(defun f ()\n  \"First paragraph.\n\nw01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\"\n  (a))\n",
+"point": 41,
+"expect": "(defun f ()\n  \"First paragraph.\n\nw01 w02 w03 w04 w05 w06 w07 w08 w09 w10 w11 w12 w13 w14 w15 w16 w17 w18\nw19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29\"\n  (a))\n",
+"expectPoint": 41
+}
 ]

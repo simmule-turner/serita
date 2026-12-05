@@ -279,9 +279,9 @@ A file opens in the mode its name gives: .org is Org, .txt, .text and README are
 - mark-paragraph :: M-h marks the paragraph around point.
 - beginning-of-defun :: C-M-a moves to the start of the defun before the cursor (in an Org buffer, of the element). A defun starts at an open parenthesis in column 0, as in Emacs.
 - end-of-defun :: C-M-e moves to the end of the defun at or after the cursor.
-- mark-defun :: C-M-h selects the defun around the cursor.
+- mark-defun :: C-M-h selects the defun around the cursor (in an Org buffer, the element and the blank line before it).
 - indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).
-- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40.
+- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40. With a region it comments the lines (or uncomments them when they are all comments), and C-u M-; uncomments. In an Org buffer it opens a "# " line above, fills a blank line with "# ", goes to the text of a comment, and on a heading toggles COMMENT. Text and plain buffers say there is no comment syntax.
 - transpose-sexps :: C-M-t swaps the expression before point with the one after it (outside Org).
 In an Emacs Lisp buffer TAB indents the line as Lisp (forms line up under their first argument, a body is indented two, tab characters fill the indentation) and highlights the code as Emacs does; RET starts the new line indented; DEL on a tab turns it into spaces and deletes one column.
 In the plain modes TAB lines up with the next word on the line above, or goes to the next tab stop (tab characters, width 8), and RET starts a line indented like the one above; C-j starts one with no indentation.

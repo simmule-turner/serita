@@ -75,3 +75,22 @@ export function defunAt(text, p) {
   begin = lines.slice(i + 1).reduce((a, l) => a - l.length - 1, begin);
   return { begin, end: ends[k] };
 }
+
+// ---- Org buffers (Emacs 30.1, conformance 0.1.139 and 0.1.140): the defun keys move over elements.
+import { elementAt } from './elements.js';
+import { backwardElement } from './motionkeys.js';
+
+/** C-M-a in Org: the start of the element at point, or of the one before it when point is already there. */
+export function orgBeginningOfDefun(text, p) {
+  const r = elementAt(text, p);
+  return p > r.begin ? r.begin : backwardElement(text, p).pos;
+}
+/** C-M-e in Org: the end of the element at point. */
+export const orgEndOfDefun = (text, p) => elementAt(text, p).end;
+/** C-M-h in Org: from the start of the element before the end of the one at point, taking a blank line before it. */
+export function orgDefunAt(text, p) {
+  const end = elementAt(text, p).end;
+  let begin = orgBeginningOfDefun(text, end);
+  if (begin > 0 && text[begin - 1] === '\n' && (begin === 1 || text[begin - 2] === '\n')) begin--;
+  return { begin, end };
+}

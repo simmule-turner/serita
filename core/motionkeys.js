@@ -100,6 +100,16 @@ export function backwardElement(text, p) {
   let q = p;
   while (q > 0 && /\s/.test(text[q - 1])) q--;
   if (q === 0) return { error: 'Cannot move further up', pos: p };
-  const prev = elementAt(text, q - 1);
+  // At a heading: the heading before it of the same level, or the parent (conformance 0.1.140).
+  const here = /^(\*+)[ \t]/.exec(text.slice(p, text.indexOf('\n', p) < 0 ? text.length : text.indexOf('\n', p)));
+  if (here) {
+    const re = /^(\*+)[ \t]/gm;
+    let found = null;
+    for (let m = re.exec(text); m && m.index < p; m = re.exec(text)) if (m[1].length <= here[1].length) found = m.index;
+    if (found !== null) return { text, pos: found };
+  }
+  // The element before: its start is found from the start of its last line, so a list item is the item and not its first paragraph.
+  const ls = text.lastIndexOf('\n', q - 1) + 1;
+  const prev = elementAt(text, ls);
   return { text, pos: prev ? prev.begin : 0 };
 }

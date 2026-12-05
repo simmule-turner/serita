@@ -33,7 +33,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
 - In the minibuffer, C-u and its digits, C-x C-x, M-<, M->, undo and C-q; the minibuffer's own M-p, M-n, M-r and M-s (history) are only partly there. Batch Emacs cannot read the minibuffer from keys, so the oracle can only be asked which commands those keys run there.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.
-- Emacs Lisp mode and fill: M-; and M-q on a region (a batch Emacs has no active region, so conformance 0.1.139 could not show them), M-q with C-u justification (Emacs puts the extra spaces in the middle gaps), M-q on a docstring whose lines are indented, and C-M-a, C-M-e and C-M-h on Org headings, lists and tables.
+- Emacs Lisp mode and fill: M-q on a region in an Org buffer, C-u M-q where the extra blanks do not divide evenly over the gaps (conformance 0.1.140 showed one case), and M-; with a number prefix.
 
 * Later: links and markup
 - Link types that need other programs (info, gnus, rmail, bbdb, w3m).

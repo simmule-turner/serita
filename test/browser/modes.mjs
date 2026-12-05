@@ -48,6 +48,13 @@ ok((await page.locator('#hl .fl-keyword').count()) >= 1, 'emacs-lisp-mode colors
 await at('(a)', 3);
 await page.keyboard.press('Alt+;');
 ok((await text()) === '(a)\t\t\t\t\t;', 'M-; puts a comment in column 40');
+await at('(foo a)\n(bar b)\n', 0);
+await ctrl(' '); await ctrl('n');
+await page.keyboard.press('Alt+;');
+ok((await text()) === ';; (foo a)\n(bar b)\n', 'M-; on a region comments its lines');
+await ctrl(' '); await ctrl('n');
+await page.keyboard.press('Alt+;');
+ok((await text()) === ';; (foo a)\n;; (bar b)\n', 'M-; on a region of text with one comment line comments the other');
 await mx('text-mode');
 ok((await page.locator('#hl .fl-keyword').count()) === 0, 'text-mode does not color Lisp');
 ok((await page.locator('#modeline').textContent()).includes('(Text)'), 'the mode line names the mode');

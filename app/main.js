@@ -78,6 +78,7 @@ import { exportSlides } from '../core/export-slides.js';
 import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
 import * as defun from '../core/defun.js';
+import { commentOrUncomment, fillRegion, hasCommentSyntax } from '../core/regioncmds.js';
 import * as lispMode from '../core/lisp-mode.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
 import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
@@ -4265,25 +4266,28 @@ const COMMANDS = {
   'toggle-radio-button': () => listEdit((t, l, c) => lists.toggleRadio(t, l, c, { list: arg?.list ? (arg.list >= 16 ? 16 : 4) : null })),
   'comment-dwim': () => {
     const mode = bufferMode();
-    if (mode === 'emacs-lisp') keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p)));
-    else if (mode === 'org') keyEdit((t, p) => lispMode.orgComment(t, p));
-    else { message('No comment syntax defined', true); beep(); }
+    if (!hasCommentSyntax(mode)) { message('No comment syntax defined', true); beep(); return; }
+    if (regionPM()) { regionEdit((t, p, m) => commentOrUncomment(t, p, m, mode, { uncomment: Boolean(arg?.list) })); return; }
+    if (mode === 'emacs-lisp') { keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p))); return; }
+    const t = currentBuffer().text; const p = cursorOffset();
+    if (/^\*+ /.test(t.slice(t.lastIndexOf('\n', p - 1) + 1))) toggleCommentHere(); // M-; on a heading toggles COMMENT
+    else keyEdit((x, q) => lispMode.orgComment(x, q));
   },
   // In an Org buffer Emacs's defun keys move over elements (conformance 0.1.139): the start and end of the paragraph, block or table at point.
   'beginning-of-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
     let at;
-    if (bufferMode() === 'org') { const r = elementAt(t, p); at = p > r.begin ? r.begin : backwardElement(t, p).pos; } else at = defun.beginningOfDefun(t, p, argN() ?? 1);
+    at = bufferMode() === 'org' ? defun.orgBeginningOfDefun(t, p) : defun.beginningOfDefun(t, p, argN() ?? 1);
     pushMark(p); placeOffset(at);
   },
   'end-of-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
-    const at = bufferMode() === 'org' ? elementAt(t, p).end : defun.endOfDefun(t, p, argN() ?? 1);
+    const at = bufferMode() === 'org' ? defun.orgEndOfDefun(t, p) : defun.endOfDefun(t, p, argN() ?? 1);
     pushMark(p); placeOffset(at);
   },
   'mark-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
-    const r = bufferMode() === 'org' ? elementAt(t, p) : defun.defunAt(t, p);
+    const r = bufferMode() === 'org' ? defun.orgDefunAt(t, p) : defun.defunAt(t, p);
     if (!r) { message('No defun here', true); beep(); return; }
     pushMark(r.end); markOf().active = true; placeOffset(r.begin); paintOverlay();
   },
@@ -4595,6 +4599,7 @@ const COMMANDS = {
   'org-fill-paragraph': () => {
     const a = arg;
     const mode = bufferMode();
+    if (mode !== 'org' && regionPM()) { regionEdit((t, p, m) => fillRegion(t, p, m, { column: fillColumn(), justify: Boolean(a?.list) })); return; }
     if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillLisp(t, p, { column: fillColumn(), justify: Boolean(a?.list) }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
     keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
   },
@@ -4647,6 +4652,24 @@ function pushMark(p) {
   m.at = p;
 }
 /** The region as [start, end] in the real text: a selection, else the mark and point; null when there is none. */
+/** The active region as point and mark, or null. */
+function regionPM() {
+  if (editor.selectionStart !== editor.selectionEnd) {
+    const a = toFull(cur.proj, editor.selectionStart); const b = toFull(cur.proj, editor.selectionEnd);
+    return cursorOffset() === a ? { point: a, mark: b } : { point: b, mark: a };
+  }
+  const m = markOf();
+  return m.active && m.at !== null ? { point: cursorOffset(), mark: m.at } : null;
+}
+/** Runs a command on the active region: fn(text, point, mark) returns the new text, point and mark; the region is then off. */
+function regionEdit(fn) {
+  const reg = regionPM();
+  let res = null;
+  keyEdit((t) => { res = fn(t, reg.point, reg.mark); return res; });
+  const m = markOf();
+  if (res && res.mark !== undefined) m.at = res.mark;
+  m.active = false;
+}
 function regionBounds() {
   if (editor.selectionStart !== editor.selectionEnd) return [toFull(cur.proj, editor.selectionStart), toFull(cur.proj, editor.selectionEnd)];
   const m = markOf();

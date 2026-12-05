@@ -169,7 +169,6 @@ export function fillLisp(text, pos, { column = 70, docColumn = 72, justify = fal
   if (semi !== undefined) return fillComment(text, pos, semi, column, justify);
   const str = strings.find(([a, b]) => a < pos && pos <= b);
   if (str) return fillString(text, pos, str, docColumn, justify);
-  void ls;
   return null;
 }
 
@@ -182,23 +181,21 @@ function fillComment(text, pos, semi, column, justify) {
   const beforeSemi = text.slice(starts[row], semi);
   const trailing = beforeSemi.trim() !== '';
   const marker = /^;+[ \t]?/.exec(text.slice(semi))[0];
-  const prefix = trailing ? beforeSemi + marker : beforeSemi + marker;
+  const prefix = beforeSemi + marker;
   const cont = trailing ? indentTo(0, columnOf(beforeSemi)) + marker : prefix;
   const textOf = (l) => l.slice(prefix.length);
-  const sameKind = (l) => !trailing ? l.startsWith(prefix) && textOf(l).trim() !== '' : /^[ \t]*;/.test(l) && l.startsWith(cont) && textOf(l).trim() !== '' && columnOf(/^[ \t]*/.exec(l)[0]) === columnOf(beforeSemi);
   if (!trailing && textOf(lines[row]).trim() === '') return null;
   let from = row; let to = row;
   if (!trailing) { while (from > 0 && lines[from - 1].startsWith(prefix) && textOf(lines[from - 1]).trim() !== '') from--; }
   while (to + 1 < lines.length && (trailing ? (lines[to + 1].startsWith(cont) && columnOf(/^[ \t]*/.exec(lines[to + 1])[0]) === columnOf(beforeSemi) && !/\S/.test(lines[to + 1].slice(0, cont.length - marker.length))) : lines[to + 1].startsWith(prefix) && textOf(lines[to + 1]).trim() !== '')) to++;
-  void sameKind;
   const first = trailing ? lines[from].slice(prefix.length) : textOf(lines[from]);
   const body = [first, ...lines.slice(from + 1, to + 1).map((l) => l.slice(cont.length))].join('\n');
   let off = 0;
   for (let i = from; i < row; i++) off += (i === from ? first.length : lines[i].length - cont.length) + 1;
   const rowStart = starts[row] + (row === from ? prefix.length : cont.length);
   off += Math.max(0, pos - rowStart);
-  if (pos < rowStart) { const r0 = fillParagraph(`${body}\n`, 0, { column: column - columnOf(prefix), plain: true, justify, random: () => 0.5 }); return { text: head2(lines, from, to, r0.text, prefix, cont, trailing, lines[from]), pos }; }
-  const r = fillParagraph(`${body}\n`, off, { column: column - columnOf(prefix), plain: true, justify, random: () => 0.5 });
+  if (pos < rowStart) { const r0 = fillParagraph(`${body}\n`, 0, { column: column - columnOf(prefix), plain: true, justify }); return { text: head2(lines, from, to, r0.text, prefix, cont, trailing, lines[from]), pos }; }
+  const r = fillParagraph(`${body}\n`, off, { column: column - columnOf(prefix), plain: true, justify });
   const out = r.text.replace(/\n$/, '').split('\n');
   const firstLine = (row === from || trailing ? lines[from].slice(0, prefix.length) : prefix) ;
   const rows = out.map((l, k) => (k === 0 ? firstLine : cont) + l);
@@ -228,11 +225,12 @@ function fillString(text, pos, [open, close], column, justify) {
   while (row + 1 < lines.length && startsAt[row + 1] <= rel) row++;
   if (/^[ \t]*$/.test(lines[row])) return null;
   let from = row; let to = row;
-  while (from > 0 && !/^[ \t]*$/.test(lines[from - 1])) from--;
-  while (to + 1 < lines.length && !/^[ \t]*$/.test(lines[to + 1])) to++;
+  // A line that starts with blanks starts a paragraph of its own (conformance 0.1.140).
+  while (from > 0 && !/^[ \t]*$/.test(lines[from - 1]) && !/^[ \t]/.test(lines[from])) from--;
+  while (to + 1 < lines.length && !/^[ \t]*$/.test(lines[to + 1]) && !/^[ \t]/.test(lines[to + 1])) to++;
   const body = lines.slice(from, to + 1).join('\n');
   const off = rel - startsAt[from];
-  const r = fillParagraph(`${body}\n`, off, { column, plain: true, justify, random: () => 0.5 });
+  const r = fillParagraph(`${body}\n`, off, { column, plain: true, justify });
   const filled = r.text.replace(/\n$/, '');
   const before = inner.slice(0, startsAt[from]);
   const after = inner.slice(startsAt[to] + lines[to].length);
@@ -252,11 +250,12 @@ export function commentKill(text, pos) {
   return { text: text.slice(0, a) + text.slice(e), pos: Math.min(pos, a) };
 }
 
-/** M-; in an Org buffer (conformance 0.1.139): a line that is not a comment gets a comment line "# " above it, with point after the "# ". */
+/** M-; in an Org buffer (conformance 0.1.139 and 0.1.140): a line that is not a comment gets a comment line "# " above it, a blank line gets the "# " itself, and on a comment point goes to its text, always after the "# ". A heading toggles COMMENT, which the caller does. */
 export function orgComment(text, pos) {
   const ls = lineStart(text, pos);
   const line = text.slice(ls, lineEnd(text, pos));
-  if (/^[ \t]*#( |$)/.test(line)) return { text, pos };
+  const mark = /^[ \t]*#(?: |$)/.exec(line);
+  if (mark) return { text, pos: ls + mark[0].length }; // an existing comment: point goes to its text
   if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls)}`, pos: ls + 2 };
   return { text: `${text.slice(0, ls)}# \n${text.slice(ls)}`, pos: ls + 2 };
 }

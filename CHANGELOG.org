@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.32
+M-; on a region comments the lines out, or brings them back when they are all comments, in Emacs Lisp and Org buffers; C-u M-; uncomments. M-q on a region wraps each paragraph in it, and C-u M-q now pads the lines the way Emacs does. In an Org buffer M-; fills a blank line, goes to the text of a comment and toggles COMMENT on a heading, and C-M-h marks the element as Emacs does. A docstring line that starts with spaces stays a paragraph of its own.
+Verified: 21 more replays against Emacs 30.1 (region comments and fill, Org M-;, justification, Org defun keys, docstrings).
+
 * 0.17.31
 M-q in Emacs Lisp now wraps docstrings (column 72) as well as comments, including a comment after code, and in text and plain buffers a line that starts with -, >, ; or spaces keeps that prefix on the lines that follow. C-M-a, C-M-e and C-M-h skip column-0 parentheses inside strings and mark a defun with its comments, and in Org buffers they move over elements. M-a and M-e stop at headings and list items, plain buffers use blank lines only, C-u M-; removes a comment, M-; in Org opens a comment line, and more forms (with-eval-after-load, thread-first) indent as Emacs does.
 Verified: 160 replays against Emacs 30.1 (fill, defun motion, sentence motion, comments, indentation).

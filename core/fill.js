@@ -37,7 +37,7 @@ function paragraphLines(rows, types, row) {
   return { from, to, first, hang, isItem, firstRow: isItem ? r : from };
 }
 
-export function fillParagraph(text, p, { column = 70, justify = false, random = Math.random, plain = false } = {}) {
+export function fillParagraph(text, p, { column = 70, justify = false, plain = false } = {}) {
   const trailing = text.endsWith('\n');
   const rows = text.split('\n');
   if (trailing) rows.pop();
@@ -88,7 +88,10 @@ export function fillParagraph(text, p, { column = 70, justify = false, random = 
       const gaps = l.words.length - 1;
       let extra = column - colLen(s);
       const add = new Array(gaps).fill(0);
-      while (extra-- > 0) add[Math.floor(random() * gaps)]++;
+      // Emacs 30.1 (conformance 0.1.140) spreads the extra blanks evenly, one in each stretch of gaps, the first one nearer the middle.
+      const base = Math.floor(extra / gaps); const rem = extra % gaps;
+      for (let k = 0; k < gaps; k++) add[k] = base;
+      for (let k = 0; k < rem; k++) add[Math.ceil(((k + 0.5) * gaps) / rem) - 1]++;
       s = l.prefix;
       l.words.forEach((x, k) => { s += (k ? (l.words[k - 1].double ? '  ' : ' ') + ' '.repeat(add[k - 1]) : '') + x.w; });
     }
