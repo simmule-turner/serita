@@ -62,6 +62,10 @@ Folding is the same in the Outline and Text views.
 - org-priority-up :: raises the priority of the heading.
 - org-priority-down :: lowers the priority of the heading.
 - org-set-effort :: sets the Effort property of the entry.
+- org-encrypt-entry :: encrypts the entry with a passphrase asked twice: the heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. An entry that is already encrypted is left alone.
+- org-decrypt-entry :: asks for the passphrase and puts the text of the entry back.
+- org-encrypt-entries :: encrypts every entry tagged ~:crypt:~ with one passphrase.
+- org-decrypt-entries :: decrypts every encrypted entry tagged ~:crypt:~ with one passphrase.
 - org-add-note :: adds a note to the entry's log.
 - org-clock-in :: starts the clock on the heading.
 - org-clock-out :: stops the clock and records the time.
@@ -145,6 +149,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-search-view :: shows the entries whose text matches the words you type.
 - org-agenda-file-to-front :: adds the file to the agenda files, at the front.
 - org-remove-file :: removes the file from the agenda files.
+- org-cycle-agenda-files :: C-' and C-, visit the next file on the agenda files list, or the first one when the current buffer is not on it or is the last.
 - calendar :: shows a calendar of three months, with the holidays and diary entries marked.
 - sunrise-sunset :: shows the times of sunrise and sunset for today at your latitude and longitude.
 - calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month.

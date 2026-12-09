@@ -1,0 +1,128 @@
+[
+ {
+  "name": "x47-cr-enc-two-all",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCJY8j+GS8+iT/0jwB1U2iDt6DFZIKeYflVASjR6gP8xkWlQ5laiYRacLl\n2vwq6VQZy2Cf+Z+MNxsfgB3xACbhdG4uf3h4fc4=\n=cjkO\n-----END PGP MESSAGE-----\n",
+  "text": "first\n"
+ },
+ {
+  "name": "x47-cr-gpgcli",
+  "by": "gpg 2.x",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCnu1+BfSgKvz/0jsBNzWM5dkbQij4eGKP+jd4WnSBOclZhmYeDL8cwAWX\nGPFa+cDNg85UdL/4Q6WJwL+FFaZyJ1+oEdFFbQ==\n=0x16\n-----END PGP MESSAGE-----\n",
+  "text": "hello\n"
+ },
+ {
+  "name": "x47-cr-twice",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCiGYuNk+Q95//0kIB6ZS+Vk31qAk2W+QGPslmeXJvhJc1qrTIFEu4jrGU\nT698SxiP92bm7J0Cdlc7HgFfS8yWbFToi2NeuCOLcDBY4oE=\n=IDLQ\n-----END PGP MESSAGE-----\n",
+  "text": "secret body\n"
+ },
+ {
+  "name": "x47-cr-wrong",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCnB1gTi065p//0kIBfrLpqskmCZdCeHHwV7ajFJvWOrKCxBy/+/JBF8uH\nmCZbCi1C5mn2aByblEnoPrhkguAfBch71tu+zklrKmMaA1w=\n=SB9p\n-----END PGP MESSAGE-----\n",
+  "text": "secret body\n"
+ },
+ {
+  "name": "x48-cr-after",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCuzbWhmX3OwX/0kIBjVKMfkCgY+36VBfkUrUPpheoRLeV0vr9M6mGJ+ao\nI8IOCRO/ceT5W5sY1kzHaKxMPw1Rhu87dM2o0CryjJGs0Ck=\n=TQwF\n-----END PGP MESSAGE-----\n",
+  "text": "secret body\n"
+ },
+ {
+  "name": "x48-cr-blank",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCobdLvY7jJ1v/0j0B97x8h0JLb4acs6HTwrvozbI9c1OueOTzVvsSOt7I\nvCgDXobUDaC7HOjT+BxjKKGEKAwMZnlKpg30bDdy\n=/naG\n-----END PGP MESSAGE-----\n",
+  "text": "secret\n"
+ },
+ {
+  "name": "x48-cr-children",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCjhxjvcq+/73/0lQBw4P+ibcmpqZmg08aYavtJMiHs4Shzud4vRVDy9MX\nXgRHeW06LC9NrZLenS0HF9mXFKPGEdflSLK0YMKG/SdGpBvAi6mEz4j45Ip3WBur\n7OnBoAQ=\n=cF05\n-----END PGP MESSAGE-----\n",
+  "text": "text\n** C1\nc1 text\n** C2 :crypt:\nc2 text\n"
+ },
+ {
+  "name": "x48-cr-empty",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCZl/otnT4A3H/0jUBnfPpv1g5RNuz7Mo/jlY2ZAv7dKhbVFsxKtmWF2AW\nhGqQFgm0eybbQxlGSy2tXUMYsf07CA==\n=EpHU\n-----END PGP MESSAGE-----\n",
+  "text": ""
+ },
+ {
+  "name": "x48-cr-gpgcrlf",
+  "by": "gpg 2.x",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCl2ea+AAbcVP/0jgBwvf00Xi8sAcI2es0f53l8jKm5ddfMFcMh27pOjZ8\nzuUdhFsTMNrcd+BPNsnhX3+axcY/3lKisg==\n=4jIo\n-----END PGP MESSAGE-----\n",
+  "text": "a\nb"
+ },
+ {
+  "name": "x48-cr-gpgutf",
+  "by": "gpg 2.x",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMC24SHccELBfH/0kEBfchBnFYBWqLbhERNg0OOzoOxEeBhgXnj3rg54oRG\nM/cbPAOzHY+sq6RiB99d5K6/FuaXrX7GRA/RDhT27J/CgA==\n=Sao6\n-----END PGP MESSAGE-----\n",
+  "text": "üñí ✓\n"
+ },
+ {
+  "name": "x48-cr-indent",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCLC5J19jx2vT/0k4BhspE+u46YYyezi/fSJPtJynEpt4FY5YLsklKEzYu\nqlHXtCBJSUysoqV6ez+Whw8UQodeAmIjRNQdWkjX7CTTuvdUGglY5EAt0s6iYpU=\n=R8bW\n-----END PGP MESSAGE-----\n",
+  "text": "  indented body\n  more\n"
+ },
+ {
+  "name": "x48-cr-long",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMC3LD3hm2Rttn/0n0BVRplN7gZ5KwHg89/lcfrHYy1PozdZUoylrsObHHh\nka4thc/7f3ADO40gsk5qfJjZ6SozWodjR+DfY4OCJH08Qy3iUt012Xq6Chcq3Ad0\n07kUbe67NyI/LPg64yLdbJHitVUUEDgY+1nCvLkMZ0A2TJwimYvYwUgzN6zAUw==\n=zs+N\n-----END PGP MESSAGE-----\n",
+  "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. \n"
+ },
+ {
+  "name": "x48-cr-multi",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCUCy5hkoXlST/0lABI4bZypzRK8BHmKWqqJSzGmpAb51PC2rXasyz4YWq\nBHvaJMttfF6rk5mVPENHJn78OHfv5RwNlw4QbPI87kheIB5BmQaiGhf61Tt3epoz\nog==\n=gvxe\n-----END PGP MESSAGE-----\n",
+  "text": "line one\nline two\n\n- item\n"
+ },
+ {
+  "name": "x48-cr-notag",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCz4cLQL73JOf/0jsBNL1pNrlO9yUQHTmc/prCDDuV8Lw3kHa0rTa0m5Qd\nFu67t5iaiaxeBZtbtm9UtvM6GtjdYBfFgNNncg==\n=ftOJ\n-----END PGP MESSAGE-----\n",
+  "text": "body\n"
+ },
+ {
+  "name": "x48-cr-planning",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCKekeQ3iAEW3/0j0BJuEIa98Q9hIMGZjNfpZ+ukLbHeFMNthjxbR7qmtV\niai07dQwgAUpA2PWVxwVuECinFULretz5aRsOF5w\n=jDk+\n-----END PGP MESSAGE-----\n",
+  "text": "secret\n"
+ },
+ {
+  "name": "x48-cr-props",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMC1NWmTLdeG53/0k8BduKV9zHiUU3S8B3co9M1CF/eovGKVF+yZZ3rJ8Sx\nPIb9eQIQ8TY33Du0iZSgqsFOQvxPn8A1aa00610/+6ZcnLhYoC4NYbz0wbLlHSl/\n=H+zj\n-----END PGP MESSAGE-----\n",
+  "text": "secret\n** Child\nchild text\n"
+ },
+ {
+  "name": "x48-cr-short",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCH2MitzeFeKP/0kIBICisG6eGcdaBjAuzXZgwEvHnrQVtj72OG/fO8wH2\nCIGWSqD+EiHE9OTl1J0sanRPCrJOhKGtGNAGUb8dTNvv2BU=\n=jImw\n-----END PGP MESSAGE-----\n",
+  "text": "secret body\n"
+ },
+ {
+  "name": "x48-cr-utf8",
+  "by": "Emacs 30.1 EasyPG",
+  "passphrase": "secret",
+  "armor": "-----BEGIN PGP MESSAGE-----\n\njA0ECQMCQSlHEmEIesP/0kcBr7v1/GYPFujFwUXJxP9LomzSE12W9zGSjhsPWC9w\nGg1BRNCPv2WK+R6drD0tniWJdpC5EFwMyEJO/tn29LzWyIlDAC6cpg==\n=vhuw\n-----END PGP MESSAGE-----\n",
+  "text": "üñí ✓ text\n"
+ }
+]

@@ -38,7 +38,7 @@ const GUIDE = [
   ['C-c M-w', 'org-refile-copy', 'bound'],
   ['C-c C-x C-a', 'org-archive-subtree-default', 'bound'], ['C-c C-x C-s', 'org-archive-subtree', 'bound', 'the same as C-c $'], ['C-c $', 'org-archive-subtree', 'bound'],
   ['C-c [', 'org-agenda-file-to-front', 'bound'], ['C-c ]', 'org-remove-file', 'bound'],
-  ["C-'", 'org-cycle-agenda-files', 'gap', 'agenda files are chosen in the agenda'], ['C-,', 'org-cycle-agenda-files', 'gap'],
+  ["C-'", 'org-cycle-agenda-files', 'bound'], ['C-,', 'org-cycle-agenda-files', 'bound'],
   ["C-c '", 'org-edit-special', 'bound', 'in a table, edits the formulas; source blocks come with Babel'],
   ['C-c C-x f', 'org-footnote-action', 'bound'], ['C-c C-e', 'org-export-dispatch', 'bound'],
   ['C-c ;', 'org-toggle-comment', 'bound'], ['C-c C-,', 'org-insert-structure-template', 'bound'],
@@ -81,5 +81,5 @@ test('every Agenda key is bound, or listed with a reason; the sheet binds f, b a
 });
 test('the gaps are what is left of Phase 8', () => {
   const gaps = GUIDE.filter(([, , status]) => status === 'gap').map(([keys]) => keys);
-  assert.deepEqual(gaps, ['C-c C-x q', "C-'", 'C-,']);
+  assert.deepEqual(gaps, ['C-c C-x q']);
 });

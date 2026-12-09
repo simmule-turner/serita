@@ -38,13 +38,17 @@ await view('Outline');
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Dx'), 'the edit is in the document the Outline view shows');
 
 await page.locator('.ol-head .title').first().click();
-ok((await sheet.textContent()).includes('Promote tree') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
+ok((await sheet.textContent()).includes('Cut') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
 await sheet.locator('.chip', { hasText: 'State' }).click();
 ok((await page.locator('.ol-head .st').first().textContent()) === 'DONE', 'the State chip moves TODO to DONE');
 
-await page.locator('.ol-head .title').nth(1).click();
-await btn('Move up').click();
-ok((await page.locator('.ol-head .title').allTextContents())[0] === 'Dx', 'Move up moves the subtree above its sibling');
+{
+  const g = await page.locator('.ol-head').nth(1).locator('.grip').boundingBox();
+  const top = await page.locator('.ol-head').first().boundingBox();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2, top.y + 2, { steps: 6 }); await page.mouse.up();
+}
+ok((await page.locator('.ol-head .title').allTextContents())[0] === 'Dx', 'dragging a heading by its grip above its sibling moves the subtree');
 
 await page.locator('.ol-head .title').first().click();
 await btn('Edit title').click();
@@ -69,7 +73,7 @@ ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Pa
 
 // The heading actions are chips for what is set, then Text and Structure; Edit body edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Insert","Clock","Level and place","Subtree · 1 heading"]', 'the heading actions are grouped Text, Attach, Insert, Clock, Level and place, Subtree, with the values that are set as chips above');
+ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Insert","Clock","Subtree · 1 heading"]', 'the heading actions are grouped Text, Attach, Insert, Clock, Subtree, with the values that are set as chips above');
 await btn('Edit body').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();

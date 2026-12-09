@@ -1,0 +1,20 @@
+#+TITLE: Encrypted entries
+# CC0 1.0: public domain. The passphrase of the encrypted entry below is secret.
+Run these from the Commands list (org-encrypt-entry and the others), or with M-x when Emacs keys are on.
+- [ ] Put the cursor in the first entry below and run org-encrypt-entry; type a passphrase twice. The text under the heading becomes an OpenPGP message.
+- [ ] Run org-decrypt-entry on it and type the same passphrase to get the text back
+- [ ] Run org-encrypt-entries: every entry tagged :crypt: is encrypted with one passphrase
+- [ ] Open the second entry's heading and run org-decrypt-entry with the passphrase secret; Emacs (org-crypt) wrote it
+- [ ] Save this file as notes.org.gpg: it is encrypted whole, and gpg and Emacs open it
+* A private note :crypt:
+The text under this heading is encrypted by org-encrypt-entry.
+It may have several lines and children.
+** A child
+Children are encrypted with their entry.
+* Written by Emacs :crypt:
+-----BEGIN PGP MESSAGE-----
+
+jA0ECQMCH2MitzeFeKP/0kIBICisG6eGcdaBjAuzXZgwEvHnrQVtj72OG/fO8wH2
+CIGWSqD+EiHE9OTl1J0sanRPCrJOhKGtGNAGUb8dTNvv2BU=
+=jImw
+-----END PGP MESSAGE-----

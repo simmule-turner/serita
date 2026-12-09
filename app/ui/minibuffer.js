@@ -19,10 +19,10 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * `complete(text)` gives [{ label, value, hint? }]; the list follows the text.
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', historyKey = null, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, label: name = prompt.replace(/:\s*$/, '') }) {
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
-    const input = h('input', { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });
+    const input = h('input', { type: secret ? 'password' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });
     input.value = value;
     const field = h('label', { class: 'field' }, label, input);
     let items = [];
@@ -91,7 +91,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * @returns {Promise<string | undefined>}
    */
   /** `key` is a regexp: an answer it matches is taken at once, like a question Emacs reads one key for. */
-  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', key = null, showAll = false, fill = false }) {
+  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false }) {
     return new Promise((resolve) => {
       let mb;
       const done = (v) => { mb.remember(v ?? ''); mb.close(); resolve(v); };
@@ -102,7 +102,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         done(require && pick && !complete(text).some((c) => c.value === text) ? pick.value : text);
       };
       mb = open({
-        prompt, value, complete, historyKey, inputMode, showAll, longPrompt: prompt.length > 24,
+        prompt, value, complete, historyKey, inputMode, secret, showAll, longPrompt: prompt.length > 24,
         onInput: (t) => { if (key?.test(t)) done(t); },
         buttons: [{ label: '✓', aria: 'Accept', onclick: accept }, { label: '✕', aria: 'Cancel', onclick: cancel }],
         onPick: complete && !fill ? (it) => done(it.value) : null,

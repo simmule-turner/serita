@@ -31,6 +31,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 #+begin_src emacs-lisp
 (setq org-agenda-files '("capture.org" "weekly-review.org" "project.org"))
 #+end_src
+With these files on the list, C-' or C-, (org-cycle-agenda-files) visits the next one, and from the last one the first.
 ** Capture templates
 #+begin_src emacs-lisp
 (setq org-capture-templates

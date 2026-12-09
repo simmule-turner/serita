@@ -26,7 +26,7 @@ export function chooseMode(name, text = '') {
   const marked = markerMode(text);
   if (marked && MODES.includes(marked)) return marked; // a mode Serita lacks is ignored, as Emacs ignores an unknown one, and the file name decides
   if (name === null || name === undefined) return 'org';
-  const base = name.split('/').pop();
+  const base = name.split('/').pop().replace(/(?<=.)\.gpg$/i, ''); // notes.org.gpg is an Org file, as Emacs's epa-file treats it
   if (base in BY_NAME) return BY_NAME[base];
   const dot = base.lastIndexOf('.');
   if (dot > 0) return BY_EXTENSION[base.slice(dot + 1).toLowerCase()] ?? 'fundamental';

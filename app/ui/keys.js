@@ -168,6 +168,8 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-x C-d': 'clock-display',
   'C-c [': 'agenda-file-add',
   'C-c ]': 'agenda-file-remove',
+  "C-'": 'agenda-files-cycle',
+  'C-,': 'agenda-files-cycle',
   'C-k': 'kill-line',
   'C-d': 'delete-char',
   'M-d': 'kill-word',

@@ -21,7 +21,9 @@ View switches between Outline and Text; both show the same document and the same
 
 The Outline view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Text view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
 
-The values that are set show as chips (state, priority, scheduled, deadline, tags, effort) that you tap to change; + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Below, in two columns: Text (edit the title or the body, add a note), Insert (a heading or a TODO heading below, heading to text and back), Clock (in, out, cancel), Level and place (promote, demote, move) and Subtree (cut, copy, paste after, refile or refile as a copy, archive, archive to a sibling, toggle the ARCHIVE tag).
+The values that are set show as chips (state, priority, scheduled, deadline, tags, effort) that you tap to change; + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Below, in two columns: Text (edit the title or the body, add a note), Insert (a heading or a TODO heading below, heading to text and back), Clock (in, out, cancel) and Subtree (cut, copy, paste after, refile or refile as a copy, archive, archive to a sibling, toggle the ARCHIVE tag).
+
+Drag a heading by the grip ⠿ at its right to move it. A blue line snaps between headings, and a tag says where the heading will go: Into a heading, Same level as one, or Top level. Moving sideways steps through the levels that fit there, rightward being deeper. The chip shows Subtree (the heading with everything under it) or Heading only (the heading and its own text; its children stay where they are); tap the other one with a second finger, or press Shift on a keyboard, to change it. Let go to drop. Letting go over the top bar or the mode line, or pressing Escape, cancels. Promote, demote and move are also the commands M-left, M-right, M-S-left, M-S-right, M-up and M-down, and are in the Commands list.
 
 Tap a cell of a table for its sheet: edit, blank, copy down, field info, copy, cut and paste cells, import, export, transpose, rows, columns, sort, recalculate, sum, formulas, debug and plot. Tap the text of a list item for its sheet: edit, new item (with a checkbox), item to heading, change bullet, sort and repair numbers. The box of a checkbox still toggles it. In the Commands list, the commands that act on a heading or a list item ask which one.
 
@@ -310,7 +312,7 @@ C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:
 Settings, Emacs, Tag inheritance turns inheritance of tags on or off, or limits it to the tags that match a regexp; Tags that are not inherited lists tags that stay on their own heading. Tag searches, the agenda and column views follow them. A ~#+FILETAGS: :work:~ line gives every heading in the file those tags. Searches and views leave out headings that are commented or archived (the ARCHIVE tag), with their subtrees.
 
 ** Agenda files
-The agenda covers the files on the agenda files list, not the tabs that happen to be open; a file that is open shows its current text. C-c [ puts the current file on the list and C-c ] takes it off; Settings, Emacs, Agenda files shows the list and adds files from any storage. The list is saved as ~org-agenda-files~, the way an ~init.el~ would set it.
+The agenda covers the files on the agenda files list, not the tabs that happen to be open; a file that is open shows its current text. C-c [ puts the current file on the list and C-c ] takes it off; C-' or C-, (org-cycle-agenda-files) visits the next file on the list, or the first one when the current tab is not on it or is the last; Settings, Emacs, Agenda files shows the list and adds files from any storage. The list is saved as ~org-agenda-files~, the way an ~init.el~ would set it.
 
 ** Agenda
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else; tap a day to list its entries, and Agenda opens that day in the agenda. Settings, Emacs, Diary file names a file of diary entries (any storage name) and Diary in the agenda shows them with the category Diary, in the calendar too.
@@ -374,6 +376,13 @@ Which headings are listed is set as ~init.el~ writes it, in Settings, Emacs, Ref
 A target is a file (~nil~ is this one, ~org-agenda-files~ is the agenda files) with ~:maxlevel~, ~:level~, ~:tag~, ~:todo~ or ~:regexp~. ~org-refile-use-outline-path~ shows the path of each heading, ~org-reverse-note-order~ puts the subtree first instead of last, and ~org-refile-use-cache~ keeps the target list until you run Clear refile cache.
 
 C-c C-x C-a (or C-c $) archives the subtree into the file named in Settings, Emacs, Archive location, ~%s_archive::~ unless you change it; ~::* Archived~ keeps it in the same file under a heading. The entry records when and where it came from in ARCHIVE_TIME, ARCHIVE_FILE, ARCHIVE_OLPATH and ARCHIVE_CATEGORY properties. C-c C-x A moves it under an Archive heading among its siblings, and C-c C-x a toggles the ARCHIVE tag.
+
+** Encryption
+org-encrypt-entry encrypts the entry at the cursor: its heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. org-decrypt-entry turns it back. org-encrypt-entries and org-decrypt-entries do this for every entry tagged ~:crypt:~. Each asks for a passphrase (twice when encrypting); an empty one is refused. The entries are ordinary passphrase-encrypted OpenPGP (AES-256, the format ~gpg --symmetric~ and Emacs's org-crypt write), so Emacs and gpg open them and Serita opens theirs.
+
+A file whose name ends in .gpg (notes.org.gpg) opens decrypted and saves encrypted with the same passphrase, which is kept until you close the app. Serita reads the binary or armored form that gpg and Emacs write and saves the armored one, which both read. The mode follows the name without .gpg.
+
+Example: examples/crypt.org.
 
 ** Info
 Menu, Info opens the manuals in a reader that works like Emacs's Info: this Guide, the Keys manual (every key and command), the Variables manual (every setting, by its Emacs name) and the reader's own manual. It opens in its own tab, ~*Info*~, which is read-only and closes with its ×, and reopens where you left it, also after you restart. A manual is a tree of nodes, each with Next, Prev and Up links and a menu.

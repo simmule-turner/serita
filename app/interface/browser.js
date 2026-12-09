@@ -61,7 +61,7 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
 
     storage: {
       async read(name, opts) { const { path, impl } = resolve(name); return impl.read(path, opts); },
-      /** The bytes of a file as a Blob; null when it does not exist or its provider has no byte reads (today every provider but GitHub and WebDAV). */
+      /** The bytes of a file as a Blob; null when it does not exist or its provider has no byte reads (today GitHub, WebDAV and files on this device). */
       async readBytes(name) { const { path, impl } = resolve(name); return impl.readBytes ? impl.readBytes(path) : null; },
       /** Creates a file from bytes; an existing file is never replaced. Only GitHub and WebDAV keep bytes. */
       async writeBytes(name, blob) {

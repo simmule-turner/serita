@@ -61,7 +61,8 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
         h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null) : [hd.title])),
         hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
-        dots.has(line) ? h('span', { class: 'dots' }, '…') : null));
+        dots.has(line) ? h('span', { class: 'dots' }, '…') : null,
+        on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, '⠿') : null));
       return;
     }
     const raw = node.line.text;

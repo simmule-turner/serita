@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.38';
+const VERSION = '0.17.39';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -15,6 +15,7 @@ const FILES = [
   'app/interface/contract.js',
   'app/storage/browse.js',
   'app/storage/cached.js',
+  'app/storage/crypt.js',
   'app/storage/conflict.js',
   'app/storage/device.js',
   'app/storage/github.js',
@@ -42,6 +43,7 @@ const FILES = [
   'app/ui/fieldkeys.js',
   'app/ui/minibuffer.js',
   'app/ui/outline-view.js',
+  'app/ui/outline-drag.js',
   'app/ui/providers.js',
   'app/ui/recent.js',
   'app/ui/session.js',
@@ -66,6 +68,9 @@ const FILES = [
   'core/orgtree.js',
   'core/udiff.js',
   'core/diffmode.js',
+  'core/dragheading.js',
+  'core/crypt.js',
+  'core/openpgp.js',
   'core/regioncmds.js',
   'core/godmode.js',
   'core/elements.js',
@@ -105,6 +110,7 @@ const FILES = [
   'examples/links.org',
   'examples/logging.org',
   'examples/config.org',
+  'examples/crypt.org',
   'examples/contacts.org',
   'examples/dates.org',
   'examples/diary.org',

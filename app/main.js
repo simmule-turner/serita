@@ -27,6 +27,12 @@ import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js
 import { archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
 import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
+import { dropHeading } from '../core/dragheading.js';
+import { splitLines } from '../core/parse.js';
+import { createOutlineDrag } from './ui/outline-drag.js';
+import { armoredOf, cryptHeadings, isEncrypted, plainOf, withDecrypted, withEncrypted } from '../core/crypt.js';
+import { PgpError, decryptToText, encryptSymmetric } from '../core/openpgp.js';
+import { withCrypt } from './storage/crypt.js';
 import { DEFAULT_FORMATS, parseAgendaSettings, phoneCells, phoneColumns } from '../core/prefix.js';
 import { parseExtraMenu } from '../core/extra-menu.js';
 import { cutSubtree, subtreeAt, pasteSubtree } from '../core/subtree.js';
@@ -138,6 +144,7 @@ function put(sheet, ...kids) {
 const config = createConfig(localStorage);
 const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine });
 const app = createBrowserInterface({ providers, env: window });
+app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
 const session = createSession({ app, openArchived: () => openArchived() });
 const recent = createRecent(localStorage);
 
@@ -1189,7 +1196,7 @@ const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
-  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
+  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['crypt', 'Encrypted entries', 'org-encrypt-entry, .gpg files'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -2602,6 +2609,16 @@ const categoryOfName = (name) => parseName(name).path.replace(/^.*\//, '').repla
 const agendaFileNames = () => parseStringList(settingsNow()['org-agenda-files'] ?? '()');
 const setAgendaFileNames = (names) => { if (fromInit('org-agenda-files')) { message('Agenda files are set by the init file; edit it there', true); return; } config.update({ settings: { 'org-agenda-files': formatStringList(names) } }); };
 
+/** C-' and C-,: org-cycle-agenda-files. From an agenda file it visits the next one on the list; from any other buffer, or from the last one, the first. */
+async function cycleAgendaFiles() {
+  const files = agendaFileNames();
+  if (files.length === 0) { message('No agenda files', true); return; }
+  const here = currentBuffer().name;
+  let rest = [...files];
+  if (here !== null) for (let f = rest.shift(); f !== undefined && f !== here; f = rest.shift());
+  await visitFile((rest.length ? rest : files)[0]);
+}
+
 /** Puts a file first on the list (Emacs: org-agenda-file-to-front). */
 function addAgendaFile(name) {
   setAgendaFileNames([name, ...agendaFileNames().filter((n) => n !== name)]);
@@ -3903,6 +3920,64 @@ async function setEffort(hd = enclosingHead()) {
   message(`Effort is now ${value}`);
 }
 
+/** org-crypt: the passphrase, asked as gpg's pinentry does. Encrypting asks twice; an empty passphrase is refused. */
+async function cryptPassphrase(encrypting, { file = null, retry = false } = {}) {
+  const what = file ?? 'the entry';
+  const first = await askText({ prompt: file ? `Passphrase for ${file}:` : 'Passphrase:', title: 'Passphrase', secret: true, ok: encrypting ? 'Next' : 'Decrypt',
+    help: retry ? 'That passphrase did not work. Try again.' : encrypting ? `${what[0].toUpperCase()}${what.slice(1)} is encrypted with this passphrase. Without it the text cannot be recovered.` : `The passphrase ${what} was encrypted with.` });
+  if (first === undefined) return undefined;
+  if (first === '') { message('Empty passphrase', true); return undefined; }
+  if (!encrypting) return first;
+  const again = await askText({ prompt: 'Repeat passphrase:', title: 'Repeat passphrase', secret: true, ok: 'Encrypt' });
+  if (again === undefined) return undefined;
+  if (again !== first) { message('Passphrases do not match', true); return undefined; }
+  return first;
+}
+
+/** One entry of `text` encrypted or decrypted at the heading on `line`; the entry that is already in that state is left alone. */
+async function cryptOne(text, line, encrypt, pass) {
+  if (encrypt) {
+    const r = plainOf(text, line);
+    return r === null ? text : withEncrypted(text, line, await encryptSymmetric(r.plain, pass));
+  }
+  const a = armoredOf(text, line);
+  return a === null ? text : withDecrypted(text, line, await decryptToText(a.armored, pass));
+}
+
+/** org-encrypt-entry and org-decrypt-entry: the entry at the cursor. */
+async function cryptEntry(encrypt, hd = enclosingHead()) {
+  if (!hd) { message('Not at a heading'); return; }
+  if (isEncrypted(currentBuffer().text, hd.line) === encrypt) return;
+  const pass = await cryptPassphrase(encrypt);
+  if (pass === undefined) return;
+  try {
+    const text = await cryptOne(currentBuffer().text, hd.line, encrypt, pass);
+    runEdit(() => ({ text }));
+    message('No crypt key set, using symmetric encryption.');
+  } catch (e) { if (e instanceof PgpError) message(`${encrypt ? 'Encryption' : 'Decryption'} failed: ${e.message}`, true); else failure(e); }
+}
+
+/** org-encrypt-entries and org-decrypt-entries: every entry tagged :crypt: in the buffer, from the top. */
+async function cryptEntries(encrypt) {
+  if (cryptHeadings(currentBuffer().text, { encrypted: !encrypt }).length === 0) return;
+  const pass = await cryptPassphrase(encrypt);
+  if (pass === undefined) return;
+  let text = currentBuffer().text;
+  let failed = null;
+  try {
+    for (let from = -1; ;) {
+      const next = cryptHeadings(text, { encrypted: !encrypt }).find((l) => l > from);
+      if (next === undefined) break;
+      text = await cryptOne(text, next, encrypt, pass);
+      from = next;
+    }
+  } catch (e) { failed = e; }
+  if (text !== currentBuffer().text) runEdit(() => ({ text }));
+  if (failed instanceof PgpError) message(`${encrypt ? 'Encryption' : 'Decryption'} failed: ${failed.message}`, true);
+  else if (failed) failure(failed);
+  else message('No crypt key set, using symmetric encryption.');
+}
+
 /** org-clock-into-drawer: a drawer name, null for none, or a count; org-clock-out-remove-zero-time-clocks. */
 /** Where the clock lines of the heading at `line` go: its CLOCK_INTO_DRAWER property (nil, t or a name), else org-clock-into-drawer; t means LOG_INTO_DRAWER, else org-log-into-drawer, else LOGBOOK. */
 /** The end of the message when a clock starts: what the clock total shows (org-clock-mode-line-total). */
@@ -4427,6 +4502,10 @@ const COMMANDS = {
   'footnote': () => links.footnote(),
   'emphasize': () => links.emphasize(),
   'effort': () => setEffort(),
+  'encrypt-entry': () => cryptEntry(true),
+  'decrypt-entry': () => cryptEntry(false),
+  'encrypt-entries': () => cryptEntries(true),
+  'decrypt-entries': () => cryptEntries(false),
   'capture': () => capture(),
   // In the Outline view there is no cursor, so Refile from the palette is for the argument forms; a heading is refiled from its own menu
   'refile': () => refileHere(false, viewMode() === 'outline' ? null : undefined),
@@ -4468,6 +4547,7 @@ const COMMANDS = {
     paintOverlay();
   },
   'agenda-file-add': () => agendaFileAdd(),
+  'agenda-files-cycle': () => cycleAgendaFiles(),
   'agenda-file-remove': () => agendaFileRemove(),
   'quit': () => { const m = cur && currentBuffer() && markStates.get(currentBuffer().id); if (m?.active) { m.active = false; paintOverlay(); } message('Quit', true); },
   'cycle': () => {
@@ -5034,10 +5114,10 @@ function killWith(fn, { append = false }) {
  * Resolves with the text, or undefined when cancelled.
  */
 /** `fill`: choosing a completion puts it in the field (to finish typing) instead of answering with it, and RET answers with the text as typed. */
-function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false }) {
-  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, key, showAll, require, historyKey, fill });
+function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', secret = false, ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false }) {
+  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill });
   return panel((sheet, close) => {
-    const input = h('input', { inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
+    const input = h('input', { type: secret ? 'password' : 'text', inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
     input.value = value;
     const list = h('div', { class: 'choices' });
     const showList = () => {
@@ -5232,8 +5312,7 @@ async function headingActions(line) {
           { group: 'Attach', items: [['Attach a file', 'attach-file'], ['Folder', 'attach-folder', attachCount], ['More…', 'attach-menu', '▾']] },
           { group: 'Insert', items: [['Heading below', 'insert'], ['TODO heading', 'insert-todo'], ['Heading ↔ text', 'heading-text']] },
           { group: 'Clock', items: [['Clock in', 'clock-in'], ['Clock out', 'clock-out'], ['Cancel clock', 'clock-cancel']] }],
-        [{ group: 'Level and place', items: [['Promote', 'promote', hd.level > 1 ? `to ${hd.level - 1}` : null], ['Demote', 'demote', `to ${hd.level + 1}`], ['Promote tree', 'promote-subtree'], ['Demote tree', 'demote-subtree'], ['Move up', 'move-up'], ['Move down', 'move-down']] },
-          { group: `Subtree · ${subtreeSize}`, items: [['Cut', 'cut-subtree'], ['Copy', 'copy-subtree'], pending ? ['Paste after', 'paste-after', pending] : null, ['Refile', 'refile-menu', '▾'], ['Archive', 'archive-menu', '▾']] }],
+        [{ group: `Subtree · ${subtreeSize}`, items: [['Cut', 'cut-subtree'], ['Copy', 'copy-subtree'], pending ? ['Paste after', 'paste-after', pending] : null, ['Refile', 'refile-menu', '▾'], ['Archive', 'archive-menu', '▾']] }],
       ].map((groups) => h('div', { class: 'col' }, ...groups.flatMap((g) => [h('div', { class: 'group' }, g.group),
         ...g.items.filter(Boolean).map(([l, v, m]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l), m ? h('span', { class: 'meta' }, m) : null))])))),
       h('p', { class: 'note' }, 'Tap a chip to change it. + Add lists what is not set.'),
@@ -5370,7 +5449,7 @@ async function pickHeading() {
   return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
 }
 const HEADING_NAMES = ['org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
-  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in',
+  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in', 'org-encrypt-entry', 'org-decrypt-entry',
   'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
   'org-attach', 'org-attach-attach', 'org-attach-new', 'org-attach-url', 'org-attach-open', 'org-attach-buffer', 'org-attach-reveal-in-emacs', 'org-attach-delete-one', 'org-attach-delete-all', 'org-attach-set-directory', 'org-attach-unset-directory', 'org-attach-sync'];
 const ITEM_NAMES = ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-ctrl-c-star', 'org-sort', 'org-list-repair', 'org-insert-todo-heading'];
@@ -5407,7 +5486,17 @@ const outlineOn = {
   checkbox: (line) => runEdit((t) => toggleCheckbox(t, line)),
   actions: headingActions,
   cell: cellSheet,
+  drag: true,
 };
+
+/** A heading let go at a place of the Outline: moved there, with its subtree or alone, at the level the line showed. */
+function dropHeadingAt({ line, at, level, subtree }) {
+  const r = runEdit((t) => { const d = dropHeading(t, line, at, level, { subtree, column: tagsColumn() }); return d.text === t ? null : d; });
+  if (!r) return;
+  message(subtree ? 'Moved with its subtree' : 'Moved the heading alone');
+  setTimeout(() => $('outline').querySelector(`.ol-head[data-line="${r.line}"]`)?.classList.add('flash'), 0);
+}
+createOutlineDrag({ root: $('outline'), heads: () => cur?.a.heads ?? [], endAt: () => { const b = currentBuffer(); return narrowRange(b.id, cur.a)?.to ?? splitLines(b.text).length; }, drop: dropHeadingAt });
 
 // ---- The command palette --------------------------------------------------------------------------------
 

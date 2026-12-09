@@ -108,3 +108,5 @@ Select the lines of the form and press M-; to comment them out, and M-; again to
 
 * Narrowing and finding in the Outline view
 C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+* Moving headings by dragging
+- [ ] In the Outline view, drag a heading by the grip ⠿ at its right: the blue line snaps between headings, moving sideways steps through the levels that fit, and the tag names the result. Switch the chip to Heading only to leave its children behind; Escape cancels

@@ -1,0 +1,62 @@
+[
+ {
+  "name": "cr-after",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCuzbWhmX3OwX/0kIBjVKMfkCgY+36VBfkUrUPpheoRLeV0vr9M6mGJ+ao\nI8IOCRO/ceT5W5sY1kzHaKxMPw1Rhu87dM2o0CryjJGs0Ck=\n=TQwF\n-----END PGP MESSAGE-----\n* Next\ntext\n",
+  "decrypted": "* H :crypt:\nsecret body\n* Next\ntext\n"
+ },
+ {
+  "name": "cr-blank",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCobdLvY7jJ1v/0j0B97x8h0JLb4acs6HTwrvozbI9c1OueOTzVvsSOt7I\nvCgDXobUDaC7HOjT+BxjKKGEKAwMZnlKpg30bDdy\n=/naG\n-----END PGP MESSAGE-----\n\n\n* Next\n",
+  "decrypted": "* H :crypt:\nsecret\n\n\n* Next\n"
+ },
+ {
+  "name": "cr-children",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCjhxjvcq+/73/0lQBw4P+ibcmpqZmg08aYavtJMiHs4Shzud4vRVDy9MX\nXgRHeW06LC9NrZLenS0HF9mXFKPGEdflSLK0YMKG/SdGpBvAi6mEz4j45Ip3WBur\n7OnBoAQ=\n=cF05\n-----END PGP MESSAGE-----\n* Next\n",
+  "decrypted": "* H :crypt:\ntext\n** C1\nc1 text\n** C2 :crypt:\nc2 text\n* Next\n"
+ },
+ {
+  "name": "cr-empty",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCZl/otnT4A3H/0jUBnfPpv1g5RNuz7Mo/jlY2ZAv7dKhbVFsxKtmWF2AW\nhGqQFgm0eybbQxlGSy2tXUMYsf07CA==\n=EpHU\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\n"
+ },
+ {
+  "name": "cr-indent",
+  "encrypted": "** H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCLC5J19jx2vT/0k4BhspE+u46YYyezi/fSJPtJynEpt4FY5YLsklKEzYu\nqlHXtCBJSUysoqV6ez+Whw8UQodeAmIjRNQdWkjX7CTTuvdUGglY5EAt0s6iYpU=\n=R8bW\n-----END PGP MESSAGE-----\n",
+  "decrypted": "** H :crypt:\n  indented body\n  more\n"
+ },
+ {
+  "name": "cr-long",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMC3LD3hm2Rttn/0n0BVRplN7gZ5KwHg89/lcfrHYy1PozdZUoylrsObHHh\nka4thc/7f3ADO40gsk5qfJjZ6SozWodjR+DfY4OCJH08Qy3iUt012Xq6Chcq3Ad0\n07kUbe67NyI/LPg64yLdbJHitVUUEDgY+1nCvLkMZ0A2TJwimYvYwUgzN6zAUw==\n=zs+N\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nThe quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. \n"
+ },
+ {
+  "name": "cr-multi",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCUCy5hkoXlST/0lABI4bZypzRK8BHmKWqqJSzGmpAb51PC2rXasyz4YWq\nBHvaJMttfF6rk5mVPENHJn78OHfv5RwNlw4QbPI87kheIB5BmQaiGhf61Tt3epoz\nog==\n=gvxe\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nline one\nline two\n\n- item\n"
+ },
+ {
+  "name": "cr-notag",
+  "encrypted": "* H\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCz4cLQL73JOf/0jsBNL1pNrlO9yUQHTmc/prCDDuV8Lw3kHa0rTa0m5Qd\nFu67t5iaiaxeBZtbtm9UtvM6GtjdYBfFgNNncg==\n=ftOJ\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H\nbody\n"
+ },
+ {
+  "name": "cr-planning",
+  "encrypted": "* TODO H :crypt:\nSCHEDULED: <2026-12-09 Wed>\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCKekeQ3iAEW3/0j0BJuEIa98Q9hIMGZjNfpZ+ukLbHeFMNthjxbR7qmtV\niai07dQwgAUpA2PWVxwVuECinFULretz5aRsOF5w\n=jDk+\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\nSCHEDULED: <2026-12-09 Wed>\nsecret\n"
+ },
+ {
+  "name": "cr-props",
+  "encrypted": "* H :crypt:\n:PROPERTIES:\n:ID: x\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMC1NWmTLdeG53/0k8BduKV9zHiUU3S8B3co9M1CF/eovGKVF+yZZ3rJ8Sx\nPIb9eQIQ8TY33Du0iZSgqsFOQvxPn8A1aa00610/+6ZcnLhYoC4NYbz0wbLlHSl/\n=H+zj\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\n:PROPERTIES:\n:ID: x\n:END:\nsecret\n** Child\nchild text\n"
+ },
+ {
+  "name": "cr-short",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCH2MitzeFeKP/0kIBICisG6eGcdaBjAuzXZgwEvHnrQVtj72OG/fO8wH2\nCIGWSqD+EiHE9OTl1J0sanRPCrJOhKGtGNAGUb8dTNvv2BU=\n=jImw\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nsecret body\n"
+ },
+ {
+  "name": "cr-utf8",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCQSlHEmEIesP/0kcBr7v1/GYPFujFwUXJxP9LomzSE12W9zGSjhsPWC9w\nGg1BRNCPv2WK+R6drD0tniWJdpC5EFwMyEJO/tn29LzWyIlDAC6cpg==\n=vhuw\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nüñí ✓ text\n"
+ }
+]

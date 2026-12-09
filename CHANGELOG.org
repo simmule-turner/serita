@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.39
+Headings move by dragging: a grip at the right of each heading in the Outline view drags it with its subtree (or alone), a blue line snaps between headings, sideways movement steps through the levels that fit, and a tag names the result; the Level and place group left the heading sheet (the commands and keys stay). org-encrypt-entry, org-decrypt-entry and the tagged-entries forms encrypt with a passphrase in the OpenPGP format Emacs and gpg use, and a file named .gpg opens decrypted and saves encrypted. C-' and C-, cycle the agenda files.
+Verified: the unit tests against Emacs and gpg ciphertexts, and the cryptcycle, dragheading and views browser tests.
+
 * 0.17.38
 The *Diff* tab from Save some buffers is in Diff mode: its lines are colored as Emacs colors them, n, p and TAB go from hunk to hunk and q closes it. In god-mode the tint now covers every row of a wrapped line, and a table cell that begins with = is drawn in the formula color. Typing f, b or . in the agenda's search no longer moves the agenda, and tests that read dates no longer depend on the time zone.
 Verified: the diff, god-mode and agenda-search browser tests.

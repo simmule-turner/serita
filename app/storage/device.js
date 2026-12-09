@@ -59,6 +59,13 @@ export function createDeviceProvider({ kv, env = globalThis }) {
       } catch (e) { if (e?.name === 'NotFoundError') return null; throw e; }
     },
 
+    async readBytes(path) {
+      const rec = await kv.get(path);
+      if (!rec) return null;
+      await grant(rec.handle, 'read');
+      try { return await rec.handle.getFile(); } catch (e) { if (e?.name === 'NotFoundError') return null; throw e; }
+    },
+
     async write(path, text, { baseVersion } = {}) {
       const rec = await kv.get(path);
       if (!rec) throw new Error(`${path} was not picked on this device; use Open or Save as to choose it`);
