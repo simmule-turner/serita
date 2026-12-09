@@ -2747,7 +2747,7 @@ async function agendaScreen(loaded = null) {
       if (st.kind === 'agenda') {
         // f and b move later and earlier and . goes to today, as in the Emacs agenda; a sideways swipe on the rows does the same.
         onMoveKey = (e) => {
-          if (e.ctrlKey || e.metaKey || e.altKey || !['f', 'b', '.'].includes(e.key) || e.target?.closest?.('input, textarea, [contenteditable]')) return; // a field being typed in keeps its letters
+          if (e.ctrlKey || e.metaKey || e.altKey || !['f', 'b', '.'].includes(e.key) || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the agenda is not one)
           e.preventDefault(); e.stopPropagation();
           close(e.key === '.' ? { today: true } : { move: e.key === 'f' ? 1 : -1 });
         };

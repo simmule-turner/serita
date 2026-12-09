@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.40
+In the agenda, f, b and . work again when the editor behind it has the focus; 0.17.39 had stopped them there. Everything else is as in 0.17.39.
+Verified: the commands and agendasearch browser tests.
+
 * 0.17.39
 Headings move by dragging: a grip at the right of each heading in the Outline view drags it with its subtree (or alone), a blue line snaps between headings, sideways movement steps through the levels that fit, and a tag names the result; the Level and place group left the heading sheet (the commands and keys stay). org-encrypt-entry, org-decrypt-entry and the tagged-entries forms encrypt with a passphrase in the OpenPGP format Emacs and gpg use, and a file named .gpg opens decrypted and saves encrypted. C-' and C-, cycle the agenda files.
 Verified: the unit tests against Emacs and gpg ciphertexts, and the cryptcycle, dragheading and views browser tests.
