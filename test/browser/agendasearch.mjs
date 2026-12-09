@@ -1,0 +1,35 @@
+// 0.17.37 in headless Chrome: Agenda search lists headings without marking words, and a tapped result puts the cursor on the heading text.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}agendasearch: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.fill('#editor', '* Alpha heading\nbody foo\n* TODO Beta thing\n');
+await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('a.org'); await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
+await page.waitForTimeout(200);
+await page.evaluate(() => document.getElementById('editor').focus());
+await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda-file-to-front'); await page.keyboard.press('Enter');
+await page.waitForFunction(() => document.getElementById('message').textContent.includes('agenda file list'));
+await page.click('#btn-view'); await btn('Agenda').click();
+await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+await btn('Search').click(); await page.waitForTimeout(200);
+await page.keyboard.type('body foo'); await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+ok(await page.locator('.sheet.agenda .arow').count() === 1 && /Alpha heading/.test(await page.locator('.sheet.agenda .arow').textContent()), 'a search for a body word (typing f and b) lists the heading line of the match');
+ok(await page.locator('.sheet.agenda mark').count() === 0, 'nothing is highlighted');
+await page.locator('.sheet.agenda .arow').first().click();
+await page.waitForTimeout(300);
+ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 2 && e.value.slice(2, 7) === 'Alpha'; }), 'opening the result puts the cursor on the heading text');
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

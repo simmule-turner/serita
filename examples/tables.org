@@ -256,3 +256,4 @@ Each cell is read on its own, so a pair of markers never spans two cells.
 | *bold*     | bold                |
 | /italic/   | italic, with =v=    |
 | *a /b/ c*  | nested              |
+| =1+2       | a cell starting with = is a formula, drawn in its own color |

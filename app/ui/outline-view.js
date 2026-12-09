@@ -85,7 +85,7 @@ function drawTable(v, on, tables, pad) {
     return h('tr', { class: r.cookies ? 'cookies' : v.rows.slice(i + 1).some((x) => x.rule) && !v.rows.slice(0, i).some((x) => x.rule) ? 'head' : '' },
       tables?.numbers ? h('td', { class: 'num' }, String(no)) : null,
       ...r.cells.map((c, j) => h('td', { class: v.align[j] === 'r' ? 'r' : v.align[j] === 'c' ? 'c' : '', style: tables?.wrap && v.limit[j] !== null ? `max-width: ${v.limit[j] + 2}ch` : undefined },
-        h('button', { class: 'cell', 'aria-label': `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => on.cell(r.line, j) }, (clip(c, j) === c && /[*/_+=~]/.test(c) ? inlineNodes(c, null) : clip(c, j)) || ' '))));
+        h('button', { class: /^:?=/.test(c) ? 'cell formula' : 'cell', 'aria-label': `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => on.cell(r.line, j) }, (clip(c, j) === c && /[*/_+=~]/.test(c) ? inlineNodes(c, null) : clip(c, j)) || ' '))));
   });
   return h('div', { class: `ol-table${tables?.wrap ? ' wrap' : ''}${tables?.zebra ? ' zebra' : ''}`, style: [pad ? `padding-left: ${pad}` : '', tables && tables.fraction < 1 ? `max-width: ${Math.round(tables.fraction * 100)}%` : ''].filter(Boolean).join(';') || undefined }, h('table', {}, h('tbody', {}, ...trs)));
 }

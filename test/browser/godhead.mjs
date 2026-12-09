@@ -31,6 +31,15 @@ ok(top1 !== top2, 'the tint follows C-n');
 await page.keyboard.press('Escape');
 ok(!(await visible('#godline')), 'the tint goes with god-mode');
 
+// A line that wraps is tinted over all its rows, including the row the cursor is on
+await set(`short\n- ${'word '.repeat(40)}end\nlast\n`, 6 + 2 + 5 * 22);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(100);
+const wrapped = await page.evaluate(() => { const g = document.getElementById('godline'); const e = document.getElementById('editor'); return { h: parseFloat(g.style.height), lh: parseFloat(getComputedStyle(e).lineHeight) }; });
+ok(wrapped.h >= wrapped.lh * 3, 'the tint of a wrapped line covers every row of it');
+await page.keyboard.press('Escape');
+await set('* One\nbody one\n* Two\nbody two\n** Child\n* Three\n', 8);
+
 // Outline view
 await page.evaluate(() => document.getElementById('btn-view').click());
 const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });

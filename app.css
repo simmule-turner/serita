@@ -357,3 +357,16 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godline[hidden] { display: none; }
 .ol-head.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 #outline mark.find { background: var(--hit); color: inherit; border-radius: 2px; }
+
+/* The Diff buffer: faces of Emacs's diff-mode (the colors are Serita's own) */
+:root { --df-add: #ddffdd; --df-del: #ffdddd; --df-ind-add: #22aa22; --df-ind-del: #aa2222; --df-head: #e4e4e4; --df-file: #d0d0d0; --df-ctx: #6e6e6e; --fl-formula: #b22222; }
+:root[data-theme="dark"] { --df-add: #335533; --df-del: #553333; --df-ind-add: #88ee88; --df-ind-del: #ee8888; --df-head: #3a3a3a; --df-file: #4a4a4a; --df-ctx: #a0a0a0; --fl-formula: #ff7f24; }
+#hl .df-header { background: var(--df-head); font-weight: 600; }
+#hl .df-hunk { background: var(--df-head); color: var(--muted); }
+#hl .df-added { background: var(--df-add); }
+#hl .df-removed { background: var(--df-del); }
+#hl .df-context { color: var(--df-ctx); }
+#hl .df-file { background: var(--df-file); font-weight: 700; }
+#hl .df-ind-added { color: var(--df-ind-add); font-weight: 700; }
+#hl .df-ind-removed { color: var(--df-ind-del); font-weight: 700; }
+.ol-table .cell.formula { color: var(--fl-formula); }

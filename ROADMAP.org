@@ -15,7 +15,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.
-- C-M-h in Org: 12 of the 153 Emacs answers still differ (an item with a sub-list, a heading that follows a list, the first lines of a mixed text); the element tree and C-M-a / C-M-e match all 571 other answers.
+- C-M-h in Org: 25 of the 290 Emacs answers still differ, all where point is on the first line of a nested item or of a list that follows text, or on a heading after a list (Emacs ends the region at the start of the sub-list); the element tree and C-M-a / C-M-e match all 571 other answers.
 - Agenda search with context: each match's body lines under its heading, and the matched words highlighted (Emacs lists only the heading lines and does not highlight them).
 - What Emacs does with the folds a search opened when the search is accepted (this build leaves them open and closes them on cancel).
 - The heading title popup's three buttons, which insert at the cursor: footnote (A with a superscript 1), timer (stopwatch), and timestamp (calendar: C-c ., C-c !, C-u C-c ., S-up and S-down change it). They arrive with their features: timestamps and timers in the dates phase; the footnote command (C-c C-x f) exists, its button does not.

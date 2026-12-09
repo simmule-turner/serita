@@ -39,6 +39,7 @@ import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
+import { diffFaces, nextHunk, prevHunk } from '../core/diffmode.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -625,7 +626,7 @@ function cursorPosition() {
   return { line, col: before.length - (before.lastIndexOf('\n') + 1) };
 }
 
-const MODE_LABEL = { org: 'Org', text: 'Text', fundamental: 'Fundamental', 'emacs-lisp': 'ELisp' };
+const MODE_LABEL = { org: 'Org', text: 'Text', fundamental: 'Fundamental', 'emacs-lisp': 'ELisp', diff: 'Diff' };
 /** The mode name as Emacs's mode line writes it; ELisp carries /l or /d for lexical or dynamic binding. */
 const bufferModeName = (b) => (b.mode === 'emacs-lisp' ? `ELisp${/^[^\n]*-\*-.*lexical-binding:\s*(?!nil)\S/.test(b.text) ? '/l' : '/d'}` : MODE_LABEL[b.mode] ?? 'Org');
 const STORAGE_LABEL = { local: 'App storage', device: 'Device', github: 'GitHub', webdav: 'WebDAV' };
@@ -785,6 +786,30 @@ function sourceLayer(text) {
 }
 /** emacs-lisp-mode: every line colored by the Lisp font-lock rules. */
 let lispLayerMemo = { text: null, layer: null };
+/** The rows of a Diff buffer, each with the class of its face. */
+let diffLayerMemo = { text: null, layer: null };
+function diffLayer(text) {
+  if (diffLayerMemo.text === text) return diffLayerMemo.layer;
+  const rows = new Map();
+  diffFaces(text).forEach((f, r) => rows.set(r, { line: `df-${f.line}`, spans: f.spans.length ? f.spans : undefined }));
+  diffLayerMemo = { text, layer: { rows, colored: false } };
+  return diffLayerMemo.layer;
+}
+/** The keys of a read-only Diff buffer: n and p (TAB, M-n, M-p) go to the next and previous hunk, q closes it. True when the key was one of them. */
+function diffKey(chord, e) {
+  if (chord === null || bufferMode() !== 'diff' || !currentBuffer().readOnly || keymap.pending() !== '') return false;
+  const NEXT = ['n', 'TAB', 'M-n'];
+  const PREV = ['p', 'M-p'];
+  if (chord === 'q') { e.preventDefault(); closeBuffer(currentBuffer().id); return true; }
+  if (!NEXT.includes(chord) && !PREV.includes(chord)) return false;
+  e.preventDefault();
+  const at = cursorOffset();
+  const to = NEXT.includes(chord) ? nextHunk(currentBuffer().text, at) : prevHunk(currentBuffer().text, at);
+  if (to === null) { message(NEXT.includes(chord) ? 'No next hunk' : 'No previous hunk', true); return true; }
+  const p = toShown(cur.proj, to);
+  editor.setSelectionRange(p, p); showCaret(p); renderModeLine();
+  return true;
+}
 function lispLayer(text) {
   if (lispLayerMemo.text === text) return lispLayerMemo.layer;
   const rows = new Map();
@@ -810,7 +835,7 @@ new ResizeObserver(() => { if (editor.clientWidth > 0) $('hl').style.width = `${
 function paintOverlay() {
   const hl = $('hl');
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
-  const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : { rows: new Map(), colored: false };
+  const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : bufferMode() === 'diff' ? diffLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
   if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   if (!hl.style.width) hl.style.width = `${editor.clientWidth}px`; // later changes of width come from the observer below; reading the width here would make the browser lay the whole text out first
@@ -2705,7 +2730,7 @@ async function agendaScreen(loaded = null) {
       if (st.kind === 'agenda') {
         // f and b move later and earlier and . goes to today, as in the Emacs agenda; a sideways swipe on the rows does the same.
         onMoveKey = (e) => {
-          if (e.ctrlKey || e.metaKey || e.altKey || !['f', 'b', '.'].includes(e.key)) return;
+          if (e.ctrlKey || e.metaKey || e.altKey || !['f', 'b', '.'].includes(e.key) || e.target?.closest?.('input, textarea, [contenteditable]')) return; // a field being typed in keeps its letters
           e.preventDefault(); e.stopPropagation();
           close(e.key === '.' ? { today: true } : { move: e.key === 'f' ? 1 : -1 });
         };
@@ -4422,6 +4447,7 @@ const COMMANDS = {
   'text-mode': () => setMajorMode('text'),
   'fundamental-mode': () => setMajorMode('fundamental'),
   'emacs-lisp-mode': () => setMajorMode('emacs-lisp'),
+  'diff-mode': () => setMajorMode('diff'),
   'clock-report': () => clockReportHere(),
   'clock-display': async () => {
     if (bufferMode() !== 'org') { message('org-clock-display is undefined', true); return; }
@@ -5720,6 +5746,7 @@ editor.addEventListener('keydown', (e) => {
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && !held.ctrl && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from the key row
   // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.
   if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); invoke('delete-backward-char'); return; }
+  if (!held.ctrl && diffKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
   if (chord) runChord(chord, e, fromRow);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
   // An on-screen keyboard sends its letters as Unidentified or Process key presses followed by typed text (the beforeinput handler below); the held keys wait for that text.
@@ -5863,12 +5890,23 @@ function paintGodLine() {
   m.style.width = `${editor.clientWidth}px`;
   m.style.paddingLeft = css.paddingLeft;
   m.style.paddingRight = css.paddingRight;
-  m.textContent = editor.value.slice(0, focusPoint());
-  const mark = h('span', {}, '\u200b');
-  m.append(mark);
-  const top = mark.getBoundingClientRect().top - m.getBoundingClientRect().top - editor.scrollTop;
+  // The tint covers every wrapped row of the cursor's line, as hl-line does in Emacs. Both ends are measured in a copy of the text: the start
+  // of the line, and its end (a line that wraps is taller than one row).
+  const v = editor.value;
+  const at = focusPoint();
+  const from = v.lastIndexOf('\n', at - 1) + 1;
+  let to = v.indexOf('\n', at);
+  if (to < 0) to = v.length;
+  m.textContent = v.slice(0, from);
+  const first = h('span', {}, '\u200b');
+  m.append(first, v.slice(from, to));
+  const last = h('span', {}, '\u200b');
+  m.append(last);
+  const base = m.getBoundingClientRect().top;
+  const top = first.getBoundingClientRect().top - base - editor.scrollTop;
+  const bottom = last.getBoundingClientRect().top - base - editor.scrollTop + parseFloat(css.lineHeight);
   g.style.top = `${editor.offsetTop + top}px`;
-  g.style.height = css.lineHeight;
+  g.style.height = `${bottom - top}px`;
   g.hidden = false;
 }
 editor.addEventListener('scroll', () => { if (god.state().on) paintGodLine(); });

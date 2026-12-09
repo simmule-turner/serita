@@ -1,3 +1,4 @@
+process.env.TZ = 'UTC'; // the oracle ran in UTC; dates read as local time, so the expected answers hold in that zone
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
