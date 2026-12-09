@@ -96,6 +96,8 @@ import { where as solarWhere, sunriseSunset, monthSunTimes, dateLabel, localZone
 import { radioLineSet, radioNames, radioBreaks } from '../core/links.js';
 import { readForms } from '../core/lisp-read.js';
 import { createKeyRow } from './ui/keyrow.js';
+import { createGodScreen } from './ui/godmode.js';
+import { createGod, nextKeys } from '../core/godmode.js';
 import { followViewport } from './ui/viewport.js';
 import { askVersion, watchUpdates } from './ui/update.js';
 import { exportSettings, importSettings, inspectSettingsFile, settingsFileName, SettingsFileError } from '../core/settings-file.js';
@@ -322,6 +324,7 @@ const scrolls = {};
 function panel(build, { keep = null } = {}) {
   return new Promise((resolve) => {
     if (dismissed) { resolve(undefined); return; }
+    godOff();
     const scrim = h('div', { class: 'scrim' });
     const sheet = h('div', { class: 'sheet', role: 'dialog' });
     // A sheet with a field takes the focus; when it closes the field that had it comes back, so the keyboard stays as it was.
@@ -679,9 +682,11 @@ function render() {
   if (special) $('infopane').replaceChildren(info.element(special));
   $('srcbar').hidden = !(shown && babelUI.inEdit(shown.id));
   for (const id of babelUI.edits()) if (!s.buffers.some((x) => x.id === id)) babelUI.forget(id);
-  $('keyrow').hidden = !(mode === 'text' && emacsKeys() && shown && !special);
+  $('keyrow').hidden = !(mode === 'text' && emacsKeys() && shown && !special) || god.state().on;
   showBack();
   showExtra();
+  godScreen.showButton(emacsKeys() && Boolean(shown));
+  if (!emacsKeys() && god.state().on) godOn(false);
   // With the key row shown, tapping the text does not raise the on-screen keyboard; the keyboard button does.
   // The key row's keyboard button starts off again whenever the key row goes away (Emacs keys off, another view).
   if ($('keyrow').hidden) softKeyboard = false;
@@ -1131,7 +1136,7 @@ const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
-  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'],
+  ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -1164,6 +1169,7 @@ let finding = null;
 let lastSearch = '';
 const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
 const mini = createMinibuffer({ root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
+for (const name of ['open', 'ask']) { const was = mini[name]; mini[name] = (...a) => { godOff(); return was(...a); }; } // a question takes the keys, so god-mode ends
 
 /** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false) {
@@ -4313,6 +4319,7 @@ const COMMANDS = {
   'info': () => openInfo(),
   'describe-variable': () => describeVariable(),
   'describe-key': () => describeKey(),
+  'describe-mode': () => openInfo(),
   'apropos-command': () => aproposAll(),
   'describe-function': async () => { const e = await pickCommand('Describe command'); if (e) await openInfo({ help: e.name }); },
   'open-link': () => links.openAtPoint(),
@@ -5470,20 +5477,25 @@ async function commandPalette() {
     if (!entry) { argState = NO_ARG; return; }
     if (entry.help) { argState = NO_ARG; await openInfo({ help: entry.help.name }); return; }
   }
+  await runCommand(entry.command);
+}
+
+/** Runs a command by name; in the Outline view a command that needs a heading or an item asks which. */
+async function runCommand(command) {
   goal = null;
-  if (viewMode() === 'outline' && HEADING_COMMANDS.has(entry.command)) {
+  if (viewMode() === 'outline' && HEADING_COMMANDS.has(command)) {
     const line = await pickHeading();
     if (line === undefined) return;
-    await withFocus({ line }, () => invoke(entry.command));
+    await withFocus({ line }, () => invoke(command));
     return;
   }
-  if (viewMode() === 'outline' && ITEM_COMMANDS.has(entry.command)) {
+  if (viewMode() === 'outline' && ITEM_COMMANDS.has(command)) {
     const line = await pickItem();
     if (line === undefined) return;
-    await withFocus({ line }, () => invoke(entry.command));
+    await withFocus({ line }, () => invoke(command));
     return;
   }
-  await invoke(entry.command);
+  await invoke(command);
 }
 
 // Emacs keys in the Text view: a key press becomes a chord, and a chord a command. A key held by the key row
@@ -5709,16 +5721,8 @@ followViewport(window, (open) => {
   if (softKeyboard) { softKeyboard = false; editor.inputMode = $('keyrow').hidden ? 'text' : 'none'; }
   if ($('keyrow').hidden && document.activeElement === editor) editor.blur();
 });
-const keyRow = createKeyRow({
-  root: $('keyrow'),
-  store: localStorage,
-  toggleKeyboard() {
-    softKeyboard = !softKeyboard;
-    editor.inputMode = softKeyboard ? 'text' : 'none';
-    if (softKeyboard && document.activeElement === editor) editor.blur();
-    focusEditor();
-  },
-  press(key, mods) {
+/** A key from the key row, or from god-mode: arrows move, and the others are chords. */
+function pressKey(key, mods) {
     if (describing) { const chord = chordOf({ key, ...mods }); if (chord) describing.type(chord); return; }
     focusEditor();
     const plainArrow = key.startsWith('Arrow') && !mods.ctrl && !mods.meta;
@@ -5734,8 +5738,120 @@ const keyRow = createKeyRow({
     if (plainArrow && shiftSelectRefused(chord)) return;
     if (plainArrow && !(HEADING_ONLY.has(chord) && (kindAtCursor().kind === 'heading' || stampAt(currentBuffer().text, cursorOffset()) || ((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))))) { moveCursor(key, true); return; }
     if (chord) runChord(chord, { preventDefault() {} }, true);
+}
+const keyRow = createKeyRow({
+  root: $('keyrow'),
+  store: localStorage,
+  toggleKeyboard() {
+    softKeyboard = !softKeyboard;
+    editor.inputMode = softKeyboard ? 'text' : 'none';
+    if (softKeyboard && document.activeElement === editor) editor.blur();
+    focusEditor();
   },
+  press: (key, mods) => pressKey(key, mods),
 });
+
+// ---- God-mode (core/godmode.js has the rules): every key is read as part of a sequence, and a card lists the keys that can come next.
+const god = createGod();
+const GOD_IDLE = '🧠 God-mode (Esc to exit)';
+const GOD_ARROWS = { '<up>': 'ArrowUp', '<down>': 'ArrowDown', '<left>': 'ArrowLeft', '<right>': 'ArrowRight' };
+const commandLabel = (command) => PALETTE.find((e) => e.command === command)?.label ?? command;
+const godScreen = createGodScreen({
+  card: $('godcard'), button: $('godbtn'), bar: $('godbar'), pad: $('godpad'), store: localStorage,
+  label: commandLabel,
+  send: (chord) => { god.cancel(); godScreen.armed(false); godChord(chord); },
+  toggle: () => godOn(!god.state().on),
+  press: (key, shift) => godPress(key, shift),
+  toggleKeyboard: () => godKeyboard(),
+});
+const godInput = $('godinput');
+function godOn(on) {
+  if (on === god.state().on) return;
+  god.set(on);
+  keymap.reset();
+  godScreen.setOn(on);
+  $('keyrow').hidden = on || !(viewMode() === 'text' && emacsKeys() && shownId !== null); // the pad stands in for the key row
+  if (on) {
+    godScreen.say(GOD_IDLE);
+    if (viewMode() === 'text') { softKeyboard = true; editor.inputMode = 'text'; if (document.activeElement === editor) editor.blur(); focusEditor(); } else godInput.focus({ preventScroll: true });
+  } else godScreenOff();
+}
+function godKeyboard() {
+  const target = viewMode() === 'text' ? editor : godInput;
+  if (softKeyboard && document.activeElement === target) { softKeyboard = false; editor.inputMode = 'none'; target.blur(); return; }
+  softKeyboard = true; editor.inputMode = 'text'; target.focus({ preventScroll: true });
+}
+function godScreenOff() { keymap.reset(); godScreen.setOn(false); $('keyrow').hidden = !(viewMode() === 'text' && emacsKeys() && shownId !== null); if (document.activeElement === godInput) godInput.blur(); }
+/** Opening a panel, the Find bar or a question hands the keys to it. */
+function godOff() { if (god.state().on) godOn(false); }
+const godOverlay = () => $('layer').childElementCount > 0 || !$('findbar').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement !== editor && document.activeElement !== godInput;
+const godEcho = (pend) => (pend ? `God-mode · ${pend}-` : GOD_IDLE);
+
+function godPress(key, shift = false) {
+  const pend = keymap.pending();
+  const r = god.key(key, { shift, pending: pend !== '', accepts: (c) => nextKeys(TEXT_KEYS, pend).some((e) => e.chord === c) });
+  if (r.kind === 'off') { godScreenOff(); return; }
+  if (r.kind === 'cancel') { godScreen.armed(false); keymap.reset(); godScreen.cardFor([]); godScreen.say(GOD_IDLE); message(''); return; }
+  if (r.kind === 'literal') { godScreen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.on ? 'literal' : ''}`.trim()); return; }
+  if (r.kind === 'meta') {
+    godScreen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.text}`);
+    godScreen.armed(true);
+    if (!pend) godScreen.cardFor(nextKeys(TEXT_KEYS, '').filter((e) => e.chord.startsWith(r.text)));
+    return;
+  }
+  godScreen.armed(false);
+  if (r.kind === 'chord') godChord(r.chord);
+}
+
+/** One chord typed or tapped: a movement key, an editing key, or a step along a sequence. */
+async function godChord(chord) {
+  const pend = keymap.pending();
+  const full = [pend, chord].filter(Boolean).join(' ');
+  const text = viewMode() === 'text';
+  if (!pend && GOD_ARROWS[chord]) {
+    if (text) pressKey(GOD_ARROWS[chord], { ctrl: false, meta: false, shift: false });
+    else { const o = $('outline'); o.scrollBy({ top: chord === '<up>' ? -48 : chord === '<down>' ? 48 : 0 }); }
+    return;
+  }
+  if (!pend && text && chord === 'DEL') { invoke('delete-backward-char'); return; }
+  if (!pend && text && chord === 'RET' && !inTable()) { invoke('newline-and-maybe-indent'); return; }
+  const command = TEXT_KEYS[full];
+  if (text) runChord(chord, { preventDefault() {} }, true);
+  else {
+    const r = keymap.press(chord);
+    if (r.kind === 'run') { message(''); await runCommand(r.command); if ($('message').classList.contains('error')) beep(); }
+    else if (r.kind === 'prefix') message(r.echo);
+    else { message(r.echo ?? `${chord} is undefined`, true); beep(); }
+  }
+  if (!god.state().on) return;
+  const after = keymap.pending();
+  godScreen.cardFor(after ? nextKeys(TEXT_KEYS, after) : []);
+  if (after) { godScreen.say(godEcho(after)); message(''); return; }
+  god.done();
+  godScreen.say(command ? `God-mode · ${full} → ${commandLabel(command)}` : GOD_IDLE);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!god.state().on) {
+    if (e.key === 'Escape' && emacsKeys() && !godOverlay() && !describing) { e.preventDefault(); e.stopPropagation(); godOn(true); }
+    return;
+  }
+  if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229) return;
+  if (godOverlay()) return;
+  e.preventDefault();
+  e.stopPropagation();
+  godPress(e.key, e.shiftKey && e.key.length > 1);
+}, true);
+// An on-screen keyboard sends typed text, not key presses.
+document.addEventListener('beforeinput', (e) => {
+  if (!god.state().on || (e.target !== editor && e.target !== godInput)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.inputType === 'deleteContentBackward') godPress('Backspace');
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') godPress('Enter');
+  else if (e.data?.length === 1) godPress(e.data);
+}, true);
 
 window.addEventListener('beforeunload', (e) => { if (session.unsavedIds().length) e.preventDefault(); });
 

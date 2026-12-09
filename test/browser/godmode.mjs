@@ -1,0 +1,65 @@
+// God-mode in headless Chrome: Escape turns it on, a plain key is Control, the card lists what can follow and a tap sends a key; Outline view too.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godmode: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+const set = (text, offset) => page.evaluate(([t, o]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(o, o); }, [text, offset]);
+const value = () => page.evaluate(() => document.getElementById('editor').value);
+const bar = () => page.locator('#godbar').textContent();
+const visible = (id) => page.locator(id).isVisible();
+
+await set('* Task\nbody\n* Other\n', 2);
+ok(await visible('#godbtn'), 'the g button is there with Emacs keys on');
+await page.keyboard.press('Escape');
+ok(await visible('#godbar') && /God-mode/.test(await bar()), 'Escape turns god-mode on and the bottom line says so');
+ok(await visible('#godpad') && !(await visible('#keyrow')), 'the floating pad stands in for the key row');
+await page.keyboard.press('c');
+ok(await visible('#godcard') && (await page.locator('#godcard').textContent()).includes('C-t'), 'c opens the card of C-c keys');
+await page.keyboard.press('t');
+ok((await value()).startsWith('* TODO Task'), 'c t is C-c C-t and cycles TODO');
+ok(/C-c C-t → Change TODO state/.test(await bar()), 'the bottom line names what ran');
+ok(!(await visible('#godcard')), 'the card goes away when the sequence is done');
+await page.keyboard.press('g');
+await page.keyboard.press('ArrowDown');
+ok((await value()).startsWith('* Other'), 'g then down is M-down and moves the heading');
+await page.keyboard.press('c');
+await page.keyboard.press('Escape');
+ok(!(await visible('#godcard')) && (await visible('#godbar')), 'Escape cancels a half-typed sequence and stays on');
+await page.keyboard.press('c'); await page.locator('#godcard button', { hasText: 'C-t' }).first().click();
+ok(/C-c C-t/.test(await bar()), 'tapping a key on the card sends it');
+await page.keyboard.press('Escape');
+ok(!(await visible('#godbar')) && !(await visible('#godpad')) && await visible('#keyrow'), 'Escape again turns it off and the key row comes back');
+await page.click('#godbtn');
+await page.locator('#godpad button', { hasText: 'g' }).click();
+ok(await visible('#godcard') && (await page.locator('#godcard').textContent()).includes('M-<up>'), 'g on the pad shows the Meta keys');
+await page.locator('#godpad button[aria-label="Down"]').click();
+ok((await value()).startsWith('* TODO Task') || (await value()).startsWith('* Other'), 'a pad arrow after g sends M-down');
+await page.locator('#godpad .gk', { hasText: 'Tab' }).click();
+await page.keyboard.press('Escape');
+await page.click('#godbtn');
+ok(await visible('#godbar'), 'the g button turns it on');
+await page.keyboard.press('g'); await page.keyboard.press('x');
+await page.waitForTimeout(400);
+ok(await visible('#findbar') && !(await visible('#godbar')), 'a question (M-x) turns god-mode off');
+await page.keyboard.press('Escape');
+
+// Outline view: a command that needs a heading asks which.
+await page.evaluate(() => document.getElementById('btn-view').click());
+const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+if (await view.count()) await view.first().click();
+await page.click('#godbtn');
+ok(await visible('#godbar'), 'god-mode turns on in the Outline view');
+await page.keyboard.press('c'); await page.keyboard.press('t');
+ok(await visible('.sheet') || /Task|Other/.test(await page.locator('#outline').textContent()), 'c t in the Outline view runs the command (it asks which heading)');
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

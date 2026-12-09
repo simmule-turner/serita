@@ -80,6 +80,18 @@ To type C-c or C-x, use Ctrl on the key row and then the letter; a keyboard's ow
 
 Above the mode line, a row of keys stands in for a keyboard: Meta, Ctrl and Shift apply to the next key, and a letter typed on the on-screen keyboard after Ctrl or Meta is the key chord, for example Ctrl then n is C-n. Tab and the arrows follow; the arrows move as C-p, C-n, C-b and C-f do, and with Shift they extend the selection. The keyboard button shows or hides the on-screen keyboard. Float turns the row into a panel you can drag; Dock puts it back. Pressing a key never opens the keyboard.
 
+** God-mode
+God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) replaces the key row. A card lists the keys that can come next, as which-key does, and a tap on it sends the key. The line at the bottom echoes the sequence and names what ran. It works in the Text and Outline views (the Outline view asks which heading, as the Commands list does), and a panel, Find or M-x turns it off.
+
+- a plain key :: is Control: ~t~ is C-t, ~c t~ is C-c C-t, ~c c~ is C-c C-c. After a prefix, punctuation stays as typed: ~c .~ is C-c .
+- g :: puts Meta on the next key: ~g x~ is M-x, ~g Up~ is M-up. ~G~ is Control and Meta: ~G n~ is C-M-n.
+- SPC :: switches literal mode on and off, so ~c SPC a a~ is C-c a a and ~x SPC n s~ is C-x n s.
+- arrows, Tab, Return :: are never controlled; ~S~ on the key row then Tab is S-Tab.
+- ~/~ and ~f~ :: ~/~ is undo; ~f /~ is redo.
+- Esc :: cancels a half-typed sequence, or turns god-mode off.
+
+Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
+
 The mode line shows the state (~--~, ~**~, ~%%~, ~%*~), the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l when the first line sets ~lexical-binding~). A file on GitHub is written ~G:notes.org~, on WebDAV ~W:notes.org~, and on the device ~D:notes.org~; files in app storage have no prefix. The same letters work when you type a file name: ~g:notes.org~ is ~github:notes.org~.
 
 Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), and each request Syncing sent with what the server answered and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export or Sync, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on.

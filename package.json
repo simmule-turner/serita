@@ -1,6 +1,6 @@
 {
   "name": "serita",
-  "version": "0.17.33",
+  "version": "0.17.36",
   "private": true,
   "description": "Serita: reads and writes Org files",
   "license": "MIT",

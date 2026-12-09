@@ -9,7 +9,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
 * Later: screen and views
-- Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines, and god-mode for the C-c prefix.
+- Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines.
 - Org Compact Guide keys not built, each for a reason: C-c C-x q (tag groups need the #+TAGS group syntax); C-' and C-, (cycle the agenda files; the agenda here chooses its files in a sheet); the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
 - Large files in the Outline view: it draws every row, so a 50,000-line file takes about 3 s to open and to redraw after an edit, most of it the browser laying out some 130,000 elements. Drawing only the rows on screen (with a spacer for the rest) is the fix; the Text view takes about 0.9 s an edit at that size, about half of it the browser's own text-area layout.
 - Narrowing applies to the Text view; the Outline view has no cursor to narrow around.

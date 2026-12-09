@@ -1,0 +1,15 @@
+#+TITLE: God-mode
+# CC0 1.0: public domain. Settings, Emacs keys must be on. Press Escape (or the g button) to turn god-mode on, Escape again to turn it off.
+A plain key is Control (t is C-t), g puts Meta on the next key (g x is M-x), SPC switches literal mode (c SPC a a is C-c a a). A card under the top bar lists the keys that can come next; tap one to send it.
+* TODO Try the keys on this heading
+Put the cursor here, press Escape, then:
+- [ ] c t cycles the TODO state (C-c C-t)
+- [ ] c , cycles the priority (C-c ,)
+- [ ] g Up and g Down move the heading (M-up, M-down)
+- [ ] c n and c p go to the next and previous heading
+- [ ] c x i and c x o clock in and out; c x j jumps to the clocked heading
+- [ ] c SPC a a opens the Agenda; x s saves; h SPC m opens Help
+* Another heading
+Tab cycles the fold of the heading; Shift then Tab cycles the whole document.
+** A child
+g Right demotes, g Left promotes.

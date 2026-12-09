@@ -268,6 +268,10 @@ In the minibuffer, the field of Find, M-x and the other one-line questions, C-a,
 - digit-argument :: adds a digit to the prefix argument (C-0 to C-9).
 - execute-extended-command :: asks for a command by name, with completion.
 
+* God-mode
+- god-mode :: Esc or the g button turns it on and off. A plain key is Control (~c t~ is C-c C-t), ~g~ puts Meta on the next key (~g x~ is M-x), ~G~ is Control and Meta, SPC switches literal mode (~c SPC a a~ is C-c a a), and arrows, Tab and Return are never controlled. A card under the top bar lists the keys that can come next and a tap sends one; Esc cancels a half-typed sequence. ~/~ is undo and ~f /~ is redo.
+- describe-mode :: ~C-h m~ opens Info.
+
 * Modes
 A file opens in the mode its name gives: .org is Org, .txt, .text and README are text, .el and .emacs are Emacs Lisp, and every other name is fundamental (plain text). A first line such as # -*- mode: text -*- overrides the name, as in Emacs; a mode Serita does not have is ignored. A buffer with no file is Org. Org buffers have the Outline and Text views; the other modes have the Text view only, with no folding, no Org highlighting and no Org keys (they answer "is undefined", as in Emacs).
 - org-mode :: makes the buffer an Org buffer; the text and the undo history stay.

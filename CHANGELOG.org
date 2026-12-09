@@ -1,5 +1,17 @@
 #+TITLE: Changelog
 
+* 0.17.36
+The god-mode pad is drawn as one cross with a single blue outline, the up and down keys centered over the gap between the left and right arrows, and key sizes and spacing taken from the design supplied. The g button stays light whether god-mode is on or off.
+Verified: the god-mode browser test.
+
+* 0.17.35
+God-mode has its floating pad: a cross with the keyboard, Tab, the arrows, S (Shift for the next key) and g (Meta for the next key), drawn in both the Text and Outline views and dragged by its grip. It stands in for the key row while god-mode is on, and g on the pad shows the Meta keys on the card.
+Verified: the god-mode browser test.
+
+* 0.17.34
+God-mode reaches Org's whole key set without a held Ctrl or Alt: press Esc (or the floating g button), and every key is read as part of a sequence, so c t is C-c C-t, g x is M-x and c SPC a a is C-c a a. A card under the top bar lists the keys that can come next and a tap sends one, so a whole chord can be done with no keyboard at all. It works in the Text and Outline views. C-h m opens Info.
+Verified: god-mode rules and the browser test; the key rules are Serita's own, not an Emacs replay.
+
 * 0.17.33
 M-; and M-q on a region now follow Emacs in more cases: numeric prefixes choose how many semicolons, M-q fills Org lists and Lisp comments region by region, and C-u M-q pads lines exactly as Emacs does. In Org buffers C-M-a, C-M-e, C-M-h, M-{ and M-} stop where Emacs stops, with its "Cannot move further" errors at the first and last heading. Attachments offer Download instead of Share, since the browser's own menu shares a file already.
 Verified: 152 replays against Emacs 30.1 (region comments and fill, Org motion).

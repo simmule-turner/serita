@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.33';
+const VERSION = '0.17.36';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -29,6 +29,7 @@ const FILES = [
   'app/ui/colors.js',
   'app/ui/images.js',
   'app/ui/keyrow.js',
+  'app/ui/godmode.js',
   'app/ui/attach.js',
   'app/ui/babel.js',
   'app/ui/linkcmds.js',
@@ -63,6 +64,7 @@ const FILES = [
   'core/plaintext.js',
   'core/defun.js',
   'core/regioncmds.js',
+  'core/godmode.js',
   'core/elements.js',
   'core/names.js',
   'core/agenda.js',
@@ -90,6 +92,7 @@ const FILES = [
   'examples/export.org',
   'examples/slides.org',
   'examples/info.org',
+  'examples/god-mode.org',
   'examples/read-only.org',
   'examples/capture.org',
   'examples/agenda-birthdays.org',

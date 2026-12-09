@@ -130,6 +130,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-x C-q': 'read-only-mode',
   'M-g g': 'goto-line',
   'C-h i': 'info',
+  'C-h m': 'describe-mode',
   'C-h f': 'describe-function',
   'C-h v': 'describe-variable',
   'C-h k': 'describe-key',
