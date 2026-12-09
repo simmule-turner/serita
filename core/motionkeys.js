@@ -1,7 +1,7 @@
 // Motion by sentence and by element: M-a, M-e (org-backward-sentence, org-forward-sentence) and M-{, M-} (org-backward-element, org-forward-element).
 // Pure functions over the text and the offset of point; each returns { text, pos } or { error, pos }.
 import { emacsRegexp } from './regexp.js';
-import { elementAt } from './elements.js';
+import { backward as treeBackward, forward as treeForward } from './orgtree.js';
 
 /** paragraph-start and paragraph-separate in Org mode: blank lines and every line that begins another element. */
 const PARAGRAPH_LINE = '\\(?:\\*+ \\|\\[fn:[-_[:word:]]+\\]\\|%%(\\|[ \t]*\\(?:$\\||\\|\\+\\(?:-+\\+\\)+[ \t]*$\\|#\\(?: \\|$\\|\\+\\(?:BEGIN_\\S-+\\|\\S-+\\(?:\\[.*\\]\\)?:[ \t]*\\)\\)\\|:\\(?: \\|$\\|[-_[:word:]]+:[ \t]*$\\)\\|-\\{5,\\}[ \t]*$\\|\\\\begin{\\([A-Za-z0-9*]+\\)}\\|\\(?:^[\t ]*CLOCK:\\(?:[\t ]+\\(?:\\[\\([[:digit:]]\\{4\\}-[[:digit:]]\\{2\\}-[[:digit:]]\\{2\\}\\(?: .*?\\)?\\)\\]\\)\\(?:--\\(?:\\[\\([[:digit:]]\\{4\\}-[[:digit:]]\\{2\\}-[[:digit:]]\\{2\\}\\(?: .*?\\)?\\)\\]\\)[\t ]+=>[\t ]+[[:digit:]]+:[[:digit:]][[:digit:]]\\)?\\|[\t ]+=>[\t ]+[[:digit:]]+:[[:digit:]][[:digit:]]\\)[\t ]*$\\)\\|\\(?:[-+*]\\|\\(?:[0-9]+\\)[.)]\\)\\(?:[ \t]\\|$\\)\\)\\)';
@@ -103,52 +103,13 @@ export function propertyDrawerEnd(text, p) {
   }
   return null;
 }
-/** M-}: to the start of the next element (conformance 0.1.141): blank lines after it are passed, and the last heading has none to go to. */
+/** M-}: to the start of the next element of the same parent, or to the end of the parent when there is none (conformance 0.1.141, 0.1.145). */
 export function forwardElement(text, p) {
-  if (p >= text.length) return { error: 'Cannot move further down', pos: p };
-  const ls = text.lastIndexOf('\n', p - 1) + 1;
-  const line = text.slice(ls, text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls));
-  if (HEADING.test(line) && !/^\*+[ \t]/m.test(text.slice(text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls)))) return { error: 'Cannot move further down', pos: p };
-  const el = elementAt(text, p);
-  let e = el && el.end > p ? el.end : text.length;
-  const d = propertyDrawerEnd(text, p);
-  if (d && d > e) e = d;
-  while (e < text.length && text[e] === '\n') e++;
-  return { text, pos: e };
+  const r = treeForward(text, p);
+  return r.error ? r : { text, pos: r.pos };
 }
-/** M-{: to the start of the element, or of the one before it when point is already there. */
+/** M-{: to the start of the element, or of the one before it when point is already there (conformance 0.1.141, 0.1.145). */
 export function backwardElement(text, p) {
-  if (p <= 0) return { error: 'Cannot move further up', pos: p };
-  const el = elementAt(text, p);
-  if (el && el.begin < p) return { text, pos: el.begin };
-  let q = p;
-  while (q > 0 && /\s/.test(text[q - 1])) q--;
-  if (q === 0) return { error: 'Cannot move further up', pos: p };
-  // At a heading: the heading before it of the same level, or the parent (conformance 0.1.140).
-  const here = /^(\*+)[ \t]/.exec(text.slice(p, text.indexOf('\n', p) < 0 ? text.length : text.indexOf('\n', p)));
-  if (here) {
-    const re = /^(\*+)[ \t]/gm;
-    let found = null;
-    for (let m = re.exec(text); m && m.index < p; m = re.exec(text)) if (m[1].length <= here[1].length) found = m.index;
-    if (found !== null) return { text, pos: found };
-    return { error: 'Cannot move further up', pos: p };
-  }
-  const ind = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(text.slice(p, text.indexOf('\n', p) < 0 ? text.length : text.indexOf('\n', p)));
-  if (ind && p === text.lastIndexOf('\n', p - 1) + 1) {
-    // A list item: the item before it in the same list (conformance 0.1.141).
-    let ls = p;
-    while (ls > 0) {
-      const bs = text.lastIndexOf('\n', ls - 2) + 1;
-      const ln = text.slice(bs, ls - 1);
-      const m = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(ln);
-      if (m && m[1].length === ind[1].length) return { text, pos: bs };
-      if (ln.trim() && /^[ \t]*/.exec(ln)[0].length < ind[1].length) break;
-      if (!ln.trim() || HEADING.test(ln)) break;
-      ls = bs;
-    }
-  }
-  // The element before: its start is found from the start of its last line, so a list item is the item and not its first paragraph.
-  const ls = text.lastIndexOf('\n', q - 1) + 1;
-  const prev = elementAt(text, ls);
-  return { text, pos: prev ? prev.begin : 0 };
+  const r = treeBackward(text, p);
+  return r.error ? r : { text, pos: r.pos };
 }

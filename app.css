@@ -2,7 +2,7 @@
 :root[data-theme="dark"] { color-scheme: dark; --bg:#1c1c1c; --fg:#ececec; --muted:#a8a8a8; --line:#4a4a4a; --panel:#2a2a2a; --bar:#252525; --accent:#78aeed; --accent-fg:#0b1f38; --danger:#f09595; --dim:#101010; --hit:#6b5200; --block:#2a2a2a; --fl-keyword:#d9a0ff; --fl-function:#8ab4ff; --fl-variable:#e0a070; --fl-string:#f0a0c0; --fl-comment:#f09090; --fl-constant:#60d0d0; --fl-builtin:#b0c4de; --fl-type:#98fb98; --fl-warning:#ffaeb9; }
 * { box-sizing: border-box; }
 html:root.keyboard body { padding-bottom: 0; }
-html, body { height: 100%; margin: 0; overflow: hidden; }
+html, body { height: 100%; margin: 0; overflow: hidden; touch-action: pan-x pan-y; } /* a fixed form: no pinch-zoom anywhere */
 body { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; height: var(--vvh, 100%); display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button, select, input { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
@@ -333,7 +333,7 @@ sup.em-script { top: -0.3em; }
 #godcard button { display: flex; gap: 8px; align-items: baseline; justify-content: flex-start; text-align: left; min-height: 38px; padding: 4px 8px; }
 #godcard .k { font-family: monospace; font-weight: 600; flex: none; }
 #godcard .c { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#godbtn { position: absolute; right: 10px; bottom: 56px; z-index: 6; width: 44px; height: 44px; min-height: 44px; min-width: 44px; padding: 0; border-radius: 50%; font-size: 20px; background: var(--bar); }
+#godbtn { position: absolute; right: 10px; bottom: 56px; z-index: 6; height: 36px; min-height: 36px; width: 36px; min-width: 36px; padding: 0; font-size: 18px; background: var(--bar); }
 main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godbar { position: relative; z-index: 2; padding: 8px 12px; background: var(--bar); border-top: 1px solid var(--line); font-size: 14px; }
 #godinput { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
@@ -351,3 +351,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godpad .gk.on { background: #185FA5; border-color: #378ADD; }
 #godpad .ggrip { width: 22px; height: 42px; display: flex; align-items: center; justify-content: center; color: #888; touch-action: none; cursor: grab; font-size: 16px; }
 #godbtn.on { background: var(--bar); color: inherit; border-color: var(--line); }
+
+/* God-mode shows where you are: the line of the cursor in the Text view, the current heading in the Outline view. */
+#godline { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 4px solid var(--accent); }
+#godline[hidden] { display: none; }
+.ol-head.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+#outline mark.find { background: var(--hit); color: inherit; border-radius: 2px; }

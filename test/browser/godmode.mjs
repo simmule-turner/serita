@@ -43,6 +43,7 @@ await page.locator('#godpad button', { hasText: 'g' }).click();
 ok(await visible('#godcard') && (await page.locator('#godcard').textContent()).includes('M-<up>'), 'g on the pad shows the Meta keys');
 await page.locator('#godpad button[aria-label="Down"]').click();
 ok((await value()).startsWith('* TODO Task') || (await value()).startsWith('* Other'), 'a pad arrow after g sends M-down');
+ok(await page.evaluate(() => document.getElementById('editor').inputMode) === 'none', 'a pad arrow does not raise the on-screen keyboard');
 await page.locator('#godpad .gk', { hasText: 'Tab' }).click();
 await page.keyboard.press('Escape');
 await page.click('#godbtn');

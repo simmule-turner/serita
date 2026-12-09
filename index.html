@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0f6e56">
 <title>Serita</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,13 +22,14 @@
 </header>
 <nav id="tabs" aria-label="Buffers"></nav>
 <div id="tools" role="toolbar" aria-label="Edit tools"></div>
-<main id="main"><div id="infopane" class="info" hidden></div><div id="outline" hidden></div><div id="hl" aria-hidden="true"></div><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor"></textarea><button id="back" aria-label="Back" hidden><span class="chev left"></span></button><div id="godcard" hidden></div><div id="godpad" hidden></div><button id="godbtn" aria-label="God-mode" title="God-mode" hidden>g</button><button id="extra" aria-label="Extra menu" title="Extra menu" hidden>☰</button><div id="backnote" hidden></div></main>
+<main id="main"><div id="infopane" class="info" hidden></div><div id="outline" hidden></div><div id="hl" aria-hidden="true"></div><div id="godline" hidden></div>
+<textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor"></textarea><button id="back" aria-label="Back" hidden><span class="chev left"></span></button><div id="godcard" hidden></div><div id="godpad" hidden></div><button id="godbtn" aria-label="God-mode" title="God-mode" hidden>g</button><button id="extra" aria-label="Extra menu" title="Extra menu" hidden>☰</button><div id="backnote" hidden></div></main>
 <div id="completions" hidden></div>
 <div id="keyrow" hidden></div>
 <div id="modeline"></div>
 <div id="srcbar" hidden><button id="src-abort">Abandon</button><button id="src-save" class="primary">Save and return</button></div>
 <div id="findbar" hidden></div>
-<input id="godinput" aria-hidden="true" tabindex="-1" autocomplete="off" autocapitalize="off">
+<input id="godinput" aria-hidden="true" tabindex="-1" inputmode="none" autocomplete="off" autocapitalize="off">
 <div id="godbar" hidden></div>
 <div id="message" role="status"></div>
 <div id="layer"></div>

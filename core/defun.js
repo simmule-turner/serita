@@ -77,74 +77,58 @@ export function defunAt(text, p) {
 }
 
 // ---- Org buffers (Emacs 30.1, conformance 0.1.139 to 0.1.141): the defun keys move over elements.
-import { elementAt } from './elements.js';
-import { backwardElement, forwardElement, propertyDrawerEnd } from './motionkeys.js';
+import { backward as treeBackward, forward as treeForward } from './orgtree.js';
 
 const lineStartOf = (t, p) => t.lastIndexOf('\n', p - 1) + 1;
-/** The end of the element for C-M-e: a heading or list item ends after its last line that is not blank; the other elements keep their blank lines. */
-function elementEnd(text, p) {
-  const el = elementAt(text, p);
-  const line = text.slice(lineStartOf(text, el.begin), text.indexOf('\n', el.begin) < 0 ? text.length : text.indexOf('\n', el.begin));
-  if (!/^(?:\*+ |[ \t]*(?:[-+*]|\d+[.)])[ \t])/.test(line) || el.begin !== lineStartOf(text, el.begin)) return el.end;
-  const im = !/^\*+[ \t]/.test(line) && /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(line);
-  if (im) { // an item with a sub-list ends where the sub-list starts (conformance 0.1.141)
-    let q = text.indexOf('\n', el.begin) < 0 ? text.length : text.indexOf('\n', el.begin) + 1;
-    while (q < el.end) {
-      const nl = text.indexOf('\n', q);
-      const ln = text.slice(q, nl < 0 ? text.length : nl);
-      const m2 = /^([ \t]*)(?:[-+*]|\d+[.)])[ \t]/.exec(ln);
-      if (m2 && m2[1].length > im[1].length) return q;
-      if (nl < 0) break;
-      q = nl + 1;
+// The Org defun keys walk the element tree with the same steps as Emacs's defun commands (conformance 0.1.143 to 0.1.145).
+class Stop { constructor(error) { this.error = error; } }
+function walker(text, at) {
+  const s = { pt: at };
+  const move = (f) => { const r = f(text, s.pt); if (r.error) throw new Stop(r.error); s.pt = r.pos; };
+  const atHeading = () => { const b = lineStartOf(text, s.pt), e = text.indexOf('\n', b); return /^\*+([ \t]|$)/.test(text.slice(b, e < 0 ? text.length : e)); };
+  // The end of the element; from a heading line it stops one character short, so that the line break is still ahead.
+  const ending = () => { const h = atHeading(); move(treeForward); if (h) s.pt--; };
+  // n > 0: n elements back; n < 0: |n| ends forward.
+  const step = (n) => { if (n > 0) for (let i = 0; i < n; i++) move(treeBackward); else for (let i = 0; i < -n; i++) ending(); };
+  const skip = () => { if (s.pt > 0 && text[s.pt - 1] !== '\n') { while (text[s.pt] === ' ' || text[s.pt] === '\t') s.pt++; if (text[s.pt] === '\n') s.pt++; } };
+  const endOfDefun = (n) => {
+    n = n || 1;
+    const pos = s.pt, eol = text.indexOf('\n', pos);
+    s.pt = eol < 0 ? text.length : eol;
+    step(1);
+    let beg = s.pt;
+    ending();
+    if (n <= 1) skip();
+    if (n > 0) {
+      if (s.pt > pos) n--; else s.pt = pos;
+      if (n) { step(-n); }
+    } else {
+      if (s.pt < pos) n++; else s.pt = beg;
+      if (n) { step(-n); beg = s.pt; }
     }
-  }
-  let e = el.end;
-  while (e > el.begin + 1 && text[e - 1] === '\n' && text[e - 2] === '\n') e--;
-  return e;
+    if (n >= 0) skip();
+  };
+  return { s, step, endOfDefun };
 }
-
-/** C-M-a in Org: the start of the element at point, or of the one before it when point is already there; a number repeats it, and a negative one is C-M-e. */
-export function orgBeginningOfDefun(text, p, n = 1) {
-  if (n < 0) return orgEndOfDefun(text, p, -n);
-  let at = p;
-  for (let k = 0; k < Math.max(1, n); k++) {
-    const r = elementAt(text, at);
-    if (at > r.begin) { at = r.begin; continue; }
-    const b = backwardElement(text, at);
-    if (b.error) return k === 0 ? { error: b.error, pos: p } : { pos: at };
-    at = b.pos;
-  }
-  return { pos: at };
+function run(text, p, f) {
+  const w = walker(text, p);
+  try { f(w); } catch (e) { if (e instanceof Stop) return { error: e.error, pos: w.s.pt }; throw e; }
+  return { pos: w.s.pt };
 }
-/** C-M-e in Org: the end of the element at point; a number repeats it. A negative number goes back one element further than its size (one datum, conformance 0.1.141). */
-export function orgEndOfDefun(text, p, n = 1) {
-  if (n < 0) return orgBeginningOfDefun(text, p, -n + 1);
-  let at = p;
-  for (let k = 0; k < Math.max(1, n); k++) {
-    if (at >= text.length) return k === 0 ? { error: 'Cannot move further down', pos: p } : { pos: at };
-    const d = propertyDrawerEnd(text, at);
-    const e = d || elementEnd(text, at);
-    const ls = lineStartOf(text, at);
-    if (/^\*+[ \t]/.test(text.slice(ls, text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls))) && !/^\*+[ \t]/m.test(text.slice(text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls)))) return { error: 'Cannot move further down', pos: p };
-    if (e <= at) { const f = forwardElement(text, at); if (f.error) return { error: f.error, pos: p }; at = f.pos; } else at = e;
-  }
-  return { pos: at };
-}
+/** C-M-a in Org: the start of the element at point, or of the one before it when point is already there; a number repeats it, and a negative one moves forward over that many elements. */
+export function orgBeginningOfDefun(text, p, n = 1) { return run(text, p, (w) => w.step(n || 1)); }
+/** C-M-e in Org: the end of the element at point; a number repeats it. A negative number goes back to the start of an earlier element. */
+export function orgEndOfDefun(text, p, n = 1) { return run(text, p, (w) => w.endOfDefun(n)); }
 /** C-M-h in Org (mark-defun): the defun at point, or when it ends at or before point the one that contains the end of this element; a blank line before it is taken. */
 export function orgDefunAt(text, p) {
-  let b = orgBeginningOfDefun(text, p);
-  if (b.error) return b;
-  let e = orgEndOfDefun(text, b.pos);
-  if (e.error) return e;
-  if (e.pos <= p) {
-    const e2 = orgEndOfDefun(text, p);
-    if (e2.error) return e2;
-    b = orgBeginningOfDefun(text, e2.pos);
-    if (b.error) return b;
-    e = orgEndOfDefun(text, b.pos);
-    if (e.error) return e;
-  }
-  let begin = lineStartOf(text, b.pos);
+  let begin, end;
+  const r = run(text, p, (w) => {
+    w.step(1); begin = w.s.pt;
+    w.endOfDefun(1); end = w.s.pt;
+    if (end <= p) { w.s.pt = p; w.endOfDefun(1); end = w.s.pt; w.step(1); begin = w.s.pt; }
+  });
+  if (r.error) return r;
+  begin = lineStartOf(text, begin);
   if (begin > 0 && text[begin - 1] === '\n' && (begin === 1 || text[begin - 2] === '\n')) begin = lineStartOf(text, begin - 1);
-  return { begin, end: e.pos };
+  return { begin, end };
 }

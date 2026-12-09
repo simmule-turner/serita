@@ -13,7 +13,7 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 - Open :: picks a file from app storage, GitHub or WebDAV, with its size. Under Change, Device files opens your device's own file picker.
 - Save :: writes the current tab to its file.
 - Save as :: writes it to another storage or name; with Device files, your device's save dialog opens.
-- Save some buffers :: asks about each unsaved tab: Yes, No, Save all or Cancel.
+- Save some buffers :: asks about each unsaved tab: Yes, No, Save all, Diff or Cancel. Diff shows the tab against its file in a read-only ~*Diff*~ tab and asks again; when the questions end you are back on the tab you started from.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
 
 ** Views
@@ -81,7 +81,7 @@ To type C-c or C-x, use Ctrl on the key row and then the letter; a keyboard's ow
 Above the mode line, a row of keys stands in for a keyboard: Meta, Ctrl and Shift apply to the next key, and a letter typed on the on-screen keyboard after Ctrl or Meta is the key chord, for example Ctrl then n is C-n. Tab and the arrows follow; the arrows move as C-p, C-n, C-b and C-f do, and with Shift they extend the selection. The keyboard button shows or hides the on-screen keyboard. Float turns the row into a panel you can drag; Dock puts it back. Pressing a key never opens the keyboard.
 
 ** God-mode
-God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) replaces the key row. A card lists the keys that can come next, as which-key does, and a tap on it sends the key. The line at the bottom echoes the sequence and names what ran. It works in the Text and Outline views (the Outline view asks which heading, as the Commands list does), and a panel, Find or M-x turns it off.
+God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) replaces the key row. A card lists the keys that can come next, as which-key does, and a tap on it sends the key. The line at the bottom echoes the sequence and names what ran. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; in the Outline view the current heading is tinted instead, C-n, C-p and the arrows move it, and a command acts on it without asking.
 
 - a plain key :: is Control: ~t~ is C-t, ~c t~ is C-c C-t, ~c c~ is C-c C-c. After a prefix, punctuation stays as typed: ~c .~ is C-c .
 - g :: puts Meta on the next key: ~g x~ is M-x, ~g Up~ is M-up. ~G~ is Control and Meta: ~G n~ is C-M-n.
@@ -135,7 +135,9 @@ C-u multiplies the argument of the next command by four, and C-0 to C-9 or C-- g
 - C-u C-c , :: shows the priority as a number.
 
 ** Find
-Type to search. The prompt shows ~I-search:~, ~Wrapped I-search:~ or ~Failing I-search:~. The match is highlighted; ▲ and ▼ go to the previous and next match. Past the last match the search fails; one more press wraps. C-s on an empty field recalls the last search. A lowercase query ignores case; an uppercase letter makes it exact. Return keeps the cursor on the match, and × returns to where you started.
+Type to search. The prompt shows ~I-search:~, ~Wrapped I-search:~ or ~Failing I-search:~. The match is highlighted; ▲ and ▼ go to the previous and next match. Past the last match the search fails; one more press wraps. C-s on an empty field recalls the last search. A lowercase query ignores case; an uppercase letter makes it exact. Return keeps the cursor on the match, and × returns to where you started. In the Outline view the matches are marked in the rows and the view stays where it is.
+
+C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~.
 
 ** Regexp search
 C-M-s and C-M-r search forward and backward for an Emacs regexp; M-r inside a search switches between plain and regexp. The prompt reads ~Regexp I-search:~.
@@ -182,7 +184,7 @@ Functions (Calc's names):
 - Lists of fields :: ~vsum~, ~vprod~, ~vcount~, ~vlen~, ~vmax~, ~vmin~, ~vmean~ and ~vmedian~ of a range or vector; ~max(a,b)~ and ~min(a,b)~ of values.
 - Dates :: ~date(...)~ and ~now()~.
 - Units :: ~usimplify~, ~uconv~ and ~utemp~, described below.
-- Lisp :: in such a formula: ~+ < 1+ mod abs max floor round float concat capitalize length substring string-to-number string= identity date-to-time time-subtract float-time format-time-string~.
+- Lisp :: in such a formula: arithmetic (~+ - * / % mod abs max min 1+ 1- expt sqrt~), rounding (~floor ceiling truncate round float~, with an optional divisor), comparisons, ~if when unless cond and or not let let* progn setq lambda~, ~list car cdr nth apply funcall mapcar~, strings (~concat upcase downcase capitalize substring length string-trim string= string-prefix-p equal format string-to-number number-to-string~) and times (~date-to-time time-add time-subtract time-less-p float-time format-time-string time-to-days days-between~). A field arrives as a string; ~;N~ makes it a number (an empty or non-numeric one is 0), ~;L~ passes its text as written, and a range arrives as separate values. With a ~%~ format, such as ~;%.1f~, the fields stay strings and the result is formatted as a number.
 
 Flags follow a semicolon: ~;%.2f~ formats, ~;N~ reads text as 0, ~;T~ and ~;t~ show times, ~;D~ and ~;R~ choose degrees or radians, ~;F~ keeps fractions, ~;E~ makes an empty field ~nan~, so the result is ~nan~.
 
@@ -297,6 +299,8 @@ C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ dr
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 
 ** Clock reports
+Emphasis in table cells (~*bold*~, ~/italic/~, ~_underline_~, ~+strike+~, ~=verbatim=~, ~~code~~) is shown as in text; each cell is read alone, so a pair never spans two cells. Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
+
 M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line, until you edit or press C-c C-c; C-u C-u counts only a time block you name. Settings, Emacs, Duration format sets how times read (h:mm by default).
 
 ** Effort

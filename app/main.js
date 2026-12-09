@@ -38,6 +38,7 @@ import { defineFunctions } from '../core/diary.js';
 import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
+import { diffBufferText } from '../core/udiff.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -309,6 +310,9 @@ function beep() {
 }
 // A change to a read-only buffer stops wherever it is, as in Emacs, and the echo area says so.
 const readOnlyStop = (e) => { if (e instanceof ReadOnlyError) { message(e.message, true); return true; } return false; };
+// A fixed form like a native application: no pinch-zoom (iOS Safari sends gesture events, desktop browsers zoom on Ctrl+wheel).
+for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (ev) => ev.preventDefault(), { passive: false });
+document.addEventListener('wheel', (ev) => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
 window.addEventListener('error', (ev) => { if (readOnlyStop(ev.error)) ev.preventDefault(); });
 window.addEventListener('unhandledrejection', (ev) => { if (readOnlyStop(ev.reason)) ev.preventDefault(); });
 const failure = (e) => message(e?.message ?? String(e), true);
@@ -642,7 +646,7 @@ function renderModeLine() {
   const { line, col } = cursorPosition();
   const at = b.name === null ? null : parseName(b.name);
   const where = `${at === null ? b.title : `${LETTER_OF[at.provider] ? `${LETTER_OF[at.provider]}:` : ''}${at.path}`}  (${bufferModeName(b)})`;
-  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? 'Outline' : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
+  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? `Outline${narrowed.has(b.id) ? '  Narrow' : ''}` : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
   $('modeline').replaceChildren(base, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []));
@@ -689,8 +693,10 @@ function render() {
   if (!emacsKeys() && god.state().on) godOn(false);
   // With the key row shown, tapping the text does not raise the on-screen keyboard; the keyboard button does.
   // The key row's keyboard button starts off again whenever the key row goes away (Emacs keys off, another view).
-  if ($('keyrow').hidden) softKeyboard = false;
-  editor.inputMode = $('keyrow').hidden || softKeyboard ? 'text' : 'none';
+  // The god-mode pad stands in for the key row, so it keeps the keyboard down the same way.
+  const keysShown = !$('keyrow').hidden || !$('godpad').hidden;
+  if (!keysShown) softKeyboard = false;
+  editor.inputMode = !keysShown || softKeyboard ? 'text' : 'none';
   editor.disabled = !shown || special !== null;
   if (special) {
     cur = null;
@@ -706,7 +712,7 @@ function render() {
       if (sel) editor.setSelectionRange(toShown(proj, sel.start), toShown(proj, sel.end));
     }
     pendingSel = null;
-    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: tableNumbers }, on: outlineOn });
+    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, narrow: narrowRange(shown.id, a), tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: tableNumbers }, on: outlineOn });
     if (!$('keyrow').hidden) keyRow.layout();
   } else {
     cur = null;
@@ -715,6 +721,9 @@ function render() {
   }
   renderTools(mode);
   paintOverlay();
+  paintOutlineHit();
+  paintGodLine();
+  paintGodHead();
   renderModeLine();
 }
 
@@ -946,21 +955,40 @@ async function closeBuffer(id) {
   else if (answer === 'save' && await saveBuffer(id)) session.close(id, { force: true });
 }
 
+/** current-time-string: "Wed Dec  9 09:05:12 2026". */
+const currentTimeString = (d = new Date()) => `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleDateString('en-US', { month: 'short' })} ${String(d.getDate()).padStart(2, ' ')} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`;
+
+/** The d answer of Save some buffers: the buffer against its file in the reused *Diff* buffer. Returns its id, or null with a message. */
+function diffBuffer(id) {
+  const b = session.state().buffers.find((x) => x.id === id);
+  if (b.name === null) { message('Buffer is not visiting a file', true); return null; }
+  const temp = `buffer-content-${Array.from({ length: 6 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 62)]).join('')}`;
+  return session.openDiff(diffBufferText(b.name, b.title, b.saved, b.text, currentTimeString(), temp));
+}
+
 async function saveSomeBuffers() {
   const ids = session.unsavedIds();
   if (ids.length === 0) { message('(No files need saving)'); return; }
+  const start = session.state().current;
+  let shown = null; // the *Diff* buffer this command put in front
+  const back = () => { if (shown !== null && session.state().current === shown && session.state().buffers.some((x) => x.id === start)) session.select(start); };
   let all = false;
   for (const id of ids) {
     if (!all) {
       const b = session.state().buffers.find((x) => x.id === id);
-      const answer = await ask(`Save ${b.title}?`, null, [
-        { label: 'Yes', value: 'yes', primary: true }, { label: 'No', value: 'no' }, { label: 'Save all', value: 'all' }, { label: 'Cancel', value: undefined }]);
-      if (answer === undefined) return;
+      let answer;
+      do {
+        answer = await ask(`Save ${b.title}?`, null, [
+          { label: 'Yes', value: 'yes', primary: true }, { label: 'No', value: 'no' }, { label: 'Save all', value: 'all' }, { label: 'Diff', value: 'diff' }, { label: 'Cancel', value: undefined }]);
+        if (answer === 'diff') { const d = diffBuffer(id); if (d !== null) shown = d; }
+      } while (answer === 'diff');
+      if (answer === undefined) { back(); return; }
       if (answer === 'no') continue;
       all = answer === 'all';
     }
-    if (!await saveBuffer(id)) return;
+    if (!await saveBuffer(id)) { back(); return; }
   }
+  back();
 }
 
 // ---- Conflict ------------------------------------------------------------------------------------
@@ -1289,10 +1317,41 @@ async function sparseDates(mode) {
   message(`${r.count} entries ${mode === 'between' ? `between ${from} and ${to}` : `${mode} ${from}`}`);
 }
 
+/** The match Find shows in the Outline view, which has no cursor: its words are marked in the row. */
+let outlineHit = null;
+function paintOutlineHit() {
+  const root = $('outline');
+  for (const e of [...root.querySelectorAll('mark.find')]) e.replaceWith(...e.childNodes);
+  root.normalize();
+  if (!outlineHit || viewMode() !== 'outline') return;
+  const text = currentBuffer().text;
+  const line = text.slice(0, outlineHit.start).split('\n').length - 1;
+  const row = root.querySelector(`[data-line="${line}"]`);
+  if (!row) return;
+  const lineStart = text.lastIndexOf('\n', outlineHit.start - 1) + 1;
+  const word = text.slice(outlineHit.start, Math.min(outlineHit.end, text.indexOf('\n', outlineHit.start) < 0 ? text.length : text.indexOf('\n', outlineHit.start)));
+  let nth = 0;
+  for (let i = text.indexOf(word, lineStart); i >= 0 && i < outlineHit.start; i = text.indexOf(word, i + 1)) nth++;
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(), seen = 0; node; node = walker.nextNode()) {
+    for (let i = node.data.indexOf(word); i >= 0 && word !== ''; i = node.data.indexOf(word, i + 1)) {
+      if (seen++ !== nth) continue;
+      const r = document.createRange();
+      r.setStart(node, i); r.setEnd(node, i + word.length);
+      const mark = h('mark', { class: 'find' });
+      r.surroundContents(mark);
+      mark.scrollIntoView({ block: 'center' });
+      return;
+    }
+  }
+  row.scrollIntoView({ block: 'center' });
+}
+
 function startFind(backward = false, regexp = false) {
   if (finding || shownId === null) return;
-  if (viewMode() === 'outline') setView('text');
-  finding = { start: toFull(cur.proj, editor.selectionStart), end: toFull(cur.proj, editor.selectionEnd), folds: currentBuffer().folds };
+  const inOutline = viewMode() === 'outline'; // Find stays in the Outline view, which has no cursor: it starts at the top of the buffer
+  let virtual = { start: 0, end: 0 };
+  finding = inOutline ? { ...virtual, folds: currentBuffer().folds } : { start: toFull(cur.proj, editor.selectionStart), end: toFull(cur.proj, editor.selectionEnd), folds: currentBuffer().folds };
   let mb;
   let dir = backward;
   // The prompt as Emacs words it: I-search:, Regexp I-search:, Failing regexp I-search backward:, Wrapped I-search:
@@ -1302,6 +1361,7 @@ function startFind(backward = false, regexp = false) {
     const b = currentBuffer();
     const opened = revealMatch(cur.a.foldables, finding.folds, b.text.slice(0, found.start).split('\n').length - 1);
     if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened);
+    if (inOutline) { virtual = { start: found.start, end: found.end }; outlineHit = virtual; paintOutlineHit(); renderModeLine(); return; }
     const start = toShown(cur.proj, found.start);
     const m = { start, end: start + (found.end - found.start) };
     editor.setSelectionRange(m.start, m.end);
@@ -1314,7 +1374,7 @@ function startFind(backward = false, regexp = false) {
   let failing = false;
   let current = null; // the match shown now; typing goes on from it
   let currentQuery = ''; // the text that found it
-  const origin = toFull(cur.proj, editor.selectionStart);
+  const origin = inOutline ? 0 : toFull(cur.proj, editor.selectionStart);
   const go = (backward, from, wrap = false) => {
     const q = input().value;
     if (q === '') { mb.setPrompt(name()); return; }
@@ -1331,9 +1391,11 @@ function startFind(backward = false, regexp = false) {
   const end = (restore) => {
     if (restore) {
       if (JSON.stringify(currentBuffer().folds) !== JSON.stringify(finding.folds)) session.setFolds(shownId, finding.folds);
-      editor.setSelectionRange(toShown(cur.proj, finding.start), toShown(cur.proj, finding.end));
+      if (!inOutline) editor.setSelectionRange(toShown(cur.proj, finding.start), toShown(cur.proj, finding.end));
     }
-    if (!restore && toFull(cur.proj, editor.selectionStart) !== finding.start) { places.push({ kind: 'place', id: shownId, offset: finding.start }); showBack(); }
+    outlineHit = null;
+    if (inOutline) paintOutlineHit();
+    if (!inOutline && !restore && toFull(cur.proj, editor.selectionStart) !== finding.start) { places.push({ kind: 'place', id: shownId, offset: finding.start }); showBack(); }
     finding = null;
     hit = null;
     paintOverlay();
@@ -1341,8 +1403,8 @@ function startFind(backward = false, regexp = false) {
     message('');
     renderModeLine();
   };
-  const selStart = () => toFull(cur.proj, editor.selectionStart);
-  const selEnd = () => toFull(cur.proj, editor.selectionEnd);
+  const selStart = () => (inOutline ? virtual.start : toFull(cur.proj, editor.selectionStart));
+  const selEnd = () => (inOutline ? virtual.end : toFull(cur.proj, editor.selectionEnd));
   // C-s, C-r and the buttons go to the next or previous match; the prompt names the direction last used.
   const step = (back) => {
     if (input().value === '' && lastSearch !== '') { input().value = lastSearch; dir = back; mb.setPrompt(name()); go(back, back ? selStart() : selEnd()); return; }
@@ -2691,14 +2753,14 @@ async function agendaScreen(loaded = null) {
     else if (act.span) { st.span = act.span; if (weekly(act.span)) st.anchor = mondayOf(st.anchor); }
     else if (act.view) { st.kind = act.view.kind; st.keyword = null; if (act.view.match !== undefined) st.match = act.view.match; if (act.view.words !== undefined) st.words = act.view.words; }
     else if (act.jump) {
-      await jumpTo(files, act.jump, 'agenda');
+      await jumpTo(files, act.jump, 'agenda', st.kind === 'search');
       return;
     }
   }
 }
 
 /** Opens the heading of an agenda or calendar entry in the Text view; Back returns to `from`. */
-async function jumpTo(files, e, from) {
+async function jumpTo(files, e, from, onText = false) {
   leaveHere();
   places.push({ kind: from });
   showBack();
@@ -2712,6 +2774,11 @@ async function jumpTo(files, e, from) {
   session.select(id);
   setView('text');
   placeCursor(e.line);
+  if (onText) { // a result of the search view puts point on the heading text, after the stars
+    const row = currentBuffer().text.split('\n')[e.line] ?? '';
+    const stars = /^\*+[ \t]*/.exec(row);
+    if (stars) { const p = toShown(cur.proj, lineOffset(currentBuffer().text, e.line) + stars[0].length); editor.setSelectionRange(p, p); showCaret(p); renderModeLine(); }
+  }
 }
 
 // ---- The calendar -----------------------------------------------------------------------------------
@@ -2875,9 +2942,14 @@ function withoutOutsideNarrowing(id, a, hidden) {
   return out;
 }
 
+/** The lines of the narrowed subtree, or null when the buffer is not narrowed. */
+function narrowRange(id, a) {
+  const hd = a.heads.find((x) => x.line === narrowed.get(id));
+  return hd ? { from: hd.line, to: hd.end } : null;
+}
+
 /** C-x n s: narrows to the subtree the cursor is in. */
 function narrowToSubtree() {
-  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
   const hd = enclosingHead();
   if (!hd) { beforeFirstHeadline(); return; }
   narrowed.set(currentBuffer().id, hd.line);
@@ -2887,9 +2959,9 @@ function narrowToSubtree() {
 /** C-x n w: shows the whole buffer again. */
 function widen() {
   if (!narrowed.delete(currentBuffer().id)) return;
-  const at = cursorOffset();
+  const at = viewMode() === 'text' ? cursorOffset() : null;
   render();
-  placeOffset(at);
+  if (at !== null) placeOffset(at);
 }
 
 /** M-TAB: completes the tag, #+ keyword, #+OPTIONS key, #+STARTUP value, TODO keyword, property name or entity at the cursor. A sole match is inserted; otherwise the longest shared prefix is, and the rest are listed. */
@@ -4183,6 +4255,8 @@ function revealLine(line) { const b = currentBuffer(); const opened = reveal(ana
 /** What the link, footnote and emphasis commands (app/ui/linkcmds.js) use of the app. */
 async function visitFile(name) {
   let x = session.state().buffers.find((b) => bufferName(b) === name) ?? (await bufferFor(name));
+  // A link between the example files opens the example, as it does between files in one folder.
+  if (!x && SAMPLES.some(([f]) => `${f}.org` === name)) { await openSample(name.replace(/\.org$/, '')); x = session.state().buffers.find((b) => bufferName(b) === name); }
   if (!x) { session.createFile(name, ''); x = session.state().buffers.find((b) => bufferName(b) === name); }
   if (!x) return false;
   if (x.id !== shownId) { leaveHere(); session.select(x.id); }
@@ -5270,7 +5344,7 @@ async function pickHeading() {
   return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
 }
 const HEADING_NAMES = ['org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
-  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in',
+  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in',
   'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
   'org-attach', 'org-attach-attach', 'org-attach-new', 'org-attach-url', 'org-attach-open', 'org-attach-buffer', 'org-attach-reveal-in-emacs', 'org-attach-delete-one', 'org-attach-delete-all', 'org-attach-set-directory', 'org-attach-unset-directory', 'org-attach-sync'];
 const ITEM_NAMES = ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-ctrl-c-star', 'org-sort', 'org-list-repair', 'org-insert-todo-heading'];
@@ -5484,7 +5558,7 @@ async function commandPalette() {
 async function runCommand(command) {
   goal = null;
   if (viewMode() === 'outline' && HEADING_COMMANDS.has(command)) {
-    const line = await pickHeading();
+    const line = god.state().on && godHead !== null ? godHead : await pickHeading();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
     return;
@@ -5718,7 +5792,7 @@ const focusEditor = () => { if (document.activeElement !== editor) editor.focus(
 // Without a key row the editor is left too, so a later tap on a button does not bring the keyboard back to the field that still holds the focus.
 followViewport(window, (open) => {
   if (open) return;
-  if (softKeyboard) { softKeyboard = false; editor.inputMode = $('keyrow').hidden ? 'text' : 'none'; }
+  if (softKeyboard) { softKeyboard = false; editor.inputMode = $('keyrow').hidden && $('godpad').hidden ? 'text' : 'none'; godInput.inputMode = 'none'; }
   if ($('keyrow').hidden && document.activeElement === editor) editor.blur();
 });
 /** A key from the key row, or from god-mode: arrows move, and the others are chords. */
@@ -5770,18 +5844,61 @@ function godOn(on) {
   god.set(on);
   keymap.reset();
   godScreen.setOn(on);
+  paintGodLine();
+  paintGodHead();
   $('keyrow').hidden = on || !(viewMode() === 'text' && emacsKeys() && shownId !== null); // the pad stands in for the key row
   if (on) {
     godScreen.say(GOD_IDLE);
-    if (viewMode() === 'text') { softKeyboard = true; editor.inputMode = 'text'; if (document.activeElement === editor) editor.blur(); focusEditor(); } else godInput.focus({ preventScroll: true });
+    // The on-screen keyboard stays down until the pad's keyboard button asks for it.
+    softKeyboard = false; editor.inputMode = 'none'; godInput.inputMode = 'none';
+    if (viewMode() === 'text') focusEditor();
   } else godScreenOff();
+}
+/** The line of the cursor is tinted while god-mode is on, as the current heading is in the Outline view. */
+function paintGodLine() {
+  const g = $('godline');
+  if (!god.state().on || viewMode() !== 'text' || editor.hidden) { g.hidden = true; return; }
+  const m = $('mirror');
+  const css = getComputedStyle(editor);
+  m.style.width = `${editor.clientWidth}px`;
+  m.style.paddingLeft = css.paddingLeft;
+  m.style.paddingRight = css.paddingRight;
+  m.textContent = editor.value.slice(0, focusPoint());
+  const mark = h('span', {}, '\u200b');
+  m.append(mark);
+  const top = mark.getBoundingClientRect().top - m.getBoundingClientRect().top - editor.scrollTop;
+  g.style.top = `${editor.offsetTop + top}px`;
+  g.style.height = css.lineHeight;
+  g.hidden = false;
+}
+editor.addEventListener('scroll', () => { if (god.state().on) paintGodLine(); });
+document.addEventListener('selectionchange', () => { if (god.state().on && document.activeElement === editor) paintGodLine(); });
+
+/** The heading the god-mode commands act on in the Outline view; C-n and C-p move it. */
+let godHead = null;
+const godHeads = () => [...$('outline').querySelectorAll('.ol-head')];
+function paintGodHead() {
+  for (const e of $('outline').querySelectorAll('.godcur')) e.classList.remove('godcur');
+  if (!god.state().on || viewMode() !== 'outline') return;
+  const all = godHeads();
+  const here = all.find((e) => Number(e.dataset.line) === godHead) ?? all[0];
+  godHead = here ? Number(here.dataset.line) : null;
+  if (here) { here.classList.add('godcur'); here.scrollIntoView({ block: 'nearest' }); }
+}
+function moveGodHead(dir) {
+  const all = godHeads();
+  const i = all.findIndex((e) => Number(e.dataset.line) === godHead);
+  const next = all[Math.max(0, Math.min(all.length - 1, (i < 0 ? 0 : i) + dir))];
+  if (next) { godHead = Number(next.dataset.line); paintGodHead(); }
 }
 function godKeyboard() {
   const target = viewMode() === 'text' ? editor : godInput;
-  if (softKeyboard && document.activeElement === target) { softKeyboard = false; editor.inputMode = 'none'; target.blur(); return; }
-  softKeyboard = true; editor.inputMode = 'text'; target.focus({ preventScroll: true });
+  if (softKeyboard) { softKeyboard = false; editor.inputMode = 'none'; godInput.inputMode = 'none'; target.blur(); if (viewMode() === 'text') focusEditor(); return; }
+  softKeyboard = true; editor.inputMode = 'text'; godInput.inputMode = 'text';
+  if (document.activeElement === target) target.blur();
+  target.focus({ preventScroll: true });
 }
-function godScreenOff() { keymap.reset(); godScreen.setOn(false); $('keyrow').hidden = !(viewMode() === 'text' && emacsKeys() && shownId !== null); if (document.activeElement === godInput) godInput.blur(); }
+function godScreenOff() { keymap.reset(); godScreen.setOn(false); paintGodLine(); paintGodHead(); $('keyrow').hidden = !(viewMode() === 'text' && emacsKeys() && shownId !== null); if (document.activeElement === godInput) godInput.blur(); }
 /** Opening a panel, the Find bar or a question hands the keys to it. */
 function godOff() { if (god.state().on) godOn(false); }
 const godOverlay = () => $('layer').childElementCount > 0 || !$('findbar').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement !== editor && document.activeElement !== godInput;
@@ -5810,7 +5927,7 @@ async function godChord(chord) {
   const text = viewMode() === 'text';
   if (!pend && GOD_ARROWS[chord]) {
     if (text) pressKey(GOD_ARROWS[chord], { ctrl: false, meta: false, shift: false });
-    else { const o = $('outline'); o.scrollBy({ top: chord === '<up>' ? -48 : chord === '<down>' ? 48 : 0 }); }
+    else if (chord === '<up>' || chord === '<down>') moveGodHead(chord === '<up>' ? -1 : 1);
     return;
   }
   if (!pend && text && chord === 'DEL') { invoke('delete-backward-char'); return; }
@@ -5819,7 +5936,8 @@ async function godChord(chord) {
   if (text) runChord(chord, { preventDefault() {} }, true);
   else {
     const r = keymap.press(chord);
-    if (r.kind === 'run') { message(''); await runCommand(r.command); if ($('message').classList.contains('error')) beep(); }
+    if (r.kind === 'run' && (r.command === 'next-line' || r.command === 'previous-line')) { moveGodHead(r.command === 'next-line' ? 1 : -1); keymap.reset(); }
+    else if (r.kind === 'run') { message(''); await runCommand(r.command); if ($('message').classList.contains('error')) beep(); }
     else if (r.kind === 'prefix') message(r.echo);
     else { message(r.echo ?? `${chord} is undefined`, true); beep(); }
   }

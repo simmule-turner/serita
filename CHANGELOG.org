@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.37
+Org motions follow Emacs more closely: C-M-a, C-M-e and the element keys use a real element tree, and table formulas gain Lisp forms and time functions. Save some buffers offers Diff, showing a tab against its file in a read-only *Diff* tab. Table cells show emphasis. In the Outline view, Find marks matches, C-x n s and C-x n w narrow and widen, and god-mode tints the current heading. The page no longer pinch-zooms, and links between the example files open the example.
+Verified: the unit tests for motions, diffs and table emphasis, and the god-mode, views and godhead browser tests.
+
 * 0.17.36
 The god-mode pad is drawn as one cross with a single blue outline, the up and down keys centered over the gap between the left and right arrows, and key sizes and spacing taken from the design supplied. The g button stays light whether god-mode is on or off.
 Verified: the god-mode browser test.

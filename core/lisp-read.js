@@ -82,6 +82,7 @@ export function readForms(text, { integers = false, floats = false, spans = fals
       if (/^[-+]?\d+\.?$/.test(m[0])) return norm(BigInt(m[0].replace(/^\+|\.$/g, '')));
       if (/^[-+]?(\d+\.\d+|\.\d+|\d+)(e[-+]?\d+)?$/i.test(m[0])) return new Flo(Number(m[0]));
     } else if (/^[-+]?\d+(\.\d+)?$/.test(m[0])) return integers && !m[0].includes('.') ? BigInt(m[0]) : Number(m[0]);
+    else if (integers && /^[-+]?(\d+\.\d+|\d+)e[-+]?\d+$/i.test(m[0])) return Number(m[0]);
     return sym(m[0]);
   };
   const forms = [];

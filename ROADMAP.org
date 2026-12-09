@@ -12,10 +12,11 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Emacs keys beyond the heading and movement commands: editing keys, the minibuffer, M-x, and TAB and the M-arrows on plain text lines.
 - Org Compact Guide keys not built, each for a reason: C-c C-x q (tag groups need the #+TAGS group syntax); C-' and C-, (cycle the agenda files; the agenda here chooses its files in a sheet); the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
 - Large files in the Outline view: it draws every row, so a 50,000-line file takes about 3 s to open and to redraw after an edit, most of it the browser laying out some 130,000 elements. Drawing only the rows on screen (with a spacer for the rest) is the fix; the Text view takes about 0.9 s an edit at that size, about half of it the browser's own text-area layout.
-- Narrowing applies to the Text view; the Outline view has no cursor to narrow around.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.
+- C-M-h in Org: 12 of the 153 Emacs answers still differ (an item with a sub-list, a heading that follows a list, the first lines of a mixed text); the element tree and C-M-a / C-M-e match all 571 other answers.
+- Agenda search with context: each match's body lines under its heading, and the matched words highlighted (Emacs lists only the heading lines and does not highlight them).
 - What Emacs does with the folds a search opened when the search is accepted (this build leaves them open and closes them on cancel).
 - The heading title popup's three buttons, which insert at the cursor: footnote (A with a superscript 1), timer (stopwatch), and timestamp (calendar: C-c ., C-c !, C-u C-c ., S-up and S-down change it). They arrive with their features: timestamps and timers in the dates phase; the footnote command (C-c C-x f) exists, its button does not.
 

@@ -156,6 +156,65 @@ Showing the working: ~=>~ puts the formula and its value in the field.
 | 3 |       |
 #+TBLFM: $2=$1*2 => x
 
+* Lisp formulas
+A formula that starts with ~'(~ is Lisp. Each field it names arrives as a string, so convert it with ~string-to-number~, or add the ~N~ flag to get numbers. The result goes in the field. Years from 2020-01-01 to each date:
+
+| Date       | Years |
+|------------+-------|
+| 2020-05-15 |       |
+| 2026-10-29 |       |
+#+TBLFM: $2='(format "%.2f" (/ (float-time (time-subtract (date-to-time $1) (date-to-time "2020-01-01"))) 31557600.0))
+
+The weekday of each date:
+
+| Date       | Day |
+|------------+-----|
+| 2026-12-09 |     |
+| 2026-12-25 |     |
+#+TBLFM: $2='(format-time-string "%A" (date-to-time $1))
+
+A condition on a number, with the text turned into a number first:
+
+| Item  | Qty | Stock |
+|-------+-----+-------|
+| Apple |   3 |       |
+| Pear  |   9 |       |
+#+TBLFM: $3='(if (> (string-to-number $2) 5) "plenty" "low")
+
+With the ~N~ flag the fields are numbers, so they can be used directly:
+
+| Qty | Double |
+|-----+--------|
+|   3 |        |
+|   9 |        |
+#+TBLFM: $2='(* $1 2);N
+
+A ~%~ format on the result, such as ~;%.1f~, is applied to the number the result starts with. With a format the fields stay strings, so convert them:
+
+| Qty | Third |
+|-----+-------|
+|   3 |       |
+|   9 |       |
+#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f
+
+Text from several fields, and a capital letter on the first:
+
+| First | Last  | Name |
+|-------+-------+------|
+| ada   | lovel |      |
+| alan  | turin |      |
+#+TBLFM: $3='(concat (capitalize $1) " " (capitalize $2))
+
+The sum of a range, which a Lisp formula receives as separate values:
+
+| Qty |
+|-----|
+|   3 |
+|   5 |
+|-----|
+|     |
+#+TBLFM: @>$1='(apply '+ (list @I..@II));N
+
 * Copy, export and import
 Select from the first cell of "Apple" to the last cell of "Pear", then C-c C-x M-w copies those cells. Move to the empty row and press C-c C-x C-y to paste them. In a table, the palette's Export table shows it as csv or LaTeX, and Import table turns text such as ~a,b,c~ into a table.
 
@@ -189,3 +248,11 @@ Without Meta, open the Commands palette in a table and run ~org-table-kill-row~ 
 | Pear  |   5 |
 
 Tap a cell in the Outline view for the table sheet: Blank field, Copy down, Transpose, Sum column and Import text work from there as in the Text view.
+
+* Emphasis in cells
+Each cell is read on its own, so a pair of markers never spans two cells.
+| Word       | Shown as            |
+|------------+---------------------|
+| *bold*     | bold                |
+| /italic/   | italic, with =v=    |
+| *a /b/ c*  | nested              |

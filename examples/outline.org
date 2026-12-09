@@ -105,3 +105,6 @@ M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: 
 (let ((text (format "Hello, %s" name)))
 (message text)))
 Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.
+
+* Narrowing and finding in the Outline view
+C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.

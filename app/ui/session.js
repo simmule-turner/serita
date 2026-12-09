@@ -93,7 +93,7 @@ export function createSession({ app, openArchived = () => false }) {
       return {
         current,
         buffers: buffers.map((b) => ({
-          id: b.id, name: b.name, text: b.text, version: b.version, folds: b.folds, mode: b.mode,
+          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode,
           title: b.name === null ? b.title : baseName(b.name),
           kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
@@ -133,6 +133,17 @@ export function createSession({ app, openArchived = () => false }) {
     },
 
     /** The *Info* and *Help* tabs: read-only buffers the app draws itself, with no file and nothing to save. Opens the one that exists, or makes it. */
+    /** The reused *Diff* buffer, read-only, holding `text`; it becomes the current buffer. */
+    openDiff(text) {
+      const open = buffers.find((b) => b.name === null && b.title === '*Diff*');
+      if (open) { replace(open.id, { text, saved: text, readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, title: '*Diff*', text, saved: text, version: null, folds: {}, mode: 'fundamental', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
+      changed();
+      return id;
+    },
+
     openSpecial(kind, title) {
       const open = buffers.find((b) => b.kind === kind);
       if (open) { current = open.id; changed(); return open.id; }

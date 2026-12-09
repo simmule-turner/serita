@@ -54,6 +54,24 @@ export function literalOverPlain(line, found, skip, emph) {
 
 const indentOf = (t) => t.match(/^[ \t]*/)[0].length;
 
+/** The emphasis of a table row's cells, in the row's columns: each cell is read alone, so a pair never spans cells. */
+export function cellEmphasis(row, skipOf = () => []) {
+  const out = [];
+  if (!/^[ \t]*\|/.test(row) || /^[ \t]*\|-/.test(row)) return out;
+  let from = row.indexOf('|') + 1;
+  while (from <= row.length) {
+    let to = row.indexOf('|', from);
+    if (to < 0) to = row.length;
+    const cell = row.slice(from, to);
+    if (/[*/_+=~]/.test(cell)) {
+      const skip = skipOf(cell);
+      for (const f of scanEmphasis(cell, skip)) out.push({ start: f.start + from, end: f.end + from, kind: f.kind, inner: [f.inner[0] + from, f.inner[1] + from], open: true, close: true });
+    }
+    from = to + 1;
+  }
+  return out;
+}
+
 /**
  * The emphasis of every paragraph of a document, cut into the lines it covers: a Map from a line number to
  * { start, end, kind, inner, open, close } in that line's columns (`open` and `close` say whether the line holds the opening or closing marker).
@@ -90,6 +108,7 @@ export function emphasisByLine(nodes, skipOf = () => []) {
     if (n.type === 'block-begin') { flush(); block = /^\s*#\+begin_(\w+)/i.exec(text)?.[1].toLowerCase() ?? ''; if (block !== '' && !['src', 'example', 'export', 'comment'].includes(block)) block = null; return; }
     if (n.type === 'block-end') { flush(); block = null; return; }
     if (n.type === 'block-line') { if (block !== null) return; }
+    if (n.type === 'table-row') { flush(); const segs = cellEmphasis(text, skipOf); if (segs.length) out.set(i, segs); return; }
     const plain = n.type === 'text' || n.type === 'block-line' || (n.type === 'planning' && nodes[i - 1]?.type !== 'headline');
     if (n.type === 'list-item') { flush(); para = { first: i, rows: [text], item: indentOf(text) }; }
     else if (plain && /^[ \t]*-{5,}[ \t]*$/.test(text)) flush();

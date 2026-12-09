@@ -1,0 +1,2306 @@
+[
+ {
+  "id": "x42-arith-00",
+  "question": "arith: (+ 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(+ 1 2)\n"
+ },
+ {
+  "id": "x42-arith-01",
+  "question": "arith: (+ 1 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2.5)\n",
+  "expect": "| 3.5 |\n#+TBLFM: $1='(+ 1 2.5)\n"
+ },
+ {
+  "id": "x42-arith-02",
+  "question": "arith: (+)",
+  "input": "|   |\n#+TBLFM: $1='(+)\n",
+  "expect": "| 0 |\n#+TBLFM: $1='(+)\n"
+ },
+ {
+  "id": "x42-arith-03",
+  "question": "arith: (- 5)",
+  "input": "|   |\n#+TBLFM: $1='(- 5)\n",
+  "expect": "| -5 |\n#+TBLFM: $1='(- 5)\n"
+ },
+ {
+  "id": "x42-arith-04",
+  "question": "arith: (- 5 7)",
+  "input": "|   |\n#+TBLFM: $1='(- 5 7)\n",
+  "expect": "| -2 |\n#+TBLFM: $1='(- 5 7)\n"
+ },
+ {
+  "id": "x42-arith-05",
+  "question": "arith: (- 5 7 1)",
+  "input": "|   |\n#+TBLFM: $1='(- 5 7 1)\n",
+  "expect": "| -3 |\n#+TBLFM: $1='(- 5 7 1)\n"
+ },
+ {
+  "id": "x42-arith-06",
+  "question": "arith: (* 2 3.5)",
+  "input": "|   |\n#+TBLFM: $1='(* 2 3.5)\n",
+  "expect": "| 7.0 |\n#+TBLFM: $1='(* 2 3.5)\n"
+ },
+ {
+  "id": "x42-arith-07",
+  "question": "arith: (* 2)",
+  "input": "|   |\n#+TBLFM: $1='(* 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(* 2)\n"
+ },
+ {
+  "id": "x42-arith-08",
+  "question": "arith: (/ 7 2)",
+  "input": "|   |\n#+TBLFM: $1='(/ 7 2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(/ 7 2)\n"
+ },
+ {
+  "id": "x42-arith-09",
+  "question": "arith: (/ 7 2.0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 7 2.0)\n",
+  "expect": "| 3.5 |\n#+TBLFM: $1='(/ 7 2.0)\n"
+ },
+ {
+  "id": "x42-arith-10",
+  "question": "arith: (/ 7 0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 7 0)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(/ 7 0)\n"
+ },
+ {
+  "id": "x42-arith-11",
+  "question": "arith: (/ 7.0 0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 7.0 0)\n",
+  "expect": "| 1.0e+INF |\n#+TBLFM: $1='(/ 7.0 0)\n"
+ },
+ {
+  "id": "x42-arith-12",
+  "question": "arith: (/ 0.0 0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 0.0 0)\n",
+  "expect": "| -0.0e+NaN |\n#+TBLFM: $1='(/ 0.0 0)\n"
+ },
+ {
+  "id": "x42-arith-13",
+  "question": "arith: (/ 8 2 2)",
+  "input": "|   |\n#+TBLFM: $1='(/ 8 2 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(/ 8 2 2)\n"
+ },
+ {
+  "id": "x42-arith-14",
+  "question": "arith: (mod 7 3)",
+  "input": "|   |\n#+TBLFM: $1='(mod 7 3)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(mod 7 3)\n"
+ },
+ {
+  "id": "x42-arith-15",
+  "question": "arith: (mod -7 3)",
+  "input": "|   |\n#+TBLFM: $1='(mod -7 3)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(mod -7 3)\n"
+ },
+ {
+  "id": "x42-arith-16",
+  "question": "arith: (mod 7 -3)",
+  "input": "|   |\n#+TBLFM: $1='(mod 7 -3)\n",
+  "expect": "| -2 |\n#+TBLFM: $1='(mod 7 -3)\n"
+ },
+ {
+  "id": "x42-arith-17",
+  "question": "arith: (mod 7.5 2)",
+  "input": "|   |\n#+TBLFM: $1='(mod 7.5 2)\n",
+  "expect": "| 1.5 |\n#+TBLFM: $1='(mod 7.5 2)\n"
+ },
+ {
+  "id": "x42-arith-18",
+  "question": "arith: (mod 7 0)",
+  "input": "|   |\n#+TBLFM: $1='(mod 7 0)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(mod 7 0)\n"
+ },
+ {
+  "id": "x42-arith-19",
+  "question": "arith: (% 7 3)",
+  "input": "|   |\n#+TBLFM: $1='(% 7 3)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(% 7 3)\n"
+ },
+ {
+  "id": "x42-arith-20",
+  "question": "arith: (abs -3)",
+  "input": "|   |\n#+TBLFM: $1='(abs -3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(abs -3)\n"
+ },
+ {
+  "id": "x42-arith-21",
+  "question": "arith: (abs -2.5)",
+  "input": "|   |\n#+TBLFM: $1='(abs -2.5)\n",
+  "expect": "| 2.5 |\n#+TBLFM: $1='(abs -2.5)\n"
+ },
+ {
+  "id": "x42-arith-22",
+  "question": "arith: (max 1 5 3)",
+  "input": "|   |\n#+TBLFM: $1='(max 1 5 3)\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(max 1 5 3)\n"
+ },
+ {
+  "id": "x42-arith-23",
+  "question": "arith: (min 2 0.5 9)",
+  "input": "|   |\n#+TBLFM: $1='(min 2 0.5 9)\n",
+  "expect": "| 0.5 |\n#+TBLFM: $1='(min 2 0.5 9)\n"
+ },
+ {
+  "id": "x42-arith-24",
+  "question": "arith: (max 1 2.0)",
+  "input": "|   |\n#+TBLFM: $1='(max 1 2.0)\n",
+  "expect": "| 2.0 |\n#+TBLFM: $1='(max 1 2.0)\n"
+ },
+ {
+  "id": "x42-arith-25",
+  "question": "arith: (max 2 2.0)",
+  "input": "|   |\n#+TBLFM: $1='(max 2 2.0)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(max 2 2.0)\n"
+ },
+ {
+  "id": "x42-arith-26",
+  "question": "arith: (min 1 1.0)",
+  "input": "|   |\n#+TBLFM: $1='(min 1 1.0)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(min 1 1.0)\n"
+ },
+ {
+  "id": "x42-arith-27",
+  "question": "arith: (1+ 4)",
+  "input": "|   |\n#+TBLFM: $1='(1+ 4)\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(1+ 4)\n"
+ },
+ {
+  "id": "x42-arith-28",
+  "question": "arith: (1- 4)",
+  "input": "|   |\n#+TBLFM: $1='(1- 4)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(1- 4)\n"
+ },
+ {
+  "id": "x42-arith-29",
+  "question": "arith: (1+ 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(1+ 2.5)\n",
+  "expect": "| 3.5 |\n#+TBLFM: $1='(1+ 2.5)\n"
+ },
+ {
+  "id": "x42-arith-30",
+  "question": "arith: (+ 1.0 2)",
+  "input": "|   |\n#+TBLFM: $1='(+ 1.0 2)\n",
+  "expect": "| 3.0 |\n#+TBLFM: $1='(+ 1.0 2)\n"
+ },
+ {
+  "id": "x42-arith-31",
+  "question": "arith: (* 1.1 1.1)",
+  "input": "|   |\n#+TBLFM: $1='(* 1.1 1.1)\n",
+  "expect": "| 1.2100000000000002 |\n#+TBLFM: $1='(* 1.1 1.1)\n"
+ },
+ {
+  "id": "x42-arith-32",
+  "question": "arith: (/ 1 3.0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 1 3.0)\n",
+  "expect": "| 0.3333333333333333 |\n#+TBLFM: $1='(/ 1 3.0)\n"
+ },
+ {
+  "id": "x42-arith-33",
+  "question": "arith: (/ 10 4.0)",
+  "input": "|   |\n#+TBLFM: $1='(/ 10 4.0)\n",
+  "expect": "| 2.5 |\n#+TBLFM: $1='(/ 10 4.0)\n"
+ },
+ {
+  "id": "x42-arith-34",
+  "question": "arith: (expt 2 100)",
+  "input": "|   |\n#+TBLFM: $1='(expt 2 100)\n",
+  "expect": "| 1267650600228229401496703205376 |\n#+TBLFM: $1='(expt 2 100)\n"
+ },
+ {
+  "id": "x42-arith-35",
+  "question": "arith: (* 99999999999 99999999999)",
+  "input": "|   |\n#+TBLFM: $1='(* 99999999999 99999999999)\n",
+  "expect": "| 9999999999800000000001 |\n#+TBLFM: $1='(* 99999999999 99999999999)\n"
+ },
+ {
+  "id": "x42-cmp-00",
+  "question": "cmp: (< 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(< 1 2)\n",
+  "expect": "| t |\n#+TBLFM: $1='(< 1 2)\n"
+ },
+ {
+  "id": "x42-cmp-01",
+  "question": "cmp: (< 2 1)",
+  "input": "|   |\n#+TBLFM: $1='(< 2 1)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(< 2 1)\n"
+ },
+ {
+  "id": "x42-cmp-02",
+  "question": "cmp: (> 2 1)",
+  "input": "|   |\n#+TBLFM: $1='(> 2 1)\n",
+  "expect": "| t |\n#+TBLFM: $1='(> 2 1)\n"
+ },
+ {
+  "id": "x42-cmp-03",
+  "question": "cmp: (<= 2 2)",
+  "input": "|   |\n#+TBLFM: $1='(<= 2 2)\n",
+  "expect": "| t |\n#+TBLFM: $1='(<= 2 2)\n"
+ },
+ {
+  "id": "x42-cmp-04",
+  "question": "cmp: (>= 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(>= 1 2)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(>= 1 2)\n"
+ },
+ {
+  "id": "x42-cmp-05",
+  "question": "cmp: (= 1 1.0)",
+  "input": "|   |\n#+TBLFM: $1='(= 1 1.0)\n",
+  "expect": "| t |\n#+TBLFM: $1='(= 1 1.0)\n"
+ },
+ {
+  "id": "x42-cmp-06",
+  "question": "cmp: (/= 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(/= 1 2)\n",
+  "expect": "| t |\n#+TBLFM: $1='(/= 1 2)\n"
+ },
+ {
+  "id": "x42-cmp-07",
+  "question": "cmp: (< 1 2 3)",
+  "input": "|   |\n#+TBLFM: $1='(< 1 2 3)\n",
+  "expect": "| t |\n#+TBLFM: $1='(< 1 2 3)\n"
+ },
+ {
+  "id": "x42-cmp-08",
+  "question": "cmp: (< 1 3 2)",
+  "input": "|   |\n#+TBLFM: $1='(< 1 3 2)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(< 1 3 2)\n"
+ },
+ {
+  "id": "x42-cmp-09",
+  "question": "cmp: (= 1 1 1)",
+  "input": "|   |\n#+TBLFM: $1='(= 1 1 1)\n",
+  "expect": "| t |\n#+TBLFM: $1='(= 1 1 1)\n"
+ },
+ {
+  "id": "x42-cmp-10",
+  "question": "cmp: (< 1 \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(< 1 \"a\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(< 1 \"a\")\n"
+ },
+ {
+  "id": "x42-cmp-11",
+  "question": "cmp: (= 2 2.0)",
+  "input": "|   |\n#+TBLFM: $1='(= 2 2.0)\n",
+  "expect": "| t |\n#+TBLFM: $1='(= 2 2.0)\n"
+ },
+ {
+  "id": "x42-flag-00",
+  "question": "formula (+ 1 2) with flags ;N",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2);N\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(+ 1 2);N\n"
+ },
+ {
+  "id": "x42-flag-01",
+  "question": "formula (+ 1 2) with flags ;N;%.2f",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2);N;%.2f\n",
+  "expect": "| 3.00 |\n#+TBLFM: $1='(+ 1 2);N;%.2f\n"
+ },
+ {
+  "id": "x42-flag-02",
+  "question": "formula (format \"%.2f\" 3.14159) with flags ;N",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.2f\" 3.14159);N\n",
+  "expect": "| 3.14 |\n#+TBLFM: $1='(format \"%.2f\" 3.14159);N\n"
+ },
+ {
+  "id": "x42-flag-03",
+  "question": "formula (list 1 2) with flags ;N",
+  "input": "|   |\n#+TBLFM: $1='(list 1 2);N\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(list 1 2);N\n"
+ },
+ {
+  "id": "x42-flag-04",
+  "question": "formula (list 1 2) with flags ",
+  "input": "|   |\n#+TBLFM: $1='(list 1 2)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(list 1 2)\n"
+ },
+ {
+  "id": "x42-flag-05",
+  "question": "formula (concat \"a\" \"b\") with flags ;N",
+  "input": "|   |\n#+TBLFM: $1='(concat \"a\" \"b\");N\n",
+  "expect": "| ab |\n#+TBLFM: $1='(concat \"a\" \"b\");N\n"
+ },
+ {
+  "id": "x42-flag-06",
+  "question": "formula (string-to-number \"5\") with flags ;N",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"5\");N\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(string-to-number \"5\");N\n"
+ },
+ {
+  "id": "x42-flag-07",
+  "question": "formula (/ 7 2) with flags ;L",
+  "input": "|   |\n#+TBLFM: $1='(/ 7 2);L\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(/ 7 2);L\n"
+ },
+ {
+  "id": "x42-flag-08",
+  "question": "formula (+ 1 2) with flags ;E",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2);E\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(+ 1 2);E\n"
+ },
+ {
+  "id": "x42-flag-09",
+  "question": "formula (* 2 $1) with flags ",
+  "input": "|   |\n#+TBLFM: $1='(* 2 $1)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(* 2 $1)\n"
+ },
+ {
+  "id": "x42-flag-10",
+  "question": "formula (+ 1 2) with flags ;%.3f",
+  "input": "|   |\n#+TBLFM: $1='(+ 1 2);%.3f\n",
+  "expect": "| 3.000 |\n#+TBLFM: $1='(+ 1 2);%.3f\n"
+ },
+ {
+  "id": "x42-fld-00",
+  "question": "fields: (+ $1 $2)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(+ $1 $2)\n",
+  "expect": "|          3 |   4 | #ERROR |\n|          5 | abc | #ERROR |\n| 2020-05-15 |     | #ERROR |\n#+TBLFM: $3='(+ $1 $2)\n"
+ },
+ {
+  "id": "x42-fld-01",
+  "question": "fields: (concat $1 \"-\" $2)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(concat $1 \"-\" $2)\n",
+  "expect": "|          3 |   4 |         3-4 |\n|          5 | abc |       5-abc |\n| 2020-05-15 |     | 2020-05-15- |\n#+TBLFM: $3='(concat $1 \"-\" $2)\n"
+ },
+ {
+  "id": "x42-fld-02",
+  "question": "fields: (length $2)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(length $2)\n",
+  "expect": "|          3 |   4 | 1 |\n|          5 | abc | 3 |\n| 2020-05-15 |     | 0 |\n#+TBLFM: $3='(length $2)\n"
+ },
+ {
+  "id": "x42-fld-03",
+  "question": "fields: (* 2 $1)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(* 2 $1)\n",
+  "expect": "|          3 |   4 | #ERROR |\n|          5 | abc | #ERROR |\n| 2020-05-15 |     | #ERROR |\n#+TBLFM: $3='(* 2 $1)\n"
+ },
+ {
+  "id": "x42-fld-04",
+  "question": "fields: (list $1 $2)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(list $1 $2)\n",
+  "expect": "|          3 |   4 | #ERROR |\n|          5 | abc | #ERROR |\n| 2020-05-15 |     | #ERROR |\n#+TBLFM: $3='(list $1 $2)\n"
+ },
+ {
+  "id": "x42-fld-05",
+  "question": "fields: (string-to-number $1)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(string-to-number $1)\n",
+  "expect": "|          3 |   4 |    3 |\n|          5 | abc |    5 |\n| 2020-05-15 |     | 2020 |\n#+TBLFM: $3='(string-to-number $1)\n"
+ },
+ {
+  "id": "x42-fld-06",
+  "question": "fields: (+ (string-to-number $1) 1)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(+ (string-to-number $1) 1)\n",
+  "expect": "|          3 |   4 |    4 |\n|          5 | abc |    6 |\n| 2020-05-15 |     | 2021 |\n#+TBLFM: $3='(+ (string-to-number $1) 1)\n"
+ },
+ {
+  "id": "x42-fld-07",
+  "question": "fields: (format \"%s\" $1)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(format \"%s\" $1)\n",
+  "expect": "|          3 |   4 |          3 |\n|          5 | abc |          5 |\n| 2020-05-15 |     | 2020-05-15 |\n#+TBLFM: $3='(format \"%s\" $1)\n"
+ },
+ {
+  "id": "x42-fld-08",
+  "question": "fields: (if (> (string-to-number $1) 4) \"big\" \"small\")",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(if (> (string-to-number $1) 4) \"big\" \"small\")\n",
+  "expect": "|          3 |   4 | small |\n|          5 | abc | big   |\n| 2020-05-15 |     | big   |\n#+TBLFM: $3='(if (> (string-to-number $1) 4) \"big\" \"small\")\n"
+ },
+ {
+  "id": "x42-fld-09",
+  "question": "fields: (format-time-string \"%a\" (date-to-time $1))",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(format-time-string \"%a\" (date-to-time $1))\n",
+  "expect": "|          3 |   4 | #ERROR |\n|          5 | abc | #ERROR |\n| 2020-05-15 |     | Fri    |\n#+TBLFM: $3='(format-time-string \"%a\" (date-to-time $1))\n"
+ },
+ {
+  "id": "x42-fld-10",
+  "question": "fields: (- (float-time (date-to-time $1)) (float-time (date-to-time \"2020-01-01\")))",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(- (float-time (date-to-time $1)) (float-time (date-to-time \"2020-01-01\")))\n",
+  "expect": "|          3 |   4 | #ERROR     |\n|          5 | abc | #ERROR     |\n| 2020-05-15 |     | 11664000.0 |\n#+TBLFM: $3='(- (float-time (date-to-time $1)) (float-time (date-to-time \"2020-01-01\")))\n"
+ },
+ {
+  "id": "x42-fld-11",
+  "question": "fields: (length (list @1$1..@2$1))",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(length (list @1$1..@2$1))\n",
+  "expect": "|          3 |   4 | 2 |\n|          5 | abc | 2 |\n| 2020-05-15 |     | 2 |\n#+TBLFM: $3='(length (list @1$1..@2$1))\n"
+ },
+ {
+  "id": "x42-fld-12",
+  "question": "fields: (apply '+ (mapcar 'string-to-number (list @1$1 @2$1)))",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(apply '+ (mapcar 'string-to-number (list @1$1 @2$1)))\n",
+  "expect": "|          3 |   4 | 8 |\n|          5 | abc | 8 |\n| 2020-05-15 |     | 8 |\n#+TBLFM: $3='(apply '+ (mapcar 'string-to-number (list @1$1 @2$1)))\n"
+ },
+ {
+  "id": "x42-fld-13",
+  "question": "fields: (+ @1$1 @2$1)",
+  "input": "| 3 | 4 |   |\n| 5 | abc |   |\n| 2020-05-15 |   |   |\n#+TBLFM: $3='(+ @1$1 @2$1)\n",
+  "expect": "|          3 |   4 | #ERROR |\n|          5 | abc | #ERROR |\n| 2020-05-15 |     | #ERROR |\n#+TBLFM: $3='(+ @1$1 @2$1)\n"
+ },
+ {
+  "id": "x42-format-00",
+  "question": "format: (format \"%d\" 3.7)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%d\" 3.7)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(format \"%d\" 3.7)\n"
+ },
+ {
+  "id": "x42-format-01",
+  "question": "format: (format \"%d\" -3.7)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%d\" -3.7)\n",
+  "expect": "| -3 |\n#+TBLFM: $1='(format \"%d\" -3.7)\n"
+ },
+ {
+  "id": "x42-format-02",
+  "question": "format: (format \"%d\" \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%d\" \"a\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(format \"%d\" \"a\")\n"
+ },
+ {
+  "id": "x42-format-03",
+  "question": "format: (format \"%5.1f|\" 3.14159)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%5.1f|\" 3.14159)\n",
+  "expect": "| 3.1 |   |\n#+TBLFM: $1='(format \"%5.1f|\" 3.14159)\n"
+ },
+ {
+  "id": "x42-format-04",
+  "question": "format: (format \"%.2f\" 2.675)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.2f\" 2.675)\n",
+  "expect": "| 2.67 |\n#+TBLFM: $1='(format \"%.2f\" 2.675)\n"
+ },
+ {
+  "id": "x42-format-05",
+  "question": "format: (format \"%.0f\" 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.0f\" 2.5)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(format \"%.0f\" 2.5)\n"
+ },
+ {
+  "id": "x42-format-06",
+  "question": "format: (format \"%.0f\" 3.5)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.0f\" 3.5)\n",
+  "expect": "| 4 |\n#+TBLFM: $1='(format \"%.0f\" 3.5)\n"
+ },
+ {
+  "id": "x42-format-07",
+  "question": "format: (format \"%f\" 1)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%f\" 1)\n",
+  "expect": "| 1.000000 |\n#+TBLFM: $1='(format \"%f\" 1)\n"
+ },
+ {
+  "id": "x42-format-08",
+  "question": "format: (format \"%s\" 1.0)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 1.0)\n",
+  "expect": "| 1.0 |\n#+TBLFM: $1='(format \"%s\" 1.0)\n"
+ },
+ {
+  "id": "x42-format-09",
+  "question": "format: (format \"%s\" 1)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 1)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(format \"%s\" 1)\n"
+ },
+ {
+  "id": "x42-format-10",
+  "question": "format: (format \"%s\" nil)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" nil)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(format \"%s\" nil)\n"
+ },
+ {
+  "id": "x42-format-11",
+  "question": "format: (format \"%s\" t)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" t)\n",
+  "expect": "| t |\n#+TBLFM: $1='(format \"%s\" t)\n"
+ },
+ {
+  "id": "x42-format-12",
+  "question": "format: (format \"%s\" \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" \"a\")\n",
+  "expect": "| a |\n#+TBLFM: $1='(format \"%s\" \"a\")\n"
+ },
+ {
+  "id": "x42-format-13",
+  "question": "format: (format \"%S\" \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%S\" \"a\")\n",
+  "expect": "| \"a\" |\n#+TBLFM: $1='(format \"%S\" \"a\")\n"
+ },
+ {
+  "id": "x42-format-14",
+  "question": "format: (format \"%S\" 1.5)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%S\" 1.5)\n",
+  "expect": "| 1.5 |\n#+TBLFM: $1='(format \"%S\" 1.5)\n"
+ },
+ {
+  "id": "x42-format-15",
+  "question": "format: (format \"%s\" (list 1 2))",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" (list 1 2))\n",
+  "expect": "| (1 2) |\n#+TBLFM: $1='(format \"%s\" (list 1 2))\n"
+ },
+ {
+  "id": "x42-format-16",
+  "question": "format: (format \"%x\" 255)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%x\" 255)\n",
+  "expect": "| ff |\n#+TBLFM: $1='(format \"%x\" 255)\n"
+ },
+ {
+  "id": "x42-format-17",
+  "question": "format: (format \"%X\" 255)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%X\" 255)\n",
+  "expect": "| FF |\n#+TBLFM: $1='(format \"%X\" 255)\n"
+ },
+ {
+  "id": "x42-format-18",
+  "question": "format: (format \"%o\" 8)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%o\" 8)\n",
+  "expect": "| 10 |\n#+TBLFM: $1='(format \"%o\" 8)\n"
+ },
+ {
+  "id": "x42-format-19",
+  "question": "format: (format \"%05d\" 42)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%05d\" 42)\n",
+  "expect": "| 00042 |\n#+TBLFM: $1='(format \"%05d\" 42)\n"
+ },
+ {
+  "id": "x42-format-20",
+  "question": "format: (format \"%+d\" 5)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%+d\" 5)\n",
+  "expect": "| +5 |\n#+TBLFM: $1='(format \"%+d\" 5)\n"
+ },
+ {
+  "id": "x42-format-21",
+  "question": "format: (format \"% d\" 5)",
+  "input": "|   |\n#+TBLFM: $1='(format \"% d\" 5)\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(format \"% d\" 5)\n"
+ },
+ {
+  "id": "x42-format-22",
+  "question": "format: (format \"%-5s|\" \"ab\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%-5s|\" \"ab\")\n",
+  "expect": "| ab |   |\n#+TBLFM: $1='(format \"%-5s|\" \"ab\")\n"
+ },
+ {
+  "id": "x42-format-23",
+  "question": "format: (format \"%5s|\" \"ab\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%5s|\" \"ab\")\n",
+  "expect": "| ab |   |\n#+TBLFM: $1='(format \"%5s|\" \"ab\")\n"
+ },
+ {
+  "id": "x42-format-24",
+  "question": "format: (format \"%.1s\" \"abc\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.1s\" \"abc\")\n",
+  "expect": "| a |\n#+TBLFM: $1='(format \"%.1s\" \"abc\")\n"
+ },
+ {
+  "id": "x42-format-25",
+  "question": "format: (format \"%e\" 12345.678)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%e\" 12345.678)\n",
+  "expect": "| 1.234568e+04 |\n#+TBLFM: $1='(format \"%e\" 12345.678)\n"
+ },
+ {
+  "id": "x42-format-26",
+  "question": "format: (format \"%g\" 0.00001234)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%g\" 0.00001234)\n",
+  "expect": "| 1.234e-05 |\n#+TBLFM: $1='(format \"%g\" 0.00001234)\n"
+ },
+ {
+  "id": "x42-format-27",
+  "question": "format: (format \"%g\" 100000.0)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%g\" 100000.0)\n",
+  "expect": "| 100000 |\n#+TBLFM: $1='(format \"%g\" 100000.0)\n"
+ },
+ {
+  "id": "x42-format-28",
+  "question": "format: (format \"%g\" 1234567.0)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%g\" 1234567.0)\n",
+  "expect": "| 1.23457e+06 |\n#+TBLFM: $1='(format \"%g\" 1234567.0)\n"
+ },
+ {
+  "id": "x42-format-29",
+  "question": "format: (format \"%c\" 65)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%c\" 65)\n",
+  "expect": "| A |\n#+TBLFM: $1='(format \"%c\" 65)\n"
+ },
+ {
+  "id": "x42-format-30",
+  "question": "format: (format \"%%\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%%\")\n",
+  "expect": "| % |\n#+TBLFM: $1='(format \"%%\")\n"
+ },
+ {
+  "id": "x42-format-31",
+  "question": "format: (format \"%s %s\" 1)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s %s\" 1)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(format \"%s %s\" 1)\n"
+ },
+ {
+  "id": "x42-format-32",
+  "question": "format: (format \"%s\" 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 1 2)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(format \"%s\" 1 2)\n"
+ },
+ {
+  "id": "x42-format-33",
+  "question": "format: (format \"abc\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"abc\")\n",
+  "expect": "| abc |\n#+TBLFM: $1='(format \"abc\")\n"
+ },
+ {
+  "id": "x42-format-34",
+  "question": "format: (format \"%3$s %1$s\" \"a\" \"b\" \"c\")",
+  "input": "|   |\n#+TBLFM: $1='(format \"%3$s %1$s\" \"a\" \"b\" \"c\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(format \"%3$s %1$s\" \"a\" \"b\" \"c\")\n"
+ },
+ {
+  "id": "x42-format-35",
+  "question": "format: (format \"%*d\" 5 3)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%*d\" 5 3)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(format \"%*d\" 5 3)\n"
+ },
+ {
+  "id": "x42-format-36",
+  "question": "format: (format \"%d%%\" 50)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%d%%\" 50)\n",
+  "expect": "| 50% |\n#+TBLFM: $1='(format \"%d%%\" 50)\n"
+ },
+ {
+  "id": "x42-format-37",
+  "question": "format: (format \"%s\" 1e10)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 1e10)\n",
+  "expect": "| 10000000000.0 |\n#+TBLFM: $1='(format \"%s\" 1e10)\n"
+ },
+ {
+  "id": "x42-format-38",
+  "question": "format: (format \"%s\" 123456789012.0)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 123456789012.0)\n",
+  "expect": "| 123456789012.0 |\n#+TBLFM: $1='(format \"%s\" 123456789012.0)\n"
+ },
+ {
+  "id": "x42-format-39",
+  "question": "format: (format \"%s\" 0.000001)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%s\" 0.000001)\n",
+  "expect": "| 1e-06 |\n#+TBLFM: $1='(format \"%s\" 0.000001)\n"
+ },
+ {
+  "id": "x42-format-40",
+  "question": "format: (format \"%d\" 99999999999999999999)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%d\" 99999999999999999999)\n",
+  "expect": "| 99999999999999999999 |\n#+TBLFM: $1='(format \"%d\" 99999999999999999999)\n"
+ },
+ {
+  "id": "x42-format-41",
+  "question": "format: (format \"%.3e\" 0)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%.3e\" 0)\n",
+  "expect": "| 0.000e+00 |\n#+TBLFM: $1='(format \"%.3e\" 0)\n"
+ },
+ {
+  "id": "x42-format-42",
+  "question": "format: (format \"%5.2f%%\" 12.345)",
+  "input": "|   |\n#+TBLFM: $1='(format \"%5.2f%%\" 12.345)\n",
+  "expect": "| 12.35% |\n#+TBLFM: $1='(format \"%5.2f%%\" 12.345)\n"
+ },
+ {
+  "id": "x42-lipid",
+  "question": "the bug report table: years since 2020-01-01 from a date",
+  "input": "|       Date |        | TOT | LDL |\n|------------+--------+-----+-----|\n| 2020-05-15 |        | 273 | 154 |\n| 2026-10-29 |        | 114 |  39 |\n#+TBLFM: $2='(format \"%.2f\" (/ (float-time (time-subtract (date-to-time $1) (date-to-time \"2020-01-01\"))) 31557600.0))\n",
+  "expect": "|       Date |      | TOT | LDL |\n|------------+------+-----+-----|\n| 2020-05-15 | 0.37 | 273 | 154 |\n| 2026-10-29 | 6.83 | 114 |  39 |\n#+TBLFM: $2='(format \"%.2f\" (/ (float-time (time-subtract (date-to-time $1) (date-to-time \"2020-01-01\"))) 31557600.0))\n"
+ },
+ {
+  "id": "x42-logic-00",
+  "question": "logic: (not nil)",
+  "input": "|   |\n#+TBLFM: $1='(not nil)\n",
+  "expect": "| t |\n#+TBLFM: $1='(not nil)\n"
+ },
+ {
+  "id": "x42-logic-01",
+  "question": "logic: (not 1)",
+  "input": "|   |\n#+TBLFM: $1='(not 1)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(not 1)\n"
+ },
+ {
+  "id": "x42-logic-02",
+  "question": "logic: (not t)",
+  "input": "|   |\n#+TBLFM: $1='(not t)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(not t)\n"
+ },
+ {
+  "id": "x42-logic-03",
+  "question": "logic: (null nil)",
+  "input": "|   |\n#+TBLFM: $1='(null nil)\n",
+  "expect": "| t |\n#+TBLFM: $1='(null nil)\n"
+ },
+ {
+  "id": "x42-logic-04",
+  "question": "logic: (null 0)",
+  "input": "|   |\n#+TBLFM: $1='(null 0)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(null 0)\n"
+ },
+ {
+  "id": "x42-logic-05",
+  "question": "logic: (when t 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(when t 1 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(when t 1 2)\n"
+ },
+ {
+  "id": "x42-logic-06",
+  "question": "logic: (when nil 1)",
+  "input": "|   |\n#+TBLFM: $1='(when nil 1)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(when nil 1)\n"
+ },
+ {
+  "id": "x42-logic-07",
+  "question": "logic: (unless nil 3)",
+  "input": "|   |\n#+TBLFM: $1='(unless nil 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(unless nil 3)\n"
+ },
+ {
+  "id": "x42-logic-08",
+  "question": "logic: (unless t 3)",
+  "input": "|   |\n#+TBLFM: $1='(unless t 3)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(unless t 3)\n"
+ },
+ {
+  "id": "x42-logic-09",
+  "question": "logic: (unless nil 3 4)",
+  "input": "|   |\n#+TBLFM: $1='(unless nil 3 4)\n",
+  "expect": "| 4 |\n#+TBLFM: $1='(unless nil 3 4)\n"
+ },
+ {
+  "id": "x42-logic-10",
+  "question": "logic: (and 1 2 3)",
+  "input": "|   |\n#+TBLFM: $1='(and 1 2 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(and 1 2 3)\n"
+ },
+ {
+  "id": "x42-logic-11",
+  "question": "logic: (and 1 nil 3)",
+  "input": "|   |\n#+TBLFM: $1='(and 1 nil 3)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(and 1 nil 3)\n"
+ },
+ {
+  "id": "x42-logic-12",
+  "question": "logic: (and)",
+  "input": "|   |\n#+TBLFM: $1='(and)\n",
+  "expect": "| t |\n#+TBLFM: $1='(and)\n"
+ },
+ {
+  "id": "x42-logic-13",
+  "question": "logic: (or nil 2)",
+  "input": "|   |\n#+TBLFM: $1='(or nil 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(or nil 2)\n"
+ },
+ {
+  "id": "x42-logic-14",
+  "question": "logic: (or nil nil)",
+  "input": "|   |\n#+TBLFM: $1='(or nil nil)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(or nil nil)\n"
+ },
+ {
+  "id": "x42-logic-15",
+  "question": "logic: (or)",
+  "input": "|   |\n#+TBLFM: $1='(or)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(or)\n"
+ },
+ {
+  "id": "x42-logic-16",
+  "question": "logic: (let ((x 2) (y 3)) (* x y))",
+  "input": "|   |\n#+TBLFM: $1='(let ((x 2) (y 3)) (* x y))\n",
+  "expect": "| 6 |\n#+TBLFM: $1='(let ((x 2) (y 3)) (* x y))\n"
+ },
+ {
+  "id": "x42-logic-17",
+  "question": "logic: (let ((x 2)) (let ((x 3)) x))",
+  "input": "|   |\n#+TBLFM: $1='(let ((x 2)) (let ((x 3)) x))\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(let ((x 2)) (let ((x 3)) x))\n"
+ },
+ {
+  "id": "x42-logic-18",
+  "question": "logic: (let (x) x)",
+  "input": "|   |\n#+TBLFM: $1='(let (x) x)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(let (x) x)\n"
+ },
+ {
+  "id": "x42-logic-19",
+  "question": "logic: (let* ((x 2) (y (+ x 1))) y)",
+  "input": "|   |\n#+TBLFM: $1='(let* ((x 2) (y (+ x 1))) y)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(let* ((x 2) (y (+ x 1))) y)\n"
+ },
+ {
+  "id": "x42-logic-20",
+  "question": "logic: (progn 1 2 3)",
+  "input": "|   |\n#+TBLFM: $1='(progn 1 2 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(progn 1 2 3)\n"
+ },
+ {
+  "id": "x42-logic-21",
+  "question": "logic: (progn)",
+  "input": "|   |\n#+TBLFM: $1='(progn)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(progn)\n"
+ },
+ {
+  "id": "x42-logic-22",
+  "question": "logic: (if nil 1)",
+  "input": "|   |\n#+TBLFM: $1='(if nil 1)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(if nil 1)\n"
+ },
+ {
+  "id": "x42-logic-23",
+  "question": "logic: (if nil 1 2 3)",
+  "input": "|   |\n#+TBLFM: $1='(if nil 1 2 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(if nil 1 2 3)\n"
+ },
+ {
+  "id": "x42-logic-24",
+  "question": "logic: (if t 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(if t 1 2)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(if t 1 2)\n"
+ },
+ {
+  "id": "x42-logic-25",
+  "question": "logic: (if 0 \"yes\" \"no\")",
+  "input": "|   |\n#+TBLFM: $1='(if 0 \"yes\" \"no\")\n",
+  "expect": "| yes |\n#+TBLFM: $1='(if 0 \"yes\" \"no\")\n"
+ },
+ {
+  "id": "x42-logic-26",
+  "question": "logic: (if \"\" \"yes\" \"no\")",
+  "input": "|   |\n#+TBLFM: $1='(if \"\" \"yes\" \"no\")\n",
+  "expect": "| yes |\n#+TBLFM: $1='(if \"\" \"yes\" \"no\")\n"
+ },
+ {
+  "id": "x42-logic-27",
+  "question": "logic: (if t)",
+  "input": "|   |\n#+TBLFM: $1='(if t)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(if t)\n"
+ },
+ {
+  "id": "x42-logic-28",
+  "question": "logic: (if '() 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(if '() 1 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(if '() 1 2)\n"
+ },
+ {
+  "id": "x42-logic-29",
+  "question": "logic: (cond (nil 1) (t 2))",
+  "input": "|   |\n#+TBLFM: $1='(cond (nil 1) (t 2))\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(cond (nil 1) (t 2))\n"
+ },
+ {
+  "id": "x42-logic-30",
+  "question": "logic: (cond (nil 1))",
+  "input": "|   |\n#+TBLFM: $1='(cond (nil 1))\n",
+  "expect": "| nil |\n#+TBLFM: $1='(cond (nil 1))\n"
+ },
+ {
+  "id": "x42-logic-31",
+  "question": "logic: (prog1 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(prog1 1 2)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(prog1 1 2)\n"
+ },
+ {
+  "id": "x42-logic-32",
+  "question": "logic: (setq x 5)",
+  "input": "|   |\n#+TBLFM: $1='(setq x 5)\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(setq x 5)\n"
+ },
+ {
+  "id": "x42-logic-33",
+  "question": "logic: (let ((x 1)) (setq x 2) x)",
+  "input": "|   |\n#+TBLFM: $1='(let ((x 1)) (setq x 2) x)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(let ((x 1)) (setq x 2) x)\n"
+ },
+ {
+  "id": "x42-logic-34",
+  "question": "logic: (list 1 2 3)",
+  "input": "|   |\n#+TBLFM: $1='(list 1 2 3)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(list 1 2 3)\n"
+ },
+ {
+  "id": "x42-logic-35",
+  "question": "logic: (list \"a\" \"b\")",
+  "input": "|   |\n#+TBLFM: $1='(list \"a\" \"b\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(list \"a\" \"b\")\n"
+ },
+ {
+  "id": "x42-logic-36",
+  "question": "logic: (list)",
+  "input": "|   |\n#+TBLFM: $1='(list)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(list)\n"
+ },
+ {
+  "id": "x42-logic-37",
+  "question": "logic: (list 1 (list 2 3))",
+  "input": "|   |\n#+TBLFM: $1='(list 1 (list 2 3))\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(list 1 (list 2 3))\n"
+ },
+ {
+  "id": "x42-logic-38",
+  "question": "logic: '(1 2 3)",
+  "input": "|   |\n#+TBLFM: $1=''(1 2 3)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1=''(1 2 3)\n"
+ },
+ {
+  "id": "x42-logic-39",
+  "question": "logic: (quote x)",
+  "input": "|   |\n#+TBLFM: $1='(quote x)\n",
+  "expect": "| x |\n#+TBLFM: $1='(quote x)\n"
+ },
+ {
+  "id": "x42-logic-40",
+  "question": "logic: (car (list 1 2))",
+  "input": "|   |\n#+TBLFM: $1='(car (list 1 2))\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(car (list 1 2))\n"
+ },
+ {
+  "id": "x42-logic-41",
+  "question": "logic: (nth 1 (list 5 6 7))",
+  "input": "|   |\n#+TBLFM: $1='(nth 1 (list 5 6 7))\n",
+  "expect": "| 6 |\n#+TBLFM: $1='(nth 1 (list 5 6 7))\n"
+ },
+ {
+  "id": "x42-logic-42",
+  "question": "logic: (mapcar (lambda (x) (* x x)) (list 1 2 3))",
+  "input": "|   |\n#+TBLFM: $1='(mapcar (lambda (x) (* x x)) (list 1 2 3))\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(mapcar (lambda (x) (* x x)) (list 1 2 3))\n"
+ },
+ {
+  "id": "x42-logic-43",
+  "question": "logic: (apply (quote +) (list 1 2))",
+  "input": "|   |\n#+TBLFM: $1='(apply (quote +) (list 1 2))\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(apply (quote +) (list 1 2))\n"
+ },
+ {
+  "id": "x42-logic-44",
+  "question": "logic: (funcall (quote +) 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(funcall (quote +) 1 2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(funcall (quote +) 1 2)\n"
+ },
+ {
+  "id": "x42-number-00",
+  "question": "number: (string-to-number \"12abc\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"12abc\")\n",
+  "expect": "| 12 |\n#+TBLFM: $1='(string-to-number \"12abc\")\n"
+ },
+ {
+  "id": "x42-number-01",
+  "question": "number: (string-to-number \"1e3\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"1e3\")\n",
+  "expect": "| 1000.0 |\n#+TBLFM: $1='(string-to-number \"1e3\")\n"
+ },
+ {
+  "id": "x42-number-02",
+  "question": "number: (string-to-number \" 5\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \" 5\")\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(string-to-number \" 5\")\n"
+ },
+ {
+  "id": "x42-number-03",
+  "question": "number: (string-to-number \"0x10\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"0x10\")\n",
+  "expect": "| 0 |\n#+TBLFM: $1='(string-to-number \"0x10\")\n"
+ },
+ {
+  "id": "x42-number-04",
+  "question": "number: (string-to-number \"10\" 2)",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"10\" 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(string-to-number \"10\" 2)\n"
+ },
+ {
+  "id": "x42-number-05",
+  "question": "number: (string-to-number \"\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"\")\n",
+  "expect": "| 0 |\n#+TBLFM: $1='(string-to-number \"\")\n"
+ },
+ {
+  "id": "x42-number-06",
+  "question": "number: (string-to-number \"-3.5\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"-3.5\")\n",
+  "expect": "| -3.5 |\n#+TBLFM: $1='(string-to-number \"-3.5\")\n"
+ },
+ {
+  "id": "x42-number-07",
+  "question": "number: (string-to-number \".5\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \".5\")\n",
+  "expect": "| 0.5 |\n#+TBLFM: $1='(string-to-number \".5\")\n"
+ },
+ {
+  "id": "x42-number-08",
+  "question": "number: (string-to-number \"1.\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"1.\")\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(string-to-number \"1.\")\n"
+ },
+ {
+  "id": "x42-number-09",
+  "question": "number: (string-to-number \"abc\")",
+  "input": "|   |\n#+TBLFM: $1='(string-to-number \"abc\")\n",
+  "expect": "| 0 |\n#+TBLFM: $1='(string-to-number \"abc\")\n"
+ },
+ {
+  "id": "x42-number-10",
+  "question": "number: (number-to-string 1.5)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 1.5)\n",
+  "expect": "| 1.5 |\n#+TBLFM: $1='(number-to-string 1.5)\n"
+ },
+ {
+  "id": "x42-number-11",
+  "question": "number: (number-to-string 3)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(number-to-string 3)\n"
+ },
+ {
+  "id": "x42-number-12",
+  "question": "number: (number-to-string 100000000000000000000)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 100000000000000000000)\n",
+  "expect": "| 100000000000000000000 |\n#+TBLFM: $1='(number-to-string 100000000000000000000)\n"
+ },
+ {
+  "id": "x42-number-13",
+  "question": "number: (number-to-string 1e21)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 1e21)\n",
+  "expect": "| 1e+21 |\n#+TBLFM: $1='(number-to-string 1e21)\n"
+ },
+ {
+  "id": "x42-number-14",
+  "question": "number: (number-to-string 0.1)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 0.1)\n",
+  "expect": "| 0.1 |\n#+TBLFM: $1='(number-to-string 0.1)\n"
+ },
+ {
+  "id": "x42-number-15",
+  "question": "number: (number-to-string 1.0)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 1.0)\n",
+  "expect": "| 1.0 |\n#+TBLFM: $1='(number-to-string 1.0)\n"
+ },
+ {
+  "id": "x42-number-16",
+  "question": "number: (number-to-string -0.0)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string -0.0)\n",
+  "expect": "| -0.0 |\n#+TBLFM: $1='(number-to-string -0.0)\n"
+ },
+ {
+  "id": "x42-number-17",
+  "question": "number: (number-to-string 1e-7)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 1e-7)\n",
+  "expect": "| 1e-07 |\n#+TBLFM: $1='(number-to-string 1e-7)\n"
+ },
+ {
+  "id": "x42-number-18",
+  "question": "number: (number-to-string 123456789.123456789)",
+  "input": "|   |\n#+TBLFM: $1='(number-to-string 123456789.123456789)\n",
+  "expect": "| 123456789.12345679 |\n#+TBLFM: $1='(number-to-string 123456789.123456789)\n"
+ },
+ {
+  "id": "x42-number-19",
+  "question": "number: (float 1)",
+  "input": "|   |\n#+TBLFM: $1='(float 1)\n",
+  "expect": "| 1.0 |\n#+TBLFM: $1='(float 1)\n"
+ },
+ {
+  "id": "x42-number-20",
+  "question": "number: (* 1.0 100)",
+  "input": "|   |\n#+TBLFM: $1='(* 1.0 100)\n",
+  "expect": "| 100.0 |\n#+TBLFM: $1='(* 1.0 100)\n"
+ },
+ {
+  "id": "x42-round-00",
+  "question": "round: (floor 2.7)",
+  "input": "|   |\n#+TBLFM: $1='(floor 2.7)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(floor 2.7)\n"
+ },
+ {
+  "id": "x42-round-01",
+  "question": "round: (floor -2.7)",
+  "input": "|   |\n#+TBLFM: $1='(floor -2.7)\n",
+  "expect": "| -3 |\n#+TBLFM: $1='(floor -2.7)\n"
+ },
+ {
+  "id": "x42-round-02",
+  "question": "round: (floor 7 2)",
+  "input": "|   |\n#+TBLFM: $1='(floor 7 2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(floor 7 2)\n"
+ },
+ {
+  "id": "x42-round-03",
+  "question": "round: (ceiling 2.2)",
+  "input": "|   |\n#+TBLFM: $1='(ceiling 2.2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(ceiling 2.2)\n"
+ },
+ {
+  "id": "x42-round-04",
+  "question": "round: (ceiling -2.2)",
+  "input": "|   |\n#+TBLFM: $1='(ceiling -2.2)\n",
+  "expect": "| -2 |\n#+TBLFM: $1='(ceiling -2.2)\n"
+ },
+ {
+  "id": "x42-round-05",
+  "question": "round: (ceiling 7 2)",
+  "input": "|   |\n#+TBLFM: $1='(ceiling 7 2)\n",
+  "expect": "| 4 |\n#+TBLFM: $1='(ceiling 7 2)\n"
+ },
+ {
+  "id": "x42-round-06",
+  "question": "round: (truncate 2.7)",
+  "input": "|   |\n#+TBLFM: $1='(truncate 2.7)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(truncate 2.7)\n"
+ },
+ {
+  "id": "x42-round-07",
+  "question": "round: (truncate -2.7)",
+  "input": "|   |\n#+TBLFM: $1='(truncate -2.7)\n",
+  "expect": "| -2 |\n#+TBLFM: $1='(truncate -2.7)\n"
+ },
+ {
+  "id": "x42-round-08",
+  "question": "round: (truncate 7 2)",
+  "input": "|   |\n#+TBLFM: $1='(truncate 7 2)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(truncate 7 2)\n"
+ },
+ {
+  "id": "x42-round-09",
+  "question": "round: (round 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(round 2.5)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(round 2.5)\n"
+ },
+ {
+  "id": "x42-round-10",
+  "question": "round: (round 3.5)",
+  "input": "|   |\n#+TBLFM: $1='(round 3.5)\n",
+  "expect": "| 4 |\n#+TBLFM: $1='(round 3.5)\n"
+ },
+ {
+  "id": "x42-round-11",
+  "question": "round: (round -2.5)",
+  "input": "|   |\n#+TBLFM: $1='(round -2.5)\n",
+  "expect": "| -2 |\n#+TBLFM: $1='(round -2.5)\n"
+ },
+ {
+  "id": "x42-round-12",
+  "question": "round: (round 2.4)",
+  "input": "|   |\n#+TBLFM: $1='(round 2.4)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(round 2.4)\n"
+ },
+ {
+  "id": "x42-round-13",
+  "question": "round: (round 7 2)",
+  "input": "|   |\n#+TBLFM: $1='(round 7 2)\n",
+  "expect": "| 4 |\n#+TBLFM: $1='(round 7 2)\n"
+ },
+ {
+  "id": "x42-round-14",
+  "question": "round: (round 5 2)",
+  "input": "|   |\n#+TBLFM: $1='(round 5 2)\n",
+  "expect": "| 2 |\n#+TBLFM: $1='(round 5 2)\n"
+ },
+ {
+  "id": "x42-round-15",
+  "question": "round: (round 2.6)",
+  "input": "|   |\n#+TBLFM: $1='(round 2.6)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(round 2.6)\n"
+ },
+ {
+  "id": "x42-round-16",
+  "question": "round: (floor 5)",
+  "input": "|   |\n#+TBLFM: $1='(floor 5)\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(floor 5)\n"
+ },
+ {
+  "id": "x42-round-17",
+  "question": "round: (float 3)",
+  "input": "|   |\n#+TBLFM: $1='(float 3)\n",
+  "expect": "| 3.0 |\n#+TBLFM: $1='(float 3)\n"
+ },
+ {
+  "id": "x42-round-18",
+  "question": "round: (float 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(float 2.5)\n",
+  "expect": "| 2.5 |\n#+TBLFM: $1='(float 2.5)\n"
+ },
+ {
+  "id": "x42-round-19",
+  "question": "round: (sqrt 16)",
+  "input": "|   |\n#+TBLFM: $1='(sqrt 16)\n",
+  "expect": "| 4.0 |\n#+TBLFM: $1='(sqrt 16)\n"
+ },
+ {
+  "id": "x42-round-20",
+  "question": "round: (sqrt 2)",
+  "input": "|   |\n#+TBLFM: $1='(sqrt 2)\n",
+  "expect": "| 1.4142135623730951 |\n#+TBLFM: $1='(sqrt 2)\n"
+ },
+ {
+  "id": "x42-round-21",
+  "question": "round: (sqrt -1)",
+  "input": "|   |\n#+TBLFM: $1='(sqrt -1)\n",
+  "expect": "| -0.0e+NaN |\n#+TBLFM: $1='(sqrt -1)\n"
+ },
+ {
+  "id": "x42-round-22",
+  "question": "round: (expt 2 10)",
+  "input": "|   |\n#+TBLFM: $1='(expt 2 10)\n",
+  "expect": "| 1024 |\n#+TBLFM: $1='(expt 2 10)\n"
+ },
+ {
+  "id": "x42-round-23",
+  "question": "round: (expt 2 0.5)",
+  "input": "|   |\n#+TBLFM: $1='(expt 2 0.5)\n",
+  "expect": "| 1.4142135623730951 |\n#+TBLFM: $1='(expt 2 0.5)\n"
+ },
+ {
+  "id": "x42-round-24",
+  "question": "round: (expt 2 -1)",
+  "input": "|   |\n#+TBLFM: $1='(expt 2 -1)\n",
+  "expect": "| 0.5 |\n#+TBLFM: $1='(expt 2 -1)\n"
+ },
+ {
+  "id": "x42-round-25",
+  "question": "round: (expt 2.0 3)",
+  "input": "|   |\n#+TBLFM: $1='(expt 2.0 3)\n",
+  "expect": "| 8.0 |\n#+TBLFM: $1='(expt 2.0 3)\n"
+ },
+ {
+  "id": "x42-round-26",
+  "question": "round: (expt 0 0)",
+  "input": "|   |\n#+TBLFM: $1='(expt 0 0)\n",
+  "expect": "| 1 |\n#+TBLFM: $1='(expt 0 0)\n"
+ },
+ {
+  "id": "x42-round-27",
+  "question": "round: (expt 10 20)",
+  "input": "|   |\n#+TBLFM: $1='(expt 10 20)\n",
+  "expect": "| 100000000000000000000 |\n#+TBLFM: $1='(expt 10 20)\n"
+ },
+ {
+  "id": "x42-string-00",
+  "question": "string: (downcase \"ABC\")",
+  "input": "|   |\n#+TBLFM: $1='(downcase \"ABC\")\n",
+  "expect": "| abc |\n#+TBLFM: $1='(downcase \"ABC\")\n"
+ },
+ {
+  "id": "x42-string-01",
+  "question": "string: (downcase \"ÀB\")",
+  "input": "|   |\n#+TBLFM: $1='(downcase \"ÀB\")\n",
+  "expect": "| àb |\n#+TBLFM: $1='(downcase \"ÀB\")\n"
+ },
+ {
+  "id": "x42-string-02",
+  "question": "string: (upcase \"abc é\")",
+  "input": "|   |\n#+TBLFM: $1='(upcase \"abc é\")\n",
+  "expect": "| ABC É |\n#+TBLFM: $1='(upcase \"abc é\")\n"
+ },
+ {
+  "id": "x42-string-03",
+  "question": "string: (capitalize \"hello world foo-bar\")",
+  "input": "|   |\n#+TBLFM: $1='(capitalize \"hello world foo-bar\")\n",
+  "expect": "| Hello World Foo-Bar |\n#+TBLFM: $1='(capitalize \"hello world foo-bar\")\n"
+ },
+ {
+  "id": "x42-string-04",
+  "question": "string: (capitalize \"ÅB cd\")",
+  "input": "|   |\n#+TBLFM: $1='(capitalize \"ÅB cd\")\n",
+  "expect": "| Åb Cd |\n#+TBLFM: $1='(capitalize \"ÅB cd\")\n"
+ },
+ {
+  "id": "x42-string-05",
+  "question": "string: (capitalize \"o'neil 3rd\")",
+  "input": "|   |\n#+TBLFM: $1='(capitalize \"o'neil 3rd\")\n",
+  "expect": "| O'neil 3rd |\n#+TBLFM: $1='(capitalize \"o'neil 3rd\")\n"
+ },
+ {
+  "id": "x42-string-06",
+  "question": "string: (string-trim \"  a b  \")",
+  "input": "|   |\n#+TBLFM: $1='(string-trim \"  a b  \")\n",
+  "expect": "| a b |\n#+TBLFM: $1='(string-trim \"  a b  \")\n"
+ },
+ {
+  "id": "x42-string-07",
+  "question": "string: (string-trim \"xxaxx\" \"x+\" \"x+\")",
+  "input": "|   |\n#+TBLFM: $1='(string-trim \"xxaxx\" \"x+\" \"x+\")\n",
+  "expect": "| a |\n#+TBLFM: $1='(string-trim \"xxaxx\" \"x+\" \"x+\")\n"
+ },
+ {
+  "id": "x42-string-08",
+  "question": "string: (string-trim \"\\t a \\n\")",
+  "input": "|   |\n#+TBLFM: $1='(string-trim \"\\t a \\n\")\n",
+  "expect": "| a |\n#+TBLFM: $1='(string-trim \"\\t a \\n\")\n"
+ },
+ {
+  "id": "x42-string-09",
+  "question": "string: (string= \"a\" \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(string= \"a\" \"a\")\n",
+  "expect": "| t |\n#+TBLFM: $1='(string= \"a\" \"a\")\n"
+ },
+ {
+  "id": "x42-string-10",
+  "question": "string: (string= \"a\" \"b\")",
+  "input": "|   |\n#+TBLFM: $1='(string= \"a\" \"b\")\n",
+  "expect": "| nil |\n#+TBLFM: $1='(string= \"a\" \"b\")\n"
+ },
+ {
+  "id": "x42-string-11",
+  "question": "string: (string= \"a\" 'a)",
+  "input": "|   |\n#+TBLFM: $1='(string= \"a\" 'a)\n",
+  "expect": "| t |\n#+TBLFM: $1='(string= \"a\" 'a)\n"
+ },
+ {
+  "id": "x42-string-12",
+  "question": "string: (equal \"a\" \"a\")",
+  "input": "|   |\n#+TBLFM: $1='(equal \"a\" \"a\")\n",
+  "expect": "| t |\n#+TBLFM: $1='(equal \"a\" \"a\")\n"
+ },
+ {
+  "id": "x42-string-13",
+  "question": "string: (equal 1 1)",
+  "input": "|   |\n#+TBLFM: $1='(equal 1 1)\n",
+  "expect": "| t |\n#+TBLFM: $1='(equal 1 1)\n"
+ },
+ {
+  "id": "x42-string-14",
+  "question": "string: (equal 1 1.0)",
+  "input": "|   |\n#+TBLFM: $1='(equal 1 1.0)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(equal 1 1.0)\n"
+ },
+ {
+  "id": "x42-string-15",
+  "question": "string: (equal '(1 2) '(1 2))",
+  "input": "|   |\n#+TBLFM: $1='(equal '(1 2) '(1 2))\n",
+  "expect": "| t |\n#+TBLFM: $1='(equal '(1 2) '(1 2))\n"
+ },
+ {
+  "id": "x42-string-16",
+  "question": "string: (equal nil nil)",
+  "input": "|   |\n#+TBLFM: $1='(equal nil nil)\n",
+  "expect": "| t |\n#+TBLFM: $1='(equal nil nil)\n"
+ },
+ {
+  "id": "x42-string-17",
+  "question": "string: (string-prefix-p \"ab\" \"abc\")",
+  "input": "|   |\n#+TBLFM: $1='(string-prefix-p \"ab\" \"abc\")\n",
+  "expect": "| t |\n#+TBLFM: $1='(string-prefix-p \"ab\" \"abc\")\n"
+ },
+ {
+  "id": "x42-string-18",
+  "question": "string: (string-prefix-p \"AB\" \"abc\")",
+  "input": "|   |\n#+TBLFM: $1='(string-prefix-p \"AB\" \"abc\")\n",
+  "expect": "| nil |\n#+TBLFM: $1='(string-prefix-p \"AB\" \"abc\")\n"
+ },
+ {
+  "id": "x42-string-19",
+  "question": "string: (string-prefix-p \"AB\" \"abc\" t)",
+  "input": "|   |\n#+TBLFM: $1='(string-prefix-p \"AB\" \"abc\" t)\n",
+  "expect": "| t |\n#+TBLFM: $1='(string-prefix-p \"AB\" \"abc\" t)\n"
+ },
+ {
+  "id": "x42-string-20",
+  "question": "string: (string-prefix-p \"abc\" \"ab\")",
+  "input": "|   |\n#+TBLFM: $1='(string-prefix-p \"abc\" \"ab\")\n",
+  "expect": "| nil |\n#+TBLFM: $1='(string-prefix-p \"abc\" \"ab\")\n"
+ },
+ {
+  "id": "x42-string-21",
+  "question": "string: (concat \"a\" \"b\" \"c\")",
+  "input": "|   |\n#+TBLFM: $1='(concat \"a\" \"b\" \"c\")\n",
+  "expect": "| abc |\n#+TBLFM: $1='(concat \"a\" \"b\" \"c\")\n"
+ },
+ {
+  "id": "x42-string-22",
+  "question": "string: (concat)",
+  "input": "|   |\n#+TBLFM: $1='(concat)\n",
+  "expect": "|   |\n#+TBLFM: $1='(concat)\n"
+ },
+ {
+  "id": "x42-string-23",
+  "question": "string: (concat \"a\" 1)",
+  "input": "|   |\n#+TBLFM: $1='(concat \"a\" 1)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(concat \"a\" 1)\n"
+ },
+ {
+  "id": "x42-string-24",
+  "question": "string: (concat \"a\" nil \"b\")",
+  "input": "|   |\n#+TBLFM: $1='(concat \"a\" nil \"b\")\n",
+  "expect": "| ab |\n#+TBLFM: $1='(concat \"a\" nil \"b\")\n"
+ },
+ {
+  "id": "x42-string-25",
+  "question": "string: (length \"héllo\")",
+  "input": "|   |\n#+TBLFM: $1='(length \"héllo\")\n",
+  "expect": "| 5 |\n#+TBLFM: $1='(length \"héllo\")\n"
+ },
+ {
+  "id": "x42-string-26",
+  "question": "string: (length \"\")",
+  "input": "|   |\n#+TBLFM: $1='(length \"\")\n",
+  "expect": "| 0 |\n#+TBLFM: $1='(length \"\")\n"
+ },
+ {
+  "id": "x42-string-27",
+  "question": "string: (length '(1 2 3))",
+  "input": "|   |\n#+TBLFM: $1='(length '(1 2 3))\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(length '(1 2 3))\n"
+ },
+ {
+  "id": "x42-string-28",
+  "question": "string: (length 5)",
+  "input": "|   |\n#+TBLFM: $1='(length 5)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(length 5)\n"
+ },
+ {
+  "id": "x42-string-29",
+  "question": "string: (substring \"hello\" 1 3)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" 1 3)\n",
+  "expect": "| el |\n#+TBLFM: $1='(substring \"hello\" 1 3)\n"
+ },
+ {
+  "id": "x42-string-30",
+  "question": "string: (substring \"hello\" -3)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" -3)\n",
+  "expect": "| llo |\n#+TBLFM: $1='(substring \"hello\" -3)\n"
+ },
+ {
+  "id": "x42-string-31",
+  "question": "string: (substring \"hello\" 1 -1)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" 1 -1)\n",
+  "expect": "| ell |\n#+TBLFM: $1='(substring \"hello\" 1 -1)\n"
+ },
+ {
+  "id": "x42-string-32",
+  "question": "string: (substring \"hello\" 9)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" 9)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(substring \"hello\" 9)\n"
+ },
+ {
+  "id": "x42-string-33",
+  "question": "string: (substring \"hello\" 2)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" 2)\n",
+  "expect": "| llo |\n#+TBLFM: $1='(substring \"hello\" 2)\n"
+ },
+ {
+  "id": "x42-string-34",
+  "question": "string: (substring \"héllo\" 1 2)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"héllo\" 1 2)\n",
+  "expect": "| é |\n#+TBLFM: $1='(substring \"héllo\" 1 2)\n"
+ },
+ {
+  "id": "x42-string-35",
+  "question": "string: (substring \"hello\" 3 1)",
+  "input": "|   |\n#+TBLFM: $1='(substring \"hello\" 3 1)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(substring \"hello\" 3 1)\n"
+ },
+ {
+  "id": "x42-string-36",
+  "question": "string: (identity \"x\")",
+  "input": "|   |\n#+TBLFM: $1='(identity \"x\")\n",
+  "expect": "| x |\n#+TBLFM: $1='(identity \"x\")\n"
+ },
+ {
+  "id": "x42-string-37",
+  "question": "string: (identity 3)",
+  "input": "|   |\n#+TBLFM: $1='(identity 3)\n",
+  "expect": "| 3 |\n#+TBLFM: $1='(identity 3)\n"
+ },
+ {
+  "id": "x42-string-38",
+  "question": "string: (identity nil)",
+  "input": "|   |\n#+TBLFM: $1='(identity nil)\n",
+  "expect": "| nil |\n#+TBLFM: $1='(identity nil)\n"
+ },
+ {
+  "id": "x42-time-00",
+  "question": "time: (float-time (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 1589500800.0 |\n#+TBLFM: $1='(float-time (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-03",
+  "question": "time: (float-time 2.5)",
+  "input": "|   |\n#+TBLFM: $1='(float-time 2.5)\n",
+  "expect": "| 2.5 |\n#+TBLFM: $1='(float-time 2.5)\n"
+ },
+ {
+  "id": "x42-time-04",
+  "question": "time: (float-time 5)",
+  "input": "|   |\n#+TBLFM: $1='(float-time 5)\n",
+  "expect": "| 5.0 |\n#+TBLFM: $1='(float-time 5)\n"
+ },
+ {
+  "id": "x42-time-06",
+  "question": "time: (float-time \"x\")",
+  "input": "|   |\n#+TBLFM: $1='(float-time \"x\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(float-time \"x\")\n"
+ },
+ {
+  "id": "x42-time-07",
+  "question": "time: (time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\"))",
+  "input": "|   |\n#+TBLFM: $1='(time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\"))\n",
+  "expect": "| 11664000 |\n#+TBLFM: $1='(time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\"))\n"
+ },
+ {
+  "id": "x42-time-08",
+  "question": "time: (float-time (time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\")))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\")))\n",
+  "expect": "| 11664000.0 |\n#+TBLFM: $1='(float-time (time-subtract (date-to-time \"2020-05-15\") (date-to-time \"2020-01-01\")))\n"
+ },
+ {
+  "id": "x42-time-09",
+  "question": "time: (float-time (time-subtract 100 40))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (time-subtract 100 40))\n",
+  "expect": "| 60.0 |\n#+TBLFM: $1='(float-time (time-subtract 100 40))\n"
+ },
+ {
+  "id": "x42-time-10",
+  "question": "time: (time-subtract 100 40)",
+  "input": "|   |\n#+TBLFM: $1='(time-subtract 100 40)\n",
+  "expect": "| 60 |\n#+TBLFM: $1='(time-subtract 100 40)\n"
+ },
+ {
+  "id": "x42-time-12",
+  "question": "time: (time-add (date-to-time \"2020-05-15\") 86400)",
+  "input": "|   |\n#+TBLFM: $1='(time-add (date-to-time \"2020-05-15\") 86400)\n",
+  "expect": "| 1589587200 |\n#+TBLFM: $1='(time-add (date-to-time \"2020-05-15\") 86400)\n"
+ },
+ {
+  "id": "x42-time-13",
+  "question": "time: (float-time (time-add (date-to-time \"2020-05-15\") 86400))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (time-add (date-to-time \"2020-05-15\") 86400))\n",
+  "expect": "| 1589587200.0 |\n#+TBLFM: $1='(float-time (time-add (date-to-time \"2020-05-15\") 86400))\n"
+ },
+ {
+  "id": "x42-time-14",
+  "question": "time: (float-time (time-add 5 6))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (time-add 5 6))\n",
+  "expect": "| 11.0 |\n#+TBLFM: $1='(float-time (time-add 5 6))\n"
+ },
+ {
+  "id": "x42-time-15",
+  "question": "time: (time-add 5 6)",
+  "input": "|   |\n#+TBLFM: $1='(time-add 5 6)\n",
+  "expect": "| 11 |\n#+TBLFM: $1='(time-add 5 6)\n"
+ },
+ {
+  "id": "x42-time-16",
+  "question": "time: (time-add (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(time-add (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 3179001600 |\n#+TBLFM: $1='(time-add (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-17",
+  "question": "time: (date-to-time \"2020-05-15\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"2020-05-15\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"2020-05-15\")\n"
+ },
+ {
+  "id": "x42-time-18",
+  "question": "time: (date-to-time \"2020-05-15 10:30\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"2020-05-15 10:30\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"2020-05-15 10:30\")\n"
+ },
+ {
+  "id": "x42-time-19",
+  "question": "time: (date-to-time \"2020-05-15 10:30:45\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"2020-05-15 10:30:45\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"2020-05-15 10:30:45\")\n"
+ },
+ {
+  "id": "x42-time-20",
+  "question": "time: (date-to-time \"<2020-05-15 Fri>\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"<2020-05-15 Fri>\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"<2020-05-15 Fri>\")\n"
+ },
+ {
+  "id": "x42-time-21",
+  "question": "time: (date-to-time \"[2020-05-15 Fri 10:30]\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"[2020-05-15 Fri 10:30]\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"[2020-05-15 Fri 10:30]\")\n"
+ },
+ {
+  "id": "x42-time-22",
+  "question": "time: (date-to-time \"2020-5-5\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"2020-5-5\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"2020-5-5\")\n"
+ },
+ {
+  "id": "x42-time-23",
+  "question": "time: (date-to-time \"15 May 2020\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"15 May 2020\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"15 May 2020\")\n"
+ },
+ {
+  "id": "x42-time-24",
+  "question": "time: (date-to-time \"bad\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"bad\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"bad\")\n"
+ },
+ {
+  "id": "x42-time-25",
+  "question": "time: (date-to-time \"\")",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time \"\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time \"\")\n"
+ },
+ {
+  "id": "x42-time-26",
+  "question": "time: (date-to-time 5)",
+  "input": "|   |\n#+TBLFM: $1='(date-to-time 5)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(date-to-time 5)\n"
+ },
+ {
+  "id": "x42-time-27",
+  "question": "time: (current-time)",
+  "input": "|   |\n#+TBLFM: $1='(current-time)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(current-time)\n"
+ },
+ {
+  "id": "x42-time-28",
+  "question": "time: (format-time-string \"%Y-%m-%d %a\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%Y-%m-%d %a\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 2020-05-15 Fri |\n#+TBLFM: $1='(format-time-string \"%Y-%m-%d %a\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-29",
+  "question": "time: (format-time-string \"%j %U %u %e|%k|%l\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%j %U %u %e|%k|%l\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 136 19 5 15 | 0 | 12 |\n#+TBLFM: $1='(format-time-string \"%j %U %u %e|%k|%l\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-30",
+  "question": "time: (format-time-string \"%A %B %b %d %y %p %I %M %S\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%A %B %b %d %y %p %I %M %S\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| Friday May May 15 20 AM 12 00 00 |\n#+TBLFM: $1='(format-time-string \"%A %B %b %d %y %p %I %M %S\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-31",
+  "question": "time: (format-time-string \"%F %T\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%F %T\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 2020-05-15 00:00:00 |\n#+TBLFM: $1='(format-time-string \"%F %T\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-32",
+  "question": "time: (format-time-string \"%s\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%s\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 1589500800 |\n#+TBLFM: $1='(format-time-string \"%s\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-33",
+  "question": "time: (format-time-string \"%Z %z\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%Z %z\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| UTC +0000 |\n#+TBLFM: $1='(format-time-string \"%Z %z\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-36",
+  "question": "time: (format-time-string \"%H\" (date-to-time \"2020-05-15\") t)",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%H\" (date-to-time \"2020-05-15\") t)\n",
+  "expect": "| 00 |\n#+TBLFM: $1='(format-time-string \"%H\" (date-to-time \"2020-05-15\") t)\n"
+ },
+ {
+  "id": "x42-time-37",
+  "question": "time: (format-time-string \"%V %G %w %C %h %n|%t|%%\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%V %G %w %C %h %n|%t|%%\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 20 2020 5 20 May |   | % |\n#+TBLFM: $1='(format-time-string \"%V %G %w %C %h %n|%t|%%\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-38",
+  "question": "time: (format-time-string \"%5Y|%-d|%_d|%^a\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%5Y|%-d|%_d|%^a\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 02020 | 15 | 15 | FRI |\n#+TBLFM: $1='(format-time-string \"%5Y|%-d|%_d|%^a\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-39",
+  "question": "time: (format-time-string \"%F\" 0)",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%F\" 0)\n",
+  "expect": "| 1970-01-01 |\n#+TBLFM: $1='(format-time-string \"%F\" 0)\n"
+ },
+ {
+  "id": "x42-time-40",
+  "question": "time: (format-time-string \"%F\" 86400.5)",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%F\" 86400.5)\n",
+  "expect": "| 1970-01-02 |\n#+TBLFM: $1='(format-time-string \"%F\" 86400.5)\n"
+ },
+ {
+  "id": "x42-time-41",
+  "question": "time: (format-time-string \"%3N|%6N\" (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string \"%3N|%6N\" (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 000 | 000000 |\n#+TBLFM: $1='(format-time-string \"%3N|%6N\" (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-42",
+  "question": "time: (format-time-string 5)",
+  "input": "|   |\n#+TBLFM: $1='(format-time-string 5)\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(format-time-string 5)\n"
+ },
+ {
+  "id": "x42-time-43",
+  "question": "time: (time-less-p (date-to-time \"2020-05-15\") (date-to-time \"2021-01-01\"))",
+  "input": "|   |\n#+TBLFM: $1='(time-less-p (date-to-time \"2020-05-15\") (date-to-time \"2021-01-01\"))\n",
+  "expect": "| t |\n#+TBLFM: $1='(time-less-p (date-to-time \"2020-05-15\") (date-to-time \"2021-01-01\"))\n"
+ },
+ {
+  "id": "x42-time-44",
+  "question": "time: (time-equal-p (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(time-equal-p (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))\n",
+  "expect": "| t |\n#+TBLFM: $1='(time-equal-p (date-to-time \"2020-05-15\") (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-45",
+  "question": "time: (org-time-string-to-time \"<2020-05-15 Fri>\")",
+  "input": "|   |\n#+TBLFM: $1='(org-time-string-to-time \"<2020-05-15 Fri>\")\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(org-time-string-to-time \"<2020-05-15 Fri>\")\n"
+ },
+ {
+  "id": "x42-time-46",
+  "question": "time: (float-time (org-time-string-to-time \"<2020-05-15 Fri 10:00>\"))",
+  "input": "|   |\n#+TBLFM: $1='(float-time (org-time-string-to-time \"<2020-05-15 Fri 10:00>\"))\n",
+  "expect": "| 1589536800.0 |\n#+TBLFM: $1='(float-time (org-time-string-to-time \"<2020-05-15 Fri 10:00>\"))\n"
+ },
+ {
+  "id": "x42-time-47",
+  "question": "time: (decode-time (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(decode-time (date-to-time \"2020-05-15\"))\n",
+  "expect": "| #ERROR |\n#+TBLFM: $1='(decode-time (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-49",
+  "question": "time: (time-to-days (date-to-time \"2020-05-15\"))",
+  "input": "|   |\n#+TBLFM: $1='(time-to-days (date-to-time \"2020-05-15\"))\n",
+  "expect": "| 737560 |\n#+TBLFM: $1='(time-to-days (date-to-time \"2020-05-15\"))\n"
+ },
+ {
+  "id": "x42-time-50",
+  "question": "time: (days-between \"2020-05-15\" \"2020-01-01\")",
+  "input": "|   |\n#+TBLFM: $1='(days-between \"2020-05-15\" \"2020-01-01\")\n",
+  "expect": "| 135 |\n#+TBLFM: $1='(days-between \"2020-05-15\" \"2020-01-01\")\n"
+ },
+ {
+  "id": "x44-calc-00",
+  "question": "calc formula $2=$1/3;N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2=$1/3;N;%.1f\n",
+  "expect": "| Qty | Third  |\n|-----+--------|\n|   3 | #ERROR |\n|   9 | #ERROR |\n#+TBLFM: $2=$1/3;N;%.1f\n"
+ },
+ {
+  "id": "x44-calc-01",
+  "question": "calc formula $2=$1/3;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2=$1/3;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   1.0 |\n|   9 |   3.0 |\n#+TBLFM: $2=$1/3;%.1f\n"
+ },
+ {
+  "id": "x44-calc-02",
+  "question": "calc formula $2=$1/3.0;N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2=$1/3.0;N;%.1f\n",
+  "expect": "| Qty | Third  |\n|-----+--------|\n|   3 | #ERROR |\n|   9 | #ERROR |\n#+TBLFM: $2=$1/3.0;N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-00",
+  "question": "example table (header), formula $2='(/ $1 3.0);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-01",
+  "question": "example table (header), formula $2='(/ $1 3.0);N",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ $1 3.0);N\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   1.0 |\n|   9 |   3.0 |\n#+TBLFM: $2='(/ $1 3.0);N\n"
+ },
+ {
+  "id": "x44-ex-header-02",
+  "question": "example table (header), formula $2='(/ $1 3.0);%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-03",
+  "question": "example table (header), formula $2='(/ $1 3.0)",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ $1 3.0)\n",
+  "expect": "| Qty | Third  |\n|-----+--------|\n|   3 | #ERROR |\n|   9 | #ERROR |\n#+TBLFM: $2='(/ $1 3.0)\n"
+ },
+ {
+  "id": "x44-ex-header-04",
+  "question": "example table (header), formula $2='(/ (string-to-number $1) 3.0);%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   1.0 |\n|   9 |   3.0 |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-05",
+  "question": "example table (header), formula $2='(* $1 1.5);N;%.2f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |  0.00 |\n|   9 |  0.00 |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n"
+ },
+ {
+  "id": "x44-ex-header-06",
+  "question": "example table (header), formula @2$2='(/ $1 3.0);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |       |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-07",
+  "question": "example table (header), formula $2='(/ 3 3.0);%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   1.0 |\n|   9 |   1.0 |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-08",
+  "question": "example table (header), formula $2='(/ 3 3.0);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   1.0 |\n|   9 |   1.0 |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-09",
+  "question": "example table (header), formula $2='(+ $1 0);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-10",
+  "question": "example table (header), formula $2='(* 1.0 $1);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-11",
+  "question": "example table (header), formula $2='(float $1);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(float $1);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(float $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-header-12",
+  "question": "example table (header), formula $2='(+ 0.5 $1);N;%.1f",
+  "input": "| Qty | Third |\n|-----+-------|\n|   3 |       |\n|   9 |       |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n",
+  "expect": "| Qty | Third |\n|-----+-------|\n|   3 |   0.0 |\n|   9 |   0.0 |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-00",
+  "question": "example table (one), formula $2='(/ $1 3.0);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-01",
+  "question": "example table (one), formula $2='(/ $1 3.0);N",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ $1 3.0);N\n",
+  "expect": "| 3 | 1.0 |\n#+TBLFM: $2='(/ $1 3.0);N\n"
+ },
+ {
+  "id": "x44-ex-one-02",
+  "question": "example table (one), formula $2='(/ $1 3.0);%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-03",
+  "question": "example table (one), formula $2='(/ $1 3.0)",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ $1 3.0)\n",
+  "expect": "| 3 | #ERROR |\n#+TBLFM: $2='(/ $1 3.0)\n"
+ },
+ {
+  "id": "x44-ex-one-04",
+  "question": "example table (one), formula $2='(/ (string-to-number $1) 3.0);%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n",
+  "expect": "| 3 | 1.0 |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-05",
+  "question": "example table (one), formula $2='(* $1 1.5);N;%.2f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n",
+  "expect": "| 3 | 0.00 |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n"
+ },
+ {
+  "id": "x44-ex-one-07",
+  "question": "example table (one), formula $2='(/ 3 3.0);%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n",
+  "expect": "| 3 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-08",
+  "question": "example table (one), formula $2='(/ 3 3.0);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n",
+  "expect": "| 3 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-09",
+  "question": "example table (one), formula $2='(+ $1 0);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-10",
+  "question": "example table (one), formula $2='(* 1.0 $1);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-11",
+  "question": "example table (one), formula $2='(float $1);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(float $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(float $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-one-12",
+  "question": "example table (one), formula $2='(+ 0.5 $1);N;%.1f",
+  "input": "| 3 |   |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-00",
+  "question": "example table (plain), formula $2='(/ $1 3.0);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-01",
+  "question": "example table (plain), formula $2='(/ $1 3.0);N",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);N\n",
+  "expect": "| 3 | 1.0 |\n| 9 | 3.0 |\n#+TBLFM: $2='(/ $1 3.0);N\n"
+ },
+ {
+  "id": "x44-ex-plain-02",
+  "question": "example table (plain), formula $2='(/ $1 3.0);%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-03",
+  "question": "example table (plain), formula $2='(/ $1 3.0)",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0)\n",
+  "expect": "| 3 | #ERROR |\n| 9 | #ERROR |\n#+TBLFM: $2='(/ $1 3.0)\n"
+ },
+ {
+  "id": "x44-ex-plain-04",
+  "question": "example table (plain), formula $2='(/ (string-to-number $1) 3.0);%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n",
+  "expect": "| 3 | 1.0 |\n| 9 | 3.0 |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-05",
+  "question": "example table (plain), formula $2='(* $1 1.5);N;%.2f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n",
+  "expect": "| 3 | 0.00 |\n| 9 | 0.00 |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n"
+ },
+ {
+  "id": "x44-ex-plain-06",
+  "question": "example table (plain), formula @2$2='(/ $1 3.0);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n",
+  "expect": "| 3 |     |\n| 9 | 0.0 |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-07",
+  "question": "example table (plain), formula $2='(/ 3 3.0);%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n",
+  "expect": "| 3 | 1.0 |\n| 9 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-08",
+  "question": "example table (plain), formula $2='(/ 3 3.0);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n",
+  "expect": "| 3 | 1.0 |\n| 9 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-09",
+  "question": "example table (plain), formula $2='(+ $1 0);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-10",
+  "question": "example table (plain), formula $2='(* 1.0 $1);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-11",
+  "question": "example table (plain), formula $2='(float $1);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(float $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(float $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-plain-12",
+  "question": "example table (plain), formula $2='(+ 0.5 $1);N;%.1f",
+  "input": "| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n",
+  "expect": "| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-00",
+  "question": "example table (rule-first), formula $2='(/ $1 3.0);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-01",
+  "question": "example table (rule-first), formula $2='(/ $1 3.0);N",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);N\n",
+  "expect": "|---+-----|\n| 3 | 1.0 |\n| 9 | 3.0 |\n#+TBLFM: $2='(/ $1 3.0);N\n"
+ },
+ {
+  "id": "x44-ex-rule-first-02",
+  "question": "example table (rule-first), formula $2='(/ $1 3.0);%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-03",
+  "question": "example table (rule-first), formula $2='(/ $1 3.0)",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ $1 3.0)\n",
+  "expect": "|---+--------|\n| 3 | #ERROR |\n| 9 | #ERROR |\n#+TBLFM: $2='(/ $1 3.0)\n"
+ },
+ {
+  "id": "x44-ex-rule-first-04",
+  "question": "example table (rule-first), formula $2='(/ (string-to-number $1) 3.0);%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n",
+  "expect": "|---+-----|\n| 3 | 1.0 |\n| 9 | 3.0 |\n#+TBLFM: $2='(/ (string-to-number $1) 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-05",
+  "question": "example table (rule-first), formula $2='(* $1 1.5);N;%.2f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n",
+  "expect": "|---+------|\n| 3 | 0.00 |\n| 9 | 0.00 |\n#+TBLFM: $2='(* $1 1.5);N;%.2f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-06",
+  "question": "example table (rule-first), formula @2$2='(/ $1 3.0);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 |     |\n| 9 | 0.0 |\n#+TBLFM: @2$2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-07",
+  "question": "example table (rule-first), formula $2='(/ 3 3.0);%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n",
+  "expect": "|---+-----|\n| 3 | 1.0 |\n| 9 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-08",
+  "question": "example table (rule-first), formula $2='(/ 3 3.0);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 1.0 |\n| 9 | 1.0 |\n#+TBLFM: $2='(/ 3 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-09",
+  "question": "example table (rule-first), formula $2='(+ $1 0);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(+ $1 0);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-10",
+  "question": "example table (rule-first), formula $2='(* 1.0 $1);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(* 1.0 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-11",
+  "question": "example table (rule-first), formula $2='(float $1);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(float $1);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(float $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-ex-rule-first-12",
+  "question": "example table (rule-first), formula $2='(+ 0.5 $1);N;%.1f",
+  "input": "|---+---|\n| 3 |   |\n| 9 |   |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n",
+  "expect": "|---+-----|\n| 3 | 0.0 |\n| 9 | 0.0 |\n#+TBLFM: $2='(+ 0.5 $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-0-0",
+  "question": "'(format \"%S\" $1) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1)\n",
+  "expect": "|   3 | \"3\"   |\n|   9 | \"9\"   |\n| 2.5 | \"2.5\" |\n|     | \"\"    |\n| abc | \"abc\" |\n| 1e2 | \"1e2\" |\n#+TBLFM: $2='(format \"%S\" $1)\n"
+ },
+ {
+  "id": "x44-n-0-1",
+  "question": "'(format \"%S\" $1) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1);N\n",
+  "expect": "|   3 |     3 |\n|   9 |     9 |\n| 2.5 |   2.5 |\n|     |     0 |\n| abc |     0 |\n| 1e2 | 100.0 |\n#+TBLFM: $2='(format \"%S\" $1);N\n"
+ },
+ {
+  "id": "x44-n-0-2",
+  "question": "'(format \"%S\" $1) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1);N;%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(format \"%S\" $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-0-3",
+  "question": "'(format \"%S\" $1) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1);%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(format \"%S\" $1);%.1f\n"
+ },
+ {
+  "id": "x44-n-0-4",
+  "question": "'(format \"%S\" $1) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1);L\n",
+  "expect": "|   3 |      3 |\n|   9 |      9 |\n| 2.5 |    2.5 |\n|     | #ERROR |\n| abc | #ERROR |\n| 1e2 |  100.0 |\n#+TBLFM: $2='(format \"%S\" $1);L\n"
+ },
+ {
+  "id": "x44-n-0-5",
+  "question": "'(format \"%S\" $1) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" $1);N;%.3f\n",
+  "expect": "|   3 | 0.000 |\n|   9 | 0.000 |\n| 2.5 | 0.000 |\n|     | 0.000 |\n| abc | 0.000 |\n| 1e2 | 0.000 |\n#+TBLFM: $2='(format \"%S\" $1);N;%.3f\n"
+ },
+ {
+  "id": "x44-n-1-0",
+  "question": "'(format \"%S\" (type-of $1)) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1))\n",
+  "expect": "|   3 | string |\n|   9 | string |\n| 2.5 | string |\n|     | string |\n| abc | string |\n| 1e2 | string |\n#+TBLFM: $2='(format \"%S\" (type-of $1))\n"
+ },
+ {
+  "id": "x44-n-1-1",
+  "question": "'(format \"%S\" (type-of $1)) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N\n",
+  "expect": "|   3 | integer |\n|   9 | integer |\n| 2.5 | float   |\n|     | integer |\n| abc | integer |\n| 1e2 | float   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N\n"
+ },
+ {
+  "id": "x44-n-1-2",
+  "question": "'(format \"%S\" (type-of $1)) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N;%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N;%.1f\n"
+ },
+ {
+  "id": "x44-n-1-3",
+  "question": "'(format \"%S\" (type-of $1)) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(format \"%S\" (type-of $1));%.1f\n"
+ },
+ {
+  "id": "x44-n-1-4",
+  "question": "'(format \"%S\" (type-of $1)) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));L\n",
+  "expect": "|   3 | integer |\n|   9 | integer |\n| 2.5 | float   |\n|     | #ERROR  |\n| abc | #ERROR  |\n| 1e2 | float   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));L\n"
+ },
+ {
+  "id": "x44-n-1-5",
+  "question": "'(format \"%S\" (type-of $1)) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N;%.3f\n",
+  "expect": "|   3 | 0.000 |\n|   9 | 0.000 |\n| 2.5 | 0.000 |\n|     | 0.000 |\n| abc | 0.000 |\n| 1e2 | 0.000 |\n#+TBLFM: $2='(format \"%S\" (type-of $1));N;%.3f\n"
+ },
+ {
+  "id": "x44-n-2-0",
+  "question": "'(/ $1 3.0) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0)\n",
+  "expect": "|   3 | #ERROR |\n|   9 | #ERROR |\n| 2.5 | #ERROR |\n|     | #ERROR |\n| abc | #ERROR |\n| 1e2 | #ERROR |\n#+TBLFM: $2='(/ $1 3.0)\n"
+ },
+ {
+  "id": "x44-n-2-1",
+  "question": "'(/ $1 3.0) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0);N\n",
+  "expect": "|   3 |                1.0 |\n|   9 |                3.0 |\n| 2.5 | 0.8333333333333334 |\n|     |                0.0 |\n| abc |                0.0 |\n| 1e2 | 33.333333333333336 |\n#+TBLFM: $2='(/ $1 3.0);N\n"
+ },
+ {
+  "id": "x44-n-2-2",
+  "question": "'(/ $1 3.0) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-2-3",
+  "question": "'(/ $1 3.0) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(/ $1 3.0);%.1f\n"
+ },
+ {
+  "id": "x44-n-2-4",
+  "question": "'(/ $1 3.0) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0);L\n",
+  "expect": "|   3 |                1.0 |\n|   9 |                3.0 |\n| 2.5 | 0.8333333333333334 |\n|     | 0.3333333333333333 |\n| abc |             #ERROR |\n| 1e2 | 33.333333333333336 |\n#+TBLFM: $2='(/ $1 3.0);L\n"
+ },
+ {
+  "id": "x44-n-2-5",
+  "question": "'(/ $1 3.0) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(/ $1 3.0);N;%.3f\n",
+  "expect": "|   3 | 0.000 |\n|   9 | 0.000 |\n| 2.5 | 0.000 |\n|     | 0.000 |\n| abc | 0.000 |\n| 1e2 | 0.000 |\n#+TBLFM: $2='(/ $1 3.0);N;%.3f\n"
+ },
+ {
+  "id": "x44-n-3-0",
+  "question": "'(* $1 2) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2)\n",
+  "expect": "|   3 | #ERROR |\n|   9 | #ERROR |\n| 2.5 | #ERROR |\n|     | #ERROR |\n| abc | #ERROR |\n| 1e2 | #ERROR |\n#+TBLFM: $2='(* $1 2)\n"
+ },
+ {
+  "id": "x44-n-3-1",
+  "question": "'(* $1 2) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2);N\n",
+  "expect": "|   3 |     6 |\n|   9 |    18 |\n| 2.5 |   5.0 |\n|     |     0 |\n| abc |     0 |\n| 1e2 | 200.0 |\n#+TBLFM: $2='(* $1 2);N\n"
+ },
+ {
+  "id": "x44-n-3-2",
+  "question": "'(* $1 2) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2);N;%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(* $1 2);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-3-3",
+  "question": "'(* $1 2) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2);%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(* $1 2);%.1f\n"
+ },
+ {
+  "id": "x44-n-3-4",
+  "question": "'(* $1 2) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2);L\n",
+  "expect": "|   3 |      6 |\n|   9 |     18 |\n| 2.5 |    5.0 |\n|     |      2 |\n| abc | #ERROR |\n| 1e2 |  200.0 |\n#+TBLFM: $2='(* $1 2);L\n"
+ },
+ {
+  "id": "x44-n-3-5",
+  "question": "'(* $1 2) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(* $1 2);N;%.3f\n",
+  "expect": "|   3 | 0.000 |\n|   9 | 0.000 |\n| 2.5 | 0.000 |\n|     | 0.000 |\n| abc | 0.000 |\n| 1e2 | 0.000 |\n#+TBLFM: $2='(* $1 2);N;%.3f\n"
+ },
+ {
+  "id": "x44-n-4-0",
+  "question": "'(+ $1 1) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1)\n",
+  "expect": "|   3 | #ERROR |\n|   9 | #ERROR |\n| 2.5 | #ERROR |\n|     | #ERROR |\n| abc | #ERROR |\n| 1e2 | #ERROR |\n#+TBLFM: $2='(+ $1 1)\n"
+ },
+ {
+  "id": "x44-n-4-1",
+  "question": "'(+ $1 1) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1);N\n",
+  "expect": "|   3 |     4 |\n|   9 |    10 |\n| 2.5 |   3.5 |\n|     |     1 |\n| abc |     1 |\n| 1e2 | 101.0 |\n#+TBLFM: $2='(+ $1 1);N\n"
+ },
+ {
+  "id": "x44-n-4-2",
+  "question": "'(+ $1 1) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1);N;%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(+ $1 1);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-4-3",
+  "question": "'(+ $1 1) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1);%.1f\n",
+  "expect": "|   3 | 0.0 |\n|   9 | 0.0 |\n| 2.5 | 0.0 |\n|     | 0.0 |\n| abc | 0.0 |\n| 1e2 | 0.0 |\n#+TBLFM: $2='(+ $1 1);%.1f\n"
+ },
+ {
+  "id": "x44-n-4-4",
+  "question": "'(+ $1 1) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1);L\n",
+  "expect": "|   3 |      4 |\n|   9 |     10 |\n| 2.5 |    3.5 |\n|     |      1 |\n| abc | #ERROR |\n| 1e2 |  101.0 |\n#+TBLFM: $2='(+ $1 1);L\n"
+ },
+ {
+  "id": "x44-n-4-5",
+  "question": "'(+ $1 1) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(+ $1 1);N;%.3f\n",
+  "expect": "|   3 | 0.000 |\n|   9 | 0.000 |\n| 2.5 | 0.000 |\n|     | 0.000 |\n| abc | 0.000 |\n| 1e2 | 0.000 |\n#+TBLFM: $2='(+ $1 1);N;%.3f\n"
+ },
+ {
+  "id": "x44-n-5-0",
+  "question": "'(identity $1) with flags ''",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1)\n",
+  "expect": "|   3 |   3 |\n|   9 |   9 |\n| 2.5 | 2.5 |\n|     |     |\n| abc | abc |\n| 1e2 | 1e2 |\n#+TBLFM: $2='(identity $1)\n"
+ },
+ {
+  "id": "x44-n-5-1",
+  "question": "'(identity $1) with flags ';N'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1);N\n",
+  "expect": "|   3 |     3 |\n|   9 |     9 |\n| 2.5 |   2.5 |\n|     |     0 |\n| abc |     0 |\n| 1e2 | 100.0 |\n#+TBLFM: $2='(identity $1);N\n"
+ },
+ {
+  "id": "x44-n-5-2",
+  "question": "'(identity $1) with flags ';N;%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1);N;%.1f\n",
+  "expect": "|   3 |   3.0 |\n|   9 |   9.0 |\n| 2.5 |   2.5 |\n|     |   0.0 |\n| abc |   0.0 |\n| 1e2 | 100.0 |\n#+TBLFM: $2='(identity $1);N;%.1f\n"
+ },
+ {
+  "id": "x44-n-5-3",
+  "question": "'(identity $1) with flags ';%.1f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1);%.1f\n",
+  "expect": "|   3 |   3.0 |\n|   9 |   9.0 |\n| 2.5 |   2.5 |\n|     |   0.0 |\n| abc |   0.0 |\n| 1e2 | 100.0 |\n#+TBLFM: $2='(identity $1);%.1f\n"
+ },
+ {
+  "id": "x44-n-5-4",
+  "question": "'(identity $1) with flags ';L'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1);L\n",
+  "expect": "|   3 |      3 |\n|   9 |      9 |\n| 2.5 |    2.5 |\n|     | #ERROR |\n| abc | #ERROR |\n| 1e2 |  100.0 |\n#+TBLFM: $2='(identity $1);L\n"
+ },
+ {
+  "id": "x44-n-5-5",
+  "question": "'(identity $1) with flags ';N;%.3f'",
+  "input": "| 3 |   |\n| 9 |   |\n| 2.5 |   |\n|   |   |\n| abc |   |\n| 1e2 |   |\n#+TBLFM: $2='(identity $1);N;%.3f\n",
+  "expect": "|   3 |   3.000 |\n|   9 |   9.000 |\n| 2.5 |   2.500 |\n|     |   0.000 |\n| abc |   0.000 |\n| 1e2 | 100.000 |\n#+TBLFM: $2='(identity $1);N;%.3f\n"
+ }
+]

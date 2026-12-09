@@ -29,7 +29,7 @@ function charWidth(root) {
  * @param {{ text: string, folds: object, tables?: object,
  *   on: { cycle(line: number): void, todo(line: number): void, actions(line: number): void, checkbox(line: number): void, item(line: number): void, cell(line: number, col: number): void } }} o
  */
-export function renderOutline(root, { text, folds, tables = null, on }) {
+export function renderOutline(root, { text, folds, tables = null, narrow = null, on }) {
   const { heads, items, drawers, foldables, nodes, todo } = analyze(text);
   const hidden = hiddenLines(foldables, folds);
   const dots = ellipsisLines(foldables, folds);
@@ -45,7 +45,7 @@ export function renderOutline(root, { text, folds, tables = null, on }) {
   nodes.forEach((node, line) => {
     const hd = headAt.get(line);
     if (hd) level = hd.level;
-    if (hidden.has(line) || line < tableEnd) return;
+    if (hidden.has(line) || line < tableEnd || (narrow && (line < narrow.from || line >= narrow.to))) return; // narrowing leaves the lines outside the subtree out
     if (node.type === 'table-row' || node.type === 'table-rule') {
       const v = tableView(text, line);
       tableEnd = v.end;
@@ -85,7 +85,7 @@ function drawTable(v, on, tables, pad) {
     return h('tr', { class: r.cookies ? 'cookies' : v.rows.slice(i + 1).some((x) => x.rule) && !v.rows.slice(0, i).some((x) => x.rule) ? 'head' : '' },
       tables?.numbers ? h('td', { class: 'num' }, String(no)) : null,
       ...r.cells.map((c, j) => h('td', { class: v.align[j] === 'r' ? 'r' : v.align[j] === 'c' ? 'c' : '', style: tables?.wrap && v.limit[j] !== null ? `max-width: ${v.limit[j] + 2}ch` : undefined },
-        h('button', { class: 'cell', 'aria-label': `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => on.cell(r.line, j) }, clip(c, j) || ' '))));
+        h('button', { class: 'cell', 'aria-label': `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => on.cell(r.line, j) }, (clip(c, j) === c && /[*/_+=~]/.test(c) ? inlineNodes(c, null) : clip(c, j)) || ' '))));
   });
   return h('div', { class: `ol-table${tables?.wrap ? ' wrap' : ''}${tables?.zebra ? ' zebra' : ''}`, style: [pad ? `padding-left: ${pad}` : '', tables && tables.fraction < 1 ? `max-width: ${Math.round(tables.fraction * 100)}%` : ''].filter(Boolean).join(';') || undefined }, h('table', {}, h('tbody', {}, ...trs)));
 }

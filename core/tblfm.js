@@ -209,11 +209,13 @@ function parseFlags(spec) {
     if (part.startsWith('%')) {
       if (!FORMAT.test(part)) throw new Failure('error', 'Bad format');
       flags.format = part;
+      if (flags.N) flags.nThenFormat = true;
     } else if ((k = /^([fsnp])(\d+)$/.exec(part))) {
       if (k[1] === 'p') flags.prec = Number(k[2]); else { flags.mode = { f: 'fix', s: 'sci', n: 'eng' }[k[1]]; flags.digits = Number(k[2]); }
     } else {
       let rest = '';
       for (const ch of part) if ('NELTtUDRFS'.includes(ch)) flags[ch] = true; else rest += ch;
+      if (part.includes('N') && flags.format) flags.nThenFormat = true; // N and a % format in separate parts: Org's leftover then starts with a semicolon, and Calc refuses it
       if (rest) flags.format = rest; // Org hands what is left to format
     }
   }
@@ -268,21 +270,31 @@ function duration(v, flags) {
   return `${neg ? '-' : ''}${two(h)}:${two(Math.floor(a / 60) % 60)}${flags.U ? '' : `:${two(a % 60)}`}`;
 }
 
+/** What a '(...) formula leaves in the field: the text without its edge spaces; with a %-format, Org formats what string-to-number reads from that text (0 when it is not a number, so an error shows as 0.0). */
+function lispResult(text, flags) {
+  const t = text.trim();
+  if (!(flags.format && flags.format.includes('%'))) return t;
+  const m = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(t);
+  return printf(flags.format, parseNumber(m ? m[0] : '0', DEFAULTS.prec));
+}
+
 /** A '(...) formula: each field becomes a Lisp string, or a number with the N or L flag. */
 function runLisp(m, rhs, flags, row, col, opts = {}) {
   const lispField = (raw) => {
     const v = raw.trim();
-    if (flags.N || flags.L) return parseNumber(v, DEFAULTS.prec) ? v : flags.N ? '0' : JSON.stringify(v);
+    if (flags.format && flags.format.includes('%')) return JSON.stringify(v); // with a % format Org passes the fields as strings
+    if (flags.L) return v; // literal: the text of the field goes in as written, so an empty field leaves nothing and a word is a variable
+    if (flags.N) return parseNumber(v, DEFAULTS.prec) ? v : '0';
     return JSON.stringify(v);
   };
-  const expanded = expandRemote(m, rhs, row, col, (raw) => lispField(raw), (items) => `(list ${items.map(lispField).join(' ')})`);
+  const expanded = expandRemote(m, rhs, row, col, (raw) => lispField(raw), (items) => items.map(lispField).join(' '));
   const src = expanded.replace(REF, (whole, a, b) => {
     if (b !== undefined) {
       const from = parseRef(m, a, row, col, false); const to = parseRef(m, b, row, col, true);
       if (from.row === null || to.row === null) return "'()";
       const items = [];
       for (let r = Math.min(from.row, to.row); r <= Math.max(from.row, to.row); r++) for (let c = Math.min(from.col, to.col); c <= Math.max(from.col, to.col); c++) items.push(lispField(cell(m, r, c)));
-      return `(list ${items.join(' ')})`;
+      return items.join(' ');
     }
     if (a === '$#') return String(col);
     if (a === '@#') return String(row);
@@ -291,7 +303,9 @@ function runLisp(m, rhs, flags, row, col, opts = {}) {
     return lispField(cell(m, p.row, p.col));
   });
   if (opts.note) opts.note.subst = src.trim();
-  try { return evalLisp(src.trim().replace(/^'/, '')); } catch (e) { if (e instanceof Error && !(e instanceof Failure)) return '#ERROR'; throw e; }
+  let text;
+  try { text = evalLisp(src.trim().replace(/^'/, '')); } catch (e) { if (e instanceof Error && !(e instanceof Failure)) text = '#ERROR'; else throw e; }
+  return lispResult(text, flags);
 }
 
 /** One field's value; with opts.trace the steps are kept for the formula debugger, and opts.limit stops (Abort) before the field after that many. */
@@ -311,6 +325,7 @@ function run(m, rhs, flags, row, col, opts) {
 
 function runField(m, rhs, flags, row, col, opts) {
   if (rhs.startsWith("'(")) { const v = runLisp(m, rhs, flags, row, col, opts); return v; }
+  if (flags.nThenFormat && flags.format.includes('%')) return '#ERROR';
   const src = substitute(m, rhs, row, col, flags);
   if (opts.note) opts.note.subst = src;
   if (src.includes('#ERROR')) return '#ERROR';
