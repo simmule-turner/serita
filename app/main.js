@@ -45,7 +45,7 @@ import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
-import { diffFaces, nextHunk, prevHunk } from '../core/diffmode.js';
+import { diffFaces, nextHunk, prevHunk, nextFile, prevFile } from '../core/diffmode.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -797,17 +797,21 @@ function diffLayer(text) {
   diffLayerMemo = { text, layer: { rows, colored: false } };
   return diffLayerMemo.layer;
 }
-/** The keys of a read-only Diff buffer: n and p (TAB, M-n, M-p) go to the next and previous hunk, q closes it. True when the key was one of them. */
+/** The keys of a read-only Diff buffer: n, TAB and M-n go to the next hunk, p and M-p to the previous, N and M-N to the next file, P and M-P to the previous, q closes it. True when the key was one of them. */
+const DIFF_MOVES = {
+  n: [nextHunk, 'No next hunk'], TAB: [nextHunk, 'No next hunk'], 'M-n': [nextHunk, 'No next hunk'],
+  p: [prevHunk, 'No previous hunk'], 'M-p': [prevHunk, 'No previous hunk'],
+  N: [nextFile, 'No next file'], 'M-N': [nextFile, 'No next file'],
+  P: [prevFile, 'No previous file'], 'M-P': [prevFile, 'No previous file'],
+};
 function diffKey(chord, e) {
   if (chord === null || bufferMode() !== 'diff' || !currentBuffer().readOnly || keymap.pending() !== '') return false;
-  const NEXT = ['n', 'TAB', 'M-n'];
-  const PREV = ['p', 'M-p'];
   if (chord === 'q') { e.preventDefault(); closeBuffer(currentBuffer().id); return true; }
-  if (!NEXT.includes(chord) && !PREV.includes(chord)) return false;
+  const move = DIFF_MOVES[e.shiftKey && (chord === 'M-n' || chord === 'M-p') ? chord.toUpperCase() : chord];
+  if (!move) return false;
   e.preventDefault();
-  const at = cursorOffset();
-  const to = NEXT.includes(chord) ? nextHunk(currentBuffer().text, at) : prevHunk(currentBuffer().text, at);
-  if (to === null) { message(NEXT.includes(chord) ? 'No next hunk' : 'No previous hunk', true); return true; }
+  const to = move[0](currentBuffer().text, cursorOffset());
+  if (to === null) { message(move[1], true); return true; }
   const p = toShown(cur.proj, to);
   editor.setSelectionRange(p, p); showCaret(p); renderModeLine();
   return true;
@@ -4299,6 +4303,7 @@ function moveWords(dir) {
   for (; n < 0; n++) p = backwardWord(editor.value, p);
   return p;
 }
+let lastDefunMark = null;
 const argN = () => (arg === null ? null : arg.num ?? arg.list);
 const ARG_KEYS = /^(universal-argument|negative-argument|argument-\d)$/;
 /** M-x org-mode, text-mode, fundamental-mode, emacs-lisp-mode: the buffer keeps its text and undo history. */
@@ -4477,9 +4482,16 @@ const COMMANDS = {
   },
   'mark-defun': () => {
     const t = currentBuffer().text; const p = cursorOffset();
-    const r = bufferMode() === 'org' ? defun.orgDefunAt(t, p) : defun.defunAt(t, p);
+    let r;
+    if (bufferMode() === 'org') {
+      const n = argN() ?? 1, mk = markOf();
+      const again = lastDefunMark && mk.active && lastDefunMark.text === t && lastDefunMark.begin === p && lastDefunMark.end === mk.at; // C-M-h again extends the region it marked
+      r = again ? defun.orgMarkDefun(t, p, n, lastDefunMark) : n > 1 ? defun.orgMarkDefun(t, p, n) : defun.orgDefunAt(t, p);
+      if (r.error && r.pos !== undefined && r.pos !== p) placeOffset(r.pos);
+    } else r = defun.defunAt(t, p);
     if (!r || r.error) { message(r ? r.error : 'No defun here', true); beep(); return; }
     pushMark(r.end); markOf().active = true; placeOffset(r.begin); paintOverlay();
+    lastDefunMark = { text: t, begin: r.begin, end: r.end };
   },
   'indent-pp-sexp': () => {
     if (bufferMode() !== 'emacs-lisp') { message('C-M-q is undefined', true); return; }

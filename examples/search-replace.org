@@ -6,4 +6,4 @@ The quick brown fox jumps over the lazy dog. The dog sleeps; the fox leaves.
 Dates look like 2026-11-23 and 2026-12-01; a regexp such as [0-9]+-[0-9]+-[0-9]+ finds both.
 
 * Agenda search and Save some buffers
-Agenda, Search lists the headings that match the words you type; tap one and the cursor is on its heading text. Edit this file without saving, then Files, Save some buffers, and answer Diff: a read-only *Diff* tab shows your changes against the file, and the question comes back. In that tab n and p (or TAB) go to the next and previous hunk and q closes it (Settings, Emacs keys must be on).
+Agenda, Search lists the headings that match the words you type; tap one and the cursor is on its heading text. Edit this file without saving, then Files, Save some buffers, and answer Diff: a read-only *Diff* tab shows your changes against the file, and the question comes back. In that tab n and p (or TAB) go to the next and previous hunk, N and P to the next and previous file, and q closes it (Settings, Emacs keys must be on).

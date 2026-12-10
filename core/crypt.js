@@ -24,8 +24,10 @@ function locate(text, line) {
   const h = a.heads.find((x) => x.line === line);
   if (!h) throw new Error('Not at a heading');
   const lines = splitLines(text);
-  const start = Math.min(metaEnd(lines, h), h.end);
-  return { a, h, lines, start };
+  const meta = Math.min(metaEnd(lines, h), h.end);
+  let start = meta;
+  while (start < h.end && BLANK.test(lines[start].text)) start++; // blank lines before the text stay outside (Emacs 30.1, 0.1.151)
+  return { a, h, lines, start, meta };
 }
 
 /** org-at-encrypted-entry-p for the heading at `line`. */
@@ -36,8 +38,9 @@ export function isEncrypted(text, line) {
 
 /** The text org-encrypt-entry encrypts for the heading at `line`, or null when the entry is already encrypted. */
 export function plainOf(text, line) {
-  const { h, lines, start } = locate(text, line);
+  const { h, lines, start, meta } = locate(text, line);
   if (start < lines.length && lines[start].text.startsWith(BEGIN)) return null;
+  if (start === h.end) return { plain: join(lines.slice(meta, h.end)), start: meta, end: h.end }; // a body of only blank lines is encrypted whole (Emacs 30.1, 0.1.149)
   let end = h.end;
   while (end > start && BLANK.test(lines[end - 1].text)) end--;
   return { plain: join(lines.slice(start, end)), start, end };
@@ -48,7 +51,7 @@ export function withEncrypted(text, line, armored) {
   const { lines } = locate(text, line);
   const r = plainOf(text, line);
   const before = lines.slice(0, r.start);
-  if (before.length && before[before.length - 1].eol === '') before[before.length - 1] = { ...before[before.length - 1], eol: '\n' };
+  if (before.length && before[before.length - 1].eol === '') before[before.length - 1] = { ...before[before.length - 1], eol: '\n' }; // a heading at the end of the buffer gets its line break, so the block starts a line and org-decrypt-entry finds it
   return join(before) + armored + join(lines.slice(r.end));
 }
 

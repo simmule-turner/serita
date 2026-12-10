@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.43
+Diff mode now colors and moves like Emacs: n, p, N and P go to the next or previous hunk or file, with Emacs's messages at the ends. C-M-h in Org matches Emacs in every probed case, and C-u 3 C-M-h or pressing it again marks the following elements too. org-crypt keeps blank lines around an entry's text outside the message and puts the message of a heading at the end of a file on its own line, so Emacs decrypts it.
+Verified: against several thousand Emacs 30.1 answers (conformance 0.1.149 to 0.1.156) and the unit run.
+
 * 0.17.42
 The settings export now encrypts its secrets as an OpenPGP message under a :crypt: heading, so Emacs and gpg open it as they do any org-crypt entry; files from earlier versions still import. A .gpg file asks for its passphrase again at each save, as Emacs does, instead of keeping it for the session.
 Verified: the settings-file and gpgstorage unit tests, and the unit run.

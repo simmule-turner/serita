@@ -1,5 +1,5 @@
 // Diff mode for the *Diff* buffer: which face each line has, and the hunk movement keys.
-// Written from the Emacs 30.1 conformance answers (0.1.146): the faces of every line of a *Diff* buffer (command and file lines diff-header,
+// Written from the Emacs 30.1 conformance answers (0.1.146, 0.1.149): the faces of every line of a *Diff* buffer (command and file lines diff-header,
 // the file names diff-file-header, "@@" lines diff-hunk-header, "+" lines diff-indicator-added then diff-added, other lines diff-context)
 // and the bindings of n, p, TAB, M-n, M-p and q. No Emacs source was read.
 
@@ -31,18 +31,52 @@ export function diffFaces(text) {
   return out;
 }
 
-const hunkStarts = (text) => {
-  const faces = diffFaces(text);
-  const starts = [];
+const HUNK = /^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/;
+/**
+ * The places the movement keys look for: each hunk as { start, match, end } (the start of its "@@" line, the end of the "@@ ... @@" text, and the start of
+ * the line after its last line, as the counts of the "@@" line say) and each file as { start, match } (its "---" line, and the end of the "@@ ... @@" text
+ * of its first hunk, where the "---", "+++" and "@@" lines end).
+ */
+const targets = (text) => {
+  const hunks = [];
+  const files = [];
   let at = 0;
-  text.split('\n').forEach((row, i) => { if (faces[i].line === 'hunk') starts.push(at); at += row.length + 1; });
-  return starts;
+  let old = 0;
+  let neu = 0;
+  let open = null;
+  const rows = text.split('\n');
+  rows.forEach((row, i) => {
+    const header = HUNK.exec(row);
+    if (open === null && header) {
+      const m = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(row);
+      old = m[1] === undefined ? 1 : Number(m[1]);
+      neu = m[2] === undefined ? 1 : Number(m[2]);
+      open = { start: at, match: at + header[0].length, end: at + row.length + 1 };
+      hunks.push(open);
+      const f = files.at(-1);
+      if (f && f.match === null) f.match = open.match;
+    } else if (open !== null) {
+      const c = row[0];
+      if (c === '+') neu--; else if (c === '-') old--; else if (c === ' ') { old--; neu--; }
+      open.end = at + row.length + 1;
+      if (old <= 0 && neu <= 0) open = null;
+    } else if (row.startsWith('--- ') && (rows[i + 1] ?? '').startsWith('+++ ')) files.push({ start: at, match: null });
+    at += row.length + 1;
+  });
+  return { hunks, files: files.filter((f) => f.match !== null) };
+};
+const forwardIn = (list, endOf, p) => {
+  const next = list.find((h) => h.start > p);
+  if (next) return next.start;
+  const last = list[list.length - 1];
+  return last && p === last.start ? endOf : null; // at the very start of the last one: to the end of it
 };
 
-/** diff-hunk-next: the start of the next "@@" line after point, or null. */
-export const nextHunk = (text, p) => hunkStarts(text).find((s) => s > p) ?? null;
-/** diff-hunk-prev: the start of the nearest "@@" line before the line point is on, or null. */
-export const prevHunk = (text, p) => {
-  const here = text.lastIndexOf('\n', p - 1) + 1;
-  return [...hunkStarts(text)].reverse().find((s) => s < here) ?? null;
-};
+/** diff-hunk-next: the start of the next "@@" line after point; at the very start of the last hunk's "@@" line, the end of that hunk; otherwise null ("No next hunk"). */
+export const nextHunk = (text, p) => { const t = targets(text); return forwardIn(t.hunks, t.hunks.at(-1)?.end, p); };
+/** diff-hunk-prev: the start of the nearest "@@" line whose "@@ ... @@" text ends at or before point, or null ("No previous hunk"). */
+export const prevHunk = (text, p) => [...targets(text).hunks].reverse().find((h) => h.match <= p)?.start ?? null;
+/** diff-file-next: the start of the next "---" line after point; at the very start of the last one, the end of the last hunk; otherwise null ("No next file"). */
+export const nextFile = (text, p) => { const t = targets(text); return forwardIn(t.files, t.hunks.at(-1)?.end, p); };
+/** diff-file-prev: the start of the nearest "---" line whose "---", "+++" and first "@@" lines end at or before point, or null ("No previous file"). */
+export const prevFile = (text, p) => [...targets(text).files].reverse().find((f) => f.match <= p)?.start ?? null;

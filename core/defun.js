@@ -77,7 +77,7 @@ export function defunAt(text, p) {
 }
 
 // ---- Org buffers (Emacs 30.1, conformance 0.1.139 to 0.1.141): the defun keys move over elements.
-import { backward as treeBackward, forward as treeForward } from './orgtree.js';
+import { backward as treeBackward, forward as treeForward, parseTree } from './orgtree.js';
 
 const lineStartOf = (t, p) => t.lastIndexOf('\n', p - 1) + 1;
 // The Org defun keys walk the element tree with the same steps as Emacs's defun commands (conformance 0.1.143 to 0.1.145).
@@ -89,13 +89,16 @@ function walker(text, at) {
   // The end of the element; from a heading line it stops one character short, so that the line break is still ahead.
   const ending = () => { const h = atHeading(); move(treeForward); if (h) s.pt--; };
   // n > 0: n elements back; n < 0: |n| ends forward.
-  const step = (n) => { if (n > 0) for (let i = 0; i < n; i++) move(treeBackward); else for (let i = 0; i < -n; i++) ending(); };
+  // Inside a table row (not at its start) C-M-a goes to the start of that row (Emacs 30.1, 0.1.149).
+  const inRow = () => { const b = lineStartOf(text, s.pt), e = text.indexOf('\n', b); return s.pt > b && /^[ \t]*\|/.test(text.slice(b, e < 0 ? text.length : e)); };
+  const back = () => { if (inRow()) s.pt = lineStartOf(text, s.pt); else move(treeBackward); };
+  const step = (n) => { if (n > 0) for (let i = 0; i < n; i++) back(); else for (let i = 0; i < -n; i++) ending(); };
   const skip = () => { if (s.pt > 0 && text[s.pt - 1] !== '\n') { while (text[s.pt] === ' ' || text[s.pt] === '\t') s.pt++; if (text[s.pt] === '\n') s.pt++; } };
   const endOfDefun = (n) => {
     n = n || 1;
     const pos = s.pt, eol = text.indexOf('\n', pos);
     s.pt = eol < 0 ? text.length : eol;
-    step(1);
+    try { step(1); } catch (e) { if (e instanceof Stop) { s.pt = lineStartOf(text, pos); throw new Stop('Cannot move further down'); } throw e; } // nothing before it to go back to: down is what is missing
     let beg = s.pt;
     ending();
     if (n <= 1) skip();
@@ -119,16 +122,79 @@ function run(text, p, f) {
 export function orgBeginningOfDefun(text, p, n = 1) { return run(text, p, (w) => w.step(n || 1)); }
 /** C-M-e in Org: the end of the element at point; a number repeats it. A negative number goes back to the start of an earlier element. */
 export function orgEndOfDefun(text, p, n = 1) { return run(text, p, (w) => w.endOfDefun(n)); }
-/** C-M-h in Org (mark-defun): the defun at point, or when it ends at or before point the one that contains the end of this element; a blank line before it is taken. */
+/**
+ * C-M-h in Org (mark-defun): as { begin, end }, or { error, pos }. The defun that starts where C-M-a from point goes and ends where C-M-e from there goes;
+ * when point is at the start (other than a heading) of the element that ends where C-M-e from point goes, that one; when the first one ends at or before point, the one that
+ * contains the end of this element, if it starts somewhere else. A blank line before it is taken.
+ */
 export function orgDefunAt(text, p) {
+  const fix = (b) => {
+    b = lineStartOf(text, b);
+    while (b > 0 && text[b - 1] === '\n' && (b === 1 || text[b - 2] === '\n')) b = lineStartOf(text, b - 1); // the blank lines before it belong to it
+    return b;
+  };
+  const a = orgBeginningOfDefun(text, p);
+  if (a.error) return a;
+  if (p > 0 && p === lineStartOf(text, p) && /^\*{2,}[ \t]/.test(text.slice(p, p + 80)) && !/^\*+[ \t]/.test(text.slice(lineStartOf(text, p - 1), p)) && /^\*[ \t]/.test(text)) { const own = orgEndOfDefun(text, p), all = orgEndOfDefun(text, 0); if (!own.error && !all.error && own.pos < all.pos) return { begin: p, end: own.pos }; } // at the start of a heading below the first level, after body text of a first heading that starts the buffer, and not its last child: that heading
+  { // a nested heading that starts the buffer, its line or the start of the next one, when a blank line ends its text and another heading follows: the first element of the text (Emacs 30.1, 0.1.154 and 0.1.156)
+    const first = /^\*{2,}[ \t][^\n]*\n/.exec(text);
+    if (first && p > 0 && p <= first[0].length) {
+      let body = 0, level = 0, m;
+      while ((m = /^(\*+)[ \t][^\n]*\n/.exec(text.slice(body))) && m[1].length > level) { level = m[1].length; body += m[0].length; }
+      const next = text.slice(body).search(/^\*+[ \t]/m);
+      if (body < text.length && next > 0 && /\n\n$/.test(text.slice(body, body + next))) { const own = orgEndOfDefun(text, body); if (!own.error) return { begin: body, end: own.pos }; }
+      const nx = /^(\*+)[ \t]/.exec(text.slice(body + next));
+      if (body < text.length && next > 0 && nx && nx[1].length < /^\*+/.exec(text)[0].length) { // no blank line, and the heading after it is higher: on the first line, or on the next one when its element has no sub-items, there is nothing further up
+        const own = orgEndOfDefun(text, body);
+        if (p < body || own.error || own.pos >= body + next) return { error: 'Cannot move further up', pos: body + next };
+        return { begin: body, end: own.pos };
+      }
+    }
+  }
+  const top = parseTree(text).children[0];
+  if (top && top.type === 'section' && top.begin === 0 && top.children.length === 1 && (top.children[0].type !== 'plain-list' || top.children[0].children.length === 1) && p < top.end && top.end < text.length) return { error: 'Cannot move further up', pos: p === 0 ? p : top.end }; // one element before the first heading
+  const e = orgEndOfDefun(text, a.pos);
+  if (e.error) return e;
+  const byEnd = (at) => {
+    const end = orgEndOfDefun(text, at);
+    if (end.error) return end;
+    const beg = orgBeginningOfDefun(text, end.pos);
+    if (beg.error) return beg;
+    const own = orgEndOfDefun(text, beg.pos);
+    return own.error ? own : { begin: fix(beg.pos), end: own.pos, start: lineStartOf(text, beg.pos) };
+  };
+  const ef = byEnd(p);
+  const before = text.slice(0, lineStartOf(text, p));
+  const row = text.slice(lineStartOf(text, p), (text.indexOf('\n', p) + 1 || text.length + 1) - 1);
+  if (/^\*[ \t]/.test(row) && p > lineStartOf(text, p) && ef.begin > lineStartOf(text, p) && !/\n\*+[ \t]/.test(text.slice(p, orgEndOfDefun(text, p).pos))) return { begin: ef.begin, end: ef.end }; // inside a first-level heading line with no sub-heading: the last defun of its text
+  if (ef.error && /^[ \t]*$/.test(row) && /^[ \t]*([-+]|\d+[.)])[ \t]/.test(text.slice(text.indexOf('\n', p) + 1).replace(/^(?:[ \t]*\n)+/, ''))) return ef; // on a blank line before another list item
+  const under = /^\*{2,}[ \t][^\n]*\n$/.test(before.slice(before.lastIndexOf('\n', before.length - 2) + 1));
+  if (!under && !ef.error && (ef.start === p || ef.begin === p) && !/^\*+[ \t]/.test(text.slice(p, p + 80))) return { begin: ef.begin, end: ef.end }; // not at a heading: there the defun is the one that starts at the heading above
+  const first = { begin: fix(a.pos), end: e.pos };
+  if (first.end <= p) {
+    const again = byEnd(p);
+    if (again.error) return again;
+    if (again.begin !== first.begin) return { begin: again.begin, end: again.end };
+  }
+  return first;
+}
+
+/**
+ * C-M-h in Org with a count or repeated (Emacs 30.1, conformance 0.1.154): C-u N C-M-h and N times C-M-h mark from the start of the defun at point through the end of the Nth one,
+ * each further one ending where C-M-e from the end of the one before goes. `from` is the region a C-M-h just marked, which a repeated C-M-h extends. When there is no further
+ * defun the error is raised with point at the start of the region (a repeat) or at the end reached (a count).
+ */
+export function orgMarkDefun(text, p, n = 1, from = null) {
   let begin, end;
-  const r = run(text, p, (w) => {
-    w.step(1); begin = w.s.pt;
-    w.endOfDefun(1); end = w.s.pt;
-    if (end <= p) { w.s.pt = p; w.endOfDefun(1); end = w.s.pt; w.step(1); begin = w.s.pt; }
-  });
-  if (r.error) return r;
-  begin = lineStartOf(text, begin);
-  if (begin > 0 && text[begin - 1] === '\n' && (begin === 1 || text[begin - 2] === '\n')) begin = lineStartOf(text, begin - 1);
+  if (from) { begin = from.begin; end = from.end; } else {
+    const d = orgDefunAt(text, p);
+    if (d.error) return d;
+    begin = d.begin; end = d.end; n--;
+  }
+  for (; n > 0; n--) {
+    const x = orgEndOfDefun(text, end);
+    if (x.error) return { error: x.error, pos: from ? begin : end };
+    end = x.pos;
+  }
   return { begin, end };
 }

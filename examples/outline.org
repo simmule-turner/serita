@@ -85,6 +85,12 @@ exa
 
 Put the cursor before "inner" and press C-M-f to jump over a group, C-M-k to cut it, C-M-d to go into one, C-M-u out of it: (outer (inner words) "a string" more).
 
+C-M-h marks the element at the cursor: put the cursor in the list below and press it, and C-M-h again (or C-u 3 C-M-h) extends the region over the next elements; C-M-a and C-M-e go to the start and the end of an element.
+- one
+  - two
+    - three
+- four
+
 # TAB on the line below indents it like the line above it.
    an uneven line of text
 M-S-up and M-S-down move a single line up or down.

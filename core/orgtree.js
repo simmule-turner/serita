@@ -3,6 +3,8 @@
 const HEAD = /^(\*+)[ \t]/;
 const ITEM = /^([ \t]*)([-+*]|\d+[.)])([ \t]|$)/;
 const BLANK = /^[ \t]*$/;
+// What precedes an item's first element: the bullet, then an optional counter, checkbox and "tag ::" (Emacs 30.1, conformance 0.1.150).
+const LEAD = /^[ \t]*(?:[-+*]|\d+[.)])(?:[ \t]+|$)(?:\[@\d+\][ \t]+)?(?:\[[ X-]\][ \t]+)?(?:[^\n]*?[ \t]::(?:[ \t]+|$))?/;
 
 function lineTable(text) {
   const ls = []; let o = 0;
@@ -49,7 +51,7 @@ export function parseTree(text) {
           }
           let ke = k; while (ke > j + 1 && BLANK.test(L[ke - 1].t)) ke--;
           const mm = ITEM.exec(L[j].t); const it = mk('item', L[j].s, 0);
-          adopt(it, elements(j, ke, mm[0].length));
+          adopt(it, elements(j, ke, LEAD.exec(L[j].t)[0].length));
           it.iend = ke; items.push(it); j = ke;
           while (j < b && BLANK.test(L[j].t) && j < k) j++;
           if (blanks >= 2 && j === k) { /* two blank lines end the list */ break; }
@@ -59,7 +61,7 @@ export function parseTree(text) {
         // `j` is the line after the last item; trailing blanks are consumed below
       } else {
         j = i + 1;
-        while (j < b && !BLANK.test(L[j].t) && !HEAD.test(L[j].t) && !ITEM.test(L[j].t)) j++;
+        while (j < b && !BLANK.test(L[j].t) && !HEAD.test(L[j].t) && !ITEM.test(L[j].t) && !/^[ \t]*\|/.test(L[j].t)) j++; // a table row ends a paragraph (Emacs 30.1, 0.1.154)
         el = mk('paragraph', begin, 0);
       }
       // trailing blank lines belong to the element
@@ -110,24 +112,38 @@ export function elementAtP(root, p, text) {
 const sib = (e) => (e.type === 'headline' ? e.parent.children.filter((k) => k.type === 'headline') : e.parent.children);
 const owner = (e) => { let q = e.parent; while (q && (q.type === 'section')) q = q.parent; return q; };
 
+/** A point in the blank lines right after a heading: the heading for moving back, the section's first element for moving forward. */
+function afterHeading(root, text, p, forward) {
+  const head = root.children.length ? (function find(n) { for (const k of n.children) { if (k.type === 'headline') { const sec = k.children[0]; if (sec && sec.type === 'section' && p >= sec.begin && p < (sec.children[0]?.begin ?? sec.end) && sec.begin === k.begin + text.slice(k.begin).indexOf('\n') + 1) return forward ? sec.children[0] ?? null : k; const r = find(k); if (r) return r; } } return null; })(root) : null;
+  return head;
+}
 export function backward(text, p) {
-  const root = parseTree(text); let e = elementAtP(root, p >= text.length && text.length > 1 && text.endsWith('\n') ? text.lastIndexOf('\n', text.length - 2) + 1 : p, text);
+  const root = parseTree(text); const h = afterHeading(root, text, p, false); if (h) return { pos: h.begin };
+  let e = elementAtP(root, p >= text.length && text.length > 1 && text.endsWith('\n') ? text.lastIndexOf('\n', text.length - 2) + 1 : p, text);
   if (e.type === 'root' || e.type === 'section') return { error: 'Cannot move further up', pos: p };
   const s = sib(e), i = s.indexOf(e);
-  if (p > e.begin && !(e.type === 'headline' && i > 0)) return { pos: e.begin };
-  if (i > 0) return { pos: s[i - 1].begin };
+  const before = i > 0 && !(e.type === 'headline' && s[i - 1].level !== e.level); // a heading goes back to the one before it of the same level, else to its parent
+  if (p > e.begin && !(e.type === 'headline' && before)) return { pos: e.begin };
+  if (before) return { pos: s[i - 1].begin };
   const par = owner(e);
   if (par && par.type !== 'root') return { pos: par.begin };
   return { error: 'Cannot move further up', pos: p };
 }
 export function forward(text, p) {
-  const root = parseTree(text); const e = elementAtP(root, p, text);
+  const root = parseTree(text); const e = afterHeading(root, text, p, true) ?? elementAtP(root, p, text);
   if (e.type === 'root' || e.type === 'section') return { error: 'Cannot move further down', pos: p };
   const s = sib(e), i = s.indexOf(e);
   if (i + 1 < s.length) return { pos: s[i + 1].begin };
   const par = e.parent;
+  if (e.type === 'headline' && par.end >= text.length) return { error: 'Cannot move further down', pos: p }; // the last heading of the buffer has nothing after it, whatever it is under
   if (par.type === 'root') return { error: 'Cannot move further down', pos: p };
-  if (par.type === 'item') { let ce = par.end; while (ce > par.begin && ce >= 2 && text[ce - 1] === '\n' && /^[ \t]*$/.test(text.slice(text.lastIndexOf('\n', ce - 2) + 1, ce - 1))) ce = text.lastIndexOf('\n', ce - 2) + 1; return { pos: ce }; }
+  if (par.type === 'item') {
+    const after = text.slice(par.end);
+    let ce = par.end; while (ce > par.begin && ce >= 2 && text[ce - 1] === '\n' && /^[ \t]*$/.test(text.slice(text.lastIndexOf('\n', ce - 2) + 1, ce - 1))) ce = text.lastIndexOf('\n', ce - 2) + 1;
+    const blanks = text.slice(ce, par.end).split('\n').length - 1;
+    if (blanks === 1 && ITEM.test(after) && !HEAD.test(after)) return { pos: par.end }; // one blank line, then another item: the list goes on
+    return { pos: ce };
+  }
   return { pos: par.end };
 }
 
