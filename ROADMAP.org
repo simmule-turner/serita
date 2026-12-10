@@ -26,7 +26,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: encryption
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
-- Whole-file encryption of the settings export in the OpenPGP format (it uses its own format now).
 
 * Later: dates
 - Calendar: the Hebrew, Islamic, Bahá'í and Chinese holiday categories and their diary expressions; org-contacts-birthday-format and the anniversary property of org-contacts-anniversaries; the exact order and display of diary entries in the agenda; the wording of diary-remind for counts other than 3.

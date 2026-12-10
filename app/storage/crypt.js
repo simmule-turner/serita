@@ -1,5 +1,6 @@
 // Files whose names end in .gpg: read decrypted and written encrypted, so the rest of the app only sees the text.
-// The passphrase is asked when the file is opened and kept in memory until the app is closed, so a save does not ask again.
+// The passphrase is asked when the file is opened and again at every save, as Emacs does (epa-file-cache-passphrase-for-symmetric-encryption is nil);
+// it stays in memory only so that reopening a file already read does not ask.
 // A file Emacs or gpg wrote (binary or armored) is read; Serita writes the same message armored, which both read.
 
 import { PgpError, decryptToText, encryptSymmetric, isArmored } from '../../core/openpgp.js';
@@ -47,7 +48,7 @@ export function withCrypt(base, ask) {
     },
     async write(name, text, opts) {
       if (!isCryptName(name)) return base.write(name, text, opts);
-      const pass = await need(name, true, false);
+      const pass = await ask({ name, encrypting: true, retry: false });
       if (pass === undefined) throw new PassphraseCanceled('Passphrase canceled');
       const r = await base.write(name, await encryptSymmetric(text, pass, { textMode: false }), opts);
       if (r.ok) known.set(name, pass);

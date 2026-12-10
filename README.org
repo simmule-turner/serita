@@ -378,7 +378,7 @@ C-c C-x C-a (or C-c $) archives the subtree into the file named in Settings, Ema
 ** Encryption
 org-encrypt-entry encrypts the entry at the cursor: its heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. org-decrypt-entry turns it back. org-encrypt-entries and org-decrypt-entries do this for every entry tagged ~:crypt:~. Each asks for a passphrase (twice when encrypting); an empty one is refused. The entries are ordinary passphrase-encrypted OpenPGP (AES-256, the format ~gpg --symmetric~ and Emacs's org-crypt write), so Emacs and gpg open them and Serita opens theirs.
 
-A file whose name ends in .gpg (notes.org.gpg) opens decrypted and saves encrypted with the same passphrase, which is kept until you close the app. Serita reads the binary or armored form that gpg and Emacs write and saves the armored one, which both read. The mode follows the name without .gpg.
+A file whose name ends in .gpg (notes.org.gpg) opens decrypted and asks for the passphrase again at each save, as Emacs does. Serita reads the binary or armored form that gpg and Emacs write and saves the armored one, which both read. The mode follows the name without .gpg.
 
 Example: examples/crypt.org.
 
@@ -436,7 +436,7 @@ The search field at the top of Settings finds any setting, whichever screen it i
 
 Emacs holds the settings that are Emacs's own, in sections: Tasks and logging, Agenda and calendar, Capture, refile and archive, Links and footnotes, Keys and editing, and Startup. When a task is done, When refiled, When rescheduled and When a deadline changes are each Off, Time or Note; with Note, a change of a date that was already set asks for a note (saving it empty logs the line alone; Skip and the cross log nothing, and the new date stays). Shift-selection lets S-left and S-right select text where Org has no use for them. Appearance holds the look of the app; Debugging holds the key event log.
 
-Export writes an Org file of your settings. Give it a passphrase to encrypt the tokens and passwords; without one they are written in plain text, so keep the file private. Import reads such a file on another device and replaces its settings.
+Export writes an Org file of your settings. Give it a passphrase to encrypt the tokens and passwords as an OpenPGP message under a ~:crypt:~ heading, which Emacs and gpg open too; without one they are written in plain text, so keep the file private. Import reads such a file on another device and replaces its settings.
 
 If someone changes a file on the server before you save, you can merge the two copies, keep yours, or use theirs.
 

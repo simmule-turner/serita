@@ -1,7 +1,9 @@
-// Settings export and import as an Org file. Secrets may be encrypted with a
-// passphrase using Web Crypto (PBKDF2 with SHA-256, then AES-GCM).
+// Settings export and import as an Org file. Secrets may be encrypted with a passphrase: the Secrets heading is tagged
+// :crypt: and holds one armored OpenPGP message, the way org-crypt keeps an entry, so Emacs (org-decrypt-entry) and gpg open it.
+// A file written by 0.17.40 or earlier holds the secrets in its own Web Crypto block (PBKDF2 with SHA-256, then AES-GCM); it still imports.
 
-const ITERATIONS = 600000;
+import { decryptToText, encryptSymmetric, isArmored } from './openpgp.js';
+
 const KEY = /^[A-Za-z0-9_.-]+$/;
 
 export class SettingsFileError extends Error {
@@ -41,11 +43,6 @@ function readDrawer(lines) {
   return out;
 }
 
-const b64 = (u8) => {
-  let s = '';
-  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
-  return btoa(s);
-};
 const unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
 async function deriveKey(passphrase, salt, iterations) {
@@ -62,13 +59,7 @@ async function deriveKey(passphrase, salt, iterations) {
 export async function exportSettings({ settings, secrets, passphrase, date }) {
   const head = `#+TITLE: Serita settings\n#+EXPORTED: ${date}\n\n* Settings\n${drawer(settings)}\n\n* Secrets\n`;
   if (!passphrase) return head + drawer(secrets) + '\n';
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passphrase, salt, ITERATIONS);
-  const plain = new TextEncoder().encode(drawer(secrets));
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
-  const body = b64(sealed).match(/.{1,76}/g).join('\n');
-  return head + `#+begin_encrypted PBKDF2-SHA256 ${ITERATIONS} AES-GCM\n:salt: ${b64(salt)}\n:iv: ${b64(iv)}\n${body}\n#+end_encrypted\n`;
+  return `${head.replace(/\* Secrets\n$/, '* Secrets :crypt:\n')}${await encryptSymmetric(drawer(secrets), passphrase)}`;
 }
 
 /**
@@ -86,12 +77,12 @@ function split(text) {
   if (!/^#\+TITLE: Serita settings\s*$/.test(lines[0] ?? '')) {
     throw new SettingsFileError('not-settings', 'This is not a Serita settings file.');
   }
-  const at = (h) => lines.findIndex((l) => l === h);
-  const si = at('* Settings');
-  const ci = at('* Secrets');
+  const si = lines.findIndex((l) => l === '* Settings');
+  const ci = lines.findIndex((l) => /^\* Secrets( +:crypt:)?\s*$/.test(l));
   if (si < 0 || ci < 0 || ci < si) throw new SettingsFileError('not-settings', 'This is not a Serita settings file.');
   const settings = readDrawer(lines.slice(si + 1, ci));
   const rest = lines.slice(ci + 1);
+  if (isArmored(rest.join('\n'))) return { settings, secrets: null, sealed: { armored: rest.join('\n') } };
   const b = rest.findIndex((l) => l.startsWith('#+begin_encrypted '));
   if (b < 0) return { settings, secrets: readDrawer(rest), sealed: null };
   const e = rest.findIndex((l, i) => i > b && l === '#+end_encrypted');
@@ -126,6 +117,7 @@ export async function importSettings(text, { passphrase } = {}) {
   if (!p.sealed) return { settings: p.settings, secrets: p.secrets };
   if (!passphrase) throw new SettingsFileError('needs-passphrase', 'This file needs its passphrase.');
   try {
+    if (p.sealed.armored) return { settings: p.settings, secrets: readDrawer((await decryptToText(p.sealed.armored, passphrase)).split('\n')) };
     const key = await deriveKey(passphrase, unb64(p.sealed.salt), p.sealed.iterations);
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p.sealed.iv) }, key, unb64(p.sealed.data));
     return { settings: p.settings, secrets: readDrawer(new TextDecoder().decode(plain).split('\n')) };

@@ -25,15 +25,17 @@ test('other files pass through untouched', async () => {
   assert.equal(base.files['b.org'], 'x');
 });
 
-test('a .gpg file written by gpg (armored) opens with its passphrase and a save does not ask again', async () => {
+test('a .gpg file written by gpg (armored) opens with its passphrase and each save asks again, as Emacs does', async () => {
   const base = memory({ 'n.org.gpg': gpgCli.armor });
   const asked = [];
   const s = withCrypt(base, async (o) => { asked.push(o); return 'secret'; });
   assert.equal((await s.read('n.org.gpg')).text, gpgCli.text);
   await s.write('n.org.gpg', 'new text\n');
-  assert.equal(asked.length, 1);
+  assert.deepEqual(asked.map((o) => o.encrypting), [false, true]);
+  await s.write('n.org.gpg', 'newer text\n');
+  assert.equal(asked.length, 3);
   assert.match(base.files['n.org.gpg'], /^-----BEGIN PGP MESSAGE-----\n/);
-  assert.equal(await decryptToText(base.files['n.org.gpg'], 'secret'), 'new text\n');
+  assert.equal(await decryptToText(base.files['n.org.gpg'], 'secret'), 'newer text\n');
 });
 
 test('a binary .gpg file opens', async () => {
