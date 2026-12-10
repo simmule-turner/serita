@@ -1,5 +1,5 @@
 // org-log-done and C-c C-z in headless Chrome. The text layouts are what Emacs gave (conformance cases lg-*); the time is the clock's.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -18,14 +18,14 @@ const at = async (text, line) => {
   await page.evaluate((l) => { const e = document.getElementById('editor'); const o = e.value.split('\n').slice(0, l - 1).reduce((n, s) => n + s.length + 1, 0); e.focus(); e.setSelectionRange(o, o); }, line);
 };
 const text = () => page.inputValue('#editor');
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta, plain: tap } = godKeys(page);
 const STAMP = '\\[\\d{4}-\\d\\d-\\d\\d \\w{3} \\d\\d:\\d\\d\\]';
 
 await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'time' });
 await at('* TODO a\n* b\n', 1);
 await ctrl('c'); await ctrl('t');
 ok(new RegExp(`^\\* DONE a\\nCLOSED: ${STAMP}\\n\\* b\\n$`).test(await text()), 'org-log-done time adds CLOSED');
-await ctrl('c'); await ctrl('t'); await page.keyboard.press('Enter').catch(() => {});
+await ctrl('c'); await ctrl('t'); await tap('Enter').catch(() => {});
 
 await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'note' });
 await at('* TODO a\n* b\n', 1);

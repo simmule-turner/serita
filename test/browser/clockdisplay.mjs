@@ -1,5 +1,5 @@
 // org-clock-display (C-c C-x C-d) in the Text view, in headless Chrome: grey totals at the ends of headlines, gone after an edit or C-c C-c.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -16,7 +16,7 @@ await page.keyboard.press('Escape');
 const TEXT = '* A\n** B\n   CLOCK: [2026-11-01 Sun 09:00]--[2026-11-01 Sun 10:30] =>  1:30\n** C\n   CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 09:45] =>  0:45\n* D\n';
 await page.fill('#editor', TEXT);
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta } = godKeys(page);
 const totals = () => page.locator('.clock-total').allTextContents();
 await ctrl('c'); await ctrl('x'); await ctrl('d');
 const t = await totals();

@@ -1,5 +1,5 @@
 // Links, footnotes and emphasis from the keys, in headless Chrome. The text results are what Emacs gave (conformance cases ij-*, fb-*, fm-*, em-*).
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -18,7 +18,7 @@ const at = async (text, line, col = 0) => {
 };
 const select = (a, b) => page.evaluate(([x, y]) => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(x, y); }, [a, b]);
 const text = () => page.inputValue('#editor');
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta, plain } = godKeys(page);
 const chord = async (...keys) => { for (const k of keys) await ctrl(k); };
 const cursor = () => page.evaluate(() => document.getElementById('editor').selectionStart);
 const prompt = () => page.locator('#findbar .prompt').textContent();
@@ -32,7 +32,7 @@ ok((await text()) === 'one *two* three\n', 'C-c C-x C-f * wraps the region');
 
 // C-c C-x f on a new footnote (fm-new-key)
 await at('* Alpha\nsome text\n', 2, 4);
-await ctrl('c'); await ctrl('x'); await page.keyboard.press('f');
+await ctrl('c'); await ctrl('x'); await page.keyboard.press(' '); await plain('f');
 ok((await text()) === '* Alpha\nsome[fn:1] text\n\n* Footnotes\n\n[fn:1] \n', 'C-c C-x f adds the reference and the definition');
 ok((await cursor()) === (await text()).indexOf('[fn:1] \n') + 6, 'the cursor is in the definition');
 
@@ -40,6 +40,7 @@ ok((await cursor()) === (await text()).indexOf('[fn:1] \n') + 6, 'the cursor is 
 await at('one two three\n', 1);
 await ctrl('c'); await ctrl('l');
 ok((await prompt()).startsWith('Insert link'), 'C-c C-l asks for the link');
+await page.keyboard.press('Escape');
 // The prompt offers completions: * headings, # IDs, file: names; a tap fills the field and RET answers with the text
 await at('* Alpha\n* Beta plan\n', 0);
 await ctrl('c'); await ctrl('l');
@@ -59,12 +60,12 @@ ok((await text()) === '[[http://x.y][d]]one two three\n', 'the link is inserted'
 await at('* Alpha\n[[*Beta]]\n* Beta\n', 2, 3);
 await ctrl('c'); await ctrl('o');
 ok((await cursor()) === '* Alpha\n[[*Beta]]\n'.length, 'C-c C-o goes to the heading');
-await ctrl('c'); await page.keyboard.press('&');
+await ctrl('c'); await plain('&');
 ok((await cursor()) === '* Alpha\n'.length + 3, 'C-c & goes back to where the link was');
 
 // C-c l (sl-nonfile)
 await at('* Alpha\n', 1);
-await ctrl('c'); await page.keyboard.press('l');
+await ctrl('c'); await page.keyboard.press(' '); await plain('l');
 ok((await page.locator('#message').textContent()) === 'No method for storing a link from this buffer', 'C-c l in a buffer without a file says so, as Emacs does');
 
 // The Outline view shows a link by its description and a tap follows it (en-*, lo-*)

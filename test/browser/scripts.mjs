@@ -1,5 +1,5 @@
 // Scripts and entities in the Outline view (org-pretty-entities, org-use-sub-superscripts) and C-c / c, in headless Chrome. The drawing follows Emacs 30.1 (conformance v0.1.88: dsp-*, sp2-*).
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -38,17 +38,18 @@ ok((await page.locator('#outline sub, #outline sup').count()) === 0 && /x_\{1\}/
 await setting({ 'view.mode': 'text' });
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-20 Fri>\n* b\nDEADLINE: <2026-11-22 Sun>\n');
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta, plain } = godKeys(page);
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
-await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('c');
+await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press(' '); await page.keyboard.press('c');
 ok(/\]ycle through date types: all timestamps/.test(await page.locator('#message').innerText()), 'C-c / c names the next date type in the echo area');
-await page.keyboard.press('c');
+await page.keyboard.press(' '); await page.keyboard.press('c');
 ok(/only scheduled/.test(await page.locator('#message').innerText()), 'and pressing c again goes on to the next');
-await ctrl('g');
+await page.keyboard.press('Escape');
 await page.fill('#editor', '* TODO a\nDEADLINE: <2026-11-27 Fri>\n');
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
-await ctrl('3'); await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('d');
+await ctrl('3'); await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press(' '); await page.keyboard.press('d');
 ok(/deadlines past-due or due within 3 days/.test(await page.locator('#message').innerText()), 'C-3 C-c / d takes the days from the prefix (dd-3)');
+await page.keyboard.press('Escape');
 
 // org-cycle-open-archived-trees: TAB on an archived tree says CHILDREN again and leaves it closed (ar-d*)
 await page.fill('#editor', '* A\n* D :ARCHIVE:\n** D1\nbody d1\n* E\n');

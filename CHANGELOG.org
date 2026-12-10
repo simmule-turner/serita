@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.41
+God-mode's arrows and C-n and C-p step through every row of the Outline view (headings, text, list items, table rows), skipping folded ones; a table is outlined with its current cell, Left and Right fold a heading one level at a time, and Return does what a tap does. The key row is gone, since god-mode covers it, and the g button shows wherever a buffer does. The heading sheet puts Insert, Clock and Move (Promote and Demote with their subtree, Move up, Move down) in the right column. Settings, Keys and editing can hide the card of next keys.
+Verified: the godhead, godmode, views, sheets and commands browser tests and the unit tests.
+
 * 0.17.40
 In the agenda, f, b and . work again when the editor behind it has the focus; 0.17.39 had stopped them there. Everything else is as in 0.17.39.
 Verified: the commands and agendasearch browser tests.

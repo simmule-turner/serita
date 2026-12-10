@@ -1,6 +1,6 @@
 // The minibuffer, Find row, priorities, properties, the shifted arrows and the command palette in headless Chrome.
 // Expected texts are what Emacs 29.3 gave for the same keys (cases pri-*, prop-*, todo2-*).
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -21,7 +21,7 @@ const at = async (text, line) => {
   await page.evaluate((l) => { const e = document.getElementById('editor'); const o = e.value.split('\n').slice(0, l - 1).reduce((n, s) => n + s.length + 1, 0); e.focus(); e.setSelectionRange(o, o); }, line);
 };
 const text = () => page.inputValue('#editor');
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta, plain, leave } = godKeys(page);
 const mini = () => page.locator('#findbar input');
 const sel = () => page.evaluate(() => { const e = document.getElementById('editor'); return `${e.selectionStart}-${e.selectionEnd}`; });
 const prompt = () => page.locator('#findbar .prompt').textContent();
@@ -43,15 +43,15 @@ ok(await page.evaluate(() => document.getElementById('editor').selectionEnd === 
 await setting({ 'view.emacsKeys': 'true' });
 
 // Priority prompt (pri-set, pri-clear)
-await at('* TODO A\n', 1); await ctrl('c'); await page.keyboard.press(',');
+await at('* TODO A\n', 1); await ctrl('c'); await plain(',');
 ok(await page.locator('#findbar .prompt').textContent() === 'Priority A-C, SPC to remove:', 'C-c , opens the priority prompt in the minibuffer');
 await page.keyboard.type('B'); await page.keyboard.press('Enter');
 ok((await text()) === '* TODO [#B] A\n', 'the prompt sets [#B]');
-await ctrl('c'); await page.keyboard.press(','); await page.keyboard.type(' '); await page.keyboard.press('Enter');
+await ctrl('c'); await plain(','); await page.keyboard.type(' '); await page.keyboard.press('Enter');
 ok((await text()) === '* TODO A\n', 'SPC removes the priority');
 
 // Properties (prop-*)
-await at('* H\nbody\n', 2); await ctrl('c'); await ctrl('x'); await page.keyboard.press('p');
+await at('* H\nbody\n', 2); await ctrl('c'); await ctrl('x'); await page.keyboard.press(' '); await plain('p');
 ok(await page.locator('#findbar .prompt').textContent() === 'Property:', 'C-c C-x p asks for the property');
 await page.keyboard.type('Foo'); await page.keyboard.press('Enter'); await page.keyboard.type('bar'); await page.keyboard.press('Enter');
 ok((await text()) === '* H\n:PROPERTIES:...\nbody\n', 'the property goes into a new drawer under the heading, which starts folded');
@@ -106,18 +106,12 @@ await page.keyboard.press('Control+w');
 ok(await mini().inputValue() === ' ', 'C-w without a region changes nothing');
 await page.keyboard.press('Escape');
 
-// Letters from an on-screen keyboard arrive as an Unidentified key press (code 229) and then typed text: with Ctrl held on the key row they are chords
+// Letters from an on-screen keyboard arrive as an Unidentified key press (code 229) and then typed text: after a prefix they are chords
 const soft = (c) => page.evaluate(() => document.getElementById('editor').dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', keyCode: 229, bubbles: true, cancelable: true }))).then(() => page.keyboard.insertText(c));
 await at('ab\ncd\n', 1);
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('n');
-ok((await text()) === 'ab\ncd\n' && await page.evaluate(() => document.getElementById('editor').selectionStart === 3), 'Ctrl on the key row and a typed n is C-n');
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('s');
-ok(await page.locator('#findbar .prompt').textContent() === 'I-search:', 'Ctrl and a typed s is C-s');
+await page.keyboard.press('Alt+g'); await soft('g');
+ok(await mini().isVisible(), 'a letter typed after M-g is the key chord M-g g');
 await page.keyboard.press('Escape');
-await at('* H\n', 1);
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('c');
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await soft('t');
-ok((await text()) === '* TODO H\n', 'C-c C-t from typed letters changes the TODO state');
 
 // The debug log shows what the keyboard sends
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record debug log/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
@@ -208,14 +202,16 @@ await page.keyboard.press('Control+s'); await page.keyboard.type('needle');
 ok(await visible(), 'a search scrolls to the match');
 await page.keyboard.press('Escape');
 
-// The key row's arrows are next-line, previous-line, forward-char and backward-char
+// The god-mode pad's arrows are next-line, previous-line, forward-char and backward-char
 await at('long line here\nab\nlong line here\n', 1);
 await page.evaluate(() => document.getElementById('editor').setSelectionRange(8, 8));
-const rowKey = (n) => page.locator('#keyrow button', { hasText: n }).click();
+await page.keyboard.press('Escape');
+const rowKey = (n) => page.locator(`#godpad button[aria-label="${{ '↓': 'Down', '→': 'Right', '←': 'Left', '↑': 'Up' }[n]}"]`).click();
 const where = () => page.evaluate(() => { const e = document.getElementById('editor'); const b = e.value.slice(0, e.selectionStart).split('\n'); return `${b.length}:${b.at(-1).length}`; });
 await rowKey('↓'); ok((await where()) === '2:2', 'the down arrow stops at the end of a short line');
 await rowKey('↓'); ok((await where()) === '3:8', 'and keeps the goal column, as C-n does');
 await rowKey('→'); await rowKey('←'); ok((await where()) === '3:8', 'the right and left arrows move one character');
+await page.keyboard.press('Escape');
 
 // The first C-g in a failing search removes the failing text (Emacs: is2-fail-g1, is2-fail-g2)
 await at('one two one two one\nthree\n', 1);
@@ -250,8 +246,8 @@ await page.keyboard.press('Shift+ArrowUp');
 ok((await text()) === '* TODO Pay rent\nSCHEDULED: <2026-12-01 Tue>\n', 'S-up on the day of a stamp makes it the next day');
 await at('* TODO Pay rent\nSCHEDULED: <2026-11-30 Mon>\n', 2);
 await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('30'); e.focus(); e.setSelectionRange(o, o); });
-await page.locator('#keyrow button', { hasText: 'Shift' }).click(); await page.locator('#keyrow button[aria-label*="up" i], #keyrow button:has-text("↑")').first().click();
-ok((await text()) === '* TODO Pay rent\nSCHEDULED: <2026-12-01 Tue>\n', 'Shift and the key row arrow change the timestamp instead of selecting');
+await page.keyboard.press('Shift+ArrowUp');
+ok((await text()) === '* TODO Pay rent\nSCHEDULED: <2026-12-01 Tue>\n', 'Shift and the arrow change the timestamp instead of selecting');
 await at('* TODO Pay rent\nSCHEDULED: <2026-11-30 Mon>\n', 2);
 await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('2026'); e.focus(); e.setSelectionRange(o, o); });
 await page.keyboard.press('Shift+ArrowRight');
@@ -267,21 +263,21 @@ ok((await text()) === '* TODO Report\nDEADLINE: <2026-12-25 Fri>\n', 'C-c C-d se
 // Sparse tree (C-c / r) and C-c C-c to clear its highlights
 const sparseText = '* Alpha\nbody a\n** Sub\nmatch here\n* Beta\nbody b\n';
 await at(sparseText, 1);
-await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('r');
+await ctrl('c'); await plain('/'); await plain('r');
 ok((await prompt()) === 'Regexp:', 'C-c / r asks for a regexp');
 await page.keyboard.type('MATCH'); await page.keyboard.press('Enter');
 const lines = await page.evaluate(() => document.getElementById('editor').value);
 ok(lines.includes('match here') && lines.includes('Sub') && !lines.includes('body a') && !lines.includes('body b'), 'only the match and the headings above it show');
 await ctrl('c'); await ctrl('c');
 ok(await page.locator('#hl mark').count() === 0, 'C-c C-c removes the highlights');
-await at('* TODO A\n* TODO B\n* C\n', 1); await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('t');
+await at('* TODO A\n* TODO B\n* C\n', 1); await ctrl('c'); await plain('/'); await plain('t');
 ok(await page.locator('#hl mark').count() === 2 && (await page.locator('#hl mark').first().textContent()) === 'TODO', 'C-c / t highlights the TODO keyword of each entry');
 await page.keyboard.press('Tab');
 ok(!(await page.evaluate(() => document.getElementById('editor').value)).includes('match here'), 'the first TAB folds the heading');
 
 // A sparse tree by date: C-c / b asks for a date and keeps the entries before it
 await at('* A\nSCHEDULED: <2020-01-05 Sun>\n* B\nDEADLINE: <2099-01-05 Mon>\n', 1);
-await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('b');
+await ctrl('c'); await plain('/'); await plain('b');
 ok(/Date\+time \[/.test(await prompt()), 'C-c / b asks for a date');
 await page.keyboard.type('2021-01-01'); await page.keyboard.press('Enter');
 const byDate = await page.evaluate(() => document.getElementById('editor').value);
@@ -290,7 +286,7 @@ ok(byDate.includes('2020-01-05') && !byDate.includes('2099-01-05'), 'C-c / b sho
 // C-c . on a timestamp changes it: the prompt starts from its date, a repeater stays and a time goes
 await at('* H\nMeet <2026-12-01 Tue 14:30 +1w> now\n', 2);
 await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('2026-12-01') + 2; e.setSelectionRange(o, o); });
-await ctrl('c'); await page.keyboard.press('.');
+await ctrl('c'); await plain('.');
 ok((await prompt()) === 'Date+time [2026-12-01]:', 'C-c . on a stamp starts from its date');
 await page.keyboard.type('2026-12-05'); await page.keyboard.press('Enter');
 ok((await page.evaluate(() => document.getElementById('editor').value)).includes('Meet <2026-12-05 Sat +1w> now'), 'the stamp is replaced, keeping its repeater');
@@ -298,7 +294,7 @@ ok((await page.evaluate(() => document.getElementById('editor').value)).includes
 // just after the closing bracket still edits the stamp, and a warning period stays (conformance v0.1.81: ts-after-gt, ts-warning)
 await at('* H\nMeet <2026-12-01 Tue +1w -2d> now\n', 2);
 await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('>') + 1; e.setSelectionRange(o, o); });
-await ctrl('c'); await page.keyboard.press('.');
+await ctrl('c'); await plain('.');
 await page.keyboard.type('2026-12-25'); await page.keyboard.press('Enter');
 ok((await page.evaluate(() => document.getElementById('editor').value)).includes('Meet <2026-12-25 Fri +1w -2d> now'), 'C-c . just after a stamp changes it and keeps repeater and warning');
 
@@ -310,7 +306,7 @@ for (const [src, shown, answer, want] of [
 ]) {
   await at(`* H\n${src}\n`, 2);
   await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('2026-12-01') + 2; e.setSelectionRange(o, o); });
-  await ctrl('u'); await ctrl('c'); await page.keyboard.press('.');
+  await ctrl('u'); await ctrl('c'); await plain('.');
   ok((await prompt()) === shown, `C-u C-c . asks ${shown}`);
   if (answer) await page.keyboard.type(answer);
   await page.keyboard.press('Enter');
@@ -319,12 +315,12 @@ for (const [src, shown, answer, want] of [
 
 // A sparse tree keeps the cursor on its text
 await at('* A\nbody\n* B\nneedle here\n', 4);
-await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('r'); await page.keyboard.type('needle'); await page.keyboard.press('Enter');
+await ctrl('c'); await plain('/'); await plain('r'); await page.keyboard.type('needle'); await page.keyboard.press('Enter');
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(0, e.selectionStart).split('\n').pop() === '' && e.value.split('\n')[e.value.slice(0, e.selectionStart).split('\n').length - 1].startsWith('needle'); }), 'after a sparse tree the cursor is still on the matching line');
 
 // Sparse tree by tag (C-c / m): tags are inherited, so work shows Sub two but not the body lines
 await at('* A :work:\nbody\n** B\nnote\n* C\nother\n', 1);
-await ctrl('c'); await page.keyboard.press('/'); await page.keyboard.press('m');
+await ctrl('c'); await plain('/'); await plain('m');
 ok((await prompt()) === 'Match:', 'C-c / m asks for a match');
 await page.keyboard.type('work'); await page.keyboard.press('Enter');
 const byTag = await page.evaluate(() => document.getElementById('editor').value);
@@ -344,6 +340,7 @@ ok((await sel()) === '4-4' && await page.locator('#back').isHidden(), 'tapping B
 await page.keyboard.press('Alt+>');
 await ctrl('x'); await page.keyboard.press('Control+ ');
 ok((await sel()) === '4-4', 'C-x C-SPC goes back too');
+await leave();
 // Effort: C-c C-x e asks and sets the Effort property (Emacs: ef-* cases)
 await at('* A\n', 1);
 await page.keyboard.press('Alt+x'); await page.keyboard.type('org-set-effort'); await page.keyboard.press('Enter');
@@ -545,10 +542,10 @@ await at('* TODO A\n', 1); await page.keyboard.press('Shift+ArrowUp');
 ok((await page.locator('#message').textContent()) === 'Priority of current item set to B', 'S-up says what the priority is now');
 await at('* A\n', 1); await ctrl('c'); await ctrl('t');
 ok((await page.locator('#message').textContent()) === 'TODO state changed to TODO', 'C-c C-t says the new state');
-await at('* TODO H\n', 1); await ctrl('c'); await page.keyboard.press(',');
+await at('* TODO H\n', 1); await ctrl('c'); await plain(',');
 ok((await prompt()) === 'Priority A-C, SPC to remove:', 'the priority prompt is the one Emacs shows');
 await page.keyboard.press('Escape');
-await at('* H\n', 1); await ctrl('c'); await ctrl('x'); await page.keyboard.press('p'); await page.keyboard.type('Foo'); await page.keyboard.press('Enter');
+await at('* H\n', 1); await ctrl('c'); await ctrl('x'); await page.keyboard.press(' '); await plain('p'); await page.keyboard.type('Foo'); await page.keyboard.press('Enter');
 ok((await prompt()) === 'Foo value:', 'the value prompt names the property');
 await page.keyboard.press('Escape');
 
@@ -709,59 +706,59 @@ ok((await text()) === '* A\n* B\n* A\n', 'org-paste-subtree at the end of the bu
 const FT = '| 1 | 2 |   |\n| 3 | 4 |   |\n#+TBLFM: $3=$1+$2\n';
 await at(FT, 3); await ctrl('c'); await ctrl('c');
 ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'C-c C-c on a #+TBLFM: line recalculates the table');
-await at(FT, 1); await ctrl('c'); await page.keyboard.press('*');
+await at(FT, 1); await ctrl('c'); await plain('*');
 ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 |   |\n#+TBLFM: $3=$1+$2\n', 'C-c * recalculates only the current row');
-await at2('| 1 | 2 |\n', 1, 2); await ctrl('c'); await page.keyboard.press('=');
+await at2('| 1 | 2 |\n', 1, 2); await ctrl('c'); await plain('=');
 ok((await prompt()) === 'Column formula $1=', 'C-c = asks for the column formula');
 await page.keyboard.press('Escape');
 await at2('| 1 | 2 | = $1+$2 |\n', 1, 12); await ctrl('c'); await ctrl('c');
 ok((await text()) === '| 1 | 2 | 3 |\n#+TBLFM: $3=$1+$2\n', 'C-c C-c in a field that starts with = sets the column formula and calculates the row');
-await at(FT, 1); await ctrl('c'); await page.keyboard.press("'");
+await at(FT, 1); await ctrl('c'); await plain("'");
 await page.waitForSelector('[aria-label="Formulas"]');
 ok((await page.inputValue('[aria-label="Formulas"]')) === '# Column Formulas\n$3 = $1+$2\n', "C-c ' lists the formulas");
 await page.fill('[aria-label="Formulas"]', '$3 = $1+$2\n$4 = 1');
 await page.click('.sheet button.primary');
 ok((await text()).endsWith('#+TBLFM: $3=$1+$2::$4=1\n'), "C-c ' Save installs the edited formulas");
-await at(FT, 1); await ctrl('c'); await page.keyboard.press('}');
+await at(FT, 1); await ctrl('c'); await plain('}');
 ok((await page.locator('#message').textContent()) === 'Tables Row/Column numbers display turned on', 'C-c } says the numbers are on');
-await ctrl('c'); await page.keyboard.press('}');
+await ctrl('c'); await plain('}');
 ok((await page.locator('#message').textContent()) === 'Tables Row/Column numbers display turned off', 'C-c } again turns them off');
-await ctrl('c'); await page.keyboard.press('{');
+await ctrl('c'); await plain('{');
 ok((await page.locator('#message').textContent()) === 'Formula debugging has been turned on', 'C-c { turns formula debugging on');
-await ctrl('c'); await page.keyboard.press('{');
+await ctrl('c'); await plain('{');
 ok((await page.locator('#message').textContent()) === 'Formula debugging has been turned off', 'C-c { again turns it off');
-await at('#+PLOT: title:"Sales" ind:1 deps:(2)\n| x | a |\n|---+---|\n| 1 | 2 |\n| 2 | 4 |\n', 2); await ctrl('c'); await page.keyboard.press('"'); await page.keyboard.press('g');
+await at('#+PLOT: title:"Sales" ind:1 deps:(2)\n| x | a |\n|---+---|\n| 1 | 2 |\n| 2 | 4 |\n', 2); await ctrl('c'); await plain('"'); await page.keyboard.press(' '); await plain('g');
 await page.waitForSelector('.sheet .plot svg');
 ok((await page.locator('.sheet h2').textContent()) === 'Sales' && (await page.locator('.sheet .plot polyline').count()) === 1, 'C-c " g plots the table in a sheet');
 await page.locator('.sheet button', { hasText: 'Close' }).click();
-await at('#+PLOT: type:3d\n| 1 | 2 | 3 |\n| 2 | 4 | 6 |\n| 3 | 6 | 9 |\n', 2); await ctrl('c'); await page.keyboard.press('"'); await page.keyboard.press('g');
+await at('#+PLOT: type:3d\n| 1 | 2 | 3 |\n| 2 | 4 | 6 |\n| 3 | 6 | 9 |\n', 2); await ctrl('c'); await plain('"'); await page.keyboard.press(' '); await plain('g');
 await page.waitForSelector('.sheet .plot polygon');
 const spun = await page.locator('.sheet .plot').innerHTML();
 const plotBox = await page.locator('.sheet .plot').boundingBox();
 await page.mouse.move(plotBox.x + 50, plotBox.y + 50); await page.mouse.down(); await page.mouse.move(plotBox.x + 120, plotBox.y + 70); await page.mouse.up();
 ok((await page.locator('.sheet .plot').innerHTML()) !== spun, 'dragging a 3d plot turns it');
 await page.locator('.sheet button', { hasText: 'Close' }).click();
-await at('#+PLOT: type:grid\n| 1 | 2 |\n| 3 | 4 |\n', 2); await ctrl('c'); await page.keyboard.press('"'); await page.keyboard.press('g');
+await at('#+PLOT: type:grid\n| 1 | 2 |\n| 3 | 4 |\n', 2); await ctrl('c'); await plain('"'); await page.keyboard.press(' '); await plain('g');
 await page.waitForSelector('.sheet .plot rect');
 ok((await page.locator('.sheet .plot rect').count()) === 4 + 20, 'a grid plot draws one cell per number and a scale');
 await page.locator('.sheet button', { hasText: 'Close' }).click();
-await at(FT, 1); await ctrl('c'); await page.keyboard.press('{');
-await at(FT, 1); await ctrl('c'); await page.keyboard.press('*');
+await at(FT, 1); await ctrl('c'); await plain('{');
+await at(FT, 1); await ctrl('c'); await plain('*');
 await page.waitForSelector('.sheet pre.mono');
 ok((await page.locator('.sheet pre.mono').textContent()).includes('Orig:   $1+$2') && (await page.locator('.sheet pre.mono').textContent()).includes('Final:  3'), 'the formula debugger shows the substitution history');
 await page.locator('.sheet button', { hasText: 'Stop' }).click();
 ok((await text()) === FT, 'Stop leaves the table as it was');
-await at(FT, 1); await ctrl('c'); await page.keyboard.press('*');
+await at(FT, 1); await ctrl('c'); await plain('*');
 await page.waitForSelector('.sheet pre.mono');
 await page.locator('.sheet button', { hasText: 'Continue' }).click();
 ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 |   |\n#+TBLFM: $3=$1+$2\n', 'Continue calculates the field');
-await ctrl('c'); await page.keyboard.press('{');
-await at2('| a | b |\n| cc | d |\n', 1, 2); await ctrl('c'); await page.keyboard.press('-');
+await ctrl('c'); await plain('{');
+await at2('| a | b |\n| cc | d |\n', 1, 2); await ctrl('c'); await plain('-');
 ok((await text()) === '| a | b |\n|---+---|\n| cc | d |\n', 'C-c - adds a horizontal line');
-await at2('| b | 2 |\n| a | 1 |\n', 1, 2); await ctrl('c'); await page.keyboard.press('^');
+await at2('| b | 2 |\n| a | 1 |\n', 1, 2); await ctrl('c'); await plain('^');
 await page.keyboard.type('a');
 ok((await text()) === '| a | 1 |\n| b | 2 |\n', 'C-c ^ then a sorts the column at once, without RET');
-await at2('| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n', 1, 2); await ctrl('c'); await page.keyboard.press('^');
+await at2('| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n', 1, 2); await ctrl('c'); await plain('^');
 ok((await page.locator('.choice').allInnerTexts()).join(' ').includes('With a function'), 'C-c ^ lists the sorting types as soon as it asks');
 await page.keyboard.type('f');
 ok((await page.locator('.choice').allInnerTexts()).join(' ').includes('ignore case'), 'sorting with a function lists the key functions and what each does');
@@ -769,7 +766,7 @@ await page.keyboard.type('upcase'); await page.keyboard.press('Enter');
 ok((await page.locator('.choice').allInnerTexts()).join(' ').includes('numbers by <'), 'then it lists the compare functions, with the default first');
 await page.keyboard.type('string<'); await page.keyboard.press('Enter');
 ok((await text()) === '| Apple | 12 |\n| apple | 2 |\n| fig | 1 |\n| pear | 3 |\n', 'C-c ^ f upcase string< sorts without regard to case');
-await at('\n', 1); await ctrl('c'); await page.keyboard.press('|');
+await at('\n', 1); await ctrl('c'); await plain('|');
 const room = await page.evaluate(() => Math.round(document.querySelector('#findbar input').getBoundingClientRect().width));
 ok(room >= 120, `the size question leaves room to type (${room}px)`);
 await page.keyboard.type('3x2'); await page.keyboard.press('Enter');

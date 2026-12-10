@@ -1,5 +1,5 @@
 // Buffer modes in the Text view, in headless Chrome: M-x text-mode, TAB and RET outside Org, Org-only keys undefined, the Outline view only for Org.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -16,7 +16,7 @@ await page.keyboard.press('Escape');
 const at = async (text, o) => { await page.fill('#editor', text); await page.evaluate((x) => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(x, x); }, o); };
 const text = () => page.inputValue('#editor');
 const msg = () => page.locator('#message').textContent();
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta } = godKeys(page);
 const mx = async (name) => { await page.keyboard.press('Alt+x'); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
 
 await at('* Heading\nbody\n', 0);
@@ -49,10 +49,10 @@ await at('(a)', 3);
 await page.keyboard.press('Alt+;');
 ok((await text()) === '(a)\t\t\t\t\t;', 'M-; puts a comment in column 40');
 await at('(foo a)\n(bar b)\n', 0);
-await ctrl(' '); await ctrl('n');
+await page.keyboard.press('Control+ '); await ctrl('n');
 await page.keyboard.press('Alt+;');
 ok((await text()) === ';; (foo a)\n(bar b)\n', 'M-; on a region comments its lines');
-await ctrl(' '); await ctrl('n');
+await page.keyboard.press('Control+ '); await ctrl('n');
 await page.keyboard.press('Alt+;');
 ok((await text()) === ';; (foo a)\n;; (bar b)\n', 'M-; on a region of text with one comment line comments the other');
 await mx('text-mode');

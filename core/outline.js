@@ -226,6 +226,28 @@ export function cycle(heads, folds, line, last = null, { openArchived = false } 
   return { folds: order[at] === 'folded' ? apply('folded') : foldArchived(heads, apply(order[at]), h), state: order[at] };
 }
 
+/**
+ * One level of folding for a heading: dir 1 shows more (folded, children, subtree), dir -1 shows less. null when it is already at that end or has nothing under it.
+ * @returns {{ folds: object, state: 'folded'|'children'|'subtree' } | null}
+ */
+export function stepFold(heads, folds, line, dir, opts = {}) {
+  const h = heads.find((x) => x.line === line);
+  if (!h || !hasContent(h)) return null;
+  const order = h.children.some(hasContent) ? ['folded', 'children', 'subtree'] : ['folded', 'subtree'];
+  const at = order.indexOf(stateOf(h, folds)) + dir;
+  if (at < 0 || at >= order.length) return null;
+  let f = folds;
+  let last = stateOf(h, folds);
+  for (let i = 0; i < 4; i++) {
+    const r = cycle(heads, f, line, last, opts);
+    if (!r) return null;
+    if (r.state === order[at]) return r;
+    f = r.folds;
+    last = r.last ?? r.state;
+  }
+  return null;
+}
+
 /** Headings only (everything folded to the top level). The text before the first heading stays visible. */
 export const overview = (heads) => {
   const real = heads.filter((h) => !h.isDrawer);

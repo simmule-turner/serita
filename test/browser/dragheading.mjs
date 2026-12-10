@@ -70,7 +70,7 @@ ok(await text() === TEXT, 'letting go over the top bar changes nothing');
 
 // the actions sheet no longer lists Level and place
 await row('A').locator('.title').click();
-ok(!(await sheet.textContent()).includes('Level and place') && !(await sheet.textContent()).includes('Promote'), 'the heading actions have no Level and place group');
+ok(!(await sheet.textContent()).includes('Level and place'), 'the heading actions have no Level and place group');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

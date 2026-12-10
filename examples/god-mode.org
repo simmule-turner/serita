@@ -9,9 +9,16 @@ Put the cursor here, press Escape, then:
 - [ ] c n and c p go to the next and previous heading
 - [ ] c x i and c x o clock in and out; c x j jumps to the clocked heading
 - [ ] c SPC a a opens the Agenda; x s saves; h SPC m opens Help
-- [ ] The tinted line is where the cursor is; in the Outline view the tinted heading is the one C-n and C-p move, and c t acts on it
+- [ ] The tinted line is where the cursor is; in the Outline view the tinted row is the one C-n, C-p and the Up and Down arrows move through (headings, text, list items, table rows), and c t acts on its heading
+- [ ] In the Outline view, Right on a heading unfolds one level and Left folds one level; Return does what a tap on the row does
 - [ ] x n s narrows to this subtree and x n w widens again, in either view
 * Another heading
 Tab cycles the fold of the heading; Shift then Tab cycles the whole document.
 ** A child
 g Right demotes, g Left promotes.
+* A table to step through
+In the Outline view the whole table is outlined: Up and Down move by row, Left and Right by column, Return opens the current cell.
+| Item | Count |
+|------+-------|
+| Pens |     3 |
+| Ink  |     1 |

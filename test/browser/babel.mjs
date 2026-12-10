@@ -1,5 +1,5 @@
 // Babel in headless Chrome: the question before a run, results under the block, Run without asking, the C-c ' edit buffer and its bar.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -16,7 +16,7 @@ const at = async (text, line) => {
   await page.fill('#editor', text);
   await page.evaluate((n) => { const e = document.querySelector('#editor'); const p = e.value.split('\n').slice(0, n).join('\n').length + (n ? 1 : 0); e.focus(); e.setSelectionRange(p, p); e.dispatchEvent(new Event('select')); }, line);
 };
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta } = godKeys(page);
 const BLOCK = '#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n';
 await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.reload(); await page.waitForSelector('.tab.current');

@@ -33,3 +33,23 @@ export async function start() {
   };
   return { base, browser, close: async () => { await browser.close(); server.close(); } };
 }
+
+/**
+ * Ctrl and Meta for a test the way a phone gets them: through god-mode. A key typed while a sequence is still pending stays in god-mode;
+ * once the sequence is complete god-mode is left again, so the next ordinary key is typed as text.
+ */
+export function godKeys(page) {
+  const bar = page.locator('#godbar');
+  const ensure = async () => { if (!(await bar.isVisible())) await page.keyboard.press('Escape'); };
+  const settle = async () => {
+    await page.waitForTimeout(40);
+    if (!(await bar.isVisible())) return;
+    if (!/^God-mode · .+-$/.test(((await bar.textContent()) ?? '').trim())) await page.keyboard.press('Escape');
+  };
+  return {
+    ctrl: async (k) => { await ensure(); await page.keyboard.press(k); await settle(); },
+    meta: async (k) => { await ensure(); await page.keyboard.press('g'); await page.keyboard.press(k); await settle(); },
+    leave: async () => { if (await bar.isVisible()) await page.keyboard.press('Escape'); },
+    plain: async (k) => { await page.keyboard.press(k); await settle(); },
+  };
+}

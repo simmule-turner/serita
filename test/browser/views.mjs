@@ -1,5 +1,5 @@
-// The Outline view, folding in the Text view, the Emacs keys and the key row, in headless Chrome.
-import { start } from './harness.mjs';
+// The Outline view, folding in the Text view, the Emacs keys and god-mode's keyboard button, in headless Chrome.
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -73,7 +73,7 @@ ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Pa
 
 // The heading actions are chips for what is set, then Text and Structure; Edit body edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Insert","Clock","Subtree · 1 heading"]', 'the heading actions are grouped Text, Attach, Insert, Clock, Subtree, with the values that are set as chips above');
+ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Subtree · 1 heading","Insert","Clock","Move"]', 'the heading actions are grouped Text, Attach, Subtree, Insert, Clock, Move, with the values that are set as chips above');
 await btn('Edit body').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
@@ -108,25 +108,9 @@ ok((await page.locator('.ol-line .box').first().textContent()) === '[X]', 'tappi
 await view('Text');
 ok((await value()).includes('- [X] one') && (await value()).includes('- [ ] two'), 'the Text view shows the same checkbox');
 
-// Emacs keys and the key row
-ok(!(await page.locator('#keyrow').isVisible()), 'the key row is hidden while Emacs keys are off');
+// Emacs keys
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click();
 await btn('Dismiss').click();
-ok(await page.locator('#keyrow').isVisible(), 'Emacs keys on shows the key row');
-ok((await page.locator('#keyrow button').allTextContents()).join(',') === 'Meta,Ctrl,Shift,Tab,←,↑,↓,→,⌨,Float', 'the key row has the keys in order, with the keyboard and Float buttons last');
-
-await page.evaluate(() => document.getElementById('editor').blur());
-await caretAt('* DONE A');
-await page.locator('#keyrow button', { hasText: 'Tab' }).click();
-ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'none'), 'pressing a key-row button does not bring up the keyboard (the text keeps focus with the keyboard disallowed)');
-const afterTab = await msg();
-ok(['FOLDED', 'CHILDREN', 'SUBTREE'].includes(afterTab) || afterTab === 'Not at a heading', `Tab on the key row runs the command (${afterTab})`);
-
-await page.locator('#keyrow button', { hasText: 'Meta' }).click();
-ok((await page.locator('#keyrow button.on').count()) === 1, 'Meta stays down until the next key');
-await page.locator('#keyrow button', { hasText: '↓' }).click();
-ok((await page.locator('#keyrow button.on').count()) === 0, 'the next key releases it');
-
 await page.locator('#editor').focus();
 await page.keyboard.press('Shift+Tab');
 ok((await msg()) === 'OVERVIEW', 'S-TAB cycles the whole buffer and says OVERVIEW');
@@ -137,16 +121,13 @@ ok((await msg()) === 'SHOW ALL' && (await value()).includes('b body'), 'S-TAB a 
 
 await page.keyboard.press('Control+c');
 ok((await msg()) !== 'C-c-', 'a keyboard\'s own C-c is left alone, so it still copies');
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click();
-await page.keyboard.press('c');
-ok((await msg()) === 'C-c-', 'Ctrl on the key row, then c, starts the C-c prefix');
-await page.keyboard.press('Control+g');
-ok((await msg()) === 'Quit', 'C-g quits the prefix');
-
+const { ctrl } = godKeys(page);
+await ctrl('c');
+ok((await page.locator('#godbar').textContent()).trim() === 'God-mode · C-c-', 'in god-mode, c starts the C-c prefix');
+await page.keyboard.press('Escape');
 await caretAt('- [ ] two');
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press('c');
-await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press('c');
-ok((await value()).includes('- [X] two'), 'C-c C-c from the key row toggles the checkbox at the cursor');
+await ctrl('c'); await ctrl('c');
+ok((await value()).includes('- [X] two'), 'C-c C-c from god-mode toggles the checkbox at the cursor');
 
 await caretAt('- [X] two');
 await page.keyboard.press('Alt+ArrowUp');
@@ -163,26 +144,19 @@ await page.locator('#editor').focus();
 await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab');
 ok((await msg()) === 'SHOW ALL', 'S-TAB twice more shows everything');
 
-await page.locator('#keyrow button', { hasText: 'Float' }).click();
-ok((await page.locator('#keyrow.float').count()) === 1 && (await page.locator('#keyrow button', { hasText: 'Dock' }).count()) === 1, 'Float makes the keys a floating panel');
-const box = await page.locator('#keyrow').boundingBox();
-await page.mouse.move(box.x + box.width / 2, box.y + 4); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 - 60, box.y - 80, { steps: 4 }); await page.mouse.up();
-const moved = await page.locator('#keyrow').boundingBox();
-ok(Math.abs(moved.x - box.x) > 30 && moved.y < box.y - 40, 'the floating panel can be dragged');
-await page.locator('#keyrow button', { hasText: 'Dock' }).click();
-ok((await page.locator('#keyrow.float').count()) === 0, 'Dock puts the row back above the mode line');
-
-// The keyboard button and the arrows: focus stays in the text, and only the keyboard button raises the keyboard
+// The pad's keyboard button and arrows: focus stays in the text, and only the keyboard button raises the keyboard
 const mode = () => page.evaluate(() => document.getElementById('editor').inputMode);
 const focused = () => page.evaluate(() => document.activeElement.id);
-ok((await mode()) === 'none', 'with the key row shown, tapping the text does not raise the keyboard');
+await page.keyboard.press('Escape');
+ok((await mode()) === 'none', 'with the pad shown, tapping the text does not raise the keyboard');
 await page.evaluate(() => document.activeElement.blur());
-await page.locator('#keyrow button[aria-label="Left"]').click();
-ok((await focused()) === 'editor' && (await mode()) === 'none', 'an arrow on the key row focuses the text without allowing the keyboard');
-await page.locator('#keyrow .kbd').click();
+await page.locator('#godpad button[aria-label="Left"]').click();
+ok((await focused()) === 'editor' && (await mode()) === 'none', 'an arrow on the pad focuses the text without allowing the keyboard');
+await page.locator('#godpad .kbd').click();
 ok((await focused()) === 'editor' && (await mode()) === 'text', 'the keyboard button allows the keyboard and keeps the focus in the text');
-await page.locator('#keyrow .kbd').click();
+await page.locator('#godpad .kbd').click();
 ok((await focused()) === 'editor' && (await mode()) === 'none', 'pressed again, it stops the keyboard and the focus stays, so the arrows still work');
+await page.keyboard.press('Escape');
 
 // Hide leading stars
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Hide leading stars/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();

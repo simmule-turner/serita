@@ -1,5 +1,5 @@
 // C-x z (repeat), M-/ and C-M-/ (dabbrev) in the Text view, in headless Chrome.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -16,14 +16,14 @@ const at = async (text, o) => { await page.fill('#editor', text); await page.eva
 const text = () => page.inputValue('#editor');
 const point = () => page.evaluate(() => document.getElementById('editor').selectionStart);
 const msg = () => page.locator('#message').textContent();
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta } = godKeys(page);
 
 await page.evaluate(() => { const e = document.getElementById('editor'); e.value = 'abc\n'; e.focus(); e.setSelectionRange(0, 0); });
-await ctrl('x'); await page.keyboard.press('z');
+await ctrl('x'); await ctrl('z');
 ok((await msg()) === 'There is nothing to repeat' && (await text()) === 'abc\n', 'with nothing to repeat C-x z says so');
 await at('alpha beta gamma delta\n', 0);
 await ctrl('d');
-await ctrl('x'); await page.keyboard.press('z');
+await ctrl('x'); await ctrl('z');
 ok((await text()) === 'pha beta gamma delta\n', 'C-x z repeats C-d');
 ok((await msg()).startsWith('Repeating command'), 'and says so');
 await page.keyboard.press('z'); await page.keyboard.press('z');

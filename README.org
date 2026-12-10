@@ -27,7 +27,7 @@ Drag a heading by the grip ⠿ at its right to move it. A blue line snaps betwee
 
 Tap a cell of a table for its sheet: edit, blank, copy down, field info, copy, cut and paste cells, import, export, transpose, rows, columns, sort, recalculate, sum, formulas, debug and plot. Tap the text of a list item for its sheet: edit, new item (with a checkbox), item to heading, change bullet, sort and repair numbers. The box of a checkbox still toggles it. In the Commands list, the commands that act on a heading or a list item ask which one.
 
-Edit title and Insert heading below open a popup with a text field, where Enter accepts it; Edit body opens a larger field for the text under the heading.
+The heading sheet groups its commands: Text, Attach and Subtree on the left; Insert, Clock and Move (Promote and Demote take the whole subtree; Move up, Move down) on the right. Edit title and Insert heading below open a popup with a text field, where Enter accepts it; Edit body opens a larger field for the text under the heading.
 
 A checkbox toggles when you tap it. The checkbox of the item above it, and the ~[2/4]~ or ~[50%]~ counts of that item and of the heading, follow. A list item folds with its arrow, like a heading.
 
@@ -78,17 +78,15 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 - C-SPC :: sets the mark; moving the cursor then selects the region. C-SPC again turns it off, C-x C-x swaps cursor and mark, C-w cuts the region, M-w copies it, and M-y after C-y replaces the paste with the cut before it.
 - M-g g :: goes to a line. C-x h selects everything.
 
-To type C-c or C-x, use Ctrl on the key row and then the letter; a keyboard's own C-c and C-x still copy and cut.
-
-Above the mode line, a row of keys stands in for a keyboard: Meta, Ctrl and Shift apply to the next key, and a letter typed on the on-screen keyboard after Ctrl or Meta is the key chord, for example Ctrl then n is C-n. Tab and the arrows follow; the arrows move as C-p, C-n, C-b and C-f do, and with Shift they extend the selection. The keyboard button shows or hides the on-screen keyboard. Float turns the row into a panel you can drag; Dock puts it back. Pressing a key never opens the keyboard.
+To type C-c or C-x without a keyboard, use God-mode; a keyboard's own C-c and C-x still copy and cut.
 
 ** God-mode
-God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) replaces the key row. A card lists the keys that can come next, as which-key does, and a tap on it sends the key. The line at the bottom echoes the sequence and names what ran. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; a line that wraps is tinted over all its rows; in the Outline view the current heading is tinted instead, C-n, C-p and the arrows move it, and a command acts on it without asking.
+God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) stands in for a keyboard. A card lists the keys that can come next, as which-key does, and a tap on it sends the key (Settings, Emacs, Keys and editing, Card of next keys turns it off). The line at the bottom echoes the sequence and names what ran. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; a line that wraps is tinted over all its rows; in the Outline view the current row is tinted instead (a heading, a line of text, a list item or a table row). C-n, C-p and the Up and Down arrows step through the rows on screen, skipping folded ones, and a command acts on the current heading without asking. On a heading, Right unfolds one level (folded, children, subtree) and Left folds one level; Return opens the same sheet as tapping it. A table is outlined as a whole: Up and Down move by row, Left and Right by column, the current cell is highlighted, and Return opens it; going past the first or last row leaves the table. The g button shows wherever a buffer is on screen.
 
 - a plain key :: is Control: ~t~ is C-t, ~c t~ is C-c C-t, ~c c~ is C-c C-c. After a prefix, punctuation stays as typed: ~c .~ is C-c .
 - g :: puts Meta on the next key: ~g x~ is M-x, ~g Up~ is M-up. ~G~ is Control and Meta: ~G n~ is C-M-n.
 - SPC :: switches literal mode on and off, so ~c SPC a a~ is C-c a a and ~x SPC n s~ is C-x n s.
-- arrows, Tab, Return :: are never controlled; ~S~ on the key row then Tab is S-Tab.
+- arrows, Tab, Return :: are never controlled; ~S~ then Tab is S-Tab.
 - ~/~ and ~f~ :: ~/~ is undo; ~f /~ is redo.
 - Esc :: cancels a half-typed sequence, or turns god-mode off.
 
@@ -122,7 +120,7 @@ The arrow at the bottom left of the text goes back to where you came from: a pla
 Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB.
 
 ** Minibuffer
-In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the key row.
+In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
 
 In the Outline view, the same questions are touch dialogs. Menu, then Commands, lists the commands that work without a cursor, with their Emacs names and keys; type to narrow the list. The row at the bottom gives the next command a universal argument (see below).
 

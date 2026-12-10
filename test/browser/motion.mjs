@@ -1,5 +1,5 @@
 // Movement keys, the beep and C-g in the Text view, in headless Chrome.
-import { start } from './harness.mjs';
+import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -61,8 +61,7 @@ await page.keyboard.press('Control+n');
 ok((await pos()).startsWith('2:'), 'C-n skips the folded subtree');
 
 // Heading motion, narrowing, COMMENT and completion (Org Compact Guide keys), through the key row
-const ctrl = async (k) => { await page.locator('#keyrow button', { hasText: 'Ctrl' }).click(); await page.keyboard.press(k); };
-const meta = async (k) => { await page.locator('#keyrow button', { hasText: 'Meta' }).click(); await page.keyboard.press(k); };
+const { ctrl, meta, plain } = godKeys(page);
 const text = () => page.inputValue('#editor');
 await at('* A\ntext\n** A1\n** A2\n* B\n** B1\n', 6);
 await ctrl('c'); await ctrl('n');
@@ -77,14 +76,14 @@ await ctrl('c'); await ctrl('u');
 ok((await pos()) === '1:0', 'C-c C-u goes up to the parent');
 await ctrl('c'); await ctrl('p');
 ok((await pos()) === '1:0', 'C-c C-p at the first heading stays at the start');
-await ctrl('c'); await page.keyboard.press(';');
+await ctrl('c'); await plain(';');
 ok((await text()).startsWith('* COMMENT A\n'), 'C-c ; puts COMMENT on the heading');
-await ctrl('c'); await page.keyboard.press(';');
+await ctrl('c'); await plain(';');
 ok((await text()).startsWith('* A\n'), 'C-c ; takes it off again');
 await at('* A\ntext\n* B\nb text\n', 8);
-await ctrl('x'); await page.keyboard.press('n'); await page.keyboard.press('s');
+await ctrl('x'); await plain('n'); await plain('s');
 ok((await page.inputValue('#editor')) === '* A\ntext\n' && (await page.locator('#modeline').textContent()).includes('Narrow'), 'C-x n s shows only the subtree and the mode line says Narrow');
-await ctrl('x'); await page.keyboard.press('n'); await page.keyboard.press('w');
+await ctrl('x'); await plain('n'); await plain('w');
 ok((await page.inputValue('#editor')) === '* A\ntext\n* B\nb text\n' && !(await page.locator('#modeline').textContent()).includes('Narrow'), 'C-x n w shows everything again');
 await at('* H :wo', 7);
 await meta('Tab');

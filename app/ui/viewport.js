@@ -1,5 +1,5 @@
 // Keeps the app inside the part of the screen the user can see. Android Chrome shrinks the page when the on-screen keyboard opens
-// (the viewport meta asks for it); iOS Safari instead slides the page up under the keyboard, so the key row and minibuffer vanish and the whole
+// (the viewport meta asks for it); iOS Safari instead slides the page up under the keyboard, so the minibuffer vanishes and the whole
 // screen scrolls. This follows the visual viewport (a standard browser API) and sizes the app to it, which gives iOS the Android behavior.
 
 /** Sets --vvh and --vvt on the root from the visual viewport and keeps the page from scrolling; returns a function that stops it. */

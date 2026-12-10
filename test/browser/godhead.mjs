@@ -38,7 +38,7 @@ await page.waitForTimeout(100);
 const wrapped = await page.evaluate(() => { const g = document.getElementById('godline'); const e = document.getElementById('editor'); return { h: parseFloat(g.style.height), lh: parseFloat(getComputedStyle(e).lineHeight) }; });
 ok(wrapped.h >= wrapped.lh * 3, 'the tint of a wrapped line covers every row of it');
 await page.keyboard.press('Escape');
-await set('* One\nbody one\n* Two\nbody two\n** Child\n* Three\n', 8);
+await set('* One\nbody one\n* Two\nbody two\n** Child\nchild text\n* Three\n| a | b |\n|---+---|\n| c | d |\nafter\n', 8);
 
 // Outline view
 await page.evaluate(() => document.getElementById('btn-view').click());
@@ -47,16 +47,18 @@ if (await view.count()) await view.first().click();
 await page.click('#godbtn');
 ok(await page.locator('.ol-head.godcur').count() === 1, 'one heading is the current one in the Outline view');
 await page.keyboard.press('n');
-ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'Two', 'C-n moves to the next heading');
+ok(await page.locator('.ol-line.godcur').count() === 1 && /body one/.test(await page.locator('.ol-line.godcur').textContent()), 'C-n steps into the body under the heading');
+await page.keyboard.press('n');
+ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'Two', 'C-n then reaches the next heading');
 await page.keyboard.press('c'); await page.keyboard.press('t');
 await page.waitForTimeout(150);
 ok(!(await visible('.sheet')), 'a heading command acts on the current heading without asking which');
 ok(/TODO/.test(await page.locator('.ol-head.godcur').textContent()), 'c t changed the current heading');
-await page.keyboard.press('p');
-ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'One', 'C-p moves back');
+await page.keyboard.press('p'); await page.keyboard.press('p');
+ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'One', 'C-p moves back through the body');
 
 // Narrowing in the Outline view: x n s narrows to the current heading, x n w widens.
-await page.keyboard.press('n');
+await page.keyboard.press('n'); await page.keyboard.press('n');
 await page.keyboard.press('x'); await page.keyboard.press('n'); await page.keyboard.press('s');
 await page.waitForTimeout(150);
 ok(await page.locator('.ol-head').count() === 2 && !/One|Three/.test(await page.locator('#outline').textContent()), 'x n s narrows the Outline view to the current subtree');
@@ -64,6 +66,50 @@ ok(/Narrow/.test(await page.locator('#modeline').textContent().catch(() => '') |
 await page.keyboard.press('x'); await page.keyboard.press('n'); await page.keyboard.press('w');
 await page.waitForTimeout(150);
 ok(await page.locator('.ol-head').count() === 4, 'x n w shows every heading again');
+// Arrows step rows; Left and Right fold a heading one level; Return acts like a tap
+await page.keyboard.press('Escape');
+await page.click('#godbtn');
+const cur = () => page.locator('.godcur').first().textContent();
+for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowUp');
+await page.keyboard.press('ArrowDown');
+ok(/body one/.test(await cur()), 'Down steps into the body');
+await page.keyboard.press('ArrowUp');
+await page.keyboard.press('ArrowLeft');
+await page.waitForTimeout(100);
+ok(!/body one/.test(await page.locator('#outline').textContent()), 'Left folds the heading');
+await page.keyboard.press('ArrowDown');
+ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'Two', 'folded rows are skipped');
+await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(100);
+const shown = await page.locator('#outline').textContent();
+ok(/Child/.test(shown) && !/child text/.test(shown), 'Left folds a subtree one level, to its children');
+await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+ok(/child text/.test(await page.locator('#outline').textContent()), 'Right unfolds one level, to the subtree');
+ok((await page.locator('#godbar').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'nowrap', 'the god-mode line never wraps');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(150);
+ok(await visible('.sheet'), 'Return opens the sheet a tap on the heading opens');
+await page.keyboard.press('Escape');
+
+// A table is one highlighted block: Up and Down move by row, Left and Right by column
+if (await visible('#godbar')) await page.keyboard.press('Escape');
+await page.click('#godbtn');
+for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowDown');
+await page.keyboard.press('ArrowUp');
+ok(await page.locator('.ol-table.godtable').count() === 1 && await page.locator('.ol-table td.godcell').count() === 1, 'the table is highlighted with one current cell');
+ok((await page.locator('td.godcell').textContent()).trim() === 'c', 'Up from the line after enters the last row, first column');
+await page.keyboard.press('ArrowRight');
+ok((await page.locator('td.godcell').textContent()).trim() === 'd', 'Right moves to the next column');
+await page.keyboard.press('ArrowUp');
+ok((await page.locator('td.godcell').textContent()).trim() === 'b', 'Up moves to the row above, same column');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(150);
+ok(await visible('.sheet'), 'Return opens the cell sheet');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(100);
+if (!(await visible('#godbar'))) await page.click('#godbtn');
+for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+ok(await page.locator('.ol-table.godtable').count() === 0, 'Down from the last row leaves the table');
+
 // Find stays in the Outline view and marks the match.
 await page.keyboard.press('Escape');
 await page.click('#btn-find');

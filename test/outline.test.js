@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines, overview, remapFolds, reveal, startupFolds, todoOptions, validFolds } from '../core/outline.js';
+import { analyze, contents, cycle, cycleGlobal, diff, ellipsisLines, hiddenLines, overview, remapFolds, reveal, startupFolds, stepFold, todoOptions, validFolds } from '../core/outline.js';
 import { changeLevel, cycleTodo, indentItem, insertHeadingAfter, moveItem, moveSubtree, setTags, setTitle, toggleCheckbox } from '../core/outline-edit.js';
 
 const DOC = '#+TITLE: x\n* A\nbody\n** B\nb body\n** C\n* D\nd body\n';
@@ -245,3 +245,18 @@ import { updateCheckboxCounts, updateTodoCounts } from '../core/outline-edit.js'
     });
   }
 }
+
+test('stepFold shows one level more or less, and stops at the ends', () => {
+  const heads = analyze('* Two\nbody\n** Child\nchild text\n* Bare\n').foldables;
+  let r = stepFold(heads, {}, 0, -1);
+  assert.equal(r.state, 'children');
+  r = stepFold(heads, r.folds, 0, -1);
+  assert.equal(r.state, 'folded');
+  assert.equal(stepFold(heads, r.folds, 0, -1), null);
+  r = stepFold(heads, r.folds, 0, 1);
+  assert.equal(r.state, 'children');
+  r = stepFold(heads, r.folds, 0, 1);
+  assert.equal(r.state, 'subtree');
+  assert.equal(stepFold(heads, r.folds, 0, 1), null);
+  assert.equal(stepFold(heads, {}, 4, 1), null, 'a heading with nothing under it does not fold');
+});
