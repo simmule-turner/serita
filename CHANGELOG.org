@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.52
+The Text view's links and highlights now scroll with the text itself, so the underlines no longer slip off their words while you scroll on a phone (the text area, the underline layer and the cursor-line tint share one scrolling box). TODO and DONE chips in the Outline are smaller and no longer touch the heading. The app and its Android icon are round. The Android shell skips the service worker it does not need, and its builds carry a version like 0.17.52+shell.0.1.0 and one fixed signing key, so each APK installs over the last.
+Verified: the unit run and 25 browser tests, including the new layer-alignment test; editing a 50,000-line file costs the same as before.
+
 * 0.17.51
 The app can now run inside a native shell, so folders, files and reminders work on a phone where a browser cannot do them. The Android shell (a plain Kotlin WebView, built separately in Android Studio) lets you choose folders and open files that persist, saves with version checks, schedules reminders that arrive while the app is closed, and opens links in other apps. In a browser nothing changes.
 Verified: the unit run (12,340), including the shared interface contract and a shell self-test run against a mock shell; the file-key and god-mode browser tests. The Kotlin code has not been compiled or run on a device.

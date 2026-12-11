@@ -156,6 +156,7 @@ const session = createSession({ app, openArchived: () => openArchived() });
 const recent = createRecent(localStorage);
 
 const editor = $('editor');
+const scroller = $('scroller'); // the one thing that scrolls: the text area, the highlight layer and the cursor-line tint all sit in it, so they move together
 let shownId = null;
 let previousId = null; // the tab shown before this one: the default of C-x b and C-x k's other buffer
 const places = createHistory(); // where Back returns to
@@ -649,11 +650,11 @@ const STORAGE_LABEL = { local: 'App storage', device: 'Device', github: 'GitHub'
 
 /** Where the window is in the text, as Emacs's mode line says it: All, Top, Bot or a percentage. */
 function scrollPosition() {
-  const max = editor.scrollHeight - editor.clientHeight;
+  const max = scroller.scrollHeight - scroller.clientHeight;
   if (max <= 0) return 'All';
-  if (editor.scrollTop <= 0) return 'Top';
-  if (editor.scrollTop >= max - 1) return 'Bot';
-  return `${Math.round((100 * editor.scrollTop) / max)}%`;
+  if (scroller.scrollTop <= 0) return 'Top';
+  if (scroller.scrollTop >= max - 1) return 'Bot';
+  return `${Math.round((100 * scroller.scrollTop) / max)}%`;
 }
 
 function renderModeLine() {
@@ -756,7 +757,6 @@ editor.addEventListener('input', () => {
 });
 editor.addEventListener('click', () => { lastCycle = null; });
 document.addEventListener('selectionchange', () => { if (document.activeElement === editor && regionForPaint()) paintOverlay(); });
-editor.addEventListener('scroll', () => { $('hl').scrollTop = editor.scrollTop; $('hl').scrollLeft = editor.scrollLeft; });
 window.addEventListener('resize', () => paintOverlay());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
 
@@ -914,14 +914,12 @@ function editorCols() {
 }
 /** The keys and elements of the rows paintOverlay drew last. */
 let overlay = { keys: [], nodes: [] };
-new ResizeObserver(() => { if (editor.clientWidth > 0) $('hl').style.width = `${editor.clientWidth}px`; }).observe(editor);
 function paintOverlay() {
   const hl = $('hl');
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
   const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : bufferMode() === 'diff' ? diffLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
   if (!cur || editor.hidden || (!hit && marks.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
-  if (!hl.style.width) hl.style.width = `${editor.clientWidth}px`; // later changes of width come from the observer below; reading the width here would make the browser lay the whole text out first
   const value = editor.value;
   const markup = org ? value : '';
   const emph = emphasisOf(markup);
@@ -1006,8 +1004,6 @@ function paintOverlay() {
   }
   // rows drawn with a highlight are not kept: the next paint draws them all again
   overlay = span || marks.length > 0 ? { keys: [], nodes: [] } : { keys, nodes: whole ? fresh : [...before.nodes.slice(0, top), ...fresh, ...before.nodes.slice(before.nodes.length - bottom)] };
-  hl.scrollTop = editor.scrollTop;
-  hl.scrollLeft = editor.scrollLeft;
 }
 for (const ev of ['keyup', 'click', 'select', 'scroll']) editor.addEventListener(ev, renderModeLine);
 session.subscribe(render);
@@ -5361,11 +5357,11 @@ Object.assign(COMMANDS, {
     const lh = parseFloat(getComputedStyle(editor).lineHeight);
     const p = focusPoint();
     const top = caretTop(p);
-    const h = editor.clientHeight;
-    if (arg?.num !== undefined && arg.list === undefined) editor.scrollTop = arg.num >= 0 ? top - arg.num * lh : top + -arg.num * lh - h; // a number puts the cursor line that many lines from the top, or from the bottom when negative
+    const h = scroller.clientHeight;
+    if (arg?.num !== undefined && arg.list === undefined) scroller.scrollTop = arg.num >= 0 ? top - arg.num * lh : top + -arg.num * lh - h; // a number puts the cursor line that many lines from the top, or from the bottom when negative
     else {
       const step = !arg && lastRecenter?.name === 'recenter-top-bottom' && lastRecenter.p === p ? (lastRecenter.step + 1) % 3 : 0;
-      editor.scrollTop = [top - (h - lh) / 2, top, top + lh - h][step];
+      scroller.scrollTop = [top - (h - lh) / 2, top, top + lh - h][step];
       lastRecenter = { name: 'recenter-top-bottom', p, step };
     }
   },
@@ -5373,9 +5369,9 @@ Object.assign(COMMANDS, {
     const css = getComputedStyle(editor);
     const lh = parseFloat(css.lineHeight);
     const pad = parseFloat(css.paddingTop);
-    const rows = Math.max(1, Math.floor(editor.clientHeight / lh));
+    const rows = Math.max(1, Math.floor(scroller.clientHeight / lh));
     const rowOf = (q) => Math.round((caretTop(q) - pad) / lh);
-    const first = Math.max(0, Math.round((editor.scrollTop - pad) / lh));
+    const first = Math.max(0, Math.round((scroller.scrollTop - pad) / lh));
     const last = rowOf(editor.value.length);
     const here = focusPoint();
     let step = 0;
@@ -6202,7 +6198,7 @@ function caretTop(p) {
 function showCaret(p) {
   const top = caretTop(p);
   const lineHeight = parseFloat(getComputedStyle(editor).lineHeight);
-  if (top < editor.scrollTop || top + lineHeight > editor.scrollTop + editor.clientHeight) editor.scrollTop = Math.max(0, top - editor.clientHeight / 2);
+  if (top < scroller.scrollTop || top + lineHeight > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 2);
 }
 function goTo(p) { editor.setSelectionRange(p, p); showCaret(p); renderModeLine(); }
 const ERRORS = { 'end-of-buffer': 'End of buffer', 'beginning-of-buffer': 'Beginning of buffer' };
@@ -6214,11 +6210,11 @@ function vertical(dir) {
 }
 function page(dir) {
   const lineHeight = parseFloat(getComputedStyle(editor).lineHeight);
-  const rows = Math.max(1, Math.floor(editor.clientHeight / lineHeight) - 2);
+  const rows = Math.max(1, Math.floor(scroller.clientHeight / lineHeight) - 2);
   let p = focusPoint();
   let error = null;
   for (let i = 0; i < rows && !error; i++) { const r = moveVertical(editor.value, p, dir, goal, rowStarts); goal = r.goal; p = r.pos; error = r.error; }
-  editor.scrollTop += dir * rows * lineHeight;
+  scroller.scrollTop += dir * rows * lineHeight;
   moved({ pos: p, error: error && p === focusPoint() ? error : null });
 }
 
@@ -6549,7 +6545,7 @@ function restart() {
   waiting.worker.postMessage({ type: 'skip-waiting' });
 }
 
-if ('serviceWorker' in navigator) {
+if (!bridge && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (restarting) location.reload(); });
   navigator.serviceWorker.register('sw.js').then((registration) => {
     watchUpdates(registration, navigator.serviceWorker, (w) => updateFound(w).catch(failure));

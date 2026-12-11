@@ -1,6 +1,6 @@
 // Copies the web app (the files sw.js caches, plus selftest) into the Android project's assets, so the shell serves it offline.
 // Usage: node tools/android-assets.mjs
-import { readFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const sw = readFileSync('sw.js', 'utf8');
@@ -16,4 +16,7 @@ for (const f of [...files, 'shells/selftest.js', 'shells/selftest.html']) {
   copyFileSync(f, to);
   n++;
 }
-console.log(`${n} files copied to ${out}`);
+// The shell's version name is "<web version>+shell.<shell version>" (see shells/android/app/build.gradle.kts); the web version is read from here.
+const webVersion = /VERSION = '([^']+)'/.exec(readFileSync('app/version.js', 'utf8'))[1];
+writeFileSync('shells/android/app/web-version.txt', `${webVersion}\n`);
+console.log(`${n} files copied to ${out}; web version ${webVersion}`);

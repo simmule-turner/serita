@@ -32,7 +32,7 @@ ok((await title()) === '*Diff*', 'Diff shows the *Diff* tab');
 const text = await page.evaluate(() => document.getElementById('editor').value);
 ok(/^diff -u --label /.test(text) && text.includes('@@ -1,3 +1,4 @@\n+NEW\n one\n two\n three\n') && /\nDiff finished\.  \w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4}\n$/.test(text), 'the diff reads as Emacs prints it');
 ok((await prompt()) === 'Save d.txt?', 'the question stays in the minibuffer');
-await page.evaluate(() => { const e = document.getElementById('editor'); e.scrollTop = 0; });
+await page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; });
 ok(await page.locator('#layer .scrim').count() === 0, 'nothing dims the *Diff* buffer');
 ok(/\(Diff\)/.test(await page.locator('#modeline').textContent()), 'the mode line says Diff');
 ok(await page.locator('#hl .df-added').count() === 1 && await page.locator('#hl .df-hunk').count() === 1 && await page.locator('#hl .df-header').count() === 3, 'the lines carry their diff faces');

@@ -17,12 +17,12 @@ const text = Array.from({ length: 120 }, (_, i) => `line ${i + 1}`).join('\n') +
 const set = (line) => page.evaluate(([t, ln]) => {
   const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus();
   const at = t.split('\n').slice(0, ln - 1).join('\n').length + (ln > 1 ? 1 : 0); e.setSelectionRange(at, at);
-  const lh = parseFloat(getComputedStyle(e).lineHeight); e.scrollTop = Math.max(0, (ln - 5) * lh);
+  const lh = parseFloat(getComputedStyle(e).lineHeight); document.getElementById('scroller').scrollTop = Math.max(0, (ln - 5) * lh);
 }, [text, line]);
 const geo = () => page.evaluate(() => {
   const e = document.getElementById('editor'); const lh = parseFloat(getComputedStyle(e).lineHeight); const pad = parseFloat(getComputedStyle(e).paddingTop);
   const line = e.value.slice(0, e.selectionEnd).split('\n').length;
-  return { line, row: Math.round(((line - 1) * lh + pad - e.scrollTop - pad) / lh), rows: Math.floor(e.clientHeight / lh) };
+  return { line, row: Math.round(((line - 1) * lh + pad - document.getElementById('scroller').scrollTop - pad) / lh), rows: Math.floor(document.getElementById('scroller').clientHeight / lh) };
 });
 await set(60);
 await page.keyboard.press('Escape');
@@ -40,7 +40,7 @@ g = await geo();
 ok(g.row === g.rows - 1, `a third C-l puts it at the bottom (row ${g.row} of ${g.rows})`);
 await page.keyboard.press('Escape');
 await set(60);
-await page.evaluate(() => { const e = document.getElementById('editor'); e.scrollTop = 40 * parseFloat(getComputedStyle(e).lineHeight); e.setSelectionRange(0, 0); });
+await page.evaluate(() => { const e = document.getElementById('editor'); document.getElementById('scroller').scrollTop = 40 * parseFloat(getComputedStyle(e).lineHeight); e.setSelectionRange(0, 0); });
 await page.keyboard.press('Escape');
 await page.keyboard.press('g'); await page.keyboard.press('r');
 await page.waitForTimeout(80);

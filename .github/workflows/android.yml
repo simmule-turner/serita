@@ -16,10 +16,25 @@ jobs:
         with: { gradle-version: '8.7' }
       - name: Copy the web app into the shell
         run: node tools/android-assets.mjs
-      - name: Build the debug APK
+      - name: Put the signing key in place
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SERITA_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "The secret SERITA_KEYSTORE_BASE64 is not set (see shells/android/README.md)"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/serita.jks"
+          echo "SERITA_KEYSTORE=$RUNNER_TEMP/serita.jks" >> "$GITHUB_ENV"
+      - name: Build the APK
         working-directory: shells/android
-        run: gradle --no-daemon assembleDebug
+        env:
+          SERITA_KEYSTORE_PASSWORD: ${{ secrets.SERITA_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+      - name: Name the APK by its version
+        id: name
+        run: |
+          v="$(cat shells/android/app/web-version.txt)+shell.$(cat shells/android/SHELL_VERSION)"
+          cp shells/android/app/build/outputs/apk/release/app-release.apk "serita-android-v$v.apk"
+          echo "file=serita-android-v$v.apk" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: serita-android-debug-apk
-          path: shells/android/app/build/outputs/apk/debug/app-debug.apk
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}

@@ -4,7 +4,7 @@ A plain Kotlin WebView that hosts the web app and adds what a browser cannot do:
 
 ## Build
 
-1. From the web app's folder, copy the app into the project: `node tools/android-assets.mjs`.
+1. From the web app's folder, copy the app into the project: `node tools/android-assets.mjs`. For a local build, set `SERITA_KEYSTORE` and `SERITA_KEYSTORE_PASSWORD` to the keystore's path and password.
 2. Open `shells/android` in Android Studio and let it sync (it uses its own Gradle; JDK 17).
 3. Run on a phone (Android 8 or newer), or Build > Build APK.
 
@@ -15,6 +15,14 @@ Open the app, then run the shell's self-test: it is the page `selftest.html` ser
     adb shell am start -n org.serita.shell/.MainActivity --es page selftest.html
 
 Tap Run, choose an empty folder. Every line should say `ok`; it ends with `all ok`. The same script runs in the unit tests against `test/native-mock.js`.
+
+## Build on GitHub (no Android Studio)
+
+Add the signing key once: in the repository, Settings > Secrets and variables > Actions, create `SERITA_KEYSTORE_BASE64` (the keystore file as one line of base64) and `SERITA_KEYSTORE_PASSWORD`. Then Actions > android > Run workflow; the APK is the run's artifact, named `serita-android-v<web version>+shell.<shell version>.apk`. Every build uses the same key, so a new APK installs over the old one and keeps its data. Never commit the keystore.
+
+## Versions
+
+The name is the web version it bundles plus the shell's own version, for example `0.17.52+shell.0.1.0`. The shell version is in `SHELL_VERSION` and changes only when the Kotlin code does.
 
 ## Settings the phone needs
 

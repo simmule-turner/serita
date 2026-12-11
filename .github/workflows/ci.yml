@@ -53,3 +53,5 @@ jobs:
         run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/images.mjs
       - if: ${{ !cancelled() }}
         run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/export.mjs
+      - if: ${{ !cancelled() }}
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/layers.mjs

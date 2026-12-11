@@ -19,7 +19,11 @@ input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line)
 .tab button { border: 0; border-radius: 0; background: transparent; min-height: 44px; padding: 0 12px; color: inherit; }
 .tab .title { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; }
 main { flex: 1; min-height: 0; display: flex; position: relative; background: var(--bg); }
-#editor { flex: 1; width: 100%; resize: none; border: 0; outline: 0; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
+#scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; }
+#scroller:has(#editor[hidden]) { display: none; }
+#stack { position: relative; min-height: 100%; }
+main.nowrap #stack { width: max-content; min-width: 100%; }
+#editor { display: block; field-sizing: content; overflow: hidden; width: 100%; min-height: 100%; resize: none; border: 0; outline: 0; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
 #editor:disabled { color: var(--muted); }
 #modeline { padding: 4px 10px; background: #5f6368; color: #ffffff; border-top: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
 #message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }
@@ -83,7 +87,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet.full { top: 0; max-height: none; border-radius: 0; max-width: none; }
 #findbar .field:focus-within { outline: 2px solid var(--fg); outline-offset: 0; }
 #mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: break-word; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); padding: 10px 12px; }
-#hl { position: absolute; top: 0; left: 0; bottom: 0; overflow: hidden; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
+#hl { position: absolute; inset: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 #hl mark { background: var(--hit); color: transparent; }
 #hl mark.region { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .sheet .recent { max-height: 310px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
@@ -102,7 +106,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .ol-head .chev { width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
 .ol-head .gap { flex: none; white-space: pre; pointer-events: none; }
 .ol-head .title { display: block; flex: 1; padding-left: 0; justify-content: flex-start; text-align: left; font-weight: 600; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
-.ol-head .st { min-height: 28px; padding: 0 8px; border: 1px solid; border-radius: 8px; font-size: 13px; }
+.ol-head .st { min-height: 22px; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 11px; }
 .ol-head .st.todo { color: var(--danger); }
 .ol-head .st.done { color: #3b6d11; }
 .ol-head .tags, .ol-head .dots { color: var(--muted); font-size: 13px; }
@@ -122,6 +126,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 #tools button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 main.nums #editor, main.nums #hl, main.nums #mirror { padding-left: 4em; }
 main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; }
+main.nowrap #editor { width: auto; min-width: 100%; }
 .hl-line { position: relative; min-height: 1.5em; }
 .clock-total { position: absolute; top: 0; white-space: pre; color: var(--muted); pointer-events: none; }
 .hl-line::before { content: attr(data-n); position: absolute; left: -3.4em; width: 2.8em; text-align: right; color: var(--muted); }

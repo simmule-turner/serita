@@ -46,9 +46,9 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
       const last = h('span', {}, '​');
       mirror.append(last);
       const base = mirror.getBoundingClientRect().top;
-      const top = first.getBoundingClientRect().top - base - editor.scrollTop;
-      const bottom = last.getBoundingClientRect().top - base - editor.scrollTop + parseFloat(css.lineHeight);
-      tint.style.top = `${editor.offsetTop + top}px`;
+      const top = first.getBoundingClientRect().top - base;
+      const bottom = last.getBoundingClientRect().top - base + parseFloat(css.lineHeight);
+      tint.style.top = `${top}px`; // the tint sits in the scrolling area beside the text, so it moves with it
       tint.style.height = `${bottom - top}px`;
       tint.hidden = false;
     },

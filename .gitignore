@@ -4,3 +4,6 @@ node_modules/
 shells/android/app/src/main/assets/
 shells/android/.gradle/
 shells/android/app/build/
+*.jks
+*.keystore
+shells/android/app/web-version.txt
