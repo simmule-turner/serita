@@ -215,18 +215,27 @@ export function createInfo(ui) {
       'bookmark-jump': bookmarkSheet,
     };
     const keymap = createKeymap(Object.fromEntries(Object.entries(INFO_KEYS).filter(([k]) => k !== '1-9')));
+    // Keys from god-mode that Info has no binding for: they move the text, as in Emacs.
+    const MOVES = { 'C-n': () => body.scrollBy({ top: 40 }), 'C-p': () => body.scrollBy({ top: -40 }), 'C-v': () => body.scrollBy({ top: page() }), 'M-v': () => body.scrollBy({ top: -page() }), 'M-<': () => { body.scrollTop = 0; }, 'M->': () => { body.scrollTop = body.scrollHeight; } };
+    /** One chord, from the keyboard or from god-mode. */
+    const press = (chord) => {
+      if (keymap.pending() === '' && MOVES[chord]) { MOVES[chord](); return { kind: 'run' }; }
+      if (keymap.pending() === '' && /^[1-9]$/.test(chord)) { const m = reader.node.menu[Number(chord) - 1]; if (m) go(() => reader.goto(reader.at.file, m.name)); return { kind: 'run' }; }
+      const r = keymap.press(chord === 'S-TAB' ? '<backtab>' : chord);
+      if (r.kind === 'run') commands[r.command]?.();
+      return r;
+    };
     const onKey = (e) => {
       if (!ui.isShown(kind) || $top() || e.key === 'Escape') return;
       if (e.target.matches?.('input, textarea') && !(e.ctrlKey || e.metaKey || e.altKey) && e.key.length === 1) e.preventDefault(); // the editor under the reader takes no text
       if (!emacsKeys()) return;
-      if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const m = reader.node.menu[Number(e.key) - 1]; if (m) { e.preventDefault(); go(() => reader.goto(reader.at.file, m.name)); } return; }
       const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.ctrlKey || e.metaKey || e.altKey ? null : NAMES[e.key] ?? (e.key.length === 1 ? e.key : null));
       if (!chord) return;
-      const r = keymap.press(chord === 'S-TAB' ? '<backtab>' : chord);
-      if (r.kind === 'run') { e.preventDefault(); e.stopPropagation(); commands[r.command]?.(); } else if (r.kind === 'prefix') { e.preventDefault(); message(r.echo); }
+      if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && keymap.pending() === '') { if (reader.node.menu[Number(e.key) - 1]) { e.preventDefault(); press(chord); } return; }
+      const r = press(chord);
+      if (r.kind === 'run') { e.preventDefault(); e.stopPropagation(); } else if (r.kind === 'prefix') { e.preventDefault(); message(r.echo); }
     };
     const $top = () => document.getElementById('layer').lastElementChild;
-    document.addEventListener('keydown', onKey, true);
 
     const showFoot = kind === 'help';
     if (showFoot) {
@@ -245,6 +254,7 @@ export function createInfo(ui) {
     return {
       el: sheet,
       where: () => `(${reader.at.file}) ${reader.at.node}`,
+      press, key: onKey, pending: () => keymap.pending(), reset: () => keymap.reset(),
       /** Moves to what was asked for; false when there is no such entry. */
       go(at) {
         if (at?.help) { if (!helpFor(at.help)) { message(`No documentation for ${[].concat(at.help).at(-1)}`, true); return false; } }
@@ -272,5 +282,12 @@ export function createInfo(ui) {
   /** Where a tab is in the manuals, for the mode line. */
   const where = (kind) => (views[kind] ? views[kind].where() : '');
 
-  return { open, element, where };
+  /** A chord from god-mode for the reader in the tab `kind`. */
+  const press = (kind, chord) => (views[kind] ? views[kind].press(chord) : { kind: 'none' });
+  const pending = (kind) => (views[kind] ? views[kind].pending() : '');
+  const reset = (kind) => views[kind]?.reset();
+  /** A key press for the reader in the tab `kind`, with Emacs keys on: the router hands it over when god-mode is not reading the keys. */
+  const key = (kind, e) => views[kind]?.key(e);
+
+  return { open, element, where, press, pending, reset, key };
 }

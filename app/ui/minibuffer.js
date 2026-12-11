@@ -8,9 +8,9 @@ import { h } from './dom.js';
 
 /**
  * @param {{ root: HTMLElement, list: HTMLElement, bell: () => void, restoreFocus?: () => void }} deps  `root` is the row, `list` the completions,
- * `restoreFocus` puts the cursor back where it was when the minibuffer closes, `fieldKeys(event, input)` edits the field for Emacs's editing keys and says whether it did.
+ * `onOpen` is called whenever a question opens (it takes the keys), `restoreFocus` puts the cursor back where it was when the minibuffer closes, `fieldKeys(event, input)` edits the field for Emacs's editing keys and says whether it did.
  */
-export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false }) {
+export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false, onOpen = () => {} }) {
   const history = new Map();
   let active = null;
 
@@ -20,6 +20,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
   function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, label: name = prompt.replace(/:\s*$/, '') }) {
+    onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
     const input = h('input', { type: secret ? 'password' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });

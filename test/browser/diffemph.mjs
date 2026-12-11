@@ -12,6 +12,8 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+const ans = (k) => page.getByRole('button', { name: `Answer ${k}`, exact: true });
+const prompt = () => page.locator('#findbar .prompt').textContent();
 const title = () => page.locator('.tab.current .title').textContent();
 
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
@@ -24,15 +26,17 @@ await page.waitForFunction(() => document.getElementById('message').textContent.
 await page.fill('#editor', 'NEW\none\ntwo\nthree\n');
 
 await page.click('#btn-files'); await btn('Save some buffers').click();
-await btn('Diff').click();
+await ans('d').click();
 await page.waitForTimeout(150);
 ok((await title()) === '*Diff*', 'Diff shows the *Diff* tab');
 const text = await page.evaluate(() => document.getElementById('editor').value);
 ok(/^diff -u --label /.test(text) && text.includes('@@ -1,3 +1,4 @@\n+NEW\n one\n two\n three\n') && /\nDiff finished\.  \w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4}\n$/.test(text), 'the diff reads as Emacs prints it');
-ok(await sheet.getByText('Save d.txt?').count() === 1, 'the question stays');
+ok((await prompt()) === 'Save d.txt?', 'the question stays in the minibuffer');
+await page.evaluate(() => { const e = document.getElementById('editor'); e.scrollTop = 0; });
+ok(await page.locator('#layer .scrim').count() === 0, 'nothing dims the *Diff* buffer');
 ok(/\(Diff\)/.test(await page.locator('#modeline').textContent()), 'the mode line says Diff');
 ok(await page.locator('#hl .df-added').count() === 1 && await page.locator('#hl .df-hunk').count() === 1 && await page.locator('#hl .df-header').count() === 3, 'the lines carry their diff faces');
-await btn('Cancel').click();
+await ans('q').click();
 await page.waitForTimeout(150);
 await page.locator('.tab', { hasText: '*Diff*' }).click();
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
@@ -44,26 +48,26 @@ ok(await page.evaluate(() => { const e = document.getElementById('editor'); retu
 await page.keyboard.press('q');
 await page.waitForTimeout(150);
 ok(await page.locator('.tab', { hasText: '*Diff*' }).count() === 0, 'q closes the *Diff* tab');
-await page.click('#btn-files'); await btn('Save some buffers').click(); await btn('Diff').click(); await page.waitForTimeout(100); await btn('Cancel').click(); await page.waitForTimeout(150);
+await page.click('#btn-files'); await btn('Save some buffers').click(); await ans('d').click(); await page.waitForTimeout(100); await ans('q').click(); await page.waitForTimeout(150);
 ok((await title()).startsWith('d.txt'), 'canceling goes back to the tab it started from');
 ok(await page.locator('.tab', { hasText: '*Diff*' }).count() === 1, 'the *Diff* tab stays open');
 
 // a second Diff reuses the buffer
 await page.click('#btn-files'); await btn('Save some buffers').click();
-await btn('Diff').click(); await page.waitForTimeout(100); await btn('No').click(); await page.waitForTimeout(150);
+await ans('d').click(); await page.waitForTimeout(100); await ans('n').click(); await page.waitForTimeout(150);
 ok(await page.locator('.tab', { hasText: '*Diff*' }).count() === 1, 'a second Diff reuses the *Diff* tab');
 
 // a buffer with no file
 await page.click('#btn-files'); await btn('New').click();
 await page.fill('#editor', 'scratch text');
 await page.click('#btn-files'); await btn('Save some buffers').click();
-await sheet.getByText(/Save \*scratch\*/).waitFor().catch(() => {});
-if (await sheet.getByText('Save d.txt?').count()) await btn('No').click();
-await sheet.getByText(/Save .*\?/).first().waitFor();
-await btn('Diff').click();
+await page.waitForFunction(() => /^Save /.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
+if ((await prompt()) === 'Save d.txt?') await ans('n').click();
+await page.waitForFunction(() => /^Save /.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
+await ans('d').click();
 await page.waitForTimeout(150);
 ok((await page.locator('#message').textContent()).includes('Buffer is not visiting a file'), 'Diff on a buffer with no file says so');
-await btn('Cancel').click();
+await ans('q').click();
 
 // emphasis in table cells, Outline view
 await page.click('#btn-files'); await btn('New').click();

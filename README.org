@@ -13,7 +13,7 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 - Open :: picks a file from app storage, GitHub or WebDAV, with its size. Under Change, Device files opens your device's own file picker.
 - Save :: writes the current tab to its file.
 - Save as :: writes it to another storage or name; with Device files, your device's save dialog opens.
-- Save some buffers :: asks about each unsaved tab: Yes, No, Save all, Diff or Cancel. Diff shows the tab against its file in a read-only ~*Diff*~ tab (Diff mode: ~n~, TAB and ~M-n~ go to the next hunk and ~p~ and ~M-p~ to the previous, ~N~ and ~P~ (or ~M-N~, ~M-P~) to the next and previous file, ~q~ closes it; ~M-x diff-mode~ and files ending in .diff or .patch use it too) and asks again; when the questions end you are back on the tab you started from.
+- Save some buffers :: asks in the minibuffer about each unsaved tab, in the Text and the Outline view: ~y~ saves, ~n~ skips, ~!~ saves this and the rest, ~.~ saves this one and stops, ~q~ (or ~C-g~) stops, ~C-r~ views the tab read-only and ~C-h~ lists the keys; each key is also a button. ~d~ shows the tab against its file in a read-only ~*Diff*~ tab, which you can scroll and search while the question is up (Diff mode: ~n~, TAB and ~M-n~ go to the next hunk and ~p~ and ~M-p~ to the previous, ~N~ and ~P~ (or ~M-N~, ~M-P~) to the next and previous file, ~q~ closes it; ~M-x diff-mode~ and files ending in .diff or .patch use it too); when the questions end you are back on the tab you started from.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
 
 ** Views
@@ -89,6 +89,8 @@ God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the fl
 - arrows, Tab, Return :: are never controlled; ~S~ then Tab is S-Tab.
 - ~/~ and ~f~ :: ~/~ is undo; ~f /~ is redo.
 - Esc :: cancels a half-typed sequence, or turns god-mode off.
+
+In the Info and Help tabs the g button and the pad work too, and the keys are Info's: ~SPC n~ is ~n~ (next node), ~SPC \]~ the next node in order, ~c n~ and ~c p~ (and Down and Up) scroll a line, ~g v~ scrolls back a page. The g button turns god-mode off there as well.
 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 

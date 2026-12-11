@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.44
+God-mode now works in the Info and Help tabs: the g button shows there and turns it off, and the keys are Info's own (SPC ] is the next node, C-n and C-p scroll). Save some buffers asks in the minibuffer in both views, so nothing dims the screen, and C-h lists its keys. Underneath, god-mode is one controller with a target per view and a key router, so a new view no longer needs special cases.
+Verified: the god-mode, Info, Save some buffers and key-router browser tests, and the unit run.
+
 * 0.17.43
 Diff mode now colors and moves like Emacs: n, p, N and P go to the next or previous hunk or file, with Emacs's messages at the ends. C-M-h in Org matches Emacs in every probed case, and C-u 3 C-M-h or pressing it again marks the following elements too. org-crypt keeps blank lines around an entry's text outside the message and puts the message of a heading at the end of a file on its own line, so Emacs decrypts it.
 Verified: against several thousand Emacs 30.1 answers (conformance 0.1.149 to 0.1.156) and the unit run.

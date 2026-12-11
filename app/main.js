@@ -103,8 +103,9 @@ import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DE
 import { where as solarWhere, sunriseSunset, monthSunTimes, dateLabel, localZone } from '../core/solar.js';
 import { radioLineSet, radioNames, radioBreaks } from '../core/links.js';
 import { readForms } from '../core/lisp-read.js';
-import { createGodScreen } from './ui/godmode.js';
-import { createGod, nextKeys } from '../core/godmode.js';
+import { createGodControl } from './ui/godcontrol.js';
+import { createKeyRouter } from './ui/keyrouter.js';
+import { createTextTarget, createOutlineTarget, createInfoTarget } from './ui/godtargets.js';
 import { followViewport } from './ui/viewport.js';
 import { askVersion, watchUpdates } from './ui/update.js';
 import { exportSettings, importSettings, inspectSettingsFile, settingsFileName, SettingsFileError } from '../core/settings-file.js';
@@ -336,7 +337,7 @@ const scrolls = {};
 function panel(build, { keep = null } = {}) {
   return new Promise((resolve) => {
     if (dismissed) { resolve(undefined); return; }
-    godOff();
+    keys.takeKeys();
     const scrim = h('div', { class: 'scrim' });
     const sheet = h('div', { class: 'sheet', role: 'dialog' });
     // A sheet with a field takes the focus; when it closes the field that had it comes back, so the keyboard stays as it was.
@@ -696,11 +697,9 @@ function render() {
   for (const id of babelUI.edits()) if (!s.buffers.some((x) => x.id === id)) babelUI.forget(id);
   showBack();
   showExtra();
-  godScreen.showButton(Boolean(shown) && special === null);
+  godControl.screen.showButton(Boolean(shown));
   // With the god-mode pad shown, tapping the text does not raise the on-screen keyboard; the pad's keyboard button does.
-  const keysShown = !$('godpad').hidden;
-  if (!keysShown) softKeyboard = false;
-  editor.inputMode = !keysShown || softKeyboard ? 'text' : 'none';
+  editor.inputMode = godControl.keyboard.editorInputMode();
   editor.disabled = !shown || special !== null;
   if (special) {
     cur = null;
@@ -725,8 +724,7 @@ function render() {
   renderTools(mode);
   paintOverlay();
   paintOutlineHit();
-  paintGodLine();
-  paintGodHead();
+  godControl.paint();
   renderModeLine();
 }
 
@@ -997,27 +995,68 @@ function diffBuffer(id) {
   return session.openDiff(diffBufferText(b.name, b.title, b.saved, b.text, currentTimeString(), temp));
 }
 
+/**
+ * The question of Save some buffers, asked in the minibuffer as Emacs asks it: y saves, n skips, ! saves this and every later one, . saves this one and stops, q stops, d shows the diff in the *Diff* buffer,
+ * C-r views the buffer read-only, C-h lists the keys. Every answer is also a button. The buffers stay live while the question is up, so the diff can be scrolled and searched.
+ * Resolves with 'yes', 'no', 'all', 'last' (. : save and stop) or 'quit'; `onDiff` is called for d.
+ */
+function askSave(b, onDiff) {
+  return new Promise((resolve) => {
+    const readOnly = b.readOnly;
+    let viewing = false;
+    let helping = false;
+    let mb;
+    const bar = $('findbar');
+    const ask = `Save ${b.title}?`;
+    const unhelp = () => { if (!helping) return; helping = false; mb.setPrompt(ask); bar.classList.remove('longprompt'); mb.input.hidden = false; };
+    const done = (v) => { if (viewing) session.setReadOnly(b.id, readOnly); mb.close(); resolve(v); };
+    const press = (key) => {
+      if (key !== 'C-h') unhelp();
+      if (key === 'y') done('yes');
+      else if (key === 'n') done('no');
+      else if (key === '!') done('all');
+      else if (key === '.') done('last');
+      else if (key === 'q') done('quit');
+      else if (key === 'd') onDiff();
+      else if (key === 'C-r') { viewing = true; session.setReadOnly(b.id, true); session.select(b.id); }
+      else if (key === 'C-h') { helping = true; mb.setPrompt('y save, n skip, ! save all, . save this and stop, q stop, d diff, C-r view the buffer, C-h this help'); bar.classList.add('longprompt'); mb.input.hidden = true; }
+    };
+    const keys = [['y', 'y'], ['n', 'n'], ['!', '!'], ['.', '.'], ['q', 'q'], ['d', 'd'], ['C-r', 'C-r'], ['C-h', 'C-h']];
+    mb = mini.open({
+      stack: true,
+      prompt: ask,
+      buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, onclick: () => press(key) })),
+      onKey(e) {
+        e.preventDefault();
+        if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.stopPropagation(); done('quit'); return true; }
+        if (e.ctrlKey && !e.altKey && !e.metaKey) { if (e.key === 'r' || e.key === 'h') press(`C-${e.key}`); return true; }
+        const key = e.key === 'Y' ? 'y' : e.key === 'N' ? 'n' : e.key === '?' ? 'C-h' : e.key;
+        if (['y', 'n', '!', '.', 'q', 'd'].includes(key) || key === 'C-h') press(key);
+        return true;
+      },
+    });
+    mb.input.readOnly = true;
+  });
+}
+
 async function saveSomeBuffers() {
   const ids = session.unsavedIds();
   if (ids.length === 0) { message('(No files need saving)'); return; }
   const start = session.state().current;
-  let shown = null; // the *Diff* buffer this command put in front
-  const back = () => { if (shown !== null && session.state().current === shown && session.state().buffers.some((x) => x.id === start)) session.select(start); };
+  const back = () => { if (session.state().current !== start && session.state().buffers.some((x) => x.id === start)) session.select(start); }; // the question ends on the tab it began on
   let all = false;
   for (const id of ids) {
+    let last = false;
     if (!all) {
       const b = session.state().buffers.find((x) => x.id === id);
-      let answer;
-      do {
-        answer = await ask(`Save ${b.title}?`, null, [
-          { label: 'Yes', value: 'yes', primary: true }, { label: 'No', value: 'no' }, { label: 'Save all', value: 'all' }, { label: 'Diff', value: 'diff' }, { label: 'Cancel', value: undefined }]);
-        if (answer === 'diff') { const d = diffBuffer(id); if (d !== null) shown = d; }
-      } while (answer === 'diff');
-      if (answer === undefined) { back(); return; }
+      const answer = await askSave(b, () => diffBuffer(id));
+      if (answer === 'quit') { back(); return; }
       if (answer === 'no') continue;
       all = answer === 'all';
+      last = answer === 'last';
     }
     if (!await saveBuffer(id)) { back(); return; }
+    if (last) { back(); return; }
   }
   back();
 }
@@ -1227,8 +1266,7 @@ async function openSamples() {
 let finding = null;
 let lastSearch = '';
 const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
-const mini = createMinibuffer({ root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
-for (const name of ['open', 'ask']) { const was = mini[name]; mini[name] = (...a) => { godOff(); return was(...a); }; } // a question takes the keys, so god-mode ends
+const mini = createMinibuffer({ onOpen: () => keys.takeKeys(), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
 
 /** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false) {
@@ -5679,13 +5717,13 @@ async function commandPalette() {
 async function runCommand(command) {
   goal = null;
   if (viewMode() === 'outline' && HEADING_COMMANDS.has(command)) {
-    const line = god.state().on && godHead !== null ? headingAbove(godHead) : await pickHeading();
+    const line = godControl.head() !== null ? outlineTarget.headingAbove(godControl.head()) : await pickHeading();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
     return;
   }
   if (viewMode() === 'outline' && ITEM_COMMANDS.has(command)) {
-    const line = god.state().on && godHead !== null && $('outline').querySelector(`.ol-line[data-line="${godHead}"]`) ? godHead : await pickItem();
+    const line = godControl.head() !== null && $('outline').querySelector(`.ol-line[data-line="${godControl.head()}"]`) ? godControl.head() : await pickItem();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
     return;
@@ -5900,15 +5938,13 @@ editor.addEventListener('beforeinput', (e) => {
 });
 
 // Whether the on-screen keyboard is wanted while the god-mode pad is shown. The editor keeps focus either way.
-let softKeyboard = false;
 const focusEditor = () => { if (document.activeElement !== editor) editor.focus({ preventScroll: true }); };
 
 // When the keyboard is put away (Back, or its own close key), the pad's keyboard button goes back to off, so pressing a pad button does not raise it again.
 // Without the pad the editor is left too, so a later tap on a button does not bring the keyboard back to the field that still holds the focus.
 followViewport(window, (open) => {
   if (open) return;
-  if (softKeyboard) { softKeyboard = false; editor.inputMode = $('godpad').hidden ? 'text' : 'none'; godInput.inputMode = 'none'; }
-  if ($('godpad').hidden && document.activeElement === editor) editor.blur();
+  godControl.keyboard.closed();
 });
 /** A key from the god-mode pad: arrows move, and the others are chords. */
 function pressKey(key, mods) {
@@ -5929,199 +5965,29 @@ function pressKey(key, mods) {
     if (chord) runChord(chord, { preventDefault() {} }, true);
 }
 
-// ---- God-mode (core/godmode.js has the rules): every key is read as part of a sequence, and a card lists the keys that can come next.
-const god = createGod();
-const GOD_IDLE = '🧠 God-mode (Esc to exit)';
-const GOD_ARROWS = { '<up>': 'ArrowUp', '<down>': 'ArrowDown', '<left>': 'ArrowLeft', '<right>': 'ArrowRight' };
+// ---- God-mode and the keys. What god-mode is: app/ui/godcontrol.js. What it acts on: one target per view (app/ui/godtargets.js). Who gets a key: app/ui/keyrouter.js.
 const commandLabel = (command) => PALETTE.find((e) => e.command === command)?.label ?? command;
-const godScreen = createGodScreen({
-  card: $('godcard'), button: $('godbtn'), bar: $('godbar'), pad: $('godpad'), store: localStorage,
-  label: commandLabel,
-  send: (chord) => { god.cancel(); godScreen.armed(false); godChord(chord); },
-  toggle: () => godOn(!god.state().on),
-  press: (key, shift) => godPress(key, shift),
-  toggleKeyboard: () => godKeyboard(),
-});
 const godInput = $('godinput');
-/** The card of the keys that can come next, unless Settings, Keys and editing turns it off. */
-const showCard = (next) => godScreen.cardFor(godCardOn() ? next : []);
-function godOn(on) {
-  if (on === god.state().on) return;
-  god.set(on);
-  keymap.reset();
-  godScreen.setOn(on);
-  paintGodLine();
-  paintGodHead();
-  if (on) {
-    godScreen.say(GOD_IDLE);
-    // The on-screen keyboard stays down until the pad's keyboard button asks for it.
-    softKeyboard = false; editor.inputMode = 'none'; godInput.inputMode = 'none';
-    if (viewMode() === 'text') focusEditor();
-  } else godScreenOff();
-}
-/** The line of the cursor is tinted while god-mode is on, as the current heading is in the Outline view. */
-function paintGodLine() {
-  const g = $('godline');
-  if (!god.state().on || viewMode() !== 'text' || editor.hidden) { g.hidden = true; return; }
-  const m = $('mirror');
-  const css = getComputedStyle(editor);
-  m.style.width = `${editor.clientWidth}px`;
-  m.style.paddingLeft = css.paddingLeft;
-  m.style.paddingRight = css.paddingRight;
-  // The tint covers every wrapped row of the cursor's line, as hl-line does in Emacs. Both ends are measured in a copy of the text: the start
-  // of the line, and its end (a line that wraps is taller than one row).
-  const v = editor.value;
-  const at = focusPoint();
-  const from = v.lastIndexOf('\n', at - 1) + 1;
-  let to = v.indexOf('\n', at);
-  if (to < 0) to = v.length;
-  m.textContent = v.slice(0, from);
-  const first = h('span', {}, '\u200b');
-  m.append(first, v.slice(from, to));
-  const last = h('span', {}, '\u200b');
-  m.append(last);
-  const base = m.getBoundingClientRect().top;
-  const top = first.getBoundingClientRect().top - base - editor.scrollTop;
-  const bottom = last.getBoundingClientRect().top - base - editor.scrollTop + parseFloat(css.lineHeight);
-  g.style.top = `${editor.offsetTop + top}px`;
-  g.style.height = `${bottom - top}px`;
-  g.hidden = false;
-}
-editor.addEventListener('scroll', () => { if (god.state().on) paintGodLine(); });
-document.addEventListener('selectionchange', () => { if (god.state().on && document.activeElement === editor) paintGodLine(); });
-
-/** The row the god-mode commands act on in the Outline view: a heading, a line of text, a list item or a table row. Up and Down (C-n and C-p) step through the rows
- *  on screen, so folded text is skipped; in a table Left and Right step along the row; on a heading they fold and unfold by a level. */
-let godHead = null;
-let godCol = 0;
-const godStops = () => [...$('outline').querySelectorAll('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]')];
-const godCells = (tr) => [...tr.querySelectorAll('td:not(.num) .cell')];
-/** The heading at or above a line: what the heading commands act on when the current row is not a heading. */
-const headingAbove = (line) => [...cur.a.heads].reverse().find((x) => x.line <= line)?.line ?? null;
-function paintGodHead() {
-  for (const e of $('outline').querySelectorAll('.godcur, .godtable, .godcell')) e.classList.remove('godcur', 'godtable', 'godcell');
-  if (!god.state().on || viewMode() !== 'outline') return;
-  const all = godStops();
-  const here = all.find((e) => Number(e.dataset.line) === godHead) ?? all[0];
-  godHead = here ? Number(here.dataset.line) : null;
-  if (!here) return;
-  here.classList.add('godcur');
-  if (here.tagName === 'TR') {
-    here.closest('.ol-table').classList.add('godtable');
-    const cells = godCells(here);
-    godCol = Math.max(0, Math.min(cells.length - 1, godCol));
-    cells[godCol]?.closest('td').classList.add('godcell');
-  }
-  here.scrollIntoView({ block: 'nearest' });
-}
-function moveGodHead(dir) {
-  const all = godStops();
-  const i = all.findIndex((e) => Number(e.dataset.line) === godHead);
-  const next = all[Math.max(0, Math.min(all.length - 1, (i < 0 ? 0 : i) + dir))];
-  if (next) { godHead = Number(next.dataset.line); paintGodHead(); }
-}
-/** Return in the Outline view does what a tap on the current row does: the heading's actions, the cell's sheet, an item's toggle. */
-function godActivate() {
-  const here = godStops().find((e) => Number(e.dataset.line) === godHead);
-  if (!here) return false;
-  const target = here.tagName === 'TR' ? godCells(here)[godCol] : here.classList.contains('ol-head') ? here.querySelector('.title') : here;
-  if (!target) return false;
-  target.click();
-  return true;
-}
-/** Left and Right in the Outline view: along a table row, or on a heading one level of folding. */
-function sideGodHead(dir) {
-  const here = godStops().find((e) => Number(e.dataset.line) === godHead);
-  if (!here) return;
-  if (here.tagName === 'TR') { godCol += dir; paintGodHead(); return; }
-  if (!here.classList.contains('ol-head')) return;
-  const b = currentBuffer();
-  const r = stepFold(cur.a.foldables, b.folds, godHead, dir, { openArchived: openArchived() });
-  if (!r) return;
-  session.setFolds(b.id, r.folds);
-  message(r.state.toUpperCase());
-}
-function godKeyboard() {
-  const target = viewMode() === 'text' ? editor : godInput;
-  if (softKeyboard) { softKeyboard = false; editor.inputMode = 'none'; godInput.inputMode = 'none'; target.blur(); if (viewMode() === 'text') focusEditor(); return; }
-  softKeyboard = true; editor.inputMode = 'text'; godInput.inputMode = 'text';
-  if (document.activeElement === target) target.blur();
-  target.focus({ preventScroll: true });
-}
-function godScreenOff() { keymap.reset(); godScreen.setOn(false); paintGodLine(); paintGodHead(); if (document.activeElement === godInput) godInput.blur(); }
-/** Opening a panel, the Find bar or a question hands the keys to it. */
-function godOff() { if (god.state().on) godOn(false); }
-const godOverlay = () => $('layer').childElementCount > 0 || !$('findbar').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement !== editor && document.activeElement !== godInput;
-const godEcho = (pend) => (pend ? `God-mode · ${pend}-` : GOD_IDLE);
-
-function godPress(key, shift = false) {
-  const pend = keymap.pending();
-  const r = god.key(key, { shift, pending: pend !== '', accepts: (c) => nextKeys(TEXT_KEYS, pend).some((e) => e.chord === c) });
-  if (r.kind === 'off') { godScreenOff(); return; }
-  if (r.kind === 'cancel') { godScreen.armed(false); keymap.reset(); godScreen.cardFor([]); godScreen.say(GOD_IDLE); message(''); return; }
-  if (r.kind === 'literal') { godScreen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.on ? 'literal' : ''}`.trim()); return; }
-  if (r.kind === 'meta') {
-    godScreen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.text}`);
-    godScreen.armed(true);
-    if (!pend) showCard(nextKeys(TEXT_KEYS, '').filter((e) => e.chord.startsWith(r.text)));
-    return;
-  }
-  godScreen.armed(false);
-  if (r.kind === 'chord') godChord(r.chord);
-}
-
-/** One chord typed or tapped: a movement key, an editing key, or a step along a sequence. */
-async function godChord(chord) {
-  const pend = keymap.pending();
-  const full = [pend, chord].filter(Boolean).join(' ');
-  const text = viewMode() === 'text';
-  if (!pend && GOD_ARROWS[chord]) {
-    if (text) pressKey(GOD_ARROWS[chord], { ctrl: false, meta: false, shift: false });
-    else if (chord === '<up>' || chord === '<down>') moveGodHead(chord === '<up>' ? -1 : 1);
-    else sideGodHead(chord === '<left>' ? -1 : 1);
-    return;
-  }
-  if (!pend && !text && chord === 'RET' && godActivate()) return;
-  if (!pend && text && chord === 'DEL') { invoke('delete-backward-char'); return; }
-  if (!pend && text && chord === 'RET' && !inTable()) { invoke('newline-and-maybe-indent'); return; }
-  const command = TEXT_KEYS[full];
-  if (text) runChord(chord, { preventDefault() {} }, true);
-  else {
-    const r = keymap.press(chord);
-    if (r.kind === 'run' && (r.command === 'next-line' || r.command === 'previous-line')) { moveGodHead(r.command === 'next-line' ? 1 : -1); keymap.reset(); }
-    else if (r.kind === 'run') { message(''); await runCommand(r.command); if ($('message').classList.contains('error')) beep(); }
-    else if (r.kind === 'prefix') message(r.echo);
-    else { message(r.echo ?? `${chord} is undefined`, true); beep(); }
-  }
-  if (!god.state().on) return;
-  const after = keymap.pending();
-  showCard(after ? nextKeys(TEXT_KEYS, after) : []);
-  if (after) { godScreen.say(godEcho(after)); if ($('message').textContent === `${after}-`) message(''); return; }
-  god.done();
-  godScreen.say(command ? `God-mode · ${full} → ${commandLabel(command)}` : GOD_IDLE);
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
-  if (!god.state().on) {
-    if (e.key === 'Escape' && emacsKeys() && !godOverlay() && !describing) { e.preventDefault(); e.stopPropagation(); godOn(true); }
-    return;
-  }
-  if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229) return;
-  if (godOverlay()) return;
-  e.preventDefault();
-  e.stopPropagation();
-  godPress(e.key, e.shiftKey && e.key.length > 1);
-}, true);
-// An on-screen keyboard sends typed text, not key presses.
-document.addEventListener('beforeinput', (e) => {
-  if (!god.state().on || (e.target !== editor && e.target !== godInput)) return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (e.inputType === 'deleteContentBackward') godPress('Backspace');
-  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') godPress('Enter');
-  else if (e.data?.length === 1) godPress(e.data);
-}, true);
+const textTarget = createTextTarget({ keys: TEXT_KEYS, keymap, editor, mirror: $('mirror'), tint: $('godline'), h, focusPoint, focusEditor, pressKey, runChord, invoke, inTable,
+  active: () => viewMode() === 'text' && !currentBuffer()?.kind });
+const outlineTarget = createOutlineTarget({ keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
+  stepFold, openArchived: () => openArchived(), message: (...a) => message(...a), beep: () => beep(), runCommand: (c) => runCommand(c),
+  active: () => viewMode() === 'outline' && !currentBuffer()?.kind });
+const infoTargets = {};
+const infoTarget = (kind) => (infoTargets[kind] ??= createInfoTarget({ kind, reader: info, message: (...a) => message(...a), beep: () => beep() }));
+/** The target of the view in front: the Info or Help tab, else the Text or Outline view. */
+const keyTarget = () => { const kind = currentBuffer()?.kind; return kind ? infoTarget(kind) : viewMode() === 'text' ? textTarget : outlineTarget; };
+const godControl = createGodControl({
+  els: { card: $('godcard'), button: $('godbtn'), bar: $('godbar'), pad: $('godpad'), editor, input: godInput }, store: localStorage,
+  targets: () => [textTarget, outlineTarget], current: keyTarget, label: commandLabel,
+  settings: { card: godCardOn, emacsKeys }, message: (...a) => message(...a), busy: () => describing !== null,
+  ignores: (e) => MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229,
+});
+const keys = createKeyRouter({
+  overlay: () => $('layer').childElementCount > 0 || !$('findbar').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement !== editor && document.activeElement !== godInput,
+  view: () => { const kind = currentBuffer()?.kind; return kind ? { nativeKey: (e) => info.key(kind, e) } : null; },
+});
+keys.attach(godControl.routing);
 
 window.addEventListener('beforeunload', (e) => { if (session.unsavedIds().length) e.preventDefault(); });
 
