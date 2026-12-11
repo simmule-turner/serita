@@ -63,6 +63,7 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
 export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
   let head = null;
   let col = 0;
+  let on = false;
   const stops = () => [...root.querySelectorAll('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]')];
   const cells = (tr) => [...tr.querySelectorAll('td:not(.num) .cell')];
   const here = () => stops().find((e) => Number(e.dataset.line) === head);
@@ -74,7 +75,8 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
     /** The heading at or above a line: what the heading commands act on when the current row is not a heading. */
     headingAbove: (line) => [...analysis().heads].reverse().find((x) => x.line <= line)?.line ?? null,
     enter() {},
-    paint(on) {
+    paint(now, scroll = true) {
+      on = now;
       for (const e of root.querySelectorAll('.godcur, .godtable, .godcell')) e.classList.remove('godcur', 'godtable', 'godcell');
       if (!on || !active()) return;
       const all = stops();
@@ -88,7 +90,7 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
         col = Math.max(0, Math.min(cs.length - 1, col));
         cs[col]?.closest('td').classList.add('godcell');
       }
-      row.scrollIntoView({ block: 'nearest' });
+      if (scroll) row.scrollIntoView({ block: 'nearest' });
     },
     arrow(chord) {
       if (chord === '<up>' || chord === '<down>') {
@@ -122,6 +124,16 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
       else { message(r.echo ?? `${chord} is undefined`, true); beep(); }
     },
   };
+  // What a finger touches becomes current, as a click puts point in Emacs: a swipe or a tap on a row acts on that row, and the tint goes there.
+  root.addEventListener('pointerdown', (e) => {
+    if (!on || !active()) return;
+    const row = e.target.closest?.('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]');
+    if (!row || row.dataset.line === undefined) return;
+    head = Number(row.dataset.line);
+    const cell = e.target.closest?.('td:not(.num)');
+    if (row.tagName === 'TR' && cell) col = Math.max(0, cells(row).findIndex((c) => c.closest('td') === cell));
+    target.paint(true, false);
+  }, true);
   return target;
 }
 

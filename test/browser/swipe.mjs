@@ -1,0 +1,64 @@
+// 0.17.45 in headless Chrome with real touch events: a sideways swipe on the Calendar moves the month and on the Agenda moves the day.
+// (touch-action: pan-x pan-y on panels made the browser take the swipe as a pan and cancel it; mouse-driven tests cannot see that.)
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}swipe: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const cdp = await page.context().newCDPSession(page);
+const swipe = async (x0, x1) => {
+  const box = await page.locator('.sheet .abody').first().boundingBox();
+  const y = Math.round(box.y + Math.min(box.height / 2, 60));
+  const pt = (x, yy) => [{ x, y: yy, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y) });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + ((x1 - x0) * i) / 8, y + i) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(300);
+};
+await page.click('#btn-view');
+await page.locator('.sheet').getByRole('button', { name: /^Calendar/ }).click();
+await page.waitForSelector('.sheet.calendar .cal');
+const month = () => page.locator('.sheet.calendar .atitlebar').textContent();
+const m0 = await month();
+await swipe(300, 100);
+const m1 = await month();
+ok(m1 !== m0, `a swipe left moves the Calendar to the next month (${m0} to ${m1})`);
+await swipe(100, 300);
+ok((await month()) === m0, 'a swipe right moves it back');
+await page.locator('.sheet .abar button', { hasText: 'Agenda' }).click();
+await page.waitForSelector('.sheet.agenda .abody');
+const day = () => page.locator('.sheet.agenda .abody').first().innerText().then((t) => t.split('\n')[0]);
+const d0 = await day();
+await swipe(300, 100);
+const d1 = await day();
+ok(d1 !== d0, `a swipe left moves the Agenda to the next day (${d0} to ${d1})`);
+await swipe(100, 300);
+ok((await day()) === d0, 'a swipe right moves it back');
+
+// With god-mode on in the Outline view, what a finger touches becomes the current row, so the tint is not left on the first row.
+await page.locator('.sheet .abar button[aria-label="Close"]').click();
+await page.evaluate(() => { const e = document.getElementById('editor'); e.value = '* One\nbody one\n* Two\nbody two\n** Child\n* Three\nbody three\n* Four\n'; e.dispatchEvent(new Event('input')); });
+await page.evaluate(() => document.getElementById('btn-view').click());
+const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+if (await view.count()) await view.first().click();
+await page.click('#godbtn');
+const cur = () => page.evaluate(() => document.querySelector('.godcur')?.innerText.replace(/\n/g, '|').slice(0, 20) ?? null);
+ok(/One/.test(await cur()), 'god-mode starts on the first row');
+const row = page.locator('.ol-head', { hasText: 'Three' }).first();
+const b = await row.boundingBox();
+const y = Math.round(b.y + b.height / 2);
+const pt = (x) => [{ x, y, id: 1 }];
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(330) });
+for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(330 - (180 * i) / 8) });
+await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+await page.waitForTimeout(400);
+ok(/Three/.test(await cur()), 'swiping a heading makes it the current row');
+ok(/FOLDED/.test(await page.locator('#message').innerText()), 'and the swipe still folds it');
+ok(errors.length === 0, 'no page errors: ' + errors.join(';'));
+await close();
+process.exit(failed ? 1 : 0);

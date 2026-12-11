@@ -63,7 +63,7 @@ await btn('Export').click();
 await sheet.getByLabel('Passphrase').fill('pw');
 const [dl] = await Promise.all([page.waitForEvent('download'), btn('Export').click()]);
 const exported = await readFile(await dl.path(), 'utf8');
-ok(/^serita-settings-\d{4}-\d\d-\d\d\.org$/.test(dl.suggestedFilename()) && !exported.includes('tok-123') && exported.includes('begin_encrypted'), 'Export downloads a dated Org file with the token encrypted');
+ok(/^serita-settings-\d{4}-\d\d-\d\d\.org$/.test(dl.suggestedFilename()) && !exported.includes('tok-123') && exported.includes('-----BEGIN PGP MESSAGE-----') && exported.includes(':crypt:'), 'Export downloads a dated Org file with the token in an OpenPGP :crypt: block');
 
 await page.evaluate(() => localStorage.clear());
 await page.reload();
