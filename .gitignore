@@ -1,3 +1,6 @@
 node_modules/
 *.zip
 .DS_Store
+shells/android/app/src/main/assets/
+shells/android/.gradle/
+shells/android/app/build/

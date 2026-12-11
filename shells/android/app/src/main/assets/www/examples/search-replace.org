@@ -1,9 +1,0 @@
-#+TITLE: Find and replace
-# CC0 1.0: public domain. C-s finds, C-M-s finds by Emacs regexp, M-% replaces one by one (y, n, !, q).
-
-* Practice
-The quick brown fox jumps over the lazy dog. The dog sleeps; the fox leaves.
-Dates look like 2026-11-23 and 2026-12-01; a regexp such as [0-9]+-[0-9]+-[0-9]+ finds both.
-
-* Agenda search and Save some buffers
-Agenda, Search lists the headings that match the words you type; tap one and the cursor is on its heading text. Edit this file without saving, then Files, Save some buffers, and answer d (the question is in the minibuffer; y saves, n skips, ! saves all, . saves this one and stops, q stops, C-r views the tab read-only, C-h lists the keys): a read-only *Diff* tab shows your changes against the file, and the question stays while you scroll it. In that tab n and p (or TAB) go to the next and previous hunk, N and P to the next and previous file, k removes the hunk at point (the whole file when it is the file's only hunk) and K the whole file, both onto the kill ring, and q closes it (Settings, Emacs keys must be on).

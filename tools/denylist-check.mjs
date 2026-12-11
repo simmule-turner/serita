@@ -11,7 +11,7 @@ function* walk(dir) {
   let entries;
   try { entries = readdirSync(dir); } catch { return; }
   for (const e of entries) {
-    if (e === 'node_modules' || e === '.git') continue;
+    if (e === 'node_modules' || e === '.git' || e === 'assets' || e === 'build') continue; // assets: the shell's generated copy of the app
     const p = join(dir, e);
     if (statSync(p).isDirectory()) yield* walk(p);
     else if (EXT.has(extname(p))) yield p;
