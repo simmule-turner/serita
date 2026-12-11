@@ -12,7 +12,7 @@ Put the cursor here, press Escape, then:
 - [ ] The tinted line is where the cursor is; in the Outline view the tinted row is the one C-n, C-p and the Up and Down arrows move through (headings, text, list items, table rows), and c t acts on its heading
 - [ ] In the Outline view, Right on a heading unfolds one level and Left folds one level; Return does what a tap on the row does
 - [ ] x n s narrows to this subtree and x n w widens again, in either view
-- [ ] In an Info or Help tab (Info in the main menu) the g button and the pad work: SPC n is Info-next, SPC ] the next node, c n and c p scroll a line, and the g button turns god-mode off
+- [ ] In an Info or Help tab (Info in the main menu) the g button and the pad work: one row is tinted, n and p (or Down and Up) move it, Right follows the link in the row, Left goes back, SPC ] is the next node, and the g button turns god-mode off
 * Another heading
 Tab cycles the fold of the heading; Shift then Tab cycles the whole document.
 ** A child

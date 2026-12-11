@@ -31,6 +31,28 @@ await page.click('#godpad button[aria-label="Down"]');
 ok(await page.locator('#godpad').isVisible(), 'the pad keys do not close god-mode');
 await page.click('#godbtn');
 ok(await page.locator('#godpad').isHidden(), 'the g button turns god-mode off in the Info tab');
+
+// The current row: tinted, moved by C-n and C-p and the arrows, Right follows its link, Left goes back
+await page.click('#godbtn');
+const rowText = () => page.evaluate(() => document.querySelector('#infopane .godcur')?.innerText.slice(0, 30) ?? null);
+const nodeName = () => page.locator('#infopane .atitlebar').first().textContent();
+ok((await page.locator('#infopane .godcur').count()) === 1, 'god-mode tints one row of the node');
+const r0 = await rowText();
+await page.keyboard.press('n'); // C-n
+await page.waitForTimeout(100);
+ok((await rowText()) !== r0 && (await page.locator('#infopane .godcur').count()) === 1, 'C-n moves the tint to the next row');
+await page.keyboard.press('p'); // C-p
+await page.waitForTimeout(100);
+ok((await rowText()) === r0, 'C-p moves it back');
+for (let i = 0; i < 30 && !(await page.evaluate(() => document.querySelector('#infopane .godcur')?.matches('.imenu .item'))); i++) await page.click('#godpad button[aria-label="Down"]');
+ok(await page.evaluate(() => document.querySelector('#infopane .godcur')?.matches('.imenu .item')), 'the Down arrow reaches a menu entry');
+const here = await nodeName();
+await page.click('#godpad button[aria-label="Right"]'); await page.waitForTimeout(200);
+ok((await nodeName()) !== here, 'Right follows the link of the row');
+await page.click('#godpad button[aria-label="Left"]'); await page.waitForTimeout(200);
+ok((await nodeName()) === here, 'Left goes back in the history');
+await page.click('#godbtn');
+ok((await page.locator('#infopane .godcur').count()) === 0, 'the tint goes when god-mode is off');
 const typed = await page.evaluate(() => document.getElementById('editor').value);
 ok(typed === '', 'nothing reached the editor');
 ok(errors.length === 0, 'no page errors: ' + errors.join(';'));

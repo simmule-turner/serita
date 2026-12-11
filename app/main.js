@@ -2227,6 +2227,7 @@ const babelUI = createBabel({ h, panel, put, message, failure, session, currentB
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
   show: (kind) => { leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
+  godOn: () => godControl.on(),
   closeTab: (kind) => { const b = session.state().buffers.find((x) => x.kind === kind); if (b) closeBuffer(b.id); },
   run: async (name) => { const e = PALETTE.find((x) => x.name === name); if (e) await invoke(e.command); },
   openExample: (name) => openSample(name) });
@@ -5979,7 +5980,7 @@ const infoTarget = (kind) => (infoTargets[kind] ??= createInfoTarget({ kind, rea
 const keyTarget = () => { const kind = currentBuffer()?.kind; return kind ? infoTarget(kind) : viewMode() === 'text' ? textTarget : outlineTarget; };
 const godControl = createGodControl({
   els: { card: $('godcard'), button: $('godbtn'), bar: $('godbar'), pad: $('godpad'), editor, input: godInput }, store: localStorage,
-  targets: () => [textTarget, outlineTarget], current: keyTarget, label: commandLabel,
+  targets: () => [textTarget, outlineTarget, infoTarget('info'), infoTarget('help')], current: keyTarget, label: commandLabel,
   settings: { card: godCardOn, emacsKeys }, message: (...a) => message(...a), busy: () => describing !== null,
   ignores: (e) => MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229,
 });

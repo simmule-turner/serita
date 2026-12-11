@@ -99,6 +99,8 @@ export function createInfo(ui) {
       const note = notes && notes.file === m.file && notes.node === n.name ? [h('div', { class: 'inote' }, ...notes.lines.map((l) => h('p', {}, l)))] : [];
       body.replaceChildren(h('h2', { class: 'ititle' }, n.level === 0 ? m.title : n.title), ...note, ...n.blocks.map(block), ...menu);
       if (marks) { highlight(body, marks); }
+      row = 0;
+      paintGod();
     };
     const highlight = (root, pattern) => {
       let re; try { re = emacsRegexp(pattern, !/[A-Z]/.test(pattern)); } catch { return; }
@@ -116,6 +118,28 @@ export function createInfo(ui) {
       links.forEach((l, i) => l.el.classList.toggle('on', i === current));
       links[current].el.scrollIntoView({ block: 'nearest' });
     };
+
+    // --- the god-mode cursor: one row of the node is current, tinted, and the keys of the reader act on it
+    let row = 0;
+    const ROWS = '.ititle, .inote p, :scope > p, :scope > pre, :scope > h3, :scope > ul, :scope > ol, li, .imenu .item';
+    const rows = () => [...body.querySelectorAll(ROWS)].filter((e) => !e.matches('ul, ol'));
+    /** Tints the current row while god-mode is on and this tab is in front; TAB and RET then start from the first link of the row. */
+    const paintGod = (on = ui.godOn?.()) => {
+      for (const e of body.querySelectorAll('.godcur')) e.classList.remove('godcur');
+      if (!on || !ui.isShown(kind)) return;
+      const all = rows();
+      row = Math.max(0, Math.min(all.length - 1, row));
+      const el = all[row];
+      if (!el) return;
+      el.classList.add('godcur');
+      const at = links.findIndex((l) => l.el === el || el.contains(l.el));
+      current = at;
+      links.forEach((l, i) => l.el.classList.toggle('on', i === current));
+      el.scrollIntoView({ block: 'nearest' });
+    };
+    const moveRow = (by) => { row += by; paintGod(true); };
+    /** After a page scroll the current row is the first one in view. */
+    const rowInView = () => { const top = body.getBoundingClientRect().top; const i = rows().findIndex((e) => e.getBoundingClientRect().bottom > top + 1); row = Math.max(0, i); paintGod(true); };
 
     // --- the sheets the moves open
     const gotoNode = async () => {
@@ -216,7 +240,11 @@ export function createInfo(ui) {
     };
     const keymap = createKeymap(Object.fromEntries(Object.entries(INFO_KEYS).filter(([k]) => k !== '1-9')));
     // Keys from god-mode that Info has no binding for: they move the text, as in Emacs.
-    const MOVES = { 'C-n': () => body.scrollBy({ top: 40 }), 'C-p': () => body.scrollBy({ top: -40 }), 'C-v': () => body.scrollBy({ top: page() }), 'M-v': () => body.scrollBy({ top: -page() }), 'M-<': () => { body.scrollTop = 0; }, 'M->': () => { body.scrollTop = body.scrollHeight; } };
+    const MOVES = {
+      'C-n': () => (ui.godOn?.() ? moveRow(1) : body.scrollBy({ top: 40 })), 'C-p': () => (ui.godOn?.() ? moveRow(-1) : body.scrollBy({ top: -40 })),
+      'C-v': () => { body.scrollBy({ top: page() }); if (ui.godOn?.()) rowInView(); }, 'M-v': () => { body.scrollBy({ top: -page() }); if (ui.godOn?.()) rowInView(); },
+      'M-<': () => { body.scrollTop = 0; if (ui.godOn?.()) { row = 0; paintGod(true); } }, 'M->': () => { body.scrollTop = body.scrollHeight; if (ui.godOn?.()) { row = rows().length - 1; paintGod(true); } },
+    };
     /** One chord, from the keyboard or from god-mode. */
     const press = (chord) => {
       if (keymap.pending() === '' && MOVES[chord]) { MOVES[chord](); return { kind: 'run' }; }
@@ -254,7 +282,7 @@ export function createInfo(ui) {
     return {
       el: sheet,
       where: () => `(${reader.at.file}) ${reader.at.node}`,
-      press, key: onKey, pending: () => keymap.pending(), reset: () => keymap.reset(),
+      press, key: onKey, paintGod, pending: () => keymap.pending(), reset: () => keymap.reset(),
       /** Moves to what was asked for; false when there is no such entry. */
       go(at) {
         if (at?.help) { if (!helpFor(at.help)) { message(`No documentation for ${[].concat(at.help).at(-1)}`, true); return false; } }
@@ -286,8 +314,10 @@ export function createInfo(ui) {
   const press = (kind, chord) => (views[kind] ? views[kind].press(chord) : { kind: 'none' });
   const pending = (kind) => (views[kind] ? views[kind].pending() : '');
   const reset = (kind) => views[kind]?.reset();
+  /** God-mode went on or off (or the tab changed): the tint of the current row. */
+  const paintGod = (kind, on) => views[kind]?.paintGod(on);
   /** A key press for the reader in the tab `kind`, with Emacs keys on: the router hands it over when god-mode is not reading the keys. */
   const key = (kind, e) => views[kind]?.key(e);
 
-  return { open, element, where, press, pending, reset, key };
+  return { open, element, where, press, pending, reset, key, paintGod };
 }

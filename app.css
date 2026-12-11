@@ -111,7 +111,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .sheet .plot { color: var(--fg); }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 18px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: 0; }
-.ol-line { position: relative; }
+.ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
 .ol-line .ichev { position: absolute; left: max(0px, calc(var(--pad, 32px) - 24px)); top: 0; min-height: 1.5em; height: 1.5em; width: 24px; font-size: 20px; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .ol-line .dots { color: var(--muted); }
 
@@ -377,4 +377,5 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .ol-line.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 .ol-table.godtable { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ol-table tr.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: none; }
+.info .godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); } /* the current row of an Info or Help tab in god-mode */
 .ol-table td.godcell { background: color-mix(in srgb, var(--accent) 38%, transparent); }

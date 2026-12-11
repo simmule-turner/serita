@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.46
+In god-mode the Outline view now selects a row only on a sideways swipe: scrolling up or down no longer moves the selection, a swipe from left to right selects a row, and a swipe from right to left still folds a heading and selects it. In the Info and Help tabs god-mode tints one row of the node, which n, p and the arrows move; Right follows its link and Left goes back, so you can see where the cursor is.
+Verified: the swipe and god-mode browser tests, and the unit run.
+
 * 0.17.45
 Swiping the Agenda and the Calendar works again on phones: since 0.17.23 the browser took a sideways drag in panels as a pan and cancelled the swipe. With god-mode on in the Outline view, touching a row now makes it the current one, so swiping a heading no longer leaves the tint on the first row.
 Verified: a browser test that swipes with real touch events, the god-mode browser tests, and the unit run.

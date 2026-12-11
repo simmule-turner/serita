@@ -90,7 +90,7 @@ God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the fl
 - ~/~ and ~f~ :: ~/~ is undo; ~f /~ is redo.
 - Esc :: cancels a half-typed sequence, or turns god-mode off.
 
-In the Info and Help tabs the g button and the pad work too, and the keys are Info's: ~SPC n~ is ~n~ (next node), ~SPC \]~ the next node in order, ~c n~ and ~c p~ (and Down and Up) scroll a line, ~g v~ scrolls back a page. The g button turns god-mode off there as well.
+In the Info and Help tabs the g button and the pad work too, and the keys are Info's. One row of the node is tinted: ~n~ and ~p~ (and Down and Up) move it, Right does what Return does on it (follows its link), and Left goes back in the history. ~SPC ]~ is the next node and ~SPC [~ the previous one.
 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 

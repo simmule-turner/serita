@@ -124,20 +124,28 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
       else { message(r.echo ?? `${chord} is undefined`, true); beep(); }
     },
   };
-  // What a finger touches becomes current, as a click puts point in Emacs: a swipe or a tap on a row acts on that row, and the tint goes there.
+  // A mostly sideways swipe (at least 60 px) on a row makes it current, as a click puts point in Emacs; a tap or a scroll up or down does not. The swipe from
+  // right to left also folds a heading (the view does that); the capture phase runs first, so the tint is on the row before the view redraws.
+  let touch = null;
   root.addEventListener('pointerdown', (e) => {
-    if (!on || !active()) return;
-    const row = e.target.closest?.('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]');
-    if (!row || row.dataset.line === undefined) return;
-    head = Number(row.dataset.line);
-    const cell = e.target.closest?.('td:not(.num)');
-    if (row.tagName === 'TR' && cell) col = Math.max(0, cells(row).findIndex((c) => c.closest('td') === cell));
+    const row = on && active() ? e.target.closest?.('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]') : null;
+    touch = row && row.dataset.line !== undefined ? { row, cell: e.target.closest?.('td:not(.num)'), x: e.clientX, y: e.clientY } : null;
+  }, true);
+  root.addEventListener('pointercancel', () => { touch = null; }, true);
+  root.addEventListener('pointerup', (e) => {
+    const t = touch;
+    touch = null;
+    if (!t || !on || !active()) return;
+    const dx = e.clientX - t.x;
+    if (Math.abs(dx) < 60 || Math.abs(dx) <= 1.5 * Math.abs(e.clientY - t.y)) return;
+    head = Number(t.row.dataset.line);
+    if (t.row.tagName === 'TR' && t.cell) col = Math.max(0, cells(t.row).findIndex((c) => c.closest('td') === t.cell));
     target.paint(true, false);
   }, true);
   return target;
 }
 
-/** The Info and Help tabs: the reader's own keys; Up and Down scroll a line. */
+/** The Info and Help tabs: the reader's own keys, with a tinted current row that Up and Down move, Right follows and Left goes back from. */
 export function createInfoTarget({ kind, reader, message, beep }) {
   const target = {
     id: kind, keys: INFO_KEYS,
@@ -145,8 +153,12 @@ export function createInfoTarget({ kind, reader, message, beep }) {
     reset: () => reader.reset(kind),
     head: () => null,
     enter() {},
-    paint() {},
-    arrow(chord) { const c = { '<up>': 'C-p', '<down>': 'C-n' }[chord]; if (c) reader.press(kind, c); },
+    paint: (on) => reader.paintGod(kind, on),
+    // Up and Down move the current row; Right does what Return does on it (follows its link), Left goes back in the history.
+    arrow(chord) {
+      const c = { '<up>': 'C-p', '<down>': 'C-n', '<right>': 'RET', '<left>': 'l' }[chord];
+      if (c) target.chord(c, '');
+    },
     chord(chord, pending) {
       const r = reader.press(kind, chord);
       if (r.kind === 'none') { message(r.echo ?? `${[pending, chord].filter(Boolean).join(' ')} is undefined`, true); beep(); }

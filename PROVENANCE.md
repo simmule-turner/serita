@@ -476,6 +476,9 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code, from the conformance runs 0.1.149 to 0.1.156 (Emacs 30.1, Org 9.7.11, gpg 2.x; no Emacs, Org or gpg source was read). `core/defun.js` and `core/orgtree.js` fit C-M-a, C-M-e and C-M-h at every point of about 100 small Org structures (table rows, nested headings, preambles, blank lines before list items), and C-M-h with a count of 1 or more and repeated; `core/diffmode.js` fits n, p, N, P, TAB and M-n, M-p, M-N, M-P over 27 key and diff combinations and the colors of `app.css` are the values the runs showed; `core/crypt.js` keeps blank lines around the text outside the message and starts the message of a heading at the end of a file on its own line. The fixtures hold the answers; the tests replay them.
 
 
+### 0.17.46: `app/ui/info.js`, `app/ui/godtargets.js`, `app/main.js`, `app.css`, `test/browser/godinfo.mjs`, `test/browser/swipe.mjs`, `README.org`, `examples/god-mode.org`
+- Original code. With god-mode on in the Outline view, a mostly sideways swipe on a row (heading, line or list item) selects it and a scroll or a tap does not; `test/browser/swipe.mjs` checks it with real touch events. With god-mode on in the Info and Help tabs one row of the node is tinted; n, p and the arrows move it, Right follows the link in the row and Left goes back in the history; `test/browser/godinfo.mjs` checks it.
+
 ### 0.17.45: `test/browser/app.mjs`, `app.css`, `test/browser/swipe.mjs`, `app/ui/godtargets.js`
 - Original code. A browser test that swipes the Calendar and the Agenda with real touch events (`test/browser/swipe.mjs`), a rule in `app.css` that lets those two panels keep their sideways swipe, and `app/ui/godtargets.js`: with god-mode on in the Outline view, the row a finger touches becomes the current one. The Export check now looks for an OpenPGP message under a :crypt: heading, which is what the export has written since 0.17.42.
 
