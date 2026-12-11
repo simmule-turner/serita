@@ -27,7 +27,7 @@ android {
         create("release") {
             val path = System.getenv("SERITA_KEYSTORE") ?: throw GradleException("SERITA_KEYSTORE is not set: the build needs the signing key (see shells/android/README.md)")
             storeFile = file(path)
-            storePassword = System.getenv("SERITA_KEYSTORE_PASSWORD") ?: throw GradleException("SERITA_KEYSTORE_PASSWORD is not set")
+            storePassword = (System.getenv("SERITA_KEYSTORE_PASSWORD") ?: throw GradleException("SERITA_KEYSTORE_PASSWORD is not set")).trim() // a pasted secret often ends in a newline
             keyAlias = "serita"
             keyPassword = storePassword
         }
