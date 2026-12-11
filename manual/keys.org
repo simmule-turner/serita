@@ -205,6 +205,20 @@ Emacs's own keys, in the Text view.
 - clear-rectangle :: C-x r c blanks the rectangle with spaces.
 - open-rectangle :: C-x r o shifts the text of the rectangle right by its width.
 - rectangle-number-lines :: C-x r N puts 1, 2, 3 in front of the rectangle's lines.
+- kmacro-start-macro :: C-x ( starts recording the keys you press as a keyboard macro; the keys also run as you press them. C-u C-x ( runs the last macro and then adds to it; C-u C-u C-x ( adds without running it first; a number sets the macro counter.
+- kmacro-end-macro :: C-x ) stops recording. A macro with nothing in it is ignored. With a number the macro runs that many times more.
+- kmacro-end-and-call-macro :: C-x e ends the macro if one is being recorded, then runs it. C-u 3 C-x e runs it three times, and C-u 0 C-x e until it fails (the end of the buffer, say), keeping what it did; pressing e again runs it once more.
+- kmacro-end-or-call-macro :: F4 or C-x C-k C-k ends the macro if one is being recorded, else runs it.
+- kmacro-start-macro-or-insert-counter :: F3 starts recording, or inserts the macro counter while recording.
+- call-last-kbd-macro :: runs the last macro; a number says how many times, 0 until it fails.
+- apply-macro-to-region-lines :: C-x C-k r runs the macro at the start of each line that begins inside the region.
+- kmacro-insert-counter :: C-x C-k TAB inserts the macro counter (0 at first) and adds 1 to it; a number adds that instead, and C-u inserts the previous value without changing it. Inside a macro each run inserts the next number.
+- kmacro-set-counter :: C-x C-k C-c sets the macro counter to the number given, or asks.
+- kmacro-add-counter :: C-x C-k C-a adds the number given, or asks, to the macro counter.
+- kmacro-set-format :: C-x C-k C-f sets how the counter is written: %d, %03d, x%02d- and so on; an empty answer goes back to %d.
+- quoted-insert :: C-q inserts the next key as it is: C-q C-a inserts the character 1, C-q TAB a tab. Octal digits insert a character by number (C-q 1 0 1 inserts A, after three digits or any other key); the key that ends the number is typed as usual. C-u 3 C-q repeats the character. C-q RET inserts a newline.
+- recenter-top-bottom :: C-l scrolls so the cursor line is in the middle of the screen; pressed again it goes to the top, then the bottom. With a number, C-u 3 C-l puts the line three lines from the top, and a negative number counts from the bottom.
+- move-to-window-line-top-bottom :: M-r moves the cursor to the middle line of the screen, then the top line, then the bottom line. With a number it goes to that screen line (negative counts from the bottom).
 - list-buffers :: C-x C-b opens the *Buffer List* tab: one row per tab with a mark column (. for the tab you came from, % read-only, * unsaved), its name, size, mode and file. In it n, p and SPC move, RET, f, o, 1, 2 and v go to the tab on the row, d and k mark it for closing, s marks it for saving, u removes a mark, x does what the marks say, g refreshes and q closes the list.
 - org-toggle-tags-groups :: C-c C-x q turns tag groups on or off. With groups on, a tag that names a group in a #+TAGS line such as [ work : office meeting ] also matches the tags in it when you search by tag (sparse tree, tags view).
 - copy-to-register :: C-x r s asks for a register (one letter or digit) and puts the region in it; with C-u the region is cut.

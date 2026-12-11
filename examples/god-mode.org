@@ -44,3 +44,11 @@ Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r
 
 * Listing the tabs
 Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=.
+
+* Typing a key as it is, and moving the screen
+=C-q= then =C-a= inserts a real Control-A character; =C-q 1 0 1= inserts =A=. On a long file press =C-l= to put the cursor line in the middle of the screen, again for the top, again for the bottom. =M-r= moves the cursor to the middle, top and bottom lines of the screen in the same way.
+
+In the minibuffer (=M-x= for one), =M-p= brings back the last thing you typed there, =M-n= goes forward again, and =M-r= asks for a regexp to find an older one.
+
+* A keyboard macro
+Put the cursor at the start of the next line and press =C-x ( C-a * SPC C-n C-x )=: that records "put =* = at the start of the line, then go down one line". Now =C-x e= repeats it for the next line, and =C-u 5 C-x e= five more times. To number lines, use =C-x C-k TAB= inside the macro; each run inserts the next number.

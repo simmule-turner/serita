@@ -51,7 +51,7 @@ await page.waitForFunction(() => /^Wrote /.test(document.getElementById('message
 ok(/^Wrote /.test(await msg()), `C-x C-s saves the tab (${await msg()})`);
 const count = () => page.locator('.tab').count();
 const n0 = await count();
-await ctrl('x'); await plain('k');
+await ctrl('x'); await page.keyboard.press(' '); await page.keyboard.press('k'); await page.waitForTimeout(80);
 await page.waitForSelector('#findbar:not([hidden])');
 ok(/Kill buffer \(default /.test(await page.locator('#findbar').textContent()), 'C-x k asks which buffer to kill');
 await page.keyboard.press('Enter');

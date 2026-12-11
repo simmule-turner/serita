@@ -5,12 +5,13 @@
 // work in the field too.
 
 import { h } from './dom.js';
+import { emacsRegexp } from '../../core/regexp.js';
 
 /**
  * @param {{ root: HTMLElement, list: HTMLElement, bell: () => void, restoreFocus?: () => void }} deps  `root` is the row, `list` the completions,
  * `onOpen` is called whenever a question opens (it takes the keys), `restoreFocus` puts the cursor back where it was when the minibuffer closes, `fieldKeys(event, input)` edits the field for Emacs's editing keys and says whether it did.
  */
-export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false, onOpen = () => {} }) {
+export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false, onOpen = () => {}, notify = () => {} }) {
   const history = new Map();
   let active = null;
 
@@ -19,7 +20,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * `complete(text)` gives [{ label, value, hint? }]; the list follows the text.
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
     onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
@@ -28,10 +29,11 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     const field = h('label', { class: 'field' }, label, input);
     let items = [];
     let at = 0;
+    let listAll = false;
     const showList = () => {
       items = complete ? complete(input.value) : [];
       at = Math.min(at, Math.max(0, items.length - 1));
-      list.replaceChildren(...items.slice(0, showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => (onPick ? onPick(it) : (input.value = it.value, showList(), input.focus())) },
+      list.replaceChildren(...items.slice(0, listAll ? 30 : showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => (onPick ? onPick(it) : (input.value = it.value, showList(), input.focus())) },
         h('span', {}, it.label), it.hint ? h('span', { class: 'hint' }, it.hint) : null)));
       list.hidden = items.length === 0;
       const on = list.querySelector('.on');
@@ -58,20 +60,77 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       },
       chosen: () => items[at] ?? null,
     };
-    input.addEventListener('input', () => { at = 0; showList(); onInput(input.value); });
+    input.addEventListener('input', () => { at = 0; listAll = false; showList(); onInput(input.value); });
+    // History: M-p and the up arrow go to older answers, M-n and the down arrow to newer ones and then to the defaults the question offers.
+    // M-r and M-s ask for a regexp and go to the older or newer answer that matches it.
+    const past = () => (historyKey ? history.get(historyKey) ?? [] : []);
+    let pos = 0; // 0 is what was typed, 1 the newest answer; below 0 the defaults
+    let typed = null;
+    let searching = null; // { dir, saved, savedPrompt } while the regexp for M-r or M-s is being read
+    const show = (v) => { input.value = v; at = 0; showList(); onInput(v); };
+    const older = () => {
+      if (pos >= past().length) { notify('Beginning of history; no preceding item', true); bell(); return; }
+      if (pos === 0) typed = input.value;
+      pos++;
+      show(past()[past().length - pos]);
+    };
+    const newer = () => {
+      if (pos <= -future.length) { notify(future.length ? 'End of defaults; no next item' : 'End of history; no default available', true); bell(); return; }
+      pos--;
+      show(pos > 0 ? past()[past().length - pos] : pos === 0 ? typed ?? '' : future[-pos - 1]);
+    };
+    const matching = (dir, re) => {
+      for (let i = pos + dir; i >= 1 - future.length && i <= past().length; i += dir) {
+        const v = i > 0 ? past()[past().length - i] : i === 0 ? typed ?? '' : future[-i - 1];
+        if (i === 0 || re.test(v)) { pos = i; show(v); return true; }
+      }
+      return false;
+    };
     input.addEventListener('keydown', (e) => {
+      if (searching) {
+        if (e.key === 'Enter' || e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) {
+          e.preventDefault(); e.stopPropagation();
+          const s = searching;
+          searching = null;
+          self.setPrompt(s.savedPrompt);
+          const rx = input.value;
+          input.value = s.saved;
+          if (e.key === 'Enter' && rx !== '') {
+            let re = null;
+            try { re = emacsRegexp(rx); } catch { notify('Invalid regexp', true); }
+            if (re && !matching(s.dir, re)) { notify(s.dir > 0 ? 'No earlier matching history item' : 'No later matching history item', true); bell(); }
+          }
+        }
+        return;
+      }
       if (onKey(e)) return;
       if (fieldKeys(e, input)) { e.preventDefault(); return; }
-      const past = historyKey ? history.get(historyKey) ?? [] : [];
+      const alt = e.altKey && !e.ctrlKey && !e.metaKey;
       if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); at = (at + 1) % Math.min(6, items.length); showList(); }
       else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); at = (at + Math.min(6, items.length) - 1) % Math.min(6, items.length); showList(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); older(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); newer(); }
       else if (e.key === 'Tab' && items.length) { e.preventDefault(); input.value = items[at].value; showList(); onInput(input.value); }
-      else if (e.altKey && (e.key === 'p' || e.key === 'n') && past.length) {
+      else if (alt && e.key === 'p') { e.preventDefault(); older(); }
+      else if (alt && e.key === 'n') { e.preventDefault(); newer(); }
+      else if (alt && (e.key === 'r' || e.key === 's')) {
         e.preventDefault();
-        const i = (self.h ?? past.length) + (e.key === 'p' ? -1 : 1);
-        self.h = Math.min(past.length - 1, Math.max(0, i));
-        input.value = past[self.h];
-        showList();
+        searching = { dir: e.key === 'r' ? 1 : -1, saved: input.value, savedPrompt: label.textContent };
+        self.setPrompt(e.key === 'r' ? 'Previous element matching (regexp): ' : 'Next element matching (regexp): ');
+        input.value = '';
+      } else if (alt && e.key === '<') { e.preventDefault(); input.setSelectionRange(0, 0); }
+      else if (alt && e.key === '>') { e.preventDefault(); input.setSelectionRange(input.value.length, input.value.length); }
+      else if (wordComplete && !e.ctrlKey && !e.altKey && !e.metaKey && e.key === '?') { e.preventDefault(); listAll = true; showList(); }
+      else if (wordComplete && !e.ctrlKey && !e.altKey && !e.metaKey && e.key === ' ') {
+        e.preventDefault();
+        // complete up to the end of the next word, as far as the matches agree
+        const text = input.value;
+        const names = (complete ? complete(text) : []).map((it) => it.value).filter((v) => v.toLowerCase().startsWith(text.toLowerCase()));
+        let common = names[0] ?? '';
+        for (const v of names) { let k = 0; while (k < common.length && k < v.length && common[k].toLowerCase() === v[k].toLowerCase()) k++; common = common.slice(0, k); }
+        if (common.length <= text.length) { bell(); return; }
+        const cut = common.slice(text.length).search(/[- _/]/);
+        show(cut < 0 ? common : common.slice(0, text.length + cut + 1));
       }
     });
     root.classList.toggle('stack', stack);
@@ -92,7 +151,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * @returns {Promise<string | undefined>}
    */
   /** `key` is a regexp: an answer it matches is taken at once, like a question Emacs reads one key for. */
-  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false }) {
+  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false, future = [], wordComplete = false }) {
     return new Promise((resolve) => {
       let mb;
       const done = (v) => { mb.remember(v ?? ''); mb.close(); resolve(v); };
@@ -103,7 +162,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         done(require && pick && !complete(text).some((c) => c.value === text) ? pick.value : text);
       };
       mb = open({
-        prompt, value, complete, historyKey, inputMode, secret, showAll, longPrompt: prompt.length > 24,
+        prompt, value, complete, historyKey, inputMode, secret, showAll, future, wordComplete: wordComplete && complete !== null, longPrompt: prompt.length > 24,
         onInput: (t) => { if (key?.test(t)) done(t); },
         buttons: [{ label: '✓', aria: 'Accept', onclick: accept }, { label: '✕', aria: 'Cancel', onclick: cancel }],
         onPick: complete && !fill ? (it) => done(it.value) : null,

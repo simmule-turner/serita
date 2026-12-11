@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.50
+Keyboard macros work: C-x ( records your keys, typed text and answers, C-x ) ends, C-x e runs it (C-u 3 C-x e three times, C-u 0 C-x e until it fails), and C-x C-k r runs it on each line of the region, with the macro counter and its format. C-q inserts the next key as typed or by octal number, C-l and M-r move the cursor line or the cursor to the middle, top and bottom of the screen, and the minibuffer gains M-r, M-s, M-<, M->, the arrow keys for history, and SPC and ? in M-x.
+Verified: the unit run and the macro, quoted-insert, window, minibuffer and file-key browser tests; macro counts, counter and region lines against Emacs 30.1 answers.
+
 * 0.17.49
 The Emacs file, rectangle, register and tag-group keys now work, each matched to Emacs 30.1 answers. C-x C-s, C-x C-w, C-x C-f, C-x i, C-x b, C-x k and C-x s save, open and close tabs (C-x C-f and C-x i use the Open sheet); C-x C-b lists the tabs in a *Buffer List*; C-x r k, d, c, o, N, t, M-w and y handle rectangles; C-x r s, r, i, SPC, j, n and + handle registers; Diff k and K kill a hunk or file; and C-c C-x q turns on tag groups from #+TAGS lines.
 Verified: the unit run (12,315) and the file-key, rectangle-key, god-mode and Save-some-buffers browser tests.

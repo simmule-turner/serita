@@ -49,6 +49,7 @@ import * as rect from '../core/rect.js';
 import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile } from '../core/diffmode.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
+import { formatCounter, lineStartsIn } from '../core/kmacro.js';
 import { bufferListText, BUFFER_LIST_TITLE } from '../core/buflist.js';
 import { tagGroupState } from '../core/taggroups.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -807,6 +808,19 @@ const DIFF_MOVES = {
   N: [nextFile, 'No next file'], 'M-N': [nextFile, 'No next file'],
   P: [prevFile, 'No previous file'], 'M-P': [prevFile, 'No previous file'],
 };
+/** The character a key press stands for when it is quoted: C-a is 1, TAB 9, RET a newline (the text area cannot hold a carriage return), ESC 27, DEL 127; null for a key that is not a character. */
+function quotedCode(e) {
+  const named = { Tab: 9, Enter: 10, Escape: 27, Backspace: 127 };
+  if (e.altKey || e.metaKey) return null;
+  if (e.key in named) return named[e.key];
+  if ([...e.key].length !== 1) return null;
+  if (!e.ctrlKey) return e.key.codePointAt(0);
+  const c = e.key.toUpperCase();
+  if (/^[@-_]$/.test(c)) return c.charCodeAt(0) - 64;
+  if (c === ' ') return 0;
+  if (c === '?') return 127;
+  return null;
+}
 /** The *Buffer List*: the tabs it lists in row order, and the rows marked D (delete) or S (save). */
 let bufferListIds = [];
 const bufferListMarks = new Map();
@@ -1328,7 +1342,7 @@ async function openSamples() {
 let finding = null;
 let lastSearch = '';
 const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
-const mini = createMinibuffer({ onOpen: () => keys.takeKeys(), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); } });
+const mini = createMinibuffer({ onOpen: () => keys.takeKeys(), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); }, notify: (t, e) => message(t, e) });
 
 /** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false) {
@@ -4433,6 +4447,7 @@ function setMajorMode(mode) {
 }
 
 function invoke(name) {
+  if (name !== 'recenter-top-bottom' && name !== 'move-to-window-line-top-bottom') lastRecenter = null;
   if (ARG_KEYS.test(name)) return COMMANDS[name]();
   arg = argValue(argState);
   argState = NO_ARG;
@@ -4445,6 +4460,8 @@ let repeatArmed = false;
 /** The M-/ in progress: the state it left, kept only while M-/ is the command before. */
 let lastDab = null;
 let wasDab = null;
+/** C-l and M-r cycle through the middle, the top and the bottom while they follow each other: the step they were at and where the cursor was. */
+let lastRecenter = null;
 const echoArg = () => message(`${argLabel(argState)}-`);
 
 /** Whole-buffer visibility with an argument: S-TAB with a number shows the headings down to that level and C-u goes back to the startup visibility; TAB's C-u cycles, C-u C-u is the startup visibility and C-u C-u C-u shows everything. */
@@ -5104,7 +5121,7 @@ Object.assign(COMMANDS, {
     const others = s.buffers.filter((x) => x.id !== s.current);
     const dflt = (s.buffers.find((x) => x.id === previousId) ?? others[0])?.title;
     const items = s.buffers.map((x) => ({ label: x.title, value: x.title }));
-    const typed = await askText({ prompt: dflt ? `Switch to buffer (default ${dflt}): ` : 'Switch to buffer: ', title: 'Switch to buffer', complete: (t) => items.filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    const typed = await askText({ prompt: dflt ? `Switch to buffer (default ${dflt}): ` : 'Switch to buffer: ', title: 'Switch to buffer', future: dflt ? [dflt] : [], complete: (t) => items.filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
     if (typed === undefined) return;
     const want = typed === '' ? dflt : typed;
     const b = s.buffers.find((x) => x.title === want);
@@ -5115,7 +5132,7 @@ Object.assign(COMMANDS, {
   },
   'kill-buffer': async () => {
     const s = session.state();
-    const typed = await askText({ prompt: `Kill buffer (default ${currentBuffer().title}): `, title: 'Kill buffer', complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    const typed = await askText({ prompt: `Kill buffer (default ${currentBuffer().title}): `, title: 'Kill buffer', future: [currentBuffer().title], complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
     if (typed === undefined) return;
     const b = typed === '' ? currentBuffer() : s.buffers.find((x) => x.title === typed);
     if (!b) { message(`No buffer named ${typed}`, true); return; }
@@ -5226,6 +5243,152 @@ Object.assign(COMMANDS, {
   'toggle-tag-groups': () => {
     tagGroupState.on = !tagGroupState.on;
     message(`Groups tags support has been turned ${tagGroupState.on ? 'on' : 'off'}`);
+  },
+  'kmacro-start-macro': async () => {
+    if (kmacro.defining) { message('Already defining keyboard macro.'); return; }
+    const a = arg;
+    if (a?.num !== undefined && a.list === undefined) kmacro.counter = a.num;
+    const append = a?.list !== undefined && a.num === undefined;
+    kmacro.pend = [];
+    kmacro.defining = { steps: [], base: append && kmacro.last ? kmacro.last : [] };
+    message('Defining kbd macro...');
+    if (append && a.list === 4 && kmacro.last) { kmacro.defining.running = true; await kmPlay(kmacro.last); }
+  },
+  'kmacro-end-macro': async () => {
+    if (!kmacro.defining) { message('Not defining kbd macro', true); return; }
+    const n = kmCount();
+    if (kmEnd() && n !== 1) await kmCall(n === 0 ? 0 : n - 1);
+  },
+  'kmacro-end-and-call-macro': async () => {
+    const n = kmCount();
+    if (kmacro.defining) { if (!kmEnd()) return; await kmCall(n === 0 ? 0 : n - 1); } else await kmCall(n);
+    kmacro.repeat = true;
+  },
+  'kmacro-end-or-call-macro': async () => {
+    if (kmacro.defining) { const n = kmCount(); if (kmEnd() && n !== 1) await kmCall(n === 0 ? 0 : n - 1); } else await kmCall(kmCount());
+  },
+  'kmacro-start-macro-or-insert-counter': async () => {
+    if (kmacro.defining) { COMMANDS['kmacro-insert-counter'](); kmPush({ k: 'chords', chords: ['C-x', 'C-k', 'TAB'] }); } else await COMMANDS['kmacro-start-macro']();
+  },
+  'call-last-kbd-macro': async () => { await kmCall(kmCount()); },
+  'kmacro-insert-counter': () => {
+    const a = arg;
+    if (a?.list !== undefined && a.num === undefined) { kmInsert(formatCounter(kmacro.format, kmacro.counter - kmacro.lastInc)); return; } // C-u: the value before the last step, and the counter stays
+    const inc = a?.num ?? 1;
+    kmInsert(formatCounter(kmacro.format, kmacro.counter));
+    kmacro.counter += inc;
+    kmacro.lastInc = inc;
+    kmCounterNote();
+  },
+  'kmacro-set-counter': async () => {
+    let n = arg?.num ?? arg?.list;
+    if (n === undefined) { const v = await askText({ prompt: 'Macro counter value: ', title: 'Set macro counter', value: String(kmacro.counter) }); if (v === undefined) return; n = parseInt(v, 10); if (Number.isNaN(n)) { message('Not a number', true); return; } }
+    kmacro.counter = n;
+    kmCounterNote();
+  },
+  'kmacro-add-counter': async () => {
+    let n = arg?.num ?? arg?.list;
+    if (n === undefined) { const v = await askText({ prompt: 'Add to macro counter: ', title: 'Add to macro counter', value: '1' }); if (v === undefined) return; n = parseInt(v, 10); if (Number.isNaN(n)) { message('Not a number', true); return; } }
+    kmacro.counter += n;
+    kmCounterNote();
+  },
+  'kmacro-set-format': async () => {
+    const v = await askText({ prompt: 'Macro counter format: ', title: 'Macro counter format', value: kmacro.format });
+    if (v === undefined) return;
+    kmacro.format = v === '' ? '%d' : v;
+  },
+  'apply-macro-to-region-lines': async () => {
+    if (!kmacro.last) { message('No keyboard macro has been defined', true); return; }
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    let bottom = Math.max(reg.point, reg.mark);
+    let point = cursorOffset();
+    let from = Math.min(reg.point, reg.mark);
+    markOf().active = false;
+    const starts = lineStartsIn(currentBuffer().text, from, bottom);
+    if (starts.length === 0) return;
+    let at = starts[0];
+    while (at < bottom && at <= currentBuffer().text.length) {
+      const before = currentBuffer().text;
+      placeOffset(at);
+      if (!(await kmPlay(kmacro.last))) { beep(); return; }
+      const after = currentBuffer().text;
+      const delta = after.length - before.length;
+      bottom += delta; // the text grows or shrinks inside the region
+      if (at < point) point += delta;
+      // the next line begins after the line this one is now on
+      const line = after.indexOf('\n', at);
+      if (line < 0) break;
+      at = line + 1;
+    }
+    placeOffset(Math.min(point, currentBuffer().text.length));
+  },
+  'quoted-insert': () => {
+    const count = arg?.num ?? 1;
+    if (count < 1) return;
+    let digits = '';
+    const put = (code) => {
+      const s = String.fromCodePoint(code).repeat(count);
+      const p = cursorOffset();
+      const t = currentBuffer().text;
+      if (runEdit(() => ({ text: t.slice(0, p) + s + t.slice(p) }))) placeOffset(p + s.length);
+    };
+    keys.read((e) => {
+      const octal = !e.ctrlKey && !e.altKey && !e.metaKey && /^[0-7]$/.test(e.key);
+      if (octal) {
+        digits += e.key;
+        if (digits.length === 3) { keys.read(null); put(parseInt(digits, 8)); }
+        return;
+      }
+      keys.read(null);
+      if (digits !== '') {
+        put(parseInt(digits, 8));
+        // the key that ended the number is typed as usual
+        if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) put(e.key.codePointAt(0));
+        else editor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
+        return;
+      }
+      const code = quotedCode(e);
+      if (code === null) { message('Non-character input-event', true); beep(); return; }
+      put(code);
+    });
+    message('C-q-');
+  },
+  'recenter-top-bottom': () => {
+    const lh = parseFloat(getComputedStyle(editor).lineHeight);
+    const p = focusPoint();
+    const top = caretTop(p);
+    const h = editor.clientHeight;
+    if (arg?.num !== undefined && arg.list === undefined) editor.scrollTop = arg.num >= 0 ? top - arg.num * lh : top + -arg.num * lh - h; // a number puts the cursor line that many lines from the top, or from the bottom when negative
+    else {
+      const step = !arg && lastRecenter?.name === 'recenter-top-bottom' && lastRecenter.p === p ? (lastRecenter.step + 1) % 3 : 0;
+      editor.scrollTop = [top - (h - lh) / 2, top, top + lh - h][step];
+      lastRecenter = { name: 'recenter-top-bottom', p, step };
+    }
+  },
+  'move-to-window-line-top-bottom': () => {
+    const css = getComputedStyle(editor);
+    const lh = parseFloat(css.lineHeight);
+    const pad = parseFloat(css.paddingTop);
+    const rows = Math.max(1, Math.floor(editor.clientHeight / lh));
+    const rowOf = (q) => Math.round((caretTop(q) - pad) / lh);
+    const first = Math.max(0, Math.round((editor.scrollTop - pad) / lh));
+    const last = rowOf(editor.value.length);
+    const here = focusPoint();
+    let step = 0;
+    let row;
+    if (arg?.num !== undefined && arg.list === undefined) row = arg.num >= 0 ? arg.num : rows + arg.num;
+    else {
+      step = !arg && lastRecenter?.name === 'move-to-window-line-top-bottom' && lastRecenter.p === here ? (lastRecenter.step + 1) % 3 : 0;
+      row = [Math.floor(rows / 2), 0, rows - 1][step];
+    }
+    const want = Math.min(first + Math.max(0, Math.min(rows - 1, row)), last);
+    let lo = 0;
+    let hi = editor.value.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (rowOf(mid) >= want) hi = mid; else lo = mid + 1; }
+    editor.setSelectionRange(lo, lo);
+    renderModeLine();
+    lastRecenter = { name: 'move-to-window-line-top-bottom', p: lo, step };
   },
   'list-buffers': () => { bufferListFrom = currentBuffer().id; showBufferList(null, bufferListFrom); },
   'mark-whole-buffer': () => {
@@ -5412,8 +5575,9 @@ function killWith(fn, { append = false }) {
  * Resolves with the text, or undefined when cancelled.
  */
 /** `fill`: choosing a completion puts it in the field (to finish typing) instead of answering with it, and RET answers with the text as typed. */
-function askText({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', secret = false, ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false }) {
-  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill });
+function askText(opts) { return kmAnswer(() => askTextRaw(opts)); }
+function askTextRaw({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', secret = false, ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false, future = [], wordComplete = false }) {
+  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill, future, wordComplete });
   return panel((sheet, close) => {
     const input = h('input', { type: secret ? 'password' : 'text', inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
     input.value = value;
@@ -5801,7 +5965,7 @@ createOutlineDrag({ root: $('outline'), heads: () => cur?.a.heads ?? [], endAt: 
 
 /** A command named in the minibuffer, with completion, as M-x asks; undefined when cancelled. */
 async function pickCommand(prompt) {
-  const name = await askText({ prompt: `${prompt}:`, title: prompt, historyKey: 'M-x', require: true, showAll: true,
+  const name = await askText({ prompt: `${prompt}:`, title: prompt, historyKey: 'M-x', require: true, wordComplete: true, showAll: true,
     complete: (t) => (t.trim() === '' ? [] : PALETTE.filter((e) => matchWords(t, e.label, e.name)).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) });
   if (name === undefined || name.trim() === '') return undefined;
   const entry = PALETTE.find((e) => e.name === name);
@@ -5929,8 +6093,8 @@ async function commandPalette() {
   const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name));
   let entry;
   if (text) {
-    const name = await mini.ask({ prompt: 'M-x', historyKey: 'M-x', require: true,
-      complete: (t) => (t.trim() === '' ? [] : found(t).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) });
+    const name = await kmAnswer(() => mini.ask({ prompt: 'M-x', historyKey: 'M-x', require: true, wordComplete: true,
+      complete: (t) => (t.trim() === '' ? [] : found(t).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) }));
     if (name === undefined || name.trim() === '') { argState = NO_ARG; return; }
     entry = entries.find((e) => e.name === name);
     if (!entry) { message('[No match]', true); beep(); return; }
@@ -6020,7 +6184,8 @@ function rowStarts(start, end) {
 
 const focusPoint = () => (editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd);
 /** Scrolls the text so the position `p` of the shown text is on screen; when it was not, it is put in the middle, as Emacs recenters. */
-function showCaret(p) {
+/** How far below the top of the text area's content the line holding position `p` of the shown text starts, in pixels (the text area's top padding included). */
+function caretTop(p) {
   const m = $('mirror');
   const css = getComputedStyle(editor);
   m.style.width = `${editor.clientWidth}px`;
@@ -6029,8 +6194,11 @@ function showCaret(p) {
   m.textContent = editor.value.slice(0, p);
   const mark = h('span', {}, '\u200b');
   m.append(mark);
-  const top = mark.getBoundingClientRect().top - m.getBoundingClientRect().top;
-  const lineHeight = parseFloat(css.lineHeight);
+  return mark.getBoundingClientRect().top - m.getBoundingClientRect().top;
+}
+function showCaret(p) {
+  const top = caretTop(p);
+  const lineHeight = parseFloat(getComputedStyle(editor).lineHeight);
   if (top < editor.scrollTop || top + lineHeight > editor.scrollTop + editor.clientHeight) editor.scrollTop = Math.max(0, top - editor.clientHeight / 2);
 }
 function goTo(p) { editor.setSelectionRange(p, p); showCaret(p); renderModeLine(); }
@@ -6051,22 +6219,102 @@ function page(dir) {
   moved({ pos: p, error: error && p === focusPoint() ? error : null });
 }
 
+// ---- Keyboard macros: C-x ( records the keys, C-x ) ends, C-x e runs. A macro is the list of steps below, played back through the same key code.
+// A step is { k: 'chords', chords } (a key sequence that ran a command), { k: 'nav', chord } (an arrow key), { k: 'ins', text } (typed text), { k: 'del', n } (Backspace or Delete),
+// { k: 'cmd', name } or { k: 'fn', name } (a key the editor handles itself); `answers` holds what the step typed into questions it asked.
+const kmacro = { last: null, defining: null, counter: 0, format: '%d', lastInc: 1, replaying: 0, queue: [], pend: [], repeat: false };
+const MACRO_CONTROL = new Set(['kmacro-start-macro', 'kmacro-end-macro', 'kmacro-end-and-call-macro', 'kmacro-end-or-call-macro']);
+const NAV_KEYS = { '<left>': 'ArrowLeft', '<right>': 'ArrowRight', '<up>': 'ArrowUp', '<down>': 'ArrowDown' };
+const kmRecording = () => kmacro.defining !== null && kmacro.replaying === 0;
+function kmPush(step) { if (kmRecording()) kmacro.defining.steps.push(step); }
+function kmRecordChord(chord, r) {
+  if (!kmRecording()) return;
+  if (r.kind === 'prefix') { kmacro.pend.push(chord); return; }
+  const chords = [...kmacro.pend, chord];
+  kmacro.pend = [];
+  if (r.kind === 'run' && !MACRO_CONTROL.has(r.command)) kmPush({ k: 'chords', chords });
+  else if (r.kind === 'none' && !r.echo && NAV_KEYS[chord]) kmPush({ k: 'nav', chord });
+}
+/** The answer a question gets while a macro plays (the one it was given when recorded), and the record of an answer while one is being defined. */
+async function kmAnswer(ask) {
+  if (kmacro.replaying > 0 && kmacro.queue.length > 0) return kmacro.queue.shift();
+  const value = await ask();
+  if (kmRecording()) { const last = kmacro.defining.steps.at(-1); if (last) (last.answers ??= []).push(value); }
+  return value;
+}
+function kmInsert(text) {
+  const p = cursorOffset();
+  const t = currentBuffer().text;
+  if (runEdit(() => ({ text: t.slice(0, p) + text + t.slice(p) }))) placeOffset(p + text.length);
+}
+function kmNewline() { keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.newline(t, p) : plain.newline(t, p))); }
+async function kmStep(s) {
+  message('');
+  kmacro.queue = [...(s.answers ?? [])];
+  if (s.k === 'chords') { for (const c of s.chords) await runChord(c, { preventDefault() {} }, true); }
+  else if (s.k === 'nav') moveCursor(NAV_KEYS[s.chord], false);
+  else if (s.k === 'ins') kmInsert(s.text);
+  else if (s.k === 'del') {
+    const p = cursorOffset();
+    const t = currentBuffer().text;
+    const [a, b] = s.n < 0 ? [p - 1, p] : [p, p + 1];
+    if (a < 0 || b > t.length) { message(s.n < 0 ? 'Beginning of buffer' : 'End of buffer', true); return; }
+    if (runEdit(() => ({ text: t.slice(0, a) + t.slice(b) }))) placeOffset(a);
+  } else if (s.k === 'cmd') await invoke(s.name);
+  else if (s.k === 'fn') { if (s.name === 'newline') kmNewline(); else if (s.name === 'item-newline') listEdit(lists.returnInItem); }
+}
+/** Plays the steps once; false when a step failed, which stops a macro as it does in Emacs. */
+async function kmPlay(steps) {
+  kmacro.replaying++;
+  try {
+    for (const s of steps) {
+      await kmStep(s);
+      if ($('message').classList.contains('error')) return false;
+    }
+    return true;
+  } catch (e) { message(e?.message ?? String(e), true); return false; }
+  finally { kmacro.replaying--; kmacro.queue = []; }
+}
+/** Runs the last macro `count` times; 0 or a negative count means until it fails. */
+async function kmCall(count) {
+  if (!kmacro.last) { message('No kbd macro has been defined', true); beep(); return false; }
+  const forever = count <= 0;
+  for (let i = 0; (forever ? i < 100000 : i < count); i++) {
+    if (!(await kmPlay(kmacro.last))) { beep(); return false; }
+  }
+  return true;
+}
+const kmCount = () => arg?.num ?? arg?.list ?? 1;
+function kmEnd() {
+  const d = kmacro.defining;
+  kmacro.defining = null;
+  kmacro.pend = [];
+  if (d.steps.length === 0 && d.base.length === 0) { message('Ignore empty macro'); return false; }
+  kmacro.last = [...d.base, ...d.steps];
+  message('Keyboard macro defined');
+  return true;
+}
+function kmCounterNote() { message(`New macro counter value: ${kmacro.counter} (${formatCounter(kmacro.format, kmacro.counter)})`); }
+
 function runChord(chord, event, direct) {
   const typed = [keymap.pending(), chord].filter(Boolean).join(' ');
   const r = keymap.press(chord);
   klog('chord', chord, r.kind, r.command ?? r.echo ?? '');
+  kmRecordChord(chord, r);
+  let done;
   if (r.echo === 'Quit') sparseType = null;
   if (r.kind === 'run' && bufferMode() !== 'org' && ORG_ONLY.has(r.command)) { event.preventDefault(); message(`${typed} is undefined`, true); beep(); }
   else if (r.kind === 'run') {
     event.preventDefault();
     message('');
     if (!VERTICAL.has(r.command)) goal = null;
-    invoke(r.command);
+    done = invoke(r.command);
     if (r.command !== 'sparse-tree-date-type') sparseType = null;
     if ($('message').classList.contains('error')) beep();
   } else if (r.kind === 'prefix') { event.preventDefault(); const a = argLabel(argState); message(a ? `${a} ${r.echo}` : r.echo); } // C-2 C-c- keeps the argument in the echo, as Emacs does
   else if (r.echo) { event.preventDefault(); message(r.echo, true); beep(); }
   else if (direct) { event.preventDefault(); message(`${chord} is undefined`, true); beep(); }
+  return done;
 }
 
 function moveCursor(key, extend) {
@@ -6112,15 +6360,17 @@ editor.addEventListener('keydown', (e) => {
   lastYank = null;
   wasDab = lastDab;
   lastDab = null;
+  if (kmacro.repeat && e.key === 'e' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '' && kmacro.last) { e.preventDefault(); kmCall(1); return; }
+  if (!(e.key === 'x' && e.ctrlKey) && !MODIFIER_KEYS.includes(e.key)) kmacro.repeat = false;
   if (repeatArmed && e.key === 'z' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '') { e.preventDefault(); COMMANDS.repeat(); return; }
   if (!(e.key === 'x' && e.ctrlKey) && !(e.key === 'z' && keymap.pending() !== '')) repeatArmed = false;
   if (e.key !== 'Tab') { lastCycle = null; lastGlobal = null; }
   if (!emacsKeys() || viewMode() !== 'text') return;
   const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
   if (bufferListKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
-  if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.newline(t, p) : plain.newline(t, p))); return; } // RET outside Org starts a line indented like the one above
+  if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); kmPush({ k: 'fn', name: 'newline' }); kmNewline(); return; } // RET outside Org starts a line indented like the one above
   if (keymap.pending() === '' && TABLE_ONLY.has(chord) && !inTable()) { // elsewhere these keys do what they always did, but RET in an item's text indents the new line
-    if (chord === 'RET' && listEdit(lists.returnInItem)) e.preventDefault();
+    if (chord === 'RET' && listEdit(lists.returnInItem)) { e.preventDefault(); kmPush({ k: 'fn', name: 'item-newline' }); }
     return;
   }
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === undefined) return;
@@ -6129,7 +6379,7 @@ editor.addEventListener('keydown', (e) => {
   if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from god-mode
   // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.
-  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); invoke('delete-backward-char'); return; }
+  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); kmPush({ k: 'cmd', name: 'delete-backward-char' }); invoke('delete-backward-char'); return; }
   if (diffKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
   if (chord) runChord(chord, e, false);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
@@ -6179,6 +6429,17 @@ for (const type of ['keydown', 'keyup', 'beforeinput', 'input', 'compositionstar
       `pending=${keymap.pending()}`);
   }, true);
 }
+
+// Typed text and Backspace or Delete go into a macro that is being defined.
+editor.addEventListener('input', (e) => {
+  if (!kmRecording() || !emacsKeys() || viewMode() !== 'text') return;
+  const last = kmacro.defining.steps.at(-1);
+  if ((e.inputType === 'insertText' && e.data) || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
+    const text = e.inputType === 'insertText' ? e.data : '\n';
+    if (last?.k === 'ins' && !last.answers) last.text += text; else kmPush({ k: 'ins', text });
+  } else if (e.inputType === 'deleteContentBackward') kmPush({ k: 'del', n: -1 });
+  else if (e.inputType === 'deleteContentForward') kmPush({ k: 'del', n: 1 });
+});
 
 // An on-screen keyboard reports its letters as typed text, not as key presses. After a prefix such as
 // C-c, such a letter is a key chord and not text to insert.

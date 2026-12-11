@@ -1,0 +1,83 @@
+// Keyboard macros in headless Chrome, checked against what Emacs 30.1 did (conformance 0.1.163): C-x ( C-x ) C-x e, counts, the counter, typed text, apply to region lines.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}kmacro: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await btn('Dismiss').click().catch(() => {});
+const T = 'abcdef\nghijkl\nmnopqr\nstuvwx\n';
+const value = () => page.evaluate(() => document.getElementById('editor').value);
+const at = () => page.evaluate(() => document.getElementById('editor').selectionStart);
+const msg = () => page.locator('#message').textContent();
+const godOn = async () => { if (!(await page.locator('#godbar').isVisible())) await page.keyboard.press('Escape'); };
+const fresh = async () => { await page.evaluate((t) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(0, 0); }, T); await godOn(); };
+const god = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await page.waitForTimeout(25); } };
+const settle = () => page.waitForTimeout(150);
+// god-mode is on after fresh(): x ( starts, f f d are C-f C-f C-d, x ) ends
+await fresh();
+await god('x', '(');
+ok(/Defining kbd macro/.test(await msg()), `C-x ( says it is defining (${await msg()})`);
+await god('f', 'f', 'd', 'x', ')');
+await settle();
+ok((await value()) === 'abdef\nghijkl\nmnopqr\nstuvwx\n' && /Keyboard macro defined/.test(await msg()), `the keys ran while recorded (${await msg()})`);
+await god('x', 'e');
+await settle();
+ok((await value()) === 'abde\nghijkl\nmnopqr\nstuvwx\n', 'C-x e runs the macro once');
+// a count, until it fails, and a failure part-way keeps the work done (cf-3, cf-0)
+await fresh();
+await god('x', '(', 'f', 'f', 'd', 'x', ')');
+await settle();
+await page.evaluate((t) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.setSelectionRange(0, 0); }, T);
+await godOn();
+await god('u', '3', 'x', 'e');
+await settle();
+ok((await value()) === 'abde\ngijkl\nmnopqr\nstuvwx\n', `C-u 3 C-x e runs it three times, one of them while recorded is not counted (${JSON.stringify(await value())})`);
+// the counter and typed text
+await fresh();
+await god('x', '(', 'x', 'k', 'i');
+await page.keyboard.press('Escape');
+await page.keyboard.type(' ');
+await godOn();
+await god('x', ')');
+await settle();
+ok((await value()) === '0 abcdef\nghijkl\nmnopqr\nstuvwx\n', `the counter and typed text work while recording (${JSON.stringify(await value())})`);
+await god('x', 'e');
+await settle();
+ok((await value()).startsWith('0 1 abcdef'), `C-x e inserts the next counter value and the typed space at the cursor (${JSON.stringify((await value()).slice(0, 12))})`);
+// until it fails, keeping what it did (cf-0)
+await fresh();
+await god('x', '(', 'f', 'f', 'd', 'x', ')');
+await settle();
+await page.evaluate((t) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.setSelectionRange(0, 0); }, T);
+await godOn();
+await god('u', '0', 'x', 'e');
+await settle();
+ok((await value()) === 'abde\ngijl\nnoqrstvw\n' && /End of buffer/.test(await msg()), `C-u 0 C-x e repeats until it fails and keeps the work done (${JSON.stringify(await value())}, ${await msg()})`);
+// apply to the lines of a region (reg-l23): the macro C-a x C-e ! on lines 2 and 3
+await fresh();
+await god('x', '(', 'a');
+await page.keyboard.press('Escape');
+await page.keyboard.type('x');
+await godOn();
+await god('e');
+await page.keyboard.press('Escape');
+await page.keyboard.type('!');
+await godOn();
+await god('x', ')');
+await settle();
+await page.evaluate((t) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.setSelectionRange(7, 21); }, T);
+await godOn();
+await god('x', 'k', 'r');
+await settle();
+ok((await value()) === 'abcdef\nxghijkl!\nxmnopqr!\nstuvwx\n', `C-x C-k r runs the macro on the lines that begin in the region (${JSON.stringify(await value())})`);
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

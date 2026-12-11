@@ -11,7 +11,15 @@ export function createKeyRouter({ overlay, view }) {
   /** @type {{ active(): boolean, ignores(e: KeyboardEvent): boolean, key(e: KeyboardEvent): void, canEnter(): boolean, enter(): void, end(): void } | null} */
   let god = null;
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+  /** A command that is reading keys (C-q reads the character to insert): while it is set, every key press goes to it, before god-mode and the views. */
+  let reader = null;
   const route = (e) => {
+    if (reader) {
+      if (['Control', 'Alt', 'Meta', 'Shift'].includes(e.key)) return;
+      stop(e);
+      reader(e);
+      return;
+    }
     if (e.ctrlKey || e.altKey || e.metaKey) { view()?.nativeKey?.(e); return; }
     if (god?.active()) {
       if (god.ignores(e) || overlay()) return;
@@ -26,6 +34,8 @@ export function createKeyRouter({ overlay, view }) {
   return {
     /** Connects god-mode: the router asks it whether it is on and hands it the keys it reads. */
     attach(g) { god = g; },
+    /** Sends the next key presses to `fn` until it is cleared with read(null). */
+    read(fn) { reader = fn; },
     /** A sheet, a question or a prompt opens and takes the keys, so god-mode ends. */
     takeKeys() { god?.end(); },
     overlay,

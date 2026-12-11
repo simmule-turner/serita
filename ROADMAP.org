@@ -9,7 +9,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
 * Later: screen and views
-- Emacs keys beyond the heading and movement commands: keyboard macros, C-q, C-l, M-r, and the minibuffer's own keys (conformance 0.1.160 lists which commands they run).
+- Emacs keys beyond the heading and movement commands: the keyboard macro ring and the commands around it (cycle, swap, delete, name, bind to a key, edit, step-edit, store in a register, C-x q), which need another probe round with real macro objects; the minibuffer's SPC and ? in questions other than M-x.
 - Org Compact Guide keys not built, each for a reason: the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
 - Large files in the Outline view: a 50,000-line file opens and redraws in about 1.3 s in Chrome, because the rows are drawn in blocks that the browser skips while they are off screen. Browsers without that (Safari before 18, as far as I know) still lay out every row; drawing only the rows on screen, with a spacer for the rest, is the fix there. The Text view takes about 0.9 s an edit at that size, about half of it the browser's own text-area layout.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.

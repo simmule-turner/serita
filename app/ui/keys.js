@@ -1,7 +1,7 @@
 // Emacs key chords: naming them as Emacs does ("C-c", "M-<up>", "<backtab>") and following a
 // prefix such as "C-c" to the key after it. No DOM here.
 
-const NAMES = { ArrowUp: '<up>', ArrowDown: '<down>', ArrowLeft: '<left>', ArrowRight: '<right>', Enter: 'RET', Tab: 'TAB', Backspace: 'DEL', Escape: 'ESC', ' ': 'SPC' };
+const NAMES = { F3: '<f3>', F4: '<f4>', ArrowUp: '<up>', ArrowDown: '<down>', ArrowLeft: '<left>', ArrowRight: '<right>', Enter: 'RET', Tab: 'TAB', Backspace: 'DEL', Escape: 'ESC', ' ': 'SPC' };
 const mods = (c, m, s) => (c ? 'C-' : '') + (m ? 'M-' : '') + (s ? 'S-' : '');
 
 /**
@@ -143,6 +143,21 @@ export const TEXT_KEYS = Object.freeze({
   'C-x i': 'insert-file',
   'C-x b': 'switch-to-buffer',
   'C-x C-b': 'list-buffers',
+  'C-q': 'quoted-insert',
+  'C-x (': 'kmacro-start-macro',
+  'C-x )': 'kmacro-end-macro',
+  'C-x e': 'kmacro-end-and-call-macro',
+  '<f3>': 'kmacro-start-macro-or-insert-counter',
+  '<f4>': 'kmacro-end-or-call-macro',
+  'C-x C-k C-k': 'kmacro-end-or-call-macro',
+  'C-x C-k r': 'apply-macro-to-region-lines',
+  'C-x C-k TAB': 'kmacro-insert-counter',
+  'C-x C-k C-i': 'kmacro-insert-counter',
+  'C-x C-k C-c': 'kmacro-set-counter',
+  'C-x C-k C-a': 'kmacro-add-counter',
+  'C-x C-k C-f': 'kmacro-set-format',
+  'C-l': 'recenter-top-bottom',
+  'M-r': 'move-to-window-line-top-bottom',
   'C-x k': 'kill-buffer',
   'C-x s': 'save-some-buffers',
   'M-h': 'mark-element',
