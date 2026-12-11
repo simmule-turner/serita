@@ -127,7 +127,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 main.nums #editor, main.nums #hl, main.nums #mirror { padding-left: 4em; }
 main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; }
 main.nowrap #editor { width: auto; min-width: 100%; }
-.hl-line { position: relative; min-height: 1.5em; }
+.hl-line { position: relative; min-height: 1lh; }
 .clock-total { position: absolute; top: 0; white-space: pre; color: var(--muted); pointer-events: none; }
 .hl-line::before { content: attr(data-n); position: absolute; left: -3.4em; width: 2.8em; text-align: right; color: var(--muted); }
 .ol-line.blank { height: var(--ps, 10px); min-height: 0; padding: 0; border-bottom: 0; overflow: hidden; }

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.54
+Link underlines and highlights in the Text view now stay on their lines on phones whose system text size is scaled. Blank lines in the highlight layer were drawn shorter than in the text area, so every blank line moved the layer a little higher until the underlines sat a whole line above their words; each blank line is now exactly one line tall.
+Verified: the layer and Check layers browser tests; the effect needs a phone with scaled text to confirm.
+
 * 0.17.53
 The Android app now opens Org files that other apps hand to it (Open with Serita) and starts a capture from text shared to it, with the text as %i. mailto:, news: and irc: links open the phone's own app. A file opened from another app has no folder beside it, so the first tangle asks for one and remembers it. Settings in the app shows its version with the shell's. A short file's text area fills the screen. Settings, Debugging, Check layers measures the text and link layers on the device, to find why underlines sit a line off on some phones.
 Verified: the unit run (12,342) and the browser tests for the new features; the Kotlin code has not been compiled yet.

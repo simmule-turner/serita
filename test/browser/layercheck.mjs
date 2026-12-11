@@ -9,7 +9,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
-await page.evaluate(() => { const e = document.getElementById('editor'); e.value = Array.from({ length: 60 }, (_, i) => (i % 4 === 0 ? `** [[github:x${i}.org][link ${i}]] text` : i % 7 === 0 ? '' : `line ${i}`)).join('\n'); e.dispatchEvent(new Event('input', { bubbles: true })); });
+await page.evaluate(() => { const e = document.getElementById('editor'); e.value = Array.from({ length: 60 }, (_, i) => (i % 4 === 0 ? `** [[x${i}][l]] t` : i % 7 === 0 ? '' : `line ${i}`)).join('\n'); e.dispatchEvent(new Event('input', { bubbles: true })); });
 await page.waitForTimeout(300);
 const sheet = page.locator('.sheet');
 await page.click('#btn-menu');
@@ -21,6 +21,7 @@ ok(/layer check: version/.test(log) && /rows in the text 60, rows in the layer 6
 ok(/the layer stacks its rows evenly/.test(log), 'the rows are evenly stacked in Chrome');
 ok(/first link: row top in the layer 10 /.test(log) || /first link: row top in the layer \d/.test(log), 'the first link is placed');
 ok((await page.evaluate(() => localStorage.getItem('serita.debugLog'))) === null || !/layer check/.test(await page.evaluate(() => localStorage.getItem('serita.debugLog'))), 'nothing is stored in the debug log');
+ok(!/is [\d.]+ px tall, not/.test(log), 'every row of the layer, blank ones included, is one line tall');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await close();
 process.exit(failed ? 1 : 0);
