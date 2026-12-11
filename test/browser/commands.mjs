@@ -165,7 +165,7 @@ ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cel
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debugging/).click();
-ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await sheet.getByLabel('Show').locator('option').allTextContents()).join() === 'All,Keys,Export,Sync' && (await sheet.getByLabel('Last lines').locator('option').count()) === 4, 'Debugging has one debug log with drop-downs for the kind and the number of lines');
+ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await sheet.getByLabel('Show').locator('option').allTextContents()).join() === 'All,Layers,Keys,Export,Sync' && (await sheet.getByLabel('Last lines').locator('option').count()) === 4, 'Debugging has one debug log with drop-downs for the kind and the number of lines');
 ok((await sheet.locator('.debuglogtext').boundingBox()).height >= 120 && (await btn('Copy').isVisible()) && (await btn('Copy').boundingBox()).y + 44 <= 740, 'the log is a scrolling area of its own and Copy stays on screen');
 ok((await sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
 await btn('‹ Settings').click(); await btn('Dismiss').click();
