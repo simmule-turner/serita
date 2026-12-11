@@ -30,6 +30,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
 #layer .scrim, #layer .sheet, #layer .sheet * { touch-action: pan-x pan-y; } /* panels scroll and pan but do not pinch-zoom, like the views */
 #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: pan-y; } /* a sideways swipe here moves the day or month, so the browser must not take it as a pan (that cancels the swipe); pan-y still blocks pinch-zoom */
+@supports (-webkit-touch-callout: none) { #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: auto; } } /* iOS: these panels have the touch rules they had before 0.17.23, when the Calendar swiped there; a pinch is cancelled in script (gesturestart), and .abody keeps pan-y */
 #layer .sheet::before { content: ''; align-self: center; width: 52px; height: 5px; border-radius: 3px; background: var(--line); flex: none; }
 .sheet .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet .head button.dismiss { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
@@ -379,3 +380,5 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .ol-table tr.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: none; }
 .info .godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); } /* the current row of an Info or Help tab in god-mode */
 .ol-table td.godcell { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+
+.ol-block { content-visibility: auto; contain-intrinsic-size: auto 1100px; } /* a block of rows of a large file; the browser skips it while it is off screen */

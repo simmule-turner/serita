@@ -476,6 +476,15 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code, from the conformance runs 0.1.149 to 0.1.156 (Emacs 30.1, Org 9.7.11, gpg 2.x; no Emacs, Org or gpg source was read). `core/defun.js` and `core/orgtree.js` fit C-M-a, C-M-e and C-M-h at every point of about 100 small Org structures (table rows, nested headings, preambles, blank lines before list items), and C-M-h with a count of 1 or more and repeated; `core/diffmode.js` fits n, p, N, P, TAB and M-n, M-p, M-N, M-P over 27 key and diff combinations and the colors of `app.css` are the values the runs showed; `core/crypt.js` keeps blank lines around the text outside the message and starts the message of a heading at the end of a file on its own line. The fixtures hold the answers; the tests replay them.
 
 
+### 0.17.47 (swipe): `app/main.js`, `app.css`, `test/browser/swipe.mjs`
+- Original code. The sideways swipe of the Agenda, the Calendar and the Info reader reads a finger from touch events, not pointer events, and `test/browser/swipe.mjs` swipes with a little vertical drift at the start. On iOS the Agenda and Calendar panels use the touch rules they had before 0.17.23 (`app.css`).
+
+### 0.17.47 (Diff k): `core/diffmode.js`, `app/main.js`, `test/diffkill.test.js`, `test/fixtures/emacs-diffkill.json`, `test/browser/godtab.mjs`, `test/browser/diffemph.mjs`, `README.org`, `examples/search-replace.org`, `ROADMAP.org`
+- Original code. `killHunk` and `killFile` remove the hunk at point, or its file, from a Diff buffer and find where point goes and what is killed; they are written from the answers Emacs 30.1 gave in conformance 0.1.150 and 0.1.159 (`test/fixtures/emacs-diffkill.json` holds those answers, 220 cases), not from any Emacs source. `test/browser/godtab.mjs` is a new test of Tab and S-Tab in god-mode.
+
+### 0.17.47 (large files): `core/table.js`, `app/ui/outline-view.js`, `app.css`, `test/table-large.test.js`, `test/browser/bigoutline.mjs`, `ROADMAP.org`
+- Original code. `core/table.js` reads the lines of a table's text once for each text instead of once for each table; the Outline view draws a file of more than 1,500 rows in blocks of 40 that `app.css` lets the browser skip while they are off screen. `test/table-large.test.js` and `test/browser/bigoutline.mjs` are new tests written for this; no outside source, test or data was used.
+
 ### 0.17.46: `app/ui/info.js`, `app/ui/godtargets.js`, `app/main.js`, `app.css`, `test/browser/godinfo.mjs`, `test/browser/swipe.mjs`, `README.org`, `examples/god-mode.org`
 - Original code. With god-mode on in the Outline view, a mostly sideways swipe on a row (heading, line or list item) selects it and a scroll or a tap does not; `test/browser/swipe.mjs` checks it with real touch events. With god-mode on in the Info and Help tabs one row of the node is tinted; n, p and the arrows move it, Right follows the link in the row and Left goes back in the history; `test/browser/godinfo.mjs` checks it.
 

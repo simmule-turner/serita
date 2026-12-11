@@ -45,6 +45,13 @@ ok(await page.evaluate(() => { const e = document.getElementById('editor'); retu
 await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(0, 0); });
 await page.keyboard.press('N');
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(e.selectionStart, e.selectionStart + 4) === '--- '; }), 'N goes to the first file');
+await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(0, 0); });
+await page.keyboard.press('k');
+await page.waitForTimeout(100);
+ok(!(await page.evaluate(() => document.getElementById('editor').value)).includes('@@ -1,3'), 'k kills the hunk at point, in the read-only Diff buffer');
+await page.keyboard.press('K');
+await page.waitForTimeout(100);
+ok(await page.locator('#message').textContent() === 'No hunks', 'K with no hunk left says No hunks');
 await page.keyboard.press('q');
 await page.waitForTimeout(150);
 ok(await page.locator('.tab', { hasText: '*Diff*' }).count() === 0, 'q closes the *Diff* tab');

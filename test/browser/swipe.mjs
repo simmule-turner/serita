@@ -11,12 +11,14 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const cdp = await page.context().newCDPSession(page);
-const swipe = async (x0, x1) => {
+const swipe = async (x0, x1, drift = 0) => {
   const box = await page.locator('.sheet .abody').first().boundingBox();
   const y = Math.round(box.y + Math.min(box.height / 2, 60));
   const pt = (x, yy) => [{ x, y: yy, id: 1 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y) });
-  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + ((x1 - x0) * i) / 8, y + i) });
+  // `drift` is a vertical move at the start, as a finger does: it starts the panel scrolling before the sideways travel (iOS then cancels a pointer).
+  if (drift) for (let i = 1; i <= 3; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0, y + (drift * i) / 3) });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + ((x1 - x0) * i) / 8, y + drift + i) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.waitForTimeout(300);
 };
@@ -30,6 +32,10 @@ const m1 = await month();
 ok(m1 !== m0, `a swipe left moves the Calendar to the next month (${m0} to ${m1})`);
 await swipe(100, 300);
 ok((await month()) === m0, 'a swipe right moves it back');
+await swipe(300, 100, 14);
+ok((await month()) !== m0, 'a swipe that starts with a little vertical drift still moves the Calendar (a finger does not travel in a straight line)');
+await swipe(100, 300, -14);
+ok((await month()) === m0, 'and back');
 await page.locator('.sheet .abar button', { hasText: 'Agenda' }).click();
 await page.waitForSelector('.sheet.agenda .abody');
 const day = () => page.locator('.sheet.agenda .abody').first().innerText().then((t) => t.split('\n')[0]);

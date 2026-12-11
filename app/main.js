@@ -45,7 +45,7 @@ import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
-import { diffFaces, nextHunk, prevHunk, nextFile, prevFile } from '../core/diffmode.js';
+import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile } from '../core/diffmode.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -805,6 +805,17 @@ const DIFF_MOVES = {
 function diffKey(chord, e) {
   if (chord === null || bufferMode() !== 'diff' || !currentBuffer().readOnly || keymap.pending() !== '') return false;
   if (chord === 'q') { e.preventDefault(); closeBuffer(currentBuffer().id); return true; }
+  if (chord === 'k' || chord === 'K') {
+    e.preventDefault();
+    const gone = (chord === 'k' ? killHunk : killFile)(currentBuffer().text, cursorOffset());
+    if (gone.error) { message(gone.error, true); return true; }
+    killRing.kill(gone.killed, { append: false });
+    session.openDiff(gone.text);
+    render();
+    const at = toShown(cur.proj, gone.point);
+    editor.setSelectionRange(at, at); showCaret(at); renderModeLine();
+    return true;
+  }
   const move = DIFF_MOVES[e.shiftKey && (chord === 'M-n' || chord === 'M-p') ? chord.toUpperCase() : chord];
   if (!move) return false;
   e.preventDefault();
@@ -2735,19 +2746,28 @@ async function openAgenda(kind) {
   await agendaScreen();
 }
 
-/** Listeners for a mostly sideways swipe: left asks for 1 (later), right for -1 (earlier). Returns the properties to put on the element. */
+/**
+ * Listeners for a mostly sideways swipe: left asks for 1 (later), right for -1 (earlier). Returns the properties to put on the element.
+ * A finger is read from touch events, not pointer events: iOS Safari cancels a pointer as soon as the panel starts to scroll, which a few pixels of
+ * vertical drift do on a panel taller than the screen (the Calendar), and the swipe is lost; touch events go on to the end of the gesture.
+ * A mouse or a pen still uses pointer events.
+ */
 function sidewaysSwipe(onSwipe) {
   let from = null;
+  const end = (x, y) => {
+    if (!from) return;
+    const dx = x - from.x;
+    const dy = y - from.y;
+    from = null;
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) onSwipe(dx < 0 ? 1 : -1);
+  };
   return {
-    onpointerdown: (e) => { from = { x: e.clientX, y: e.clientY }; },
-    onpointercancel: () => { from = null; },
-    onpointerup: (e) => {
-      if (!from) return;
-      const dx = e.clientX - from.x;
-      const dy = e.clientY - from.y;
-      from = null;
-      if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) onSwipe(dx < 0 ? 1 : -1);
-    },
+    onpointerdown: (e) => { if (e.pointerType !== 'touch') from = { x: e.clientX, y: e.clientY }; },
+    onpointercancel: (e) => { if (e.pointerType !== 'touch') from = null; },
+    onpointerup: (e) => { if (e.pointerType !== 'touch') end(e.clientX, e.clientY); },
+    ontouchstart: (e) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    ontouchend: (e) => { const t = e.changedTouches[0]; end(t.clientX, t.clientY); },
+    ontouchcancel: () => { from = null; },
   };
 }
 

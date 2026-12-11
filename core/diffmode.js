@@ -72,6 +72,39 @@ const forwardIn = (list, endOf, p) => {
   return last && p === last.start ? endOf : null; // at the very start of the last one: to the end of it
 };
 
+/**
+ * diff-hunk-kill (k) and diff-file-kill (K) (Emacs 30.1, conformance 0.1.150 and 0.1.159): remove the hunk at point (the next one when point is above the first "@@" line of its file,
+ * the last one when point is below them all), or its whole file. A hunk that is the only one of its file takes the file with it: the lines before its "---" line back to the end of the hunk
+ * before, and the hunk. Point is left at the start of the "@@" line of the hunk that follows, or of the last one when none does. As { text, point, killed } (the removed text, which Emacs
+ * also puts on the kill ring), or { error }: "No hunks" with no hunk at all, and for K a hunk with no "---" line above it "Can’t find the beginning of the file".
+ */
+const remove = (text, from, to) => {
+  const out = text.slice(0, from) + text.slice(to);
+  const after = targets(out).hunks;
+  const point = (after.find((h) => h.start >= from) ?? after.at(-1))?.start ?? Math.min(from, out.length);
+  return { text: out, point, killed: text.slice(from, to) };
+};
+const fileOf = (t, hunk) => {
+  const file = [...t.files].reverse().find((f) => f.start < hunk.start);
+  if (!file) return null;
+  const next = t.files.find((f) => f.start > file.start)?.start ?? Infinity;
+  const own = t.hunks.filter((h) => h.start > file.start && h.start < next);
+  return { from: t.hunks.filter((h) => h.end <= file.start).at(-1)?.end ?? 0, to: own.at(-1).end, only: own.length === 1 };
+};
+const hunkAt = (t, p) => t.hunks.find((h) => p < h.end) ?? t.hunks.at(-1);
+export function killHunk(text, p) {
+  const t = targets(text);
+  if (t.hunks.length === 0) return { error: 'No hunks' };
+  const hunk = hunkAt(t, p);
+  const f = fileOf(t, hunk);
+  return f?.only ? remove(text, f.from, f.to) : remove(text, hunk.start, hunk.end);
+}
+export function killFile(text, p) {
+  const t = targets(text);
+  if (t.hunks.length === 0) return { error: 'No hunks' };
+  const f = fileOf(t, hunkAt(t, p));
+  return f === null ? { error: 'Can’t find the beginning of the file' } : remove(text, f.from, f.to);
+}
 /** diff-hunk-next: the start of the next "@@" line after point; at the very start of the last hunk's "@@" line, the end of that hunk; otherwise null ("No next hunk"). */
 export const nextHunk = (text, p) => { const t = targets(text); return forwardIn(t.hunks, t.hunks.at(-1)?.end, p); };
 /** diff-hunk-prev: the start of the nearest "@@" line whose "@@ ... @@" text ends at or before point, or null ("No previous hunk"). */

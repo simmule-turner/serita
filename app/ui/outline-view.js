@@ -10,6 +10,10 @@ import { radioNames, radioBreaks } from '../../core/links.js';
 /** A line's emphasis spans for the part of it that starts at `base` (the text after a checkbox). */
 const shift = (list = [], base) => list.map((e) => ({ ...e, start: Math.max(0, e.start - base), end: e.end - base, inner: e.inner.map((x) => Math.max(0, x - base)) })).filter((e) => e.end > 0);
 
+/** More rows than this are drawn in blocks of BLOCK rows. */
+const LARGE = 1500;
+const BLOCK = 40;
+
 const CHECKBOX = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?)\[([ X-])\](.*)$/s;
 
 /** The width of a character of the Outline's text font, in pixels. */
@@ -73,7 +77,12 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
     const chev = it && it.end > it.line + 1 ? h('button', { class: 'ichev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, folds[line] ? '▸' : '▾') : null;
     rows.push(h('div', { class: `ol-line${raw.trim() === '' ? ' blank' : ''}`, 'data-line': String(line), style: `--pad: calc(${chev && level === 0 ? 37 : 13}px + var(--ind) * ${level})`, ...(node.type === 'list-item' && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : {}) }, chev, m ? [m[1], h('button', { class: 'box', 'aria-label': m[2] === 'X' ? 'Checked' : 'Unchecked', onclick: () => on.checkbox(line) }, `[${m[2]}]`), ...rich(m[3], m[1].length + 3)] : raw === '' ? ' ' : rich(raw, 0)));
   });
-  root.replaceChildren(...rows);
+  // A large file is drawn in blocks of rows: the browser skips the layout and painting of a block that is off screen (content-visibility in app.css), which is most of
+  // the time a 50,000-line file took. A small file is drawn as plain rows, so what the page measures right after a redraw is always real.
+  if (rows.length <= LARGE) { root.replaceChildren(...rows); return; }
+  const chunks = [];
+  for (let i = 0; i < rows.length; i += BLOCK) chunks.push(h('div', { class: 'ol-block' }, ...rows.slice(i, i + BLOCK)));
+  root.replaceChildren(...chunks);
 }
 
 /** A table as a grid. A tap on a cell goes to `on.cell(line, column)`; a width cookie shortens what the grid shows, not the text. */

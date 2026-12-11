@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.47
+The Outline view now handles large files: a 50,000-line, table-heavy file opens in about 1.3 seconds instead of 12, and folding redraws as fast, because tables are read once per edit and long files are drawn in blocks the browser skips off screen (Safari before 18 draws as before). In a Diff tab, k removes the hunk at point and K the whole file, onto the kill ring. The Calendar swipe now reads touch events, and iOS gets its own touch rule, for the iOS swipe that failed.
+Verified: the unit run, the Outline, god-mode, swipe and Diff browser tests, and a Diff run against Emacs 30.1 answers.
+
 * 0.17.46
 In god-mode the Outline view now selects a row only on a sideways swipe: scrolling up or down no longer moves the selection, a swipe from left to right selects a row, and a swipe from right to left still folds a heading and selects it. In the Info and Help tabs god-mode tints one row of the node, which n, p and the arrows move; Right follows its link and Left goes back, so you can see where the cursor is.
 Verified: the swipe and god-mode browser tests, and the unit run.
