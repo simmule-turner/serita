@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serita layer probe</title>
+<style>body{font:14px sans-serif;margin:8px}pre{white-space:pre-wrap;font:12px monospace}button{font:inherit;padding:.6em 1em;border-radius:6px}</style>
+<h3>Text-layer alignment probe</h3>
+<p>Measures a textarea and a highlight layer set up the way the app does, with a few ways of setting the line height. Tap Run and send a screenshot of the result.</p>
+<button id="run">Run</button>
+<pre id="out"></pre>
+<div id="stage" style="position:fixed;left:-9999px;top:0;width:360px"></div>
+<script>
+const out = document.getElementById('out');
+const say = (s) => { out.textContent += s + '\n'; };
+function lines(n) { const a = []; for (let i = 0; i < n; i++) a.push(i % 5 === 0 ? `** [[github:x${i}.org][link ${i}]] and some more text to wrap around the line` : i % 9 === 0 ? '' : `line ${i} text`); return a; }
+function measure(css, n, fontSize) {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const w = Math.round(document.documentElement.clientWidth);
+  const base = `font:${fontSize}/${css.lh} ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:${w}px;border:0;${css.extra ?? ''}`;
+  const ta = document.createElement('textarea');
+  ta.style.cssText = base + 'height:400px;resize:none;overflow:auto';
+  const hl = document.createElement('div');
+  hl.style.cssText = base + 'height:400px;overflow:hidden';
+  const rows = lines(n);
+  ta.value = rows.join('\n');
+  for (const r of rows) { const d = document.createElement('div'); d.className = 'l'; d.style.cssText = 'position:relative;min-height:1.5em'; d.textContent = r; hl.append(d); }
+  stage.append(ta, hl);
+  const rowsTop = (k) => hl.children[k].getBoundingClientRect().top - hl.getBoundingClientRect().top;
+  return { ta: ta.scrollHeight, hl: hl.scrollHeight, row0: rowsTop(0), rowN: rowsTop(n - 1) };
+}
+document.getElementById('run').onclick = () => {
+  out.textContent = '';
+  say(`dpr ${devicePixelRatio}  width ${document.documentElement.clientWidth}  ua ${navigator.userAgent.slice(-60)}`);
+  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;left:-9999px;font:100px monospace'; probe.textContent = 'MMMMMMMMMM'; document.body.append(probe);
+  say(`text scale check (10 M at 100px): ${probe.getBoundingClientRect().width.toFixed(1)} wide, ${probe.getBoundingClientRect().height.toFixed(1)} high`); probe.remove();
+  const variants = [
+    ['1.5 (the app now)', { lh: '1.5' }],
+    ['1.5, text-size-adjust none', { lh: '1.5', extra: '-webkit-text-size-adjust:none;text-size-adjust:none;' }],
+    ['fixed 21px', { lh: '21px' }],
+    ['fixed 24px', { lh: '24px' }],
+  ];
+  for (const fs of ['14px', '16px', '18px']) {
+    say(`-- font ${fs}`);
+    for (const [name, css] of variants) {
+      const a = measure(css, 100, fs), b = measure(css, 400, fs);
+      const pitchTa = (b.ta - a.ta) / 300, pitchHl = (b.hl - a.hl) / 300;
+      say(`${name}: textarea ${pitchTa.toFixed(3)} px/row, layer ${pitchHl.toFixed(3)} px/row, end gap ${(b.ta - b.hl).toFixed(1)} px, drift over 400 rows ${((pitchTa - pitchHl) * 400).toFixed(1)} px`);
+    }
+  }
+  say('done');
+};
+</script>
