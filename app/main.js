@@ -45,9 +45,12 @@ import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
+import * as rect from '../core/rect.js';
 import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile } from '../core/diffmode.js';
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
+import { bufferListText, BUFFER_LIST_TITLE } from '../core/buflist.js';
+import { tagGroupState } from '../core/taggroups.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
 import { complete as dabbrevComplete, expand as dabbrevExpand } from '../core/dabbrev.js';
@@ -150,6 +153,7 @@ const recent = createRecent(localStorage);
 
 const editor = $('editor');
 let shownId = null;
+let previousId = null; // the tab shown before this one: the default of C-x b and C-x k's other buffer
 const places = createHistory(); // where Back returns to
 let cur = null;        // what the views show now: { id, a (the outline), proj (the Text view's projection) }
 let pendingSel = null; // where the cursor goes after the next render, in the real text
@@ -680,6 +684,7 @@ function render() {
   const mode = viewMode();
   const before = cur && cur.id === s.current && editor.value === cur.proj.value
     ? { start: toFull(cur.proj, editor.selectionStart), end: toFull(cur.proj, editor.selectionEnd) } : null;
+  if (shownId !== null && shownId !== s.current) previousId = shownId;
   shownId = s.current;
   document.documentElement.style.setProperty('--fs', `${fontSize()}px`);
   document.documentElement.style.setProperty('--ff', fontFamily());
@@ -802,6 +807,52 @@ const DIFF_MOVES = {
   N: [nextFile, 'No next file'], 'M-N': [nextFile, 'No next file'],
   P: [prevFile, 'No previous file'], 'M-P': [prevFile, 'No previous file'],
 };
+/** The *Buffer List*: the tabs it lists in row order, and the rows marked D (delete) or S (save). */
+let bufferListIds = [];
+const bufferListMarks = new Map();
+function showBufferList(line = null, from = currentBuffer().id) {
+  const all = session.state().buffers.filter((b) => b.title !== BUFFER_LIST_TITLE || b.name !== null);
+  bufferListIds = all.map((b) => b.id);
+  for (const id of [...bufferListMarks.keys()]) if (!bufferListIds.includes(id)) bufferListMarks.delete(id);
+  session.openReadOnly(BUFFER_LIST_TITLE, bufferListText(all.map((b) => ({ id: b.id, title: b.title, name: b.name, size: b.text.length, dirty: b.dirty, readOnly: b.readOnly, mode: b.mode })), from, bufferListMarks));
+  render();
+  const lines = currentBuffer().text.split('\n');
+  const row = Math.min(Math.max(line ?? Math.max(1, bufferListIds.indexOf(from) + 1), 1), Math.max(1, bufferListIds.length));
+  const at = toShown(cur.proj, lines.slice(0, row).reduce((n, l) => n + l.length + 1, 0));
+  editor.setSelectionRange(at, at); showCaret(at); renderModeLine();
+}
+let bufferListFrom = null;
+function bufferListKey(chord, e) {
+  const b = currentBuffer();
+  if (chord === null || !b || b.title !== BUFFER_LIST_TITLE || b.name !== null || !b.readOnly || keymap.pending() !== '') return false;
+  const row = currentBuffer().text.slice(0, cursorOffset()).split('\n').length - 1; // 0 is the header
+  const id = bufferListIds[row - 1];
+  const stay = (line) => { showBufferList(line, bufferListFrom ?? bufferListIds[0]); return true; };
+  const go = (to) => { const at = toShown(cur.proj, currentBuffer().text.split('\n').slice(0, to).reduce((n, l) => n + l.length + 1, 0)); editor.setSelectionRange(at, at); showCaret(at); renderModeLine(); return true; };
+  const keys = {
+    q: () => { closeBuffer(b.id); return true; },
+    g: () => stay(row),
+    n: () => (row < bufferListIds.length ? go(row + 1) : (message('End of buffer', true), true)), SPC: () => (row < bufferListIds.length ? go(row + 1) : (message('End of buffer', true), true)),
+    p: () => (row > 1 ? go(row - 1) : (message('Beginning of buffer', true), true)),
+    Enter: () => { if (id === undefined) { message('No buffer on this line', true); return true; } session.select(id); render(); return true; },
+    d: () => { if (id !== undefined) { bufferListMarks.set(id, 'D'); showBufferList(Math.min(row + 1, bufferListIds.length), bufferListFrom); } return true; },
+    s: () => { if (id !== undefined) { bufferListMarks.set(id, 'S'); showBufferList(row, bufferListFrom); } return true; },
+    u: () => { if (id !== undefined) { bufferListMarks.delete(id); showBufferList(Math.min(row + 1, bufferListIds.length), bufferListFrom); } return true; },
+    x: async () => {
+      for (const [mid, m] of [...bufferListMarks]) { if (m === 'S') await saveBuffer(mid); }
+      for (const [mid, m] of [...bufferListMarks]) { if (m === 'D') await closeBuffer(mid); }
+      bufferListMarks.clear();
+      showBufferList(row, bufferListFrom);
+      return true;
+    },
+  };
+  keys.f = keys.v = keys.o = keys['1'] = keys['2'] = keys.Enter; keys.k = keys.d;
+  const handler = keys[chord === 'RET' ? 'Enter' : chord === ' ' ? 'SPC' : chord];
+  if (!handler) return false;
+  e.preventDefault();
+  handler();
+  return true;
+}
 function diffKey(chord, e) {
   if (chord === null || bufferMode() !== 'diff' || !currentBuffer().readOnly || keymap.pending() !== '') return false;
   if (chord === 'q') { e.preventDefault(); closeBuffer(currentBuffer().id); return true; }
@@ -4913,6 +4964,29 @@ const COMMANDS = {
 // so typing inserts as it does in Emacs; a selection made by touch or with Shift also counts as a region.
 
 /** Per buffer: `at` (an offset in the real text or null), whether the region is `active`, and the older marks, newest first. */
+/** The rectangle between the mark and the cursor, last killed with C-x r k or copied with C-x r M-w. */
+/** The registers: a letter or digit to { text }, { number }, { rect } or { buffer, at }. They last until the page is reloaded. */
+const registers = new Map();
+/** Asks for the register's name in the minibuffer, one character; null when cancelled. */
+async function askRegister(prompt) {
+  const typed = await askText({ prompt, title: prompt.replace(/: $/, '') });
+  if (typed === undefined || typed === '') return null;
+  return [...typed][0];
+}
+let killedRectangle = null;
+let lastRectangleString = '';
+/** Runs a rectangle command on the region: fn(text, point, mark) gives { text, pos, mark }; the region goes off, and point and mark are put where the command says. */
+function rectangleEdit(fn, given = null) {
+  const reg = given ?? regionPM();
+  if (!reg) { message(NO_REGION, true); return; }
+  let res = null;
+  const r = runEdit((t) => { res = fn(t, reg.point, reg.mark); return { text: res.text }; });
+  if (!r) return;
+  const m = markOf();
+  m.at = res.mark;
+  m.active = false;
+  placeOffset(res.pos);
+}
 const markStates = new Map();
 function markOf() {
   const b = currentBuffer();
@@ -5004,6 +5078,156 @@ Object.assign(COMMANDS, {
     placeOffset(to);
     paintOverlay();
   },
+  'save-buffer': async () => { if (shownId !== null) await saveBuffer(shownId); },
+  'write-file': async () => { if (shownId !== null) await saveAs(shownId); },
+  'save-some-buffers': () => saveSomeBuffers(),
+  'find-file': async () => {
+    const name = await browse({ mode: 'open', current: currentBuffer()?.name ?? recent.list()[0] ?? null });
+    if (name) await openNamed(name);
+  },
+  'insert-file': async () => {
+    const b = currentBuffer();
+    if (b.readOnly) { message(`Buffer is read-only: #<buffer ${b.title}>`, true); return; }
+    const name = await browse({ mode: 'open', current: b.name ?? recent.list()[0] ?? null });
+    if (!name) return;
+    let got;
+    try { got = await app.storage.read(name); } catch (e) { failure(e); return; }
+    if (!got) { message(`${name} does not exist`, true); return; }
+    const p = cursorOffset();
+    const r = runEdit((t) => ({ text: t.slice(0, p) + got.text + t.slice(p) }));
+    if (!r) return;
+    pushMark(p + got.text.length);
+    placeOffset(p);
+  },
+  'switch-to-buffer': async () => {
+    const s = session.state();
+    const others = s.buffers.filter((x) => x.id !== s.current);
+    const dflt = (s.buffers.find((x) => x.id === previousId) ?? others[0])?.title;
+    const items = s.buffers.map((x) => ({ label: x.title, value: x.title }));
+    const typed = await askText({ prompt: dflt ? `Switch to buffer (default ${dflt}): ` : 'Switch to buffer: ', title: 'Switch to buffer', complete: (t) => items.filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    if (typed === undefined) return;
+    const want = typed === '' ? dflt : typed;
+    const b = s.buffers.find((x) => x.title === want);
+    if (!b) { message(`No buffer named ${want ?? ''}`, true); return; }
+    if (b.id !== shownId) leaveHere();
+    session.select(b.id);
+    checkChanged(b.id);
+  },
+  'kill-buffer': async () => {
+    const s = session.state();
+    const typed = await askText({ prompt: `Kill buffer (default ${currentBuffer().title}): `, title: 'Kill buffer', complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    if (typed === undefined) return;
+    const b = typed === '' ? currentBuffer() : s.buffers.find((x) => x.title === typed);
+    if (!b) { message(`No buffer named ${typed}`, true); return; }
+    await closeBuffer(b.id);
+  },
+  'kill-rectangle': () => rectangleEdit((t, p, m) => { const r = rect.deleteRectangle(t, p, m); killedRectangle = r.rect; return { text: r.text, pos: r.point, mark: r.mark }; }),
+  'delete-rectangle': () => rectangleEdit((t, p, m) => { const r = rect.deleteRectangle(t, p, m); return { text: r.text, pos: r.point, mark: r.mark }; }),
+  'clear-rectangle': () => rectangleEdit((t, p, m) => { const r = rect.clearRectangle(t, p, m); return { text: r.text, pos: r.point, mark: r.mark }; }),
+  'open-rectangle': () => rectangleEdit((t, p, m) => { const r = rect.openRectangle(t, p, m); return { text: r.text, pos: r.point, mark: r.mark }; }),
+  'rectangle-number-lines': () => rectangleEdit((t, p, m) => { const r = rect.numberLines(t, p, m); return { text: r.text, pos: r.point, mark: r.mark }; }),
+  'copy-to-register': async () => {
+    const del = arg !== null;
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    const r = await askRegister('Copy to register: ');
+    if (r === null) return;
+    const lo = Math.min(reg.point, reg.mark); const hi = Math.max(reg.point, reg.mark);
+    registers.set(r, { text: currentBuffer().text.slice(lo, hi) });
+    markOf().active = false;
+    if (del) { const t = currentBuffer().text; if (runEdit(() => ({ text: t.slice(0, lo) + t.slice(hi) }))) placeOffset(lo); } else paintOverlay();
+  },
+  'copy-rectangle-to-register': async () => {
+    const del = arg !== null;
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    const r = await askRegister('Copy rectangle to register: ');
+    if (r === null) return;
+    const t = currentBuffer().text;
+    if (del) { const k = rect.deleteRectangle(t, reg.point, reg.mark); registers.set(r, { rect: k.rect }); rectangleEdit(() => ({ text: k.text, pos: k.point, mark: k.mark }), reg); } else { registers.set(r, { rect: rect.copyRectangle(t, reg.point, reg.mark) }); markOf().active = false; paintOverlay(); }
+  },
+  'insert-register': async () => {
+    const swap = arg !== null;
+    const r = await askRegister('Insert register: ');
+    if (r === null) return;
+    const v = registers.get(r);
+    const p = cursorOffset();
+    if (v?.rect) {
+      const y = rect.yankRectangle(currentBuffer().text, p, v.rect);
+      if (!runEdit(() => ({ text: y.text }))) return;
+      pushMark(swap ? y.point : y.mark);
+      placeOffset(swap ? y.mark : y.point);
+      return;
+    }
+    const text = v?.text ?? (v?.number !== undefined ? String(v.number) : null);
+    if (text === null) { message('Register does not contain text', true); return; }
+    const t = currentBuffer().text;
+    if (!runEdit(() => ({ text: t.slice(0, p) + text + t.slice(p) }))) return;
+    pushMark(swap ? p : p + text.length);
+    placeOffset(swap ? p + text.length : p);
+  },
+  'point-to-register': async () => {
+    const r = await askRegister('Point to register: ');
+    if (r === null) return;
+    registers.set(r, { buffer: currentBuffer().id, at: cursorOffset() });
+  },
+  'jump-to-register': async () => {
+    const r = await askRegister('Jump to register: ');
+    if (r === null) return;
+    const v = registers.get(r);
+    const b = v?.buffer !== undefined ? session.state().buffers.find((x) => x.id === v.buffer) : null;
+    if (!b) { message(v?.buffer !== undefined ? 'That register’s buffer no longer exists' : 'Register doesn’t contain a buffer position or configuration', true); return; }
+    if (b.id !== shownId) { leaveHere(); session.select(b.id); checkChanged(b.id); }
+    placeOffset(Math.min(v.at, b.text.length));
+  },
+  'number-to-register': async () => {
+    const n = arg?.num ?? 0;
+    const r = await askRegister('Number to register: ');
+    if (r === null) return;
+    registers.set(r, { number: n });
+  },
+  'increment-register': async () => {
+    const n = arg?.num ?? 1;
+    const r = await askRegister('Increment register: ');
+    if (r === null) return;
+    const v = registers.get(r);
+    if (v?.number !== undefined) { v.number += n; return; }
+    if (v?.text === undefined) { message('Register does not contain a number or text', true); return; }
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    v.text += currentBuffer().text.slice(Math.min(reg.point, reg.mark), Math.max(reg.point, reg.mark));
+    markOf().active = false;
+    paintOverlay();
+  },
+  'string-rectangle': async () => {
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    const str = await askText({ prompt: `String rectangle (default ${lastRectangleString}): `, title: 'String rectangle', value: '', historyKey: 'string-rectangle' });
+    if (str === undefined) return;
+    const use = str === '' ? lastRectangleString : str;
+    lastRectangleString = use;
+    rectangleEdit((t) => { const r = rect.stringRectangle(t, reg.point, reg.mark, use); return { text: r.text, pos: r.point, mark: r.mark }; }, reg);
+  },
+  'copy-rectangle-as-kill': () => {
+    const reg = regionPM();
+    if (!reg) { message(NO_REGION, true); return; }
+    killedRectangle = rect.copyRectangle(currentBuffer().text, reg.point, reg.mark);
+    markOf().active = false;
+    paintOverlay();
+  },
+  'yank-rectangle': () => {
+    if (killedRectangle === null) return;
+    const p = cursorOffset();
+    const r = rect.yankRectangle(currentBuffer().text, p, killedRectangle);
+    if (!runEdit(() => ({ text: r.text }))) return;
+    pushMark(r.mark);
+    placeOffset(r.point);
+  },
+  'toggle-tag-groups': () => {
+    tagGroupState.on = !tagGroupState.on;
+    message(`Groups tags support has been turned ${tagGroupState.on ? 'on' : 'off'}`);
+  },
+  'list-buffers': () => { bufferListFrom = currentBuffer().id; showBufferList(null, bufferListFrom); },
   'mark-whole-buffer': () => {
     const m = markOf();
     pushMark(cursorOffset());
@@ -5893,6 +6117,7 @@ editor.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') { lastCycle = null; lastGlobal = null; }
   if (!emacsKeys() || viewMode() !== 'text') return;
   const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
+  if (bufferListKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
   if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.newline(t, p) : plain.newline(t, p))); return; } // RET outside Org starts a line indented like the one above
   if (keymap.pending() === '' && TABLE_ONLY.has(chord) && !inTable()) { // elsewhere these keys do what they always did, but RET in an item's text indents the new line
     if (chord === 'RET' && listEdit(lists.returnInItem)) e.preventDefault();

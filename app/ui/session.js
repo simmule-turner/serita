@@ -133,6 +133,16 @@ export function createSession({ app, openArchived = () => false }) {
     },
 
     /** The *Info* and *Help* tabs: read-only buffers the app draws itself, with no file and nothing to save. Opens the one that exists, or makes it. */
+    /** A read-only buffer titled `title` holding `text`, reused when it is already open; it becomes the current buffer. */
+    openReadOnly(title, text) {
+      const open = buffers.find((b) => b.name === null && b.title === title);
+      if (open) { replace(open.id, { text, saved: text, mode: 'fundamental', readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: {}, mode: 'fundamental', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
+      changed();
+      return id;
+    },
     /** The reused *Diff* buffer, read-only, holding `text`; it becomes the current buffer. */
     openDiff(text) {
       const open = buffers.find((b) => b.name === null && b.title === '*Diff*');

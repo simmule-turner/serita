@@ -200,6 +200,30 @@ Emacs's own keys, in the Text view.
 - undo :: undoes the last change.
 - undo-redo :: does again what undo undid.
 - mark-whole-buffer :: selects everything.
+- kill-rectangle :: C-x r k cuts the rectangle between the cursor and the mark (the same columns on each line) and keeps it for C-x r y.
+- delete-rectangle :: C-x r d removes the rectangle without keeping it.
+- clear-rectangle :: C-x r c blanks the rectangle with spaces.
+- open-rectangle :: C-x r o shifts the text of the rectangle right by its width.
+- rectangle-number-lines :: C-x r N puts 1, 2, 3 in front of the rectangle's lines.
+- list-buffers :: C-x C-b opens the *Buffer List* tab: one row per tab with a mark column (. for the tab you came from, % read-only, * unsaved), its name, size, mode and file. In it n, p and SPC move, RET, f, o, 1, 2 and v go to the tab on the row, d and k mark it for closing, s marks it for saving, u removes a mark, x does what the marks say, g refreshes and q closes the list.
+- org-toggle-tags-groups :: C-c C-x q turns tag groups on or off. With groups on, a tag that names a group in a #+TAGS line such as [ work : office meeting ] also matches the tags in it when you search by tag (sparse tree, tags view).
+- copy-to-register :: C-x r s asks for a register (one letter or digit) and puts the region in it; with C-u the region is cut.
+- copy-rectangle-to-register :: C-x r r puts the rectangle in a register; with C-u it is cut.
+- insert-register :: C-x r i inserts a register's text, number or rectangle at the cursor with the cursor before it and the mark after (C-u swaps them).
+- point-to-register :: C-x r SPC stores the cursor position.
+- jump-to-register :: C-x r j goes back to a stored position, in whichever tab it was.
+- number-to-register :: C-x r n stores the number given with C-u (0 without one).
+- increment-register :: C-x r + adds the number given with C-u (1 without one) to a number register, or adds the region to a text register.
+- string-rectangle :: C-x r t asks for a string and replaces the rectangle on every line with it; short lines are padded with spaces first.
+- copy-rectangle-as-kill :: C-x r M-w keeps the rectangle without changing the text.
+- yank-rectangle :: C-x r y pastes the kept rectangle with its upper left corner at the cursor, adding lines at the end when it needs them.
+- save-buffer :: C-x C-s saves the tab, as File, Save does.
+- write-file :: C-x C-w saves the tab under a name you pick, and asks before replacing another file.
+- find-file :: C-x C-f opens a file; it shows the sheet File, Open shows.
+- insert-file :: C-x i inserts a file you pick at the cursor, with the mark after it; it shows the same sheet.
+- switch-to-buffer :: C-x b asks for a tab by name, with completion; RET takes the default, the tab you were on.
+- kill-buffer :: C-x k closes a tab by name; RET closes the current one, and unsaved changes are asked about.
+- save-some-buffers :: C-x s asks about each unsaved tab.
 - kill-line :: cuts from the cursor to the end of the line.
 - org-kill-line :: the command C-k is bound to in an Org buffer; it does what kill-line does here.
 - kill-whole-line :: cuts the whole line.

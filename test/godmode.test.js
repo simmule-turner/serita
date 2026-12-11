@@ -55,7 +55,7 @@ test('exercise chords', () => {
   assert.equal(last(['c', 'x', 'i']), 'C-c C-x C-i → clock-in');
   assert.equal(last(['c', 'x', 'j']), 'C-c C-x C-j → clock-goto');
   assert.equal(last(['c', 'p']), 'C-c C-p → previous-visible-heading');
-  assert.equal(last(['x', 's']), 'C-x C-s');
+  assert.equal(last(['x', 's']), 'C-x C-s → save-buffer');
 });
 test('next keys list what can follow', () => {
   const n = nextKeys(TEXT_KEYS, 'C-c');

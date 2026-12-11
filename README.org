@@ -77,6 +77,11 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 - M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
 - C-SPC :: sets the mark; moving the cursor then selects the region. C-SPC again turns it off, C-x C-x swaps cursor and mark, C-w cuts the region, M-w copies it, and M-y after C-y replaces the paste with the cut before it.
 - M-g g :: goes to a line. C-x h selects everything.
+- C-x C-s, C-x C-w, C-x C-f, C-x i, C-x b, C-x k, C-x s :: save the tab, save it under a name, open a file, insert a file at the cursor, switch to a tab by name (RET takes the default, the tab you were on), close a tab, and save some buffers. Open and insert show the same file sheet as File, Open.
+- C-x r k, C-x r d, C-x r c, C-x r o, C-x r N, C-x r t, C-x r M-w, C-x r y :: rectangle commands on the columns between the cursor and the mark: cut, delete, blank, open, number the lines, replace with a string, copy, and paste the last cut or copied rectangle.
+- C-x C-b :: list the tabs in a *Buffer List* tab. =n= and =p= move; =RET= goes to the tab on the row; =d= marks a tab for closing, =s= for saving, =u= unmarks, =x= does it; =g= refreshes and =q= closes the list.
+- C-c C-x q :: turn tag groups on or off. A group is written =#+TAGS: [ work : office meeting ]=; searching for work then finds office and meeting entries too.
+- C-x r s, C-x r r, C-x r i, C-x r SPC, C-x r j, C-x r n, C-x r + :: registers: you type one letter or digit. Copy the region or the rectangle into it, insert it, store the cursor position and jump back to it, store a number and add to it. Registers last until the page is reloaded.
 
 To type C-c or C-x without a keyboard, use God-mode; a keyboard's own C-c and C-x still copy and cut.
 

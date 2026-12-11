@@ -5,15 +5,16 @@ import { emacsRegexp } from './regexp.js';
 import { sparseFolds } from './outline.js';
 import { propertiesOf } from './properties.js';
 import { tagsOf as inheritedTagsOf } from './inherit.js';
+import { tagGroupState, parseTagGroups, expandTag } from './taggroups.js';
 
 const COMPARE = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
 
 /**
  * A match expression as Emacs's tag search reads it: tags joined with | (or), and + or & (and), - (not); LEVEL=2 and Property="value"
- * comparisons; and after a /, TODO keywords separated by | (a leading ! negates). Tags are inherited from the headings above.
+ * comparisons (a tag that names a group in #+TAGS also matches the tags in it, unless tag groups are off; `groups` gives the groups to use instead of the text's own); and after a /, TODO keywords separated by | (a leading ! negates). Tags are inherited from the headings above.
  * @returns {(h: any, text: string, category?: string) => boolean}
  */
-export function matcher(expr, a) {
+export function matcher(expr, a, { groups = null } = {}) {
   if (expr.trim() === '') throw new Error(`Invalid match tag: "${expr}"`);
   const [tagPart, todoPart] = expr.split('/');
   // A term is a tag, a {regexp} over the tags, or a property comparison; names may be in double quotes; , reads as |.
@@ -72,7 +73,8 @@ export function matcher(expr, a) {
       const n = (x) => { const v = parseFloat(x); return Number.isNaN(v) ? 0 : v; };
       ok = COMPARE[term.op](numeric ? n(have) : String(have), numeric ? n(term.value) : term.value);
     } else if (term.re) ok = [...tagsOf(h)].some((g) => { term.re.lastIndex = 0; return term.re.test(g); });
-    else ok = tagsOf(h).has(term.name);
+    else if (!tagGroupState.on) ok = tagsOf(h).has(term.name);
+    else { const set = expandTag(groups ?? parseTagGroups(text), term.name); ok = [...tagsOf(h)].some((g) => set.has(g)); } // a group's name stands for the tags in it
     return term.not ? !ok : ok;
   };
   return (h, text, category) => {

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.49
+The Emacs file, rectangle, register and tag-group keys now work, each matched to Emacs 30.1 answers. C-x C-s, C-x C-w, C-x C-f, C-x i, C-x b, C-x k and C-x s save, open and close tabs (C-x C-f and C-x i use the Open sheet); C-x C-b lists the tabs in a *Buffer List*; C-x r k, d, c, o, N, t, M-w and y handle rectangles; C-x r s, r, i, SPC, j, n and + handle registers; Diff k and K kill a hunk or file; and C-c C-x q turns on tag groups from #+TAGS lines.
+Verified: the unit run (12,315) and the file-key, rectangle-key, god-mode and Save-some-buffers browser tests.
+
 * 0.17.48
 On iOS, swiping the Calendar or the Agenda no longer drags the whole screen sideways with your finger: a drag that is clearly sideways is now taken by the swipe alone, and vertical scrolling is unchanged.
 Verified: the swipe browser test, which checks that a sideways touch move is cancelled and a vertical one is not.

@@ -23,3 +23,24 @@ In the Outline view the whole table is outlined: Up and Down move by row, Left a
 |------+-------|
 | Pens |     3 |
 | Ink  |     1 |
+
+* Files and tabs from the keyboard
+With Emacs keys on, C-x C-s saves this tab, C-x C-w saves it under another name, C-x C-f opens a file and C-x i inserts one at the cursor (both show the same sheet as File, Open). C-x b asks for a tab by name (RET goes back to the tab you were on), C-x k closes one, and C-x s saves some buffers. In god-mode type x then s for C-x C-s, and x then b for C-x b.
+
+* Rectangles
+Set the mark at the top left of the lines below (C-SPC), move to the end of the second column on the last line, and run C-x r k to cut the block of columns; move to the end of a line and C-x r y pastes it there as a block.
+abcdef
+ghijkl
+mnopqr
+stuvwx
+
+* Tag groups and registers
+#+TAGS: [ work : office meeting ]
+** Call :office:
+** Review :meeting:
+Press =C-c C-x /= and match =work=: both headings above are found, because =work= stands for =office= and =meeting=. =C-c C-x q= turns that off and on.
+
+Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =C-x r SPC= then =p= stores a position; =C-x r j= then =p= comes back to it.
+
+* Listing the tabs
+Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=.

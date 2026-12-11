@@ -29,7 +29,7 @@ const GUIDE = [
   ['C-c %', 'org-mark-ring-push', 'bound', 'the mark ring is only read with C-c &'],
   ['C-c C-t', 'org-todo', 'bound'], ['C-u C-c C-t', 'org-todo', 'bound'], ['C-c ,', 'org-priority', 'bound'],
   ['C-c C-q', 'org-set-tags-command', 'bound'], ['M-TAB', 'completion-at-point', 'bound'],
-  ['C-c C-x q', 'org-toggle-tags-groups', 'gap', 'tag groups are not built'],
+  ['C-c C-x q', 'org-toggle-tags-groups', 'bound'],
   ['C-c C-x p', 'org-set-property', 'bound'],
   ['C-c .', 'org-timestamp', 'bound'], ['C-c !', 'org-timestamp-inactive', 'bound'], ['C-c C-d', 'org-deadline', 'bound'], ['C-c C-s', 'org-schedule', 'bound'],
   ['C-c C-x C-i', 'org-clock-in', 'bound'], ['C-c C-x C-o', 'org-clock-out', 'bound'], ['C-c C-x C-e', 'org-clock-modify-effort-estimate', 'bound'],
@@ -81,5 +81,5 @@ test('every Agenda key is bound, or listed with a reason; the sheet binds f, b a
 });
 test('the gaps are what is left of Phase 8', () => {
   const gaps = GUIDE.filter(([, , status]) => status === 'gap').map(([keys]) => keys);
-  assert.deepEqual(gaps, ['C-c C-x q']);
+  assert.deepEqual(gaps, []);
 });
