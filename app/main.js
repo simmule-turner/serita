@@ -2766,6 +2766,13 @@ function sidewaysSwipe(onSwipe) {
     onpointercancel: (e) => { if (e.pointerType !== 'touch') from = null; },
     onpointerup: (e) => { if (e.pointerType !== 'touch') end(e.clientX, e.clientY); },
     ontouchstart: (e) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    // A mostly sideways drag is the swipe, so the page must not pan with the finger (iOS pans the whole screen otherwise): cancel it once it is clearly sideways.
+    ontouchmove: (e) => {
+      if (!from || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - from.x;
+      const dy = e.touches[0].clientY - from.y;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > 1.5 * Math.abs(dy) && e.cancelable) e.preventDefault();
+    },
     ontouchend: (e) => { const t = e.changedTouches[0]; end(t.clientX, t.clientY); },
     ontouchcancel: () => { from = null; },
   };

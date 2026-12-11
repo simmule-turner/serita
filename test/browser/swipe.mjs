@@ -34,6 +34,16 @@ await swipe(100, 300);
 ok((await month()) === m0, 'a swipe right moves it back');
 await swipe(300, 100, 14);
 ok((await month()) !== m0, 'a swipe that starts with a little vertical drift still moves the Calendar (a finger does not travel in a straight line)');
+// iOS pans the whole screen under a sideways finger unless the move is cancelled: a sideways drag is, a vertical one is left to scroll
+const cancelled = await page.evaluate(() => {
+  const el = document.querySelector('.sheet.calendar .cal');
+  const touch = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+  const fire = (type, x, y) => { const e = new TouchEvent(type, { touches: type === 'touchend' ? [] : [touch(x, y)], changedTouches: [touch(x, y)], bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; };
+  fire('touchstart', 200, 300); const side = fire('touchmove', 140, 304); fire('touchcancel', 140, 304);
+  fire('touchstart', 200, 300); const up = fire('touchmove', 204, 220); fire('touchcancel', 204, 220);
+  return { side, up };
+});
+ok(cancelled.side === true && cancelled.up === false, 'a sideways touchmove is cancelled so the screen does not pan, a vertical one is not');
 await swipe(100, 300, -14);
 ok((await month()) === m0, 'and back');
 await page.locator('.sheet .abar button', { hasText: 'Agenda' }).click();
