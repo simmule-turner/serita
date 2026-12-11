@@ -1,0 +1,189 @@
+// A setting as the Lisp an init file would hold, and back: Settings, Emacs shows and edits every row this way. Reading goes through the
+// init file's own loader, so a form means here what it means there. Written from the Emacs Lisp manual's description of setq and from
+// the variables' documented defaults; no Emacs source was read.
+
+import { loadInit, printLisp, settingKey as keyOf } from './init.js';
+import { LAYOUT_SYMBOLS } from './attach.js';
+
+const BOOL = [['t', 'On'], ['nil', 'Off']];
+const LOG = [['nil', 'Off'], ["'time", 'Time'], ["'note", 'Note']];
+
+/** variable: [kind, default as Lisp, chips: [Lisp, label][]]. A kind is how the setting holds the value. */
+const VARS = {
+  'org-agenda-files': ['files', 'nil'],
+  'org-contacts-files': ['spaced', 'nil'],
+  'diary-file': ['text', '"~/.emacs.d/diary"'],
+  'org-contacts-birthday-property': ['text', '"BIRTHDAY"'],
+  'org-agenda-include-diary': ['word', 'nil', BOOL],
+  'diary-show-holidays-flag': ['word', 't', BOOL],
+  'org-agenda-use-time-grid': ['word', 't', BOOL],
+  'calendar-date-style': ['word', "'american", [["'american", 'American'], ["'european", 'European'], ["'iso", 'ISO']]],
+  'org-tags-column': ['int', '-77'],
+  'org-startup-indented': ['word', 'nil', BOOL],
+  'org-hide-emphasis-markers': ['word', 'nil', BOOL],
+  'org-hide-leading-stars': ['word', 'nil', BOOL],
+  'org-archive-location': ['text', '"%s_archive::"'],
+  'org-archive-mark-done': ['word', 'nil', [['nil', 'Off'], ['t', 'On']]],
+  'org-archive-reversed-order': ['word', 'nil', BOOL],
+  'org-archive-save-context-info': ['symbols', "'(time file olpath category todo itags)"],
+  'org-icalendar-use-scheduled': ['symbols', "'(todo-start)"],
+  'org-icalendar-use-deadline': ['symbols', "'(event-if-not-todo todo-due)"],
+  'org-icalendar-include-todo': ['word', 'nil', [['nil', 'None'], ['t', 'Open'], ["'all", 'All'], ["'unblocked", 'Unblocked']]],
+  'org-icalendar-include-body': ['word', 't'],
+  'org-icalendar-include-sexps': ['word', 't', BOOL],
+  'org-icalendar-exclude-tags': ['spaced', 'nil'],
+  'org-cycle-open-archived-trees': ['word', 'nil', BOOL],
+  'org-startup-with-inline-images': ['word', 'nil', BOOL],
+  'org-image-actual-width': ['raw', 't'],
+  'org-display-remote-inline-images': ['word', "'skip", [["'skip", 'Off'], ["'download", 'On']]],
+  'org-use-tag-inheritance': ['inherit', 't'],
+  'org-tags-exclude-from-inheritance': ['spaced', 'nil'],
+  'org-attach-id-dir': ['text', '"data/"'],
+  'org-attach-method': ['word', "'cp", [["'cp", 'Copy'], ["'mv", 'Move']]],
+  'org-attach-preferred-new-method': ['word', "'id", [["'id", 'By ID'], ["'dir", 'By DIR'], ["'ask", 'Ask'], ['nil', 'None']]],
+  'org-attach-auto-tag': ['text', '"ATTACH"'],
+  'org-attach-dir-relative': ['word', 'nil', BOOL],
+  'org-attach-use-inheritance': ['word', "'selective", [["'selective", 'Selective'], ['t', 'Always'], ['nil', 'Never']]],
+  'org-attach-store-link-p': ['word', "'attached", [['nil', 'No'], ['t', 'Yes'], ["'file", 'File'], ["'attached", 'Attached']]],
+  'org-attach-archive-delete': ['word', 'nil', [['nil', 'No'], ['t', 'Yes'], ["'query", 'Ask']]],
+  'org-attach-expert': ['word', 'nil', BOOL],
+  'org-confirm-babel-evaluate': ['word', 't', [['t', 'Ask'], ['nil', 'Run']]],
+  'org-src-fontify-natively': ['word', 't', BOOL],
+  'org-src-tab-acts-natively': ['word', 't', BOOL],
+  'org-yank-folded-subtrees': ['word', 't', BOOL],
+  'org-adapt-indentation': ['word', 'nil', [['nil', 'Off'], ['t', 'On'], ["'headline-data", 'Headline data']]],
+  'org-cycle-emulate-tab': ['word', 't', [['t', 'Indent'], ['nil', 'Cycle'], ["'whitestart", 'Indent in blanks']]],
+  'tab-always-indent': ['word', 't', [['t', 'Indent'], ['nil', 'TAB character'], ["'complete", 'Indent, then complete']]],
+  'fill-column': ['int', '70'],
+  'org-attach-id-to-path-function-list': ['layouts', "'(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format)"],
+  'org-log-note-clock-out': ['word', 'nil', BOOL],
+  'org-clock-in-switch-to-state': ['text', 'nil'],
+  'org-clock-out-switch-to-state': ['text', 'nil'],
+  'org-clock-clocked-in-display': ['word', "'mode-line", [["'mode-line", 'Mode line'], ["'frame-title", 'Frame title'], ["'both", 'Both'], ['nil', 'Nothing']]],
+  'org-clock-string-limit': ['int', '0'],
+  'org-clock-goto-may-find-recent-task': ['word', 't', BOOL],
+  'org-clock-mode-line-total': ['word', "'auto", [["'auto", 'Auto'], ["'all", 'All'], ["'current", 'Current'], ["'repeat", 'Repeat'], ["'today", 'Today'], ['nil', 'Nothing']]],
+  'org-clock-out-when-done': ['word', 't', BOOL],
+  'org-clock-out-remove-zero-time-clocks': ['word', 'nil', BOOL],
+  'org-clock-into-drawer': ['drawer', 't'],
+  'org-duration-format': ['format', "'((\"d\" . nil) (special . h:mm))"],
+  'org-duration-units': ['raw', '\'(("min" . 1) ("h" . 60) ("d" . 1440) ("w" . 10080) ("m" . 43200) ("y" . 525960.0))'],
+  'org-log-into-drawer': ['drawer', 'nil'],
+  'org-log-repeat': ['word', "'time", LOG],
+  'org-log-done': ['word', 'nil', LOG],
+  'org-log-reschedule': ['word', 'nil', LOG],
+  'org-log-redeadline': ['word', 'nil', LOG],
+  'org-log-refile': ['word', 'nil', LOG],
+  'org-support-shift-select': ['word', 'nil', BOOL],
+  'org-link-abbrev-alist': ['raw', 'nil'],
+  'org-link-search-must-match-exact-headline': ['word', "'query-to-create", [["'query-to-create", 'Ask to create'], ['t', 'Exact headline'], ['nil', 'Any text']]],
+  'org-link-keep-stored-after-insertion': ['word', 'nil', BOOL],
+  'org-id-link-to-org-use-id': ['word', 'nil', [['nil', 'Off'], ['t', 'Create if missing'], ["'use-existing", 'Existing only']]],
+  'org-footnote-auto-label': ['word', 't', [['t', 'Numbers'], ["'confirm", 'Ask'], ['nil', 'Always ask'], ["'anonymous", 'Anonymous'], ["'random", 'Random']]],
+  'org-footnote-section': ['text', '"Footnotes"'],
+  'org-footnote-define-inline': ['word', 'nil', BOOL],
+  'org-footnote-auto-adjust': ['word', 'nil', BOOL],
+  'org-refile-allow-creating-parent-nodes': ['word', 'nil', [['nil', 'Not allowed'], ["'confirm", 'Ask'], ['t', 'Allowed']]],
+  'holiday-local-holidays': ['forms', 'nil'],
+  'org-html-head': ['text', '""'],
+};
+
+/** The rows of Settings, Emacs, and the variables each sets; a row with no entry here has no Lisp form. */
+const ROWS = {
+  'agenda-files': ['org-agenda-files'], 'contacts-files': ['org-contacts-files'], 'diary-file': ['diary-file'], 'birthday-property': ['org-contacts-birthday-property'],
+  'diary-on': ['org-agenda-include-diary'], 'holidays-agenda': ['diary-show-holidays-flag'], 'time-grid': ['org-agenda-use-time-grid'], 'date-style': ['calendar-date-style'],
+  'adapt-indent': ['org-adapt-indentation'], 'cycle-emulate': ['org-cycle-emulate-tab'], 'tab-indent': ['tab-always-indent'], 'fill-column': ['fill-column'],
+  'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], markers: ['org-hide-emphasis-markers'], archive: ['org-archive-location'],
+  'archive-done': ['org-archive-mark-done'], 'archive-reversed': ['org-archive-reversed-order'], 'archive-context': ['org-archive-save-context-info'],
+  'ics-scheduled': ['org-icalendar-use-scheduled'], 'ics-deadline': ['org-icalendar-use-deadline'], 'ics-todo': ['org-icalendar-include-todo'],
+  'ics-body': ['org-icalendar-include-body'], 'ics-sexps': ['org-icalendar-include-sexps'], 'ics-exclude': ['org-icalendar-exclude-tags'],
+  'cycle-archived': ['org-cycle-open-archived-trees'], 'inline-images': ['org-startup-with-inline-images'], 'image-width': ['org-image-actual-width'],
+  'remote-images': ['org-display-remote-inline-images'], 'tag-inherit': ['org-use-tag-inheritance'], 'tag-inherit-exclude': ['org-tags-exclude-from-inheritance'],
+  'attach-folder': ['org-attach-id-dir'], 'attach-method': ['org-attach-method'], 'attach-new': ['org-attach-preferred-new-method'], 'attach-tag': ['org-attach-auto-tag'],
+  'attach-relative': ['org-attach-dir-relative'], 'attach-inherit': ['org-attach-use-inheritance'], 'attach-link': ['org-attach-store-link-p'],
+  'attach-archive': ['org-attach-archive-delete'], 'attach-expert': ['org-attach-expert'], 'attach-layouts': ['org-attach-id-to-path-function-list'],
+  'babel-confirm': ['org-confirm-babel-evaluate'], 'babel-fontify': ['org-src-fontify-natively'], 'babel-tab': ['org-src-tab-acts-natively'], 'yank-folded': ['org-yank-folded-subtrees'],
+  'log-clock-out': ['org-log-note-clock-out'], 'clock-in-state': ['org-clock-in-switch-to-state'], 'clock-out-state': ['org-clock-out-switch-to-state'],
+  'clock-when-done': ['org-clock-out-when-done'], 'clock-total': ['org-clock-mode-line-total'], 'clock-display': ['org-clock-clocked-in-display'], 'clock-string-limit': ['org-clock-string-limit'], 'clock-goto-recent': ['org-clock-goto-may-find-recent-task'], 'clock-zero': ['org-clock-out-remove-zero-time-clocks'], 'clock-drawer': ['org-clock-into-drawer'],
+  duration: ['org-duration-format'], 'duration-units': ['org-duration-units'], 'log-drawer': ['org-log-into-drawer'], 'log-repeat': ['org-log-repeat'],
+  'log-done': ['org-log-done'], 'log-reschedule': ['org-log-reschedule'], 'log-redeadline': ['org-log-redeadline'], 'log-refile': ['org-log-refile'],
+  'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'link-search': ['org-link-search-must-match-exact-headline'],
+  'link-keep': ['org-link-keep-stored-after-insertion'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
+  'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
+  'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'],
+  // Rows whose setting holds several setq forms as text
+  refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
+  'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
+  'capture-templates': ['org-capture-templates'],
+  holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-solar-holidays'],
+};
+const GROUPED = { refile: 'org-refile-settings', 'agenda-prefix': 'org-agenda-prefix-settings', 'capture-templates': 'org-capture-templates', holidays: 'calendar-holidays' };
+const KINDS = ['general', 'christian', 'solar'];
+
+export const hasLisp = (row) => row in ROWS;
+export const rowVariables = (row) => ROWS[row] ?? [];
+/** The settings a row writes: its own keys, which Reset empties. */
+export const rowKeys = (row, keyOf) => (GROUPED[row] ? [GROUPED[row]] : ROWS[row].map(keyOf));
+/** The chips that rewrite a row's form: [Lisp, label]; none for a row that takes any value. */
+export const rowChips = (row) => (ROWS[row]?.length === 1 ? VARS[ROWS[row][0]]?.[2] ?? null : null);
+
+const quote = (word) => (word === 't' || word === 'nil' || /^['(]/.test(word) ? word : `'${word}`);
+const layouts = Object.fromEntries(Object.entries(LAYOUT_SYMBOLS).map(([sym, name]) => [name, sym]));
+const stringList = (words) => (words.length ? `'(${words.map((w) => printLisp(w)).join(' ')})` : 'nil');
+
+/** The right-hand side of the setq for a setting's stored text; unset ('' or missing) is the Emacs default. */
+function rhs(name, stored) {
+  const [kind, dflt] = VARS[name];
+  if (stored === undefined || stored === '') return dflt;
+  switch (kind) {
+    case 'text': return stored === 'nil' && /switch-to-state|auto-tag|footnote-section/.test(name) ? 'nil' : printLisp(stored);
+    case 'int': return stored;
+    case 'word': return quote(stored);
+    case 'raw': return /^\(/.test(stored) ? `'${stored}` : stored;
+    case 'format': return `'${stored}`;
+    case 'files': return `'${stored}`;
+    case 'spaced': return stringList(stored.split(/\s+/).filter(Boolean));
+    case 'symbols': return stored === 'nil' ? 'nil' : `'(${stored})`;
+    case 'forms': return `'(${stored})`;
+    case 'layouts': return stored === 'nil' ? 'nil' : `'(${stored.split(/\s+/).map((n) => layouts[n] ?? n).join(' ')})`;
+    case 'inherit': return stored === 't' || stored === 'nil' ? stored : stored.startsWith('"') ? stored : stringList(stored.split(/\s+/));
+    case 'drawer': return stored === 'nil' ? 'nil' : /^\d+$/.test(stored) ? stored : printLisp(stored);
+    default: throw new Error(`No Lisp form for ${name}`);
+  }
+}
+
+/**
+ * A row as init-file Lisp.
+ * @param {string} row
+ * @param {(key: string) => string | undefined} get the stored text of a setting
+ * @param {Record<string, string>} defaults the text of a setting that holds forms, when none is stored
+ */
+export function rowLisp(row, get, defaults) {
+  if (row === 'holidays') {
+    const v = get('calendar-holidays');
+    const on = v === undefined || v === '' ? KINDS : v === 'nil' ? [] : v.split(/\s+/);
+    const off = KINDS.filter((k) => !on.includes(k));
+    return off.length ? off.map((k) => `(setq holiday-${k}-holidays nil)`).join('\n') : ';; General, Christian and solar holidays are on, as Emacs does.';
+  }
+  if (GROUPED[row]) return get(GROUPED[row]) || defaults[GROUPED[row]];
+  return ROWS[row].map((n) => `(setq ${n} ${rhs(n, get(keyOf(n)))})`).join('\n');
+}
+
+/**
+ * The settings a row's Lisp gives: `set` holds what to store (an empty text for each key the text leaves out or leaves at its default),
+ * `error` says why the text cannot be used.
+ */
+export async function lispRow(row, text, defaults) {
+  const keys = rowKeys(row, keyOf);
+  const run = async (src) => loadInit({ file: 'row.el', read: async () => src, trusted: async () => true });
+  const got = await run(text);
+  const bad = got.report.find((r) => r.kind !== 'untrusted');
+  if (bad) return { error: bad.message };
+  const stray = Object.keys(got.settings).filter((k) => !keys.includes(k));
+  if (stray.length) return { error: `${stray[0]} is not set here` };
+  const set = Object.fromEntries(keys.map((k) => [k, got.settings[k] ?? '']));
+  // A value equal to the Emacs default is stored as unset
+  const base = await run(rowLisp(row, () => undefined, defaults));
+  for (const k of keys) if (set[k] !== '' && set[k] === base.settings[k]) set[k] = '';
+  return { set };
+}

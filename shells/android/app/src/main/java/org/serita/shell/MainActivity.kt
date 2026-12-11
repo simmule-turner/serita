@@ -1,0 +1,82 @@
+package org.serita.shell
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+
+/** Hosts the web app. The page is served from the assets under a fixed https origin, so it works offline and is a secure context. */
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    lateinit var bridge: Bridge
+        private set
+    private val pending = HashMap<Int, (Intent?) -> Unit>()
+    private var nextCode = 100
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        setContentView(web)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        bridge = Bridge(this, web)
+        Notifier(this).restore()
+        web.addJavascriptInterface(bridge, "SeritaAndroid")
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                if (request.url.host == HOST) Assets.serve(this@MainActivity, request.url.path ?: "/") else null
+
+            // A link to another site opens in the phone's browser, never inside the app's page, which holds the bridge.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.host == HOST) return false
+                startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                return true
+            }
+        }
+        web.webChromeClient = WebChromeClient()
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        if (savedInstanceState == null) web.loadUrl(intent?.getStringExtra("page")?.let { "https://$HOST/$it" } ?: "https://$HOST/index.html")
+        else web.restoreState(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    /** Starts an activity and hands its result to [done]; null when the user backed out. */
+    fun launch(intent: Intent, done: (Intent?) -> Unit) {
+        val code = nextCode++
+        pending[code] = done
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, code)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        pending.remove(requestCode)?.invoke(if (resultCode == RESULT_OK) data else null)
+    }
+
+    companion object { const val HOST = "appassets.serita.invalid" }
+}

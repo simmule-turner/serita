@@ -1,0 +1,151 @@
+#+TITLE: Example configuration
+# CC0 1.0: public domain. Every setting Serita keeps, with what it does and its default. Settings that are Emacs's own take the form init.el uses.
+
+* Settings, Emacs, as Lisp
+Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag column: it shows (setq org-tags-column -77); change it to (setq org-tags-column -60) and Save. A yes/no row such as Indent files on open shows (setq org-startup-indented nil) and has On and Off chips. A row the init file sets is read-only with a Copy button. A refile row shows its forms together:
+#+begin_src emacs-lisp
+(setq org-refile-targets '((nil :maxlevel . 2)))
+(setq org-refile-use-outline-path t)
+#+end_src
+
+* Settings kept in the app
+- github.owner, github.repo, github.branch :: the GitHub repository files are stored in.
+- webdav.url, webdav.username :: the WebDAV server.
+- sync.back, sync.ahead :: Settings, Syncing: how many days before and after today go to the calendar (30 and 183).
+- appt-message-warning-time :: minutes before a timed event that its calendar alarm rings (12, as in Emacs); set it in the init file with ~(setq appt-message-warning-time 10)~.
+- sync.calendar, sync.contacts, sync.webdav, sync.username :: Settings, Syncing: the CalDAV calendar address, the CardDAV address book address, ~false~ to use a login of its own instead of the WebDAV one, and that login's user name.
+- view.mode :: Text or Outline.
+- view.emacsKeys :: Emacs keys in the Text view (on).
+- view.lineNumbers, view.wrap :: line numbers and wrapping in the Text view.
+- view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
+- view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
+- view.toolRowText, view.toolRowOutline :: the tool row in each view.
+- view.beep :: beep on errors (on).
+- view.godCard :: the card of next keys in god-mode (on).
+- view.debugLog :: the debug log of key events, exports and Syncing (off).
+- org.tagsColumn :: the column tags align to (-77).
+- session.restore :: reopen the files that were open (on).
+- serita-init-file :: the init file run at startup, a storage name such as github:org/init.el (none).
+
+* Emacs settings, as init.el writes them
+** Agenda files
+#+begin_src emacs-lisp
+(setq org-agenda-files '("capture.org" "weekly-review.org" "project.org"))
+#+end_src
+With these files on the list, C-' or C-, (org-cycle-agenda-files) visits the next one, and from the last one the first.
+** Capture templates
+#+begin_src emacs-lisp
+(setq org-capture-templates
+  '(("t" "Task" entry (file+headline "capture.org" "Tasks") "* TODO %?\n  %u")
+    ("n" "Note" entry (file+headline "capture.org" "Inbox") "* %?\n")
+    ("j" "Journal" entry (file+olp "capture.org" "Journal") "* %U %n: %?")
+    ("l" "Log" table-line (file+headline "capture.org" "Log") "| %U | %? |")
+    ("d" "Dated log" entry (file+function "capture.org" log-today) "* %^T %?\n")
+    ("w" "Work")
+    ("wm" "Meeting" entry (file+datetree "capture.org") "* %?\n" :clock-in t)
+    ("wk" "Weekly note" entry (file+weektree "capture.org") "* %?\n")
+    ;; The birthday goes in the property drawer, where org-contacts-anniversaries reads it.
+    ("v" "Contact" entry (file+headline "contacts.org" "Contacts")
+     "* %^{Name}\n:PROPERTIES:\n:EMAIL: %^{Email}\n:BIRTHDAY: %^{Birthday (YYYY-MM-DD)}\n:END:\n%?")))
+
+;; A function target finds or makes the heading and leaves point on it.
+(defun log-today ()
+  "Find or make today's heading."
+  (let ((day (format-time-string "%Y-%m-%d")))
+    (goto-char (point-min))
+    (unless (re-search-forward (format "^\\* %s$" day) nil t)
+      (goto-char (point-max))
+      (unless (bolp) (insert "\n"))
+      (insert "* " day "\n")
+      (forward-line -1))
+    (beginning-of-line)))
+#+end_src
+** Refile targets
+#+begin_src emacs-lisp
+(setq org-refile-targets '((nil :maxlevel . 2))
+      org-refile-use-outline-path t)
+#+end_src
+** Archive location
+#+begin_src emacs-lisp
+%s_archive::
+#+end_src
+** Logging
+Settings, Emacs, Tasks and logging sets these too. org-log-done, org-log-refile, org-log-reschedule and org-log-redeadline are nil, time or note (a note asks for text and adds it under the log line); org-log-into-drawer is a drawer name such as LOGBOOK; org-log-repeat is on unless set to nil, or note to ask for a note too. org-log-note-clock-out is t to ask for a note when a clock stops. org-clock-into-drawer is t, nil, a drawer name or a number (a heading's CLOCK_INTO_DRAWER property says it for one heading), org-clock-out-remove-zero-time-clocks is t to drop clocks of no time, org-clock-in-switch-to-state and org-clock-out-switch-to-state are TODO keywords such as STARTED and DONE, org-clock-out-when-done, org-clock-mode-line-total, org-clock-clocked-in-display, org-clock-string-limit, org-clock-goto-may-find-recent-task is nil to keep a clock running when its task is done, and org-duration-units is a list of pairs such as ("d" . 480) for an 8-hour day. In the init file, =(setq org-log-note-headings '((done . "CLOSED on %t") (note . "Note, %d")))= changes the headings of log lines; %t is the time, %d the date, %s and %S the new and old values. A file can also say =#+STARTUP: lognotedone nologdrawer= (see examples/logging.org).
+
+org-support-shift-select is t to let S-left and S-right select text where Org has no use for them; it is off by default, as in Emacs, and they then say so in the echo area.
+** Links and footnotes
+org-html-head is what goes into the head of every HTML export: HTML on one line, or the name of a file next to the document, such as print-head.html.
+
+org-link-abbrev-alist is a list of (name . replacement) pairs; %s stands for the rest of the link: ~(setq org-link-abbrev-alist '(("gh" . "https://github.com/%s")))~. org-link-search-must-match-exact-headline is query-to-create (offer to make the heading), t or nil; org-link-keep-stored-after-insertion keeps a stored link after C-c C-l uses it; org-id-link-to-org-use-id is nil, t (add an :ID: when missing) or use-existing. org-footnote-auto-label is t, confirm or nil; org-footnote-section is the heading for definitions (nil for none); org-footnote-define-inline and org-footnote-auto-adjust are t or nil.
+** iCalendar
+org-icalendar-use-scheduled and org-icalendar-use-deadline are lists of event-if-todo, event-if-todo-not-done, event-if-not-todo and todo-start (todo-due for deadlines): ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due))~. org-icalendar-include-todo is nil, t, all or unblocked and decides which TODO headings become tasks. org-icalendar-include-body is t, nil or a number of characters, org-icalendar-include-sexps is t or nil, and org-icalendar-exclude-tags is a list such as ~(setq org-icalendar-exclude-tags '("private"))~. Use Export, Format, iCalendar or iCalendar, agenda files with them.
+** Archive and refile options
+org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info lists the properties kept on an archived entry; org-refile-allow-creating-parent-nodes is nil, confirm or t; org-agenda-use-time-grid is on unless set to nil.
+** Stars and indentation
+calendar-latitude, calendar-longitude and calendar-location-name give the place for %%(diary-sunrise-sunset) (see examples/diary.org).
+calendar-time-display-form sets how those times read, for example '(24-hours ":" minutes).
+org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or raised 1 and 2 in the Outline view; org-use-sub-superscripts is t (every _ and ^ after a letter) or {} (only x_{1} and y^{2}), and org-pretty-entities-include-sub-superscripts nil keeps the scripts as typed. user-login-name and user-full-name are what %u and %U give in org-log-note-headings.
+org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (nil keeps them closed, as in Emacs).
+org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
+org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
+org-hide-emphasis-markers is t to draw bold, italic, underlined and code text without its * / _ = ~ markers in the Outline view. org-hide-leading-stars is t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on. display-line-numbers-mode is t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent.
+org-duration-format is h:mm (the default) or h:mm:ss; a list such as ((special . h:mm)) or (days hours minutes) is set in Settings, Emacs, Duration format. org-use-tag-inheritance is t, nil or a regexp, and org-tags-exclude-from-inheritance is a list of tags, for example (setq org-tags-exclude-from-inheritance '("crypt")). org-archive-reversed-order t puts the newest archived entry first.
+** Babel
+org-confirm-babel-evaluate is t to ask before a source block runs (the default) or nil to run it without asking; a block with :eval query always asks (see examples/babel.org).
+(setq org-confirm-babel-evaluate t)
+org-src-fontify-natively is t to color the code of source blocks (the default); org-src-tab-acts-natively is t to make TAB in a source block indent the line as the language does (the default).
+(setq org-src-fontify-natively t)
+(setq org-src-tab-acts-natively t)
+** Pasting
+org-yank-folded-subtrees is t to fold a pasted subtree of several lines when it goes in at the start of a line below a shallower heading (the default); nil leaves it open.
+(setq org-yank-folded-subtrees t)
+** TAB
+tab-always-indent is t to indent the line on TAB (the default), nil to insert a TAB character, or complete to indent and, on a line that needs no indenting, complete what M-TAB would: put the cursor after #+ti below and press TAB.
+(setq tab-always-indent 'complete)
+#+ti
+** Attachments
+org-attach-id-dir is the folder for attachment folders named from IDs (data/ by default). org-attach-id-to-path-function-list is the layouts tried in order: '(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format), or add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-…. org-attach-method is cp or mv, org-attach-preferred-new-method is id, dir, ask or nil, org-attach-auto-tag is "ATTACH" or nil, org-attach-use-inheritance is t, nil or selective, org-attach-dir-relative t stores DIR relative to the file, org-attach-store-link-p is nil, t, file or attached (the default) and stores a link for C-c C-l, org-attach-archive-delete is nil, t or query, and org-attach-expert t shows a prompt instead of the menu. attach.warnMb and attach.maxMb are the sizes in megabytes (20 and 95) above which a file asks first or is refused.
+(setq org-attach-id-dir "data/" org-attach-method 'cp org-attach-auto-tag "ATTACH")
+** Tables
+org-table-widget-wrap-columns is t to wrap long cells in the Outline view's table grid, org-table-widget-max-width-fraction is the share of the screen a table may use (0.3 to 1), and org-table-widget-zebra-stripe, serita-extra-menu is t to shade every other row.
+** Diary
+org-agenda-include-diary is t or nil, diary-file names the diary (any storage name), and calendar-date-style is american, european or iso.
+
+** Contacts
+org-contacts-files lists the contacts files (any storage names, separated by spaces), and org-contacts-birthday-property names the property that holds a birthday (BIRTHDAY by default).
+serita-offline-files lists the files kept offline (storage names, separated by spaces); Keep files offline in the Commands palette sets it and fetches them.
+
+** Holidays
+calendar-holidays lists general, christian and solar (empty means all, nil means none), diary-show-holidays-flag is t to show holidays in the agenda, and holiday-local-holidays holds your own holiday forms.
+** Agenda line format
+Settings, Emacs, Agenda line format takes org-agenda-prefix-format and org-agenda-category-icon-alist, as init.el sets them:
+: (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))
+The phone rows show the same fields, each as wide as its longest value on screen.
+** Init file
+Settings, Emacs, Init file names a Lisp file that is run at startup and by Reload init file in the Commands palette. It sets the Emacs settings above with setq, adds capture templates with add-to-list (the newest goes first, as in Emacs), defines functions with defun, and loads other files with load; a name without a storage prefix is beside the file that loads it. What the file sets wins: that row in Settings, Emacs says Init file and cannot be changed there. A file runs only after you have read it and said Run; a changed file asks again. A form that fails is listed with its file and line and the rest still runs; a setting Serita does not use yet is kept and listed.
+#+begin_src emacs-lisp
+; github:org/init.el
+(setq org-agenda-files '("github:home.org" "github:journal.org")
+      org-tags-column 0)
+(load "github:org/templates.el")
+#+end_src
+
+*** Extra menu
+An ~easy-menu-define~ form in the init file is a menu behind the ☰ button at the bottom right, opposite Back; Menu is unchanged. A row names a command, a capture or an agenda, or a function you defined; ~"---"~ is a separator and a list is a submenu. In Emacs the same form adds a menu to the menu bar.
+#+begin_src emacs-lisp
+(easy-menu-define my-menu global-map "My menu"
+  '("My menu"
+    ["Capture a task" (org-capture nil "t") :help "Task template"]
+    ["Agenda" org-agenda]
+    "---"
+    ("Clock"
+     ["Clock in" org-clock-in]
+     ["Clock out" org-clock-out])))
+#+end_src
+
+** Keys of the settings above
+org-agenda-files, org-capture-templates, org-refile-settings, org-agenda-prefix-settings, org-archive-location, org-log-into-drawer, org-log-repeat, org-log-done, org-log-reschedule, org-log-redeadline, org-support-shift-select, org-link-abbrev-alist, org-link-search-must-match-exact-headline, org-link-keep-stored-after-insertion, org-id-link-to-org-use-id, org-footnote-auto-label, org-footnote-section, org-footnote-define-inline, org-footnote-auto-adjust, org-archive-mark-done, org-archive-save-context-info, org-refile-allow-creating-parent-nodes, org-agenda-use-time-grid, org-agenda-include-diary, diary-file, calendar-date-style, calendar-holidays, holiday-local-holidays, diary-show-holidays-flag, org-contacts-files, org-contacts-birthday-property, org-hide-leading-stars, org-startup-indented, org-table-widget-wrap-columns, org-table-widget-max-width-fraction, org-table-widget-zebra-stripe
+
+** Local holidays
+Settings, Emacs, Local holidays takes forms like these:
+: (holiday-fixed 3 14 "Pi Day") (holiday-float 11 4 4 "Fourth Thursday") (holiday-float 5 1 -1 "Last Monday of May")

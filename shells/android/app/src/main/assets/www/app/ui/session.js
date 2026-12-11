@@ -1,0 +1,330 @@
+// The open buffers and what happens when they are opened, edited and saved.
+// No DOM here: the view reads state() and calls these functions.
+// A buffer is { id, name, text, saved, version, folds }:
+//   name     storage name ("github:home.org"), or null for a *scratch* buffer
+//   saved    the text last known to be in storage (the base of a three-way merge)
+//   version  the version token of that text, or null while the file has not been saved yet
+//   folds    what is folded (see core/outline.js); every view reads it, none keeps its own
+//   undo, redo  earlier and later texts; typing within a second joins one step, other edits are steps of their own
+
+import { canonicalName } from '../../core/names.js';
+import { merge3, resolve } from '../storage/conflict.js';
+import { chooseMode } from '../../core/modes.js';
+import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
+import { fileReadOnly } from '../../core/filevars.js';
+
+export const SCRATCH = '*scratch*';
+
+/** What a change to a read-only buffer raises; the app shows its message, as Emacs's echo area does. */
+export class ReadOnlyError extends Error {}
+
+/**
+ * @typedef {{ id: number, name: string|null, text: string, saved: string, version: string|null }} Buffer
+ * @typedef {{ id: number, name: string, mine: string, base: string, theirs: string|null, theirsVersion: string|null }} Conflict
+ * @typedef {{ status: 'saved' } | { status: 'needs-name' } | { status: 'exists', size: number|null, theirsVersion: string }
+ *   | { status: 'conflict', conflict: Conflict }} SaveResult
+ */
+
+/** @param {{ app: import('../interface/contract.js').AppInterface }} opts */
+export function createSession({ app, openArchived = () => false }) {
+  /** @type {Buffer[]} */
+  let buffers = [];
+  let current = null;
+  let nextId = 1;
+  const listeners = new Set();
+  /** The buffers in the order they were last current, newest first (Emacs's buffer list). */
+  let recent = [];
+  const changed = () => {
+    if (current !== null) recent = [current, ...recent.filter((x) => x !== current)];
+    for (const cb of listeners) cb();
+  };
+  const find = (id) => {
+    const b = buffers.find((x) => x.id === id);
+    if (!b) throw new Error(`no buffer ${id}`);
+    return b;
+  };
+  /** The buffer to change: it must not be read-only. */
+  const writable = (id) => {
+    const b = find(id);
+    if (b.readOnly) throw new ReadOnlyError(`Buffer is read-only: #<buffer ${b.name === null ? b.title : baseName(b.name)}>`);
+    return b;
+  };
+  const replace = (id, patch) => { buffers = buffers.map((b) => (b.id === id ? { ...b, ...patch } : b)); };
+
+  const scratchTitle = (id) => {
+    const n = buffers.filter((b) => b.name === null).length;
+    return n === 0 ? SCRATCH : `${SCRATCH}<${n + 1}>`;
+  };
+  const baseName = (name) => name.slice(name.lastIndexOf('/') + 1).replace(/^[a-z]+:/, '');
+
+  /** The new text of a buffer with its folds moved along. `remap` is given by structure edits; other changes are found by comparing the texts. */
+  const retext = (b, text, remap) => {
+    if (text === b.text) return { text };
+    let folds;
+    if (remap) folds = Object.fromEntries(Object.entries(b.folds).map(([k, v]) => [remap(Number(k)), v]).filter(([k]) => k !== null));
+    else { const d = diff(b.text, text); folds = remapFolds(b.folds, b.text, d.from, d.to, d.insert); }
+    return { text, folds: b.mode === 'org' ? validFolds(analyze(text).foldables, folds) : {} };
+  };
+
+  const HISTORY = 200;
+  /** The patch with the undo history updated: the text before the edit is kept, and redo is dropped. `group` joins quick typing into one step. */
+  const record = (b, patch, group) => {
+    if (patch.text === b.text) return patch;
+    const now = Date.now();
+    const join = group && b.group && now - b.at < 1000 && b.undo.length > 0;
+    return { ...patch, undo: join ? b.undo : [...b.undo, b.text].slice(-HISTORY), redo: [], group, at: now };
+  };
+  /** Moves one step along `from` (undo or redo); the other list gets the text we leave. Returns where the cursor goes, or null when there is no step. */
+  const step = (id, from, to) => {
+    const b = writable(id);
+    if (b[from].length === 0) return null;
+    const text = b[from][b[from].length - 1];
+    const d = diff(b.text, text);
+    replace(id, { ...retext(b, text), [from]: b[from].slice(0, -1), [to]: [...b[to], b.text], group: false });
+    changed();
+    return d.from + d.insert.length;
+  };
+
+  const session = {
+    subscribe(cb) { listeners.add(cb); return () => listeners.delete(cb); },
+
+    /** Tabs, in the order they were opened. The title of a scratch buffer is fixed when it is created. */
+    state() {
+      return {
+        current,
+        buffers: buffers.map((b) => ({
+          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode,
+          title: b.name === null ? b.title : baseName(b.name),
+          kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
+        })),
+      };
+    },
+
+    /** A buffer with no file. Text given here (a sample) counts as unchanged until it is edited. */
+    newScratch(name = null, text = '') {
+      const id = nextId++;
+      const title = name ?? scratchTitle(id);
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(null, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      current = id;
+      changed();
+      return id;
+    },
+
+    /** @returns {Promise<{ ok: true, id: number } | { ok: false, reason: 'missing' }>} */
+    async openFile(name) {
+      name = canonicalName(name);
+      const open = buffers.find((b) => b.name === name);
+      if (open) { current = open.id; changed(); return { ok: true, id: open.id }; }
+      const r = await app.storage.read(name, { cached: true });
+      if (!r) return { ok: false, reason: 'missing' };
+      const id = nextId++;
+      buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: chooseMode(name, r.text) === 'org' ? startupFolds(r.text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, r.text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+      current = id;
+      changed();
+      return { ok: true, id, opened: true };
+    },
+
+    /** Opens a file that does not exist yet as an unsaved buffer. */
+    createFile(name, text) {
+      const id = nextId++;
+      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: chooseMode(name, text) === 'org' ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      changed();
+      return id;
+    },
+
+    /** The *Info* and *Help* tabs: read-only buffers the app draws itself, with no file and nothing to save. Opens the one that exists, or makes it. */
+    /** A read-only buffer titled `title` holding `text`, reused when it is already open; it becomes the current buffer. */
+    openReadOnly(title, text) {
+      const open = buffers.find((b) => b.name === null && b.title === title);
+      if (open) { replace(open.id, { text, saved: text, mode: 'fundamental', readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: {}, mode: 'fundamental', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
+      changed();
+      return id;
+    },
+    /** The reused *Diff* buffer, read-only, holding `text`; it becomes the current buffer. */
+    openDiff(text) {
+      const open = buffers.find((b) => b.name === null && b.title === '*Diff*');
+      if (open) { replace(open.id, { text, saved: text, mode: 'diff', readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, title: '*Diff*', text, saved: text, version: null, folds: {}, mode: 'diff', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
+      changed();
+      return id;
+    },
+
+    openSpecial(kind, title) {
+      const open = buffers.find((b) => b.kind === kind);
+      if (open) { current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, kind, title, text: '', saved: '', version: null, folds: {}, undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      current = id;
+      changed();
+      return id;
+    },
+
+    select(id) { find(id); current = id; changed(); },
+
+    /** What to keep across a reload: the buffers in order, the current one, and the text of buffers that are scratch or unsaved. */
+    snapshot() {
+      const kept = buffers.filter((b) => !b.kind);
+      const at = kept.findIndex((b) => b.id === current);
+      return {
+        current: at < 0 ? 0 : at,
+        buffers: kept.map((b) => ({
+          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode,
+          ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
+        })),
+      };
+    },
+
+    /**
+     * Opens the buffers of a snapshot. A file that cannot be read is skipped and named in `skipped`; a draft is the buffer's text,
+     * with the file as it is now as the last saved copy.
+     * @returns {Promise<{ opened: number, skipped: string[] }>}
+     */
+    async restore(snap) {
+      const skipped = [];
+      const ids = [];
+      // Files come from the saved copy at once (checkChanged looks at storage afterward), and are asked for together.
+      const reads = snap.buffers.map((e) => (e.name === null ? null : app.storage.read(e.name, { cached: true }).catch(() => null)));
+      for (const [i, e] of snap.buffers.entries()) {
+        const id = nextId++;
+        if (e.name === null) {
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          ids.push(id);
+          continue;
+        }
+        const r = await reads[i];
+        if (!r) { skipped.push(e.name); continue; }
+        const text = e.draft ?? r.text;
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        ids.push(id);
+      }
+      current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
+      changed();
+      return { opened: ids.length, skipped };
+    },
+
+    /** Typing: quick changes join one undo step. */
+    setText(id, text) { const b = writable(id); replace(id, record(b, retext(b, text), true)); changed(); },
+
+    /** @returns {number|null} where the cursor goes (an offset in the text), or null when there is nothing to undo */
+    undo(id) { return step(id, 'undo', 'redo'); },
+    redo(id) { return step(id, 'redo', 'undo'); },
+
+    /** Takes the result of a structure edit (core/outline-edit.js); folds move with the lines. */
+    apply(id, result) { const b = writable(id); replace(id, record(b, retext(b, result.text, result.remap), false)); changed(); },
+
+    /** C-x C-q: read-only or not; returns the new state. */
+    setReadOnly(id, value) { find(id); replace(id, { readOnly: value }); changed(); return value; },
+
+    /** M-x org-mode, text-mode and the like: the text and the undo history stay; folds only make sense in Org. */
+    setMode(id, mode) { find(id); replace(id, { mode, folds: mode === 'org' ? startupFolds(find(id).text, { openArchived: openArchived() }) : {} }); changed(); },
+
+    setFolds(id, folds) { find(id); replace(id, { folds }); changed(); },
+
+    /** Closes a buffer. Returns false, leaving it open, when it has unsaved changes and force is not set. */
+    close(id, { force = false } = {}) {
+      const b = find(id);
+      const dirty = b.text !== b.saved || b.version === null;
+      if (dirty && b.name !== null && !force) return false;
+      if (b.name === null && b.text !== b.saved && !force) return false;
+      const i = buffers.findIndex((x) => x.id === id);
+      buffers = buffers.filter((x) => x.id !== id);
+      if (current === id) current = buffers[Math.min(i, buffers.length - 1)]?.id ?? null;
+      changed();
+      return true;
+    },
+
+    /** The text of every buffer but the current one, the one visited last first: where M-/ looks after the current buffer. */
+    otherTexts() {
+      const rank = (b) => { const i = recent.indexOf(b.id); return i < 0 ? recent.length : i; };
+      return buffers.filter((b) => b.id !== current && b.text !== '').sort((a, b) => rank(a) - rank(b)).map((b) => b.text);
+    },
+
+    /** Buffers that Save some buffers asks about: file buffers with unsaved changes, and scratch buffers with text. */
+    unsavedIds() {
+      return buffers.filter((b) => (b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null)).map((b) => b.id);
+    },
+
+    /** @returns {Promise<SaveResult>} */
+    async save(id) {
+      const b = find(id);
+      if (b.name === null) return { status: 'needs-name' };
+      return write(b, b.name, b.version ?? undefined);
+    },
+
+    /**
+     * Saves under another name. Without overwrite, an existing file is reported, not replaced.
+     * @returns {Promise<SaveResult>}
+     */
+    async saveAs(id, name, { overwrite = false } = {}) {
+      name = canonicalName(name);
+      const b = find(id);
+      if (!overwrite && name !== b.name) {
+        const there = await app.storage.read(name);
+        if (there) return { status: 'exists', size: new TextEncoder().encode(there.text).length, theirsVersion: there.version };
+        return write(b, name, undefined);
+      }
+      const there = name === b.name ? null : await app.storage.read(name);
+      return write(b, name, name === b.name ? b.version ?? undefined : there?.version);
+    },
+
+    /**
+     * After a conflict: take `text` as the buffer, with `theirs` as the new last-known server copy.
+     * The buffer stays unsaved unless the text equals theirs. Save it afterward to send it.
+     */
+    settle(conflict, text) {
+      find(conflict.id);
+      replace(conflict.id, { ...retext(find(conflict.id), text), saved: conflict.theirs ?? '', version: conflict.theirsVersion });
+      changed();
+    },
+
+    /** Re-reads an open file whose copy in storage changed, unless the buffer has unsaved edits. */
+    async refresh(name) {
+      const b = buffers.find((x) => x.name === name);
+      if (!b || b.text !== b.saved) return;
+      const r = await app.storage.read(name);
+      if (!r) return;
+      replace(b.id, { ...retext(b, r.text), saved: r.text, version: r.version });
+      changed();
+    },
+
+    /**
+     * Compares an open file with storage. Without unsaved edits a changed file is reloaded. Returns 'same', 'reloaded',
+     * 'changed' (it changed and the buffer has unsaved edits), 'gone' (it is no longer in storage) or 'new' (not saved yet).
+     */
+    async check(id) {
+      const b = find(id);
+      if (b.name === null || b.version === null) return 'new';
+      const r = await app.storage.read(b.name);
+      if (!r) return 'gone';
+      if (r.version === b.version) return 'same';
+      if (b.text !== b.saved) return 'changed';
+      replace(b.id, { ...retext(b, r.text), saved: r.text, version: r.version });
+      changed();
+      return 'reloaded';
+    },
+
+    /** Three-way merge of a conflict: { clean, text } or the segments to choose from. */
+    merge(conflict) { return merge3(conflict.base, conflict.mine, conflict.theirs ?? ''); },
+    resolve,
+  };
+
+  async function write(b, name, baseVersion) {
+    const r = await app.storage.write(name, b.text, baseVersion === undefined ? undefined : { baseVersion });
+    if (r.ok) {
+      replace(b.id, { name, saved: b.text, version: r.version });
+      changed();
+      return { status: 'saved' };
+    }
+    return {
+      status: 'conflict',
+      conflict: { id: b.id, name, mine: b.text, base: b.saved, theirs: r.conflict.theirs, theirsVersion: r.conflict.theirsVersion },
+    };
+  }
+
+  return session;
+}

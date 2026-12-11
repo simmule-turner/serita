@@ -1,0 +1,25 @@
+#+TITLE: Info reader
+# CC0 1.0: public domain. Open the manuals from Menu, Info (C-h i with Emacs keys on) and try the steps below.
+
+* Read the guide
+Menu, Info opens the Serita Guide at its Top node. Tap a menu item, or press its digit with Emacs keys on. Next and Prev move among the nodes at one level, Up goes to the parent.
+- [ ] Open Info and go to Tables
+- [ ] Press n (or tap Next) to read Table formulas
+
+* Find a command or a key
+i asks for a topic; ~org-table-align~, ~C-c C-t~ and ~org-cycle~ are topics, and so are the words the manuals index.
+- [ ] Press i, type org-todo, press RET
+- [ ] Press , to see the next node that is indexed for it
+
+* Search
+s asks for an Emacs regexp and goes to the next node whose text matches; the matches are marked.
+- [ ] Press s, type ~sun.*set~ and RET
+
+* Come back
+l goes back through the nodes you have read, r forward, L lists them. C-x r m keeps a bookmark; C-x r b goes to one.
+
+* Help from a command
+In the Commands list, Help, then tap a command to read its entry. In Settings, Emacs, a setting's sheet has Help too. Try it on Image width.
+- [ ] Press C-h k, then C-c C-s: the ~*Help*~ tab says the key runs org-schedule
+- [ ] Press C-h v, type org-tag and press RET: the entry shows the value and who set it
+- [ ] Press C-h a and type schedule to find commands, keys and variables

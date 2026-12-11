@@ -1,0 +1,118 @@
+#+TITLE: Outline and folding
+# CC0 1.0: public domain. Open this file, then try TAB on a heading, S-TAB anywhere, and the Outline view (View, Outline).
+
+* Projects
+Headings start with stars; the more stars, the deeper the heading. TAB on a heading folds and unfolds it.
+** Garden
+Move a heading up or down with M-up and M-down; promote and demote with M-left and M-right.
+*** Spring
+- [ ] Order seeds
+- [X] Clear the beds
+*** Summer
+** House
+* Reading
+S-TAB cycles the whole buffer: overview, contents, show all.
+** TODO Finish the book :books:
+** DONE Return the library copy :books:
+* Notes
+C-c C-x C-w cuts the subtree at the cursor, C-c C-x M-w copies it, and C-c C-x C-y pastes it as a subtree. Cut this whole Notes heading, move to the start of Projects, and paste: Notes goes before it. C-u 2 before C-w takes two siblings. In the Outline view, tap a heading and use Cut subtree, Copy subtree and Paste subtree after.
+- A list item folds like a heading: TAB on it.
+  - A child item
+  - Another child
+* Lists
+Put the cursor on an item and try the keys. M-RET adds an item, M-S-RET one with a checkbox, and C-c - cycles the bullet. M-up and M-down move an item, M-right and M-left change its level, and C-c ^ sorts the list.
+- pear
+- apple
+  - core
+  - seeds
+- fig
+1. first
+2. second
+3. third
+- [ ] buy milk
+- [X] call the bank
+Select the next two lines and press C-c - to make them items.
+a line of text
+another line of text
+
+* Scripts and entities
+With Show scripts and entities on (Settings → Appearance), this line reads: water is H_{2}O, x_{1} and x^{2}, and \alpha, \beta and \rarr.
+
+* Archived trees stay closed
+The heading below carries the ARCHIVE tag. TAB on it, TAB on a parent that holds it, and S-TAB all leave its contents folded; C-u C-u TAB shows everything. A file opens with archived trees folded, whatever its #+STARTUP line says. Set org-cycle-open-archived-trees to t (Settings → Emacs → Capture, refile and archive) to cycle it like any other heading, or use the palette command org-force-cycle-archived (C-TAB) on one tree.
+** Old project :ARCHIVE:
+*** Finished task
+Its notes stay folded until you open them on purpose.
+
+* Inline images
+#+STARTUP: inlineimages
+With Show inline images on, or the STARTUP line above in a file kept on GitHub or WebDAV, the link below shows the picture, found beside this file. C-c C-x C-v turns pictures on and off for this file. Add #+ATTR_ORG: :width 300 above the link and set Image width to nil to fix its width.
+#+ATTR_ORG: :width 300
+[[file:diagrams/overview.png]]
+
+* Notes and logging
+C-c C-z on this heading asks for a note and files it under the heading as "Note taken on [time]". With org-log-done set to note in the settings file, finishing a TODO adds CLOSED: and a closing note.
+
+* Sheets in the Outline view
+Tap this heading's title for its sheet: Add note, Clock in and out, Archive, the ARCHIVE tag and more sit in two columns.
+- tap this item's text for the list sheet: Change bullet, New item below, Sort
+- [ ] tap the box to toggle it; the text opens the sheet
+
+* Moving between headings
+Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to the next and previous heading that is showing. C-c C-f and C-c C-b go to the next and previous heading with the same parent, and C-c C-u goes up to the parent.
+** First child
+** Second child
+*** Grandchild
+** Third child
+C-x n s narrows to the subtree the cursor is in (the mode line says Narrow) and C-x n w shows everything again. C-c ; toggles COMMENT on a heading. C-c C-, wraps the selected lines in a block of the type you pick. M-TAB completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
+
+* Editing keys
+Turn on Emacs keys, then put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.
+
+Press C-SPC, move the cursor, then C-w cuts what you passed over; M-w copies it, C-y pastes and M-y replaces the paste with the cut before it. M-h selects this whole paragraph.
+
+This paragraph moves with M-up and M-down: it swaps with the one above or below. The same works on a paragraph inside a list item, and with a region the lines it covers move together.
+
+M-q wraps this long paragraph at the fill column, joining its lines first, so a very long line that was typed without any breaks comes out as several lines of the same width, with the words and the double spaces after sentences kept. M-a and M-e jump between its sentences.
+
+On the line below, M-m goes to the first word, M-^ joins it to the line above, M-SPC leaves one space and M-\ deletes the spaces around the cursor.
+    spaced    out    line
+C-x C-t swaps the two lines around the cursor, and C-x C-o removes the blank lines near it.
+
+M-/ completes a word from the text: put the cursor after "exa" below and press M-/, then M-/ again for the next candidate; C-M-/ completes only as far as the candidates agree. C-x z repeats the last command, so C-d C-x z z deletes three characters.
+example examples exact exacting
+exa
+
+Put the cursor before "inner" and press C-M-f to jump over a group, C-M-k to cut it, C-M-d to go into one, C-M-u out of it: (outer (inner words) "a string" more).
+
+C-M-h marks the element at the cursor: put the cursor in the list below and press it, and C-M-h again (or C-u 3 C-M-h) extends the region over the next elements; C-M-a and C-M-e go to the start and the end of an element.
+- one
+  - two
+    - three
+- four
+
+# TAB on the line below indents it like the line above it.
+   an uneven line of text
+M-S-up and M-S-down move a single line up or down.
+
+* Modes
+A file that is not Org opens as plain text: attach a .txt file and open it with o, and it has no headings or folding. M-x text-mode, fundamental-mode or org-mode changes the mode of the buffer you are in. In a plain buffer TAB lines up with the line above and RET keeps the indentation, so try both below after M-x text-mode in a scratch buffer.
+  indented line
+
+* Radio buttons and Emacs Lisp
+C-c C-x C-r on an item of the list below makes it the only checked one: try it on each item in turn.
+- [ ] small
+- [ ] medium
+- [ ] large
+
+M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: type the form below with no indentation and press TAB on each line.
+(defun greet (name)
+"Say hello."
+(let ((text (format "Hello, %s" name)))
+(message text)))
+Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.
+
+* Narrowing and finding in the Outline view
+C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+* Moving headings by dragging
+- [ ] In the Outline view, drag a heading by the grip ⠿ at its right: the blue line snaps between headings, moving sideways steps through the levels that fit, and the tag names the result. Switch the chip to Heading only to leave its children behind; Escape cancels

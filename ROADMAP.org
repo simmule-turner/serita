@@ -8,6 +8,10 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Folder access in the browser (needs a stored folder handle; native apps do it fully).
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
+* Phase 9: Native shells
+- Android: a Kotlin WebView shell (shells/android, interface in shells/BRIDGE.md). The bridge client and the contract tests against a mock shell are done; the Kotlin side has not been built or run on a device yet.
+- iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
+
 * Later: screen and views
 - Emacs keys beyond the heading and movement commands: the keyboard macro ring and the commands around it (cycle, swap, delete, name, bind to a key, edit, step-edit, store in a register, C-x q), which need another probe round with real macro objects; the minibuffer's SPC and ? in questions other than M-x.
 - Org Compact Guide keys not built, each for a reason: the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.

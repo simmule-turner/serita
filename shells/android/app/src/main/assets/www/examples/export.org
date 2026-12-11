@@ -1,0 +1,80 @@
+#+TITLE: Export example
+# CC0 1.0: public domain. Try C-c C-e (or Menu, Export); choose a format, then Export to see the result.
+#+AUTHOR: Ada
+#+OPTIONS: toc:2 num:t
+#+EXCLUDE_TAGS: noexport
+#+MACRO: version 1.0
+#+LATEX_CLASS: article
+#+LATEX_HEADER: \usepackage{booktabs}
+
+Try C-c C-e (or Menu, Commands, org-export-dispatch); choose Format HTML or LaTeX. Choose Export to see the page; Copy and Download are on the preview.
+
+* Introduction
+This is version {{{version}}}. Text can be *bold*, /italic/, =verbatim= and have a link to [[https://orgmode.org][Org]].
+
+** Lists and tables
+- first item
+- [ ] a task item
+- term :: description
+
+| Item  | Qty |
+|-------+-----|
+| Apple |   3 |
+| Pear  |  12 |
+
+* TODO [#A] A task :work:
+Math is kept as LaTeX: \(E = mc^2\). Water is H_{2}O.
+
+#+begin_src emacs-lisp
+(+ 1 2)
+#+end_src
+
+* Private notes :noexport:
+This heading is left out of the export.
+
+* Plain text
+Plain text export (Format, Plain text) draws the table below with dashes[fn:1] and lists the link [[https://orgmode.org][Org]] after this section.
+
+| Item  | Qty |
+|-------+-----|
+| Apple |   3 |
+
+#+ASCII: This line is copied as it is into the plain text export.
+
+[fn:1] Footnotes come at the end.
+
+* Included file
+The #+INCLUDE keyword reads a file saved beside this one. Save a file named parts.org next to your copy of this one, and add this line where its text should appear:
+#+begin_example
+#+INCLUDE: "parts.org" :minlevel 2
+#+end_example
+
+* Calendar and contacts
+Export, Format, iCalendar writes the timestamp below as an event; Format vCard writes the contact at the end as a card. Settings, Emacs, iCalendar, Tasks set to Open adds the TODO below as a task; Commands, org-icalendar-export-agenda-files writes a calendar for each agenda file.
+** Dentist
+<2026-12-01 Tue 10:00-11:00>
+** TODO Send the report
+DEADLINE: <2026-12-04 Fri>
+** Ada Lovelace
+:PROPERTIES:
+:EMAIL: ada@example.com
+:CELL: +1 555 0100
+:END:
+
+* Unresolved links :noexport:
+Add #+OPTIONS: broken-links:mark at the top of the file and export: the link below comes out as [BROKEN LINK: *Nowhere] instead of stopping the export.
+See [[*Nowhere]].
+
+* Printing :noexport:
+Export, Format, HTML, then Page numbers for printing: On, and open the file in a browser and Print to PDF; the table of contents shows page numbers. For LaTeX, Export, Format, LaTeX, then Print layout: On, and compile with xelatex. The same switch in the file is #+OPTIONS: print:t. To add your own head lines, put them at the top of the file:
+#+begin_example
+#+HTML_HEAD: <style>body { max-width: 40em }</style>
+#+end_example
+
+* Options and abbreviations
+#+LINK: gh https://github.com/%s
+Try [[gh:org/x][an abbreviation]], then export with #+OPTIONS: d:t stat:nil ':t to see drawers, no cookies and curly quotes.
+
+* Syncing the agenda to a calendar
+Settings, Syncing sends what the Agenda shows, from Days back to Days ahead, to a CalDAV calendar, and your contacts files to a CardDAV address book. Set the two addresses (for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/), tick Use WebDAV credentials or enter a user name and password, and press Sync. The agenda's own settings (diary, holidays, birthdays) decide what is sent, and the Emacs, iCalendar settings include body and exclude tags apply to each event.
+<2026-12-14 Mon 09:30-10:30> Dentist; this line becomes one event the next time Sync runs.

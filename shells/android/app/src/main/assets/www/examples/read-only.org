@@ -1,0 +1,7 @@
+# -*- buffer-read-only: t; -*-
+#+TITLE: Read-only buffer
+# CC0 1.0: public domain. The first line makes this file open read-only; the mode line shows %%.
+Try to type here: the echo area says the buffer is read-only and the text does not change.
+- [ ] Press C-x C-q (or run read-only-mode in the Commands list) to make the buffer editable; the mode line shows -- or **
+- [ ] Press C-x C-q again to make it read-only
+- [ ] Press C-h v and type read-only to describe a variable; C-h k then C-x C-q describes the key

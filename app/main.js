@@ -2,6 +2,8 @@
 // What happens to buffers and files lives in ui/session.js; this file only draws and listens.
 
 import { createBrowserInterface } from './interface/browser.js';
+import { connectBridge } from './interface/bridge.js';
+import { createNativeInterface } from './interface/native.js';
 import { MANUALS } from '../core/manuals.js';
 import { createSession, ReadOnlyError } from './ui/session.js';
 import { createConfig } from './ui/config.js';
@@ -147,7 +149,8 @@ function put(sheet, ...kids) {
 
 const config = createConfig(localStorage);
 const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine });
-const app = createBrowserInterface({ providers, env: window });
+const bridge = await connectBridge(window);
+const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
 app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
 const session = createSession({ app, openArchived: () => openArchived() });
 const recent = createRecent(localStorage);

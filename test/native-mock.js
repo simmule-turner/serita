@@ -1,0 +1,149 @@
+// A stand-in for the Android shell: the same bridge methods (shells/BRIDGE.md) answered from memory.
+// Tests queue what the user "picks" with mock.willPickFolder and mock.willPickFile, then call the interface as the app does.
+
+import { makeBridge } from '../app/interface/bridge.js';
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const b64 = (bytes) => Buffer.from(bytes).toString('base64');
+const fromB64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
+
+/**
+ * @param {{ capabilities?: Record<string, { available: boolean, reason?: string }> }} [opts]
+ */
+export function createMockShell(opts = {}) {
+  let clock = 1000;
+  const tick = () => ++clock;
+  const files = new Map(); // a picked file: key -> { bytes, mtime }
+  const folders = new Map(); // a granted folder: label -> Map(relative path -> { bytes, mtime })
+  const picks = { folders: [], files: [], open: [], save: [] };
+  const log = { notifications: new Map(), links: [], clip: '', saved: [] };
+  const caps = {
+    notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true },
+    ...opts.capabilities,
+  };
+  const version = (f) => `${f.mtime}:${f.bytes.length}`;
+  const fail = (code, message, capability) => { throw Object.assign(new Error(message), { code, capability }); };
+  const where = (path) => {
+    if (files.has(path)) return { kind: 'file', key: path, map: files, name: path };
+    const slash = path.indexOf('/');
+    if (slash > 0 && folders.has(path.slice(0, slash))) return { kind: 'folder', map: folders.get(path.slice(0, slash)), name: path.slice(slash + 1), key: path.slice(slash + 1), label: path.slice(0, slash) };
+    return null;
+  };
+  const textOf = (f) => dec.decode(f.bytes);
+  const conflict = (f) => ({ ok: false, conflict: { theirs: f ? textOf(f) : null, theirsVersion: f ? version(f) : null } });
+
+  const methods = {
+    hello: () => ({ platform: 'android', version: 'mock', capabilities: caps }),
+    'fs.pickFile': ({ mode, suggestedName }) => {
+      const next = picks.files.shift();
+      if (next === undefined || next === null) return null;
+      let key = next.name ?? suggestedName ?? 'file.org';
+      const base = key;
+      for (let n = 2; files.has(key); n++) key = `${base}<${n}>`;
+      files.set(key, { bytes: enc.encode(next.text ?? ''), mtime: tick() });
+      return { path: key };
+    },
+    'fs.pickFolder': () => {
+      const next = picks.folders.shift();
+      if (!next) return null;
+      let label = next.label;
+      for (let n = 2; folders.has(label); n++) label = `${next.label}<${n}>`;
+      folders.set(label, new Map(Object.entries(next.files ?? {}).map(([p, t]) => [p, { bytes: enc.encode(t), mtime: tick() }])));
+      return { path: label };
+    },
+    'fs.read': ({ path }) => {
+      const w = where(path);
+      const f = w?.map.get(w.key);
+      return f ? { text: textOf(f), version: version(f) } : null;
+    },
+    'fs.readBytes': ({ path }) => {
+      const w = where(path);
+      const f = w?.map.get(w.key);
+      return f ? { base64: b64(f.bytes) } : null;
+    },
+    'fs.write': ({ path, text, baseVersion }) => {
+      const w = where(path);
+      if (!w) fail('unavailable', `${path} is not in a folder or file the user granted`, 'storage');
+      const f = w.map.get(w.key);
+      if (w.kind === 'file' && !f) fail('missing', 'the file is gone');
+      if ((f ? version(f) : undefined) !== baseVersion) return conflict(f);
+      const next = { bytes: enc.encode(text), mtime: tick() };
+      w.map.set(w.key, next);
+      return { ok: true, version: version(next) };
+    },
+    'fs.writeBytes': ({ path, base64 }) => {
+      const w = where(path);
+      if (!w || w.kind !== 'folder') fail('unavailable', 'attachments are written into a granted folder', 'storage');
+      if (w.map.has(w.key)) return { ok: false, exists: true };
+      w.map.set(w.key, { bytes: fromB64(base64), mtime: tick() });
+      return { ok: true };
+    },
+    'fs.entries': ({ prefix, shallow }) => {
+      const all = [];
+      for (const [k, f] of files) all.push({ path: k, size: f.bytes.length });
+      for (const [label, m] of folders) for (const [p, f] of m) all.push({ path: `${label}/${p}`, size: f.bytes.length });
+      const under = all.filter((e) => e.path.startsWith(prefix));
+      if (!shallow) return under.sort((a, b) => (a.path < b.path ? -1 : 1));
+      const dir = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/') + 1) : '';
+      const seen = new Map();
+      for (const e of under) {
+        const rest = e.path.slice(dir.length);
+        const slash = rest.indexOf('/');
+        if (slash < 0) seen.set(e.path, e);
+        else seen.set(`${dir}${rest.slice(0, slash)}/`, { path: `${dir}${rest.slice(0, slash)}/`, size: null, folder: true });
+      }
+      return [...seen.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
+    },
+    'fs.remove': ({ path }) => {
+      const w = where(path);
+      if (!w) return null;
+      if (w.kind === 'file') fail('unavailable', 'a file picked with Open is not deleted from here', 'storage');
+      w.map.delete(w.key);
+      return null;
+    },
+    'notify.schedule': ({ id, at, title, body }) => { log.notifications.set(id, { at, title, body }); return null; },
+    'notify.cancel': ({ id }) => { log.notifications.delete(id); return null; },
+    'links.open': ({ url }) => { log.links.push(url); return null; },
+    'clipboard.read': () => ({ text: log.clip }),
+    'clipboard.write': ({ text }) => { log.clip = text; return null; },
+    'files.pickOpen': () => {
+      const next = picks.open.shift();
+      return next ? { name: next.name, text: next.text } : null;
+    },
+    'files.pickSave': ({ suggestedName, text }) => {
+      const ok = picks.save.shift();
+      if (ok) log.saved.push({ name: suggestedName, text });
+      return { saved: Boolean(ok) };
+    },
+    'files.pickFolder': () => methods['fs.pickFolder'](),
+  };
+
+  let bridge;
+  const post = (json) => {
+    const { id, method, args } = JSON.parse(json);
+    queueMicrotask(() => {
+      try {
+        const fn = methods[method];
+        if (!fn) fail('unknown', `unknown method ${method}`);
+        bridge.shell.reply(id, true, fn(args ?? {}));
+      } catch (e) {
+        bridge.shell.reply(id, false, { code: e.code ?? 'error', message: e.message, ...(e.capability ? { capability: e.capability } : {}) });
+      }
+    });
+  };
+  bridge = makeBridge(post);
+  return {
+    bridge,
+    log,
+    state: { files, folders },
+    willPickFolder: (label, filesIn = {}) => picks.folders.push({ label, files: filesIn }),
+    willPickFile: (name, text = '') => picks.files.push({ name, text }),
+    willPickOpen: (name, text) => picks.open.push({ name, text }),
+    willPickSave: (ok = true) => picks.save.push(ok),
+    /** What the interface needs: the bridge with the shell's hello answer. */
+    async connect() { return { call: bridge.call, on: bridge.on, info: await bridge.call('hello') }; },
+    /** A change made outside the app, such as another app editing a granted file. */
+    touch(path, text) { const w = where(path); w.map.set(w.key, { bytes: enc.encode(text), mtime: tick() }); },
+  };
+}

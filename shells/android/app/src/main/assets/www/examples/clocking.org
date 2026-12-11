@@ -1,0 +1,38 @@
+#+TITLE: Clocking and effort
+# CC0 1.0: public domain. C-c C-x C-i starts a clock on a heading, C-c C-x C-o stops it, C-c C-x e sets an effort, M-x org-clock-report inserts a clock report, and C-c C-x C-d shows the clocked time at the end of each heading until you edit.
+
+* TODO Write the proposal
+:PROPERTIES:
+:Effort: 3:00
+:END:
+:LOGBOOK:
+CLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:30] =>  1:30
+:END:
+* TODO Review the budget
+:PROPERTIES:
+:Effort: 1:00
+:END:
+* Clock report
+Put the cursor on the heading line above and run M-x org-clock-report; C-c C-c in the table updates it.
+#+BEGIN: clocktable :scope file :maxlevel 2
+#+END:
+* Clocking back
+Clock in on the task below with C-c C-x C-i, clock out with C-c C-x C-o, then press C-c C-x C-x to clock in on it again.
+** TODO Write the summary
+* Where clock lines go
+Settings, Emacs, Tasks and logging, Clock lines go in takes t (the default: the LOGBOOK drawer), nil for no drawer, a drawer name such as CLOCKING, or a number such as 2 (the drawer is made once the heading has two clock lines). Remove clocks of no time drops a clock that ran for no time. The same in init.el: =(setq org-clock-into-drawer nil org-clock-out-remove-zero-time-clocks t)=.
+* What the clock total shows
+Settings, Emacs, Tasks and logging, Clock total shown takes Auto (the default), All, Current, Repeat, Today or Nothing. Clock in on the heading below with Today set and the message says "showing today's task time."
+** TODO Write the notes
+* The clock in the mode line
+Clock in on the heading below: the mode line at the bottom shows [0:00] (Write the plan), with /2:00 after the time because of the Effort, and counts up each minute. Scroll away, then press C-c C-x C-j or tap that text to come back to the heading. C-u C-c C-x C-j picks from the last five clocked headings. Settings, Emacs, Tasks and logging: Clock shown in (Nothing hides the string), Clock string length cuts it, and Clock go-to finds the last task decides whether C-c C-x C-j works with no clock running.
+** TODO Write the plan
+:PROPERTIES:
+:Effort: 2:00
+:END:
+* Changing the effort while clocked
+Clock in on the heading below, then press C-c C-x C-e and type +0:30 to add half an hour to its Effort.
+** TODO Write the report
+:PROPERTIES:
+:Effort: 1:00
+:END:

@@ -1,0 +1,208 @@
+// Babel in the app: C-c C-c on a block, #+CALL line or inline block, the confirmation sheet, executing a buffer or subtree, tangling, the
+// C-c ' edit buffer and the export preparation. The work itself is core/babel.js; this wires it to the buffer, the sheets and storage.
+import * as babel from '../../core/babel.js';
+import { makeLisp } from '../../core/elisp.js';
+import { indentOf } from '../../core/lisp-indent.js';
+
+const PREVIEW_LINES = 6;
+
+/**
+ * @param {object} d the app: h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset, placeOffset,
+ *   targetName(buffer, file) -> the storage name beside the buffer's file, write(name, text), baseName(buffer)
+ */
+export function createBabel(d) {
+  const { h, panel, put, message, failure, session, currentBuffer, setting } = d;
+  const lisp = makeLisp([], { onMessage: (m) => message(m) });
+  const edits = new Map(); // id of an edit buffer -> { from: id of the buffer the block is in, begin: line of its #+begin_src }
+
+  const where = (text) => { const at = d.cursorOffset(); const before = text.slice(0, at); const line = before.split('\n').length - 1; return { line, col: at - (before.lastIndexOf('\n') + 1) }; };
+
+  /** The question sheet before a block runs: Emacs's own prompt, and the start of the code so the person can see what is about to run. */
+  const ask = (prompt, info) => panel((sheet, close) => {
+    const lines = (info.code ?? '').replace(/\n$/, '').split('\n');
+    const shown = lines.slice(0, PREVIEW_LINES).join('\n') + (lines.length > PREVIEW_LINES ? '\n…' : '');
+    put(sheet, h('h2', {}, 'Run this block?'), h('p', {}, prompt.trim()), shown ? h('pre', { class: 'babel-code' }, shown) : null,
+      h('div', { class: 'row' }, h('button', { onclick: () => close(false) }, 'No'), h('button', { class: 'primary', onclick: () => close(true) }, 'Yes')));
+  }).then((v) => v === true);
+
+  const ctx = () => { const b = currentBuffer(); return { lisp, ask, confirm: setting('org-confirm-babel-evaluate') !== 'nil', buffer: { name: b.title ?? null, file: b.name ?? null, modified: Boolean(b.dirty), readOnly: Boolean(b.readOnly) } }; };
+  const apply = (b, r) => { if (r.message) message(r.message); if (r.text !== undefined && r.text !== b.text) session.apply(b.id, { text: r.text }); };
+  const guard = async (b, f) => { try { apply(b, await f()); return true; } catch (e) { failure(e); return true; } };
+
+  /** C-c C-c: runs what is at the cursor. Resolves to false when there is nothing to run there (the key then does what it did before). */
+  function ctrlCC() {
+    const b = currentBuffer();
+    if (!b || b.kind || b.readOnly) return false;
+    const { line, col } = where(b.text);
+    const lines = b.text.split('\n');
+    if (babel.blockAt(b.text, line)) { guard(b, () => babel.executeBlock(b.text, line, ctx())); return true; }
+    if (babel.callAt(b.text, line)) { guard(b, () => babel.executeCall(b.text, line, ctx())); return true; }
+    if (babel.inlineAt(b.text, line, col)) { guard(b, () => babel.executeInline(b.text, line, col, ctx())); return true; }
+    if (/^[ \t]*#\+results(?:\[[0-9a-f]+\])?:/i.test(lines[line] ?? '')) { message('‘C-c C-c’ can do nothing useful here'); return true; }
+    return false;
+  }
+
+  /** org-babel-execute-src-block: the block at the cursor, whatever the cursor does on its lines. */
+  function executeBlock() {
+    const b = currentBuffer();
+    const { line } = where(b.text);
+    if (!babel.blockAt(b.text, line)) { message('No source block at point', true); return; }
+    guard(b, () => babel.executeBlock(b.text, line, ctx()));
+  }
+
+  const runRange = (from, to) => { const b = currentBuffer(); return guard(b, async () => { const r = await babel.executeRange(b.text, from(b.text), to(b.text), ctx()); return { text: r.text, message: r.messages.at(-1) }; }); };
+  const executeBuffer = () => runRange(() => 0, () => Infinity);
+  function executeSubtree() {
+    const b = currentBuffer();
+    const lines = b.text.split('\n');
+    const { line } = where(b.text);
+    let start = line;
+    while (start >= 0 && !/^\*+[ \t]/.test(lines[start])) start--;
+    if (start < 0) { executeBuffer(); return; }
+    const level = /^\*+/.exec(lines[start])[0].length;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) { const m = /^(\*+)[ \t]/.exec(lines[i]); if (m && m[1].length <= level) { end = i; break; } }
+    runRange(() => start, () => end);
+  }
+
+  /** C-c C-v k; with a prefix argument the results of every block in the buffer go. */
+  function removeResult(all = false) {
+    const b = currentBuffer();
+    const { line } = where(b.text);
+    const t = all ? babel.removeAllResults(b.text) : babel.removeResult(b.text, line);
+    if (t === b.text) { message('No result to remove'); return; }
+    session.apply(b.id, { text: t });
+  }
+
+  /** C-c C-v v: shows the code the block at the cursor would run, in a buffer of its own. */
+  async function expand() {
+    const b = currentBuffer();
+    const { line } = where(b.text);
+    if (!babel.blockAt(b.text, line)) { message('No source block at point', true); return; }
+    try {
+      const r = await babel.expandBlock(b.text, line, ctx());
+      session.select(session.newScratch(`*Org-Babel Preview ${d.baseName(b)}[ ${r.lang} ]*`, r.code));
+    } catch (e) { failure(e); }
+  }
+
+  /** C-c C-v d: a new block at the cursor or around the selected lines, or the block at the cursor split in two. */
+  async function demarcate() {
+    const b = currentBuffer();
+    const at = d.cursorOffset();
+    const region = d.region();
+    const { line } = where(b.text);
+    const inside = babel.blockAt(b.text, line);
+    let lang = '';
+    if (region || !inside || line === inside.begin || line === inside.end) {
+      lang = await d.askText({ prompt: 'Lang: ', title: 'Language', complete: (v) => ['calc', 'emacs-lisp'].filter((x) => x.startsWith(v)).map((x) => ({ label: x, value: x, hint: x })) });
+      if (lang === null || lang === undefined) return;
+    }
+    const r = babel.demarcate(b.text, at, { lang, region });
+    session.apply(b.id, { text: r.text });
+    d.placeOffset(r.point);
+    if (r.message) message(r.message);
+  }
+
+  /** C-c C-v t: writes the :tangle files beside this one. */
+  async function tangle() {
+    const b = currentBuffer();
+    try {
+      const files = await babel.tangle(b.text, d.baseName(b), ctx());
+      if (!files.length) { message('No code blocks to tangle'); return; }
+      for (const [file, text] of files) {
+        const r = await d.write(d.targetName(b, file), text);
+        if (r?.ok === false) throw new Error(`Could not write ${file}`);
+      }
+      message(files.length === 1 ? `Tangled 1 file: ${files[0][0]}` : `Tangled ${files.length} files`);
+    } catch (e) { failure(e); }
+  }
+
+  // ---- C-c ' ----------------------------------------------------------------------------------------------------------------------------
+  /** Opens the block at the cursor in an edit buffer; false when the cursor is not in a source block. */
+  function editSpecial() {
+    const b = currentBuffer();
+    if (!b || b.kind) return false;
+    const { line } = where(b.text);
+    if (!babel.blockAt(b.text, line)) return false;
+    const info = babel.editInfo(b.text, line);
+    const id = session.newScratch(`*Org Src ${d.baseName(b)}[ ${info.lang} ]*`, info.code);
+    edits.set(id, { from: b.id, begin: info.begin, lang: info.lang });
+    session.select(id);
+    return true;
+  }
+  const inEdit = (id) => edits.has(id);
+
+  /** TAB where the language has indentation rules (Emacs Lisp): in a block's body, or in its C-c ' buffer. False when TAB should do what it does elsewhere. */
+  function tab() {
+    const b = currentBuffer();
+    if (!b || b.kind || b.readOnly || setting('org-src-tab-acts-natively') === 'nil') return false;
+    if (String(setting('org-adapt-indentation') ?? '').replace(/^'/, '') === 'headline-data') return true; // with that setting Emacs leaves a source block's lines alone on TAB
+    const at = d.cursorOffset();
+    const { line } = where(b.text);
+    let r;
+    const e = edits.get(b.id);
+    if (e) {
+      if (babel.languageOf(e.lang) !== 'emacs-lisp') return false;
+      const want = indentOf(b.text, line);
+      const lines = b.text.split('\n');
+      const old = /^[ \t]*/.exec(lines[line])[0].length;
+      if (want === null) return true;
+      lines[line] = ' '.repeat(want) + lines[line].slice(old);
+      r = { text: lines.join('\n'), old, indent: want };
+    } else r = babel.tabLine(b.text, line);
+    if (!r) return false;
+    if (r.text !== b.text) session.apply(b.id, { text: r.text });
+    const lengths = (t) => t.split('\n').slice(0, line).reduce((a, l) => a + l.length + 1, 0);
+    const start = lengths(b.text);
+    // the lines above may have moved too (writing a block back re-indents all of it), so the caret follows the line's new start
+    const col = at - start;
+    d.placeOffset(lengths(r.text) + (col <= r.old ? r.indent : col + (r.indent - r.old)));
+    return true;
+  }
+
+  /** C-c ' in an edit buffer: the code goes back into the block, indented two spaces, and the edit buffer closes. */
+  function finishEdit() {
+    const e = currentBuffer();
+    const at = edits.get(e.id);
+    const src = session.state().buffers.find((x) => x.id === at.from);
+    if (!src) { message('The source buffer is gone', true); return; }
+    try {
+      session.apply(src.id, { text: babel.writeBack(src.text, at.begin, e.text) });
+    } catch (err) { failure(err); return; }
+    edits.delete(e.id);
+    session.close(e.id, { force: true });
+    session.select(src.id);
+  }
+  function abandonEdit() {
+    const e = currentBuffer();
+    const at = edits.get(e.id);
+    edits.delete(e.id);
+    session.close(e.id, { force: true });
+    if (session.state().buffers.some((x) => x.id === at.from)) session.select(at.from);
+  }
+  const forget = (id) => edits.delete(id);
+  const editIds = () => [...edits.keys()];
+
+  // ---- export ---------------------------------------------------------------------------------------------------------------------------
+  /** The lines under a heading tagged :noexport:, which the export leaves out and Babel must not run. */
+  function noexport(text) {
+    const lines = text.split('\n');
+    const out = new Set();
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^(\*+)[ \t].*[ \t]:(?:[^\s:]+:)*noexport:(?:[^\s:]+:)*[ \t]*$/.exec(lines[i]);
+      if (!m) continue;
+      let k = i;
+      do { out.add(k); k++; } while (k < lines.length && !(/^(\*+)[ \t]/.exec(lines[k])?.[1].length <= m[1].length));
+    }
+    return out;
+  }
+  /** The text an export reads: blocks marked :exports both or results are run (after the question) and their results written in. */
+  async function prepareExport(text, origin = []) {
+    if (!/#\+(?:begin_src|call:)|src_|call_/i.test(text)) { origin.length = 0; text.split('\n').forEach((_, i) => origin.push(i)); return text; }
+    let memo = { text: null, set: null };
+    const skip = (t, i) => { if (memo.text !== t) memo = { text: t, set: noexport(t) }; return memo.set.has(i); };
+    return babel.prepareExport(text, ctx(), skip, origin);
+  }
+
+  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
+}
