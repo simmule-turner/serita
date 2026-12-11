@@ -118,7 +118,7 @@ export function createLinkCommands(ctx) {
     if (type === 'id') { await openId(path); return; }
     if (type === 'attachment') { await ctx.attachment(obj.line ?? here().line, path); return; }
     if (type.startsWith('file')) { await openFileLink(c); return; }
-    if (type === 'http' || type === 'https' || type === 'ftp' || type === 'news') { ctx.openUrl(`${type}:${path}`); return; }
+    if (type === 'http' || type === 'https' || type === 'ftp' || type === 'news' || type === 'irc') { ctx.openUrl(`${type}:${path}`); return; }
     if (type === 'mailto') { ctx.openUrl(`mailto:${path}`); return; }
     if (type === 'doi') { ctx.openUrl(`https://doi.org/${path}`); return; }
     if (type === 'elisp') { await runElisp(path); return; }

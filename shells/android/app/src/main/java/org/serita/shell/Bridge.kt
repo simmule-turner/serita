@@ -21,6 +21,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private val worker = Executors.newSingleThreadExecutor()
     private val storage = Storage(activity)
     private val notifier = Notifier(activity)
+    private val incoming = ArrayList<JSONObject>()
 
     @JavascriptInterface
     fun post(json: String) {
@@ -55,12 +56,33 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "fs.remove" -> { storage.remove(a.getString("path")); "null" }
         "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null); "null" }
         "notify.cancel" -> { notifier.cancel(a.getString("id")); "null" }
+        "intents.take" -> take().toString()
         "links.open" -> { openLink(a.getString("url")); "null" }
         "clipboard.read" -> JSONObject().put("text", onMain { clipboardText() }).toString()
         "clipboard.write" -> { onMain { clipboard().setPrimaryClip(ClipData.newPlainText("Serita", a.getString("text"))) }; "null" }
         "files.pickOpen" -> pickOpen()
         "files.pickSave" -> JSONObject().put("saved", pickSave(a.getString("suggestedName"), a.getString("text"))).toString()
         else -> throw BridgeError("unknown", "unknown method $method")
+    }
+
+    /** What other apps handed to the shell (an Open with, a Share) is queued here until the page takes it, so nothing is lost while the page loads. */
+    private fun take(): org.json.JSONArray = synchronized(incoming) {
+        val out = org.json.JSONArray(incoming)
+        incoming.clear()
+        out
+    }
+
+    /** Called on the main thread with an intent that started or came back to the app. */
+    fun handle(intent: Intent) {
+        val item = when (intent.action) {
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data?.takeIf { it.scheme == "content" }?.let {
+                JSONObject().put("kind", "open").put("path", storage.adopt(it, intent.action == Intent.ACTION_EDIT || (intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0))
+            }
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { JSONObject().put("kind", "share").put("text", it) }
+            else -> null
+        } ?: return
+        synchronized(incoming) { incoming.add(item) }
+        web.evaluateJavascript("window.__seritaBridge && __seritaBridge.event('intent')", null)
     }
 
     private fun hello(): JSONObject {

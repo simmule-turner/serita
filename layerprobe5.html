@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layer probe 5</title>
+<style>
+body { margin: 8px; font: 14px system-ui, sans-serif; background: #111; color: #ddd; }
+textarea.in { width: 100%; height: 6em; background: #222; color: #ddd; }
+button { font-size: 18px; padding: 10px 16px; margin: 8px 0; }
+.t, .d { font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; margin: 0; border: 0; width: 360px; white-space: pre; overflow: hidden; display: block; box-sizing: border-box; }
+.t { field-sizing: content; resize: none; background: #222; color: #ddd; outline: 0; }
+.d { background: #222; color: #ddd; }
+.hl-line { position: relative; min-height: 1.5em; }
+.u { text-decoration: underline; }
+#rows { position: absolute; left: -9999px; top: 0; }
+pre.out { white-space: pre-wrap; font: 13px ui-monospace, monospace; }
+</style></head><body>
+<p>In the Serita app: Select all, Copy. Then paste the text here and press Measure. Nothing leaves your phone.</p>
+<textarea class="in" id="in" placeholder="paste the file here"></textarea><br>
+<button id="go">Measure</button>
+<pre class="out" id="out"></pre>
+<div id="rows"></div>
+<script>
+const rows = document.getElementById('rows');
+const t = document.createElement('textarea'); t.className = 't'; t.wrap = 'off';
+const d = document.createElement('div'); d.className = 'd'; let spans = false;
+rows.append(t, d);
+const diff = (text) => { t.value = text; d.replaceChildren(...text.split('\n').map((l) => { const x = document.createElement('div'); x.className = 'hl-line'; if (spans) { const parts = l.split(/(\[\[.*?\]\])/); x.append(...parts.map((p) => { if (!p.startsWith('[[')) return p; const u = document.createElement('span'); u.className = 'u'; u.textContent = p; return u; })); } else x.textContent = l; return x; })); return t.getBoundingClientRect().height - d.getBoundingClientRect().height; };
+document.getElementById('go').onclick = () => {
+  const text = document.getElementById('in').value;
+  const lines = text.split('\n');
+  const out = [`lines ${lines.length}, characters ${text.length}, carriage returns ${(text.match(/\r/g) || []).length}`];
+  // a prefix that ends in a non-empty line, so the trailing-empty-line effect of a plain block does not count
+  const at = (n) => lines.slice(0, n).join('\n');
+  const run = (label) => {
+    const whole = diff(at(lines.length));
+    out.push(`${label}: textarea minus a block per line = ${whole.toFixed(2)} px (${(whole / 22.5).toFixed(2)} lines)`);
+    let first = -1;
+    for (let n = 1; n <= lines.length && whole !== 0; n++) {
+      if (diff(at(n)) !== 0) { first = n; break; }
+    }
+    if (first > 0) out.push(`  first differs at line ${first}; its code points: ${[...lines[first - 1]].map((c) => c.codePointAt(0).toString(16)).join(' ')}`);
+  };
+  spans = false; run('plain divs');
+  spans = true; run('with underlined links');
+  document.getElementById('out').textContent = out.join('\n');
+  return;
+  const whole = diff(at(lines.length));
+  out.push(`whole text: textarea minus div = ${whole.toFixed(2)} px (${(whole / 22.5).toFixed(2)} lines)`);
+  let prev = 0;
+  let first = -1;
+  for (let n = 1; n <= lines.length; n++) {
+    if (!lines[n - 1].length) continue;
+    const df = diff(at(n));
+    if (Math.abs(df) > 0.5) { first = n; break; }
+    prev = n;
+  }
+  if (first < 0) out.push('No line makes the text area and the block differ.');
+  else {
+    const l = lines[first - 1];
+    out.push(`The two first differ at line ${first} (the lines before it match).`);
+    out.push(`That line has ${l.length} characters; its code points: ${[...l].map((c) => c.codePointAt(0).toString(16)).join(' ')}`);
+  }
+  document.getElementById('out').textContent = out.join('\n');
+};
+</script></body></html>

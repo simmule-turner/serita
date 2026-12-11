@@ -17,6 +17,7 @@ export function createMockShell(opts = {}) {
   const files = new Map(); // a picked file: key -> { bytes, mtime }
   const folders = new Map(); // a granted folder: label -> Map(relative path -> { bytes, mtime })
   const picks = { folders: [], files: [], open: [], save: [] };
+  const incoming = [];
   const log = { notifications: new Map(), links: [], clip: '', saved: [] };
   const caps = {
     notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true },
@@ -104,6 +105,7 @@ export function createMockShell(opts = {}) {
     },
     'notify.schedule': ({ id, at, title, body }) => { log.notifications.set(id, { at, title, body }); return null; },
     'notify.cancel': ({ id }) => { log.notifications.delete(id); return null; },
+    'intents.take': () => incoming.splice(0),
     'links.open': ({ url }) => { log.links.push(url); return null; },
     'clipboard.read': () => ({ text: log.clip }),
     'clipboard.write': ({ text }) => { log.clip = text; return null; },
@@ -143,6 +145,17 @@ export function createMockShell(opts = {}) {
     willPickSave: (ok = true) => picks.save.push(ok),
     /** What the interface needs: the bridge with the shell's hello answer. */
     async connect() { return { call: bridge.call, on: bridge.on, info: await bridge.call('hello') }; },
+    /** Another app opens a file with the app ("Open with"): the shell grants it as a picked file and queues it. */
+    sendOpen(name, text) {
+      let key = name;
+      for (let n = 2; files.has(key); n++) key = `${name}<${n}>`;
+      files.set(key, { bytes: enc.encode(text), mtime: tick() });
+      incoming.push({ kind: 'open', path: key });
+      bridge.shell.event('intent');
+      return key;
+    },
+    /** Another app shares text to the app. */
+    sendShare(text) { incoming.push({ kind: 'share', text }); bridge.shell.event('intent'); },
     /** A change made outside the app, such as another app editing a granted file. */
     touch(path, text) { const w = where(path); w.map.set(w.key, { bytes: enc.encode(text), mtime: tick() }); },
   };

@@ -9,7 +9,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The app interface's ~files~ picker functions overlap with the device storage; settle which one stays when the native apps are built.
 
 * Phase 9: Native shells
-- Android: a Kotlin WebView shell (shells/android, interface in shells/BRIDGE.md). The bridge client and the contract tests against a mock shell are done; the shell builds on GitHub and runs on a phone. Not yet built: opening .org files and links from other apps.
+- Android: a Kotlin WebView shell (shells/android, interface in shells/BRIDGE.md). The bridge client and the contract tests against a mock shell are done; the shell builds on GitHub and runs on a phone. Try on a phone what is written: opening files from other apps, sharing text to capture and the link handlers (the Kotlin code has not been built on GitHub yet), and fix what shows.
+- Detangle (copying edits in a tangled file back into the source blocks), which SPEC section 10 lists with tangle on disk.
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
 
 * Later: screen and views

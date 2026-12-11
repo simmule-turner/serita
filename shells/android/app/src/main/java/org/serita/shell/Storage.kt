@@ -54,11 +54,22 @@ class Storage(private val activity: MainActivity) {
         intent.addCategory(Intent.CATEGORY_OPENABLE).setType(if (save) "application/octet-stream" else "*/*").addFlags(grantFlags)
         val uri = (Bridge.await(activity) { done -> activity.launch(intent, done) } ?: return null).data ?: return null
         resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        return JSONObject().put("path", register(uri, suggestedName))
+    }
+
+    /** A file another app opened with Serita. The grant is kept when the other app offers one that lasts; otherwise it lasts while the app runs. */
+    fun adopt(uri: Uri, writable: Boolean): String {
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or (if (writable) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+        try { resolver.takePersistableUriPermission(uri, flags) } catch (e: SecurityException) { /* a grant that ends with the app: the file still opens now */ }
+        return register(uri, null)
+    }
+
+    private fun register(uri: Uri, suggestedName: String?): String {
         val files = map("files")
-        for (k in files.keys()) if (files.getString(k) == uri.toString()) return JSONObject().put("path", k)
+        for (k in files.keys()) if (files.getString(k) == uri.toString()) return k
         val name = unique(files, stat(uri)?.name?.takeIf { it.isNotEmpty() } ?: suggestedName ?: "file.org")
         save("files", files.put(name, uri.toString()))
-        return JSONObject().put("path", name)
+        return name
     }
 
     // ---- files

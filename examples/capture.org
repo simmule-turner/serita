@@ -5,6 +5,7 @@
 ** TODO Call the dentist
   [2026-11-23 Mon]
 * Inbox
+In the Android app, share text or a link from another app to Serita; a template such as (setq org-capture-templates '(("s" "Shared" entry (file "capture.org") "* %i%?"))) files it here as a heading.
 * Journal
 * Log
 | Date | Item |

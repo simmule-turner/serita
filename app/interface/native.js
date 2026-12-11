@@ -62,6 +62,8 @@ export function createNativeInterface({ providers, bridge, env = globalThis, now
       async schedule({ id, at, title, body }) { need('notify'); await call('notify.schedule', { id, at: at.getTime(), title, ...(body !== undefined ? { body } : {}) }); },
       async cancel(id) { need('notify'); await call('notify.cancel', { id }); },
     },
+    /** What other apps hand to the shell since the last take: [{kind: 'open', path}, {kind: 'share', text}]; onArrive runs when something new comes. */
+    incoming: { take: () => call('intents.take'), onArrive: (cb) => bridge.on('intent', cb) },
     links: { async open(url) { need('links'); await call('links.open', { url }); } },
     clipboard: {
       async read() { need('clipboard'); return (await call('clipboard.read')).text; },

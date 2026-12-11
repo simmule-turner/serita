@@ -96,7 +96,7 @@ The block takes a latitude, a longitude, a date, and the time zone offset in hou
 #+end_src
 
 * Tangle
-Blocks with :tangle yes are written to a file beside this one (babel.el) by C-c C-v t.
+Blocks with :tangle yes are written to a file beside this one (babel.el) by C-c C-v t. In the Android app, a file opened from another app has no folder beside it: the first C-c C-v t asks for one and remembers it.
 #+begin_src emacs-lisp :tangle yes
 (defun greet (who) (format "hello, %s" who))
 #+end_src

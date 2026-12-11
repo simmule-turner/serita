@@ -7,6 +7,7 @@ Put the cursor on a link and press C-c C-o (palette: Open link). A tap does it i
 - A custom ID: [[#intro]]
 - Text in this file, such as a target: [[some target]]
 - The web: [[https://orgmode.org][The Org site]] or a bare https://orgmode.org
+- Mail, news and chat: [[mailto:someone@example.org][Write to someone]], [[news:comp.emacs][comp.emacs]] and [[irc:irc.libera.chat/#org-mode][#org-mode]]; in the Android app each opens the phone's own app for it (C-c C-o)
 - A file in the same folder: [[file:tables.org][the tables example]]
 - A line: [[file:links.org::5][line 5 of this file]]
 - A regexp, which shows the matching lines: [[file:links.org::/target/][lines with "target"]]

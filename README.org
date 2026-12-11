@@ -104,7 +104,7 @@ Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state
 
 The mode line shows the state (~--~, ~**~, ~%%~, ~%*~), the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l when the first line sets ~lexical-binding~). A file on GitHub is written ~G:notes.org~, on WebDAV ~W:notes.org~, and on the device ~D:notes.org~; files in app storage have no prefix. The same letters work when you type a file name: ~g:notes.org~ is ~github:notes.org~.
 
-Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), and each request Syncing sent with what the server answered and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export or Sync, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on.
+Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), and each request Syncing sent with what the server answered and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export or Sync, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on. Check layers measures the open file's text area and the layer that draws its links and highlights (sizes, fonts, and the first row where they stop lining up) and shows the result in the log area; Copy copies it. It runs only when you press it and stores nothing.
 
 Settings, Emacs, Hide leading stars, shows only the last star of each heading. Indent files on open turns on org-indent-mode: each level is indented two columns and the text under a heading lines up with the heading's text, with nothing added to the file. A file can ask for it with ~#+STARTUP: indent~ or refuse with ~#+STARTUP: noindent~, and the palette command Indent mode toggles it for the file you are in. Both apply to the Text view; the Outline view always shows every star and its own indentation.
 
@@ -230,7 +230,7 @@ Emacs Lisp runs in the app's own interpreter: numbers (integers of any size, flo
 ** Links, footnotes and emphasis
 C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
 
-Links to a heading (~[[*Heading]]~), a custom ID (~[[#id]]~), text or a target in the file, ~file:~ names with ~::*Heading~, ~::#id~, ~::12~ or ~::/regexp/~, ~id:~ (found in the open files and the agenda files), ~http:~, ~https:~, ~mailto:~ and ~doi:~ open; ~elisp:~ asks first and runs a small Lisp; ~shell:~ asks first, then says a browser cannot run it; a radio target (~<<<name>>>~) turns every matching word of the file into a link to it; a link that finds no heading offers to create one.
+Links to a heading (~[[*Heading]]~), a custom ID (~[[#id]]~), text or a target in the file, ~file:~ names with ~::*Heading~, ~::#id~, ~::12~ or ~::/regexp/~, ~id:~ (found in the open files and the agenda files), ~http:~, ~https:~, ~news:~, ~irc:~, ~mailto:~ and ~doi:~ open; ~elisp:~ asks first and runs a small Lisp; ~shell:~ asks first, then says a browser cannot run it; a radio target (~<<<name>>>~) turns every matching word of the file into a link to it; a link that finds no heading offers to create one.
 
 A ~file:~ name is relative to the file you are in. A radio target's words match across a line break too.
 
@@ -454,6 +454,18 @@ When you switch to a tab or return to the app, an open file is compared with sto
 
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.
+
+** Android app
+The Android app is the same Serita with real folders and files, reminders that arrive while it is closed, and links that open other apps. Menu, Files, Device files, chooses a folder; its Org files open and save in place.
+
+Open with Serita: tap an Org or text file in a file manager, a mail attachment or a cloud app and choose Serita; it opens as a tab and saves back to that file.
+
+Share to Serita: share text or a link from another app and choose Serita. The capture menu opens; the shared text is ~%i~ in the template, so a template that ends in ~* %i%?~ files it as a heading.
+: (setq org-capture-templates '(("s" "Shared" entry (file "inbox.org") "* %i%?")))
+
+~mailto:~, ~news:~, ~irc:~, ~http:~ and ~https:~ links open in the phone's own app for them (C-c C-o).
+
+C-c C-v t tangles beside the file when the file is in a folder you chose. A file opened from another app has no folder beside it: the first tangle asks you to choose one, and Serita uses it for that file from then on.
 
 ** Agenda line format
 Settings, Emacs, Agenda line format takes ~org-agenda-prefix-format~ and ~org-agenda-category-icon-alist~ as ~init.el~ writes them. The fields are ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs and ~%T~ last tag.

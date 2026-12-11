@@ -21,9 +21,9 @@ input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line)
 main { flex: 1; min-height: 0; display: flex; position: relative; background: var(--bg); }
 #scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; }
 #scroller:has(#editor[hidden]) { display: none; }
-#stack { position: relative; min-height: 100%; }
+#stack { position: relative; min-height: 100%; display: grid; }
 main.nowrap #stack { width: max-content; min-width: 100%; }
-#editor { display: block; field-sizing: content; overflow: hidden; width: 100%; min-height: 100%; resize: none; border: 0; outline: 0; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
+#editor { display: block; field-sizing: content; overflow: hidden; width: 100%; resize: none; border: 0; outline: 0; padding: 10px 12px; font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
 #editor:disabled { color: var(--muted); }
 #modeline { padding: 4px 10px; background: #5f6368; color: #ffffff; border-top: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
 #message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }

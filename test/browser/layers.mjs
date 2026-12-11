@@ -34,6 +34,14 @@ for (const y of [0, 777.43, 2937.14, 5001.9]) {
   ok(Math.abs(g.eTop - g.hTop) < 0.01 && Math.abs(g.eH - g.hH) < 0.01 && Math.abs(g.eW - g.hW) < 0.01, `scrolled to ${y}: the two layers have the same top, height and width`);
 }
 
+// a short file: the text area still fills the screen, so a tap below the text lands in it
+await fill('one line');
+await page.waitForTimeout(200);
+const short = await page.evaluate(() => ({ e: document.getElementById('editor').getBoundingClientRect().height, s: document.getElementById('scroller').getBoundingClientRect().height }));
+ok(short.e >= short.s - 0.5, `a short file's text area fills the screen (${short.e} of ${short.s})`);
+await fill(rows.join('\n'));
+await page.waitForTimeout(300);
+
 // typing at the end shows the cursor
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); document.getElementById('scroller').scrollTop = 0; });
 await page.keyboard.type('zzz end');

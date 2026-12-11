@@ -119,3 +119,27 @@ test('native: a file outside what the user granted is unavailable, not local', a
   const { i } = await make();
   await assert.rejects(i.storage.write('device:Other/x.org', 'q'), CapabilityUnavailable);
 });
+
+test('native: files opened and text shared by other apps are taken once, oldest first', async () => {
+  const { i, shell } = await make();
+  const seen = [];
+  i.incoming.onArrive(() => seen.push('event'));
+  const path = shell.sendOpen('plan.org', '* Plan\n');
+  shell.sendShare('buy milk');
+  assert.deepEqual(seen, ['event', 'event']);
+  assert.deepEqual(await i.incoming.take(), [{ kind: 'open', path }, { kind: 'share', text: 'buy milk' }]);
+  assert.deepEqual(await i.incoming.take(), []);
+  // the opened file reads and writes as a picked file
+  assert.equal((await i.storage.read(`device:${path}`)).text, '* Plan\n');
+});
+
+test('native: a file picked from the device has no folder beside it, so a tangle file is refused until a folder is granted', async () => {
+  const { i, shell } = await make();
+  const path = shell.sendOpen('plan.org', '* Plan\n');
+  await assert.rejects(i.storage.write('device:plan.js', 'x'), (e) => e instanceof CapabilityUnavailable || e.code === 'unavailable');
+  shell.willPickFolder('Code');
+  const label = await i.files.pickFolder();
+  assert.equal(label, 'Code');
+  assert.equal((await i.storage.write(`device:${label}/plan.js`, 'x')).ok !== false, true);
+  assert.equal(path, 'plan.org');
+});

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layer probe 3</title>
+<style>
+body { margin: 8px; font: 14px system-ui, sans-serif; background: #111; color: #ddd; }
+.t, .d { font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; padding: 10px 12px; margin: 0; border: 0; width: 360px; white-space: pre; overflow: hidden; display: block; box-sizing: border-box; }
+.t { field-sizing: content; resize: none; background: #222; color: #ddd; outline: 0; }
+.d { background: #222; color: #ddd; }
+.rows { display: none; }
+pre.out { white-space: pre-wrap; font: 13px ui-monospace, monospace; }
+</style></head><body>
+<p>Each kind of line is repeated 40 times in a text area and in a div with the same font. The heights should match.</p>
+<pre class="out" id="out">Measuring...</pre>
+<div class="rows" id="rows"></div>
+<script>
+const kinds = [
+  ['plain', 'line of plain text'],
+  ['emoji', '* 📥 Inbox - unprocessed'],
+  ['math', '| 15 | π/12 | (√6-√2)/4 |'],
+  ['arrow', '⏎ ↵ ← →'],
+  ['link', '** [[github:orgpwa-work.org][org-pwa work]]'],
+  ['cjk', '日本語のテキスト'],
+  ['tab', "a\tb"],
+  ['blank', ''],
+  ['trailing', 'text with trailing spaces   '],
+];
+const dpr = window.devicePixelRatio;
+const lines = [`devicePixelRatio ${dpr}, viewport ${innerWidth} x ${innerHeight}, line height 15px x 1.5 = 22.5 px`];
+for (const [name, line] of kinds) {
+  const text = Array(40).fill(line).join('\n');
+  const t = document.createElement('textarea'); t.className = 't'; t.wrap = 'off'; t.value = text; t.rows = 1;
+  const d = document.createElement('div'); d.className = 'd'; d.textContent = text;
+  document.getElementById('rows').append(t, d);
+  document.getElementById('rows').style.display = 'block';
+  const th = t.getBoundingClientRect().height, dh = d.getBoundingClientRect().height;
+  lines.push(`${name.padEnd(9)} textarea ${th.toFixed(2)}  div ${dh.toFixed(2)}  diff ${(th - dh).toFixed(2)} px (${((th - dh) / 22.5).toFixed(2)} lines)`);
+  document.getElementById('rows').style.display = 'none';
+}
+// the whole mix at once, as a file has it
+const mix = Array.from({ length: 200 }, (_, i) => kinds[i % kinds.length][1]).join('\n');
+const t = document.createElement('textarea'); t.className = 't'; t.wrap = 'off'; t.value = mix;
+const d = document.createElement('div'); d.className = 'd'; d.textContent = mix;
+document.getElementById('rows').append(t, d); document.getElementById('rows').style.display = 'block';
+lines.push(`mixed 200 lines: textarea ${t.getBoundingClientRect().height.toFixed(2)}  div ${d.getBoundingClientRect().height.toFixed(2)}`);
+document.getElementById('rows').style.display = 'none';
+document.getElementById('out').textContent = lines.join('\n');
+</script></body></html>

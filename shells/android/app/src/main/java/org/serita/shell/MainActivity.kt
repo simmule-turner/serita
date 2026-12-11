@@ -52,6 +52,12 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         if (savedInstanceState == null) web.loadUrl(intent?.getStringExtra("page")?.let { "https://$HOST/$it" } ?: "https://$HOST/index.html")
         else web.restoreState(savedInstanceState)
+        if (savedInstanceState == null) bridge.handle(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        bridge.handle(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

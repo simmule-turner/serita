@@ -1759,7 +1759,9 @@ async function settings() {
         h('div', { class: 'item' }, h('span', {}, 'Settings file'),
           h('span', { class: 'btns' }, h('button', { onclick: () => close('export') }, 'Export'), h('button', { onclick: () => close('import') }, 'Import'))),
         waiting ? h('button', { class: 'item', onclick: () => close('restart') }, h('span', {}, 'Restart to update'), h('span', { class: 'meta' }, `${VERSION} to ${waiting.version} ›`)) : null,
-        h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
+        bridge
+          ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
+          : h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
         h('p', { class: 'note' }, 'Tokens and passwords are stored on this device.'));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
@@ -2295,7 +2297,7 @@ $('btn-view').addEventListener('click', async () => {
 const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
 const babelUI = createBabel({ h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset: () => cursorOffset(),
   baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
-  targetName: (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, path.slice(0, path.lastIndexOf('/') + 1) + file); },
+  targetName: async (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, (path.includes('/') || provider !== 'device' ? path.slice(0, path.lastIndexOf('/') + 1) : await tangleFolder(path)) + file); },
   write: (name, text) => app.storage.write(name, text),
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p),
   region: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null) });
@@ -2477,12 +2479,12 @@ async function fileCapture(tpl, captured, unchanged = false, date = localNow()) 
 }
 
 /** C-c c: choose a template, answer its questions, edit the text, and file it. */
-async function capture(keys) {
+async function capture(keys, initial) {
   try {
     const templates = captureTemplates();
     const tpl = keys === undefined ? await pickTemplate(templates) : templateByKey(templates, keys);
     if (keys !== undefined && !tpl) { message(`No capture template \`${keys}'`, true); return; }
-    if (tpl) await runCapture(tpl);
+    if (tpl) await runCapture(tpl, initial);
   } catch (e) { failure(e); }
 }
 
@@ -2500,7 +2502,7 @@ async function pickTemplate(templates) {
 }
 
 /** Answers the template's questions, lets you edit the text, and files it. */
-async function runCapture(tpl) {
+async function runCapture(tpl, initial) {
   const answers = [];
   for (const q of promptsOf(tpl.template)) {
     const a = q.date ? await askStamp(q.prompt, q.date.active, false, null, '', '', q.date.time ? localNow().toISOString().slice(11, 16) : null) : q.choices.length ? await choose(q.prompt, q.choices.map((c) => ({ label: c, value: c }))) : await askText({ prompt: `${q.prompt}:`, title: q.prompt, value: q.default, ok: 'OK' });
@@ -2519,7 +2521,7 @@ async function runCapture(tpl) {
   const hd = b ? enclosingHead() : null;
   const above = b ? editor.value.split('\n')[kindAtCursor().line] ?? '' : '';
   const link = b?.name ? (hd ? `[[file:${b.name}::*${hd.title}][${hd.title}]]` : above.trim() ? `[[file:${b.name}::${above.trim()}]]` : `[[file:${b.name}]]`) : '';
-  const sel = viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? editor.value.slice(editor.selectionStart, editor.selectionEnd) : '';
+  const sel = initial ?? (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? editor.value.slice(editor.selectionStart, editor.selectionEnd) : '');
   const files = new Map(); // %[file] reads files of the app's own storage
   for (const m of tpl.template.matchAll(/%\[([^\]]*)\]/g)) {
     const name = storageName(b ?? { name: '' }, m[1]);
@@ -4515,7 +4517,7 @@ const links = createLinkCommands({
   pickFile: () => askText({ prompt: 'File:', title: 'Link to a file', help: 'The name of the file, for example notes.org or ../other/notes.org.', ok: 'Next' }),
   visit: (name) => visitFile(name),
   orgFiles: async () => (await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
-  openUrl: (u) => { window.open(u, '_blank', 'noopener'); },
+  openUrl: (u) => { app.links.open(u).catch(failure); },
   sparse: (re) => sparse('regexp', re),
   setting: (k) => setting(k),
   attachment: (line, path) => attach.followLink(line, path),
@@ -6391,10 +6393,47 @@ function klog(...parts) { dlog(parts.join(' '), 'key'); }
 let debugShow = 'all';
 let debugCount = 100;
 
+/** The last Check layers report: kept in memory only, never in the stored log, and made only when the button is pressed. */
+let layerReport = [];
+
+/** Measures the live text area and highlight layer of the current file: sizes, fonts, and the first row where the two stop agreeing. */
+function layerCheck() {
+  const out = [];
+  const hl = $('hl');
+  if (!cur || editor.hidden) { layerReport = ['layer check: open a file in the Text view first']; return; }
+  const num = (v) => Math.round(v * 100) / 100;
+  const cs = (el) => getComputedStyle(el);
+  const e = cs(editor);
+  const l = cs(hl);
+  const lh = parseFloat(e.lineHeight);
+  out.push(`layer check: version ${VERSION}, devicePixelRatio ${window.devicePixelRatio}, window ${innerWidth}x${innerHeight}, main class "${$('main').className}"`);
+  out.push(`editor: font ${e.fontSize} ${e.fontFamily}, line-height ${e.lineHeight}, white-space ${e.whiteSpace}, wrap ${editor.getAttribute('wrap')}, padding ${e.paddingTop} ${e.paddingLeft}, text-size-adjust ${e.webkitTextSizeAdjust ?? ''}`);
+  out.push(`layer:  font ${l.fontSize} ${l.fontFamily}, line-height ${l.lineHeight}, white-space ${l.whiteSpace}, padding ${l.paddingTop} ${l.paddingLeft}, text-size-adjust ${l.webkitTextSizeAdjust ?? ''}`);
+  const er = editor.getBoundingClientRect();
+  const hr = hl.getBoundingClientRect();
+  const rows = editor.value.split('\n').length;
+  out.push(`rows in the text ${rows}, rows in the layer ${hl.children.length}; text area ${num(er.width)}x${num(er.height)}, layer ${num(hr.width)}x${num(hr.height)}, top difference ${num(er.top - hr.top)}, text area scrollTop ${editor.scrollTop}`);
+  const pad = parseFloat(l.paddingTop);
+  let seen = 0;
+  let expect = pad;
+  let first = null;
+  for (const [i, kid] of [...hl.children].entries()) {
+    const r = kid.getBoundingClientRect();
+    const top = r.top - hr.top;
+    if (!first && Math.abs(top - expect) > 0.5) first = { row: i, top: num(top), expect: num(expect) };
+    if (Math.abs(r.height - lh) > 0.5 && seen < 8) { seen++; out.push(`row ${i + 1} is ${num(r.height)} px tall, not ${num(lh)}; its code points: ${[...kid.textContent.slice(0, 24)].map((c) => c.codePointAt(0).toString(16)).join(' ')}`); }
+    expect = top + r.height;
+  }
+  out.push(first ? `the layer's rows stop being evenly stacked at row ${first.row + 1}: top ${first.top}, expected ${first.expect}` : 'the layer stacks its rows evenly');
+  const link = hl.querySelector('.tv-link');
+  if (link) { const lr = link.getBoundingClientRect(); out.push(`first link: row top in the layer ${num(lr.top - hr.top)}, expected for its row ${num(pad + lh * [...hl.children].indexOf(link.parentElement))}`); }
+  layerReport = out;
+}
+
 async function debugging() {
-  const SHOW = [['all', 'All'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync']];
+  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync']];
   const COUNTS = [25, 50, 100, 300];
-  const shown = () => debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line);
+  const shown = () => [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)];
   const pick = (label, options, value, act) => {
     const sel = h('select', { 'aria-label': label, onchange: () => close_(`${act}-${sel.value}`) }, ...options.map(([v, text]) => h('option', { value: String(v), ...(String(v) === String(value) ? { selected: '' } : {}) }, text)));
     return h('div', {}, h('label', {}, label), sel);
@@ -6410,14 +6449,15 @@ async function debugging() {
         h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'toggle') config.update({ settings: { 'view.debugLog': String(!debugLogOn()) } });
     else if (act.startsWith('show-')) debugShow = act.slice(5);
     else if (act.startsWith('count-')) debugCount = Number(act.slice(6));
-    else if (act === 'clear') { debugLines.length = 0; saveDebugLog(); }
+    else if (act === 'layers') { layerCheck(); debugShow = 'layer'; }
+    else if (act === 'clear') { debugLines.length = 0; layerReport = []; saveDebugLog(); }
     else if (act === 'copy') { try { await navigator.clipboard.writeText(shown().join('\n')); message('Copied the debug log'); } catch { message('Could not copy to the clipboard', true); } }
   }
 }
@@ -6576,6 +6616,29 @@ session.subscribe(() => {
   for (const [id, w] of watching) if (open.get(id) !== w.name) { w.off(); watching.delete(id); }
   for (const [id, name] of open) if (!watching.has(id)) watching.set(id, { name, off: app.storage.watch(name, (_n, external) => { if (external) checkChanged(id); }) });
 });
+/** The folder a file picked from the device tangles into: asked once, then remembered for that file. Files in a folder you chose tangle beside themselves, as in Emacs. */
+const TANGLE_FOLDERS = 'serita.tangleFolders';
+async function tangleFolder(file) {
+  const known = JSON.parse(localStorage.getItem(TANGLE_FOLDERS) ?? '{}');
+  if (known[file]) return `${known[file]}/`;
+  message(`${file} has no folder beside it: choose the folder to tangle into`);
+  const label = await app.files.pickFolder();
+  if (!label) throw new Error('No folder chosen to tangle into');
+  localStorage.setItem(TANGLE_FOLDERS, JSON.stringify({ ...known, [file]: label }));
+  return `${label}/`;
+}
+
+/** What other apps hand to the shell: a file to open ("Open with Serita") and text shared to Serita, which starts a capture with it as %i. */
+async function takeIncoming() {
+  for (const item of await app.incoming.take()) {
+    try {
+      if (item.kind === 'open') await visitFile(formatName('device', item.path));
+      else if (item.kind === 'share') await capture(undefined, item.text);
+    } catch (e) { failure(e); }
+  }
+}
+if (app.incoming) { app.incoming.onArrive(takeIncoming); takeIncoming(); }
+
 /** Opens a file from its saved copy; storage is looked at afterward, and a newer copy is loaded (or reported) as for any file. */
 async function openFile(name) {
   const r = await session.openFile(name);

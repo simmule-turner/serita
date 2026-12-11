@@ -55,3 +55,9 @@ jobs:
         run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/export.mjs
       - if: ${{ !cancelled() }}
         run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/layers.mjs
+      - if: ${{ !cancelled() }}
+        name: Browser test, files and text from other apps
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/incoming.mjs
+      - if: ${{ !cancelled() }}
+        name: Browser test, Check layers
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/layercheck.mjs

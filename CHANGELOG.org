@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.53
+The Android app now opens Org files that other apps hand to it (Open with Serita) and starts a capture from text shared to it, with the text as %i. mailto:, news: and irc: links open the phone's own app. A file opened from another app has no folder beside it, so the first tangle asks for one and remembers it. Settings in the app shows its version with the shell's. A short file's text area fills the screen. Settings, Debugging, Check layers measures the text and link layers on the device, to find why underlines sit a line off on some phones.
+Verified: the unit run (12,342) and the browser tests for the new features; the Kotlin code has not been compiled yet.
+
 * 0.17.52
 The Text view's links and highlights now scroll with the text itself, so the underlines no longer slip off their words while you scroll on a phone (the text area, the underline layer and the cursor-line tint share one scrolling box). TODO and DONE chips in the Outline are smaller and no longer touch the heading. The app and its Android icon are round. The Android shell skips the service worker it does not need, and its builds carry a version like 0.17.52+shell.0.1.0 and one fixed signing key, so each APK installs over the last.
 Verified: the unit run and 25 browser tests, including the new layer-alignment test; editing a 50,000-line file costs the same as before.
