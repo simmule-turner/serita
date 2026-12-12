@@ -31,10 +31,27 @@ const GENERAL = (y) => [
   [9, floatDay(y, 9, 1, 1), 'Labor Day'], [10, floatDay(y, 10, 1, 2), 'Columbus Day'], [10, 31, 'Halloween'], [11, 11, "Veteran's Day"], [11, floatDay(y, 11, 4, 4), 'Thanksgiving'],
 ];
 
-const CHRISTIAN = (y) => {
+/** Easter of the Orthodox churches, which count by the Julian calendar, as a Gregorian [month, day]. */
+function orthodoxEaster(y) {
+  const d = (19 * (y % 19) + 15) % 30, e = (2 * (y % 4) + 4 * (y % 7) - d + 34) % 7, m = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+  const jdn = 367 * y - Math.floor((7 * (y + 5001 + Math.trunc((m - 9) / 7))) / 4) + Math.floor((275 * m) / 9) + day + 1729777;
+  const t = new Date((jdn - 2440588) * 86400000);
+  return [t.getUTCMonth() + 1, t.getUTCDate()];
+}
+
+/** The Christian holidays: Ash Wednesday, Good Friday, Easter Sunday and Christmas, or with `all` the whole list of calendar-christian-all-holidays-flag. */
+const CHRISTIAN = (y, all = false) => {
   const [em, ed] = easter(y);
   const at = (back) => { const t = new Date(Date.UTC(y, em - 1, ed - back)); return [t.getUTCMonth() + 1, t.getUTCDate()]; };
-  return [[...at(46), 'Ash Wednesday'], [...at(2), 'Good Friday'], [em, ed, 'Easter Sunday'], [12, 25, 'Christmas']];
+  if (!all) return [[...at(46), 'Ash Wednesday'], [...at(2), 'Good Friday'], [em, ed, 'Easter Sunday'], [12, 25, 'Christmas']];
+  // Advent is the Sunday nearest November 30.
+  const nov30 = new Date(Date.UTC(y, 10, 30)), dow = nov30.getUTCDay();
+  const advent = new Date(nov30.getTime() + (dow <= 3 ? -dow : 7 - dow) * 86400000);
+  return [[1, 6, 'Epiphany'], [1, 7, 'Christmas (Julian calendar)'], [...at(63), 'Septuagesima Sunday'], [...at(56), 'Sexagesima Sunday'], [...at(49), 'Shrove Sunday'],
+    [...at(48), 'Shrove Monday'], [...at(47), 'Shrove Tuesday'], [...at(46), 'Ash Wednesday'], [...at(14), 'Passion Sunday'], [...at(7), 'Palm Sunday'],
+    [...at(3), 'Maundy Thursday'], [...at(2), 'Good Friday'], [...orthodoxEaster(y), 'Pascha (Greek Orthodox Easter)'], [em, ed, 'Easter Sunday'],
+    [...at(-35), 'Rogation Sunday'], [...at(-39), 'Ascension Day'], [...at(-49), 'Pentecost (Whitsunday)'], [...at(-50), 'Whitmonday'], [...at(-56), 'Trinity Sunday'],
+    [...at(-60), 'Corpus Christi'], [8, 15, 'Assumption'], [advent.getUTCMonth() + 1, advent.getUTCDate(), 'Advent'], [12, 25, 'Christmas']];
 };
 
 /** The holidays of the year from holiday-local-holidays text: holiday-fixed, holiday-float and holiday-sexp forms. */
@@ -123,7 +140,7 @@ export function holidaysOf(y, { which = ['general', 'christian', 'hebrew', 'isla
 function holidaysFor(y, which, localText, zone, all) {
   const found = [];
   if (which.includes('general')) found.push(...GENERAL(y));
-  if (which.includes('christian')) found.push(...CHRISTIAN(y));
+  if (which.includes('christian')) found.push(...CHRISTIAN(y, all.includes('christian')));
   for (const k of ['hebrew', 'islamic', 'bahai', 'chinese']) if (which.includes(k)) found.push(...kindHolidays(k, y, all.includes(k)));
   if (which.includes('solar')) found.push(...solar(y, zone));
   if (which.length) found.push(...local(y, localText));

@@ -236,7 +236,7 @@ export function createAttach(ctx) {
   }
   async function inApp(full, name) {
     if (!TEXT.test(name)) { ctx.message(`${name} is not a text file; use Open to view it`, true); return; }
-    if (await ctx.visit(full)) ctx.showText();
+    await ctx.visit(full);
   }
   /** o: as org-file-apps does, a file Emacs edits opens in the app, in the Text view; an HTML page, a picture, a PDF and the rest go to the device. */
   const open = (full, name) => (TEXT.test(name) && !/\.html?$/i.test(name) ? inApp(full, name) : view(full, name));

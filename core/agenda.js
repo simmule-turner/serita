@@ -4,6 +4,7 @@
 // Written from the Org manual's description and observed Emacs results; no Emacs or Org source was read.
 
 import { emacsRegexp } from './regexp.js';
+import { sortItems, usesDefault } from './agenda-sort.js';
 import { analyze } from './outline.js';
 import { splitLines } from './parse.js';
 import { propertiesOf } from './properties.js';
@@ -116,13 +117,21 @@ const done = (hd) => hd.h.todo && hd.a.todo.done.includes(hd.h.todo);
 const clockText = (t) => t.replace(/^0/, ' ');
 const timeLabel = (st) => (st.until ? `${clockText(st.time)}-${st.until.replace(/^0/, '')}` : `${clockText(st.time)}......`);
 const GRID = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
-/** The lines of a day: its timed entries with the time grid among them, then the untimed ones. */
-const gridLines = (entries, now, prefix) => {
+/** The lines of a day: its timed entries with the time grid among them (a grid line comes after an Org entry of the same time and before a diary entry), then the untimed ones. */
+const gridMarks = (now, prefix) => {
   const row = (time, text) => `${formatPrefix(prefix.formats.agenda, { time: `${clockText(time).padStart(5)}......`, icon: iconFor(prefix.icons, '') ? ' ' : '' })}${text}`;
+  return [...GRID.map((time) => ({ grid: true, time, text: row(time, '-'.repeat(16)) })), ...(now ? [{ grid: true, time: now, text: row(now, `now${' -'.repeat(25)}`) }] : [])];
+};
+/** The entries of a day as they were gathered: file by file (a diary entry after them all), the deadlines of a file first, then its scheduled entries, then the rest. */
+const gatherOrder = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => {
+  const rank = (e) => (e.file < 0 ? Infinity : e.file);
+  const kind = (e) => (e.kind === 'deadline' ? 0 : e.kind === 'scheduled' ? 1 : 2);
+  return rank(a.e) - rank(b.e) || kind(a.e) - kind(b.e) || a.i - b.i;
+}).map((x) => x.e);
+const gridLines = (entries, now, prefix) => {
   const timed = entries.filter((e) => e.time);
-  const marks = [...GRID.map((time) => ({ grid: true, time, text: row(time, '-'.repeat(16)) })),
-    ...(now ? [{ grid: true, time: now, text: row(now, `now${' -'.repeat(25)}`) }] : [])];
-  const rows = [...timed.map((e) => ({ entry: e, time: e.time, rank: 0 })), ...marks.map((m) => ({ ...m, rank: 1 }))]
+  const marks = gridMarks(now, prefix);
+  const rows = [...timed.map((e) => ({ entry: e, time: e.time, rank: e.diary ? 1 : 0 })), ...marks.map((m) => ({ ...m, rank: 0.5 }))]
     .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.rank - b.rank));
   return [...rows, ...entries.filter((e) => !e.time).map((e) => ({ entry: e }))];
 };
@@ -149,7 +158,27 @@ export function entryText(e, view, prefix = NO_PREFIX) {
 
 const crumbsOf = (h) => { const out = []; for (let x = h.parent; x; x = x.parent) out.unshift(`${x.title}->`); return out.join(''); };
 const inheritedTags = (h) => inheritedTagsOf(h);
-const base = (hd) => ({ file: hd.file, line: hd.line, category: hd.category, todo: hd.h.todo, priority: hd.h.priority, title: hd.h.title, tags: hd.h.tags, done: done(hd),
+/** The dates of a heading's SCHEDULED and DEADLINE, its first plain active timestamp and its first inactive one (Dates, or null). */
+function planDates(hd) {
+  if (hd.plan) return hd.plan;
+  const out = { sched: null, deadline: null, stampDate: null, inactive: null };
+  const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
+  for (const m of plan.matchAll(PLAN)) {
+    const st = parseStamp(m[2]);
+    if (st?.active && m[1] === 'SCHEDULED') out.sched = st.date; else if (st?.active && m[1] === 'DEADLINE') out.deadline = st.date;
+  }
+  for (const text of [hd.h.title, ...hd.own.slice(plan ? 1 : 0)]) {
+    for (const m of text.matchAll(STAMP)) {
+      const st = parseStamp(m[0]);
+      if (st?.active && !out.stampDate) out.stampDate = st.date;
+      else if (st && !st.active && !out.inactive) out.inactive = st.date;
+    }
+  }
+  hd.plan = out;
+  return out;
+}
+
+const base = (hd) => ({ ...planDates(hd), todoRank: hd.h.todo ? (hd.a.todo.done.includes(hd.h.todo) ? -1 : hd.a.todo.open.includes(hd.h.todo) ? hd.a.todo.open.indexOf(hd.h.todo) : null) : null, file: hd.file, line: hd.line, category: hd.category, todo: hd.h.todo, priority: hd.h.priority, title: hd.h.title, tags: hd.h.tags, done: done(hd),
   itags: inheritedTags(hd.h), level: hd.h.level, crumbs: crumbsOf(hd.h),
   effortText: propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1] ?? '', effort: effortMinutes(propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1]),
   text: [hd.h.todo, hd.h.priority ? `[#${hd.h.priority}]` : null, hd.h.title].filter(Boolean).join(' ') });
@@ -161,7 +190,7 @@ const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: 
  * @param {{ category: string, text: string }[]} files
  * @param {{ start: Date, span: 'day'|'week'|'fortnight'|'month'|'year'|number, today: Date, warn?: number, now?: string }} o dates are UTC dates
  */
-export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX }) {
+export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null }) {
   let from = start;
   let days = typeof span === 'number' ? span : { day: 1, week: 7, fortnight: 14 }[span];
   // A month or a year starts on the given day and runs for as many days as that month or year has.
@@ -171,7 +200,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   const todayIn = today >= from && today <= to;
   const byDay = new Map();
   for (let i = 0; i < days; i++) byDay.set(key(addDays(from, i)), []);
-  const put = (d, e) => byDay.get(key(d))?.push(e);
+  const put = (d, e) => byDay.get(key(d))?.push({ ts: d, ...e });
   const heads = headings(files);
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
@@ -181,7 +210,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       if (m[1] === 'SCHEDULED') {
         // A task that was due before today shows again on today, counted in days late; each repeat also shows on its own day.
         const overdue = todayIn && st.date < today && !done(hd) && diffDays(today, st.date) >= st.delay;
-        if (overdue) put(today, { ...base(hd), kind: 'scheduled', label: `Sched.${String(diffDays(today, st.date)).padStart(2)}x:`, late: diffDays(today, st.date) });
+        if (overdue) put(today, { ...base(hd), ts: st.date, kind: 'scheduled', label: `Sched.${String(diffDays(today, st.date)).padStart(2)}x:`, late: diffDays(today, st.date) });
         for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today).filter((x) => !st.delay || (st.repeat && !done(hd) && x >= addDays(st.date, st.delay)))) {
           if (overdue && st.repeat && d.getTime() === today.getTime()) continue;
           const own = d.getTime() === st.date.getTime();
@@ -191,8 +220,8 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
         for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today)) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: 0, time: st.time });
         if (todayIn && !done(hd)) {
           const ahead = diffDays(st.date, today);
-          if (ahead > 0 && warn > 0 && ahead <= (st.warn ?? warn)) put(today, { ...base(hd), kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
-          else if (ahead < 0) put(today, { ...base(hd), kind: 'deadline', label: `${String(-ahead).padStart(2)} d. ago:`, late: -ahead });
+          if (ahead > 0 && warn > 0 && ahead <= (st.warn ?? warn)) put(today, { ...base(hd), ts: st.date, kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
+          else if (ahead < 0) put(today, { ...base(hd), ts: st.date, kind: 'deadline', label: `${String(-ahead).padStart(2)} d. ago:`, late: -ahead });
         }
       }
     }
@@ -300,14 +329,14 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
         const at = utc(x.y, x.m, x.d);
         if (at < from || at > last) continue;
         const text = x.said ?? x.name;
-        put(at, { file: -1, line: 0, diary: true, category: 'Diary', todo: null, priority: null, title: text, tags: [], itags: [], effort: null, text, done: false, kind: 'diary', label: '', clock: x.time ? timeLabel({ time: x.time }) : '', late: 0, time: x.time ?? null, holiday: true });
+        put(at, { file: -1, line: 0, diary: true, category: 'Diary', todo: null, priority: null, title: text, tags: [], itags: [], effort: null, text, done: false, kind: 'diary', label: '', clock: x.time ? timeLabel({ time: x.time }) : '', late: -1e6, time: x.time ?? null, holiday: true });
       }
     }
   }
   // The diary: its entries for each day show with the category Diary (org-agenda-include-diary)
   if (diary) {
     for (const e of diaryEntries(diary.text, { y: from.getUTCFullYear(), m: from.getUTCMonth() + 1, d: from.getUTCDate() }, days, { style: diary.style })) {
-      for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: -1, line: e.line, diary: true, category: 'Diary', todo: null, priority: null, title: l.text, tags: [], itags: [], effort: null, text: l.text, done: false, kind: 'diary', label: '', clock: l.time ? timeLabel(l) : '', late: 0, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
+      for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: -1, line: e.line, diary: true, category: 'Diary', todo: null, priority: null, title: l.text, tags: [], itags: [], effort: null, text: l.text, done: false, kind: 'diary', label: '', clock: l.time ? timeLabel(l) : '', late: -1e6, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
     }
   }
   const lines = [];
@@ -318,26 +347,40 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   const outDays = [];
   for (let i = 0; i < days; i++) {
     const d = addDays(from, i);
-    const entries = byDay.get(key(d)).filter((e) => keeps(e, filter)).map((e, i2) => ({ ...e, order: i2 })).sort((a, b) =>
+    const custom = !usesDefault(sorting, 'agenda');
+    const gathered = byDay.get(key(d)).filter((e) => keeps(e, filter));
+    const customOrder = custom ? gatherOrder(gathered) : null;
+    const entries = (customOrder ?? gathered).map((e, i2) => ({ ...e, order: i2 })).sort((a, b) => custom ? 0 :
       (a.time && !b.time ? -1 : !a.time && b.time ? 1 : a.time && b.time && a.time !== b.time ? (a.time < b.time ? -1 : 1) : 0)
       || prioOf(b) - prioOf(a) || urgency(b) - urgency(a) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
     const head = `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
     // The time grid shows on every day of a day agenda, and on today only in longer ones, and only for a day that has an entry with a time.
     const isToday = key(d) === key(today);
-    const rows = timeGrid && (days === 1 || isToday) && entries.some((e) => e.time) ? gridLines(entries, isToday ? now : null, prefix) : entries.map((entry) => ({ entry }));
+    const grid = timeGrid && (days === 1 || isToday) && entries.some((e) => e.time);
+    let rows;
+    if (custom) {
+      const marks = grid ? gridMarks(isToday ? now : null, prefix).reverse() : []; // gathered with the now line first, then the grid from the evening back
+      rows = sortItems([...entries, ...marks], sorting.agenda ?? [], { view: 'agenda', urgency }).map((x) => (x.grid ? x : { entry: x }));
+      entries.splice(0, entries.length, ...rows.filter((r) => r.entry).map((r) => r.entry));
+    } else rows = grid ? gridLines(entries, isToday ? now : null, prefix) : entries.map((entry) => ({ entry }));
     lines.push(head, ...rows.map((r) => (r.entry ? entryText(r.entry, 'agenda', prefix) : r.text)));
     outDays.push({ date: d, head, today: isToday, entries, rows });
   }
   return { title: lines[0], days: outDays, text: `${lines.join('\n')}\n` };
 }
 
+/** The entries of a list view in the order of the strategy: Org's own keys give the order the views always had. */
+const ordered = (list, sorting, view) => (usesDefault(sorting, view)
+  ? (view === 'todo' ? sortByPriority(list) : list)
+  : sortItems(list, sorting[view] ?? [], { view, urgency }));
 const sortByPriority = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => prioOf(b.e) - prioOf(a.e) || a.i - b.i).map((x) => x.e);
 
 /** The global list of TODO items: every open state, or only `keyword`. */
-export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX } = {}) {
-  const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].sort();
+export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null } = {}) {
+  // the keywords as the files declare them, the last declared first (Emacs lists TODO NEXT | DONE as DONE NEXT TODO)
+  const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].reverse();
   const kinds = keyword ? keyword.split('|') : null;
-  const entries = sortByPriority(headings(files).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)));
+  const entries = ordered(headings(files).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo');
   const lead = 'Press ‘N r’ (e.g. ‘0 r’) to search again:';
   const rows = [lead]; // filled to 80 columns, the lines after the first indented 22
   for (const item of ['(0)[ALL]', ...words.map((w, i) => `(${i + 1})${w}`)]) {
@@ -349,13 +392,14 @@ export function todoList(files, { keyword = null, filter = null, prefix = NO_PRE
 }
 
 /** The headings whose tags (inherited from above), TODO state, level or properties fit a match such as work+urgent/TODO. */
-export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX }) {
-  const entries = [];
+export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null }) {
+  const found = [];
   for (const hd of headings(files)) {
     if (todoOnly && (!hd.h.todo || done(hd))) continue;
-    if (matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
+    if (matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
   }
   const head = [`Headlines with TAGS match: ${match}`, 'Press ‘C-u r’ to search again'];
+  const entries = ordered(found, sorting, 'tags');
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
 
@@ -364,7 +408,7 @@ export function tagsView(files, { match, todoOnly = false, filter = null, prefix
  * word, "phrase" or {regexp} must be present (+, or no sign) or absent (-), as a substring in any case. Any other string is one phrase,
  * each space in it standing for any run of white space.
  */
-export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX }) {
+export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null }) {
   // A leading * limits the search to the headings: the rest of the string is read as usual.
   const headlines = asked.length > 1 && asked.startsWith('*');
   const words = headlines ? asked.slice(1) : asked;
@@ -374,12 +418,13 @@ export function searchView(files, { words: asked, todoOnly = false, filter = nul
     ? [...words.matchAll(/([+-]?)("[^"]*"|\{[^}]*\}|\S+)/g)].map(([, sign, w]) => ({
       not: sign === '-', re: w.startsWith('{') ? fold(w.slice(1, w.endsWith('}') ? -1 : undefined)) : phrase(w.replace(/^"|"$/g, '')) }))
     : words.trim() ? [{ not: false, re: phrase(words) }] : [];
-  const entries = [];
+  const found = [];
   for (const hd of headings(files)) {
     if (todoOnly && (!hd.h.todo || done(hd))) continue;
     const text = (headlines ? [hd.lines[hd.line].text] : [hd.lines[hd.line].text, ...hd.own]).join('\n');
-    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) { const e = base(hd); if (keeps(e, filter)) entries.push(e); }
+    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
   }
+  const entries = ordered(found, sorting, 'search');
   const head = [`Search words: ${asked}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'search', prefix))].join('\n')}\n` };
 }

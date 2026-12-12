@@ -47,6 +47,9 @@ function dateOf(value) {
   return m ? { y: null, m: Number(m[1]), d: Number(m[2]) } : null;
 }
 
+/** Whether the agenda reads the text as a date: 1990-11-23, an Org timestamp or 11-23. */
+export const isContactDate = (value) => dateOf(value.trim()) !== null;
+
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
 
 /** The lines for a day [month, day, year]: the format's %l and %n are the name and %Y the age as an ordinal (0th without a birth year). */

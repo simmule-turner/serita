@@ -76,6 +76,7 @@ org-support-shift-select is t to let S-left and S-right select text where Org ha
 ** Links and footnotes
 org-html-head is what goes into the head of every HTML export: HTML on one line, or the name of a file next to the document, such as print-head.html.
 
+org-agenda-sorting-strategy orders the lines of each view; try ~(setq org-agenda-sorting-strategy '((agenda category-up time-up) (todo alpha-up) (tags priority-down) (search alpha-up)))~ in Settings, Emacs, Agenda sorting, then open the agenda and the TODO list. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in -up or -down, and category-keep.
 org-link-abbrev-alist is a list of (name . replacement) pairs; %s stands for the rest of the link: ~(setq org-link-abbrev-alist '(("gh" . "https://github.com/%s")))~. org-link-search-must-match-exact-headline is query-to-create (offer to make the heading), t or nil; org-link-keep-stored-after-insertion keeps a stored link after C-c C-l uses it; org-id-link-to-org-use-id is nil, t (add an :ID: when missing) or use-existing. org-footnote-auto-label is t, confirm or nil; org-footnote-section is the heading for definitions (nil for none); org-footnote-define-inline and org-footnote-auto-adjust are t or nil.
 ** iCalendar
 org-icalendar-use-scheduled and org-icalendar-use-deadline are lists of event-if-todo, event-if-todo-not-done, event-if-not-todo and todo-start (todo-due for deadlines): ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due))~. org-icalendar-include-todo is nil, t, all or unblocked and decides which TODO headings become tasks. org-icalendar-include-body is t, nil or a number of characters, org-icalendar-include-sexps is t or nil, and org-icalendar-exclude-tags is a list such as ~(setq org-icalendar-exclude-tags '("private"))~. Use Export, Format, iCalendar or iCalendar, agenda files with them.
@@ -116,7 +117,7 @@ org-contacts-files lists the contacts files (any storage names, separated by spa
 serita-offline-files lists the files kept offline (storage names, separated by spaces); Keep files offline in the Commands palette sets it and fetches them.
 
 ** Holidays
-calendar-holidays lists general, christian and solar (empty means all, nil means none), diary-show-holidays-flag is t to show holidays in the agenda, and holiday-local-holidays holds your own holiday forms.
+calendar-holidays lists general, christian and solar (empty means all, nil means none), diary-show-holidays-flag is t to show holidays in the agenda, and holiday-local-holidays holds your own holiday forms. To list every Christian holiday (Epiphany, Pascha, Ascension and the rest), use (setq calendar-christian-all-holidays-flag t) in the init file.
 ** Agenda line format
 Settings, Emacs, Agenda line format takes org-agenda-prefix-format and org-agenda-category-icon-alist, as init.el sets them:
 : (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))

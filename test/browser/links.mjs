@@ -76,6 +76,9 @@ ok((await link.count()) === 1 && (await page.locator('#outline b', { hasText: '*
 await link.click();
 await page.waitForTimeout(200);
 ok((await page.locator('#outline .ol-head.flash[data-line="2"]').count()) === 1, 'a tap on the link brings the heading into view and marks it');
+await page.click('#back');
+await page.waitForTimeout(200);
+ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'Back after following a link stays in the Outline view');
 
 // A link in a heading is not inside a button: a screen reader reaches the link and the text next to it, and a tap on the text still opens the heading's actions
 await page.click('#btn-view'); await btn('Text').click();

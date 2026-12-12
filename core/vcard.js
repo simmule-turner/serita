@@ -50,7 +50,7 @@ function headings(text) {
     }
     const body = [];
     for (; j < lines.length && !/^\*+[ \t]/.test(lines[j]); j++) body.push(lines[j]);
-    out.push({ level: m[1].length, title: m[2].replace(/[ \t]+:[\w@#%:]+:$/, ''), tags: (/[ \t]+:([\w@#%:]+):$/.exec(m[2]) ?? [])[1]?.split(':').filter(Boolean) ?? [], props, body });
+    out.push({ line: i, level: m[1].length, title: m[2].replace(/[ \t]+:[\w@#%:]+:$/, ''), tags: (/[ \t]+:([\w@#%:]+):$/.exec(m[2]) ?? [])[1]?.split(':').filter(Boolean) ?? [], props, body });
   }
   return out;
 }
@@ -67,6 +67,7 @@ const unescapeText = (v) => v.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c
 /** Fields whose value is free text: commas, semicolons, backslashes and line breaks are escaped in the vCard and not in Org. */
 const TEXTY = new Set(['NOTE', 'TITLE', 'ROLE', 'NICKNAME']);
 const prop = (h, name) => h.props.find((p) => p[0] === name)?.[1];
+export { FIELDS, BY_FLAT, BY_TREE, headings as orgHeadings, prop as headProp };
 
 /** Family;Given;;; from a name: "Ada Lovelace" and "Lovelace, Ada" both give Lovelace;Ada;;;. */
 export function nameOf(title) {

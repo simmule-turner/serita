@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.58
+View, then Contacts, lists your contacts (flat and tree layouts) with a search by name or #tag; a card opens mail, phone and maps, and a form adds, edits and deletes them. Settings, Emacs, Agenda sorting sets org-agenda-sorting-strategy for every view, matching Emacs on all its keys. The calendar gains the full Christian holiday list, diary entries in the agenda, and Emacs's diary-remind wording; Back and attachments keep the view in use.
+Verified: the full unit run (12,548 tests) and the contacts, agendasearch, commands and app browser tests.
+
 * 0.17.57
 In the Android app, Import settings and every other "choose a file" button now open the phone's file chooser, and Export settings, plots, tables, export formats and saved attachments open the phone's save dialog, so you pick where the file goes. Opening an attachment shows it in the phone's own viewer. All of these did nothing before, because the app's page view could neither open a chooser nor download a file. The Android shell is 0.2.2.
 Verified: the contract tests for both sides and the attach, export, images, app and incoming browser tests; the new Kotlin awaits its first build.

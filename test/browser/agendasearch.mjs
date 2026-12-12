@@ -30,6 +30,16 @@ ok(await page.locator('.sheet.agenda mark').count() === 0, 'nothing is highlight
 await page.locator('.sheet.agenda .arow').first().click();
 await page.waitForTimeout(300);
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 2 && e.value.slice(2, 7) === 'Alpha'; }), 'opening the result puts the cursor on the heading text');
+// In the Outline view a result opens in the Outline view: the view in use stays
+await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Agenda').click();
+await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+await btn('Search').click(); await page.waitForTimeout(200);
+await page.keyboard.type('body foo'); await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+await page.locator('.sheet.agenda .arow').first().click();
+await page.waitForTimeout(300);
+ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'a result opened from the Outline view stays in the Outline view');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

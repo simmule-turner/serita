@@ -16,6 +16,9 @@ How dates are written and read in the Calendar, the diary and prompts: ~american
 ** calendar-holidays
 Which holiday categories the Calendar lists: ~general~, ~christian~, ~hebrew~, ~islamic~, ~bahai~, ~chinese~ and ~solar~, each with the full list of its calendar when the flag below is on. Empty means all seven; ~nil~ means none. Settings: Holidays.
 
+** calendar-christian-all-holidays-flag
+~t~ lists all the Christian holidays: Epiphany, the Sundays before Lent, Shrove days, Passion and Palm Sunday, Maundy Thursday, Pascha (the Greek Orthodox Easter), Rogation Sunday, Ascension, Pentecost, Whitmonday, Trinity Sunday, Corpus Christi, Assumption and Advent, not only Ash Wednesday, Good Friday, Easter Sunday and Christmas. Default: ~nil~. Settings: Holidays.
+
 ** calendar-hebrew-all-holidays-flag
 ~t~ lists all the Hebrew holidays: the fasts, the special Sabbaths, Purim and the rest, not only the festivals. Default: ~nil~. Settings: Holidays.
 
@@ -81,6 +84,9 @@ The files the agenda reads, as storage names. Settings: Agenda files.
 
 ** org-agenda-prefix-format
 The start of each agenda line: ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs, ~%T~ last tag. Settings: Agenda line format.
+
+** org-agenda-sorting-strategy
+How each view orders its lines: a list such as ~((agenda priority-down time-up) (todo category-up))~, one item for each of agenda, todo, tags and search. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in ~-up~ or ~-down~, and ~category-keep~. Lines the keys leave tied stay in the order the files give them. Settings: Agenda sorting.
 
 ** org-agenda-use-time-grid
 ~t~ shows the time grid of the day's hours in the daily agenda. Default: ~t~. Settings: Agenda time grid.

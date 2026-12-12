@@ -390,3 +390,14 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .ol-table td.godcell { background: color-mix(in srgb, var(--accent) 38%, transparent); }
 
 .ol-block { content-visibility: auto; contain-intrinsic-size: auto 1100px; } /* a block of rows of a large file; the browser skips it while it is off screen */
+.crow { flex-direction: column; align-items: stretch; gap: 2px; padding-left: 12px; }
+.crow .ctop { display: flex; gap: 8px; align-items: baseline; }
+.crow .csub { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cfind { flex: 1; min-width: 0; }
+.cfield { align-items: flex-start; gap: 12px; }
+.cfield .meta { flex: none; min-width: 7ch; }
+.cvals { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.cval.link { border: 0; background: none; padding: 0; color: var(--text-accent); text-align: right; font: inherit; min-height: 0; }
+.cwarn { font-size: 12px; color: var(--text-danger); }
+.cform { display: flex; flex-direction: column; gap: 8px; }
+.cform .field { display: flex; flex-direction: column; gap: 2px; }

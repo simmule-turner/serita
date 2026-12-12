@@ -166,8 +166,8 @@ const openWith = async (key, name) => {
   await page.locator('#layer .sheet').last().getByRole('button', { name: new RegExp(`^${name}`) }).click();
 };
 await openWith('o', 'note.org');
-await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org') && !document.getElementById('editor').hidden);
-ok(await page.inputValue('#editor') === '* From attachment\n', 'o on a text attachment opens it in the app, in the Text view');
+await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org') && document.getElementById('editor').hidden);
+ok((await page.locator('#outline .ol-head', { hasText: 'From attachment' }).count()) === 1, 'o on a text attachment opens it in the app, in the view in use (the Outline here)');
 await home();
 await settings({ 'view.mode': 'text' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);

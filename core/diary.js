@@ -302,7 +302,7 @@ export function diaryEntries(text, start, days, { style = 'american', sexpOnly =
         else if (r && typeof r === 'object' && 'anniversary' in r) said = anniversaryText(e.text, r.anniversary);
         else if (r && typeof r === 'object' && 'remind' in r) {
           const inner = r.inner && typeof r.inner === 'object' && 'anniversary' in r.inner ? anniversaryText(e.text, r.inner.anniversary) : e.text;
-          said = r.remind === 0 ? inner : `Reminder: Only ${r.remind} days until ${inner}`;
+          said = r.remind === 0 ? inner : `Reminder: Only ${r.remind % 7 === 0 ? `${r.remind / 7} ${r.remind === 7 ? 'week' : 'weeks'}` : `${r.remind} ${r.remind === 1 ? 'day' : 'days'}`} until ${inner}`;
         }
         here.push({ ...dt, text: said, line: e.line, quiet: e.quiet });
 

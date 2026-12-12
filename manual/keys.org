@@ -147,6 +147,9 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-todo-list :: shows every unfinished entry of the agenda files.
 - org-tags-view :: shows the entries whose tags or properties match a query.
 - org-search-view :: shows the entries whose text matches the words you type.
+- org-contacts :: lists your contacts (View, Contacts): type a name or an Emacs regexp, or ~#tag~, to narrow the list; a tap opens the card, and + New adds a contact.
+- org-contacts-agenda :: asks for a name and lists the contacts that match it.
+- org-contacts-export-as-vcard :: writes the contacts of your contacts files as a vCard file, ~contacts.vcf~.
 - org-agenda-file-to-front :: adds the file to the agenda files, at the front.
 - org-remove-file :: removes the file from the agenda files.
 - org-cycle-agenda-files :: C-' and C-, visit the next file on the agenda files list, or the first one when the current buffer is not on it or is the last.

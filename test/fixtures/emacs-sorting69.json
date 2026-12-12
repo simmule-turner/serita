@@ -1,0 +1,368 @@
+{
+ "files": {
+  "OA": "#+TODO: TODO NEXT WAITING | DONE\n* TODO [#A] Alpha task :work:\nSCHEDULED: <2026-11-26 Thu 14:00>\n:PROPERTIES:\n:Effort: 2:00\n:END:\n* NEXT [#C] Charlie task :home:\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO Bravo plain :work:home:\nDEADLINE: <2026-11-26 Thu>\n* DONE [#B] Delta done :work:\nSCHEDULED: <2026-11-26 Thu 8:00>\n* WAITING [#A] Echo waiting\nDEADLINE: <2026-11-27 Fri 10:00>\n* Plain stamp entry\n<2026-11-26 Thu 12:00>\n* TODO Foxtrot task\nSCHEDULED: <2026-11-26 Thu 9:00> DEADLINE: <2026-11-30 Mon>\n",
+  "OB": "#+CATEGORY: other\n#+TODO: TODO NEXT WAITING | DONE\n* TODO [#B] Zulu task :home:\nSCHEDULED: <2026-11-26 Thu 9:00>\n:PROPERTIES:\n:Effort: 1:00\n:END:\n* TODO Yankee late\nSCHEDULED: <2026-11-24 Tue>\n* TODO [#A] X-ray overdue :work:\nDEADLINE: <2026-11-23 Mon>\n* NEXT Whiskey untimed\nSCHEDULED: <2026-11-26 Thu>\n"
+ },
+ "cases": [
+  {
+   "id": "todo-urgency-down",
+   "view": "todo",
+   "strategy": "((todo urgency-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n  ag:         NEXT [#C] Charlie task                                     :home:\n"
+  },
+  {
+   "id": "day-user-defined-up",
+   "view": "day",
+   "strategy": "((agenda user-defined-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-todo-state-up",
+   "view": "day",
+   "strategy": "((agenda todo-state-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         12:00...... Plain stamp entry\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "tags-priority-down",
+   "view": "tags",
+   "strategy": "((tags priority-down))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n"
+  },
+  {
+   "id": "todo-scheduled-up",
+   "view": "todo",
+   "strategy": "((todo scheduled-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  other:      TODO Yankee late\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      NEXT Whiskey untimed\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "todo-priority-up",
+   "view": "todo",
+   "strategy": "((todo priority-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "tags-tag-up",
+   "view": "tags",
+   "strategy": "((tags tag-up))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         DONE [#B] Delta done                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "day-tag-up",
+   "view": "day",
+   "strategy": "((agenda tag-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "search-alpha",
+   "view": "search",
+   "strategy": "((search alpha-up))",
+   "want": "Search words: task\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Alpha task                                       :work:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n"
+  },
+  {
+   "id": "day-habit-down",
+   "view": "day",
+   "strategy": "((agenda habit-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-todo-state-down",
+   "view": "day",
+   "strategy": "((agenda todo-state-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         12:00...... Plain stamp entry\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n"
+  },
+  {
+   "id": "day-combo1",
+   "view": "day",
+   "strategy": "((agenda category-up priority-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-ts-up",
+   "view": "day",
+   "strategy": "((agenda ts-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         12:00...... Plain stamp entry\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "tags-todo-state-up",
+   "view": "tags",
+   "strategy": "((tags todo-state-up))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         DONE [#B] Delta done                                       :work:\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "week-default",
+   "view": "week",
+   "strategy": "",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\n  other:      Deadline:   TODO [#A] X-ray overdue                        :work:\nTuesday    24 November 2026\n  other:      Scheduled:  TODO Yankee late\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\nFriday     27 November 2026\n  ag:         10:00...... Deadline:   WAITING [#A] Echo waiting\nSaturday   28 November 2026\nSunday     29 November 2026\n"
+  },
+  {
+   "id": "tags-timestamp-up",
+   "view": "tags",
+   "strategy": "((tags timestamp-up))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n"
+  },
+  {
+   "id": "day-scheduled-down",
+   "view": "day",
+   "strategy": "((agenda scheduled-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  other:      Sched. 2x:  TODO Yankee late\n"
+  },
+  {
+   "id": "day-category-keep",
+   "view": "day",
+   "strategy": "((agenda category-keep))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-category-down",
+   "view": "day",
+   "strategy": "((agenda category-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-time-down",
+   "view": "day",
+   "strategy": "((agenda time-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n              10:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "todo-deadline-up",
+   "view": "todo",
+   "strategy": "((todo deadline-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-tsia-up",
+   "view": "day",
+   "strategy": "((agenda tsia-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-ts-down",
+   "view": "day",
+   "strategy": "((agenda ts-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n"
+  },
+  {
+   "id": "day-tsia-down",
+   "view": "day",
+   "strategy": "((agenda tsia-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-scheduled-up",
+   "view": "day",
+   "strategy": "((agenda scheduled-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  other:      Sched. 2x:  TODO Yankee late\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-timestamp-down",
+   "view": "day",
+   "strategy": "((agenda timestamp-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  other:      Sched. 2x:  TODO Yankee late\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n"
+  },
+  {
+   "id": "day-habit-up",
+   "view": "day",
+   "strategy": "((agenda habit-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "todo-default",
+   "view": "todo",
+   "strategy": "",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n  ag:         NEXT [#C] Charlie task                                     :home:\n"
+  },
+  {
+   "id": "search-priority",
+   "view": "search",
+   "strategy": "((search priority-down))",
+   "want": "Search words: task\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n"
+  },
+  {
+   "id": "day-timestamp-up",
+   "view": "day",
+   "strategy": "((agenda timestamp-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-combo2",
+   "view": "day",
+   "strategy": "((agenda time-up category-up todo-state-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n              12:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              14:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-urgency-down",
+   "view": "day",
+   "strategy": "((agenda urgency-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:      Sched. 2x:  TODO Yankee late\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         12:00...... Plain stamp entry\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-category-up",
+   "view": "day",
+   "strategy": "((agenda category-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-alpha-down",
+   "view": "day",
+   "strategy": "((agenda alpha-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         12:00...... Plain stamp entry\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "todo-category-up",
+   "view": "todo",
+   "strategy": "((todo category-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-alpha-up",
+   "view": "day",
+   "strategy": "((agenda alpha-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Scheduled:  NEXT Whiskey untimed\n  other:      Sched. 2x:  TODO Yankee late\n"
+  },
+  {
+   "id": "week-tag",
+   "view": "week",
+   "strategy": "((agenda tag-up))",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\n  other:      Deadline:   TODO [#A] X-ray overdue                        :work:\nTuesday    24 November 2026\n  other:      Scheduled:  TODO Yankee late\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\nFriday     27 November 2026\n  ag:         10:00...... Deadline:   WAITING [#A] Echo waiting\nSaturday   28 November 2026\nSunday     29 November 2026\n"
+  },
+  {
+   "id": "week-priority",
+   "view": "week",
+   "strategy": "((agenda priority-down))",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\n  other:      Deadline:   TODO [#A] X-ray overdue                        :work:\nTuesday    24 November 2026\n  other:      Scheduled:  TODO Yankee late\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\nFriday     27 November 2026\n  ag:         10:00...... Deadline:   WAITING [#A] Echo waiting\nSaturday   28 November 2026\nSunday     29 November 2026\n"
+  },
+  {
+   "id": "tags-default",
+   "view": "tags",
+   "strategy": "",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "tags-category-up",
+   "view": "tags",
+   "strategy": "((tags category-up))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "todo-category-keep",
+   "view": "todo",
+   "strategy": "((todo category-keep))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "todo-alpha-down",
+   "view": "todo",
+   "strategy": "((todo alpha-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n  ag:         TODO Foxtrot task\n  ag:         NEXT [#C] Charlie task                                     :home:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO [#A] Alpha task                                       :work:\n"
+  },
+  {
+   "id": "day-effort-up",
+   "view": "day",
+   "strategy": "((agenda effort-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-default",
+   "view": "day",
+   "strategy": "",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n"
+  },
+  {
+   "id": "todo-todo-state-up",
+   "view": "todo",
+   "strategy": "((todo todo-state-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  other:      NEXT Whiskey untimed\n  ag:         WAITING [#A] Echo waiting\n"
+  },
+  {
+   "id": "day-deadline-up",
+   "view": "day",
+   "strategy": "((agenda deadline-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "todo-tag-up",
+   "view": "todo",
+   "strategy": "((todo tag-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         TODO [#A] Alpha task                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-priority-up",
+   "view": "day",
+   "strategy": "((agenda priority-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n"
+  },
+  {
+   "id": "day-effort-down",
+   "view": "day",
+   "strategy": "((agenda effort-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n"
+  },
+  {
+   "id": "tags-alpha-up",
+   "view": "tags",
+   "strategy": "((tags alpha-up))",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         DONE [#B] Delta done                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n"
+  },
+  {
+   "id": "day-time-up",
+   "view": "day",
+   "strategy": "((agenda time-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n              12:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              14:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "day-combo3",
+   "view": "day",
+   "strategy": "((agenda priority-down time-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         12:00...... Plain stamp entry\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n               8:00...... ----------------\n              10:00...... ----------------\n              12:00...... ----------------\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n"
+  },
+  {
+   "id": "todo-effort-up",
+   "view": "todo",
+   "strategy": "((todo effort-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         NEXT [#C] Charlie task                                     :home:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  other:      TODO Yankee late\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "search-default",
+   "view": "search",
+   "strategy": "",
+   "want": "Search words: task\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n"
+  },
+  {
+   "id": "day-tag-down",
+   "view": "day",
+   "strategy": "((agenda tag-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n"
+  },
+  {
+   "id": "day-urgency-up",
+   "view": "day",
+   "strategy": "((agenda urgency-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         12:00...... Plain stamp entry\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Scheduled:  NEXT Whiskey untimed\n  other:      Sched. 2x:  TODO Yankee late\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n"
+  },
+  {
+   "id": "day-deadline-down",
+   "view": "day",
+   "strategy": "((agenda deadline-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n"
+  },
+  {
+   "id": "day-priority-down",
+   "view": "day",
+   "strategy": "((agenda priority-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "todo-alpha-up",
+   "view": "todo",
+   "strategy": "((todo alpha-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n  other:      NEXT Whiskey untimed\n  other:      TODO Yankee late\n"
+  },
+  {
+   "id": "todo-timestamp-up",
+   "view": "todo",
+   "strategy": "((todo timestamp-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      TODO Yankee late\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      NEXT Whiskey untimed\n  ag:         WAITING [#A] Echo waiting\n"
+  }
+ ]
+}

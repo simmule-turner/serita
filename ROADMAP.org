@@ -32,8 +32,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
 
 * Later: dates
-- Calendar: the full Christian holiday list (calendar-christian-all-holidays-flag), org-contacts-birthday-format and the anniversary property of org-contacts-anniversaries; the exact order and display of diary entries in the agenda; the wording of diary-remind for counts other than 3.
-- Checking the calendars against Emacs where rounds 166 and 167 did not reach: the weekly readings of years that have a lagging Pesach and Shavuot both, Yom HaShoah on a Friday, Hebrew fasts moved off the Sabbath in years after 2040, and diary-chinese-anniversary with a year (Emacs failed on every day we tried).
+- Calendar: org-contacts-birthday-format as a setting (org-contacts 1.3 fails in batch Emacs when it makes the birthday link, so only its documented wording applies).
 - Agenda files: a file that cannot be read (batch Emacs crashes, so the wording is unknown) and the restricted agenda for one file (Emacs shows only that file).
 - Agenda: agenda files other than the open ones, filters by top headline and by saved views, bulk actions that need a prompt Emacs shows (refile, scatter, function), the order of items of equal priority beyond what was recorded, an effort filter's sign (Emacs ignored it in our results).
 

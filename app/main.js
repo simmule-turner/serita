@@ -85,6 +85,9 @@ import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
 import { exportIcs, ICS_DEFAULTS } from '../core/export-ics.js';
 import { exportVcard, importVcf } from '../core/vcard.js';
+import { listContacts, findContacts, updateContact, addContact, deleteContact, fieldLabel, FIELD_KEYS, COMMON_KEYS, isContactDate } from '../core/contactbook.js';
+import { emacsRegexp } from '../core/regexp.js';
+import { parseStrategy } from '../core/agenda-sort.js';
 import { createSyncing } from './ui/syncing.js';
 import { agendaIcs } from '../core/sync-agenda.js';
 import { importIcs } from '../core/import-ics.js';
@@ -1857,6 +1860,7 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'agenda-files', 'Agenda files', () => 'None', ''],
   ['Agenda and calendar', 'time-grid', 'Agenda time grid', () => yesNo(timeGridOn()), ''],
   ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => peek('agenda-prefix'), 'prefix category'],
+  ['Agenda and calendar', 'agenda-sorting', 'Agenda sorting', () => peek('agenda-sorting'), 'order priority time category tag alpha urgency'],
   ['Agenda and calendar', 'date-style', 'Date style', () => ({ american: 'American', european: 'European', iso: 'ISO' }[dateStyle()]), 'month day order'],
   ['Agenda and calendar', 'diary-file', 'Diary file', () => diaryFile() || 'None', 'sexp'],
   ['Agenda and calendar', 'diary-on', 'Diary in the agenda', () => yesNo(diaryOn()), ''],
@@ -1912,11 +1916,11 @@ const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cy
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
-  holidays: 'calendar-holidays holiday-general-holidays holiday-christian-holidays holiday-hebrew-holidays holiday-islamic-holidays holiday-bahai-holidays holiday-oriental-holidays holiday-solar-holidays calendar-hebrew-all-holidays-flag calendar-islamic-all-holidays-flag calendar-bahai-all-holidays-flag calendar-chinese-all-holidays-flag', 'init-file': 'serita-init-file' };
+  holidays: 'calendar-holidays holiday-general-holidays holiday-christian-holidays holiday-hebrew-holidays holiday-islamic-holidays holiday-bahai-holidays holiday-oriental-holidays holiday-solar-holidays calendar-christian-all-holidays-flag calendar-hebrew-all-holidays-flag calendar-islamic-all-holidays-flag calendar-bahai-all-holidays-flag calendar-chinese-all-holidays-flag', 'init-file': 'serita-init-file' };
 const emacsNames = (key) => NAMES[key] ?? LOCK[key] ?? '';
 
 /** The entries of a row whose value is a list; the row shows the first and how many more, and the init file view shows each on its own line. */
@@ -2291,9 +2295,10 @@ $('src-save').addEventListener('click', () => COMMANDS['edit-special']());
 $('src-abort').addEventListener('click', () => COMMANDS['src-edit-abort']());
 $('btn-find').addEventListener('click', () => startFind());
 $('btn-view').addEventListener('click', async () => {
-  const what = await choose(null, [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
+  const what = await choose(null, [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
   if (what === 'agenda') await agendaScreen();
   else if (what === 'calendar') await calendarScreen();
+  else if (what === 'contacts') await contactsScreen();
   else if (what) setView(what);
 });
 const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
@@ -2560,6 +2565,8 @@ async function runCapture(tpl, initial) {
 
 const DEFAULT_REFILE = '(setq org-refile-targets \'((nil :level . 1)))'; // what Emacs uses when org-refile-targets is nil
 const refileCache = new RefileCache();
+/** org-agenda-sorting-strategy from its setting (Lisp text), or null for Org's own order; text that is not a strategy is an error the agenda shows. */
+const sortingStrategy = () => parseStrategy(setting('org-agenda-sorting-strategy') || '');
 const prefixText = () => settingsNow()['org-agenda-prefix-settings'] ?? '';
 const DEFAULT_PREFIX = `(setq org-agenda-prefix-format\n      '((agenda . "${DEFAULT_FORMATS.agenda}")\n        (todo . "${DEFAULT_FORMATS.todo}")\n        (tags . "${DEFAULT_FORMATS.tags}")\n        (search . "${DEFAULT_FORMATS.search}")))\n(setq org-agenda-category-icon-alist nil)`;
 const prefixOpts = () => { try { return parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { return parseAgendaSettings(DEFAULT_PREFIX); } };
@@ -2875,8 +2882,8 @@ async function agendaScreen(loaded = null) {
     placeForWeather();
     let view;
     try {
-      view = st.kind === 'todo' ? todoList(files, { keyword: st.keyword, filter: st.filter, prefix: prefixOpts() }) : st.kind === 'tags' ? tagsView(files, { match: st.match, filter: st.filter, prefix: prefixOpts() }) : st.kind === 'search' ? searchView(files, { words: st.words, filter: st.filter, prefix: prefixOpts() })
-        : agenda(files, { start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
+      view = st.kind === 'todo' ? todoList(files, { keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(files, { match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(files, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() })
+        : agenda(files, { sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
     let onMoveKey = null;
     const act = await panel((sheet, close) => {
@@ -2938,7 +2945,7 @@ async function agendaScreen(loaded = null) {
   }
 }
 
-/** Opens the heading of an agenda or calendar entry in the Text view; Back returns to `from`. */
+/** Opens the heading of an agenda or calendar entry in the view in use; Back returns to `from`. */
 async function jumpTo(files, e, from, onText = false) {
   leaveHere();
   places.push({ kind: from });
@@ -2951,7 +2958,7 @@ async function jumpTo(files, e, from, onText = false) {
     id = opened.id;
   }
   session.select(id);
-  setView('text');
+  if (viewMode() === 'outline') { revealLine(e.line); placeAt(lineOffset(currentBuffer().text, e.line)); return; } // the view in use stays
   placeCursor(e.line);
   if (onText) { // a result of the search view puts point on the heading text, after the stars
     const row = currentBuffer().text.split('\n')[e.line] ?? '';
@@ -3020,6 +3027,127 @@ async function calendarScreen() {
     else if (act.agenda) { agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
     else if (act.jump) { await jumpTo(files, act.jump, 'calendar'); return; }
   }
+}
+
+
+// ---- Contacts ---------------------------------------------------------------------------------------------------------------------
+
+const contactState = { query: '' };
+/** The contacts a search matches: a name (an Emacs regexp, any case) or a #tag, or both. */
+function contactMatches(all, text) {
+  const tag = /(?:^|\s)#(\S+)/.exec(text)?.[1] ?? '';
+  const name = text.replace(/(?:^|\s)#\S+/g, ' ').trim();
+  return findContacts(all, { name, tag, regexp: (x) => emacsRegexp(x, true) });
+}
+const contactDetail = (c) => c.fields.filter((f) => ['EMAIL', 'PHONE', 'CELL', 'EMAIL_WORK', 'EMAIL_HOME'].includes(f.key)).slice(0, 2).map((f) => f.values[0]).join(' · ');
+
+/** View, Contacts (org-contacts): the contacts of Settings, Emacs, Contacts files, searched by name or #tag; a tap opens the card. */
+async function contactsScreen(query) {
+  if (!contactFiles().length) { message('Settings, Emacs, Contacts files names the files that hold your contacts', true); return; }
+  if (query !== undefined) contactState.query = query;
+  for (;;) {
+    let files;
+    try { files = await contactSources(); } catch (e) { failure(e); return; }
+    const all = listContacts(files);
+    const act = await panel((sheet, close) => {
+      sheet.classList.add('full', 'agenda');
+      const list = h('div', { class: 'abody' });
+      const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name or regexp, #tag', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
+      const draw = () => {
+        contactState.query = search.value;
+        const found = contactMatches(all, search.value);
+        list.replaceChildren(...found.map((c) => h('button', { class: 'arow crow', onclick: () => close({ card: c }) },
+          h('span', { class: 'ctop' }, h('span', { class: 'atitle' }, c.title), c.tags.length ? h('span', { class: 'atags' }, `:${c.tags.join(':')}:`) : null),
+          contactDetail(c) ? h('span', { class: 'csub' }, contactDetail(c)) : null)),
+        h('p', { class: 'aempty' }, all.length ? `${found.length} of ${all.length} ${all.length === 1 ? 'contact' : 'contacts'}` : 'No contacts in these files'));
+      };
+      search.addEventListener('input', draw);
+      put(sheet, h('div', { class: 'abar' }, h('div', { class: 'atitlebar' }, 'Contacts'), h('button', { onclick: () => close({ add: true }) }, '+ New'), h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+        h('div', { class: 'abar' }, search), list);
+      draw();
+    });
+    if (!act) return;
+    if (act.add) { await contactEdit(null, files); continue; }
+    const r = await contactCard(act.card);
+    if (r === 'edit') await contactEdit(act.card, files);
+    else if (r === 'delete') await contactDelete(act.card);
+    else if (r === 'goto') { await visitLine(act.card.file, act.card.line); return; }
+  }
+}
+
+/** The card of a contact: its fields, a tap on an e-mail address, phone number, address or link using it. */
+function contactCard(c) {
+  const use = (f, v) => {
+    const kind = f.key.startsWith('EMAIL') ? 'mailto:' : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(f.key) ? 'tel:' : f.key.startsWith('ADDRESS') ? 'map' : f.key === 'URL' ? 'url' : null;
+    if (!kind) return h('span', { class: 'cval' }, v);
+    const target = kind === 'map' ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(v)}` : kind === 'url' ? v : kind === 'tel:' ? `tel:${v.replace(/[^\d+]/g, '')}` : `mailto:${v}`;
+    return h('button', { class: 'cval link', onclick: () => app.links.open(target).catch(failure) }, v);
+  };
+  return panel((sheet, close) => {
+    put(sheet, h('h2', {}, c.title),
+      h('div', { class: 'list' }, ...c.fields.map((f) => h('div', { class: 'item cfield' }, h('span', { class: 'meta' }, f.label),
+        h('span', { class: 'cvals' }, ...f.values.map((v) => use(f, v)),
+          (f.key === 'BIRTHDAY' || f.key === 'ANNIVERSARY') && !isContactDate(f.value) ? h('span', { class: 'cwarn' }, 'Not a date the agenda reads') : null)))),
+      c.tags.length ? h('p', { class: 'cap' }, `Tags: ${c.tags.join(' ')}`) : null,
+      c.fields.length ? null : h('p', { class: 'aempty' }, 'No fields yet'),
+      h('div', { class: 'row' }, h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { onclick: () => close('goto') }, 'Go to heading'), h('button', { onclick: () => close('delete') }, 'Delete')));
+  });
+}
+
+/** The form for a contact, or a new one: the name and a box for each field. Saving writes the file's buffer; the file is saved as any other. */
+async function contactEdit(c, files) {
+  const keys = [...COMMON_KEYS];
+  for (const f of c?.fields ?? []) if (!keys.includes(f.key) && FIELD_KEYS.includes(f.key)) keys.push(f.key);
+  const inputs = new Map();
+  let nameInput;
+  let target = c?.file ?? files[0]?.name;
+  const old = (key) => (c?.fields ?? []).filter((f) => f.key === key).map((f) => f.value).join(', ');
+  const done = await panel((sheet, close) => {
+    const rows = h('div', { class: 'cform' });
+    const addRow = (key) => {
+      const input = h('input', { value: old(key), autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': fieldLabel(key), inputmode: key.startsWith('EMAIL') ? 'email' : /PHONE|CELL|LANDLINE|FAX/.test(key) ? 'tel' : 'text' });
+      inputs.set(key, input);
+      rows.append(h('label', { class: 'field' }, h('span', { class: 'cap' }, fieldLabel(key)), input));
+    };
+    nameInput = h('input', { value: c?.title ?? '', autocapitalize: 'words', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Name' });
+    rows.append(h('label', { class: 'field' }, h('span', { class: 'cap' }, 'Name'), nameInput));
+    keys.forEach(addRow);
+    put(sheet, h('h2', {}, c ? 'Edit contact' : 'New contact'), rows,
+      h('div', { class: 'row' }, h('button', { onclick: async () => { const rest = FIELD_KEYS.filter((k) => !inputs.has(k)); const k = await choose('Add field', rest.map((x) => ({ label: fieldLabel(x), value: x }))); if (k) { addRow(k); inputs.get(k).focus(); } } }, 'Add field'),
+        h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => { if (!nameInput.value.trim()) { message('Enter a name', true); return; } close(true); } }, 'Save')));
+  });
+  if (!done) return;
+  if (!c && files.length > 1) {
+    target = await choose('Save the contact in', files.map((f) => ({ label: f.name, value: f.name })));
+    if (!target) return;
+  }
+  try {
+    const b = await bufferFor(target);
+    if (!b) throw new Error(`${target} does not exist`);
+    const title = nameInput.value.trim();
+    const values = Object.fromEntries([...inputs].map(([k, i]) => [k, i.value]));
+    if (c) session.apply(b.id, { text: updateContact(b.text, c, { title, values }) });
+    else session.apply(b.id, { text: addContact(b.text, { title, layout: exportChoice.layout === 'flat' ? 'flat' : 'tree', fields: Object.entries(values) }) });
+    message(`${c ? 'Changed' : 'Added'} ${title} in ${target}; Save keeps it`);
+  } catch (e) { failure(e); }
+}
+
+/** org-contacts-export-as-vcard: the contacts of every contacts file as a vCard file. */
+async function exportContactsVcard() {
+  if (!contactFiles().length) { message('Settings, Emacs, Contacts files names the files that hold your contacts', true); return; }
+  try {
+    const text = (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: exportChoice.vcard })).join('');
+    if (!text) { message('No contacts to export', true); return; }
+    if (await app.files.save('contacts.vcf', new Blob([text], { type: 'text/vcard' }))) message('Exported contacts.vcf');
+  } catch (e) { failure(e); }
+}
+
+async function contactDelete(c) {
+  if (await ask('Delete contact', `${c.title} leaves ${c.file}.`, [{ label: 'Cancel', value: false }, { label: 'Delete', value: true, primary: true }]) !== true) return;
+  try {
+    const b = await bufferFor(c.file);
+    if (b) { session.apply(b.id, { text: deleteContact(b.text, c) }); message(`Deleted ${c.title}; Save keeps it`); }
+  } catch (e) { failure(e); }
 }
 
 /** The Filter button: by tag, category, effort or regexp, typed as Emacs's / commands take them; Clear removes them all. */
@@ -4542,7 +4670,6 @@ const attach = createAttach({
   tagsColumn: () => tagsColumn(),
   keepLink: (link, title) => links.keepLink(link, title),
   visit: async (name, search) => { const ok = await visitFile(name); if (ok && search) await links.searchHere(search); return ok; },
-  showText: () => setView('text'),
   pickHeading: () => pickHeading(),
   buffers: () => session.state().buffers,
   currentId: () => currentBuffer().id,
@@ -4783,6 +4910,9 @@ const COMMANDS = {
   'query-replace-regexp': () => queryReplace(true),
   'execute-command': () => commandPalette(),
   agenda: () => openAgenda('agenda'),
+  'contacts': () => contactsScreen(),
+  'contacts-agenda': async () => { const q = await askText({ prompt: 'Name:', title: 'Contacts matching a name', help: 'A name, or an Emacs regexp; #tag keeps one tag.', ok: 'Search' }); if (q !== undefined) await contactsScreen(q); },
+  'contacts-vcard': () => exportContactsVcard(),
   'agenda-todo': () => openAgenda('todo'),
   'calendar': () => calendarScreen(),
   'org-weather-refresh': async () => { placeForSun(); if (solarWhere.lat === null || solarWhere.lon === null) { message('Set calendar-latitude and calendar-longitude in the init file', true); return; } if (await refreshWeather(true)) message('Weather refreshed'); },
@@ -5560,8 +5690,7 @@ function goBack() {
   if (e.kind === 'agenda') { agendaScreen(); return; }
   if (e.kind === 'calendar') { calendarScreen(); return; }
   session.select(e.id);
-  setView('text');
-  placeOffset(Math.min(e.offset, currentBuffer().text.length));
+  placeAt(Math.min(e.offset, currentBuffer().text.length)); // in whichever view the person is using
 }
 
 function placeOffset(p) {

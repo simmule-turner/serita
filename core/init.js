@@ -3,6 +3,7 @@
 // use yet is kept and reported, never dropped. A file runs only when `trusted` says its name and content hash are known.
 // Written from the Emacs Lisp manual's descriptions of load, setq, defvar, defun and add-to-list; no Emacs source was read.
 
+import { parseStrategy } from './agenda-sort.js';
 import { readForms, isSym } from './lisp-read.js';
 import { makeLisp } from './elisp.js';
 import { isFlo, floatText } from './lisp-num.js';
@@ -135,6 +136,7 @@ const SIMPLE = {
     return JSON.stringify(out);
   }],
   'org-link-abbrev-alist': ['org-link-abbrev-alist', (v) => (v === null ? '' : printLisp(v))],
+  'org-agenda-sorting-strategy': ['org-agenda-sorting-strategy', (v) => { const text = v === null ? '' : printLisp(v); parseStrategy(text); return text; }],
   'org-link-search-must-match-exact-headline': ['org-link-search-must-match-exact-headline', word],
   'org-link-keep-stored-after-insertion': ['org-link-keep-stored-after-insertion', bool],
   'org-id-link-to-org-use-id': ['org-id-link-to-org-use-id', word],
@@ -154,7 +156,7 @@ const GROUPS = {
 export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' ? name : name.startsWith('holiday-') || name in HOLIDAY_FLAGS ? 'calendar-holidays' : name);
 const HOLIDAYS = { 'holiday-general-holidays': 'general', 'holiday-christian-holidays': 'christian', 'holiday-hebrew-holidays': 'hebrew', 'holiday-islamic-holidays': 'islamic', 'holiday-bahai-holidays': 'bahai', 'holiday-oriental-holidays': 'chinese', 'holiday-solar-holidays': 'solar' };
 /** The variables that ask for the whole list of a calendar's holidays; each is kept in the holiday setting as a word. */
-const HOLIDAY_FLAGS = { 'calendar-hebrew-all-holidays-flag': 'all-hebrew', 'calendar-islamic-all-holidays-flag': 'all-islamic', 'calendar-bahai-all-holidays-flag': 'all-bahai', 'calendar-chinese-all-holidays-flag': 'all-chinese' };
+const HOLIDAY_FLAGS = { 'calendar-christian-all-holidays-flag': 'all-christian', 'calendar-hebrew-all-holidays-flag': 'all-hebrew', 'calendar-islamic-all-holidays-flag': 'all-islamic', 'calendar-bahai-all-holidays-flag': 'all-bahai', 'calendar-chinese-all-holidays-flag': 'all-chinese' };
 
 /** Where a loaded name is: names with a provider are as given; a bare name is beside the file that loads it. */
 export function resolveName(name, from) {

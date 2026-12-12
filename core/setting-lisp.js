@@ -76,6 +76,7 @@ const VARS = {
   'org-log-refile': ['word', 'nil', LOG],
   'org-support-shift-select': ['word', 'nil', BOOL],
   'org-link-abbrev-alist': ['raw', 'nil'],
+  'org-agenda-sorting-strategy': ['raw', "'((agenda habit-down time-up priority-down category-keep) (todo priority-down category-keep) (tags priority-down category-keep) (search category-keep))"],
   'org-link-search-must-match-exact-headline': ['word', "'query-to-create", [["'query-to-create", 'Ask to create'], ['t', 'Exact headline'], ['nil', 'Any text']]],
   'org-link-keep-stored-after-insertion': ['word', 'nil', BOOL],
   'org-id-link-to-org-use-id': ['word', 'nil', [['nil', 'Off'], ['t', 'Create if missing'], ["'use-existing", 'Existing only']]],
@@ -107,7 +108,7 @@ const ROWS = {
   'clock-when-done': ['org-clock-out-when-done'], 'clock-total': ['org-clock-mode-line-total'], 'clock-display': ['org-clock-clocked-in-display'], 'clock-string-limit': ['org-clock-string-limit'], 'clock-goto-recent': ['org-clock-goto-may-find-recent-task'], 'clock-zero': ['org-clock-out-remove-zero-time-clocks'], 'clock-drawer': ['org-clock-into-drawer'],
   duration: ['org-duration-format'], 'duration-units': ['org-duration-units'], 'log-drawer': ['org-log-into-drawer'], 'log-repeat': ['org-log-repeat'],
   'log-done': ['org-log-done'], 'log-reschedule': ['org-log-reschedule'], 'log-redeadline': ['org-log-redeadline'], 'log-refile': ['org-log-refile'],
-  'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'link-search': ['org-link-search-must-match-exact-headline'],
+  'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'agenda-sorting': ['org-agenda-sorting-strategy'], 'link-search': ['org-link-search-must-match-exact-headline'],
   'link-keep': ['org-link-keep-stored-after-insertion'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
   'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
   'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'],
@@ -115,12 +116,12 @@ const ROWS = {
   refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
   'capture-templates': ['org-capture-templates'],
-  holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays', 'holiday-solar-holidays', 'calendar-hebrew-all-holidays-flag', 'calendar-islamic-all-holidays-flag', 'calendar-bahai-all-holidays-flag', 'calendar-chinese-all-holidays-flag'],
+  holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays', 'holiday-solar-holidays', 'calendar-christian-all-holidays-flag', 'calendar-hebrew-all-holidays-flag', 'calendar-islamic-all-holidays-flag', 'calendar-bahai-all-holidays-flag', 'calendar-chinese-all-holidays-flag'],
 };
 const GROUPED = { refile: 'org-refile-settings', 'agenda-prefix': 'org-agenda-prefix-settings', 'capture-templates': 'org-capture-templates', holidays: 'calendar-holidays' };
 const KINDS = ['general', 'christian', 'hebrew', 'islamic', 'bahai', 'chinese', 'solar'];
 const KIND_VARIABLE = { general: 'holiday-general-holidays', christian: 'holiday-christian-holidays', hebrew: 'holiday-hebrew-holidays', islamic: 'holiday-islamic-holidays', bahai: 'holiday-bahai-holidays', chinese: 'holiday-oriental-holidays', solar: 'holiday-solar-holidays' };
-const FLAG_VARIABLE = { hebrew: 'calendar-hebrew-all-holidays-flag', islamic: 'calendar-islamic-all-holidays-flag', bahai: 'calendar-bahai-all-holidays-flag', chinese: 'calendar-chinese-all-holidays-flag' };
+const FLAG_VARIABLE = { christian: 'calendar-christian-all-holidays-flag', hebrew: 'calendar-hebrew-all-holidays-flag', islamic: 'calendar-islamic-all-holidays-flag', bahai: 'calendar-bahai-all-holidays-flag', chinese: 'calendar-chinese-all-holidays-flag' };
 
 export const hasLisp = (row) => row in ROWS;
 export const rowVariables = (row) => ROWS[row] ?? [];
