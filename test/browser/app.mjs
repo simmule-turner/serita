@@ -20,6 +20,7 @@ await page.fill('#editor', '* Notes\n  Buy plant food\n  Water the Plant\n');
 ok((await page.locator('#modeline').textContent()).startsWith('**'), 'mode line shows the buffer is modified');
 
 await page.click('#btn-files'); await btn('Save as').click();
+ok(await sheet.getByLabel('File name').evaluate((i) => i.getAttribute('autocapitalize') === 'off' && i.getAttribute('autocorrect') === 'off' && i.spellcheck === false), 'the file name field has capitalization, correction and spell checking off');
 await sheet.getByLabel('File name').fill('notes.org');
 // typing must not redraw the sheet: the field keeps focus (the keyboard stays up) and is the same element
 await page.evaluate(() => { const i = document.querySelector('input[aria-label="File name"]'); i.focus(); window.__nameField = i; });

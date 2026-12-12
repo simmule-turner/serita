@@ -14,6 +14,7 @@ await page.addInitScript(() => {
   const caps = { notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true } };
   const files = new Map([['plan.org', '#+PROPERTY: header-args :tangle yes\n* Plan\n#+begin_src js\nconsole.log(1)\n#+end_src\n']]);
   const folders = new Map();
+  const versions = new Map();
   const queue = [{ kind: 'open', path: 'plan.org' }];
   window.__sent = { links: [], writes: [], folderPicks: 0 };
   window.__send = (item) => { queue.push(item); window.__seritaBridge.event('intent'); };
@@ -21,12 +22,15 @@ await page.addInitScript(() => {
     hello: () => ({ platform: 'android', version: 'test', capabilities: caps }),
     'intents.take': () => queue.splice(0),
     'links.open': ({ url }) => { window.__sent.links.push(url); return null; },
-    'fs.read': ({ path }) => (files.has(path) ? { text: files.get(path), version: '1:1' } : null),
+    'fs.read': ({ path }) => (files.has(path) ? { text: files.get(path), version: versions.get(path) ?? '1:1' } : null),
     'fs.pickFolder': () => { window.__sent.folderPicks++; folders.set('Code', new Map()); return { path: 'Code' }; },
-    'fs.write': ({ path, text }) => {
+    'fs.write': ({ path, text, baseVersion }) => {
       if (!path.startsWith('Code/')) throw Object.assign(new Error('not granted'), { code: 'unavailable', capability: 'storage' });
+      // a file that exists is written only with its current version, as the shell does
+      if (files.has(path) && (baseVersion ?? null) !== versions.get(path)) return { ok: false, conflict: { theirs: files.get(path), theirsVersion: versions.get(path) } };
+      files.set(path, text); versions.set(path, `v${(window.__sent.writes.length + 2)}`);
       window.__sent.writes.push([path, text]);
-      return { ok: true, version: '2:2' };
+      return { ok: true, version: versions.get(path) };
     },
     'fs.entries': () => [],
   };

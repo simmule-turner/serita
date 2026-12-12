@@ -14,7 +14,19 @@ Minutes before a timed event that its alarm rings in the calendar Settings, Sync
 How dates are written and read in the Calendar, the diary and prompts: ~american~ (Nov 5, 2026), ~european~ (5 Nov 2026) or ~iso~ (2026-11-05). Default: ~american~. Settings: Date style.
 
 ** calendar-holidays
-Which holiday categories the Calendar lists: ~general~, ~christian~ and ~solar~. Empty means all three; ~nil~ means none. Settings: Holidays.
+Which holiday categories the Calendar lists: ~general~, ~christian~, ~hebrew~, ~islamic~, ~bahai~, ~chinese~ and ~solar~, each with the full list of its calendar when the flag below is on. Empty means all seven; ~nil~ means none. Settings: Holidays.
+
+** calendar-hebrew-all-holidays-flag
+~t~ lists all the Hebrew holidays: the fasts, the special Sabbaths, Purim and the rest, not only the festivals. Default: ~nil~. Settings: Holidays.
+
+** calendar-islamic-all-holidays-flag
+~t~ lists all the Islamic holidays: the festivals and the special nights, not only Ramadan and the new year. Default: ~nil~. Settings: Holidays.
+
+** calendar-bahai-all-holidays-flag
+~t~ also lists the days of Ridvan between the first, ninth and twelfth, the Day of the Covenant and the Ascension of ‘Abdu’l-Bahá. Default: ~nil~. Settings: Holidays.
+
+** calendar-chinese-all-holidays-flag
+~t~ lists the Chinese festivals (Lantern, Qingming, Dragon Boat, Double Seventh, Mid-Autumn, Double Ninth, Winter Solstice), not only the new year. Default: ~nil~. Settings: Holidays.
 
 ** calendar-latitude
 The latitude, in degrees, for sunrise and sunset. Set it in the init file. Needed by ~%%(diary-sunrise-sunset)~ and ~sunrise-sunset~.
@@ -37,11 +49,23 @@ The file of diary entries, as a storage name. Default: none. Settings: Diary fil
 ** holiday-christian-holidays
 The Christian holidays the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
 
+** holiday-bahai-holidays
+The Bahá’í holidays the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
 ** holiday-general-holidays
 The general holidays (the national ones) the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
 
+** holiday-hebrew-holidays
+The Hebrew holidays the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
+** holiday-islamic-holidays
+The Islamic holidays the Calendar can list, by the arithmetic form of the Islamic calendar. Turned on or off with ~calendar-holidays~. Settings: Holidays.
+
 ** holiday-local-holidays
 Your own holidays, as Emacs forms such as ~(holiday-fixed 3 14 "Pi Day")~. Settings: Local holidays.
+
+** holiday-oriental-holidays
+The Chinese holidays the Calendar can list. Turned on or off with ~calendar-holidays~. Settings: Holidays.
 
 ** holiday-solar-holidays
 The equinoxes, solstices and daylight saving changes in your time zone. Turned on or off with ~calendar-holidays~. Settings: Holidays.

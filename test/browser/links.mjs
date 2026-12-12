@@ -77,6 +77,16 @@ await link.click();
 await page.waitForTimeout(200);
 ok((await page.locator('#outline .ol-head.flash[data-line="2"]').count()) === 1, 'a tap on the link brings the heading into view and marks it');
 
+// A link in a heading is not inside a button: a screen reader reaches the link and the text next to it, and a tap on the text still opens the heading's actions
+await page.click('#btn-view'); await btn('Text').click();
+await at('* Read [[https://orgmode.org/][the guide]] today\n', 1);
+await page.click('#btn-view'); await btn('Outline').click();
+ok((await page.locator('#outline .ol-head button .ol-link').count()) === 0 && (await page.locator('#outline .ol-head .title .ol-link').count()) === 1, 'the link in a heading sits beside the text buttons, not inside a button');
+ok((await page.locator('#outline .ol-head .title button.tpart').allTextContents()).join('|') === 'Read|today', 'the text on each side of the link is its own button');
+await page.locator('#outline .ol-head .title button.tpart', { hasText: 'today' }).click();
+ok((await page.locator('.sheet').count()) === 1, 'a tap on the text opens the heading actions');
+await page.keyboard.press('Escape'); await page.locator('.sheet').getByRole('button', { name: /Close|×/ }).first().click().catch(() => {});
+
 // A radio link in a text line and in a list item follows to its target in the Outline view, and the target's own line is marked
 await page.click('#btn-view'); await btn('Text').click();
 await at('* A\n<<<rad>>>\n* B\n- use rad here\nuse rad too\n', 1);

@@ -151,9 +151,10 @@ const GROUPS = {
   'org-agenda-prefix-settings': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
 };
 /** The setting a variable gives; a variable that goes with others (refile, agenda prefix) gives the setting of its group. */
-export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' ? name : name.startsWith('holiday-') ? 'calendar-holidays' : name);
-const HOLIDAYS = { 'holiday-general-holidays': 'general', 'holiday-christian-holidays': 'christian', 'holiday-solar-holidays': 'solar' };
-const NOT_BUILT = ['holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays'];
+export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' ? name : name.startsWith('holiday-') || name in HOLIDAY_FLAGS ? 'calendar-holidays' : name);
+const HOLIDAYS = { 'holiday-general-holidays': 'general', 'holiday-christian-holidays': 'christian', 'holiday-hebrew-holidays': 'hebrew', 'holiday-islamic-holidays': 'islamic', 'holiday-bahai-holidays': 'bahai', 'holiday-oriental-holidays': 'chinese', 'holiday-solar-holidays': 'solar' };
+/** The variables that ask for the whole list of a calendar's holidays; each is kept in the holiday setting as a word. */
+const HOLIDAY_FLAGS = { 'calendar-hebrew-all-holidays-flag': 'all-hebrew', 'calendar-islamic-all-holidays-flag': 'all-islamic', 'calendar-bahai-all-holidays-flag': 'all-bahai', 'calendar-chinese-all-holidays-flag': 'all-chinese' };
 
 /** Where a loaded name is: names with a provider are as given; a bare name is beside the file that loads it. */
 export function resolveName(name, from) {
@@ -233,12 +234,13 @@ export async function loadInit({ file, read, trusted, now }) {
   const problem = (n, e) => report.push({ kind: 'error', file, message: `${n}: ${e.message}` });
   const keep = (n) => report.push({ kind: 'kept', file, message: `${n} is kept but not used yet` });
   let kinds = null;
+  const flags = new Set();
   const groupSeen = {};
   for (const n of touched) {
     try {
       if (SIMPLE[n]) { const [key, fmt] = SIMPLE[n]; settings[key] = fmt(value(n)); }
       else if (HOLIDAYS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) === null) kinds.delete(HOLIDAYS[n]); }
-      else if (NOT_BUILT.includes(n)) { if (value(n) !== null) keep(n); }
+      else if (HOLIDAY_FLAGS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) !== null) flags.add(HOLIDAY_FLAGS[n]); }
       else if (n === 'org-capture-templates') { /* below, with the functions */ }
       else {
         const g = Object.keys(GROUPS).find((k) => GROUPS[k].includes(n));
@@ -248,7 +250,7 @@ export async function loadInit({ file, read, trusted, now }) {
     } catch (e) { problem(n, e); }
   }
   for (const [key, vars] of Object.entries(groupSeen)) settings[key] = vars.map((n) => `(setq ${n} ${valueText(value(n))})`).join('\n');
-  if (kinds) settings['calendar-holidays'] = kinds.size === 3 ? '' : kinds.size ? [...kinds].join(' ') : 'nil';
+  if (kinds) settings['calendar-holidays'] = kinds.size === Object.keys(HOLIDAYS).length && !flags.size ? '' : kinds.size || flags.size ? [...kinds, ...flags].join(' ') : 'nil';
   const functions = [...defuns.values()].join('\n\n');
   // Each setting keeps only its own form; the init file's functions are kept once, in `functions`, and the app puts them in front when it reads a setting.
   if (menuForm) settings['serita-extra-menu'] = `${menuForm}\n`;

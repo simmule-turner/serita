@@ -44,13 +44,15 @@ class MainActivity : Activity() {
             // A link to another site opens in the phone's browser, never inside the app's page, which holds the bridge.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == HOST) return false
-                startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                if ((request.url.scheme ?: "") in setOf("http", "https", "mailto")) try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) } catch (e: Exception) { /* no app opens it, or the link is not one: nothing happens */ }
                 return true
             }
         }
         web.webChromeClient = WebChromeClient()
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        if (savedInstanceState == null) web.loadUrl(intent?.getStringExtra("page")?.let { "https://$HOST/$it" } ?: "https://$HOST/index.html")
+        // another app can start this activity with any extra: only the shell's own self-test page may be asked for
+        val page = intent?.getStringExtra("page")?.takeIf { it == "selftest.html" } ?: "index.html"
+        if (savedInstanceState == null) web.loadUrl("https://$HOST/$page")
         else web.restoreState(savedInstanceState)
         if (savedInstanceState == null) bridge.handle(intent)
     }

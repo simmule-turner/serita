@@ -1,0 +1,904 @@
+[
+ {
+  "id": "x65-s-num-lt",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| b | 2 |\n| c | 3 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-num-gt",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-num-slt",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 10",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-num-sgt",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 3",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-num-none",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| b | 2 |\n| c | 3 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-len-lt",
+  "kind": "?f",
+  "getkey": "#'length",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| b | 2 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-len-gt",
+  "kind": "?f",
+  "getkey": "#'length",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| a | 10 |\n| B | 20 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-len-slt",
+  "kind": "?f",
+  "getkey": "#'length",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 2",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-len-sgt",
+  "kind": "?f",
+  "getkey": "#'length",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 1",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-len-none",
+  "kind": "?f",
+  "getkey": "#'length",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| b | 2 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-up-lt",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"A\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-up-gt",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"A\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-up-slt",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| a | 10 |\n| b | 2 |\n| B | 20 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-up-sgt",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| b | 2 |\n| B | 20 |\n| a | 10 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-up-none",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| a | 10 |\n| b | 2 |\n| B | 20 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-first-lt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (substring s 0 1))",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"a\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-first-gt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (substring s 0 1))",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"a\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-first-slt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (substring s 0 1))",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-first-sgt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (substring s 0 1))",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| b | 2 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-first-none",
+  "kind": "?f",
+  "getkey": "(lambda (s) (substring s 0 1))",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-neg-lt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (- (string-to-number s)))",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-neg-gt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (- (string-to-number s)))",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| b | 2 |\n| c | 3 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-neg-slt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (- (string-to-number s)))",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, -10",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-neg-sgt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (- (string-to-number s)))",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, -3",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-neg-none",
+  "kind": "?f",
+  "getkey": "(lambda (s) (- (string-to-number s)))",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-id-lt",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"a\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-id-gt",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"a\"",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-id-slt",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-id-sgt",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| b | 2 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-id-none",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nil-lt",
+  "kind": "?f",
+  "getkey": "(lambda (s) nil)",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, (40 . 44)",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nil-gt",
+  "kind": "?f",
+  "getkey": "(lambda (s) nil)",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, (40 . 44)",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nil-slt",
+  "kind": "?f",
+  "getkey": "(lambda (s) nil)",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, (40 . 44)",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nil-sgt",
+  "kind": "?f",
+  "getkey": "(lambda (s) nil)",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, (30 . 33)",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nil-none",
+  "kind": "?f",
+  "getkey": "(lambda (s) nil)",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| a | 10 |\n| b | 2 |\n| B | 20 |\n| c | 3 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-times10-lt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (string-to-number (concat s \"0\")))",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| b | 2 |\n| c | 3 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-times10-gt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (string-to-number (concat s \"0\")))",
+  "compare": "#'>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-times10-slt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (string-to-number (concat s \"0\")))",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 100",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-times10-sgt",
+  "kind": "?f",
+  "getkey": "(lambda (s) (string-to-number (concat s \"0\")))",
+  "compare": "#'string>",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: stringp, 30",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-times10-none",
+  "kind": "?f",
+  "getkey": "(lambda (s) (string-to-number (concat s \"0\")))",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| b | 2 |\n| c | 3 |\n| a | 10 |\n| B | 20 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-rev-num-lt",
+  "kind": "?F",
+  "getkey": "#'string-to-number",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-rev-num-none",
+  "kind": "?F",
+  "getkey": "#'string-to-number",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| c | 3 |\n| b | 2 |\n",
+   "point": 32
+  }
+ },
+ {
+  "id": "x65-s-rev-len-none",
+  "kind": "?F",
+  "getkey": "#'length",
+  "compare": "nil",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-case",
+  "kind": "?f",
+  "getkey": "#'upcase",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "t",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| a | 10 |\n| b | 2 |\n| B | 20 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-nocase",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-case-t-id",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "t",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| B | 20 |\n| a | 10 |\n| b | 2 |\n| c | 3 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-hline-top",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| k | v |\n|---+---|\n| c | 3 |\n| a | 1 |\n|---+---|\n| z | 9 |\n| y | 8 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| k | v |\n|---+---|\n| a | 1 |\n| c | 3 |\n|---+---|\n| z | 9 |\n| y | 8 |\n",
+   "point": 21
+  }
+ },
+ {
+  "id": "x65-s-hline-bottom",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| k | v |\n|---+---|\n| c | 3 |\n| a | 1 |\n|---+---|\n| z | 9 |\n| y | 8 |\n",
+  "line": 6,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| k | v |\n|---+---|\n| c | 3 |\n| a | 1 |\n|---+---|\n| y | 8 |\n| z | 9 |\n",
+   "point": 51
+  }
+ },
+ {
+  "id": "x65-s-no-header",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'<",
+  "text": "| 3 | x |\n| 1 | y |\n| 2 | z |\n",
+  "line": 1,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "| 1 | y |\n| 2 | z |\n| 3 | x |\n",
+   "point": 1
+  }
+ },
+ {
+  "id": "x65-s-empty-cells",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'string<",
+  "text": "| c |\n|   |\n| a |\n",
+  "line": 1,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": true,
+   "text": "|   |\n| a |\n| c |\n",
+   "point": 1
+  }
+ },
+ {
+  "id": "x65-s-error-getkey",
+  "kind": "?f",
+  "getkey": "(lambda (s) (error \"boom\"))",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "boom",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-bad-fn",
+  "kind": "?f",
+  "getkey": "'no-such-function",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Symbol’s function definition is void: no-such-function",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ },
+ {
+  "id": "x65-s-mixed",
+  "kind": "?f",
+  "getkey": "#'identity",
+  "compare": "#'<",
+  "text": "| 10 |\n| 9 |\n| abc |\n",
+  "line": 1,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Wrong type argument: number-or-marker-p, \"9\"",
+   "text": "| 10 |\n| 9 |\n| abc |\n",
+   "point": 1
+  }
+ },
+ {
+  "id": "x65-s-region",
+  "kind": "?f",
+  "getkey": "#'string-to-number",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 8,
+  "case": "nil",
+  "extra": "(push-mark (point-at-bol 3)) (goto-char (point-max)) (activate-mark)",
+  "expect": {
+   "ok": true,
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 45
+  }
+ },
+ {
+  "id": "x65-s-unknown-type",
+  "kind": "?x",
+  "getkey": "#'identity",
+  "compare": "#'<",
+  "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+  "line": 3,
+  "col": 0,
+  "case": "nil",
+  "extra": "",
+  "expect": {
+   "ok": false,
+   "error": "Invalid sorting type ‘x’",
+   "text": "| name | n |\n|---+---|\n| c | 3 |\n| a | 10 |\n| b | 2 |\n| B | 20 |\n",
+   "point": 24
+  }
+ }
+]

@@ -52,6 +52,7 @@ import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile }
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { formatCounter, lineStartsIn } from '../core/kmacro.js';
+import { formatEdit, parseEdit, stepsOf } from '../core/edmacro.js';
 import { bufferListText, BUFFER_LIST_TITLE } from '../core/buflist.js';
 import { tagGroupState } from '../core/taggroups.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
@@ -348,7 +349,7 @@ function panel(build, { keep = null } = {}) {
     if (dismissed) { resolve(undefined); return; }
     keys.takeKeys();
     const scrim = h('div', { class: 'scrim' });
-    const sheet = h('div', { class: 'sheet', role: 'dialog' });
+    const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' });
     // A sheet with a field takes the focus; when it closes the field that had it comes back, so the keyboard stays as it was.
     const before = document.activeElement;
     const onKey = (e) => { if (e.key === 'Escape' && $('layer').lastElementChild === sheet) { e.stopPropagation(); close(undefined); } };
@@ -368,6 +369,8 @@ function panel(build, { keep = null } = {}) {
     document.addEventListener('keydown', onKey, true);
     $('layer').append(scrim, sheet);
     build(sheet, close);
+    // a dialog is named by its heading, so a screen reader says what opened
+    sheet.setAttribute('aria-label', sheet.querySelector('h1, h2, h3')?.textContent.trim() || 'Options');
     if (keep && scrolls[keep]) { const body = sheet.querySelector('.body'); if (body) body.scrollTop = scrolls[keep]; }
   });
 }
@@ -643,7 +646,7 @@ function cursorPosition() {
   return { line, col: before.length - (before.lastIndexOf('\n') + 1) };
 }
 
-const MODE_LABEL = { org: 'Org', text: 'Text', fundamental: 'Fundamental', 'emacs-lisp': 'ELisp', diff: 'Diff' };
+const MODE_LABEL = { org: 'Org', text: 'Text', fundamental: 'Fundamental', 'emacs-lisp': 'ELisp', diff: 'Diff', edmacro: 'Edmacro' };
 /** The mode name as Emacs's mode line writes it; ELisp carries /l or /d for lexical or dynamic binding. */
 const bufferModeName = (b) => (b.mode === 'emacs-lisp' ? `ELisp${/^[^\n]*-\*-.*lexical-binding:\s*(?!nil)\S/.test(b.text) ? '/l' : '/d'}` : MODE_LABEL[b.mode] ?? 'Org');
 const STORAGE_LABEL = { local: 'App storage', device: 'Device', github: 'GitHub', webdav: 'WebDAV' };
@@ -1051,8 +1054,12 @@ async function closeBuffer(id) {
     if (b.dirty && await ask('Abandon the edit?', 'The block keeps its old code.', [{ label: 'Abandon', value: 'abandon', primary: true }, { label: 'Cancel', value: undefined }]) !== 'abandon') return;
     session.select(id); babelUI.abandonEdit(); return;
   }
-  if (session.close(id)) return;
+  if (session.close(id)) { if (edmacro?.id === id) edmacro = null; return; }
   const b = session.state().buffers.find((x) => x.id === id);
+  if (b.mode === 'edmacro') { // C-x k RET cancels the edit: the macro stays as it was
+    if (await ask(`Kill ${b.title}?`, 'The macro keeps its old keys.', [{ label: 'Kill', value: 'kill', primary: true }, { label: 'Cancel', value: undefined }]) !== 'kill') return;
+    session.close(id, { force: true }); edmacro = null; return;
+  }
   const answer = await ask(`Save ${b.title}?`, 'It has changes that are not saved.', [
     { label: 'Save', value: 'save', primary: true }, { label: 'Discard', value: 'discard' }, { label: 'Cancel', value: undefined }]);
   if (answer === 'discard') session.close(id, { force: true });
@@ -1242,7 +1249,7 @@ function browse({ mode, suggested = '', current = null }) {
   return panel((sheet, close) => {
     let listing = { folders: [], files: [] };
     let loadError = null;
-    const nameInput = mode === 'saveas' ? h('input', { value: suggested, 'aria-label': 'File name', oninput: () => update() }) : null;
+    const nameInput = mode === 'saveas' ? h('input', { value: suggested, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'File name', oninput: () => update() }) : null;
     const ok = h('button', { class: 'primary' });
     const exists = h('p', { class: 'tag', hidden: '' });
     // Typing only updates the notice and the button; drawing the sheet again would take the keyboard away.
@@ -1910,7 +1917,7 @@ const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cy
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
-  holidays: 'calendar-holidays holiday-general-holidays holiday-christian-holidays holiday-solar-holidays', 'init-file': 'serita-init-file' };
+  holidays: 'calendar-holidays holiday-general-holidays holiday-christian-holidays holiday-hebrew-holidays holiday-islamic-holidays holiday-bahai-holidays holiday-oriental-holidays holiday-solar-holidays calendar-hebrew-all-holidays-flag calendar-islamic-all-holidays-flag calendar-bahai-all-holidays-flag calendar-chinese-all-holidays-flag', 'init-file': 'serita-init-file' };
 const emacsNames = (key) => NAMES[key] ?? LOCK[key] ?? '';
 
 /** The entries of a row whose value is a list; the row shows the first and how many more, and the init file view shows each on its own line. */
@@ -2298,7 +2305,7 @@ const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
 const babelUI = createBabel({ h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset: () => cursorOffset(),
   baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
   targetName: async (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, (path.includes('/') || provider !== 'device' ? path.slice(0, path.lastIndexOf('/') + 1) : await tangleFolder(path)) + file); },
-  write: (name, text) => app.storage.write(name, text),
+  write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // tangling replaces the file, as Emacs does
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p),
   region: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null) });
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
@@ -2570,15 +2577,18 @@ const refileNew = () => setting('org-refile-allow-creating-parent-nodes') || 'ni
 const diaryOn = () => setting('org-agenda-include-diary') === 't';
 const diaryFile = () => { const v = setting('diary-file') || ''; if (!v) return ''; const p = parseName(v); return formatName(p.provider, p.path); };
 const dateStyle = () => ({ european: 'european', iso: 'iso' }[setting('calendar-date-style')] ?? 'american');
-const HOLIDAY_KINDS = [['general', 'General'], ['christian', 'Christian'], ['solar', 'Solar']];
-const holidayKinds = () => { const v = setting('calendar-holidays'); return v === undefined || v === '' ? HOLIDAY_KINDS.map((k) => k[0]) : v === 'nil' ? [] : v.split(/\s+/); };
+const HOLIDAY_KINDS = [['general', 'General'], ['christian', 'Christian'], ['hebrew', 'Hebrew'], ['islamic', 'Islamic'], ['bahai', 'Bahá’í'], ['chinese', 'Chinese'], ['solar', 'Solar']];
+/** The words of the holiday setting: the kinds that are on, and `all-hebrew` and so on for the kinds whose full list is wanted. Unset is every kind and no full lists. */
+const holidayWords = () => { const v = setting('calendar-holidays'); return v === undefined || v === '' ? HOLIDAY_KINDS.map((k) => k[0]) : v === 'nil' ? [] : v.split(/\s+/); };
+const holidayKinds = () => holidayWords().filter((w) => !w.startsWith('all-'));
+const holidayFull = () => holidayWords().filter((w) => w.startsWith('all-')).map((w) => w.slice(4));
 const contactFiles = () => (setting('org-contacts-files') || '').split(/\s+/).filter(Boolean).map((n) => { const p = parseName(n); return formatName(p.provider, p.path); });
 const contactProperty = () => setting('org-contacts-birthday-property') || 'BIRTHDAY';
 let contactTexts = []; // the text of the contacts files the last agenda or calendar read
 const contactOpts = () => (contactTexts.length ? { texts: contactTexts, property: contactProperty() } : null);
 const holidaysInAgenda = () => setting('diary-show-holidays-flag') !== 'nil';
 const localHolidays = () => setting('holiday-local-holidays') || '';
-const holidayOpts = () => ({ which: holidayKinds(), localText: localHolidays() });
+const holidayOpts = () => ({ which: holidayKinds(), localText: localHolidays(), all: holidayFull() });
 let diaryText = null; // { name, text, style } of the diary the last agenda or calendar read
 const timeGridOn = () => setting('org-agenda-use-time-grid') !== 'nil';
 const archiveLocation = () => settingsNow()['org-archive-location'] || '%s_archive::';
@@ -2985,7 +2995,7 @@ async function calendarScreen() {
         const iso = `${c.y}-${two(c.m)}-${two(c.d)}`;
         const here = (byDay.get(iso) ?? []).filter((e) => !e.quiet);
         const marks = [here.some((e) => e.birthday) ? 'birthday' : null, hol.has(iso) || here.some((e) => e.holiday) ? 'holiday' : null, here.some((e) => !e.birthday && !e.holiday) ? 'other' : null].filter(Boolean);
-        return h('button', { class: `day${c.other ? ' other' : ''}${iso === isoOf(t) ? ' today' : ''}${iso === calendarState.day ? ' on' : ''}`, 'aria-label': iso, onclick: () => close({ day: iso }) },
+        return h('button', { class: `day${c.other ? ' other' : ''}${iso === isoOf(t) ? ' today' : ''}${iso === calendarState.day ? ' on' : ''}`, 'aria-label': dayName(c.y, c.m, c.d), ...(marks.length ? { 'aria-description': marks.join(', ') } : {}), onclick: () => close({ day: iso }) },
           h('span', { class: 'dn' }, String(c.d)), h('span', { class: 'marks' }, ...marks.map((k) => h('i', { class: k }))));
       };
       const picked = byDay.get(calendarState.day) ?? [];
@@ -3398,12 +3408,12 @@ async function tableSort() {
     complete: (t) => kinds.filter(([k]) => t === '' || k === t).map(([k, label]) => ({ label, value: k, hint: k })), showAll: true });
   if (v === undefined) return;
   const k = v.trim();
-  if (!/^[antfANTF]$/.test(k)) { message('Invalid sorting type', true); return; }
+  if (!/^[antfANTF]$/.test(k)) { message(`Invalid sorting type ‘${k}’`, true); return; }
   if (k.toLowerCase() !== 'f') { tableEdit((t, l, c) => table.sortRows(t, l, c, k)); return; }
   const options = (rows) => (t) => rows.filter(([n]) => n.startsWith(t.trim())).map(([n, d]) => ({ label: n === '' ? '(empty)' : n, value: n, hint: d }));
-  const keyName = await askText({ prompt: 'Function for extracting keys:', title: 'Sort with a function', help: 'Tap one: it says how the rows will be ordered.', ok: 'Next', complete: options(table.SORT_KEY_HELP), showAll: true });
+  const keyName = await askText({ prompt: 'Function for extracting keys:', title: 'Sort with a function', help: 'Tap one, or type a function name or a Lisp expression such as (lambda (s) (string-to-number s)).', ok: 'Next', complete: options(table.SORT_KEY_HELP), showAll: true });
   if (keyName === undefined) return;
-  const compareName = await askText({ prompt: "Function for comparing keys (empty for default `sort-subr' predicate):", title: 'Sort with a function', help: 'Leave it empty to compare numbers with < and text with string<.', ok: 'Sort', complete: options(table.SORT_COMPARE_HELP), showAll: true });
+  const compareName = await askText({ prompt: "Function for comparing keys (empty for default `sort-subr' predicate):", title: 'Sort with a function', help: 'Leave it empty to compare numbers with < and text with string<, or type a function name or a lambda.', ok: 'Sort', complete: options(table.SORT_COMPARE_HELP), showAll: true });
   if (compareName === undefined) return;
   let fn;
   try { fn = table.sortFunctions(keyName, compareName); } catch (e) { message(e.message, true); return; }
@@ -3414,10 +3424,13 @@ const columnName = (n) => { let s = ''; for (let k = n + 1; k > 0; k = Math.floo
 
 /** C-c ^ f in the Outline view: two lists, each line saying how the rows will be ordered; undefined when cancelled. */
 async function chooseSortFunctions() {
-  const key = await choose('Sort by', table.SORT_KEY_HELP.map(([n, d]) => ({ label: n, meta: d, value: n })));
+  const other = async (prompt) => askText({ prompt, title: 'Sort with a function', help: 'A function name, or a Lisp expression such as (lambda (s) (string-to-number s)).', ok: 'Next' });
+  let key = await choose('Sort by', [...table.SORT_KEY_HELP.map(([n, d]) => ({ label: n, meta: d, value: n })), { label: 'Another function…', meta: 'a name or a lambda', value: '' }]);
   if (key === undefined) return undefined;
-  const compare = await choose('Compare with', table.SORT_COMPARE_HELP.map(([n, d]) => ({ label: n === '' ? 'Default' : n, meta: d, value: n === '' ? 'default' : n })));
+  if (key === '') { key = await other('Function for extracting keys:'); if (key === undefined) return undefined; }
+  let compare = await choose('Compare with', [...table.SORT_COMPARE_HELP.map(([n, d]) => ({ label: n === '' ? 'Default' : n, meta: d, value: n === '' ? 'default' : n })), { label: 'Another function…', meta: 'a name or a lambda', value: '' }]);
   if (compare === undefined) return undefined;
+  if (compare === '') { compare = await other("Function for comparing keys (empty for default `sort-subr' predicate):"); if (compare === undefined) return undefined; }
   return table.sortFunctions(key, compare === 'default' ? '' : compare);
 }
 
@@ -3762,7 +3775,8 @@ async function cellSheet(line, j) {
     if (pick === undefined) { if (dismissed) return; continue; }
     const act = sub[1][pick][1];
     if (typeof act === 'string') {
-      const fn = await chooseSortFunctions();
+      let fn;
+      try { fn = await chooseSortFunctions(); } catch (e) { message(e.message, true); return; }
       if (!fn) return;
       run((t, ln, c) => table.sortRows(t, ln, c, act, fn));
       return;
@@ -3970,7 +3984,7 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
       grid.replaceChildren(...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)),
         ...monthGrid(shown.y, shown.m).map((c) => {
           const key = iso(c.y, c.m, c.d);
-          return h('button', { class: `day${c.other ? ' other' : ''}${key === dayOf(todayDate()) ? ' today' : ''}${key === sel ? ' on' : ''}`, 'aria-label': key, 'aria-pressed': String(key === sel),
+          return h('button', { class: `day${c.other ? ' other' : ''}${key === dayOf(todayDate()) ? ' today' : ''}${key === sel ? ' on' : ''}`, 'aria-label': dayName(c.y, c.m, c.d), 'aria-pressed': String(key === sel),
             onclick: () => write(new Date(Date.UTC(c.y, c.m - 1, c.d)), p?.time ?? null, p?.until) }, String(c.d));
         }));
       hours.textContent = p?.time ? two(p.time[0]) : '--';
@@ -5122,7 +5136,7 @@ Object.assign(COMMANDS, {
     const others = s.buffers.filter((x) => x.id !== s.current);
     const dflt = (s.buffers.find((x) => x.id === previousId) ?? others[0])?.title;
     const items = s.buffers.map((x) => ({ label: x.title, value: x.title }));
-    const typed = await askText({ prompt: dflt ? `Switch to buffer (default ${dflt}): ` : 'Switch to buffer: ', title: 'Switch to buffer', future: dflt ? [dflt] : [], complete: (t) => items.filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    const typed = await askText({ prompt: dflt ? `Switch to buffer (default ${dflt}): ` : 'Switch to buffer: ', title: 'Switch to buffer', wordComplete: true, future: dflt ? [dflt] : [], complete: (t) => items.filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
     if (typed === undefined) return;
     const want = typed === '' ? dflt : typed;
     const b = s.buffers.find((x) => x.title === want);
@@ -5133,7 +5147,7 @@ Object.assign(COMMANDS, {
   },
   'kill-buffer': async () => {
     const s = session.state();
-    const typed = await askText({ prompt: `Kill buffer (default ${currentBuffer().title}): `, title: 'Kill buffer', future: [currentBuffer().title], complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
+    const typed = await askText({ prompt: `Kill buffer (default ${currentBuffer().title}): `, title: 'Kill buffer', wordComplete: true, future: [currentBuffer().title], complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())), showAll: true });
     if (typed === undefined) return;
     const b = typed === '' ? currentBuffer() : s.buffers.find((x) => x.title === typed);
     if (!b) { message(`No buffer named ${typed}`, true); return; }
@@ -5193,6 +5207,7 @@ Object.assign(COMMANDS, {
     const r = await askRegister('Jump to register: ');
     if (r === null) return;
     const v = registers.get(r);
+    if (v?.macro !== undefined) { await kmCall(1, v.macro); return; }
     const b = v?.buffer !== undefined ? session.state().buffers.find((x) => x.id === v.buffer) : null;
     if (!b) { message(v?.buffer !== undefined ? 'That register’s buffer no longer exists' : 'Register doesn’t contain a buffer position or configuration', true); return; }
     if (b.id !== shownId) { leaveHere(); session.select(b.id); checkChanged(b.id); }
@@ -5251,7 +5266,10 @@ Object.assign(COMMANDS, {
     if (a?.num !== undefined && a.list === undefined) kmacro.counter = a.num;
     const append = a?.list !== undefined && a.num === undefined;
     kmacro.pend = [];
-    kmacro.defining = { steps: [], base: append && kmacro.last ? kmacro.last : [] };
+    // the macro made last goes onto the ring, with its counter, so it can be cycled back; an empty macro ends by putting it back
+    kmacro.defining = { steps: [], base: append && kmacro.last ? kmacro.last : [], before: kmacro.last === null ? null : { steps: kmacro.last, counter: kmacro.counter, format: kmacro.lastFormat } };
+    if (kmacro.defining.before) kmacro.ring = [kmacro.defining.before, ...kmacro.ring].slice(0, KMACRO_RING_MAX);
+    if (a?.num === undefined && a?.list === undefined) kmacro.counter = 0;
     message('Defining kbd macro...');
     if (append && a.list === 4 && kmacro.last) { kmacro.defining.running = true; await kmPlay(kmacro.last); }
   },
@@ -5298,6 +5316,71 @@ Object.assign(COMMANDS, {
     if (v === undefined) return;
     kmacro.format = v === '' ? '%d' : v;
   },
+  'kmacro-cycle-ring-next': () => {
+    if (kmacro.ring.length === 0) { message('Only one keyboard macro defined.'); return; }
+    if (kmacro.last !== null) kmacro.ring.unshift(kmHere());
+    kmTake(kmacro.ring.pop());
+    kmShow('Macro', kmacro.counter, kmacro.lastFormat, kmacro.last);
+  },
+  'kmacro-cycle-ring-previous': () => {
+    if (kmacro.ring.length === 0) { message('Only one keyboard macro defined.'); return; }
+    const entry = kmacro.ring.shift();
+    if (kmacro.last !== null) kmacro.ring.push(kmHere());
+    kmTake(entry);
+    kmShow('Macro', kmacro.counter, kmacro.lastFormat, kmacro.last);
+  },
+  'kmacro-swap-ring': () => {
+    if (kmacro.ring.length === 0) { message('Only one keyboard macro defined.'); return; }
+    const entry = kmacro.ring[0];
+    kmacro.ring[0] = kmHere();
+    kmTake(entry);
+    kmShow('Macro', kmacro.counter, kmacro.lastFormat, kmacro.last);
+  },
+  'kmacro-delete-ring-head': () => {
+    if (kmacro.ring.length > 0) { kmTake(kmacro.ring.shift()); kmShow('Macro', kmacro.counter, kmacro.lastFormat, kmacro.last); return; }
+    if (kmacro.last === null || kmacro.last.length === 0) { message('No keyboard macro defined.'); return; }
+    kmacro.last = [];
+    message('Keyboard macro ring is now empty.');
+  },
+  'kmacro-view-macro': () => {
+    if (kmacro.last === null) { message('No keyboard macro defined', true); return; }
+    kmShow('Last macro', kmacro.counter, kmacro.format, kmacro.last);
+  },
+  'kmacro-view-macro-repeat': () => COMMANDS['kmacro-view-macro'](),
+  'kmacro-view-ring-2nd': () => {
+    if (kmacro.ring.length === 0) { message('Only one keyboard macro defined.'); return; }
+    kmShow('2nd macro', kmacro.counter, kmacro.format, kmacro.ring[0].steps);
+  },
+  'kmacro-call-ring-2nd': async () => {
+    if (kmacro.ring.length === 0) { message('Only one keyboard macro defined.'); return; }
+    kmacro.format = kmacro.ring[0].format;
+    await kmCall(kmCount(), kmacro.ring[0].steps);
+  },
+  'kmacro-call-ring-2nd-repeat': async () => { await COMMANDS['kmacro-call-ring-2nd'](); },
+  'kmacro-name-last-macro': async () => {
+    if (kmacro.last === null) { message('No keyboard macro defined', true); return; }
+    const name = await askText({ prompt: 'Name for last kbd macro: ', title: 'Name the macro', value: '' });
+    if (name === undefined || name === '') return;
+    if (COMMANDS[name] && !kmacro.named.has(name)) { message(`${name} is already a command`, true); return; }
+    kmDefine(name, kmacro.last);
+  },
+  'kmacro-edit-macro': () => kmEdit(),
+  'kmacro-edit-macro-repeat': () => kmEdit(),
+  'edit-kbd-macro': async () => {
+    const what = await askText({ prompt: 'Keyboard macro to edit (C-x e, or the name of a macro): ', title: 'Edit macro', value: 'C-x e', complete: (t) => ['C-x e', ...kmacro.named].filter((n) => n.includes(t)).map((n) => ({ label: n, value: n })), showAll: true });
+    if (what === undefined) return;
+    if (what === 'C-x e' || what === '') { kmEdit(); return; }
+    if (!kmacro.named.has(what)) { message(`${what} is not a keyboard macro`, true); return; }
+    kmEdit(what);
+  },
+  'edmacro-finish-edit': () => kmFinishEdit(),
+  'kmacro-to-register': async () => {
+    if (kmacro.last === null) { message('No keyboard macro defined', true); return; }
+    const r = await askRegister('Save to register: ');
+    if (r === null) return;
+    registers.set(r, { macro: kmacro.last });
+  },
+  'kbd-macro-query': () => { message('Not defining or executing kbd macro', true); },
   'apply-macro-to-region-lines': async () => {
     if (!kmacro.last) { message('No keyboard macro has been defined', true); return; }
     const reg = regionPM();
@@ -5646,9 +5729,9 @@ function renderTools(mode) {
   // Like the god-mode pad, these never take focus, so pressing one neither raises nor lowers the on-screen keyboard.
   const keep = (e) => e.preventDefault();
   const tool = (label, title, onclick, on = null) => h('button', {
-    'aria-label': title, title, class: `tool${on ? ' on' : ''}`, ...(on === null ? {} : { 'aria-pressed': String(on) }), onclick,
+    'aria-label': /[A-Za-z0-9]/.test(label) ? `${label} ${title}` : title, title, class: `tool${on ? ' on' : ''}`, ...(on === null ? {} : { 'aria-pressed': String(on) }), onclick,
     onpointerdown: keep, onmousedown: keep,
-  }, label);
+  }, label); // a name that starts with the visible letters ("A− Smaller text") is what voice control can say
   const text = mode === 'text';
   $('tools').hidden = currentBuffer() === undefined || currentBuffer().kind !== null || !toolRowOn(mode);
   $('tools').replaceChildren(...kept([
@@ -5713,7 +5796,7 @@ const matchWords = (typed, ...fields) => {
 
 async function setPropertyDialog(line) {
   const names = propertyNames(currentBuffer().text);
-  const name = await askText({ prompt: 'Property:', title: 'Set property', help: 'The name of the property, for example Effort.', ok: 'Next',
+  const name = await askText({ prompt: 'Property:', title: 'Set property', help: 'The name of the property, for example Effort.', ok: 'Next', wordComplete: true,
     complete: (t) => names.filter((n) => matchWords(t, n)).map((n) => ({ label: n, value: n })) });
   if (name === undefined) return;
   const old = propertiesOf(currentBuffer().text, line).find(([n]) => n === name)?.[1] ?? '';
@@ -5725,7 +5808,7 @@ async function setPropertyDialog(line) {
 
 async function deletePropertyDialog(line) {
   const names = propertiesOf(currentBuffer().text, line).map(([n]) => n);
-  const name = await askText({ prompt: 'Property:', title: 'Delete property', ok: 'Delete',
+  const name = await askText({ prompt: 'Property:', title: 'Delete property', ok: 'Delete', wordComplete: true,
     complete: (t) => names.filter((n) => matchWords(t, n)).map((n) => ({ label: n, value: n })) });
   if (name !== undefined) runEdit((t) => deleteProperty(t, line, name));
 }
@@ -6019,6 +6102,9 @@ function describeChords(seq) {
   else message(`${shown} is undefined`, true);
 }
 
+/** The name of a day button: the number first, so voice control can say "11", then the month and year (11 December 2026). */
+const dayName = (y, m, d) => `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+
 /** The Describe key prompt that is open in the Text view, so the god-mode pad types into it instead of pressing keys in the editor. */
 let describing = null;
 /** A key typed into a Describe key field in Emacs notation (Ctrl and c give C-c), the same in both views. */
@@ -6223,7 +6309,7 @@ function page(dir) {
 // ---- Keyboard macros: C-x ( records the keys, C-x ) ends, C-x e runs. A macro is the list of steps below, played back through the same key code.
 // A step is { k: 'chords', chords } (a key sequence that ran a command), { k: 'nav', chord } (an arrow key), { k: 'ins', text } (typed text), { k: 'del', n } (Backspace or Delete),
 // { k: 'cmd', name } or { k: 'fn', name } (a key the editor handles itself); `answers` holds what the step typed into questions it asked.
-const kmacro = { last: null, defining: null, counter: 0, format: '%d', lastInc: 1, replaying: 0, queue: [], pend: [], repeat: false };
+const kmacro = { last: null, lastFormat: '%d', ring: [], named: new Set(), steps: new Map(), defining: null, counter: 0, format: '%d', lastInc: 1, replaying: 0, queue: [], pend: [], repeat: false };
 const MACRO_CONTROL = new Set(['kmacro-start-macro', 'kmacro-end-macro', 'kmacro-end-and-call-macro', 'kmacro-end-or-call-macro']);
 const NAV_KEYS = { '<left>': 'ArrowLeft', '<right>': 'ArrowRight', '<up>': 'ArrowUp', '<down>': 'ArrowDown' };
 const kmRecording = () => kmacro.defining !== null && kmacro.replaying === 0;
@@ -6277,29 +6363,112 @@ async function kmPlay(steps) {
   finally { kmacro.replaying--; kmacro.queue = []; }
 }
 /** Runs the last macro `count` times; 0 or a negative count means until it fails. */
-async function kmCall(count) {
-  if (!kmacro.last) { message('No kbd macro has been defined', true); beep(); return false; }
+async function kmCall(count, steps = kmacro.last) {
+  if (!steps) { message('No kbd macro has been defined', true); beep(); return false; }
   const forever = count <= 0;
   for (let i = 0; (forever ? i < 100000 : i < count); i++) {
-    if (!(await kmPlay(kmacro.last))) { beep(); return false; }
+    if (!(await kmPlay(steps))) { beep(); return false; }
   }
   return true;
 }
 const kmCount = () => arg?.num ?? arg?.list ?? 1;
+const KMACRO_RING_MAX = 8;
+/** The keys of a macro as key-description writes them: "C-x C-k TAB a SPC". */
+function kmKeys(steps) {
+  const out = [];
+  for (const s of steps) {
+    if (s.k === 'chords') out.push(...s.chords);
+    else if (s.k === 'nav') out.push(s.chord);
+    else if (s.k === 'ins') out.push(...[...s.text].map((c) => (c === ' ' ? 'SPC' : c === '\n' ? 'RET' : c === '\t' ? 'TAB' : c)));
+    else if (s.k === 'del') out.push(...Array(Math.abs(s.n)).fill(s.n < 0 ? 'DEL' : '<deletechar>'));
+    else if (s.k === 'fn') out.push(s.name === 'newline' ? 'RET' : 'M-RET');
+    else if (s.k === 'cmd') out.push('M-x', s.name, 'RET');
+  }
+  return out.join(' ');
+}
+const kmShow = (label, counter, format, steps) => message(`${label} [${formatCounter(format, counter)}]: ${kmKeys(steps)}`);
+/** Makes a ring entry the last macro; the macro keeps the counter and format it had. */
+function kmTake(entry) {
+  kmacro.last = entry.steps;
+  kmacro.counter = entry.counter;
+  kmacro.lastFormat = entry.format;
+}
+const kmHere = () => ({ steps: kmacro.last, counter: kmacro.counter, format: kmacro.lastFormat });
 function kmEnd() {
   const d = kmacro.defining;
   kmacro.defining = null;
   kmacro.pend = [];
-  if (d.steps.length === 0 && d.base.length === 0) { message('Ignore empty macro'); return false; }
+  if (d.steps.length === 0 && d.base.length === 0) {
+    if (d.before) { kmacro.ring.shift(); kmacro.counter = d.before.counter; }
+    message('Ignore empty macro');
+    return false;
+  }
   kmacro.last = [...d.base, ...d.steps];
+  kmacro.lastFormat = kmacro.format;
   message('Keyboard macro defined');
   return true;
+}
+/** The macro editing buffer that is open: the buffer, where C-c C-c goes back to, the text it began with and the macro it edits (a named one, or the last). */
+let edmacro = null;
+/** The command a key runs, as the editing buffer names it after ";;". */
+function kmCommandFor(key) {
+  const command = TEXT_KEYS[key];
+  if (command) return emacsName(command) ?? command;
+  if (key === 'RET') return 'newline';
+  if (key === 'DEL') return 'delete-backward-char';
+  if (key === '<deletechar>') return 'delete-forward-char';
+  if (key === 'M-x') return 'execute-extended-command';
+  const arrows = { '<left>': 'left-char', '<right>': 'right-char', '<up>': 'previous-line', '<down>': 'next-line' };
+  return arrows[key] ?? (key === 'SPC' || [...key].length === 1 ? 'self-insert-command' : '');
+}
+/** C-x C-k RET: the macro (the last one, or a named one) as text in the *Edit Macro* tab. */
+function kmEdit(name = null) {
+  const steps = name === null ? kmacro.last : kmacro.steps.get(name);
+  if (steps === null || steps === undefined) { message('No keyboard macro defined', true); return; }
+  if (kmacro.defining) { message('Can not edit while defining a keyboard macro', true); return; }
+  const origin = edmacro?.origin ?? shownId;
+  leaveHere();
+  const text = formatEdit(steps, kmCommandFor, name ?? 'last-kbd-macro');
+  const id = session.openEdmacro(text);
+  edmacro = { id, origin, text, steps, name };
+  render();
+  placeOffset(0);
+  message('Press C-c C-c to finish; C-x k RET to cancel');
+}
+/** C-c C-c in the *Edit Macro* tab: the text becomes the macro, the tab closes and the buffer it was opened from is shown again. */
+function kmFinishEdit() {
+  if (!edmacro || bufferMode() !== 'edmacro') { message('Not in a macro editing buffer', true); return; }
+  const text = currentBuffer().text;
+  let steps;
+  try {
+    const read = parseEdit(text);
+    if (read.key !== 'none') throw new Error('Binding a macro to a key is not supported');
+    if (text === edmacro.text) steps = edmacro.steps; // unchanged: the macro keeps its answers as they were
+    else { const km = createKeymap(TEXT_KEYS); steps = stepsOf(read.tokens, { press: (c) => km.press(c).kind, reset: () => km.reset() }, edmacro.steps); }
+    const named = read.command === 'last-kbd-macro' ? null : read.command;
+    if (named !== null && COMMANDS[named] && !kmacro.named.has(named)) throw new Error(`${named} is already a command`);
+    if (named === null) { kmacro.last = steps; if (edmacro.name !== null) kmDefine(edmacro.name, steps); } else kmDefine(named, steps);
+  } catch (e) { message(e.message, true); return; }
+  const { id, origin } = edmacro;
+  edmacro = null;
+  if (session.state().buffers.some((b) => b.id === origin)) session.select(origin);
+  session.close(id, { force: true });
+  render();
+  message('Compiling keyboard macro...done');
+}
+/** Makes `name` a command that runs `steps`; a name that is already a macro takes the new steps. */
+function kmDefine(name, steps) {
+  if (!kmacro.named.has(name)) PALETTE.push({ command: name, name, label: `Keyboard macro ${name}`, outline: true, key: '' });
+  kmacro.named.add(name);
+  kmacro.steps.set(name, steps);
+  COMMANDS[name] = async () => { await kmCall(kmCount(), kmacro.steps.get(name)); };
 }
 function kmCounterNote() { message(`New macro counter value: ${kmacro.counter} (${formatCounter(kmacro.format, kmacro.counter)})`); }
 
 function runChord(chord, event, direct) {
   const typed = [keymap.pending(), chord].filter(Boolean).join(' ');
   const r = keymap.press(chord);
+  if (r.kind === 'run' && r.command === 'toggle-checkbox' && bufferMode() === 'edmacro') r.command = 'edmacro-finish-edit'; // C-c C-c finishes the macro editing buffer
   klog('chord', chord, r.kind, r.command ?? r.echo ?? '');
   kmRecordChord(chord, r);
   let done;
@@ -6421,7 +6590,7 @@ function layerCheck() {
     const r = kid.getBoundingClientRect();
     const top = r.top - hr.top;
     if (!first && Math.abs(top - expect) > 0.5) first = { row: i, top: num(top), expect: num(expect) };
-    if (Math.abs(r.height - lh) > 0.5 && seen < 8) { seen++; out.push(`row ${i + 1} is ${num(r.height)} px tall, not ${num(lh)}; its code points: ${[...kid.textContent.slice(0, 24)].map((c) => c.codePointAt(0).toString(16)).join(' ')}`); }
+    if (Math.abs(r.height / lh - Math.round(r.height / lh)) * lh > 0.5 && seen < 8) { seen++; out.push(`row ${i + 1} is ${num(r.height)} px tall, not a whole number of ${num(lh)} px lines; its code points: ${[...kid.textContent.slice(0, 24)].map((c) => c.codePointAt(0).toString(16)).join(' ')}`); }
     expect = top + r.height;
   }
   out.push(first ? `the layer's rows stop being evenly stacked at row ${first.row + 1}: top ${first.top}, expected ${first.expect}` : 'the layer stacks its rows evenly');

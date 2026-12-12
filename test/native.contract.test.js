@@ -19,7 +19,8 @@ async function make(opts) {
 const pending = [];
 runContract('native (mock shell)', () => {
   const shell = createMockShell();
-  const bridge = { call: shell.bridge.call, on: shell.bridge.on, info: { platform: 'android', capabilities: { notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true } } } };
+  const hello = shell.bridge.call('hello'); // the page's first request; the key it returns goes with every later one
+  const bridge = { call: async (...a) => { await hello; return shell.bridge.call(...a); }, on: shell.bridge.on, info: { platform: 'android', capabilities: { notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true } } } };
   const i = createNativeInterface({ providers: { local: local(), github: local() }, bridge, env: {} });
   pending.push(i);
   return i;
@@ -68,6 +69,14 @@ test('native: a folder the user grants shows its files under its name', async ()
   assert.deepEqual((await i.storage.entries('device:Notes/', { shallow: true })).map((e) => [e.name, e.folder ?? false]), [['device:Notes/a.org', false], ['device:Notes/sub/', true]]);
   assert.equal((await i.storage.read('device:Notes/sub/b.org')).text, 'héllo');
   assert.equal(await i.storage.read('device:Notes/none.org'), null);
+});
+
+test('native: a file over 16 MB is refused with a message, not read', async () => {
+  const { i, shell } = await make();
+  shell.willPickFolder('Notes', { 'big.org': 'x'.repeat(16 * 1024 * 1024 + 1), 'ok.org': 'fine' });
+  await i.files.pickFolder();
+  await assert.rejects(() => i.storage.read('device:Notes/big.org'), /larger than 16 MB/);
+  assert.equal((await i.storage.read('device:Notes/ok.org')).text, 'fine');
 });
 
 test('native: saving into a granted folder checks the version, and a new file needs none', async () => {
@@ -142,4 +151,11 @@ test('native: a file picked from the device has no folder beside it, so a tangle
   assert.equal(label, 'Code');
   assert.equal((await i.storage.write(`device:${label}/plan.js`, 'x')).ok !== false, true);
   assert.equal(path, 'plan.org');
+});
+
+test('native: a request without the key from hello is refused, as one from a sandboxed preview frame would be', async () => {
+  const { i, shell } = await make();
+  assert.equal((await shell.postWithoutKey('clipboard.read')).ok, false);
+  assert.equal((await shell.postWithoutKey('fs.remove', { path: 'Notes/a.org' })).payload.code, 'denied');
+  assert.equal((await i.clipboard.read()) !== undefined, true);
 });

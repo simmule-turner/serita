@@ -143,6 +143,16 @@ export function createSession({ app, openArchived = () => false }) {
       changed();
       return id;
     },
+    /** The reused *Edit Macro* buffer holding `text`, writable and in its own mode; it becomes the current buffer. It is not kept across a reload, since what it finishes is gone then. */
+    openEdmacro(text) {
+      const open = buffers.find((b) => b.name === null && b.mode === 'edmacro');
+      if (open) { replace(open.id, { text, saved: text, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
+      const id = nextId++;
+      buffers = [...buffers, { id, name: null, title: '*Edit Macro*', text, saved: text, version: null, folds: {}, mode: 'edmacro', undo: [], redo: [], group: false, at: 0, readOnly: false }];
+      current = id;
+      changed();
+      return id;
+    },
     /** The reused *Diff* buffer, read-only, holding `text`; it becomes the current buffer. */
     openDiff(text) {
       const open = buffers.find((b) => b.name === null && b.title === '*Diff*');
@@ -168,7 +178,7 @@ export function createSession({ app, openArchived = () => false }) {
 
     /** What to keep across a reload: the buffers in order, the current one, and the text of buffers that are scratch or unsaved. */
     snapshot() {
-      const kept = buffers.filter((b) => !b.kind);
+      const kept = buffers.filter((b) => !b.kind && b.mode !== 'edmacro');
       const at = kept.findIndex((b) => b.id === current);
       return {
         current: at < 0 ? 0 : at,

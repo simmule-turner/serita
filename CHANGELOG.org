@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.56
+The calendar now follows Emacs for the Hebrew, Islamic, Bahá’í and Chinese calendars: holidays (all seven Emacs categories are on by default), and diary expressions for dates, Rosh Hodesh, the omer, the weekly reading, yahrzeits, Hebrew birthdays and candle lighting, all checked against Emacs 30.1. Sorting a table with a function (C-c ^ f) takes a lambda, as Emacs does. The macro editing buffer, tighter security settings and accessibility fixes are also included. The Android shell is 0.2.1.
+Verified: the full unit run (12,460 tests) and the commands and views browser tests; the Kotlin code has not been compiled yet.
+
+* 0.17.55
+Files that other apps open with Serita, such as a mail or chat attachment, now open with their name and content instead of an empty file.org. Tangling again over an existing file replaces it, as Emacs does, instead of failing with "Could not write". Links no app on the phone handles (news:, irc:) say so in plain words. The Save as file name field no longer capitalizes or auto-corrects. Check layers lists only rows that are not a whole number of lines tall.
+Verified: the unit run and the browser tests for each change; the Kotlin code has not been compiled yet.
+
 * 0.17.54
 Link underlines and highlights in the Text view now stay on their lines on phones whose system text size is scaled. Blank lines in the highlight layer were drawn shorter than in the text area, so every blank line moved the layer a little higher until the underlines sat a whole line above their words; each blank line is now exactly one line tall.
 Verified: the layer and Check layers browser tests; the effect needs a phone with scaled text to confirm.

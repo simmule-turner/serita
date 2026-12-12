@@ -14,9 +14,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
 
 * Later: screen and views
-- Emacs keys beyond the heading and movement commands: the keyboard macro ring and the commands around it (cycle, swap, delete, name, bind to a key, edit, step-edit, store in a register, C-x q), which need another probe round with real macro objects; the minibuffer's SPC and ? in questions other than M-x.
+- Emacs keys beyond the heading and movement commands: the macro editing buffer's editing of lossage (C-x C-k l) and C-c C-q (insert a key), step-edit (C-x C-k SPC), binding a macro to a key (C-x C-k b, which needs a way to read a key in the probe), the questions C-x q asks while a macro runs, and repeating C-x C-k C-n, C-x C-k C-p and C-x C-k C-l without the prefix.
 - Org Compact Guide keys not built, each for a reason: the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
-- Large files in the Outline view: a 50,000-line file opens and redraws in about 1.3 s in Chrome, because the rows are drawn in blocks that the browser skips while they are off screen. Browsers without that (Safari before 18, as far as I know) still lay out every row; drawing only the rows on screen, with a spacer for the rest, is the fix there. The Text view takes about 0.9 s an edit at that size, about half of it the browser's own text-area layout.
+- Large files in the Text view: a 50,000-line file takes about 0.9 s an edit, about half of it the browser's own text-area layout. The Outline view opens and redraws in about 1.3 s because the browser skips the off-screen blocks.
 - Sparse trees by date (C-c / d, b, a, D), by C-c / p (Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs), and match expressions with {regexp} tags, priority and TODO sequences.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.
@@ -26,14 +26,14 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The heading title popup's three buttons, which insert at the cursor: footnote (A with a superscript 1), timer (stopwatch), and timestamp (calendar: C-c ., C-c !, C-u C-c ., S-up and S-down change it). They arrive with their features: timestamps and timers in the dates phase; the footnote command (C-c C-x f) exists, its button does not.
 
 * Later: tables
-- Sorting a table with a function of your own (lambda or any Lisp function), which needs the Lisp interpreter; the built-in names work.
 - The rest of the universal argument: C-u C-c C-t (a state-change note), a number with TAB (go up to that level), C-2 and C-4 with C-c C-w, and C-u C-c C-x C-a (archive the finished trees).
 
 * Later: encryption
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
 
 * Later: dates
-- Calendar: the Hebrew, Islamic, Bahá'í and Chinese holiday categories and their diary expressions; org-contacts-birthday-format and the anniversary property of org-contacts-anniversaries; the exact order and display of diary entries in the agenda; the wording of diary-remind for counts other than 3.
+- Calendar: the full Christian holiday list (calendar-christian-all-holidays-flag), org-contacts-birthday-format and the anniversary property of org-contacts-anniversaries; the exact order and display of diary entries in the agenda; the wording of diary-remind for counts other than 3.
+- Checking the calendars against Emacs where rounds 166 and 167 did not reach: the weekly readings of years that have a lagging Pesach and Shavuot both, Yom HaShoah on a Friday, Hebrew fasts moved off the Sabbath in years after 2040, and diary-chinese-anniversary with a year (Emacs failed on every day we tried).
 - Agenda files: a file that cannot be read (batch Emacs crashes, so the wording is unknown) and the restricted agenda for one file (Emacs shows only that file).
 - Agenda: agenda files other than the open ones, filters by top headline and by saved views, bulk actions that need a prompt Emacs shows (refile, scatter, function), the order of items of equal priority beyond what was recorded, an effort filter's sign (Emacs ignored it in our results).
 

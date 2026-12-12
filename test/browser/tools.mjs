@@ -10,8 +10,8 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
-const btn = (name) => sheet.getByRole('button', { name, exact: true });
-const tool = (name) => page.locator('#tools').getByRole('button', { name, exact: true });
+const btn = (name) => sheet.getByRole('button', { name });
+const tool = (name) => page.locator('#tools').getByRole('button', { name });
 const value = () => page.locator('#editor').inputValue();
 const msg = () => page.locator('#message').textContent();
 

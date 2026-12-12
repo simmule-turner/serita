@@ -52,3 +52,5 @@ In the minibuffer (=M-x= for one), =M-p= brings back the last thing you typed th
 
 * A keyboard macro
 Put the cursor at the start of the next line and press =C-x ( C-a * SPC C-n C-x )=: that records "put =* = at the start of the line, then go down one line". Now =C-x e= repeats it for the next line, and =C-u 5 C-x e= five more times. To number lines, use =C-x C-k TAB= inside the macro; each run inserts the next number.
+
+A new macro pushes the last one onto a ring of eight. =C-x C-k C-n= and =C-x C-k C-p= bring the next or previous one back as the last (the echo area shows it with its counter), =C-x C-k C-t= swaps the last two, =C-x C-k C-d= drops the last one and takes the next, =C-x C-k C-v= shows the last, and =C-x C-k C-l= runs the second without moving it. =C-x C-k n= names the last macro (try =lines-star=), after which =M-x lines-star= runs it, and =C-x C-k x a= stores it in register =a=, where =C-x r j a= runs it. =C-x C-k RET= shows the last macro as text, one key per line, to change; =C-c C-c= makes the text the macro. =C-x q= works only inside a macro.

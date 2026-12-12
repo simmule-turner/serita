@@ -4,8 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** The most bytes of one file the app reads. */
+private const val MAX_READ = 16 * 1024 * 1024
 
 /** One entry of a listing; `folder` entries are directories. */
 private class Doc(val id: String, val name: String, val dir: Boolean, val modified: Long, val size: Long) {
@@ -83,11 +87,18 @@ class Storage(private val activity: MainActivity) {
         val label = if (slash > 0) path.substring(0, slash) else path
         val folders = map("folders")
         if (!folders.has(label)) throw BridgeError("unavailable", "$path is not in a folder or file you chose", "storage")
-        return Target(Uri.parse(folders.getString(label)), if (slash > 0) path.substring(slash + 1).split('/').filter { it.isNotEmpty() } else emptyList(), null)
+        val segments = if (slash > 0) path.substring(slash + 1).split('/').filter { it.isNotEmpty() } else emptyList()
+        // a name such as .. is never a place inside the folder; a provider might read it as one
+        if (segments.any { it == "." || it == ".." }) throw BridgeError("error", "$path is not a path inside a folder")
+        return Target(Uri.parse(folders.getString(label)), segments, null)
     }
 
+    /** A file the picker or a file manager chose is a document; a file another app shares through its own provider (a mail or chat attachment) is not, and only reports its name and size. */
     private fun stat(uri: Uri): Doc? = try {
-        resolver.query(uri, columns, null, null, null)?.use { c -> if (c.moveToFirst()) row(c) else null }
+        if (DocumentsContract.isDocumentUri(activity, uri)) resolver.query(uri, columns, null, null, null)?.use { c -> if (c.moveToFirst()) row(c) else null }
+        else resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) Doc(uri.toString(), c.getString(0) ?: "", false, 0, if (c.isNull(1)) 0 else c.getLong(1)) else null
+        }
     } catch (e: Exception) { null }
 
     private fun row(c: android.database.Cursor) = Doc(
@@ -118,7 +129,22 @@ class Storage(private val activity: MainActivity) {
         return docUri(tree, id) to doc!!
     }
 
-    private fun readText(uri: Uri) = resolver.openInputStream(uri)!!.use { String(it.readBytes(), Charsets.UTF_8) }
+    /** The bytes of a file, up to MAX_READ: a mistaken tap on a huge file from another app answers with a message instead of filling the memory and closing the app. The size a provider reports can be missing or wrong, so the bytes are counted as they come. */
+    private fun readLimited(uri: Uri): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        resolver.openInputStream(uri)!!.use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                out.write(buffer, 0, n)
+                if (out.size() > MAX_READ) throw BridgeError("error", "the file is larger than ${MAX_READ / (1024 * 1024)} MB, which is more than this app opens")
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun readText(uri: Uri) = String(readLimited(uri), Charsets.UTF_8)
 
     fun read(path: String): JSONObject? {
         val (uri, doc) = find(target(path)) ?: return null
@@ -129,7 +155,7 @@ class Storage(private val activity: MainActivity) {
     fun readBytes(path: String): JSONObject? {
         val (uri, doc) = find(target(path)) ?: return null
         if (doc.dir) return null
-        val bytes = resolver.openInputStream(uri)!!.use { it.readBytes() }
+        val bytes = readLimited(uri)
         return JSONObject().put("base64", android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
     }
 
@@ -157,9 +183,43 @@ class Storage(private val activity: MainActivity) {
             return JSONObject().put("ok", false).put("conflict", JSONObject().put("theirs", theirs ?: JSONObject.NULL).put("theirsVersion", current?.second?.version ?: JSONObject.NULL))
         }
         if (current == null && t.fileUri != null) throw BridgeError("missing", "the file is gone")
-        val uri = current?.first ?: create(t)
-        resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val uri = if (current == null) create(t).also { resolver.openOutputStream(it, "wt")!!.use { out -> out.write(bytes) } } else replace(t, current.first, bytes)
         return JSONObject().put("ok", true).put("version", stat(uri)?.version ?: JSONObject.NULL)
+    }
+
+    /**
+     * Replaces the content of a file that exists. In a granted folder the new bytes go into a copy beside it, and the copy takes the file's place, so a crash in
+     * the middle leaves the old file or the new one and never a short one. A single file opened from another app has no folder to put a copy in and is written in place.
+     * Returns the file's address, which a rename can change.
+     */
+    private fun replace(t: Target, uri: Uri, bytes: ByteArray): Uri {
+        val tree = t.tree
+        if (tree == null) { resolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }; return uri }
+        var parent = rootId(tree)
+        for (s in t.segments.dropLast(1)) parent = children(tree, parent).first { it.name == s }.id
+        val name = t.segments.last()
+        val fresh = "$name.serita-new"
+        val aside = "$name.serita-old"
+        // what an earlier crash left beside the file
+        for (d in children(tree, parent)) if (d.name == fresh || d.name == aside) DocumentsContract.deleteDocument(resolver, docUri(tree, d.id))
+        val copy = DocumentsContract.createDocument(resolver, docUri(tree, parent), "application/octet-stream", fresh)
+            ?: throw BridgeError("error", "could not make a copy beside $name")
+        var moved: Uri? = null
+        val placed: Uri
+        try {
+            resolver.openOutputStream(copy, "wt")!!.use { it.write(bytes) }
+            if ((stat(copy)?.size ?: -1L) != bytes.size.toLong()) throw BridgeError("error", "the copy beside $name is short; $name is unchanged")
+            moved = DocumentsContract.renameDocument(resolver, uri, aside) ?: throw BridgeError("error", "could not move $name aside")
+            placed = DocumentsContract.renameDocument(resolver, copy, name) ?: throw BridgeError("error", "could not put the new $name in place")
+        } catch (e: Exception) {
+            // the old file goes back under its name and the copy goes; the cleanup is best effort, the error that stopped the write is the one reported
+            moved?.let { try { DocumentsContract.renameDocument(resolver, it, name) } catch (_: Exception) {} }
+            try { DocumentsContract.deleteDocument(resolver, copy) } catch (_: Exception) {}
+            throw e
+        }
+        try { DocumentsContract.deleteDocument(resolver, moved!!) } catch (_: Exception) {} // a leftover is removed by the next write
+        return placed
     }
 
     fun writeBytes(path: String, base64: String): JSONObject {
@@ -174,7 +234,10 @@ class Storage(private val activity: MainActivity) {
     fun remove(path: String) {
         val t = target(path)
         if (t.tree == null) throw BridgeError("unavailable", "a file you opened is not deleted from here", "storage")
+        // only a file: a folder, and the granted folder itself, would go with everything in it
+        if (t.segments.isEmpty()) throw BridgeError("error", "$path is a folder")
         val found = find(t) ?: return
+        if (found.second.dir) throw BridgeError("error", "$path is a folder")
         DocumentsContract.deleteDocument(resolver, found.first)
     }
 

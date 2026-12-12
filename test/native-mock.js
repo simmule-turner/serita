@@ -6,6 +6,7 @@ import { makeBridge } from '../app/interface/bridge.js';
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
+const MAX_READ = 16 * 1024 * 1024; // the most bytes of one file the shell reads
 const fromB64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
 
 /**
@@ -34,8 +35,9 @@ export function createMockShell(opts = {}) {
   const textOf = (f) => dec.decode(f.bytes);
   const conflict = (f) => ({ ok: false, conflict: { theirs: f ? textOf(f) : null, theirsVersion: f ? version(f) : null } });
 
+  const KEY = 'mock-key-0001';
   const methods = {
-    hello: () => ({ platform: 'android', version: 'mock', capabilities: caps }),
+    hello: () => ({ platform: 'android', version: 'mock', key: KEY, capabilities: caps }),
     'fs.pickFile': ({ mode, suggestedName }) => {
       const next = picks.files.shift();
       if (next === undefined || next === null) return null;
@@ -56,11 +58,13 @@ export function createMockShell(opts = {}) {
     'fs.read': ({ path }) => {
       const w = where(path);
       const f = w?.map.get(w.key);
+      if (f && f.bytes.length > MAX_READ) fail('error', 'the file is larger than 16 MB, which is more than this app opens');
       return f ? { text: textOf(f), version: version(f) } : null;
     },
     'fs.readBytes': ({ path }) => {
       const w = where(path);
       const f = w?.map.get(w.key);
+      if (f && f.bytes.length > MAX_READ) fail('error', 'the file is larger than 16 MB, which is more than this app opens');
       return f ? { base64: b64(f.bytes) } : null;
     },
     'fs.write': ({ path, text, baseVersion }) => {
@@ -123,9 +127,10 @@ export function createMockShell(opts = {}) {
 
   let bridge;
   const post = (json) => {
-    const { id, method, args } = JSON.parse(json);
+    const { id, method, args, key } = JSON.parse(json);
     queueMicrotask(() => {
       try {
+        if (method !== 'hello' && key !== KEY) fail('denied', 'the request does not carry the key from hello');
         const fn = methods[method];
         if (!fn) fail('unknown', `unknown method ${method}`);
         bridge.shell.reply(id, true, fn(args ?? {}));
@@ -137,6 +142,8 @@ export function createMockShell(opts = {}) {
   bridge = makeBridge(post);
   return {
     bridge,
+    /** A request as a frame that never saw the key would post it. */
+    postWithoutKey: (method, args = {}) => new Promise((resolve) => { const id = 9000 + Math.floor(Math.random() * 999); const wait = bridge.shell.reply; bridge.shell.reply = (rid, ok, payload) => { if (rid !== id) return wait(rid, ok, payload); bridge.shell.reply = wait; resolve({ ok, payload }); }; post(JSON.stringify({ id, method, args })); }),
     log,
     state: { files, folders },
     willPickFolder: (label, filesIn = {}) => picks.folders.push({ label, files: filesIn }),

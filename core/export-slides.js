@@ -33,6 +33,19 @@ const column = (v) => {
 };
 const step = (act) => { const m = /<\s*\+?(\d+)?/.exec(act ?? ''); return m && m[1] ? Number(m[1]) - 1 : null; };
 
+/** The deck's inline script. The page's Content-Security-Policy lists its hash, so a slide preview may run it and nothing else. */
+export const SLIDE_SCRIPT = `(()=>{const S=[...document.querySelectorAll('.slide')],B=document.getElementById('bar'),C=document.getElementById('count'),P=document.getElementById('prog');let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1)),k=0;
+const maxStep=s=>Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));
+function show(){S.forEach((s,n)=>s.classList.toggle('current',n===i));S[i].querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('hidden',+e.dataset.step>k));C.textContent=(i+1)+' / '+S.length;P.style.width=(S.length>1?i/(S.length-1)*100:100)+'%';try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+const next=()=>{if(k<maxStep(S[i]))k++;else if(i<S.length-1){i++;k=0}show()},prev=()=>{if(k>0)k--;else if(i>0){i--;k=maxStep(S[i])}show()};
+const go=n=>{i=Math.max(0,Math.min(S.length-1,n));k=0;show()};
+const fs=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const m={ArrowRight:next,PageDown:next,' ':next,Enter:next,ArrowDown:next,ArrowLeft:prev,PageUp:prev,Backspace:prev,ArrowUp:prev,Home:()=>go(0),End:()=>go(S.length-1),n:()=>document.body.classList.toggle('notes-on'),o:()=>document.body.classList.toggle('overview'),f:fs,Escape:()=>document.body.classList.remove('overview','notes-on')}[e.key];if(m){e.preventDefault();m()}});
+let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>50)d<0?next():prev()});
+document.getElementById('deck').addEventListener('click',e=>{if(e.target.closest('a,button,summary'))return;if(document.body.classList.contains('overview')){const s=e.target.closest('.slide');if(s){go(S.indexOf(s));document.body.classList.remove('overview')}return}const w=innerWidth;if(e.clientX<w/3)prev();else next()});
+document.getElementById('b-prev').onclick=prev;document.getElementById('b-next').onclick=next;document.getElementById('b-over').onclick=()=>document.body.classList.toggle('overview');document.getElementById('b-notes').onclick=()=>document.body.classList.toggle('notes-on');
+show()})();`;
+
 /**
  * @param {string} text
  * @param {{ subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date, theme?: string }} [opts]
@@ -208,17 +221,7 @@ img{max-width:100%;max-height:60vh}table{border-collapse:collapse}td,th{padding:
 body.overview #deck{overflow:auto;position:absolute;inset:0 0 28px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;padding:12px}
 body.overview .slide{display:block;position:relative;inset:auto;height:170px;overflow:hidden;font-size:9px;border:1px solid var(--muted);cursor:pointer}body.overview .slide.current{outline:3px solid var(--accent)}body.overview .hidden{visibility:visible}
 @media print{@page{size:landscape;margin:0}html,body{height:auto;overflow:visible}#bar{display:none}.slide{display:block!important;position:relative;inset:auto;height:100vh;page-break-after:always;overflow:hidden}.hidden{visibility:visible}.notes{display:none!important}}`;
-  const script = `(()=>{const S=[...document.querySelectorAll('.slide')],B=document.getElementById('bar'),C=document.getElementById('count'),P=document.getElementById('prog');let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1)),k=0;
-const maxStep=s=>Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));
-function show(){S.forEach((s,n)=>s.classList.toggle('current',n===i));S[i].querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('hidden',+e.dataset.step>k));C.textContent=(i+1)+' / '+S.length;P.style.width=(S.length>1?i/(S.length-1)*100:100)+'%';try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
-const next=()=>{if(k<maxStep(S[i]))k++;else if(i<S.length-1){i++;k=0}show()},prev=()=>{if(k>0)k--;else if(i>0){i--;k=maxStep(S[i])}show()};
-const go=n=>{i=Math.max(0,Math.min(S.length-1,n));k=0;show()};
-const fs=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const m={ArrowRight:next,PageDown:next,' ':next,Enter:next,ArrowDown:next,ArrowLeft:prev,PageUp:prev,Backspace:prev,ArrowUp:prev,Home:()=>go(0),End:()=>go(S.length-1),n:()=>document.body.classList.toggle('notes-on'),o:()=>document.body.classList.toggle('overview'),f:fs,Escape:()=>document.body.classList.remove('overview','notes-on')}[e.key];if(m){e.preventDefault();m()}});
-let x0=null;addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>50)d<0?next():prev()});
-document.getElementById('deck').addEventListener('click',e=>{if(e.target.closest('a,button,summary'))return;if(document.body.classList.contains('overview')){const s=e.target.closest('.slide');if(s){go(S.indexOf(s));document.body.classList.remove('overview')}return}const w=innerWidth;if(e.clientX<w/3)prev();else next()});
-document.getElementById('b-prev').onclick=prev;document.getElementById('b-next').onclick=next;document.getElementById('b-over').onclick=()=>document.body.classList.toggle('overview');document.getElementById('b-notes').onclick=()=>document.body.classList.toggle('notes-on');
-show()})();`;
+  const script = SLIDE_SCRIPT;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

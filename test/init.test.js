@@ -74,10 +74,13 @@ test('load: a bare name is beside the loading file, .el is tried first, a file t
   assert.deepEqual(r.report.map((x) => x.message), ['Loading itself again']);
 });
 
-test('holiday categories: nil turns one off, all three on is the default', async () => {
-  assert.equal((await run({ 'local:init.el': '(setq holiday-christian-holidays nil)' })).settings['calendar-holidays'], 'general solar');
-  assert.equal((await run({ 'local:init.el': '(setq holiday-solar-holidays nil holiday-general-holidays nil holiday-christian-holidays nil)' })).settings['calendar-holidays'], 'nil');
-  assert.equal((await run({ 'local:init.el': '(setq holiday-solar-holidays t)' })).settings['calendar-holidays'], '');
+test('holiday categories: nil turns one off, all seven on is the default, a full-list flag is kept as a word', async () => {
+  const set = async (src) => (await run({ 'local:init.el': src })).settings['calendar-holidays'];
+  assert.equal(await set('(setq holiday-christian-holidays nil)'), 'general hebrew islamic bahai chinese solar');
+  assert.equal(await set('(setq holiday-solar-holidays nil holiday-general-holidays nil holiday-christian-holidays nil holiday-hebrew-holidays nil holiday-islamic-holidays nil holiday-bahai-holidays nil holiday-oriental-holidays nil)'), 'nil');
+  assert.equal(await set('(setq holiday-solar-holidays t)'), '');
+  assert.equal(await set('(setq calendar-hebrew-all-holidays-flag t)'), 'general christian hebrew islamic bahai chinese solar all-hebrew');
+  assert.equal(await set('(setq calendar-chinese-all-holidays-flag nil)'), '');
 });
 
 test('values: wrong types are reported against the variable; defvar does not override; comments inside setq are fine', async () => {

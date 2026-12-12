@@ -623,17 +623,19 @@ ok((await page.locator('.sheet.calendar .arow').allTextContents()).some((t) => t
 await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
 // Settings: the holiday categories and whether holidays show in the agenda
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
-ok((await btn(/^Holidays General/).textContent()).includes('General +2'), 'all three holiday categories are on by default');
+ok((await btn(/^Holidays General/).textContent()).includes('General +6'), 'all seven holiday categories are on by default');
 await chip(/Holidays in the agenda/, 'On');
 ok((await btn(/Holidays in the agenda/).textContent()).includes('On'), 'Holidays in the agenda turns on');
 await lisp(/^Holidays General/, '(setq holiday-solar-holidays nil)');
-ok((await btn(/^Holidays General/).textContent()).includes('General +1'), 'a holiday category can be turned off');
+ok((await btn(/^Holidays General/).textContent()).includes('General +5'), 'a holiday category can be turned off');
 await sheet.getByLabel('Dismiss').click();
 // Holidays: the calendar lists them for the chosen day
 await page.click('#btn-view'); await btn(/^Calendar/).click();
 for (let i = 0; i < 13 && !/December/.test(await page.locator('.sheet.calendar .atitlebar').textContent()); i++) await page.locator('.sheet.calendar [aria-label="Later"]').click();
 await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^25$/ }).click();
 ok((await page.locator('.sheet.calendar .arow.holiday').allTextContents()).some((t) => t.includes('Christmas')), 'the calendar lists Christmas on December 25');
+await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^5$/ }).click();
+ok((await page.locator('.sheet.calendar .arow.holiday').allTextContents()).some((t) => t.includes('Hanukkah')), 'the calendar lists Hanukkah on December 5, 2026');
 await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
 
 // Settings, Emacs: every row is the Lisp an init file would hold, in a text box
@@ -766,6 +768,11 @@ await page.keyboard.type('upcase'); await page.keyboard.press('Enter');
 ok((await page.locator('.choice').allInnerTexts()).join(' ').includes('numbers by <'), 'then it lists the compare functions, with the default first');
 await page.keyboard.type('string<'); await page.keyboard.press('Enter');
 ok((await text()) === '| Apple | 12 |\n| apple | 2 |\n| fig | 1 |\n| pear | 3 |\n', 'C-c ^ f upcase string< sorts without regard to case');
+// a function of one's own: a lambda that makes the largest number first
+await at2('| a | 2 |\n| b | 30 |\n| c | 1 |\n', 1, 6); await ctrl('c'); await plain('^'); await page.keyboard.type('f');
+await page.keyboard.type('(lambda (s) (- (string-to-number s)))'); await page.keyboard.press('Enter');
+await page.keyboard.type('<'); await page.keyboard.press('Enter');
+ok((await text()) === '| b | 30 |\n| a | 2 |\n| c | 1 |\n', 'C-c ^ f takes a lambda as the key function');
 await at('\n', 1); await ctrl('c'); await plain('|');
 const room = await page.evaluate(() => Math.round(document.querySelector('#findbar input').getBoundingClientRect().width));
 ok(room >= 120, `the size question leaves room to type (${room}px)`);

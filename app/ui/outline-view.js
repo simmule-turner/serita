@@ -63,7 +63,7 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
         h('span', { class: 'gap' }, '  '),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
-        h('button', { class: 'title', onclick: () => on.actions(line) }, (hd.priority ? `[#${hd.priority}] ` : ''), ...(on.link ? inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null) : [hd.title])),
+        titleOf(line, hd, node, on, radios),
         hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
         dots.has(line) ? h('span', { class: 'dots' }, '…') : null,
         on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, '⠿') : null));
@@ -83,6 +83,37 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
   const chunks = [];
   for (let i = 0; i < rows.length; i += BLOCK) chunks.push(h('div', { class: 'ol-block' }, ...rows.slice(i, i + BLOCK)));
   root.replaceChildren(...chunks);
+}
+
+/**
+ * A heading's title. With no link in it the title is one button that opens the heading's actions. With links it is a row of text buttons and links in the order they
+ * are written, because a link cannot sit inside a button: a screen reader reaches each one, and a tap on the text, or on the gap after it, still opens the actions.
+ */
+function titleOf(line, hd, node, on, radios) {
+  const lead = hd.priority ? `[#${hd.priority}] ` : '';
+  if (!on.link) return h('button', { class: 'title', onclick: () => on.actions(line) }, lead, hd.title);
+  const parts = inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null);
+  const isLink = (n) => n instanceof Element && n.getAttribute('role') === 'link';
+  if (!parts.some(isLink)) return h('button', { class: 'title', onclick: () => on.actions(line) }, lead, ...parts);
+  const row = [];
+  let run = lead === '' ? [] : [lead];
+  // a space at the edge of a button is dropped by the browser, so the spaces around a run of text stay outside its button
+  const flush = () => {
+    if (run.length > 0) {
+      const before = typeof run[0] === 'string' ? /^\s*/.exec(run[0])[0] : '';
+      if (before) run[0] = run[0].slice(before.length);
+      const after = typeof run.at(-1) === 'string' ? /\s*$/.exec(run.at(-1))[0] : '';
+      if (after) run[run.length - 1] = run.at(-1).slice(0, run.at(-1).length - after.length);
+      const body = run.filter((x) => x !== '');
+      if (before) row.push(before);
+      if (body.length > 0) row.push(h('button', { class: 'tpart' }, ...body));
+      if (after) row.push(after);
+    }
+    run = [];
+  };
+  for (const n of parts) { if (isLink(n)) { flush(); row.push(n); } else run.push(n); }
+  flush();
+  return h('span', { class: 'title', onclick: (e) => { if (!e.target.closest('[role=link]')) on.actions(line); } }, ...row); // a text button's click reaches here too
 }
 
 /** A table as a grid. A tap on a cell goes to `on.cell(line, column)`; a width cookie shortens what the grid shows, not the text. */

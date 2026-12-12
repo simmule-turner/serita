@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.54';
+const VERSION = '0.17.56';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -72,6 +72,14 @@ const FILES = [
   'core/defun.js',
   'core/rect.js',
   'core/kmacro.js',
+  'core/edmacro.js',
+  'core/sortfn.js',
+  'core/astro.js',
+  'core/cal-hebrew.js',
+  'core/cal-islamic.js',
+  'core/cal-bahai.js',
+  'core/cal-china.js',
+  'core/calendars.js',
   'core/orgtree.js',
   'core/udiff.js',
   'core/diffmode.js',

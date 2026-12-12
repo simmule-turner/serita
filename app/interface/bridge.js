@@ -1,6 +1,9 @@
 // The bridge to a native shell. The shell (Kotlin on Android) puts one object on the page, SeritaAndroid, with a post(json) method;
 // each request is { id, method, args } and is answered by calling __seritaBridge.reply(id, ok, payload). Events the shell starts
 // come through __seritaBridge.event(name, payload). The methods are listed in shells/BRIDGE.md.
+// The shell hands every frame of the page the same SeritaAndroid object, including a sandboxed preview frame that runs the script of an
+// exported slide show. So `hello` is the one request that needs no key, its answer goes to the page's top frame only, and carries a key
+// that every later request must repeat; a preview frame can post a request but never learns the key.
 
 import { CapabilityUnavailable } from './contract.js';
 
@@ -21,6 +24,7 @@ export async function connectBridge(env = globalThis) {
 export function makeBridge(post) {
   let next = 1;
   const waiting = new Map();
+  let key;
   const listeners = new Map();
   const shell = {
     reply(id, ok, payload) {
@@ -34,8 +38,8 @@ export function makeBridge(post) {
   };
   const call = (method, args = {}) => new Promise((resolve, reject) => {
     const id = next++;
-    waiting.set(id, { resolve, reject });
-    try { post(JSON.stringify({ id, method, args })); } catch (e) { waiting.delete(id); reject(e); }
+    waiting.set(id, { resolve: method === 'hello' ? (answer) => { key = answer?.key; if (answer) delete answer.key; resolve(answer); } : resolve, reject });
+    try { post(JSON.stringify({ id, method, args, ...(key !== undefined && method !== 'hello' ? { key } : {}) })); } catch (e) { waiting.delete(id); reject(e); }
   });
   const on = (name, cb) => {
     if (!listeners.has(name)) listeners.set(name, new Set());

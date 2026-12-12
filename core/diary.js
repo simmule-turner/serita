@@ -1,5 +1,6 @@
 // The diary file: entries that start with a date or a %%(sexp), and the ones that fall on a day. Written from the behavior Emacs 30.1 showed
 // (conformance v0.1.25): which forms match, what the text is, the order within a day, and the calendar sexps.
+import { diaryFunctions } from './calendars.js';
 import { readForms, isSym } from './lisp-read.js';
 import { emacsRegexp } from './regexp.js';
 import { weather, weatherLine } from './weather.js';
@@ -244,6 +245,7 @@ export function ev(form, date, env = new Map()) {
         return progn(fn.body, scope);
       }
       if (hooks[name]) return hooks[name](args.map((_, i) => val(i)), date);
+      if (diaryFunctions[name]) return diaryFunctions[name](args.map((_, i) => val(i)), date, env);
       throw new Error(`Unsupported diary expression ${name}`);
     }
   }
@@ -292,7 +294,7 @@ export function diaryEntries(text, start, days, { style = 'american', sexpOnly =
     const here = [];
     for (const e of entries.filter((x) => x.sexp !== null)) {
       try {
-        const r = ev(readForms(e.sexp)[0], date);
+        const r = ev(readForms(e.sexp)[0], date, new Map([['entry', e.text]]));
         if (!truthy(r)) continue;
         if (r && typeof r === 'object' && Array.isArray(r.lines)) { for (const l of r.lines) here.push({ ...dt, text: l, line: e.line, quiet: e.quiet }); continue; }
         let said = e.text;

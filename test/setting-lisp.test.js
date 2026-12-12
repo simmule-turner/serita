@@ -36,8 +36,10 @@ test('the groups of forms keep their text and the holiday kinds list what is off
   const refile = "(setq org-refile-targets '((nil :maxlevel . 2)))\n(setq org-refile-use-outline-path t)";
   assert.equal(rowLisp('refile', (k) => (k === 'org-refile-settings' ? refile : undefined), DEFAULTS), refile);
   assert.equal((await lispRow('refile', refile, DEFAULTS)).set['org-refile-settings'], refile);
-  assert.equal(rowLisp('holidays', () => 'general solar', DEFAULTS), '(setq holiday-christian-holidays nil)');
-  assert.deepEqual((await lispRow('holidays', '(setq holiday-christian-holidays nil)', DEFAULTS)).set, { 'calendar-holidays': 'general solar' });
+  const four = 'general christian solar hebrew';
+  assert.equal(rowLisp('holidays', () => four, DEFAULTS), '(setq holiday-islamic-holidays nil)\n(setq holiday-bahai-holidays nil)\n(setq holiday-oriental-holidays nil)');
+  assert.deepEqual((await lispRow('holidays', '(setq holiday-islamic-holidays nil holiday-bahai-holidays nil holiday-oriental-holidays nil)', DEFAULTS)).set['calendar-holidays'], 'general christian hebrew solar');
+  assert.equal(rowLisp('holidays', () => 'general christian hebrew islamic bahai chinese solar all-islamic', DEFAULTS), '(setq calendar-islamic-all-holidays-flag t)');
 });
 
 test('text that is not valid for the row is refused with a reason', async () => {

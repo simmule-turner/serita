@@ -115,10 +115,12 @@ const ROWS = {
   refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
   'capture-templates': ['org-capture-templates'],
-  holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-solar-holidays'],
+  holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays', 'holiday-solar-holidays', 'calendar-hebrew-all-holidays-flag', 'calendar-islamic-all-holidays-flag', 'calendar-bahai-all-holidays-flag', 'calendar-chinese-all-holidays-flag'],
 };
 const GROUPED = { refile: 'org-refile-settings', 'agenda-prefix': 'org-agenda-prefix-settings', 'capture-templates': 'org-capture-templates', holidays: 'calendar-holidays' };
-const KINDS = ['general', 'christian', 'solar'];
+const KINDS = ['general', 'christian', 'hebrew', 'islamic', 'bahai', 'chinese', 'solar'];
+const KIND_VARIABLE = { general: 'holiday-general-holidays', christian: 'holiday-christian-holidays', hebrew: 'holiday-hebrew-holidays', islamic: 'holiday-islamic-holidays', bahai: 'holiday-bahai-holidays', chinese: 'holiday-oriental-holidays', solar: 'holiday-solar-holidays' };
+const FLAG_VARIABLE = { hebrew: 'calendar-hebrew-all-holidays-flag', islamic: 'calendar-islamic-all-holidays-flag', bahai: 'calendar-bahai-all-holidays-flag', chinese: 'calendar-chinese-all-holidays-flag' };
 
 export const hasLisp = (row) => row in ROWS;
 export const rowVariables = (row) => ROWS[row] ?? [];
@@ -160,10 +162,11 @@ function rhs(name, stored) {
  */
 export function rowLisp(row, get, defaults) {
   if (row === 'holidays') {
-    const v = get('calendar-holidays');
-    const on = v === undefined || v === '' ? KINDS : v === 'nil' ? [] : v.split(/\s+/);
-    const off = KINDS.filter((k) => !on.includes(k));
-    return off.length ? off.map((k) => `(setq holiday-${k}-holidays nil)`).join('\n') : ';; General, Christian and solar holidays are on, as Emacs does.';
+    const words = (get('calendar-holidays') ?? '').split(/\s+/).filter(Boolean);
+    const only = words.filter((w) => !w.startsWith('all-'));
+    const on = !words.length || (!only.length && words[0] !== 'nil') ? KINDS : only[0] === 'nil' ? [] : only;
+    const lines = [...KINDS.filter((k) => !on.includes(k)).map((k) => `(setq ${KIND_VARIABLE[k]} nil)`), ...Object.entries(FLAG_VARIABLE).filter(([k]) => words.includes(`all-${k}`)).map(([, v]) => `(setq ${v} t)`)];
+    return lines.length ? lines.join('\n') : ';; Every kind of holiday is on, as Emacs does; the full Hebrew, Islamic, Bahá’í and Chinese lists are off.';
   }
   if (GROUPED[row]) return get(GROUPED[row]) || defaults[GROUPED[row]];
   return ROWS[row].map((n) => `(setq ${n} ${rhs(n, get(keyOf(n)))})`).join('\n');

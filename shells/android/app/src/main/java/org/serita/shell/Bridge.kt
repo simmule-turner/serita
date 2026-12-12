@@ -23,13 +23,23 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private val notifier = Notifier(activity)
     private val incoming = ArrayList<JSONObject>()
 
+    /**
+     * The WebView gives this object to every frame of the page, including the sandboxed preview frame that runs the script of an exported
+     * slide show. `hello` needs no key and answers the top frame only; every other request must carry the key from that answer, which no
+     * other frame can read.
+     */
+    private val key = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID().toString()
+
     @JavascriptInterface
     fun post(json: String) {
-        val req = JSONObject(json)
-        val id = req.getInt("id")
+        val req = try { JSONObject(json) } catch (e: Exception) { return }
+        val id = req.optInt("id", -1)
+        if (id < 0) return
         worker.execute {
             try {
-                reply(id, true, dispatch(req.getString("method"), req.optJSONObject("args") ?: JSONObject()))
+                val method = req.getString("method")
+                if (method != "hello" && req.optString("key") != key) throw BridgeError("denied", "the request does not carry the key from hello")
+                reply(id, true, dispatch(method, req.optJSONObject("args") ?: JSONObject()))
             } catch (e: BridgeError) {
                 reply(id, false, JSONObject().put("code", e.code).put("message", e.message).also { if (e.capability != null) it.put("capability", e.capability) }.toString())
             } catch (e: Exception) {
@@ -74,22 +84,27 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
 
     /** Called on the main thread with an intent that started or came back to the app. */
     fun handle(intent: Intent) {
-        val item = when (intent.action) {
+        // another app builds this intent: a malformed extra must not take the app down
+        val item = try { itemOf(intent) } catch (e: Exception) { null } ?: return
+        synchronized(incoming) { incoming.add(item) }
+        web.evaluateJavascript("window.__seritaBridge && __seritaBridge.event('intent')", null)
+    }
+
+    private fun itemOf(intent: Intent): JSONObject? {
+        return when (intent.action) {
             Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data?.takeIf { it.scheme == "content" }?.let {
                 JSONObject().put("kind", "open").put("path", storage.adopt(it, intent.action == Intent.ACTION_EDIT || (intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0))
             }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { JSONObject().put("kind", "share").put("text", it) }
             else -> null
-        } ?: return
-        synchronized(incoming) { incoming.add(item) }
-        web.evaluateJavascript("window.__seritaBridge && __seritaBridge.event('intent')", null)
+        }
     }
 
     private fun hello(): JSONObject {
         val unavailable = { reason: String -> JSONObject().put("available", false).put("reason", reason) }
         val ok = JSONObject().put("available", true)
         return JSONObject()
-            .put("platform", "android").put("version", BuildConfig.VERSION_NAME)
+            .put("platform", "android").put("version", BuildConfig.VERSION_NAME).put("key", key)
             .put("capabilities", JSONObject()
                 .put("notify", notifier.problem()?.let(unavailable) ?: ok)
                 .put("links", ok).put("clipboard", ok).put("files", ok))
@@ -97,8 +112,10 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
 
     private fun openLink(url: String) {
         val uri = Uri.parse(url)
-        if (uri.scheme.isNullOrEmpty()) throw BridgeError("error", "not a link: $url")
-        onMain { activity.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // the page sends only these; a file:, content: or intent: address is never opened from here
+        if ((uri.scheme ?: "").lowercase() !in LINK_SCHEMES) throw BridgeError("error", "not a link this app opens: $url")
+        try { onMain { activity.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        catch (e: android.content.ActivityNotFoundException) { throw BridgeError("error", "No app on this phone opens ${uri.scheme}: links") }
     }
 
     private fun clipboard() = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -131,6 +148,8 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private fun await(start: ((Intent?) -> Unit) -> Unit): Intent? = Companion.await(activity, start)
 
     companion object {
+        private val LINK_SCHEMES = setOf("http", "https", "ftp", "news", "irc", "mailto")
+
         /** Starts something on the main thread and waits, on the calling worker thread, for the answer it passes to `done`. */
         fun await(activity: MainActivity, start: ((Intent?) -> Unit) -> Unit): Intent? {
             var answer: Intent? = null

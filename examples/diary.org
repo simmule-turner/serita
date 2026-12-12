@@ -23,6 +23,12 @@ Monday Standup
 %%(diary-float t 4 4) Thanksgiving
 %%(diary-cyclic 7 11 2 2026) Every seven days
 %%(diary-remind '(diary-date 12 25 2026) 3) Christmas
+* Other calendars
+%%(diary-hebrew-date)
+%%(diary-islamic-date)
+%%(diary-bahai-date)
+%%(diary-chinese-date)
+Each shows the date in that calendar on every day. %%(diary-hebrew-rosh-hodesh) marks Rosh Hodesh, its eve and the Sabbath that announces it. %%(diary-hebrew-omer) counts the forty-nine days of the omer, %%(diary-hebrew-parasha) names the Sabbath's reading (for Israel and the diaspora where they differ), and %%(diary-hebrew-sabbath-candles) shows the candle lighting on Fridays, eighteen minutes before sunset at the place set in Settings → Calendar. %%(diary-hebrew-birthday 1 1 2000) Dana's Hebrew birthday shows as "Dana (%d)'s 26th Hebrew birthday" and takes the date of birth in the usual calendar; %%(diary-hebrew-yahrzeit 5 3 2020) Yahrzeit shows "Yahrzeit of …: 1st anniversary" on the day, and with "(evening)" the evening before.
 * Birthdays from your contacts
 %%(org-contacts-anniversaries)
 * Sunrise and sunset

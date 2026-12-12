@@ -3,6 +3,7 @@
 import { readForms, isSym } from './lisp-read.js';
 import { ev } from './diary.js';
 import { season } from './solar.js';
+import { kindHolidays } from './calendars.js';
 
 const dow = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -108,24 +109,25 @@ function solar(y, zone) {
   return out;
 }
 
-/** What holidays to use: `which` lists 'general', 'christian' and 'solar'; `zone` is the time zone for the solar times; `localText` is the text of holiday-local-holidays. */
+/** What holidays to use: `which` lists 'general', 'christian', 'hebrew', 'islamic', 'bahai', 'chinese' and 'solar', and `all` those of them whose full list is wanted; `zone` is the time zone for the solar times; `localText` is the text of holiday-local-holidays. */
 const computed = new Map();
-export function holidaysOf(y, { which = ['general', 'christian', 'solar'], localText = '', zone = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
-  const key = `${y}|${which.join()}|${zone}|${localText}`;
+export function holidaysOf(y, { which = ['general', 'christian', 'hebrew', 'islamic', 'bahai', 'chinese', 'solar'], localText = '', zone = Intl.DateTimeFormat().resolvedOptions().timeZone, all = [] } = {}) {
+  const key = `${y}|${which.join()}|${zone}|${localText}|${all.join()}`;
   if (!computed.has(key)) {
     if (computed.size > 60) computed.clear();
-    computed.set(key, holidaysFor(y, which, localText, zone));
+    computed.set(key, holidaysFor(y, which, localText, zone, all));
   }
   return computed.get(key);
 }
 
-function holidaysFor(y, which, localText, zone) {
-  const all = [];
-  if (which.includes('general')) all.push(...GENERAL(y));
-  if (which.includes('christian')) all.push(...CHRISTIAN(y));
-  if (which.includes('solar')) all.push(...solar(y, zone));
-  if (which.length) all.push(...local(y, localText));
-  return all.filter((h) => h[1]).map(([m, d, name, extra]) => ({ y, m, d, name, ...extra }));
+function holidaysFor(y, which, localText, zone, all) {
+  const found = [];
+  if (which.includes('general')) found.push(...GENERAL(y));
+  if (which.includes('christian')) found.push(...CHRISTIAN(y));
+  for (const k of ['hebrew', 'islamic', 'bahai', 'chinese']) if (which.includes(k)) found.push(...kindHolidays(k, y, all.includes(k)));
+  if (which.includes('solar')) found.push(...solar(y, zone));
+  if (which.length) found.push(...local(y, localText));
+  return found.filter((h) => h[1]).map(([m, d, name, extra]) => ({ y, m, d, name, ...extra }));
 }
 
 /** The holidays Emacs lists for a displayed month: that month and the one before and after, in date order. */

@@ -27,6 +27,9 @@ export async function start() {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async ({ firstRun = false, ...options } = {}) => {
     const context = await newContext(options);
+    // The page's Content-Security-Policy must never block what the app does: any violation fails the script that caused it.
+    await context.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI} ${e.sample ?? ''}`)));
+    context.on('console', (m) => { if (m.text().startsWith('CSP violation')) { console.log(`FAIL  csp: ${m.text()}`); process.exitCode = 1; } });
     await context.route(/open-meteo\.com/, (route) => route.abort()); // no test depends on a live forecast service; weather.mjs answers it itself
     if (!firstRun) await context.addInitScript(() => { try { localStorage.setItem('serita.samples', 'seen'); } catch { /* unavailable */ } });
     return context;

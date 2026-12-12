@@ -101,7 +101,7 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 * Tables
 Commands for a table act on the table at the cursor. In the Outline view, tap a cell for its sheet.
 - org-table-align :: aligns the table and its columns to the widest field.
-- org-table-sort-lines :: sorts the rows between horizontal rules by a column, alphabetically, numerically or by time.
+- org-table-sort-lines :: sorts the rows between horizontal rules by a column, alphabetically, numerically or by time. With f it asks for a function that extracts each key (a name such as string-to-number, or a lambda) and one that compares two keys (empty for < on numbers and string< on text); F reverses the order. A key function that returns nil makes the key the text of the row from the field to the end of the line. An error in a function is shown and the table stays as it was.
 - org-table-blank-field :: empties the field at the cursor.
 - org-table-sum :: sums the numbers of the column, from the cursor upward, and shows the result.
 - org-table-recalculate :: applies the table's formulas to the row or the whole table.
@@ -216,6 +216,22 @@ Emacs's own keys, in the Text view.
 - kmacro-set-counter :: C-x C-k C-c sets the macro counter to the number given, or asks.
 - kmacro-add-counter :: C-x C-k C-a adds the number given, or asks, to the macro counter.
 - kmacro-set-format :: C-x C-k C-f sets how the counter is written: %d, %03d, x%02d- and so on; an empty answer goes back to %d.
+- kmacro-cycle-ring-next :: C-x C-k C-n makes the macro at the end of the ring the last one and puts the old last one at the front; the echo area shows it as Macro [counter]: keys. With an empty ring it says Only one keyboard macro defined.
+- kmacro-cycle-ring-previous :: C-x C-k C-p does the same the other way round.
+- kmacro-swap-ring :: C-x C-k C-t swaps the last macro and the first one on the ring.
+- kmacro-delete-ring-head :: C-x C-k C-d drops the last macro and takes the first one on the ring; when the ring is empty it leaves an empty macro and says Keyboard macro ring is now empty.
+- kmacro-view-macro :: shows the last macro and the counter in the echo area.
+- kmacro-view-macro-repeat :: C-x C-k C-v is the same.
+- kmacro-view-ring-2nd :: shows the first macro on the ring, as 2nd macro.
+- kmacro-call-ring-2nd :: runs the first macro on the ring as many times as the count says, and leaves the ring as it is.
+- kmacro-call-ring-2nd-repeat :: C-x C-k C-l is the same.
+- kmacro-name-last-macro :: C-x C-k n asks for a name; M-x with that name then runs the macro for the rest of the session.
+- kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;. A key repeated is written 2*C-f. Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were. C-x k RET closes the tab and leaves the macro as it was. Long lines wrap or not as the wrap setting says.
+- kmacro-edit-macro-repeat :: C-x C-k C-e is the same.
+- edit-kbd-macro :: C-x C-k e asks which macro to edit: C-x e for the last one, or the name of a macro you named.
+- edmacro-finish-edit :: C-c C-c in the *Edit Macro* tab. A Command: line with another name makes the text a macro of that name; a Key: line other than none is refused.
+- kmacro-to-register :: C-x C-k x asks for a register; C-x r j on it runs the macro.
+- kbd-macro-query :: C-x q; outside a macro it says Not defining or executing kbd macro.
 - quoted-insert :: C-q inserts the next key as it is: C-q C-a inserts the character 1, C-q TAB a tab. Octal digits insert a character by number (C-q 1 0 1 inserts A, after three digits or any other key); the key that ends the number is typed as usual. C-u 3 C-q repeats the character. C-q RET inserts a newline.
 - recenter-top-bottom :: C-l scrolls so the cursor line is in the middle of the screen; pressed again it goes to the top, then the bottom. With a number, C-u 3 C-l puts the line three lines from the top, and a negative number counts from the bottom.
 - move-to-window-line-top-bottom :: M-r moves the cursor to the middle line of the screen, then the top line, then the bottom line. With a number it goes to that screen line (negative counts from the bottom).

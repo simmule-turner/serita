@@ -13,7 +13,7 @@ for (const [id, c] of Object.entries(F).filter(([k]) => k.startsWith('ua-sort-')
   const f = split(c.keys);
   if (!f) continue;
   test(`Emacs sort with a function ${id}: ${c.keys}`, () => {
-    if (c.error) { assert.throws(() => sortFunctions(f.key, f.compare), /void/); return; }
+    if (c.error) { const r = sortRows(c.input, c.line - 1, c.col, f.kind, sortFunctions(f.key, f.compare)); assert.match(r.error, /void/); assert.equal(r.text, c.text); return; } // the function is looked up when the sort runs, and the table stays as it was
     assert.equal(sortRows(c.input, c.line - 1, c.col, f.kind, sortFunctions(f.key, f.compare)).text, c.text);
   });
 }

@@ -17,6 +17,8 @@ Put the cursor in the Item column and press C-c ^ then a to sort a-z; the rows b
 | Ben   |     7 |
 | Chloe |   100 |
 
+With f the sort asks for a function that extracts each key and one that compares two keys. In the Score column, answer =(lambda (s) (- (string-to-number s)))= and then =<= to put the largest score first; with F the order is reversed.
+
 * Make a table
 C-c | asks for a size such as 3x4 and makes an empty table. With text selected, C-c | turns each line into a row, split at tabs, commas or runs of spaces.
 
