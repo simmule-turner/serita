@@ -1,0 +1,72 @@
+[
+ {
+  "id": "blank",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCD/Zt8Bcowh3/0j0B2YXxyNpDwgBZ3d6nQbC5pvVBtSVCd8X7DcVMPE9G\nUDghNeM0WVGMS6l+wasvk6XFr5mVRE+bmsTmFHXo\n=pXty\n-----END PGP MESSAGE-----\n\n\n* Next\n",
+  "decrypted": "* H :crypt:\nsecret\n\n\n* Next\n"
+ },
+ {
+  "id": "body-next",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCDWSS9VPMFi//0j0BJI4KKxAXxvWJrQtZQSdKxGleIdql0j4kVhpE2LAe\nJ5a0ytxLdgQFeUlW6EkQ07CRkzsuHREoL856FMg7\n=1k//\n-----END PGP MESSAGE-----\n* Next\n",
+  "decrypted": "* H :crypt:\nsecret\n* Next\n"
+ },
+ {
+  "id": "child",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMC34iNCZ/FqPr/0lEBe7AIfhLtjRK3LTXDAXTf6XsmQ6C1rQpiKzNYbHwj\nKGNCCv71L2pN1lTGe8vxqnX5run1wuDRBGCa5xfZ+IETjdwx6EYJQaNOmbB7h8qX\ndZ0=\n=sYcq\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nsecret\n** Child\nchild body\n"
+ },
+ {
+  "id": "drawer",
+  "encrypted": "* H :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCrCL8+ApGV/z/0j0BLuxtOatwUv3Iw4t/1IarkFl/qdHOR36Pltkg4Nry\ndsyl0Lm/TtW77/0Vkcc0yY+PySWLMRRKfJxYIkZx\n=QTJn\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\nsecret\n"
+ },
+ {
+  "id": "empty-next",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCBnLTEtqfFZf/0jUBY3a8/zdmUMHJ5VztaS7bZFxlJqrmnqXP7w9otUIY\n0R0MiREBKxMKvLsFc8wli0mAeknBNg==\n=gyUw\n-----END PGP MESSAGE-----\n* Next\n",
+  "decrypted": "* H :crypt:\n* Next\n"
+ },
+ {
+  "id": "logbook",
+  "encrypted": "* TODO H :crypt:\n:LOGBOOK:\n- State \"DONE\" from \"TODO\" [2026-11-01 Sun 10:00]\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCf8tDucemX/r/0j0BwISrhmSq4ArFLpvGoVJ+4j9xKtc+SwiqbaRuC7Ob\n9qSSUqCs1mw7qVXzdOxKGNApKrVTTkf0DmaudBV3\n=AN5Q\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\n:LOGBOOK:\n- State \"DONE\" from \"TODO\" [2026-11-01 Sun 10:00]\n:END:\nsecret\n"
+ },
+ {
+  "id": "planning",
+  "encrypted": "* TODO H :crypt:\nSCHEDULED: <2026-11-26 Thu>\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCa5E4RZoS3Wn/0j0BZZEFwKLXwfGYBVlIJf0tZsOKivfetKGEVzSPnGPZ\n9yY1CkbjKsjBy5qwp32lWxbFRyPOWzNVzC3VXhtU\n=5FbH\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\nSCHEDULED: <2026-11-26 Thu>\nsecret\n"
+ },
+ {
+  "id": "planning-drawer",
+  "encrypted": "* H :crypt:\nDEADLINE: <2026-11-26 Thu>\n:PROPERTIES:\n:ID: 1\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCMYFc4ANciSH/0j0BPif6UFWi6oTqisEiZd1t34uAd3nPFjF7NZq4mYXF\nmJ0BSo+xhOYmVsppo2Uc6Uux8qeUWMQ1C3ESpgec\n=aIkb\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nDEADLINE: <2026-11-26 Thu>\n:PROPERTIES:\n:ID: 1\n:END:\nsecret\n"
+ },
+ {
+  "id": "clock",
+  "encrypted": "* TODO H :crypt:\nCLOCK: [2026-11-01 Sun 10:00]--[2026-11-01 Sun 11:00] =>  1:00\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCTHnKiGHClMj/0j0BzVla6uJ6YF4zmIuY+iVwhz64WVFSMd98EWVu6NAC\ndX8fjcxq3oxq+fVSv2PQI41Y/9fif+tlP6aI5Web\n=L7c+\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\nCLOCK: [2026-11-01 Sun 10:00]--[2026-11-01 Sun 11:00] =>  1:00\nsecret\n"
+ },
+ {
+  "id": "custom-drawer",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCm5JoiOk1rYz/0lcBFom/cHlo/eTc2L1Nr2asTaXQ641Dcdzl6IAPxcW8\n7dyIPNX/xsed4d7Ws2rV2ARKsiSBTzHGwRfhjU0N9W1YhP7uff4aqzCu7lb6rOR4\nBvYhof8WJMk=\n=XpRj\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\n:MYDRAWER:\ninside\n:END:\nsecret\n"
+ },
+ {
+  "id": "drawer-only",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCpKRcQkagAVD/0k8B/VtlvREalgTQFbRTXkAnw7Ymu6+zXj3JrL6fVAL2\nGFxsvmcksNPbIsu3ecdUKrhzCyGRd+3d3jvx2lUQ54AR0K9CzXtbyW8DrQM6yxzD\n=Ouzn\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\n:MYDRAWER:\ninside\n:END:\n"
+ },
+ {
+  "id": "logbook-clock",
+  "encrypted": "* TODO H :crypt:\n:LOGBOOK:\nCLOCK: [2026-11-01 Sun 10:00]--[2026-11-01 Sun 11:00] =>  1:00\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCDyapotGyJMz/0j0BLR/TY50sGHWuPipqiH5t0QeiqIqCK6JeSZTMGWkw\n/sq0QMsPr2fJHfrwko+PaCR1gjKrDjQD1nFGaO0/\n=7Oym\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\n:LOGBOOK:\nCLOCK: [2026-11-01 Sun 10:00]--[2026-11-01 Sun 11:00] =>  1:00\n:END:\nsecret\n"
+ },
+ {
+  "id": "props-logbook",
+  "encrypted": "* TODO H :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\n:LOGBOOK:\n- State \"DONE\" from \"TODO\" [2026-11-01 Sun 10:00]\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCslomRImueov/0j0Bov3/JfYrSiE4RmLlH4bt6RFMSdQ0Gk/BbKlpMp+I\n+00MIoDFeSLSisDX8tSFzF+bRonG+G79vLr17sLi\n=rqtu\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* TODO H :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\n:LOGBOOK:\n- State \"DONE\" from \"TODO\" [2026-11-01 Sun 10:00]\n:END:\nsecret\n"
+ },
+ {
+  "id": "text-before-drawer",
+  "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCIq8CEos9EWj/0lYBRXhAMU3E/JxT+DqZ/FYqYjecV4IYuBXTp84kdMmt\ngS7BSGjJ5NjGFg/Q01bmS7Uv6RTGxiaONI+1wQbT/RRVhcOUTQ7SY1cMXXG3zuBn\nTwzpWzkLdQ==\n=imB7\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* H :crypt:\nsecret\n:MYDRAWER:\ninside\n:END:\n"
+ }
+]

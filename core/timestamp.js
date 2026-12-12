@@ -181,6 +181,16 @@ export function setPlanning(text, line, keyword, stamp) {
   return { text: lines.map((l) => l.text + l.eol).join(''), line };
 }
 
+/** The date SCHEDULED or DEADLINE gives the heading at `line` (a Date at midnight), or null when it has none. */
+export function planningDate(text, line, keyword) {
+  const lines = splitLines(text);
+  const l = lines[line + 1];
+  if (!l || !/^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(l.text)) return null;
+  const st = planningOf(l.text).find(([k]) => k === keyword)?.[1];
+  const m = st && /(\d{4})-(\d\d)-(\d\d)/.exec(st);
+  return m ? utc(+m[1], +m[2], +m[3]) : null;
+}
+
 /** The entry's planning line without `keyword`; the line goes when nothing else is on it. */
 export function removePlanning(text, line, keyword) {
   const lines = splitLines(text);

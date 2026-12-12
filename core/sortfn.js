@@ -80,14 +80,20 @@ const isNumber = (x) => typeof x === 'number' || typeof x === 'bigint' || (x !==
  * @param {string} [functions] the init file's defuns
  */
 export function userCompare(text, functions = '') {
+  const key = `${functions}\u0000${text}`;
+  if (compiled.has(key)) return compiled.get(key);
   let form;
   try { form = functionForm(text); } catch (e) { throw new Error(e.message); }
   if (form && form.quote !== undefined) form = form.quote; // 'f or '(lambda ...)
   if (isSym(form)) form = [FUNCTION, form];
   const lisp = makeLisp(readForms(functions));
-  return (a, b) => {
+  // The setting's value is evaluated once, as setq does: a closure over a let variable keeps that variable between calls and between agenda rebuilds
+  // (conformance 0.1.177: a counter in the let went on counting through the whole sort, and the closure printed as #[(a b) body ((n . 6))]).
+  let fn;
+  try { fn = lisp.evaluateIn([form], new Map()); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
+  const compare = (a, b) => {
     let r;
-    try { r = lisp.evaluateIn([[FUNCALL, form, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
+    try { r = lisp.evaluateIn([[FUNCALL, { sym: '--f--' }, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--f--', fn], ['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
     // Emacs 30.1 (conformance 0.1.178): only the whole numbers 1 and -1 order a pair, nil and any other number leave it a tie, anything else is a type error.
     const ask = (fn) => lisp.evaluateIn([[{ sym: fn }, { sym: '--r--' }]], new Map([['--r--', r]]));
     if (!truthy(r)) return 0;
@@ -96,7 +102,15 @@ export function userCompare(text, functions = '') {
     const n = Number(r);
     return n === 1 || n === -1 ? n : 0;
   };
+  compare.value = () => fn;
+  if (compiled.size >= 8) compiled.delete(compiled.keys().next().value);
+  compiled.set(key, compare);
+  return compare;
 }
+/** The compare functions made so far, by their text: the closure inside keeps its variables for as long as the setting is the same. */
+const compiled = new Map();
+/** Forgets them (the init file was reloaded: Emacs makes the closures again). */
+export const resetUserCompare = () => compiled.clear();
 
 /**
  * The functions of a sort, from what the two prompts were answered. An empty compare answer is sort-subr's default: < for numbers, string< for text.

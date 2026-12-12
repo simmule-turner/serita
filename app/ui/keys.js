@@ -20,7 +20,6 @@ export function chordOf({ key, ctrl = false, meta = false, shift = false }) {
  * @param {Record<string, string>} bindings  chord or "chord chord" to command name
  */
 export function createKeymap(bindings) {
-  const seqs = Object.keys(bindings);
   let pending = [];
   return {
     pending: () => pending.join(' '),
@@ -31,6 +30,7 @@ export function createKeymap(bindings) {
     press(chord) {
       if (chord === 'C-g' && pending.length > 0) { pending = []; return { kind: 'none', echo: 'Quit' }; }
       const seq = [...pending, chord].join(' ');
+      const seqs = Object.keys(bindings); // read each time: a macro bound to a key adds to the table
       if (bindings[seq]) { pending = []; return { kind: 'run', command: bindings[seq] }; }
       if (seqs.some((s) => s.startsWith(`${seq} `))) { pending = [...pending, chord]; return { kind: 'prefix', echo: `${seq}-` }; }
       const had = pending.length > 0;
@@ -163,6 +163,8 @@ export const TEXT_KEYS = Object.freeze({
   'C-x C-k C-v': 'kmacro-view-macro-repeat',
   'C-x C-k C-l': 'kmacro-call-ring-2nd-repeat',
   'C-x C-k n': 'kmacro-name-last-macro',
+  'C-x C-k b': 'kmacro-bind-to-key',
+  'C-x C-k l': 'kmacro-edit-lossage',
   'C-x C-k RET': 'kmacro-edit-macro',
   'C-x C-k C-e': 'kmacro-edit-macro-repeat',
   'C-x C-k e': 'edit-kbd-macro',

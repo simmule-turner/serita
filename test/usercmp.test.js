@@ -49,3 +49,32 @@ test('oracle 0.1.178: only 1 and -1 order a pair; nil and other numbers tie; oth
   assert.throws(() => run("'(1)"), /number-or-marker-p, \(1\)$/);
   assert.throws(() => run("'foo"), /number-or-marker-p, foo$/);
 });
+
+// Conformance 0.1.177: a function that closes over a let variable keeps the variable (Emacs 30.1, Org 9.7.11).
+import { todoList } from '../core/agenda.js';
+import { show } from '../core/lisp-lib.js';
+const DOC = '* TODO charlie task\n* TODO alpha task\n* TODO bravo task\n* TODO delta task\n* TODO echo task\n';
+const todoOrder = (fn) => {
+  const sorting = parseStrategy("((todo user-defined-up))");
+  sorting.user = fn;
+  return todoList([{ name: 'ag.org', category: 'ag', text: DOC, id: 1 }], { sorting }).text.split('\n').filter((l) => /^ +ag: +TODO /.test(l)).map((l) => l.replace(/^.*TODO /, ''));
+};
+const CLOSURES = {
+  'const-neg': ['(let ((k -1)) (lambda (a b) k))', ['echo task', 'delta task', 'bravo task', 'alpha task', 'charlie task'], '#[(a b) (k) ((k . -1))]'],
+  'const-pos': ['(let ((k 1)) (lambda (a b) k))', ['charlie task', 'alpha task', 'bravo task', 'delta task', 'echo task'], '#[(a b) (k) ((k . 1))]'],
+  counter: ['(let ((n 0)) (lambda (a b) (setq n (1+ n)) (if (> n 3) 1 -1)))', ['delta task', 'bravo task', 'alpha task', 'charlie task', 'echo task'], '#[(a b) ((setq n (1+ n)) (if (> n 3) 1 -1)) ((n . 6))]'],
+  order: ['(let ((order \'("echo" "alpha" "delta"))) (lambda (a b) (let ((ia (or (cl-position-if (lambda (w) (string-match-p w a)) order) 9)) (ib (or (cl-position-if (lambda (w) (string-match-p w b)) order) 9))) (cond ((< ia ib) -1) ((> ia ib) 1)))))', ['echo task', 'alpha task', 'delta task', 'charlie task', 'bravo task'], null],
+};
+for (const [id, [text, want, printed]] of Object.entries(CLOSURES)) {
+  test(`oracle 0.1.177: closure over a let variable, ${id}`, () => {
+    const f = cmp178(text);
+    assert.deepEqual(todoOrder(f), want);
+    if (printed) assert.equal(show(f.value()), printed);
+  });
+}
+test('a plain lambda prints with t as its environment, and the closure is the same one on the next call', () => {
+  assert.equal(show(cmp178('(lambda (a b) k)').value()), '#[(a b) (k) (t)]');
+  const f = cmp178('(let ((n 0)) (lambda (a b) (setq n (1+ n)) (if (> n 1) 1 -1)))');
+  assert.equal(f('a', 'b'), -1);
+  assert.equal(cmp178('(let ((n 0)) (lambda (a b) (setq n (1+ n)) (if (> n 1) 1 -1)))')('a', 'b'), 1);
+});

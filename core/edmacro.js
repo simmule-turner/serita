@@ -31,11 +31,29 @@ export function formatEdit(steps, commandFor, command = 'last-kbd-macro') {
     lines.push(`${n > 1 ? `${n}*` : ''}${key}${name ? `\t\t\t;; ${name}` : ''}`);
     i += n;
   }
-  const original = units.map((u) => u.key).join(' ');
-  return `${HEADER}\n;; Original keys: ${original}\n\nCommand: ${command}\nKey: none\n\nMacro:\n\n${lines.map((l) => `${l}\n`).join('')}`;
+  // Emacs writes each run of the same key as N*key on the Original keys line (conformance 0.1.183: "2*C-f 2*a C-f", "a 2*RET", "2*M-x y"); other keys one after the other
+  const original = [];
+  for (let i = 0; i < units.length;) {
+    let n = 1;
+    while (i + n < units.length && units[i + n].key === units[i].key) n++;
+    original.push(n > 1 ? `${n}*${units[i].key}` : units[i].key);
+    i += n;
+  }
+  return `${HEADER}\n;; Original keys: ${original.join(' ')}\n\nCommand: ${command}\nKey: none\n\nMacro:\n\n${lines.map((l) => `${l}\n`).join('')}`;
 }
 
 const KEY = /^(?:[CMSsHA]-)*(?:<[^<>\s]+>|RET|SPC|TAB|DEL|ESC|LFD|NUL|[^\s])$/;
+
+/** A key or key sequence as typed in a question ("C-c a", "M-f"): its keys, or an error for a word that is not a key. */
+export function parseKeys(text) {
+  const keys = text.trim().split(/\s+/).filter(Boolean);
+  if (keys.length === 0) throw new Error('No key given');
+  for (const k of keys) if (!KEY.test(k)) throw new Error(`Invalid key: ${k}`);
+  return keys;
+}
+
+/** The line C-c C-q adds to the editing buffer for a key (or key sequence): the key, then the command it runs after ";;". */
+export const keyLine = (key, name) => `${key}${name ? `\t\t\t;; ${name}` : ''}\n`;
 
 /** Reads the editing buffer: the command and key it names and the key tokens of the macro. Throws on a token that is not a key. */
 export function parseEdit(text) {

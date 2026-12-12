@@ -13,12 +13,18 @@ const BLANK = /^[ \t]*$/;
 
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
 
-/** The line after the planning line and the property drawer: org-end-of-meta-data. */
+/** The line after the planning line, the property drawer and a :LOGBOOK: drawer (Emacs 30.1, 0.1.177). */
 function metaEnd(lines, h) {
   const d = drawerOf(lines, h);
-  return d.begin === null ? d.at : d.end + 1;
+  let at = d.begin === null ? d.at : d.end + 1;
+  if (at < h.end && /^[ \t]*:LOGBOOK:[ \t]*$/i.test(lines[at].text)) {
+    let end = at + 1;
+    while (end < h.end && !/^[ \t]*:END:[ \t]*$/i.test(lines[end].text)) end++;
+    if (end < h.end) return end + 1;
+  }
+  while (at < h.end && /^[ \t]*CLOCK:/.test(lines[at].text)) at++; // a CLOCK line outside a drawer stays in the clear too
+  return at;
 }
-
 function locate(text, line) {
   const a = analyze(text);
   const h = a.heads.find((x) => x.line === line);

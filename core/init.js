@@ -124,6 +124,7 @@ const SIMPLE = {
   'org-clock-in-switch-to-state': ['org-clock-in-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
   'org-clock-out-switch-to-state': ['org-clock-out-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
   'org-clock-out-when-done': ['org-clock-out-when-done', bool],
+  'epa-file-cache-passphrase-for-symmetric-encryption': ['epa-file-cache-passphrase-for-symmetric-encryption', bool],
   'org-clock-mode-line-total': ['org-clock-mode-line-total', word],
   'org-clock-clocked-in-display': ['org-clock-clocked-in-display', word],
   'org-clock-string-limit': ['org-clock-string-limit', (v) => { if (!Number.isInteger(v) || v < 0) throw new Error('Expected a non-negative integer'); return String(v); }],

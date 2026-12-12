@@ -77,3 +77,14 @@ test('a heading with no line break at the end of the buffer gets one, so the blo
   assert.equal(isEncrypted(e, 0), true);
   assert.equal(withDecrypted(e, 0, ''), '* H :crypt:\n');
 });
+
+test('entry layouts of run 0.1.177: where the message goes and which blank lines stay (Emacs 30.1, Org 9.7.11)', () => {
+  const cases = JSON.parse(readFileSync(new URL('./fixtures/oracle/crypt-layouts.json', import.meta.url)));
+  for (const c of cases) {
+    const a = armoredOf(c.encrypted, 0);
+    assert.ok(a, c.id);
+    const { plain } = plainOf(c.decrypted, 0);
+    assert.equal(withEncrypted(c.decrypted, 0, a.armored), c.encrypted, `${c.id}: encrypting`);
+    assert.equal(withDecrypted(c.encrypted, 0, plain), c.decrypted, `${c.id}: decrypting`);
+  }
+});

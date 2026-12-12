@@ -28,5 +28,23 @@
   "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n  (defun one ()\n    1)\n  (defun two ()\n    2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"a\")\n  (message \"b\")\n#+end_src\n\nmore text 1\n",
   "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
   "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n  1)\n(defun two ()\n  2)\n;; Code:1 ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"a\")\n(message \"b\")\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-named",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link\n\n* Code\n#+name: first\n#+begin_src emacs-lisp\n  (a-changed)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b-changed)\n#+end_src\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link\n\n* Code\n#+name: first\n#+begin_src emacs-lisp\n(a)\n#+end_src\n\n#+begin_src emacs-lisp\n(b)\n#+end_src\n",
+  "tangled": ";; [[file:dtsrc.org::first][first]]\n(a-changed)\n;; first ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(b-changed)\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-no-end-line",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n  1)\n(defun two ()\n  2)\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"hi\")\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-tab-lines",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n  (defun one ()\n\t  1)\n  (defun two ()\n    2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n\t1)\n(defun two ()\n  2)\n;; Code:1 ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"hi\")\n;; Code:2 ends here\n"
  }
 ]

@@ -195,6 +195,32 @@ export function parseArchiveLocation(loc, fileName) {
 
 const ensureBlankBefore = (lines, at) => { if (at > 0 && lines[at - 1].text.trim() !== '') { if (lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' }; lines.splice(at, 0, { text: '', eol: '\n' }); return at + 1; } return at; };
 
+/**
+ * C-u C-c C-x C-a: archives, one by one and in document order, every entry below the heading that is not an open (not done) TODO state; the heading itself stays.
+ * Run 0.1.178 (Emacs 30.1): DONE children go, children with no keyword go, TODO children stay. Same arguments as archiveSubtree;
+ * returns the last result with the number of entries archived, or the text unchanged with count 0.
+ */
+export async function archiveFinished(text, line, opts) {
+  const pick = (t) => { const a = analyze(t); const top = a.heads.find((x) => x.line === line); const open = new Set(a.todo.open); return top ? a.heads.filter((x) => x.line > top.line && x.line < top.end && !a.heads.some((y) => y.line >= x.line && y.line < x.end && y.todo && open.has(y.todo))) : []; };
+  let t = text;
+  let archiveText = opts.archiveText;
+  let archive = null;
+  let message = null;
+  let count = 0;
+  // Emacs asks "Move subtree to archive? (no open TODO items)" for each candidate; a no leaves it and goes on (run 0.1.183)
+  for (let skipped = 0; ; ) {
+    const next = pick(t)[skipped];
+    if (!next) break;
+    if (opts.confirm && !(await opts.confirm('Move subtree to archive? (no open TODO items)'))) { skipped++; continue; }
+    const r = archiveSubtree(t, next.line, { ...opts, archiveText });
+    t = r.text;
+    if (r.archive) { archive = r.archive; archiveText = r.archive.text; }
+    message = r.message;
+    count++;
+  }
+  return { text: t, archive, message, count };
+}
+
 /** The properties org-archive-save-context-info saves, in the order Emacs writes them. */
 export const ARCHIVE_CONTEXT = ['time', 'file', 'olpath', 'category', 'todo', 'itags'];
 

@@ -120,8 +120,8 @@ await god('x', '(', 'f', 'f', 'x', ')'); await settle(); // C-f C-f
 await mx('kmacro-edit-macro');
 ok(/\*Edit Macro\*/.test(await page.locator('.tab.current').textContent()), 'C-x C-k RET opens the *Edit Macro* tab');
 const edit = await value();
-ok(edit.startsWith(';; Keyboard Macro Editor.  Press C-c C-c to finish; press C-x k RET to cancel.\n;; Original keys: C-f C-f\n\nCommand: last-kbd-macro\nKey: none\n\nMacro:\n\n2*C-f\t\t\t;; ') && /\(Edmacro\)/.test(await page.locator('#modeline').textContent()), `it holds the header and 2*C-f (${JSON.stringify(edit)})`);
-await page.evaluate(() => { const e = document.getElementById('editor'); e.value = e.value.replace('2*C-f', '3*C-f'); e.dispatchEvent(new Event('input')); e.focus(); });
+ok(edit.startsWith(';; Keyboard Macro Editor.  Press C-c C-c to finish; press C-x k RET to cancel.\n;; Original keys: 2*C-f\n\nCommand: last-kbd-macro\nKey: none\n\nMacro:\n\n2*C-f\t\t\t;; ') && /\(Edmacro\)/.test(await page.locator('#modeline').textContent()), `it holds the header and 2*C-f (${JSON.stringify(edit)})`);
+await page.evaluate(() => { const e = document.getElementById('editor'); const i = e.value.lastIndexOf('2*C-f'); e.value = `${e.value.slice(0, i)}3*C-f${e.value.slice(i + 5)}`; e.dispatchEvent(new Event('input')); e.focus(); });
 await godOn(); // a keyboard's own C-c stays copy: the prefix comes from god-mode
 await god('c', 'c'); await settle();
 ok(/Compiling keyboard macro\.\.\.done/.test(await msg()) && !/Edit Macro/.test(await page.locator('#tabs').textContent()), `C-c C-c closes the tab (${await msg()})`);

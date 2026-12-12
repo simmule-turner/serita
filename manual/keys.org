@@ -51,7 +51,7 @@ Folding is the same in the Outline and Text views.
 - org-sort :: sorts the entries below the heading, the items of the list, or the lines of the table by the column.
 
 * Dates, states and priorities
-- org-todo :: changes the TODO keyword of the heading, with a menu of the keywords.
+- org-todo :: changes the TODO keyword of the heading, with a menu of the keywords. With C-u it asks for a note about the change.
 - org-shiftright :: moves to the next TODO keyword, or to the next date or option where the cursor is on one.
 - org-shiftleft :: moves to the previous TODO keyword, or to the previous date or option.
 - org-schedule :: sets the SCHEDULED date of the entry.
@@ -64,7 +64,7 @@ Folding is the same in the Outline and Text views.
 - org-set-effort :: sets the Effort property of the entry.
 - org-encrypt-entry :: encrypts the entry with a passphrase asked twice: the heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. An entry that is already encrypted is left alone.
 - org-decrypt-entry :: asks for the passphrase and puts the text of the entry back.
-- org-encrypt-entries :: encrypts every entry tagged ~:crypt:~ with one passphrase.
+- org-encrypt-entries :: encrypts every entry tagged ~:crypt:~ with one passphrase, asked once for the command.
 - org-decrypt-entries :: decrypts every encrypted entry tagged ~:crypt:~ with one passphrase.
 - org-add-note :: adds a note to the entry's log.
 - org-clock-in :: starts the clock on the heading.
@@ -192,10 +192,10 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 
 * Capture, refile and archive
 - org-capture :: records a new entry from a template, at its target.
-- org-refile :: moves the entry under another heading, in this file or another.
+- org-refile :: moves the entry under another heading, in this file or another. C-u (or any number except 0 and 3) only visits the target.
 - org-refile-copy :: copies the entry under another heading and keeps the original.
 - org-refile-cache-clear :: forgets the list of refile targets so that it is read again.
-- org-archive-subtree :: ~C-c $~ or ~C-c C-x C-s~ moves the subtree to the archive file.
+- org-archive-subtree :: ~C-c $~ or ~C-c C-x C-s~ moves the subtree to the archive file. With C-u it archives the entries below the heading that are not open TODOs and keeps the heading; with C-u C-u it does nothing.
 - org-archive-to-archive-sibling :: moves the subtree to an Archive heading beside it.
 - org-toggle-archive-tag :: adds or removes the ARCHIVE tag, which keeps the tree folded.
 
@@ -233,7 +233,10 @@ Emacs's own keys, in the Text view.
 - kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;. A key repeated is written 2*C-f. Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were. C-x k RET closes the tab and leaves the macro as it was. Long lines wrap or not as the wrap setting says.
 - kmacro-edit-macro-repeat :: C-x C-k C-e is the same.
 - edit-kbd-macro :: C-x C-k e asks which macro to edit: C-x e for the last one, or the name of a macro you named.
-- edmacro-finish-edit :: C-c C-c in the *Edit Macro* tab. A Command: line with another name makes the text a macro of that name; a Key: line other than none is refused.
+- edmacro-finish-edit :: C-c C-c in the *Edit Macro* tab. A Command: line with another name makes the text a macro of that name; a Key: line with a key, such as M-j or C-c a, binds the macro to it.
+- edmacro-insert-key :: C-c C-q in the *Edit Macro* tab asks for a key, such as C-b or C-x C-s, and adds its line with the command it runs after ;;.
+- kmacro-bind-to-key :: C-x C-k b asks for a key and binds the last macro to it. A digit is bound as C-x C-k and the digit; a key that already runs a command asks "Bind anyway?"; a plain letter is refused, since it would take over typing.
+- kmacro-edit-lossage :: C-x C-k l opens the last keys you typed (up to 300: commands, arrow keys, typed text and Backspace or Delete) in the *Edit Macro* tab; C-c C-c makes them the last macro.
 - kmacro-to-register :: C-x C-k x asks for a register; C-x r j on it runs the macro.
 - kbd-macro-query :: C-x q; outside a macro it says Not defining or executing kbd macro.
 - quoted-insert :: C-q inserts the next key as it is: C-q C-a inserts the character 1, C-q TAB a tab. Octal digits insert a character by number (C-q 1 0 1 inserts A, after three digits or any other key); the key that ends the number is typed as usual. C-u 3 C-q repeats the character. C-q RET inserts a newline.

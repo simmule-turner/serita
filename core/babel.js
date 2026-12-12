@@ -762,6 +762,20 @@ export async function tangle(text, file, ctx) {
   return [...files].map(([n, parts]) => [n, parts.map((p, i) => (i && p.padded ? `\n${p.body}` : p.body)).join('')]);
 }
 
+/** Width of a line's leading whitespace, a tab going to the next multiple of 8. */
+const leadWidth = (l) => { let w = 0; for (const c of l) { if (c === ' ') w++; else if (c === '\t') w = (w + 8) >> 3 << 3; else break; } return w; };
+/** The block's body replaced by `code`, every non-empty line moved right by the block's indentation plus two columns and written with tabs where eight columns fit (indent-rigidly with indent-tabs-mode). */
+function rigid(text, b, code) {
+  const by = b.indent.length + 2;
+  const body = code.replace(/\n$/, '').split('\n').map((l) => {
+    if (!l.trim()) return '';
+    const w = leadWidth(l) + by;
+    return '\t'.repeat(w >> 3) + ' '.repeat(w & 7) + l.replace(/^[ \t]*/, '');
+  });
+  const lines = text.split('\n');
+  return [...lines.slice(0, b.begin + 1), ...body, ...lines.slice(b.end)].join('\n');
+}
+
 /**
  * org-babel-detangle: the code between the link comments of a tangled file goes back into the source blocks the comments point to.
  * Returns the edits as { file, text, count }, one per source file; `readSource(name)` gives the text of a source file (name as the comment writes it) or null.
@@ -789,12 +803,14 @@ export async function detangle(tangled, tangledName, readSource) {
       const src = text.split('\n');
       const title = f.search.slice(1);
       const at = src.findIndex((l) => { const m = /^\*+[ \t]+(.*?)(?:[ \t]+:[^\s]*:)?[ \t]*$/.exec(l); return m && m[1].replace(/^(?:TODO|DONE|[A-Z]{3,})[ \t]+/, '') === title; });
-      if (at < 0) fail(`Search failed: ${f.search}`);
+      if (at < 0) fail(`No match for fuzzy expression: ${f.search}`);
       const next = src.findIndex((l, k) => k > at && /^\*+[ \t]/.test(l));
       b = blocks(text).filter((x) => x.begin > at && (next < 0 || x.begin < next))[n - 1];
     } else b = blockNamed(text, f.search);
+    if (!b && f.search.startsWith('*')) { count++; continue; } // a heading with fewer blocks than the comment says: Emacs skips it and still counts it (run 0.1.183)
     if (!b) fail(`Cannot find the source block for ${f.label}`);
-    texts.set(f.file, writeBack(text, b.begin, f.code.replace(/\n?$/, '\n')));
+    if (f.code === '') fail('Not in tangled code');
+    texts.set(f.file, rigid(text, b, f.code));
     count++;
   }
   return { count, files: [...texts].map(([file, text]) => ({ file, text })) };

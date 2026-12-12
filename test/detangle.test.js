@@ -29,3 +29,18 @@ test('the count is the number of blocks written back', async () => {
 test('a source file that cannot be read is an error', async () => {
   await assert.rejects(detangle(cases[0].tangled, 'x.el', async () => null), /Cannot read/);
 });
+
+test('an emptied block is an error (run 0.1.181)', async () => {
+  await assert.rejects(detangle(';; [[file:dtsrc.org::*Code][Code:1]]\n;; Code:1 ends here\n', 'dtout.el', async () => '* Code\n#+begin_src emacs-lisp\n(a)\n#+end_src\n'), /Not in tangled code/);
+});
+
+test('a renamed source heading is an error (run 0.1.182)', async () => {
+  await assert.rejects(detangle(';; [[file:dtsrc.org::*Code][Code:1]]\n(a)\n;; Code:1 ends here\n', 'dtout.el', async () => '* Renamed\n#+begin_src emacs-lisp\n(a)\n#+end_src\n'), /No match for fuzzy expression: \*Code/);
+});
+
+test('a heading with fewer blocks than the comment says is skipped and still counted (run 0.1.183)', async () => {
+  const tangled = ';; [[file:dtsrc.org::*Code][Code:1]]\n(a-changed)\n;; Code:1 ends here\n;; [[file:dtsrc.org::*Code][Code:2]]\n(b)\n;; Code:2 ends here\n';
+  const r = await detangle(tangled, 'dtout.el', async () => '* Code\n#+begin_src emacs-lisp\n(b)\n#+end_src\n');
+  assert.equal(r.count, 2);
+  assert.match(r.files[0].text, /\(a-changed\)/);
+});

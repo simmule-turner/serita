@@ -26,7 +26,7 @@ import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, s
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
-import { parseArchiveLocation, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
+import { parseArchiveLocation, archiveFinished, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
 import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
 import { dropHeading } from '../core/dragheading.js';
@@ -52,10 +52,10 @@ import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile }
 import { startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse } from '../core/sparse.js';
 import { formatCounter, lineStartsIn } from '../core/kmacro.js';
-import { formatEdit, parseEdit, stepsOf } from '../core/edmacro.js';
+import { formatEdit, parseEdit, parseKeys, keyLine, stepsOf, unitsOf } from '../core/edmacro.js';
 import { bufferListText, BUFFER_LIST_TITLE } from '../core/buflist.js';
 import { tagGroupState } from '../core/taggroups.js';
-import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
+import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, planningDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
 import { complete as dabbrevComplete, expand as dabbrevExpand } from '../core/dabbrev.js';
 import { caseWords, killLines, killWord, openLine, transposeChars, transposeWords, yankText } from '../core/wordedit.js';
@@ -70,7 +70,7 @@ import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine
 import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import * as table from '../core/table.js';
-import { userCompare } from '../core/sortfn.js';
+import { userCompare, resetUserCompare } from '../core/sortfn.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
@@ -1854,6 +1854,7 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'clock-out-state', 'Clock out changes state to', () => setting('org-clock-out-switch-to-state') || 'nil', 'clock todo keyword done'],
   ['Tasks and logging', 'clock-string-limit', 'Clock string length', () => (Number(setting('org-clock-string-limit')) > 0 ? setting('org-clock-string-limit') : 'No limit'), 'clock string limit characters'],
   ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
+  ['Keys and editing', 'crypt-reuse', 'Reuse the passphrase', () => yesNo(setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't'), 'encrypt decrypt password crypt gpg cache'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
@@ -1943,7 +1944,7 @@ const EMACS_ROWS = [
 const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -2696,11 +2697,12 @@ async function refileHere(copy0 = false, hd0 = enclosingHead()) {
   // C-0 and C-u C-u C-u clear the cache; C-u C-u goes to where the last refile put its subtree; C-u only visits the target; 3 keeps the entry
   if (!copy0 && (a?.num === 0 || a?.list === 64)) { refileCache.clear(); message('Refile cache has been cleared'); return; }
   if (!copy0 && a?.list === 16) {
-    if (!lastRefile) { message('No refile location stored', true); return; }
+    if (!lastRefile) { message('Invalid bookmark org-refile-last-stored', true); return; }
     if (await visitLine(lastRefile.file, lastRefile.line)) message('This is the location of the last refile');
     return;
   }
-  const goto = !copy0 && a?.list === 4;
+  // C-u visits a target (prompt Goto); any other number but 0 and 3 does too, with the refile prompt
+  const goto = !copy0 && (a?.list === 4 || (a?.num !== undefined && a.num !== 3));
   const copy = copy0 || a?.num === 3;
   let hd = hd0;
   if (!hd && !goto) { message(hd0 === null ? 'Tap a heading, then Refile' : 'Not at a heading'); return; }
@@ -2715,7 +2717,7 @@ async function refileHere(copy0 = false, hd0 = enclosingHead()) {
     const targets = refileCache.get(settings, cname, () => listTargets(files, settings, { current: cname, agenda: agendaFileNames() }));
     if (!targets.length) { message('No refile targets', true); return; }
     const rows = targets.map((x) => ({ label: x.label, meta: files.length > 1 ? x.file : null, value: x }));
-    let t = await choose(goto ? 'Goto' : copy ? 'Refile (and keep) to' : 'Refile to', goto ? rows : [...rows, ...(refileNew() === 'nil' ? [] : [{ group: 'New' }, { label: 'New heading under…', value: 'new' }])]);
+    let t = await choose(goto && a?.list === 4 ? 'Goto' : copy ? 'Refile (and keep) to' : 'Refile to', goto ? rows : [...rows, ...(refileNew() === 'nil' ? [] : [{ group: 'New' }, { label: 'New heading under…', value: 'new' }])]);
     if (!t) return;
     if (goto) { await visitLine(t.file, t.line); return; }
     if (t === 'new') {
@@ -2754,7 +2756,9 @@ async function refileHere(copy0 = false, hd0 = enclosingHead()) {
 
 /** C-c C-x C-a: the subtree goes to the archive location, with where it came from kept in properties. */
 async function archiveHere(hd = enclosingHead()) {
+  const a = arg;
   if (!hd) { message('Not at a heading'); return; }
+  if (a?.list === 16) return; // C-u C-u archives nothing
   try {
     await attach.beforeArchive(hd.line);
     const b = currentBuffer();
@@ -2764,13 +2768,15 @@ async function archiveHere(hd = enclosingHead()) {
     const file = loc.slice(0, loc.indexOf('::')).replace('%s', cname);
     const ab = file && file !== cname ? await (async () => { const x = session.state().buffers.find((y) => y.name === file); if (x) return x; const o = await openFile(file); return o.ok ? session.state().buffers.find((y) => y.id === o.id) : null; })() : null;
     const category = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(b.text)?.[1] ?? cname.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
-    const r = archiveSubtree(b.text, hd.line, { fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
+    // C-u: the finished entries below the heading, not the heading itself
+    const r = await (a?.list === 4 ? archiveFinished : archiveSubtree)(b.text, hd.line, { confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true, fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
     session.apply(b.id, { text: r.text });
     if (r.archive) {
       if (ab) session.apply(ab.id, { text: r.archive.text });
       else { session.createFile(r.archive.file, r.archive.text); session.select(b.id); }
     }
-    message(r.message);
+    if (a?.list === 4) message(`${r.count} trees archived`);
+    else if (r.message) message(r.message);
   } catch (e) { failure(e); }
 }
 
@@ -3379,9 +3385,15 @@ async function bulkAction(st, files, view) {
     if (p === undefined) return false;
     edit = (t, l) => setPriority(t, l, p === '' ? null : p, tagsColumn());
   } else if (what === 'schedule' || what === 'deadline') {
-    const stamp = await askStamp(what === 'schedule' ? 'SCHEDULED' : 'DEADLINE');
+    // org-agenda-bulk-action s and d: one answer for every marked entry; "++2d" moves each entry's own date by that much (the Org manual)
+    const kw = what === 'schedule' ? 'SCHEDULED' : 'DEADLINE';
+    const stamp = await askStamp(kw, true, false, null, '', '', null, true);
     if (stamp === null) return false;
-    edit = (t, l) => setPlanning(t, l, what === 'schedule' ? 'SCHEDULED' : 'DEADLINE', stamp);
+    if (/^\+\+/.test(stamp.typed.trim())) {
+      edit = (t, l) => {
+        try { const d = parseDate(stamp.typed, planningDate(t, l, kw) ?? todayDate(), todayDate()); return setPlanning(t, l, kw, formatStamp(d.date, { time: d.time, until: d.until, active: true })); } catch (e) { failure(e); return { text: t, line: l }; }
+      };
+    } else edit = (t, l) => setPlanning(t, l, kw, stamp.stamp);
   }
   let target = null; let rsettings = null;
   if (what === 'refile') {
@@ -4215,7 +4227,6 @@ async function todoStep(dir) {
   const a = arg;
   // S-LEFT and S-RIGHT on a list bullet change the list's bullet
   if (viewMode() === 'text' && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
-  if (a?.list === 4) { message('Logging a state-change note is not supported', true); return; }
   const said = [];
   let same = false;
   let noted = false;
@@ -4223,7 +4234,9 @@ async function todoStep(dir) {
   // org-log-repeat note: when finishing a repeating task, the note is asked for first
   let note;
   let kwNote;
-  if (logRepeatMode() === 'note' || logDoneMode() === 'note' || Object.keys(analyze(currentBuffer().text).todo.marks).length) {
+  // C-u: the state changes as usual and the note is asked for whatever the log settings say
+  const forceNote = a?.list === 4;
+  if (forceNote || logRepeatMode() === 'note' || logDoneMode() === 'note' || Object.keys(analyze(currentBuffer().text).todo.marks).length) {
     const hd = enclosingHead();
     try {
       const t = currentBuffer().text;
@@ -4236,14 +4249,14 @@ async function todoStep(dir) {
         else if (repeats && logRepeatMode() === 'note') note = await askNote(from ?? '', c.state);
         else if (!repeats && logDoneMode() === 'note') note = await askNote(from ?? '', c.state, 'Insert note for closed todo item.');
       }
-      if (c?.state && c.state !== from && stateMark(before.todo.marks, from, c.state) === 'note') kwNote = await askNote(from ?? '', c.state);
+      if (c?.state && c.state !== from && (forceNote || stateMark(before.todo.marks, from, c.state) === 'note')) kwNote = await askNote(from ?? '', c.state);
     } catch { /* the plain path reports it */ }
   }
   const clockedHere = enclosingHead()?.line;
   const r = onEnclosingHeading((t, l) => {
     const out = step(t, l);
     if (said.length || same || !out.state || out.state === startState) return out;
-    const m = stateMark(analyze(t).todo.marks, startState, out.state);
+    const m = forceNote ? 'note' : stateMark(analyze(t).todo.marks, startState, out.state);
     if (!m) return out;
     if (m === 'note') noted = typeof kwNote === 'string' || noted;
     if (m === 'note' && kwNote === null) return out;
@@ -4353,7 +4366,7 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
 }
 
 /** Asks for a date ("2026-12-01", "+3d", "tomorrow 14:30") and returns the stamp text, or null when cancelled. */
-async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null) {
+async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false) {
   const base = preset ?? todayDate();
   let typed;
   if (viewMode() === 'text') typed = await mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' });
@@ -4367,7 +4380,8 @@ async function askStamp(label, active = true, canToggle = false, preset = null, 
     const d = parseDate(typed, base, todayDate());
     // C-u: an answer without a time takes the time shown in the prompt
     if (defaultTime && !d.time) { const [hh, mm] = defaultTime.split(':').map(Number); return formatStamp(new Date(d.date.getTime() + (hh * 60 + mm) * 60000), { time: true, active }); }
-    return formatStamp(d.date, { time: d.time, until: d.until, active });
+    const stamp = formatStamp(d.date, { time: d.time, until: d.until, active });
+    return keepTyped ? { stamp, typed } : stamp;
   } catch (e) { failure(e); return null; }
 }
 
@@ -4409,7 +4423,16 @@ async function setEffort(hd = enclosingHead()) {
 }
 
 /** org-crypt: the passphrase, asked as gpg's pinentry does. Encrypting asks twice; an empty passphrase is refused. */
+let cachedPassphrase = null;
+const reusePassphrase = () => setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't';
 async function cryptPassphrase(encrypting, { file = null, retry = false } = {}) {
+  if (retry) cachedPassphrase = null; // the one kept did not work
+  if (reusePassphrase() && cachedPassphrase !== null) return cachedPassphrase;
+  const pass = await askPassphrase(encrypting, { file, retry });
+  if (pass !== undefined && reusePassphrase()) cachedPassphrase = pass;
+  return pass;
+}
+async function askPassphrase(encrypting, { file = null, retry = false } = {}) {
   const what = file ?? 'the entry';
   const first = await askText({ prompt: file ? `Passphrase for ${file}:` : 'Passphrase:', title: 'Passphrase', secret: true, ok: encrypting ? 'Next' : 'Decrypt',
     help: retry ? 'That passphrase did not work. Try again.' : encrypting ? `${what[0].toUpperCase()}${what.slice(1)} is encrypted with this passphrase. Without it the text cannot be recovered.` : `The passphrase ${what} was encrypted with.` });
@@ -4442,7 +4465,7 @@ async function cryptEntry(encrypt, hd = enclosingHead()) {
     const text = await cryptOne(currentBuffer().text, hd.line, encrypt, pass);
     runEdit(() => ({ text }));
     message('No crypt key set, using symmetric encryption.');
-  } catch (e) { if (e instanceof PgpError) message(`${encrypt ? 'Encryption' : 'Decryption'} failed: ${e.message}`, true); else failure(e); }
+  } catch (e) { if (e instanceof PgpError) { cachedPassphrase = null; message(`${encrypt ? 'Encryption' : 'Decryption'} failed: ${e.message}`, true); } else failure(e); }
 }
 
 /** org-encrypt-entries and org-decrypt-entries: every entry tagged :crypt: in the buffer, from the top. */
@@ -4461,6 +4484,7 @@ async function cryptEntries(encrypt) {
     }
   } catch (e) { failed = e; }
   if (text !== currentBuffer().text) runEdit(() => ({ text }));
+  if (failed instanceof PgpError) cachedPassphrase = null;
   if (failed instanceof PgpError) message(`${encrypt ? 'Encryption' : 'Decryption'} failed: ${failed.message}`, true);
   else if (failed) failure(failed);
   else message('No crypt key set, using symmetric encryption.');
@@ -5053,7 +5077,13 @@ const COMMANDS = {
   'quit': () => { const m = cur && currentBuffer() && markStates.get(currentBuffer().id); if (m?.active) { m.active = false; paintOverlay(); } message('Quit', true); },
   'cycle': () => {
     const a = arg;
-    if (a?.num !== undefined) { message('Cycling with a numeric argument is not supported', true); return; }
+    if (a?.num !== undefined) {
+      // a number on a top-level heading says so; anywhere else in the text, at any depth, it does nothing (runs 0.1.178 and 0.1.183)
+      const { line: nl, kind: nk } = kindAtCursor();
+      const top = nk === 'heading' ? cur.a.heads.find((x) => x.line === nl) : null;
+      if (top?.level === 1) { message('Already at top level of the outline', true); beep(); }
+      return;
+    }
     // C-u TAB cycles the whole buffer; C-u C-u TAB goes back to the startup visibility and C-u C-u C-u TAB shows everything
     if (bufferMode() !== 'org') { keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.tab(t, p) : plain.tab(t, p))); return; } // TAB outside Org lines up with the line above, as Emacs's plain modes do
     if (a) { globalVisibility(a, true); return; }
@@ -5722,6 +5752,24 @@ Object.assign(COMMANDS, {
     kmEdit(what);
   },
   'edmacro-finish-edit': () => kmFinishEdit(),
+  'edmacro-insert-key': async () => {
+    if (!edmacro || bufferMode() !== 'edmacro') { message('Not in a macro editing buffer', true); return; }
+    const text = await askText({ prompt: 'Key: ', title: 'Insert a key', help: 'The key as Emacs writes it, for example C-b, M-f or C-x C-s.' });
+    if (text === undefined || text === '') return;
+    try { const keys = parseKeys(text); kmInsert(keyLine(keys.join(' '), kmCommandFor(keys.join(' ')))); } catch (e) { message(e.message, true); }
+  },
+  'kmacro-bind-to-key': async () => {
+    if (kmacro.last === null) { message('No keyboard macro defined', true); return; }
+    if (kmacro.defining) { message('Can not bind while defining a keyboard macro', true); return; }
+    const text = await askText({ prompt: 'Bind last macro to key: ', title: 'Bind the macro to a key', help: 'The key as Emacs writes it, for example C-c a, or a digit such as 2 (bound as C-x C-k 2).' });
+    if (text === undefined || text === '') return;
+    try { await kmBindKey(text, kmacro.last); } catch (e) { message(e.message, true); }
+  },
+  'kmacro-edit-lossage': () => {
+    if (kmacro.defining) { message('Can not edit while defining a keyboard macro', true); return; }
+    const steps = lossage.map((x) => structuredClone(x));
+    kmOpenEdit(steps, null);
+  },
   'kmacro-to-register': async () => {
     if (kmacro.last === null) { message('No keyboard macro defined', true); return; }
     const r = await askRegister('Save to register: ');
@@ -6585,7 +6633,8 @@ async function runCommand(command) {
 
 // Emacs keys in the Text view: a key press becomes a chord, and a chord a command. A key held by god-mode
 // (Meta, Ctrl, Shift) applies to the next key only.
-const keymap = createKeymap(TEXT_KEYS);
+const KEYS_LIVE = { ...TEXT_KEYS }; // the Text keys, plus the keys a macro is bound to (kmacro-bind-to-key)
+const keymap = createKeymap(KEYS_LIVE);
 
 // Movement keys. The cursor is moved in the text as shown, so folded text is skipped as Emacs skips it. Up and down keep a goal column
 // while they follow each other, and move by screen line when lines wrap.
@@ -6664,6 +6713,8 @@ const NAV_KEYS = { '<left>': 'ArrowLeft', '<right>': 'ArrowRight', '<up>': 'Arro
 const kmRecording = () => kmacro.defining !== null && kmacro.replaying === 0;
 function kmPush(step) { if (kmRecording()) kmacro.defining.steps.push(step); }
 function kmRecordChord(chord, r) {
+  if (r.kind === 'run') lossageAdd({ k: 'chords', chords: [...kmacro.pend, chord] }); // the keys just typed, for kmacro-edit-lossage
+  else if (r.kind === 'none' && !r.echo && NAV_KEYS[chord]) lossageAdd({ k: 'nav', chord });
   if (!kmRecording()) return;
   if (r.kind === 'prefix') { kmacro.pend.push(chord); return; }
   const chords = [...kmacro.pend, chord];
@@ -6759,6 +6810,15 @@ function kmEnd() {
 }
 /** The macro editing buffer that is open: the buffer, where C-c C-c goes back to, the text it began with and the macro it edits (a named one, or the last). */
 let edmacro = null;
+/** The last keys typed that ran a command, as key descriptions (Emacs keeps the last 300). */
+/** The last 300 keys typed, as the steps of a macro (kmacro-edit-lossage): commands, arrow keys, typed text and Backspace or Delete, whether or not a macro is being defined. */
+const lossage = [];
+function lossageAdd(step) {
+  if (kmacro.replaying > 0) return;
+  const last = lossage.at(-1);
+  if (step.k === 'ins' && last?.k === 'ins') last.text += step.text; else lossage.push(structuredClone(step));
+  while (lossage.length > 1 && unitsOf(lossage).length > 300) lossage.shift();
+}
 /** The command a key runs, as the editing buffer names it after ";;". */
 function kmCommandFor(key) {
   const command = TEXT_KEYS[key];
@@ -6775,28 +6835,32 @@ function kmEdit(name = null) {
   const steps = name === null ? kmacro.last : kmacro.steps.get(name);
   if (steps === null || steps === undefined) { message('No keyboard macro defined', true); return; }
   if (kmacro.defining) { message('Can not edit while defining a keyboard macro', true); return; }
+  kmOpenEdit(steps, name);
+}
+/** Opens the *Edit Macro* tab on `steps`; finishing it makes them the last macro (or the named one). */
+function kmOpenEdit(steps, name) {
   const origin = edmacro?.origin ?? shownId;
   leaveHere();
   const text = formatEdit(steps, kmCommandFor, name ?? 'last-kbd-macro');
   const id = session.openEdmacro(text);
   edmacro = { id, origin, text, steps, name };
   render();
-  placeOffset(0);
+  placeOffset(text.indexOf('\n\n', text.indexOf('Macro:')) + 2); // on the first key, where Emacs puts the cursor
   message('Press C-c C-c to finish; C-x k RET to cancel');
 }
 /** C-c C-c in the *Edit Macro* tab: the text becomes the macro, the tab closes and the buffer it was opened from is shown again. */
-function kmFinishEdit() {
+async function kmFinishEdit() {
   if (!edmacro || bufferMode() !== 'edmacro') { message('Not in a macro editing buffer', true); return; }
   const text = currentBuffer().text;
   let steps;
   try {
     const read = parseEdit(text);
-    if (read.key !== 'none') throw new Error('Binding a macro to a key is not supported');
     if (text === edmacro.text) steps = edmacro.steps; // unchanged: the macro keeps its answers as they were
     else { const km = createKeymap(TEXT_KEYS); steps = stepsOf(read.tokens, { press: (c) => km.press(c).kind, reset: () => km.reset() }, edmacro.steps); }
     const named = read.command === 'last-kbd-macro' ? null : read.command;
     if (named !== null && COMMANDS[named] && !kmacro.named.has(named)) throw new Error(`${named} is already a command`);
     if (named === null) { kmacro.last = steps; if (edmacro.name !== null) kmDefine(edmacro.name, steps); } else kmDefine(named, steps);
+    if (read.key !== 'none') await kmBindKey(read.key, steps);
   } catch (e) { message(e.message, true); return; }
   const { id, origin } = edmacro;
   edmacro = null;
@@ -6804,6 +6868,19 @@ function kmFinishEdit() {
   session.close(id, { force: true });
   render();
   message('Compiling keyboard macro...done');
+}
+/** Binds a key (as Emacs writes it) to a macro; a digit goes under C-x C-k, a key that runs a command asks first. */
+async function kmBindKey(text, steps) {
+  let keys = parseKeys(text);
+  if (keys.length === 1 && /^[0-9]$/.test(keys[0])) keys = ['C-x', 'C-k', keys[0]];
+  else if (keys.length === 1 && !/^(?:[CMSsHA]-|<|RET$|TAB$|DEL$|ESC$)/.test(keys[0]) && keys[0] !== 'SPC') throw new Error(`${keys[0]} would take over typing; bind a key with C-, M- or a prefix`);
+  const key = keys.join(' ');
+  const old = KEYS_LIVE[key];
+  if (old && !(await ask('Confirm', `${key} runs command ${emacsName(old) ?? old}.  Bind anyway? `, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return;
+  const command = `kmacro-key ${key}`;
+  COMMANDS[command] = async () => { await kmCall(kmCount(), steps); };
+  KEYS_LIVE[key] = command;
+  message(`Keyboard macro bound to ${key}`);
 }
 /** Makes `name` a command that runs `steps`; a name that is already a macro takes the new steps. */
 function kmDefine(name, steps) {
@@ -6818,6 +6895,7 @@ function runChord(chord, event, direct) {
   const typed = [keymap.pending(), chord].filter(Boolean).join(' ');
   const r = keymap.press(chord);
   if (r.kind === 'run' && r.command === 'toggle-checkbox' && bufferMode() === 'edmacro') r.command = 'edmacro-finish-edit'; // C-c C-c finishes the macro editing buffer
+  if (r.kind === 'run' && r.command === 'set-tags' && bufferMode() === 'edmacro') r.command = 'edmacro-insert-key'; // C-c C-q inserts a key there
   klog('chord', chord, r.kind, r.command ?? r.echo ?? '');
   kmRecordChord(chord, r);
   let done;
@@ -6887,9 +6965,9 @@ editor.addEventListener('keydown', (e) => {
   if (!emacsKeys() || viewMode() !== 'text') return;
   const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
   if (bufferListKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
-  if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); kmPush({ k: 'fn', name: 'newline' }); kmNewline(); return; } // RET outside Org starts a line indented like the one above
+  if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); { const st = { k: 'fn', name: 'newline' }; lossageAdd(st); kmPush(st); } kmNewline(); return; } // RET outside Org starts a line indented like the one above
   if (keymap.pending() === '' && TABLE_ONLY.has(chord) && !inTable()) { // elsewhere these keys do what they always did, but RET in an item's text indents the new line
-    if (chord === 'RET' && listEdit(lists.returnInItem)) { e.preventDefault(); kmPush({ k: 'fn', name: 'item-newline' }); }
+    if (chord === 'RET' && listEdit(lists.returnInItem)) { e.preventDefault(); { const st = { k: 'fn', name: 'item-newline' }; lossageAdd(st); kmPush(st); } }
     return;
   }
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === undefined) return;
@@ -6898,7 +6976,7 @@ editor.addEventListener('keydown', (e) => {
   if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from god-mode
   // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.
-  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); kmPush({ k: 'cmd', name: 'delete-backward-char' }); invoke('delete-backward-char'); return; }
+  if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); { const st = { k: 'cmd', name: 'delete-backward-char' }; lossageAdd(st); kmPush(st); } invoke('delete-backward-char'); return; }
   if (diffKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
   if (chord) runChord(chord, e, false);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
@@ -6989,13 +7067,15 @@ for (const type of ['keydown', 'keyup', 'beforeinput', 'input', 'compositionstar
 
 // Typed text and Backspace or Delete go into a macro that is being defined.
 editor.addEventListener('input', (e) => {
-  if (!kmRecording() || !emacsKeys() || viewMode() !== 'text') return;
+  if (!emacsKeys() || viewMode() !== 'text') return;
+  const typed = (e.inputType === 'insertText' && e.data) || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph';
+  const text = e.inputType === 'insertText' ? e.data : '\n';
+  const step = typed ? { k: 'ins', text } : e.inputType === 'deleteContentBackward' ? { k: 'del', n: -1 } : e.inputType === 'deleteContentForward' ? { k: 'del', n: 1 } : null;
+  if (!step) return;
+  lossageAdd(step);
+  if (!kmRecording()) return;
   const last = kmacro.defining.steps.at(-1);
-  if ((e.inputType === 'insertText' && e.data) || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
-    const text = e.inputType === 'insertText' ? e.data : '\n';
-    if (last?.k === 'ins' && !last.answers) last.text += text; else kmPush({ k: 'ins', text });
-  } else if (e.inputType === 'deleteContentBackward') kmPush({ k: 'del', n: -1 });
-  else if (e.inputType === 'deleteContentForward') kmPush({ k: 'del', n: 1 });
+  if (step.k === 'ins' && last?.k === 'ins' && !last.answers) last.text += step.text; else kmPush(step);
 });
 
 // An on-screen keyboard reports its letters as typed text, not as key presses. After a prefix such as
@@ -7217,6 +7297,7 @@ function setInit(r) {
   const startup = Object.fromEntries(STARTUP_ONLY.filter((k) => k in r.settings).map((k) => [k, r.settings[k]]));
   if (Object.keys(startup).length) { r = { ...r, settings: Object.fromEntries(Object.entries(r.settings).filter(([k]) => !(k in startup))) }; config.update({ settings: startup }); }
   initResult = r;
+  resetUserCompare();
   defineFunctions(r.functions ?? '');
   if (r === EMPTY_INIT) localStorage.removeItem(INIT_RESULT); else localStorage.setItem(INIT_RESULT, JSON.stringify(r));
   render();
