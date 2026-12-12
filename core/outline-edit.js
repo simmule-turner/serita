@@ -2,6 +2,7 @@
 // { text, line, remap } where `remap` moves a fold's line number to its place in the new text
 // (null when the line is gone). Errors carry the message Emacs shows.
 
+import { stepCode } from './priority.js';
 import { splitLines, TAGS } from './parse.js';
 import { analyze } from './outline.js';
 import { repair } from './lists.js';
@@ -127,11 +128,10 @@ export function todoTarget(a, todo, from) {
   return undefined;
 }
 
-const PRIORITY_DEFAULT = 'B';
 
 /**
  * Sets the priority of the heading ([#A] to [#C], or null for none), keeping its TODO word, title and tags, which are aligned again.
- * `step` is what S-up (-1) and S-down (1) do: with no priority they give B; the next one goes up to A or down to C, and past
+ * `step` is what S-up (-1) and S-down (1) do: with no priority up gives the lowest and down the highest; past
  * the end the priority is removed.
  */
 export function setPriority(text, line, priority, column = DEFAULT_TAGS_COLUMN) {
@@ -144,12 +144,7 @@ export function setPriority(text, line, priority, column = DEFAULT_TAGS_COLUMN) 
 
 export function stepPriority(text, line, dir, column = DEFAULT_TAGS_COLUMN) {
   const { h } = headOf(text, line);
-  const code = h.priority ? h.priority.charCodeAt(0) : null;
-  let next;
-  if (code === null) next = PRIORITY_DEFAULT;
-  else if (dir < 0) next = h.priority === 'A' ? null : String.fromCharCode(code - 1);
-  else next = h.priority === 'C' ? null : String.fromCharCode(code + 1);
-  return setPriority(text, line, next, column);
+  return setPriority(text, line, stepCode(h.priority, dir), column);
 }
 
 export const DEFAULT_TAGS_COLUMN = -77;

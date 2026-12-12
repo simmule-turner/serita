@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.59
+Agenda sorting follows Emacs much more closely: a priority range you set (org-priority-highest, -lowest, -default), the time grid layout and now line, habits sorting up or down, "no time sorts late", and a user-defined sort function that you write in Lisp. Habits (org-habit in Org modules) draw Emacs's colored consistency graph at the graph column, with ten settings. Contacts show every property, the text under the heading and a photo. Priority stepping with S-up from no priority now gives the lowest, as Emacs does.
+Verified: the full unit run (12,706 tests) and the habits, contacts, agendasearch, commands and app browser tests.
+
 * 0.17.58
 View, then Contacts, lists your contacts (flat and tree layouts) with a search by name or #tag; a card opens mail, phone and maps, and a form adds, edits and deletes them. Settings, Emacs, Agenda sorting sets org-agenda-sorting-strategy for every view, matching Emacs on all its keys. The calendar gains the full Christian holiday list, diary entries in the agenda, and Emacs's diary-remind wording; Back and attachments keep the view in use.
 Verified: the full unit run (12,548 tests) and the contacts, agendasearch, commands and app browser tests.

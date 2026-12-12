@@ -1,0 +1,476 @@
+{
+ "files": {
+  "AB": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT WAITING | DONE\n* TODO [#A] Alpha task :work:\nSCHEDULED: <2026-11-26 Thu 14:00>\n:PROPERTIES:\n:Effort: 2:00\n:END:\n* NEXT [#C] Charlie task :home:\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO Bravo plain :work:home:\nDEADLINE: <2026-11-26 Thu>\n* DONE [#B] Delta done :work:\nSCHEDULED: <2026-11-26 Thu 8:00>\n* WAITING [#A] Echo waiting\nDEADLINE: <2026-11-27 Fri 10:00>\n* Plain stamp entry\n<2026-11-26 Thu 12:00>\n* TODO Foxtrot task\nSCHEDULED: <2026-11-26 Thu 9:00> DEADLINE: <2026-11-30 Mon>\n"
+   },
+   {
+    "name": "other.org",
+    "category": "other",
+    "text": "#+CATEGORY: other\n#+TODO: TODO NEXT WAITING | DONE\n* TODO [#B] Zulu task :home:\nSCHEDULED: <2026-11-26 Thu 9:00>\n:PROPERTIES:\n:Effort: 1:00\n:END:\n* TODO Yankee late\nSCHEDULED: <2026-11-24 Tue>\n* TODO [#A] X-ray overdue :work:\nDEADLINE: <2026-11-23 Mon>\n* NEXT Whiskey untimed\nSCHEDULED: <2026-11-26 Thu>\n"
+   }
+  ],
+  "T": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO Both sched first\nSCHEDULED: <2026-11-26 Thu> DEADLINE: <2026-12-05 Sat>\n* TODO Both deadline first\nDEADLINE: <2026-11-20 Fri> SCHEDULED: <2026-11-30 Mon>\n* TODO Deadline far\nDEADLINE: <2026-12-20 Sun>\n* TODO Scheduled past\nSCHEDULED: <2026-11-10 Tue>\n* TODO Plain stamp\n<2026-11-25 Wed>\n* TODO Inactive stamp\n[2026-11-10 Tue]\n* TODO Nothing\n* TODO [#A] Prio A nothing\n* TODO [#C] Prio C deadline today\nDEADLINE: <2026-11-26 Thu>\n"
+   }
+  ],
+  "C": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT | DONE\n* TODO [#B] Parent :alpha:\nSCHEDULED: <2026-11-26 Thu 11:00>\n** TODO Child inherits :beta:\nSCHEDULED: <2026-11-26 Thu>\n** NEXT [#A] Child two\nDEADLINE: <2026-11-26 Thu>\n* TODO Zed two tags :zz:aa:\nSCHEDULED: <2026-11-26 Thu>\n* TODO Plain no tags\nSCHEDULED: <2026-11-26 Thu>\n* TODO 10 numbers\nSCHEDULED: <2026-11-26 Thu>\n* TODO _underscore lead\nSCHEDULED: <2026-11-26 Thu>\n* TODO Äpfel accent\nSCHEDULED: <2026-11-26 Thu>\n* TODO [[https://x.org][Link text]] title\nSCHEDULED: <2026-11-26 Thu>\n* TODO apple lower\nSCHEDULED: <2026-11-26 Thu>\n* TODO Apple upper\nSCHEDULED: <2026-11-26 Thu>\n* TODO zebra-stripe\nSCHEDULED: <2026-11-26 Thu>\n* TODO zebra stripe\nSCHEDULED: <2026-11-26 Thu>\n* TODO Effort 90\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 90\n:END:\n* TODO Effort 1h30 text\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 1:30\n:END:\n* TODO Effort 5 min\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 0:05\n:END:\n* TODO Effort 2 days\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 2d\n:END:\n"
+   }
+  ],
+  "H": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO [#A] Habit A daily\nSCHEDULED: <2026-11-26 Thu .+1d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n* TODO [#C] Habit C every other day\nSCHEDULED: <2026-11-24 Tue .+2d/4d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n* TODO [#B] Habit B overdue\nSCHEDULED: <2026-11-20 Fri .+1d/3d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n* TODO [#B] Regular task\nSCHEDULED: <2026-11-26 Thu>\n* TODO [#A] Regular A\nSCHEDULED: <2026-11-26 Thu>\n"
+   }
+  ],
+  "G": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO Org task\nSCHEDULED: <2026-11-26 Thu>\n* Org timed\n<2026-11-26 Thu 11:00>\n* Org deadline\nDEADLINE: <2026-11-26 Thu>\n* Org early :work:\n<2026-11-26 Thu 9:00>\n"
+   }
+  ],
+  "S2": [
+   {
+    "name": "one.org",
+    "category": "one",
+    "text": "#+TODO: TODO NEXT | DONE\n* TODO One todo\nSCHEDULED: <2026-11-26 Thu>\n* NEXT One next\nSCHEDULED: <2026-11-26 Thu>\n* DONE One done\nSCHEDULED: <2026-11-26 Thu>\n"
+   },
+   {
+    "name": "two.org",
+    "category": "two",
+    "text": "#+TODO: WAIT TODO | CANC DONE\n* WAIT Two wait\nSCHEDULED: <2026-11-26 Thu>\n* TODO Two todo\nSCHEDULED: <2026-11-26 Thu>\n* CANC Two canc\nSCHEDULED: <2026-11-26 Thu>\n* DONE Two done\nSCHEDULED: <2026-11-26 Thu>\n"
+   }
+  ]
+ },
+ "diary": "Nov 26, 2026 Plain entry\n11/26/2026 10:00 Timed entry\n11/26/2026 9:00am-10:00am Range entry\n%%(diary-anniversary 11 26 1990) Anna (%d)\n%%(diary-date 11 26 2026) Sexp date\nNov 27 Yearly entry\nThursday Weekly\n&Nov 26, 2026 Nonmarking\n11/26/2026 Multiline first\n  second line indented\n%%(diary-float 11 4 4) Float\n12/1/2026 Next month\n11/25/2026 14:30 Day before\n",
+ "cases": [
+  {
+   "id": "todo-timestamp-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo timestamp-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Scheduled past\n  ag:         TODO Inactive stamp\n  ag:         TODO Plain stamp\n  ag:         TODO Both sched first\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n"
+  },
+  {
+   "id": "todo-timestamp-down",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo timestamp-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO Deadline far\n  ag:         TODO Both deadline first\n  ag:         TODO Both sched first\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Plain stamp\n  ag:         TODO Scheduled past\n  ag:         TODO Inactive stamp\n"
+  },
+  {
+   "id": "todo-scheduled-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo scheduled-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Scheduled past\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-deadline-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo deadline-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Both deadline first\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Both sched first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n"
+  },
+  {
+   "id": "todo-deadline-down",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo deadline-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO Deadline far\n  ag:         TODO Both sched first\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Both deadline first\n"
+  },
+  {
+   "id": "todo-urgency-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo urgency-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n"
+  },
+  {
+   "id": "todo-urgency-down",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo urgency-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-ts-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo ts-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Plain stamp\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-tsia-up",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo tsia-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Inactive stamp\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-tsia-down",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo tsia-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Inactive stamp\n"
+  },
+  {
+   "id": "tags-timestamp-up",
+   "set": "T",
+   "view": "tags",
+   "strategy": "((tags timestamp-up))",
+   "match": "TODO=\"TODO\"",
+   "want": "Headlines with TAGS match: TODO=\"TODO\"\nPress ‘C-u r’ to search again\n  ag:         TODO Scheduled past\n  ag:         TODO Inactive stamp\n  ag:         TODO Plain stamp\n  ag:         TODO Both sched first\n  ag:         TODO [#C] Prio C deadline today\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n"
+  },
+  {
+   "id": "tags-urgency-down",
+   "set": "T",
+   "view": "tags",
+   "strategy": "((tags urgency-down))",
+   "match": "TODO=\"TODO\"",
+   "want": "Headlines with TAGS match: TODO=\"TODO\"\nPress ‘C-u r’ to search again\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "tags-scheduled-up",
+   "set": "T",
+   "view": "tags",
+   "strategy": "((tags scheduled-up))",
+   "match": "TODO=\"TODO\"",
+   "want": "Headlines with TAGS match: TODO=\"TODO\"\nPress ‘C-u r’ to search again\n  ag:         TODO Scheduled past\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-prio-urg",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo priority-down urgency-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "todo-urg-prio",
+   "set": "T",
+   "view": "todo",
+   "strategy": "((todo urgency-down priority-down))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO [#A] Prio A nothing\n  ag:         TODO Both sched first\n  ag:         TODO Both deadline first\n  ag:         TODO Deadline far\n  ag:         TODO Scheduled past\n  ag:         TODO Plain stamp\n  ag:         TODO Inactive stamp\n  ag:         TODO Nothing\n  ag:         TODO [#C] Prio C deadline today\n"
+  },
+  {
+   "id": "day-timeprio",
+   "set": "AB",
+   "view": "day",
+   "strategy": "((agenda time-up priority-down category-keep))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n"
+  },
+  {
+   "id": "day-prio-keep",
+   "set": "AB",
+   "view": "day",
+   "strategy": "((agenda priority-down category-keep))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "day-default-explicit",
+   "set": "AB",
+   "view": "day",
+   "strategy": "((agenda habit-down time-up priority-down category-keep))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n"
+  },
+  {
+   "id": "todo-default-explicit",
+   "set": "AB",
+   "view": "todo",
+   "strategy": "((todo priority-down category-keep))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed\n  ag:         NEXT [#C] Charlie task                                     :home:\n"
+  },
+  {
+   "id": "tags-default-explicit",
+   "set": "AB",
+   "view": "tags",
+   "strategy": "((tags priority-down category-keep))",
+   "match": "work",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n"
+  },
+  {
+   "id": "tags-default",
+   "set": "AB",
+   "view": "tags",
+   "strategy": "",
+   "match": "work",
+   "want": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "tags-all-default",
+   "set": "AB",
+   "view": "tags",
+   "strategy": "",
+   "match": "work|home",
+   "want": "Headlines with TAGS match: work|home\nPress ‘C-u r’ to search again\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         DONE [#B] Delta done                                       :work:\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO [#A] X-ray overdue                                    :work:\n"
+  },
+  {
+   "id": "search-default-explicit",
+   "set": "AB",
+   "view": "search",
+   "strategy": "((search category-keep))",
+   "words": "task",
+   "want": "Search words: task\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n"
+  },
+  {
+   "id": "todo-missing",
+   "set": "AB",
+   "view": "todo",
+   "strategy": "((agenda time-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         WAITING [#A] Echo waiting\n  ag:         TODO Foxtrot task\n  other:      TODO [#B] Zulu task                                        :home:\n  other:      TODO Yankee late\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      NEXT Whiskey untimed\n"
+  },
+  {
+   "id": "c-tag-up",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda tag-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO zebra stripe\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 5 min\n  ag:         Scheduled:  TODO Effort 2 days\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "c-tag-down",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda tag-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO zebra stripe\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 5 min\n  ag:         Scheduled:  TODO Effort 2 days\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n"
+  },
+  {
+   "id": "c-alpha-up",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda alpha-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 2 days\n  ag:         Scheduled:  TODO Effort 5 min\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO zebra stripe\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n"
+  },
+  {
+   "id": "c-effort-up",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda effort-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Effort 5 min\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 2 days\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO zebra stripe\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "c-effort-down",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda effort-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO zebra stripe\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Scheduled:  TODO Effort 2 days\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 5 min\n"
+  },
+  {
+   "id": "c-todo-state-up",
+   "set": "C",
+   "view": "day",
+   "strategy": "((agenda todo-state-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         11:00...... Scheduled:  TODO [#B] Parent                  :alpha:\n  ag:         Scheduled:  TODO Child inherits                     :alpha::beta:\n  ag:         Scheduled:  TODO Zed two tags                             :zz:aa:\n  ag:         Scheduled:  TODO Plain no tags\n  ag:         Scheduled:  TODO 10 numbers\n  ag:         Scheduled:  TODO _underscore lead\n  ag:         Scheduled:  TODO Äpfel accent\n  ag:         Scheduled:  TODO [[https://x.org][Link text]] title\n  ag:         Scheduled:  TODO apple lower\n  ag:         Scheduled:  TODO Apple upper\n  ag:         Scheduled:  TODO zebra-stripe\n  ag:         Scheduled:  TODO zebra stripe\n  ag:         Scheduled:  TODO Effort 90\n  ag:         Scheduled:  TODO Effort 1h30 text\n  ag:         Scheduled:  TODO Effort 5 min\n  ag:         Scheduled:  TODO Effort 2 days\n  ag:         Deadline:   NEXT [#A] Child two                          :alpha::\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "seq-todo-state-up",
+   "set": "S2",
+   "view": "day",
+   "strategy": "((agenda todo-state-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  two:        Scheduled:  CANC Two canc\n  one:        Scheduled:  DONE One done\n  two:        Scheduled:  DONE Two done\n  two:        Scheduled:  WAIT Two wait\n  one:        Scheduled:  TODO One todo\n  two:        Scheduled:  TODO Two todo\n  one:        Scheduled:  NEXT One next\n"
+  },
+  {
+   "id": "seq-todo-state-down",
+   "set": "S2",
+   "view": "day",
+   "strategy": "((agenda todo-state-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  one:        Scheduled:  NEXT One next\n  one:        Scheduled:  TODO One todo\n  two:        Scheduled:  TODO Two todo\n  two:        Scheduled:  WAIT Two wait\n  one:        Scheduled:  DONE One done\n  two:        Scheduled:  DONE Two done\n  two:        Scheduled:  CANC Two canc\n"
+  },
+  {
+   "id": "seq-todo",
+   "set": "S2",
+   "view": "todo",
+   "strategy": "((todo todo-state-up))",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)CANC (2)WAIT (3)DONE\n                      (4)NEXT (5)TODO\n  two:        WAIT Two wait\n  one:        TODO One todo\n  two:        TODO Two todo\n  one:        NEXT One next\n"
+  },
+  {
+   "id": "seq-todo-default",
+   "set": "S2",
+   "view": "todo",
+   "strategy": "",
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)CANC (2)WAIT (3)DONE\n                      (4)NEXT (5)TODO\n  one:        TODO One todo\n  one:        NEXT One next\n  two:        WAIT Two wait\n  two:        TODO Two todo\n"
+  },
+  {
+   "id": "habit-habit-up",
+   "set": "H",
+   "view": "day",
+   "strategy": "((agenda habit-up))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO [#A] Habit A daily\n  ag:         Sched. 2x:  TODO [#C] Habit C every other day\n  ag:         Sched. 6x:  TODO [#B] Habit B overdue\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         Scheduled:  TODO [#A] Regular A\n"
+  },
+  {
+   "id": "habit-habit-down",
+   "set": "H",
+   "view": "day",
+   "strategy": "((agenda habit-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO [#A] Habit A daily\n  ag:         Sched. 2x:  TODO [#C] Habit C every other day\n  ag:         Sched. 6x:  TODO [#B] Habit B overdue\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         Scheduled:  TODO [#A] Regular A\n"
+  },
+  {
+   "id": "habit-priority-down",
+   "set": "H",
+   "view": "day",
+   "strategy": "((agenda priority-down))",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO [#A] Habit A daily\n  ag:         Scheduled:  TODO [#A] Regular A\n  ag:         Sched. 6x:  TODO [#B] Habit B overdue\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         Sched. 2x:  TODO [#C] Habit C every other day\n"
+  },
+  {
+   "id": "habit-default",
+   "set": "H",
+   "view": "day",
+   "strategy": "",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO [#A] Habit A daily\n  ag:         Scheduled:  TODO [#A] Regular A\n  ag:         Sched. 6x:  TODO [#B] Habit B overdue\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         Sched. 2x:  TODO [#C] Habit C every other day\n"
+  },
+  {
+   "id": "diary-time-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda time-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:00...... Org early                                      :work:\n  Diary:       9:00-10:00 Range entry\n              10:00...... ----------------\n  Diary:      10:00...... Timed entry\n  ag:         11:00...... Org timed\n              12:00...... ----------------\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n"
+  },
+  {
+   "id": "diary-time-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda time-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n  ag:         11:00...... Org timed\n  Diary:      10:00...... Timed entry\n              10:00...... ----------------\n  ag:          9:00...... Org early                                      :work:\n  Diary:       9:00-10:00 Range entry\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-category-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda category-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n"
+  },
+  {
+   "id": "diary-category-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda category-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-alpha-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda alpha-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Anna (36)\n  Diary:      Float\n  Diary:      Multiline first; second line indented\n  Diary:      Nonmarking\n  Diary:      Plain entry\n  Diary:      Sexp date\n  Diary:      Thanksgiving\n  Diary:      Weekly\n  ag:         Deadline:   Org deadline\n  ag:          9:00...... Org early                                      :work:\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n"
+  },
+  {
+   "id": "diary-alpha-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda alpha-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         11:00...... Org timed\n  ag:         Scheduled:  TODO Org task\n  ag:          9:00...... Org early                                      :work:\n  ag:         Deadline:   Org deadline\n  Diary:      Weekly\n  Diary:      Thanksgiving\n  Diary:      Sexp date\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Multiline first; second line indented\n  Diary:      Float\n  Diary:      Anna (36)\n  Diary:       9:00-10:00 Range entry\n  Diary:      10:00...... Timed entry\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-priority-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda priority-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-urgency-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda urgency-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Org task\n  ag:         Deadline:   Org deadline\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-tag-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda tag-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          9:00...... Org early                                      :work:\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-timestamp-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda timestamp-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-todo-state-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda todo-state-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Org task\n  ag:         Deadline:   Org deadline\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-scheduled-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda scheduled-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Org task\n  ag:         Deadline:   Org deadline\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-deadline-down",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda deadline-down))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Deadline:   Org deadline\n"
+  },
+  {
+   "id": "diary-ts-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda ts-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-effort-up",
+   "set": "G",
+   "view": "day",
+   "strategy": "((agenda effort-up))",
+   "diary": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n"
+  },
+  {
+   "id": "diary-week-cat",
+   "set": "G",
+   "view": "week",
+   "strategy": "((agenda category-up))",
+   "diary": true,
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\n  Diary:      14:30...... Day before\nThursday   26 November 2026\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  ag:         11:00...... Org timed\n  ag:          9:00...... Org early                                      :work:\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      10:00...... Timed entry\n  Diary:       9:00-10:00 Range entry\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\nFriday     27 November 2026\n  Diary:      Yearly entry\nSaturday   28 November 2026\nSunday     29 November 2026\n"
+  },
+  {
+   "id": "diary-week-time",
+   "set": "G",
+   "view": "week",
+   "strategy": "((agenda time-down))",
+   "diary": true,
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\n  Diary:      14:30...... Day before\nThursday   26 November 2026\n  ag:         Deadline:   Org deadline\n  ag:         Scheduled:  TODO Org task\n  Diary:      Thanksgiving\n  Diary:      Anna (36)\n  Diary:      Sexp date\n  Diary:      Float\n  Diary:      Multiline first; second line indented\n  Diary:      Plain entry\n  Diary:      Nonmarking\n  Diary:      Weekly\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n  ag:         11:00...... Org timed\n  Diary:      10:00...... Timed entry\n              10:00...... ----------------\n  ag:          9:00...... Org early                                      :work:\n  Diary:       9:00-10:00 Range entry\n               8:00...... ----------------\nFriday     27 November 2026\n  Diary:      Yearly entry\nSaturday   28 November 2026\nSunday     29 November 2026\n"
+  },
+  {
+   "id": "grid-off",
+   "set": "AB",
+   "view": "day",
+   "strategy": "((agenda time-up))",
+   "timeGrid": false,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         12:00...... Plain stamp entry\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n"
+  }
+ ]
+}

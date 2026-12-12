@@ -28,7 +28,7 @@ const prompt = () => page.locator('#findbar .prompt').textContent();
 
 // Priorities and TODO from the shifted arrows (Emacs: pri-*, todo2-*)
 await at('* TODO A :work:\n', 1); await page.keyboard.press('Shift+ArrowUp');
-ok((await text()) === `* TODO [#B] A${' '.repeat(58)}:work:\n`, 'S-up gives [#B] and keeps the tags aligned');
+ok((await text()) === `* TODO [#C] A${' '.repeat(58)}:work:\n`, 'S-up gives the lowest priority, [#C], and keeps the tags aligned');
 await at('* TODO [#C] A\n', 1); await page.keyboard.press('Shift+ArrowDown');
 ok((await text()) === '* TODO A\n', 'S-down past C removes the priority');
 await at('#+TODO: TODO NEXT | DONE\n* DONE A\n', 2); await page.keyboard.press('Shift+ArrowLeft');
@@ -539,7 +539,7 @@ await page.evaluate(() => document.getElementById('editor').setSelectionRange(8,
 await page.keyboard.press('Alt+ArrowLeft');
 ok((await where()) === '1:4', 'M-left on plain text moves a word back');
 await at('* TODO A\n', 1); await page.keyboard.press('Shift+ArrowUp');
-ok((await page.locator('#message').textContent()) === 'Priority of current item set to B', 'S-up says what the priority is now');
+ok((await page.locator('#message').textContent()) === 'Priority of current item set to C', 'S-up says what the priority is now');
 await at('* A\n', 1); await ctrl('c'); await ctrl('t');
 ok((await page.locator('#message').textContent()) === 'TODO state changed to TODO', 'C-c C-t says the new state');
 await at('* TODO H\n', 1); await ctrl('c'); await plain(',');

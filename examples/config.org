@@ -150,3 +150,14 @@ org-agenda-files, org-capture-templates, org-refile-settings, org-agenda-prefix-
 ** Local holidays
 Settings, Emacs, Local holidays takes forms like these:
 : (holiday-fixed 3 14 "Pi Day") (holiday-float 11 4 4 "Fourth Thursday") (holiday-float 5 1 -1 "Last Monday of May")
+
+** Time grid, priorities and habits
+org-agenda-time-grid lays out the grid: ~(setq org-agenda-time-grid '((daily today require-timed remove-match) (900 1300 1700) "...." "-----"))~ keeps a grid line out of the way of an entry at its time and draws three lines. org-agenda-show-current-time-in-grid and org-agenda-current-time-string control the line that marks now. org-sort-agenda-notime-is-late and org-sort-agenda-noeffort-is-high decide where an entry with no time or no effort sorts.
+
+org-priority-highest, org-priority-lowest and org-priority-default set the range, for example ~(setq org-priority-lowest ?E)~ or numbers with ~(setq org-priority-highest 1 org-priority-lowest 9 org-priority-default 5)~; a heading with no priority counts as the default when entries are sorted.
+
+Habits (turn on ~org-habit~ in ~org-modules~) draw a graph of the last days after the entry: ~(setq org-habit-graph-column 50 org-habit-preceding-days 14 org-habit-following-days 3)~. ~org-habit-show-habits~, ~org-habit-show-habits-only-for-today~, ~org-habit-show-all-today~ and ~org-habit-show-done-always-green~ take ~t~ or ~nil~; ~org-habit-today-glyph~ and ~org-habit-completed-glyph~ are characters such as ~?!~ and ~?*~, and ~org-habit-scheduled-past-days~ hides habits scheduled longer ago than that many days.
+
+With the key ~user-defined-up~ in the strategy, org-agenda-cmp-user-defined orders the lines by your own function of the two lines' text: ~(setq org-agenda-cmp-user-defined (lambda (a b) (cond ((< (length a) (length b)) -1) ((> (length a) (length b)) 1)))) (setq org-agenda-sorting-strategy '((agenda user-defined-up)))~ puts shorter lines first.
+
+org-modules lists the modules that are on; add org-habit with ~(setq org-modules '(org-habit))~ and an entry with ~:STYLE: habit~ sorts by habit-up and habit-down. serita-contact-photos set to nil stops a contact's photo from being drawn.

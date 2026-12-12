@@ -33,6 +33,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: dates
 - Calendar: org-contacts-birthday-format as a setting (org-contacts 1.3 fails in batch Emacs when it makes the birthday link, so only its documented wording applies).
+- Agenda sorting: an agenda strategy with no keys (Emacs's order of the untimed lines follows no rule found yet; rounds 172 and 173), and the order of habits among themselves when no strategy is set (Emacs counts how overdue each is).
+- Agenda sorting, user-defined key: what Emacs does with no function set, and the line a function gets in the todo, tags and search views (only the agenda's was recorded, so those views use its rule for aligning tags); a function that closes over variables of an enclosing let is not kept by the Settings screen.
+- Habits: the first completion's color and org-habit-show-done-always-green were checked on one habit each; a probe with more habits would settle them.
 - Agenda files: a file that cannot be read (batch Emacs crashes, so the wording is unknown) and the restricted agenda for one file (Emacs shows only that file).
 - Agenda: agenda files other than the open ones, filters by top headline and by saved views, bulk actions that need a prompt Emacs shows (refile, scatter, function), the order of items of equal priority beyond what was recorded, an effort filter's sign (Emacs ignored it in our results).
 

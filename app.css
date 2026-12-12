@@ -163,6 +163,18 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .atime { width: 11ch; }
 .acol.late, .atime.late { color: var(--text-danger); }
 .atitle { min-width: 0; overflow-wrap: anywhere; }
+.arow.habit { flex-wrap: wrap; }
+.hbar { flex: 1 0 100%; font-family: var(--font-mono); font-size: 12px; white-space: pre; overflow-x: auto; margin-left: calc(-1 * 0ch); }
+.hb { color: #000; }
+.hb.habit-clear { background: #8270f9; } .hb.habit-clear-future { background: #d6e4fc; }
+.hb.habit-ready { background: #4df946; } .hb.habit-ready-future { background: #acfca9; }
+.hb.habit-alert { background: #f5f946; } .hb.habit-alert-future { background: #fafca9; }
+.hb.habit-overdue { background: #f9372d; } .hb.habit-overdue-future { background: #fc9590; }
+:root[data-theme="dark"] .hb { color: #fff; }
+:root[data-theme="dark"] .hb.habit-clear { background: blue; } :root[data-theme="dark"] .hb.habit-clear-future { background: midnightblue; }
+:root[data-theme="dark"] .hb.habit-ready { background: forestgreen; } :root[data-theme="dark"] .hb.habit-ready-future { background: darkgreen; }
+:root[data-theme="dark"] .hb.habit-alert { background: gold; color: #000; } :root[data-theme="dark"] .hb.habit-alert-future { background: darkgoldenrod; }
+:root[data-theme="dark"] .hb.habit-overdue { background: firebrick; } :root[data-theme="dark"] .hb.habit-overdue-future { background: darkred; }
 .atags { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
 .aempty { padding: 12px; color: var(--text-secondary); }
 #layer .sheet.agenda { padding: 0; gap: 0; overflow: hidden; }
@@ -401,3 +413,7 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .cwarn { font-size: 12px; color: var(--text-danger); }
 .cform { display: flex; flex-direction: column; gap: 8px; }
 .cform .field { display: flex; flex-direction: column; gap: 2px; }
+.cval { white-space: pre-wrap; }
+.cform textarea { width: 100%; box-sizing: border-box; }
+.cphoto { max-width: 100%; max-height: 40vh; object-fit: contain; align-self: center; border-radius: 6px; }
+.cbody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; font: inherit; }

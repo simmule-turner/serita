@@ -1,0 +1,374 @@
+{
+ "files": {
+  "AB": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "#+TODO: TODO NEXT WAITING | DONE\n* TODO [#A] Alpha task :work:\nSCHEDULED: <2026-11-26 Thu 14:00>\n:PROPERTIES:\n:Effort: 2:00\n:END:\n* NEXT [#C] Charlie task :home:\nSCHEDULED: <2026-11-26 Thu>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO Bravo plain :work:home:\nDEADLINE: <2026-11-26 Thu>\n* DONE [#B] Delta done :work:\nSCHEDULED: <2026-11-26 Thu 8:00>\n* WAITING [#A] Echo waiting\nDEADLINE: <2026-11-27 Fri 10:00>\n* Plain stamp entry\n<2026-11-26 Thu 12:00>\n* TODO Foxtrot task\nSCHEDULED: <2026-11-26 Thu 9:00> DEADLINE: <2026-11-30 Mon>\n"
+   },
+   {
+    "name": "other.org",
+    "category": "other",
+    "text": "#+CATEGORY: other\n#+TODO: TODO NEXT WAITING | DONE\n* TODO [#B] Zulu task :home:\nSCHEDULED: <2026-11-26 Thu 9:00>\n:PROPERTIES:\n:Effort: 1:00\n:END:\n* TODO Yankee late\nSCHEDULED: <2026-11-24 Tue>\n* TODO [#A] X-ray overdue :work:\nDEADLINE: <2026-11-23 Mon>\n* NEXT Whiskey untimed\nSCHEDULED: <2026-11-26 Thu>\n"
+   }
+  ],
+  "H": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO [#B] Habit daily done yesterday\nSCHEDULED: <2026-11-26 Thu .+1d/3d>\n:PROPERTIES:\n:STYLE: habit\n:LAST_REPEAT: [2026-11-25 Wed 10:00]\n:END:\n:LOGBOOK:\n- State \"DONE\"       from \"TODO\"       [2026-11-25 Wed 10:00]\n- State \"DONE\"       from \"TODO\"       [2026-11-23 Mon 10:00]\n- State \"DONE\"       from \"TODO\"       [2026-11-20 Fri 10:00]\n:END:\n* TODO [#A] Habit overdue\nSCHEDULED: <2026-11-20 Fri .+1d/3d>\n:PROPERTIES:\n:STYLE: habit\n:LAST_REPEAT: [2026-11-19 Thu 10:00]\n:END:\n:LOGBOOK:\n- State \"DONE\"       from \"TODO\"       [2026-11-19 Thu 10:00]\n:END:\n* TODO [#C] Habit not due yet\nSCHEDULED: <2026-11-28 Sat ++2d/4d>\n:PROPERTIES:\n:STYLE: habit\n:LAST_REPEAT: [2026-11-26 Thu 08:00]\n:END:\n:LOGBOOK:\n- State \"DONE\"       from \"TODO\"       [2026-11-26 Thu 08:00]\n- State \"DONE\"       from \"TODO\"       [2026-11-24 Tue 08:00]\n:END:\n* TODO [#B] Habit weekly\nSCHEDULED: <2026-11-26 Thu .+1w>\n:PROPERTIES:\n:STYLE: habit\n:END:\n* TODO [#B] Regular task\nSCHEDULED: <2026-11-26 Thu>\n* TODO [#A] Regular task A\nSCHEDULED: <2026-11-26 Thu 15:00>\n"
+   }
+  ],
+  "TG": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO Nine thirty\nSCHEDULED: <2026-11-26 Thu 9:30>\n* TODO Two pm\nSCHEDULED: <2026-11-26 Thu 14:00>\n* TODO Untimed\nSCHEDULED: <2026-11-26 Thu>\n* TODO Tomorrow ten\nSCHEDULED: <2026-11-27 Fri 10:00>\n* TODO Range\n<2026-11-26 Thu 12:00-13:00>\n"
+   }
+  ],
+  "NT": [
+   {
+    "name": "ag.org",
+    "category": "ag",
+    "text": "* TODO Untimed only\nSCHEDULED: <2026-11-26 Thu>\n"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "habit-habit-up",
+   "set": "H",
+   "span": "day",
+   "strategy": "((agenda habit-up))",
+   "habits": true,
+   "tokens": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         TODO [#B] Habit daily done  * *                !       \n  ag:         TODO [#A] Habit overdue                        !       \n  ag:         TODO [#B] Habit weekly                         !       \n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         15:00...... Scheduled:  TODO [#A] Regular task A\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "habit-habit-down",
+   "set": "H",
+   "span": "day",
+   "strategy": "((agenda habit-down))",
+   "habits": true,
+   "tokens": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         15:00...... Scheduled:  TODO [#A] Regular task A\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         TODO [#B] Habit daily done  * *                !       \n  ag:         TODO [#A] Habit overdue                        !       \n  ag:         TODO [#B] Habit weekly                         !       "
+  },
+  {
+   "id": "habit-priority-down",
+   "set": "H",
+   "span": "day",
+   "strategy": "((agenda priority-down))",
+   "habits": true,
+   "tokens": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         TODO [#A] Habit overdue                        !       \n  ag:         15:00...... Scheduled:  TODO [#A] Regular task A\n  ag:         TODO [#B] Habit daily done  * *                !       \n  ag:         TODO [#B] Habit weekly                         !       \n  ag:         Scheduled:  TODO [#B] Regular task\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "habit-time-up",
+   "set": "H",
+   "span": "day",
+   "strategy": "((agenda time-up))",
+   "habits": true,
+   "tokens": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n              10:00...... ----------------\n              12:00...... ----------------\n              14:00...... ----------------\n  ag:         15:00...... Scheduled:  TODO [#A] Regular task A\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         TODO [#B] Habit daily done  * *                !       \n  ag:         TODO [#A] Habit overdue                        !       \n  ag:         TODO [#B] Habit weekly                         !       \n  ag:         Scheduled:  TODO [#B] Regular task"
+  },
+  {
+   "id": "habit-hd-default",
+   "set": "H",
+   "span": "day",
+   "strategy": "((agenda habit-down time-up priority-down category-keep))",
+   "habits": true,
+   "tokens": true,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n              10:00...... ----------------\n              12:00...... ----------------\n              14:00...... ----------------\n  ag:         15:00...... Scheduled:  TODO [#A] Regular task A\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO [#B] Regular task\n  ag:         TODO [#A] Habit overdue                        !       \n  ag:         TODO [#B] Habit daily done  * *                !       \n  ag:         TODO [#B] Habit weekly                         !       "
+  },
+  {
+   "id": "prio-sort-default-d",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda priority-down))",
+   "prio": {
+    "def": 68,
+    "lowest": 69
+   },
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "prio-sort-lowest-e",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda priority-down))",
+   "prio": {
+    "lowest": 69
+   },
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "prio-sort-highest-b",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda priority-down))",
+   "prio": {
+    "def": 67,
+    "lowest": 68,
+    "highest": 66
+   },
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "prio-urg-default-d",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda urgency-down))",
+   "prio": {
+    "def": 68,
+    "lowest": 69
+   },
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:      Sched. 2x:  TODO Yankee late\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         12:00...... Plain stamp entry\n  ag:         In   4 d.:  TODO Foxtrot task\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  },
+  {
+   "id": "prio-default-sort",
+   "set": "AB",
+   "span": "day",
+   "prio": {
+    "def": 68,
+    "lowest": 69
+   },
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n              10:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   4 d.:  TODO Foxtrot task"
+  },
+  {
+   "id": "prio-todo-d",
+   "set": "AB",
+   "span": "todo",
+   "strategy": "((todo priority-down))",
+   "prio": {
+    "def": 68,
+    "lowest": 69
+   },
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)WAITING (3)NEXT\n                      (4)TODO\n  ag:         TODO [#A] Alpha task                                       :work:\n  ag:         WAITING [#A] Echo waiting\n  other:      TODO [#A] X-ray overdue                                    :work:\n  other:      TODO [#B] Zulu task                                        :home:\n  ag:         NEXT [#C] Charlie task                                     :home:\n  ag:         TODO Bravo plain                                      :work:home:\n  ag:         TODO Foxtrot task\n  other:      TODO Yankee late\n  other:      NEXT Whiskey untimed"
+  },
+  {
+   "id": "grid-day-daily-today",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-daily-today",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-daily-today-req",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-daily-today-req",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-weekly-today-req",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((weekly today require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-weekly-today-req",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((weekly today require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n               8:00...... ----------------\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\n              12:00...... ----------------\n              16:00...... ----------------\n              20:00...... ----------------\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-daily-req-only",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-daily-req-only",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily require-timed) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-today-only",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((today) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-today-only",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((today) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-daily-today-remove",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed remove-match) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-daily-today-remove",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed remove-match) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-custom-strings",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (900 1300 1700) \"....\" \"-----\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               9:00....   -----\n  ag:          9:30....   Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              13:00....   -----\n  ag:         14:00....   Scheduled:  TODO Two pm\n              17:00....   -----\n              20:35....   now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-custom-strings",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (900 1300 1700) \"....\" \"-----\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               9:00....   -----\n  ag:          9:30....   Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              13:00....   -----\n  ag:         14:00....   Scheduled:  TODO Two pm\n              17:00....   -----\n              20:35....   now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00....   Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-match-times",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (930 1400) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n               9:30...... ----------------\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              14:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-match-times",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (930 1400) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n               9:30...... ----------------\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              14:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-one-time",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (1000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n              10:00...... ----------------\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-one-time",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (1000) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n              10:00...... ----------------\n  ag:         12:00-13:00 TODO Range\n  ag:         14:00...... Scheduled:  TODO Two pm\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-wide",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (0 600 1200 1800 2400) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               0:00...... ----------------\n               6:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              18:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              24:00...... ----------------\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-wide",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (0 600 1200 1800 2400) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               0:00...... ----------------\n               6:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              18:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              24:00...... ----------------\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-day-unsorted",
+   "set": "TG",
+   "span": "day",
+   "grid": "'((daily today require-timed) (1600 800 1200) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-week-unsorted",
+   "set": "TG",
+   "span": "week",
+   "grid": "'((daily today require-timed) (1600 800 1200) \"......\" \"----------------\")",
+   "want": "Week-agenda (W48):\nMonday     23 November 2026 W48\nTuesday    24 November 2026\nWednesday  25 November 2026\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              16:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed\nFriday     27 November 2026\n  ag:         10:00...... Scheduled:  TODO Tomorrow ten\nSaturday   28 November 2026\nSunday     29 November 2026"
+  },
+  {
+   "id": "grid-untimed-day",
+   "set": "NT",
+   "span": "day",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Scheduled:  TODO Untimed only"
+  },
+  {
+   "id": "grid-untimed-day-norequire",
+   "set": "NT",
+   "span": "day",
+   "grid": "'((daily today) (800 1200 1600 2000) \"......\" \"----------------\")",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n              12:00...... ----------------\n              16:00...... ----------------\n              20:00...... ----------------\n              20:35...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n  ag:         Scheduled:  TODO Untimed only"
+  },
+  {
+   "id": "grid-notnow",
+   "set": "TG",
+   "span": "day",
+   "nowShown": false,
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n              10:00...... ----------------\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "grid-nowstring",
+   "set": "TG",
+   "span": "day",
+   "nowText": "<<< NOW >>>",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n               8:00...... ----------------\n  ag:          9:30...... Scheduled:  TODO Nine thirty\n              10:00...... ----------------\n  ag:         12:00-13:00 TODO Range\n              12:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO Two pm\n              14:00...... ----------------\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n              20:35...... <<< NOW >>>\n  ag:         Scheduled:  TODO Untimed"
+  },
+  {
+   "id": "r172-notime-late",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda time-up))",
+   "late": {
+    "time": false
+   },
+   "now": "17:37",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n               8:00...... ----------------\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n              10:00...... ----------------\n              12:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              14:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              16:00...... ----------------\n              18:00...... ----------------\n              20:00...... ----------------\n              20:17...... now - - - - - - - - - - - - - - - - - - - - - - - - -"
+  },
+  {
+   "id": "r172-notime-late-down",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda time-down))",
+   "late": {
+    "time": false
+   },
+   "now": "17:37",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n              20:17...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n              14:00...... ----------------\n  ag:         12:00...... Plain stamp entry\n              12:00...... ----------------\n              10:00...... ----------------\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n               8:00...... ----------------\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed"
+  },
+  {
+   "id": "r172-noeffort-late",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda effort-up))",
+   "late": {
+    "effort": false
+   },
+   "now": "17:37",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:17...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:"
+  },
+  {
+   "id": "r172-noeffort-late-down",
+   "set": "AB",
+   "span": "day",
+   "strategy": "((agenda effort-down))",
+   "late": {
+    "effort": false
+   },
+   "now": "17:37",
+   "want": "Day-agenda (W48):\nThursday   26 November 2026\n  ag:         14:00...... Scheduled:  TODO [#A] Alpha task               :work:\n  other:       9:00...... Scheduled:  TODO [#B] Zulu task                :home:\n  ag:         Scheduled:  NEXT [#C] Charlie task                         :home:\n  ag:         Deadline:   TODO Bravo plain                          :work:home:\n  ag:         In   1 d.:  WAITING [#A] Echo waiting\n  ag:         In   4 d.:  TODO Foxtrot task\n  ag:          8:00...... Scheduled:  DONE [#B] Delta done               :work:\n  ag:          9:00...... Scheduled:  TODO Foxtrot task\n  ag:         12:00...... Plain stamp entry\n  other:       3 d. ago:  TODO [#A] X-ray overdue                        :work:\n  other:      Sched. 2x:  TODO Yankee late\n  other:      Scheduled:  NEXT Whiskey untimed\n              20:17...... now - - - - - - - - - - - - - - - - - - - - - - - - -\n              20:00...... ----------------\n              18:00...... ----------------\n              16:00...... ----------------\n              14:00...... ----------------\n              12:00...... ----------------\n              10:00...... ----------------\n               8:00...... ----------------"
+  }
+ ]
+}

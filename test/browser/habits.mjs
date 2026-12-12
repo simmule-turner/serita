@@ -1,0 +1,32 @@
+// 0.17.59 in headless Chrome: with org-habit on, a habit's agenda row has a colored graph of its last days.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}habits: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+const iso = (d) => d.toISOString().slice(0, 10);
+const now = new Date(); const t = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+const y = new Date(t.getTime() - 86400000);
+const dow = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
+await page.fill('#editor', `* TODO Stretch\nSCHEDULED: <${iso(t)} ${dow(t)} .+1d/3d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n:LOGBOOK:\n- State "DONE"       from "TODO"       [${iso(y)} ${dow(y)} 10:00]\n:END:\n`);
+await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('h.org'); await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-modules'] = 'org-habit'; s['org-agenda-files'] = '("h.org")'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#btn-view'); await btn('Agenda').click();
+await page.waitForTimeout(300);
+const strip = page.locator('.sheet.agenda .arow.habit .hbar');
+ok(await strip.count() === 1, 'the habit row has a graph');
+ok(await strip.locator('.hb').count() >= 3 && (await strip.textContent()).length === 29, 'the graph is 29 cells');
+ok((await strip.textContent()).includes('!') && (await strip.textContent()).includes('*'), 'today and the done day are marked');
+ok(await strip.locator('.habit-clear, .habit-ready, .habit-alert, .habit-overdue, .habit-clear-future, .habit-ready-future').count() >= 1, 'the cells are colored by face');
+ok(errors.length === 0, `no page errors ${errors.join(';')}`);
+await close();
+if (failed) process.exit(1);

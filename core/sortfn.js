@@ -74,6 +74,25 @@ export function emacsSort(items, lessp) {
 const isNumber = (x) => typeof x === 'number' || typeof x === 'bigint' || (x !== null && typeof x === 'object' && 'f' in x);
 
 /**
+ * The function of org-agenda-cmp-user-defined from its setting's text (a name, a quoted name, or a lambda; names the init file defines with defun work too),
+ * as (a, b) => -1, 0 or 1 for the text of two lines. Emacs treats a function result of nil as a tie; a number below zero puts the first line first.
+ * @param {string} text
+ * @param {string} [functions] the init file's defuns
+ */
+export function userCompare(text, functions = '') {
+  let form;
+  try { form = functionForm(text); } catch (e) { throw new Error(e.message); }
+  if (form && form.quote !== undefined) form = form.quote; // 'f or '(lambda ...)
+  if (isSym(form)) form = [FUNCTION, form];
+  const lisp = makeLisp(readForms(functions));
+  return (a, b) => {
+    let r;
+    try { r = lisp.evaluateIn([[FUNCALL, form, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
+    return typeof r === 'number' ? Math.sign(r) : 0;
+  };
+}
+
+/**
  * The functions of a sort, from what the two prompts were answered. An empty compare answer is sort-subr's default: < for numbers, string< for text.
  * `order(entries, reverse)` is the order of the entries: each is `{ cell, from, to, text }`, the text of the field, the position where its text starts and where the line ends
  * (1-based, as a buffer position), and the text between the two. Throws an Error with the message Emacs would show.

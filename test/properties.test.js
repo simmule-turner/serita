@@ -1,4 +1,4 @@
-// Property drawers, priorities and TODO states. The expected texts are what Emacs 29.3 gave in batch mode (cases prop-*, pri-*, todo2-*).
+// Property drawers, priorities and TODO states. The expected texts are what Emacs 29.3 gave in batch mode (cases prop-*, pri-*, todo2-*); the priority steps follow Emacs 30.1 with Org 9.7.11 (round 173).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
@@ -41,14 +41,16 @@ test('drawers are folded at startup, whatever the startup view', () => {
 
 test('priorities: S-up and S-down as Emacs does them', () => {
   const step = (t, dir, n = 1) => { for (let i = 0; i < n; i++) t = stepPriority(t, 0, dir).text; return t; };
-  assert.equal(step('* TODO A\n', -1), '* TODO [#B] A\n');
-  assert.equal(step('* TODO A\n', -1, 2), '* TODO [#A] A\n');
+  // a heading with none goes to the lowest on up and to the highest on down (conformance round 173); past either end the priority is removed
+  assert.equal(step('* TODO A\n', -1), '* TODO [#C] A\n');
+  assert.equal(step('* TODO A\n', -1, 2), '* TODO [#B] A\n');
+  assert.equal(step('* TODO A\n', -1, 4), '* TODO A\n');
   assert.equal(step('* TODO [#A] A\n', -1), '* TODO A\n');
-  assert.equal(step('* TODO A\n', 1), '* TODO [#B] A\n');
-  assert.equal(step('* TODO A\n', 1, 2), '* TODO [#C] A\n');
+  assert.equal(step('* TODO A\n', 1), '* TODO [#A] A\n');
+  assert.equal(step('* TODO A\n', 1, 2), '* TODO [#B] A\n');
   assert.equal(step('* TODO [#C] A\n', 1), '* TODO A\n');
-  assert.equal(step('* Plain\n', -1), '* [#B] Plain\n');
-  assert.equal(step('* TODO A :work:\n', -1), `* TODO [#B] A${' '.repeat(58)}:work:\n`);
+  assert.equal(step('* Plain\n', -1), '* [#C] Plain\n');
+  assert.equal(step('* TODO A :work:\n', -1), `* TODO [#C] A${' '.repeat(58)}:work:\n`);
   assert.equal(setPriority('* TODO A\n', 0, 'B').text, '* TODO [#B] A\n');
 });
 

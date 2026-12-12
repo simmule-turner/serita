@@ -70,6 +70,7 @@ import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine
 import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import * as table from '../core/table.js';
+import { userCompare } from '../core/sortfn.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
@@ -93,7 +94,9 @@ import { agendaIcs } from '../core/sync-agenda.js';
 import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
-import { attrWidth, drawWidth, imageName, imageTarget, parseActualWidth, startupImages } from '../core/images.js';
+import { configurePriority, parseCode, priorityList, inRange, priorityRange } from '../core/priority.js';
+import { DEFAULT_GRID, DEFAULT_NOW, parseTimeGrid } from '../core/timegrid.js';
+import { attrWidth, drawWidth, imageName, imageTarget, isImagePath, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
 import * as defun from '../core/defun.js';
 import { commentOrUncomment, fillRegion, hasCommentSyntax, orgToggleComment } from '../core/regioncmds.js';
@@ -1315,7 +1318,7 @@ function browse({ mode, suggested = '', current = null }) {
 // ---- Sample documents -----------------------------------------------------------------------------
 
 const SAMPLES = [
-  ['weekly-review', 'Weekly review', 'Agenda for a week'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
+  ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
   ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['crypt', 'Encrypted entries', 'org-encrypt-entry, .gpg files'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
@@ -1656,7 +1659,7 @@ async function agendaCalendarText() {
 
 async function contactSources() {
   const files = [];
-  for (const name of contactFiles()) {
+  for (const name of contactNames()) {
     const open = session.state().buffers.find((b) => b.name === name);
     if (open) { files.push({ name, text: open.text }); continue; }
     const r = await readSaved(name).catch(() => null);
@@ -1861,6 +1864,26 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'time-grid', 'Agenda time grid', () => yesNo(timeGridOn()), ''],
   ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => peek('agenda-prefix'), 'prefix category'],
   ['Agenda and calendar', 'agenda-sorting', 'Agenda sorting', () => peek('agenda-sorting'), 'order priority time category tag alpha urgency'],
+  ['Agenda and calendar', 'habit-column', 'Habit graph column', () => String(habitInt('org-habit-graph-column', 40)), 'habit graph'],
+  ['Agenda and calendar', 'habit-preceding', 'Habit days before today', () => String(habitInt('org-habit-preceding-days', 21)), 'habit graph'],
+  ['Agenda and calendar', 'habit-following', 'Habit days after today', () => String(habitInt('org-habit-following-days', 7)), 'habit graph'],
+  ['Agenda and calendar', 'habit-show', 'Show habits', () => yesNo(setting('org-habit-show-habits') !== 'nil'), 'habit graph'],
+  ['Agenda and calendar', 'habit-today-only', 'Habits only on today', () => yesNo(setting('org-habit-show-habits-only-for-today') !== 'nil'), 'habit graph'],
+  ['Agenda and calendar', 'habit-all-today', 'Show all habits today', () => yesNo(setting('org-habit-show-all-today') !== 'nil'), 'habit graph'],
+  ['Agenda and calendar', 'habit-green', 'Done days always green', () => yesNo(setting('org-habit-show-done-always-green') !== 'nil'), 'habit graph'],
+  ['Agenda and calendar', 'habit-today-glyph', 'Habit today glyph', () => peek('habit-today-glyph'), 'habit graph'],
+  ['Agenda and calendar', 'habit-done-glyph', 'Habit done glyph', () => peek('habit-done-glyph'), 'habit graph'],
+  ['Agenda and calendar', 'habit-past-days', 'Habit scheduled past days', () => peek('habit-past-days'), 'habit graph'],
+  ['Agenda and calendar', 'agenda-user-cmp', 'User-defined sort function', () => peek('agenda-user-cmp'), 'user-defined-up user-defined-down lambda'],
+  ['Agenda and calendar', 'modules', 'Org modules', () => (modulesList().includes('org-habit') ? 'org-habit and others' : 'Org defaults'), 'org-habit habits'],
+  ['Agenda and calendar', 'time-grid-spec', 'Time grid layout', () => peek('time-grid-spec'), 'hours daily weekly today require-timed remove-match'],
+  ['Agenda and calendar', 'grid-now', 'Current time in grid', () => yesNo(setting('org-agenda-show-current-time-in-grid') !== 'nil'), 'now line'],
+  ['Agenda and calendar', 'grid-now-text', 'Current time text', () => setting('org-agenda-current-time-string') || DEFAULT_NOW, 'now line'],
+  ['Agenda and calendar', 'notime-late', 'No time sorts late', () => yesNo(setting('org-sort-agenda-notime-is-late') !== 'nil'), 'untimed time-up'],
+  ['Agenda and calendar', 'noeffort-high', 'No effort sorts high', () => yesNo(setting('org-sort-agenda-noeffort-is-high') !== 'nil'), 'effort-up'],
+  ['Agenda and calendar', 'priority-highest', 'Highest priority', () => peek('priority-highest'), 'org-priority'],
+  ['Agenda and calendar', 'priority-lowest', 'Lowest priority', () => peek('priority-lowest'), 'org-priority'],
+  ['Agenda and calendar', 'priority-default', 'Default priority', () => peek('priority-default'), 'org-priority'],
   ['Agenda and calendar', 'date-style', 'Date style', () => ({ american: 'American', european: 'European', iso: 'ISO' }[dateStyle()]), 'month day order'],
   ['Agenda and calendar', 'diary-file', 'Diary file', () => diaryFile() || 'None', 'sexp'],
   ['Agenda and calendar', 'diary-on', 'Diary in the agenda', () => yesNo(diaryOn()), ''],
@@ -1868,6 +1891,7 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'holidays-agenda', 'Holidays in the agenda', () => yesNo(holidaysInAgenda()), ''],
   ['Agenda and calendar', 'holidays-local', 'Local holidays', () => peek('holidays-local'), ''],
   ['Agenda and calendar', 'contacts-files', 'Contacts files', () => 'None', 'people'],
+  ['Agenda and calendar', 'contact-photos', 'Contact photos', () => yesNo(contactPhotos()), 'picture avatar image'],
   ['Agenda and calendar', 'birthday-property', 'Birthday property', () => contactProperty(), 'anniversary'],
   ['Capture, refile and archive', 'capture-templates', 'Capture templates', () => peek('capture-templates'), 'org-capture'],
   ['Capture, refile and archive', 'refile', 'Refile targets', () => peek('refile'), 'move'],
@@ -1916,7 +1940,7 @@ const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cy
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -2566,7 +2590,32 @@ async function runCapture(tpl, initial) {
 const DEFAULT_REFILE = '(setq org-refile-targets \'((nil :level . 1)))'; // what Emacs uses when org-refile-targets is nil
 const refileCache = new RefileCache();
 /** org-agenda-sorting-strategy from its setting (Lisp text), or null for Org's own order; text that is not a strategy is an error the agenda shows. */
-const sortingStrategy = () => parseStrategy(setting('org-agenda-sorting-strategy') || '');
+const sortingStrategy = () => {
+  const strategy = parseStrategy(setting('org-agenda-sorting-strategy') || '');
+  const userFn = (setting('org-agenda-cmp-user-defined') ?? '').trim();
+  if (strategy && userFn && userFn !== 'nil') strategy.user = userCompare(userFn, initResult.functions ?? '');
+  if (strategy) strategy.late = { time: setting('org-sort-agenda-notime-is-late') !== 'nil', effort: setting('org-sort-agenda-noeffort-is-high') !== 'nil' };
+  return strategy;
+};
+/** The priority range from the settings, in force for the agenda and for stepping a priority. */
+function applyPriorityRange() {
+  const code = (name) => { try { return parseCode(setting(name) || ''); } catch { return null; } };
+  configurePriority({ highest: code('org-priority-highest'), lowest: code('org-priority-lowest'), def: code('org-priority-default') });
+}
+/** The agenda's time grid options from the settings. */
+/** The Org modules turned on (org-modules). */
+/** A whole-number habit setting, or its default. */
+const habitInt = (name, def) => { const n = Number.parseInt(setting(name) ?? '', 10); return Number.isFinite(n) ? n : def; };
+const glyphOf = (name, def) => { const t = (setting(name) ?? '').trim(); const m = /^\?(.)$/su.exec(t); return m ? m[1] : /^\d+$/.test(t) ? String.fromCodePoint(+t) : def; };
+const modulesList = () => (setting('org-modules') ?? '').split(/\s+/).filter((x) => x && x !== 'nil');
+function gridOptions() {
+  let grid = null;
+  try { grid = parseTimeGrid(setting('org-agenda-time-grid') || ''); } catch { grid = null; }
+  const on = (name, def) => { const v = setting(name); return v === undefined || v === '' ? def : v !== 'nil'; };
+  const pd = Number.parseInt(setting('org-habit-scheduled-past-days') ?? '', 10);
+  const habits = modulesList().includes('org-habit') ? { show: on('org-habit-show-habits', true), onlyToday: on('org-habit-show-habits-only-for-today', true), allToday: on('org-habit-show-all-today', false), alwaysGreen: on('org-habit-show-done-always-green', false), column: habitInt('org-habit-graph-column', 40), preceding: habitInt('org-habit-preceding-days', 21), following: habitInt('org-habit-following-days', 7), todayGlyph: glyphOf('org-habit-today-glyph', '!'), doneGlyph: glyphOf('org-habit-completed-glyph', '*'), pastDays: Number.isFinite(pd) ? pd : null } : false;
+  return { habits, grid: grid ?? DEFAULT_GRID, nowShown: setting('org-agenda-show-current-time-in-grid') !== 'nil', nowText: setting('org-agenda-current-time-string') || DEFAULT_NOW };
+}
 const prefixText = () => settingsNow()['org-agenda-prefix-settings'] ?? '';
 const DEFAULT_PREFIX = `(setq org-agenda-prefix-format\n      '((agenda . "${DEFAULT_FORMATS.agenda}")\n        (todo . "${DEFAULT_FORMATS.todo}")\n        (tags . "${DEFAULT_FORMATS.tags}")\n        (search . "${DEFAULT_FORMATS.search}")))\n(setq org-agenda-category-icon-alist nil)`;
 const prefixOpts = () => { try { return parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { return parseAgendaSettings(DEFAULT_PREFIX); } };
@@ -2584,6 +2633,8 @@ const HOLIDAY_KINDS = [['general', 'General'], ['christian', 'Christian'], ['heb
 const holidayWords = () => { const v = setting('calendar-holidays'); return v === undefined || v === '' ? HOLIDAY_KINDS.map((k) => k[0]) : v === 'nil' ? [] : v.split(/\s+/); };
 const holidayKinds = () => holidayWords().filter((w) => !w.startsWith('all-'));
 const holidayFull = () => holidayWords().filter((w) => w.startsWith('all-')).map((w) => w.slice(4));
+/** The files org-contacts reads: the contacts files, or every agenda file when none is named (as org-contacts-files nil does). */
+const contactNames = () => (contactFiles().length ? contactFiles() : agendaFileNames());
 const contactFiles = () => (setting('org-contacts-files') || '').split(/\s+/).filter(Boolean).map((n) => { const p = parseName(n); return formatName(p.provider, p.path); });
 const contactProperty = () => setting('org-contacts-birthday-property') || 'BIRTHDAY';
 let contactTexts = []; // the text of the contacts files the last agenda or calendar read
@@ -2777,7 +2828,7 @@ async function agendaSources() {
 /** The diary file's text when the agenda includes the diary: { name, text, style }, or null. */
 async function diaryData() {
   contactTexts = [];
-  for (const name of contactFiles()) {
+  for (const name of contactNames()) {
     const open = session.state().buffers.find((b) => b.name === name);
     try {
       const r = open ? { text: open.text } : await readSaved(name);
@@ -2881,9 +2932,10 @@ async function agendaScreen(loaded = null) {
     placeForSun();
     placeForWeather();
     let view;
+    applyPriorityRange();
     try {
       view = st.kind === 'todo' ? todoList(files, { keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(files, { match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(files, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() })
-        : agenda(files, { sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
+        : agenda(files, { sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
     let onMoveKey = null;
     const act = await panel((sheet, close) => {
@@ -2902,7 +2954,7 @@ async function agendaScreen(loaded = null) {
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
       const cols = phoneColumns(prefixOpts().formats[st.kind], all, prefixOpts().icons);
       const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
-      const row = (e) => h('button', { class: `arow${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
+      const row = (e) => h('button', { class: `arow${e.graph ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
@@ -2910,7 +2962,8 @@ async function agendaScreen(loaded = null) {
       } },
         ...phoneRow(cols, e),
         h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
-        e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null);
+        e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null,
+        e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null);
       const body = st.kind === 'agenda'
         ? view.days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}` }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))])
         : view.entries.length ? view.entries.map(row) : [h('p', { class: 'aempty' }, 'No entries')];
@@ -3036,14 +3089,16 @@ const contactState = { query: '' };
 /** The contacts a search matches: a name (an Emacs regexp, any case) or a #tag, or both. */
 function contactMatches(all, text) {
   const tag = /(?:^|\s)#(\S+)/.exec(text)?.[1] ?? '';
-  const name = text.replace(/(?:^|\s)#\S+/g, ' ').trim();
-  return findContacts(all, { name, tag, regexp: (x) => emacsRegexp(x, true) });
+  // key:value keeps the contacts with a field whose text holds the value (email:example.org)
+  const props = [...text.matchAll(/(?:^|\s)([A-Za-z][\w-]*):(\S+)/g)].map((m) => ({ key: m[1], value: m[2] }));
+  const name = text.replace(/(?:^|\s)#\S+/g, ' ').replace(/(?:^|\s)[A-Za-z][\w-]*:\S+/g, ' ').trim();
+  return findContacts(all, { name, tag, props, regexp: (x) => emacsRegexp(x, true) });
 }
 const contactDetail = (c) => c.fields.filter((f) => ['EMAIL', 'PHONE', 'CELL', 'EMAIL_WORK', 'EMAIL_HOME'].includes(f.key)).slice(0, 2).map((f) => f.values[0]).join(' · ');
 
 /** View, Contacts (org-contacts): the contacts of Settings, Emacs, Contacts files, searched by name or #tag; a tap opens the card. */
 async function contactsScreen(query) {
-  if (!contactFiles().length) { message('Settings, Emacs, Contacts files names the files that hold your contacts', true); return; }
+  if (!contactNames().length) { message('Settings, Emacs, Contacts files or Agenda files names the files that hold your contacts', true); return; }
   if (query !== undefined) contactState.query = query;
   for (;;) {
     let files;
@@ -3052,7 +3107,7 @@ async function contactsScreen(query) {
     const act = await panel((sheet, close) => {
       sheet.classList.add('full', 'agenda');
       const list = h('div', { class: 'abody' });
-      const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name or regexp, #tag', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
+      const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name, #tag, email:text', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
       const draw = () => {
         contactState.query = search.value;
         const found = contactMatches(all, search.value);
@@ -3075,21 +3130,52 @@ async function contactsScreen(query) {
   }
 }
 
+/** Whether contact photos are drawn (serita-contact-photos, on unless turned off); a photo at a web address still needs Fetch remote images. */
+const contactPhotos = () => setting('serita-contact-photos') !== 'nil';
+const PHOTO_KEYS = new Set(['PHOTO', 'ICON', 'AVATAR']);
+/** The picture of a contact: an <img> for its PHOTO, ICON or AVATAR (a data: address, a web address, or a file next to the contacts file), or null. */
+function contactPhoto(c) {
+  if (!contactPhotos()) return null;
+  for (const f of c.fields) {
+    if (!PHOTO_KEYS.has(f.key)) continue;
+    let v = f.value.trim();
+    const link = /^\[\[([^\]]*)\](?:\[[^\]]*\])?\]$/.exec(v);
+    if (link) v = link[1];
+    v = v.replace(/^file:/, '').replace(/::.*$/s, '');
+    const img = h('img', { class: 'cphoto', alt: `Photo of ${c.title}` });
+    if (/^data:image\//i.test(v)) { img.src = v; return img; }
+    if (/^https?:/i.test(v)) { if (!remoteImages()) continue; img.src = v; return img; }
+    if (!isImagePath(v)) continue;
+    const st = images.get(imageName(v, c.file));
+    const poll = (n) => { if (st.state === 'ready') img.src = st.url; else if (st.state === 'loading' && n < 40) setTimeout(() => poll(n + 1), 150); };
+    poll(0);
+    return img;
+  }
+  return null;
+}
+
 /** The card of a contact: its fields, a tap on an e-mail address, phone number, address or link using it. */
 function contactCard(c) {
   const use = (f, v) => {
     const kind = f.key.startsWith('EMAIL') ? 'mailto:' : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(f.key) ? 'tel:' : f.key.startsWith('ADDRESS') ? 'map' : f.key === 'URL' ? 'url' : null;
+    if (/^data:/i.test(v)) return h('span', { class: 'cval' }, 'Embedded image');
     if (!kind) return h('span', { class: 'cval' }, v);
     const target = kind === 'map' ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(v)}` : kind === 'url' ? v : kind === 'tel:' ? `tel:${v.replace(/[^\d+]/g, '')}` : `mailto:${v}`;
     return h('button', { class: 'cval link', onclick: () => app.links.open(target).catch(failure) }, v);
   };
+  const row = (f) => h('div', { class: 'item cfield' }, h('span', { class: 'meta' }, f.label),
+    h('span', { class: 'cvals' }, ...f.values.map((v) => use(f, v)),
+      (f.key === 'BIRTHDAY' || f.key === 'ANNIVERSARY') && !isContactDate(f.value) ? h('span', { class: 'cwarn' }, 'Not a date the agenda reads') : null));
+  const known = c.fields.filter((f) => !f.extra);
+  const extra = c.fields.filter((f) => f.extra);
   return panel((sheet, close) => {
-    put(sheet, h('h2', {}, c.title),
-      h('div', { class: 'list' }, ...c.fields.map((f) => h('div', { class: 'item cfield' }, h('span', { class: 'meta' }, f.label),
-        h('span', { class: 'cvals' }, ...f.values.map((v) => use(f, v)),
-          (f.key === 'BIRTHDAY' || f.key === 'ANNIVERSARY') && !isContactDate(f.value) ? h('span', { class: 'cwarn' }, 'Not a date the agenda reads') : null)))),
+    put(sheet, h('h2', {}, c.title), contactPhoto(c),
+      h('div', { class: 'list' }, ...known.map(row)),
+      extra.length ? h('p', { class: 'cap' }, 'Other properties') : null,
+      extra.length ? h('div', { class: 'list' }, ...extra.map(row)) : null,
+      c.body ? h('pre', { class: 'cbody' }, c.body) : null,
       c.tags.length ? h('p', { class: 'cap' }, `Tags: ${c.tags.join(' ')}`) : null,
-      c.fields.length ? null : h('p', { class: 'aempty' }, 'No fields yet'),
+      c.fields.length || c.body ? null : h('p', { class: 'aempty' }, 'No fields yet'),
       h('div', { class: 'row' }, h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { onclick: () => close('goto') }, 'Go to heading'), h('button', { onclick: () => close('delete') }, 'Delete')));
   });
 }
@@ -3105,7 +3191,7 @@ async function contactEdit(c, files) {
   const done = await panel((sheet, close) => {
     const rows = h('div', { class: 'cform' });
     const addRow = (key) => {
-      const input = h('input', { value: old(key), autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': fieldLabel(key), inputmode: key.startsWith('EMAIL') ? 'email' : /PHONE|CELL|LANDLINE|FAX/.test(key) ? 'tel' : 'text' });
+      const input = h(key === 'NOTE' ? 'textarea' : 'input', { ...(key === 'NOTE' ? { rows: 3 } : {}), value: old(key), autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': fieldLabel(key), inputmode: key.startsWith('EMAIL') ? 'email' : /PHONE|CELL|LANDLINE|FAX/.test(key) ? 'tel' : 'text' });
       inputs.set(key, input);
       rows.append(h('label', { class: 'field' }, h('span', { class: 'cap' }, fieldLabel(key)), input));
     };
@@ -3134,7 +3220,7 @@ async function contactEdit(c, files) {
 
 /** org-contacts-export-as-vcard: the contacts of every contacts file as a vCard file. */
 async function exportContactsVcard() {
-  if (!contactFiles().length) { message('Settings, Emacs, Contacts files names the files that hold your contacts', true); return; }
+  if (!contactNames().length) { message('Settings, Emacs, Contacts files or Agenda files names the files that hold your contacts', true); return; }
   try {
     const text = (await contactSources()).map((f) => exportVcard(f.text, { style: exportChoice.layout, version: exportChoice.vcard })).join('');
     if (!text) { message('No contacts to export', true); return; }
@@ -3191,7 +3277,7 @@ async function bulkAction(st, files, view) {
     if (!/^[\p{L}\p{N}_@#%]+$/u.test(tag)) { message('Tags can have letters, digits and _ @ # %', true); return false; }
     edit = (t, l) => { const tags = analyze(t).heads.find((x) => x.line === l).tags; return setTags(t, l, what === 'tag+' ? [...new Set([...tags, tag])] : tags.filter((x) => x !== tag), tagsColumn()); };
   } else if (what === 'priority') {
-    const p = await choose('Priority', [...['A', 'B', 'C'].map((x) => ({ label: x, value: x })), { label: 'None', value: '' }]);
+    const p = await choose('Priority', [...(applyPriorityRange(), priorityList()).map((x) => ({ label: x, value: x })), { label: 'None', value: '' }]);
     if (p === undefined) return false;
     edit = (t, l) => setPriority(t, l, p === '' ? null : p, tagsColumn());
   } else if (what === 'schedule' || what === 'deadline') {
@@ -4159,6 +4245,7 @@ function shiftOrPriority(dir) {
     const r = shiftStamp(currentBuffer().text, cursorOffset(), -dir);
     if (r) { const b = currentBuffer(); session.apply(b.id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); if (r.said) message(r.said); return; }
   }
+  applyPriorityRange();
   const r = onEnclosingHeading((t, l) => stepPriority(t, l, dir, tagsColumn()));
   if (r) sayPriority(r.line);
 }
@@ -5899,12 +5986,14 @@ async function setTagsDialog(line) {
 
 async function priorityDialog(line) {
   const hd = cur.a.heads.find((x) => x.line === line);
+  applyPriorityRange();
+  const all = priorityList();
   const value = viewMode() === 'text'
-    ? await mini.ask({ prompt: 'Priority A-C, SPC to remove:', value: '' })
-    : await choose('Priority', [...['A', 'B', 'C'].map((p) => ({ label: p, meta: hd.priority === p ? 'current' : null, value: p })), { label: 'None', value: '' }]);
+    ? await mini.ask({ prompt: `Priority ${all[0]}-${all.at(-1)}, SPC to remove:`, value: '' })
+    : await choose('Priority', [...all.map((p) => ({ label: p, meta: hd.priority === p ? 'current' : null, value: p })), { label: 'None', value: '' }]);
   if (value === undefined) return;
   const p = value.trim().toUpperCase();
-  if (p !== '' && !/^[A-C]$/.test(p)) { message('Priority must be A, B or C', true); beep(); return; }
+  if (p !== '' && !(p.length === 1 && inRange(p))) { message(`Priority must be between ‘${all[0]}’ and ‘${all.at(-1)}’`, true); beep(); return; }
   if (runEdit((t) => setPriority(t, line, p === '' ? null : p, tagsColumn()))) sayPriority(line);
 }
 

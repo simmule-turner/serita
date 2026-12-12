@@ -3,7 +3,7 @@
 // showed (conformance rounds 170 and 171) and its public description. Where it differs on purpose: a phone number keeps its spaces (org-contacts
 // splits "+1 555 0100" into three), and a changed contact keeps its own layout.
 import { isContactDate } from './contacts.js';
-import { FIELDS, BY_FLAT, BY_TREE, orgHeadings, headProp } from './vcard.js';
+import { FIELDS, BY_FLAT, BY_TREE, orgHeadings, headProp, verseOf } from './vcard.js';
 
 const LABELS = {
   EMAIL: 'Email', EMAIL_HOME: 'Email (home)', EMAIL_WORK: 'Email (work)', PHONE: 'Phone', CELL: 'Cell', LANDLINE: 'Landline', WORK_PHONE: 'Phone (work)',
@@ -16,6 +16,8 @@ export const FIELD_KEYS = Object.keys(LABELS).filter((k) => k !== 'CATEGORIES');
 export const COMMON_KEYS = ['EMAIL', 'PHONE', 'ADDRESS', 'BIRTHDAY', 'NICKNAME', 'NOTE'];
 export { isContactDate };
 export const fieldLabel = (key) => LABELS[key] ?? key[0] + key.slice(1).toLowerCase().replace(/_/g, ' ');
+/** The properties that make a heading a contact (org-contacts's own names). */
+const CONTACT_PROPERTIES = new Set(['ICON', 'NAME', 'NICKNAME', 'ALIAS', 'EMAIL', 'PHONE', 'ADDRESS', 'BIRTHDAY']);
 
 const canonical = (key) => BY_FLAT.get(key)?.[0] ?? key;
 const kindOf = (key) => (key.startsWith('EMAIL') ? 'email' : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(key) ? 'phone' : key.startsWith('ADDRESS') ? 'address' : 'text');
@@ -58,40 +60,42 @@ export function listContacts(files) {
           const t = headProp(heads[n], 'FIELDTYPE')?.toLowerCase();
           if (t === 'name') { const lvl = heads[n].level; while (heads[n + 1] && heads[n + 1].level > lvl) n++; continue; }
           const row = t && BY_TREE.get(t);
-          if (!row || row[0] === 'N' || row[0] === 'PHOTO' || row[0] === 'UID') continue;
+          if (!t) continue;
           const raw = headProp(heads[n], 'RAW');
-          const value = raw !== undefined ? raw.replace(/\\([,;\\])/g, '$1').split(';').map((x) => x.trim()).filter(Boolean).join(', ') : heads[n].title;
-          fields.push({ key: row[0], label: fieldLabel(row[0]), value, values: [display(row[0], value)], line: heads[n].line, end: endOf(n) });
+          const verse = raw === undefined ? verseOf(heads[n]) : null; // a long or several-line value is in a verse block, the heading holding only the field's name
+          const value = raw !== undefined ? raw.replace(/\\([,;\\])/g, '$1').split(';').map((x) => x.trim()).filter(Boolean).join(', ') : verse ? verse.join('\n') : heads[n].title;
+          const key = row ? row[0] : t.toUpperCase().replace(/-/g, '_');
+          fields.push({ key, label: fieldLabel(key), value, values: [display(key, value)], line: heads[n].line, end: endOf(n), ...(row ? {} : { extra: true }) });
         }
       } else {
-        let known = false;
+        // a heading is a contact when it has one of the properties org-contacts looks for; its other properties show too
+        if (!h.props.some(([name]) => CONTACT_PROPERTIES.has(name))) return;
         for (const [name, value] of h.props) {
-          if (name === 'NAME' || name === 'ICON') known = true;
           const row = BY_FLAT.get(name);
-          if (!row) continue;
-          known = true;
-          if (['N', 'PHOTO', 'UID', 'GEO', 'TZ'].includes(row[0])) continue;
-          const key = name === 'ALIAS' ? 'ALIAS' : row[0];
+          const key = name === 'ALIAS' ? 'ALIAS' : row ? row[0] : name;
           const at = lines.findIndex((l, i) => i > h.line && i < endOf(k) && new RegExp(`^[ \\t]*:${name}:`, 'i').test(l));
-          fields.push({ key, label: name === 'ALIAS' ? 'Alias' : fieldLabel(key), value, values: splitValues(key, value).map((v) => display(key, v)), line: at });
+          fields.push({ key, label: name === 'ALIAS' ? 'Alias' : fieldLabel(key), value, values: row ? splitValues(key, value).map((v) => display(key, v)) : [value], line: at, ...(row ? {} : { extra: true }) });
         }
-        if (!known) return;
       }
-      out.push({ file: f.name, line: h.line, end: endOf(k), level: h.level, title: h.title, layout: ft === 'name' ? 'tree' : 'flat', tags: h.tags, kind, fields });
+      const own = h.body.filter((l) => !PLANNING.test(l));
+      while (own.length && !own[own.length - 1].trim()) own.pop();
+      out.push({ file: f.name, line: h.line, end: endOf(k), level: h.level, title: h.title, layout: ft === 'name' ? 'tree' : 'flat', tags: h.tags, kind, fields, body: own.join('\n') });
     });
   }
   return out;
 }
 
 /** The contacts whose name matches `name` (an Emacs regexp, any case, or the text itself when it is not a valid one) or whose nickname or alias holds it, and that have `tag`. */
-export function findContacts(contacts, { name = '', tag = '', regexp = null } = {}) {
+export function findContacts(contacts, { name = '', tag = '', regexp = null, props = [] } = {}) {
   let re = null;
   if (name) {
     try { re = regexp ? regexp(name) : new RegExp(name, 'i'); } catch { re = null; }
     if (!re) re = new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   }
   const test = (s) => { re.lastIndex = 0; return re.test(s); };
+  const same = (a, b) => a.toLowerCase().replace(/[\s_-]+/g, '') === b.toLowerCase().replace(/[\s_-]+/g, '');
   return contacts.filter((c) => (!tag || c.tags.includes(tag))
+    && props.every((p) => c.fields.some((f) => (same(f.key, p.key) || same(f.label, p.key)) && f.value.toLowerCase().includes(p.value.toLowerCase())))
     && (!re || test(c.title) || c.fields.some((f) => (f.key === 'NICKNAME' || f.key === 'ALIAS') && test(f.value))));
 }
 
@@ -99,7 +103,11 @@ export function findContacts(contacts, { name = '', tag = '', regexp = null } = 
 
 const PLANNING = /^[ \t]*(SCHEDULED|DEADLINE|CLOSED):/;
 const treeType = (key) => BY_FLAT.get(key)?.[1] ?? key.toLowerCase().replace(/_/g, '-');
-const treeLines = (level, key, value) => [`${'*'.repeat(level)} ${value}`, ':PROPERTIES:', `:FIELDTYPE: ${treeType(key)}`, ':END:'];
+const treeLines = (level, key, value) => {
+  if (!value.includes('\n')) return [`${'*'.repeat(level)} ${value}`, ':PROPERTIES:', `:FIELDTYPE: ${treeType(key)}`, ':END:'];
+  const type = treeType(key); // several lines: the heading names the field and a verse block holds the text
+  return [`${'*'.repeat(level)} ${type[0].toUpperCase()}${type.slice(1)}`, ':PROPERTIES:', `:FIELDTYPE: ${type}`, ':END:', '#+BEGIN_VERSE', ...value.split('\n').map((l) => (/^(\*|#\+)/.test(l) ? `,${l}` : l)), '#+END_VERSE'];
+};
 
 /** The lines of a new contact in the flat or the tree layout. `fields` is a list of [key, value]. */
 export function contactLines({ title, layout = 'flat', kind = 'individual', fields = [] }) {

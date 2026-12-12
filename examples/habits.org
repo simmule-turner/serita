@@ -1,0 +1,22 @@
+#+TITLE: Habits
+# CC0 1.0: public domain. Turn on org-habit in Settings, Emacs, Org modules (or (setq org-modules '(org-habit))), then open View, Agenda, Day. Each habit shows a graph of its last days: * is a day it was done, ! is today.
+#+CATEGORY: habits
+
+* TODO Stretch
+SCHEDULED: <2026-11-26 Thu .+1d/3d>
+:PROPERTIES:
+:STYLE: habit
+:LAST_REPEAT: [2026-11-25 Wed 10:00]
+:END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-11-25 Wed 10:00]
+- State "DONE"       from "TODO"       [2026-11-23 Mon 10:00]
+:END:
+* TODO Call a friend
+SCHEDULED: <2026-11-26 Thu .+1w>
+:PROPERTIES:
+:STYLE: habit
+:END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-11-19 Thu 10:00]
+:END:

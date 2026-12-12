@@ -1,18 +1,25 @@
 // org-agenda-sorting-strategy: which keys order the lines of each agenda view. Written from what Emacs 30.1 with Org 9.7.11 showed (conformance round 169):
 // the lines are gathered per file (deadlines, then scheduled entries, then the rest), then sorted stably by the keys in turn; an entry a key
 // cannot give a value to comes after the others for an -up key (before them for -down).
+import { prioRank } from './priority.js';
 import { readForms, isSym } from './lisp-read.js';
+import { emacsSort } from './sortfn.js';
 
 export const VIEWS = ['agenda', 'todo', 'tags', 'search'];
 export const DEFAULT_STRATEGY = {
-  agenda: ['habit-down', 'time-up', 'priority-down', 'category-keep'], todo: ['priority-down', 'category-keep'], tags: ['priority-down', 'category-keep'], search: ['category-keep'],
+  agenda: ['habit-down', 'time-up', 'priority-down', 'category-keep'], todo: ['priority-down', 'category-keep'], tags: ['category-keep'], search: ['category-keep'],
 };
+/** The keys of a view in a strategy a person set: a view the strategy leaves out is not sorted, and the agenda with no keys is ordered by time. */
+export function keysFor(strategy, view) {
+  const keys = strategy[view];
+  if (view === 'agenda') return keys?.length ? keys : ['time-up'];
+  return keys ?? [];
+}
 const BASES = ['priority', 'time', 'tag', 'todo-state', 'effort', 'alpha', 'timestamp', 'scheduled', 'deadline', 'ts', 'tsia', 'urgency', 'habit', 'user-defined'];
 const VALID = new Set(['category-keep', ...['category', ...BASES].flatMap((b) => [`${b}-up`, `${b}-down`])]);
 
-const sameKeys = (a, b) => a.length === b.length && a.every((k, i) => k === b[i]);
-/** Whether a view is sorted by Org's own keys (or by no setting), which the views do as they always have. */
-export const usesDefault = (strategy, view) => !strategy || sameKeys(strategy[view] ?? [], DEFAULT_STRATEGY[view]);
+/** Whether no strategy was set: the views then keep the order Emacs's own default gives them (which counts how late an entry is). */
+export const usesDefault = (strategy) => !strategy;
 
 /**
  * The strategy in the text of its setting: ((agenda priority-down time-up) (todo category-up)), with or without a quote.
@@ -37,29 +44,30 @@ export function parseStrategy(text) {
 }
 
 const INF = Infinity;
-const letters = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-const prio = (e) => (e.grid ? 1 : 'C'.charCodeAt(0) - (e.priority ?? 'B').charCodeAt(0) + 1);
+const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const letters = (s) => fold(s).replace(/[^\p{L}\p{N}]/gu, '');
+const prio = (e) => (e.grid ? 1 : prioRank(e.priority));
 const when = (d) => (d ? d.getTime() : null);
 const minutes = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 
 /** The value of a key for an entry, or a grid line: a number or a string, or null when it has none. `urgency` is the agenda's own measure of how late an entry is. */
-function value(base, e, urgency) {
+function value(base, e, urgency, ranks) {
   const row = e.ts !== undefined;
   switch (base) {
     case 'priority': return prio(e);
     case 'time': return minutes(e.time);
-    case 'category': return e.grid ? '' : (e.category ?? '');
+    case 'category': return e.grid ? '' : fold(e.category ?? '');
     case 'tag': return e.grid ? null : (e.tags?.at(-1) ?? e.itags?.at(-1) ?? null);
-    case 'todo-state': return e.grid ? null : (e.todoRank ?? null);
+    case 'todo-state': return e.grid || !e.todo ? null : (ranks?.get(e.todo) ?? null);
     case 'effort': return Number.isFinite(e.effort) ? e.effort : null;
-    case 'alpha': return e.grid ? (/^now/.test(e.text) ? 'now' : '') : letters(`${e.priority ? `[#${e.priority}] ` : ''}${e.fullTitle ?? e.title ?? ''}`);
-    case 'timestamp': return e.grid ? null : row ? when(e.ts) : (when(e.sched) ?? when(e.deadline) ?? when(e.stampDate));
+    case 'alpha': return e.grid ? (/^now/.test(e.text) ? 'now' : '') : `${e.diary ? ' ' : ''}${letters(`${e.diary ? `${e.clock ?? ''} ` : ''}${e.priority ? `[#${e.priority}] ` : ''}${e.fullTitle ?? e.title ?? ''}`)}`; // a diary line sorts before every Org entry
+    case 'timestamp': return e.grid ? null : row ? when(e.ts) : (when(e.sched) ?? when(e.deadline) ?? when(e.stampDate) ?? when(e.inactive));
     case 'scheduled': return e.grid ? null : row ? (e.kind === 'scheduled' ? when(e.ts) : null) : when(e.sched);
     case 'deadline': return e.grid ? null : row ? (e.kind === 'deadline' ? when(e.ts) : null) : when(e.deadline);
     case 'ts': return e.grid ? 1 : row ? (e.kind === 'stamp' || e.kind === 'range' || e.kind === 'sexp') && !e.diary ? 0 : 1 : (e.stampDate && !e.sched && !e.deadline ? 0 : 1);
     case 'tsia': return e.grid ? null : when(e.inactive);
     case 'urgency': return e.grid ? -INF : prio(e) * 1000 + (urgency && e.kind ? urgency(e) : 0);
-    default: return 0; // habit and user-defined: no entry has a habit, and no function is set
+    case 'habit': return e.habit ? 0 : 1; // habits first going up, last going down
   }
 }
 
@@ -71,17 +79,26 @@ const compare = (a, b) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < 
  * @param {string[]} keys
  * @param {{ view?: string, urgency?: (e: object) => number }} o
  */
-export function sortItems(items, keys, { view = 'agenda', urgency = null } = {}) {
-  const used = keys.filter((k) => k !== 'category-keep' && !k.startsWith('user-defined') && !(view === 'search' && /^(priority|urgency)-/.test(k)));
+export function sortItems(items, keys, { view = 'agenda', urgency = null, ranks = null, late = {}, user = null, lineOf = null } = {}) {
+  const used = keys.filter((k) => k !== 'category-keep' && !(k.startsWith('user-defined') && !user) && !(view === 'search' && /^(priority|urgency)-/.test(k)) && !(view === 'tags' && k.startsWith('urgency-')));
   const firstTime = keys.find((k) => k.startsWith('time-'));
-  const spec = used.map((k) => ({ base: k.replace(/-(up|down)$/, ''), down: k.endsWith('-down') }));
-  return items.map((e, o) => ({ e, o, v: spec.map((s) => value(s.base, e, urgency)) })).sort((x, y) => {
+  // org-sort-agenda-notime-is-late and -noeffort-is-high nil put an entry with no time or no effort where one with a value would go the other way
+  const spec = used.map((k) => { const base = k.replace(/-(up|down)$/, ''); return { base, down: k.endsWith('-down'), flip: (base === 'time' && late.time === false) || (base === 'effort' && late.effort === false) }; });
+  const lines = new Map(); // the line a user-defined function compares, made once for each item
+  const lineText = (x) => { if (!lines.has(x)) lines.set(x, lineOf(x)); return lines.get(x); };
+  const cmp = (x, y) => {
     for (let i = 0; i < spec.length; i++) {
-      const c = compare(x.v[i], y.v[i]);
+      let c = spec[i].base === 'user-defined' ? user(lineText(x.e), lineText(y.e)) : compare(x.v[i], y.v[i]);
+      if (c && spec[i].flip && (x.v[i] === null) !== (y.v[i] === null)) c = -c;
       if (c) return spec[i].down ? -c : c;
     }
     // a line of the time grid at the time of an entry: before it when sorting by time upward, after it downward
     if (firstTime && x.e.grid !== y.e.grid && x.e.time && x.e.time === y.e.time) return (x.e.grid ? -1 : 1) * (firstTime === 'time-up' ? 1 : -1);
+    // the same letters with other marks between them: the one with the earlier mark first (a space before a hyphen)
+    if (spec.some((s) => s.base === 'alpha')) { const a = fold(x.e.title ?? ''), b = fold(y.e.title ?? ''); if (a !== b && letters(a) === letters(b)) return a < b ? -1 : 1; }
     return x.o - y.o;
-  }).map((x) => x.e);
+  };
+  const keyed = items.map((e, o) => ({ e, o, v: spec.map((s) => (s.base === 'user-defined' ? null : value(s.base, e, urgency, ranks))) }));
+  // Emacs's own sort asks a user-defined function in its own order, so a function that notices the order of its calls sees the same ones
+  return (user ? emacsSort(keyed, (x, y) => cmp(x, y) < 0) : keyed.sort(cmp)).map((x) => x.e);
 }

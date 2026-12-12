@@ -4,6 +4,8 @@
 // Written from the Emacs Lisp manual's descriptions of load, setq, defvar, defun and add-to-list; no Emacs source was read.
 
 import { parseStrategy } from './agenda-sort.js';
+import { parseCode } from './priority.js';
+import { parseTimeGrid } from './timegrid.js';
 import { readForms, isSym } from './lisp-read.js';
 import { makeLisp } from './elisp.js';
 import { isFlo, floatText } from './lisp-num.js';
@@ -39,6 +41,16 @@ const strings = (v) => { if (v === null) return []; if (!Array.isArray(v) || v.s
 const symbols = (v) => { if (v === null) return []; if (!Array.isArray(v) || v.some((s) => !isSym(s))) throw new Error('Expected a list of symbols'); return v.map(sym); };
 
 // Variables that give one setting: [setting key, how the setting holds the value]
+/** A priority setting as text: a number below 65 as it is, a letter's code as ?A. */
+/** A function setting as text: a name, or a lambda written out (what a closure captured is not kept). */
+function userFunctionText(v) {
+  if (v === null) return '';
+  if (v && v.lambda) return printLisp([{ sym: 'lambda' }, v.lambda.map((p) => ({ sym: p })), ...v.body]);
+  return printLisp(v);
+}
+/** A glyph setting as text: a character code as ?X. */
+const glyphText = (v) => (typeof v === 'number' ? `?${String.fromCodePoint(v)}` : String(v));
+const priorityText = (v) => { if (v === null) return ''; const n = typeof v === 'number' ? v : parseCode(printLisp(v)); if (n === null) return ''; return n >= 65 ? `?${String.fromCodePoint(n)}` : String(n); };
 const SIMPLE = {
   'org-agenda-files': ['org-agenda-files', (v) => formatStringList(strings(v).map((n) => { const p = parseName(n); return formatName(p.provider, p.path); }))],
   'org-contacts-files': ['org-contacts-files', (v) => strings(v).join(' ')],
@@ -136,9 +148,38 @@ const SIMPLE = {
     return JSON.stringify(out);
   }],
   'org-link-abbrev-alist': ['org-link-abbrev-alist', (v) => (v === null ? '' : printLisp(v))],
+  'org-modules': ['org-modules', (v) => { const l = symbols(v); return l.length ? l.join(' ') : 'nil'; }],
+  'org-priority-highest': ['org-priority-highest', (x) => (x === null ? "" : printLisp(x))],
+  'org-priority-lowest': ['org-priority-lowest', (x) => (x === null ? "" : printLisp(x))],
+  'org-priority-default': ['org-priority-default', (x) => (x === null ? "" : printLisp(x))],
+  'org-agenda-time-grid': ['org-agenda-time-grid', (x) => (x === null ? "" : printLisp(x))],
+  'org-agenda-show-current-time-in-grid': ['org-agenda-show-current-time-in-grid', bool],
+  'org-agenda-current-time-string': ['org-agenda-current-time-string', text],
+  'org-sort-agenda-notime-is-late': ['org-sort-agenda-notime-is-late', bool],
+  'org-sort-agenda-noeffort-is-high': ['org-sort-agenda-noeffort-is-high', bool],
+  'org-priority-highest': ['org-priority-highest', priorityText],
+  'org-priority-lowest': ['org-priority-lowest', priorityText],
+  'org-priority-default': ['org-priority-default', priorityText],
+  'org-agenda-time-grid': ['org-agenda-time-grid', (v) => { const t = v === null ? '' : printLisp(v); parseTimeGrid(t); return t; }],
+  'org-agenda-show-current-time-in-grid': ['org-agenda-show-current-time-in-grid', bool],
+  'org-agenda-current-time-string': ['org-agenda-current-time-string', text],
+  'org-sort-agenda-notime-is-late': ['org-sort-agenda-notime-is-late', bool],
+  'org-sort-agenda-noeffort-is-high': ['org-sort-agenda-noeffort-is-high', bool],
+  'org-habit-graph-column': ['org-habit-graph-column', (x) => { if (!Number.isInteger(x) || x < 0) throw new Error("Expected a whole number"); return String(x); }],
+  'org-habit-preceding-days': ['org-habit-preceding-days', (x) => { if (!Number.isInteger(x) || x < 0) throw new Error("Expected a whole number"); return String(x); }],
+  'org-habit-following-days': ['org-habit-following-days', (x) => { if (!Number.isInteger(x) || x < 0) throw new Error("Expected a whole number"); return String(x); }],
+  'org-habit-show-habits': ['org-habit-show-habits', bool],
+  'org-habit-show-habits-only-for-today': ['org-habit-show-habits-only-for-today', bool],
+  'org-habit-show-all-today': ['org-habit-show-all-today', bool],
+  'org-habit-show-done-always-green': ['org-habit-show-done-always-green', bool],
+  'org-habit-today-glyph': ['org-habit-today-glyph', glyphText],
+  'org-habit-completed-glyph': ['org-habit-completed-glyph', glyphText],
+  'org-habit-scheduled-past-days': ['org-habit-scheduled-past-days', (x) => { if (x !== null && !Number.isInteger(x)) throw new Error("Expected a whole number or nil"); return x === null ? "nil" : String(x); }],
+  'org-agenda-cmp-user-defined': ['org-agenda-cmp-user-defined', userFunctionText],
   'org-agenda-sorting-strategy': ['org-agenda-sorting-strategy', (v) => { const text = v === null ? '' : printLisp(v); parseStrategy(text); return text; }],
   'org-link-search-must-match-exact-headline': ['org-link-search-must-match-exact-headline', word],
   'org-link-keep-stored-after-insertion': ['org-link-keep-stored-after-insertion', bool],
+  'serita-contact-photos': ['serita-contact-photos', bool],
   'org-id-link-to-org-use-id': ['org-id-link-to-org-use-id', word],
   'org-footnote-auto-label': ['org-footnote-auto-label', word],
   'org-footnote-section': ['org-footnote-section', (v) => (typeof v === 'string' ? v : 'nil')],
