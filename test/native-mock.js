@@ -19,7 +19,7 @@ export function createMockShell(opts = {}) {
   const folders = new Map(); // a granted folder: label -> Map(relative path -> { bytes, mtime })
   const picks = { folders: [], files: [], open: [], save: [] };
   const incoming = [];
-  const log = { notifications: new Map(), links: [], clip: '', saved: [] };
+  const log = { notifications: new Map(), links: [], clip: '', saved: [], opened: [] };
   const caps = {
     notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true },
     ...opts.capabilities,
@@ -120,6 +120,12 @@ export function createMockShell(opts = {}) {
     'files.pickSave': ({ suggestedName, text }) => {
       const ok = picks.save.shift();
       if (ok) log.saved.push({ name: suggestedName, text });
+      return { saved: Boolean(ok) };
+    },
+    'files.openBytes': ({ name, base64 }) => { log.opened.push({ name, text: Buffer.from(base64, 'base64').toString('utf8') }); return null; },
+    'files.saveBytes': ({ name, base64 }) => {
+      const ok = picks.save.shift();
+      if (ok) log.saved.push({ name, text: Buffer.from(base64, 'base64').toString('utf8') });
       return { saved: Boolean(ok) };
     },
     'files.pickFolder': () => methods['fs.pickFolder'](),

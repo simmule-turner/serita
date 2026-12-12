@@ -24,6 +24,8 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `clipboard.read` / `clipboard.write` | `text` | `{text}` / null |
 | `files.pickOpen` | | `{name, text}` or null |
 | `files.pickSave` | `suggestedName`, `text` | `{saved: boolean}` |
+| `files.openBytes` | `name`, `base64` | null: shows the file in the phone's own viewer for its type (a one-time read grant on a cached copy); an error when no app opens it |
+| `files.saveBytes` | `name`, `base64` | `{saved: boolean}`: the file chooser to save a file the page made (an export, a plot, an attachment); false when the user backs out |
 | `files.pickFolder` | | same as `fs.pickFolder` |
 
 The shell sends the page one event, `intent` (no payload), when something is queued for `intents.take`; the page also takes once at start, so what arrived while it loaded is not lost.

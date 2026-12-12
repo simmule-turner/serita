@@ -100,6 +100,8 @@ export function createMemoryInterface(opts = {}) {
     files: {
       async pickOpen() { need('files'); return null; },
       async pickSave() { need('files'); return false; },
+      async save() { need('files'); return false; },
+      async open() { need('files'); return false; },
       async pickFolder() { need('files'); return null; },
     },
     script: { async run() { need('script'); throw new CapabilityUnavailable('script'); } },

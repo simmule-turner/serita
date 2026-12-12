@@ -58,6 +58,14 @@ test('native: links, clipboard and the pickers go to the shell', async () => {
   assert.equal(await i.files.pickSave('y.org', 'text'), true);
   assert.equal(await i.files.pickSave('y.org', 'text'), false);
   assert.deepEqual(shell.log.saved, [{ name: 'y.org', text: 'text' }]);
+  // a file the page made goes to the shell as bytes, and backing out is false
+  shell.willPickSave(true);
+  assert.equal(await i.files.save('table.csv', new Blob(['a,é\n'])), true);
+  assert.equal(await i.files.save('table.csv', new Blob(['x'])), false);
+  assert.deepEqual(shell.log.saved.at(-1), { name: 'table.csv', text: 'a,é\n' });
+  // a file to look at goes to the phone's viewer
+  assert.equal(await i.files.open('pic.png', new Blob(['abc'])), true);
+  assert.deepEqual(shell.log.opened, [{ name: 'pic.png', text: 'abc' }]);
 });
 
 test('native: a folder the user grants shows its files under its name', async () => {

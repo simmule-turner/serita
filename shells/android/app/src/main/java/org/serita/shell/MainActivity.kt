@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -48,7 +49,32 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            /** An <input type=file> of the page (import, attachments): the phone's own file chooser, with every answer reaching the page, a cancel included. */
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                val types = params.acceptTypes.map { it.trim() }.filter { it.isNotEmpty() }
+                val mimes = types.filter { it.contains('/') && !it.startsWith(".") }
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                // a list of file extensions (.org, .ics) cannot be a type filter: the chooser then shows every file
+                if (types.isNotEmpty() && mimes.size == types.size) intent.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
+                if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                return try {
+                    launch(intent) { data ->
+                        val clip = data?.clipData
+                        val uris = when {
+                            clip != null -> Array(clip.itemCount) { clip.getItemAt(it).uri }
+                            data?.data != null -> arrayOf(data.data!!)
+                            else -> null
+                        }
+                        callback.onReceiveValue(uris)
+                    }
+                    true
+                } catch (e: Exception) {
+                    callback.onReceiveValue(null)
+                    false
+                }
+            }
+        }
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         // another app can start this activity with any extra: only the shell's own self-test page may be asked for
         val page = intent?.getStringExtra("page")?.takeIf { it == "selftest.html" } ?: "index.html"

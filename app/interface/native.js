@@ -71,6 +71,8 @@ export function createNativeInterface({ providers, bridge, env = globalThis, now
     },
     files: {
       async pickOpen() { need('files'); return call('files.pickOpen'); },
+      async open(name, blob) { need('files'); await call('files.openBytes', { name, base64: await toBase64(blob) }); return true; },
+      async save(name, blob) { need('files'); return (await call('files.saveBytes', { name, base64: await toBase64(blob) })).saved; },
       async pickSave(suggestedName, text) { need('files'); return (await call('files.pickSave', { suggestedName, text })).saved; },
       async pickFolder() { need('files'); return device.pickFolder(); },
     },

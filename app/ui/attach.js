@@ -224,19 +224,15 @@ export function createAttach(ctx) {
     const blob = await store().readBytes(full);
     if (!blob) { ctx.message(`Cannot read ${name}`, true); return; }
     const type = mimeOf(name, blob.type);
-    const url = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
-    if (/^(image|audio|video|text)\//.test(type) || /pdf/.test(type)) { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
-    save(url, name);
+    try { await ctx.openFile(name.split('/').pop(), type ? new Blob([blob], { type }) : blob); } catch (e) { ctx.message(e.message, true); }
   }
-  const save = (url, name) => {
-    const a = h('a', { href: url, download: name.split('/').pop() });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const save = async (blob, name) => {
+    try { if (await ctx.saveFile(name.split('/').pop(), blob)) ctx.message(`Saved ${name.split('/').pop()}`); } catch (e) { ctx.message(e.message, true); }
   };
   async function download(full, name) {
     const blob = await store().readBytes(full);
     if (!blob) { ctx.message(`Cannot read ${name}`, true); return; }
-    save(URL.createObjectURL(blob), name);
+    await save(blob, name);
   }
   async function inApp(full, name) {
     if (!TEXT.test(name)) { ctx.message(`${name} is not a text file; use Open to view it`, true); return; }

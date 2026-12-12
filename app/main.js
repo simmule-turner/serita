@@ -616,14 +616,13 @@ async function exportPreview(b, out, file) {
         message(`Saved ${name.replace(/^[a-z]+:/, '')}`);
       } catch (e) { failure(e); }
     };
-    const download = () => {
-      for (const f of out.files ?? [{ name: file, text: out.text }]) {
-        const url = URL.createObjectURL(new Blob([f.text], { type: out.type }));
-        const a = h('a', { href: url, download: f.name });
-        document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-      }
-      message(`Downloaded ${file}`);
+    const download = async () => {
+      try {
+        for (const f of out.files ?? [{ name: file, text: out.text }]) {
+          if (!await app.files.save(f.name, new Blob([f.text], { type: out.type }))) return;
+        }
+        message(`Saved ${file}`);
+      } catch (e) { failure(e); }
     };
     put(sheet, h('h2', {}, `${EXPORT_FORMATS.find((f) => f[0] === exportChoice.format)[1]} · ${file}`), frame,
       exportChoice.beside && canSaveBeside(b) ? h('p', { class: 'argsaid' }, 'Saving beside the file as well') : null,
@@ -2198,11 +2197,7 @@ async function exportDialog() {
     const d = app.clock.now();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const text = await exportSettings({ settings: settingsNow(), secrets: config.secrets(), passphrase: pass, date });
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const a = h('a', { href: url, download: settingsFileName(date) });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    message(`Exported ${settingsFileName(date)}`);
+    if (await app.files.save(settingsFileName(date), new Blob([text], { type: 'text/plain' }))) message(`Exported ${settingsFileName(date)}`);
   } catch (e) { failure(e); }
 }
 
@@ -3603,11 +3598,8 @@ async function plotTable(line) {
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Close'), h('button', { class: 'primary', onclick: () => close('save') }, 'Save image')));
   });
   if (v !== 'save') return;
-  const url = URL.createObjectURL(new Blob([plot.plotSvg(model, { width: 640, height: 440, titleInside: true, view })], { type: 'image/svg+xml' }));
-  const a = h('a', { href: url, download: `${(model.title || 'plot').replace(/[^\w-]+/g, '-')}.svg` });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  message('Saved the plot as an SVG image');
+  const svg = new Blob([plot.plotSvg(model, { width: 640, height: 440, titleInside: true, view })], { type: 'image/svg+xml' });
+  try { if (await app.files.save(`${(model.title || 'plot').replace(/[^\w-]+/g, '-')}.svg`, svg)) message('Saved the plot as an SVG image'); } catch (e) { failure(e); }
 }
 
 /** The text of a file the person picks. */
@@ -3636,12 +3628,9 @@ async function tableExport(line) {
         h('div', { class: 'row' },
           h('button', { onclick: formats }, '‹ Formats'),
           h('button', { onclick: () => { navigator.clipboard.writeText(out).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
-          h('button', { class: 'primary', onclick: () => {
-            const url = URL.createObjectURL(new Blob([out], { type: 'text/plain' }));
+          h('button', { class: 'primary', onclick: async () => {
             const ext = { csv: 'csv', tsv: 'tsv', html: 'html', latex: 'tex', texinfo: 'texi' }[format] ?? 'txt';
-            const a = h('a', { href: url, download: `table.${ext}` });
-            document.body.append(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            try { if (!await app.files.save(`table.${ext}`, new Blob([out], { type: 'text/plain' }))) return; } catch (e) { failure(e); return; }
             close(undefined);
           } }, 'Save')));
     };
@@ -4545,6 +4534,8 @@ const attach = createAttach({
   confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
   message: (t, e) => message(t, !!e),
   storage: app.storage,
+  saveFile: (name, blob) => app.files.save(name, blob),
+  openFile: (name, blob) => app.files.open(name, blob),
   text: () => currentBuffer().text,
   bufferName: () => bufferName(currentBuffer()),
   apply: (text) => { lastCycle = null; session.apply(currentBuffer().id, { text }); },

@@ -71,6 +71,8 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "clipboard.read" -> JSONObject().put("text", onMain { clipboardText() }).toString()
         "clipboard.write" -> { onMain { clipboard().setPrimaryClip(ClipData.newPlainText("Serita", a.getString("text"))) }; "null" }
         "files.pickOpen" -> pickOpen()
+        "files.openBytes" -> { openBytes(a.getString("name"), a.getString("base64")); "null" }
+        "files.saveBytes" -> JSONObject().put("saved", saveBytes(a.getString("name"), a.getString("base64"))).toString()
         "files.pickSave" -> JSONObject().put("saved", pickSave(a.getString("suggestedName"), a.getString("text"))).toString()
         else -> throw BridgeError("unknown", "unknown method $method")
     }
@@ -134,6 +136,26 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, suggestedName)
         val uri = (await { done -> activity.launch(intent, done) } ?: return false).data ?: return false
         activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        return true
+    }
+
+    /** Shows a file the page holds (an attachment) in the phone's own viewer for its type. */
+    private fun openBytes(name: String, base64: String) {
+        val safe = name.substringAfterLast('/').replace(Regex("[\\\\:*?\"<>|]"), "_").let { if (it.isEmpty() || it == "." || it == "..") "file" else it }
+        val dir = java.io.File(activity.cacheDir, OpenProvider.DIR).also { it.mkdirs() }
+        dir.listFiles()?.forEach { it.delete() } // one file at a time: the last one shown is replaced
+        java.io.File(dir, safe).writeBytes(android.util.Base64.decode(base64, android.util.Base64.DEFAULT))
+        val uri = Uri.Builder().scheme("content").authority(OpenProvider.AUTHORITY).appendPath(safe).build()
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, OpenProvider.mimeOf(safe)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try { onMain { activity.startActivity(intent) } }
+        catch (e: android.content.ActivityNotFoundException) { throw BridgeError("error", "No app on this phone opens $safe") }
+    }
+
+    /** Saves a file the page made (an export, a plot, an attachment) where the user chooses; false when the user backs out. */
+    private fun saveBytes(name: String, base64: String): Boolean {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name)
+        val uri = (await { done -> activity.launch(intent, done) } ?: return false).data ?: return false
+        activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)) }
         return true
     }
 

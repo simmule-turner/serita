@@ -56,6 +56,28 @@ test('browser: file pickers return content, and cancelling is null or false', as
   assert.equal(await cancelling.files.pickSave('o', 't'), false);
 });
 
+test('browser: save hands the file to a download link', async () => {
+  const log = [];
+  const link = { click: () => log.push(['click', link.download, link.href]), remove: () => log.push(['remove']), };
+  const env = {
+    document: { createElement: () => link, body: { append: () => {} } },
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL: (u) => log.push(['revoke', u]) },
+    setTimeout: (f) => f(),
+  };
+  const i = createBrowserInterface({ providers: { local: local() }, env });
+  assert.equal(await i.files.save('a.csv', new Blob(['1'])), true);
+  assert.deepEqual(log, [['click', 'a.csv', 'blob:x'], ['remove'], ['revoke', 'blob:x']]);
+  // a picture or PDF opens in another window, anything else is saved
+  const opened = [];
+  const j = createBrowserInterface({ providers: { local: local() }, env: { ...env, open: (...a) => opened.push(a) } });
+  assert.equal(await j.files.open('p.png', new Blob(['x'], { type: 'image/png' })), true);
+  assert.deepEqual(opened, [['blob:x', '_blank', 'noopener']]);
+  log.length = 0;
+  assert.equal(await j.files.open('d.docx', new Blob(['x'], { type: 'application/zip' })), true);
+  assert.deepEqual(log.map((e) => e[0]), ['click', 'remove', 'revoke']);
+  await assert.rejects(createBrowserInterface({ providers: { local: local() }, env: {} }).files.save('a', new Blob([])), /not available|unavailable|files/i);
+});
+
 test('browser: a real error from a picker is not swallowed', async () => {
   const i = createBrowserInterface({ providers: { local: local() }, env: {
     showOpenFilePicker: async () => { throw new Error('disk'); }, showSaveFilePicker: async () => {} } });

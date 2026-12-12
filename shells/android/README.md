@@ -22,7 +22,7 @@ Add the signing key once: in the repository, Settings > Secrets and variables > 
 
 ## Versions
 
-The name is the web version it bundles plus the shell's own version, for example `0.17.52+shell.0.1.0`. The shell version is in `SHELL_VERSION` and changes only when the Kotlin code does: the middle number for a new capability (0.2.0 added opening files and shared text from other apps), the last for a fix (0.2.1).
+The name is the web version it bundles plus the shell's own version, for example `0.17.52+shell.0.1.0`. The shell version is in `SHELL_VERSION` and changes only when the Kotlin code does: the middle number for a new capability (0.2.0 added opening files and shared text from other apps), the last for a fix (0.2.1 fixed the files other apps hand over; 0.2.2 made the file chooser, saving and viewing files work).
 
 ## Settings the phone needs
 

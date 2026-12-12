@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.57
+In the Android app, Import settings and every other "choose a file" button now open the phone's file chooser, and Export settings, plots, tables, export formats and saved attachments open the phone's save dialog, so you pick where the file goes. Opening an attachment shows it in the phone's own viewer. All of these did nothing before, because the app's page view could neither open a chooser nor download a file. The Android shell is 0.2.2.
+Verified: the contract tests for both sides and the attach, export, images, app and incoming browser tests; the new Kotlin awaits its first build.
+
 * 0.17.56
 The calendar now follows Emacs for the Hebrew, Islamic, Bahá’í and Chinese calendars: holidays (all seven Emacs categories are on by default), and diary expressions for dates, Rosh Hodesh, the omer, the weekly reading, yahrzeits, Hebrew birthdays and candle lighting, all checked against Emacs 30.1. Sorting a table with a function (C-c ^ f) takes a lambda, as Emacs does. The macro editing buffer, tighter security settings and accessibility fixes are also included. The Android shell is 0.2.1.
 Verified: the full unit run (12,460 tests) and the commands and views browser tests; the Kotlin code has not been compiled yet.

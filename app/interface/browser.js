@@ -131,6 +131,26 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
           return true;
         } catch (e) { if (cancelled(e)) return false; throw e; }
       },
+      /** Hands the browser a file to download: it goes to the browser's download folder, so there is no way to back out. */
+      async save(name, blob) {
+        const doc = env.document;
+        if (!doc || typeof env.URL?.createObjectURL !== 'function') throw new CapabilityUnavailable('files', REASONS.files);
+        const url = env.URL.createObjectURL(blob);
+        const a = doc.createElement('a');
+        a.href = url; a.download = name;
+        doc.body.append(a); a.click(); a.remove();
+        env.setTimeout(() => env.URL.revokeObjectURL(url), 10000);
+        return true;
+      },
+      /** Shows a file the browser can show in another window; any other file is saved. */
+      async open(name, blob) {
+        if (!/^(image|audio|video|text)\//.test(blob.type) && !/pdf/.test(blob.type)) return this.save(name, blob);
+        if (typeof env.open !== 'function' || typeof env.URL?.createObjectURL !== 'function') throw new CapabilityUnavailable('files', REASONS.files);
+        const url = env.URL.createObjectURL(blob);
+        env.open(url, '_blank', 'noopener');
+        env.setTimeout(() => env.URL.revokeObjectURL(url), 60000);
+        return true;
+      },
       async pickFolder() {
         throw new CapabilityUnavailable('files', 'folder access arrives with the native apps');
       },

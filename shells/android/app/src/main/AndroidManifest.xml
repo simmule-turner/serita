@@ -41,6 +41,12 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Shows an attached picture or PDF in the phone's own viewer: serves one cached file at a time, read only -->
+        <provider
+            android:name=".OpenProvider"
+            android:authorities="org.serita.shell.open"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
