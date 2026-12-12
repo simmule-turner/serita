@@ -12,8 +12,10 @@ const LOG = [['nil', 'Off'], ["'time", 'Time'], ["'note", 'Note']];
 const VARS = {
   'org-agenda-files': ['files', 'nil'],
   'org-contacts-files': ['spaced', 'nil'],
+  'org-agenda-text-search-extra-files': ['extras', 'nil'],
   'diary-file': ['text', '"~/.emacs.d/diary"'],
   'org-contacts-birthday-property': ['text', '"BIRTHDAY"'],
+  'org-contacts-birthday-format': ['text', '"Birthday: %l (%Y)"'],
   'org-agenda-include-diary': ['word', 'nil', BOOL],
   'diary-show-holidays-flag': ['word', 't', BOOL],
   'org-agenda-use-time-grid': ['word', 't', BOOL],
@@ -96,10 +98,12 @@ const VARS = {
   'org-habit-completed-glyph': ['raw', '?*'],
   'org-habit-scheduled-past-days': ['raw', 'nil'],
   'org-agenda-cmp-user-defined': ['raw', 'nil'],
+  'org-agenda-tags-column': ['raw', "'auto"],
   'org-agenda-sorting-strategy': ['raw', "'((agenda habit-down time-up priority-down category-keep) (todo priority-down category-keep) (tags priority-down category-keep) (search category-keep))"],
   'org-link-search-must-match-exact-headline': ['word', "'query-to-create", [["'query-to-create", 'Ask to create'], ['t', 'Exact headline'], ['nil', 'Any text']]],
   'org-link-keep-stored-after-insertion': ['word', 'nil', BOOL],
   'serita-contact-photos': ['word', 't', BOOL],
+  'serita-agenda-search-context': ['word', 'nil', BOOL],
   'org-id-link-to-org-use-id': ['word', 'nil', [['nil', 'Off'], ['t', 'Create if missing'], ["'use-existing", 'Existing only']]],
   'org-footnote-auto-label': ['word', 't', [['t', 'Numbers'], ["'confirm", 'Ask'], ['nil', 'Always ask'], ["'anonymous", 'Anonymous'], ["'random", 'Random']]],
   'org-footnote-section': ['text', '"Footnotes"'],
@@ -112,7 +116,7 @@ const VARS = {
 
 /** The rows of Settings, Emacs, and the variables each sets; a row with no entry here has no Lisp form. */
 const ROWS = {
-  'agenda-files': ['org-agenda-files'], 'contacts-files': ['org-contacts-files'], 'diary-file': ['diary-file'], 'birthday-property': ['org-contacts-birthday-property'],
+  'agenda-files': ['org-agenda-files'], 'birthday-format': ['org-contacts-birthday-format'], 'contacts-files': ['org-contacts-files'], 'search-extra': ['org-agenda-text-search-extra-files'], 'diary-file': ['diary-file'], 'birthday-property': ['org-contacts-birthday-property'],
   'diary-on': ['org-agenda-include-diary'], 'holidays-agenda': ['diary-show-holidays-flag'], 'time-grid': ['org-agenda-use-time-grid'], 'date-style': ['calendar-date-style'],
   'adapt-indent': ['org-adapt-indentation'], 'cycle-emulate': ['org-cycle-emulate-tab'], 'tab-indent': ['tab-always-indent'], 'fill-column': ['fill-column'],
   'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], markers: ['org-hide-emphasis-markers'], archive: ['org-archive-location'],
@@ -129,8 +133,8 @@ const ROWS = {
   'clock-when-done': ['org-clock-out-when-done'], 'clock-total': ['org-clock-mode-line-total'], 'clock-display': ['org-clock-clocked-in-display'], 'clock-string-limit': ['org-clock-string-limit'], 'clock-goto-recent': ['org-clock-goto-may-find-recent-task'], 'clock-zero': ['org-clock-out-remove-zero-time-clocks'], 'clock-drawer': ['org-clock-into-drawer'],
   duration: ['org-duration-format'], 'duration-units': ['org-duration-units'], 'log-drawer': ['org-log-into-drawer'], 'log-repeat': ['org-log-repeat'],
   'log-done': ['org-log-done'], 'log-reschedule': ['org-log-reschedule'], 'log-redeadline': ['org-log-redeadline'], 'log-refile': ['org-log-refile'],
-  'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'agenda-sorting': ['org-agenda-sorting-strategy'], 'agenda-user-cmp': ['org-agenda-cmp-user-defined'], 'habit-column': ['org-habit-graph-column'], 'habit-preceding': ['org-habit-preceding-days'], 'habit-following': ['org-habit-following-days'], 'habit-show': ['org-habit-show-habits'], 'habit-today-only': ['org-habit-show-habits-only-for-today'], 'habit-all-today': ['org-habit-show-all-today'], 'habit-green': ['org-habit-show-done-always-green'], 'habit-today-glyph': ['org-habit-today-glyph'], 'habit-done-glyph': ['org-habit-completed-glyph'], 'habit-past-days': ['org-habit-scheduled-past-days'], 'org-modules': ['org-modules'], 'modules': ['org-modules'], 'priority-highest': ['org-priority-highest'], 'priority-lowest': ['org-priority-lowest'], 'priority-default': ['org-priority-default'], 'time-grid-spec': ['org-agenda-time-grid'], 'grid-now': ['org-agenda-show-current-time-in-grid'], 'grid-now-text': ['org-agenda-current-time-string'], 'notime-late': ['org-sort-agenda-notime-is-late'], 'noeffort-high': ['org-sort-agenda-noeffort-is-high'], 'link-search': ['org-link-search-must-match-exact-headline'],
-  'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
+  'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'agenda-sorting': ['org-agenda-sorting-strategy'], 'agenda-user-cmp': ['org-agenda-cmp-user-defined'], 'agenda-tags-column': ['org-agenda-tags-column'], 'habit-column': ['org-habit-graph-column'], 'habit-preceding': ['org-habit-preceding-days'], 'habit-following': ['org-habit-following-days'], 'habit-show': ['org-habit-show-habits'], 'habit-today-only': ['org-habit-show-habits-only-for-today'], 'habit-all-today': ['org-habit-show-all-today'], 'habit-green': ['org-habit-show-done-always-green'], 'habit-today-glyph': ['org-habit-today-glyph'], 'habit-done-glyph': ['org-habit-completed-glyph'], 'habit-past-days': ['org-habit-scheduled-past-days'], 'org-modules': ['org-modules'], 'modules': ['org-modules'], 'priority-highest': ['org-priority-highest'], 'priority-lowest': ['org-priority-lowest'], 'priority-default': ['org-priority-default'], 'time-grid-spec': ['org-agenda-time-grid'], 'grid-now': ['org-agenda-show-current-time-in-grid'], 'grid-now-text': ['org-agenda-current-time-string'], 'notime-late': ['org-sort-agenda-notime-is-late'], 'noeffort-high': ['org-sort-agenda-noeffort-is-high'], 'link-search': ['org-link-search-must-match-exact-headline'],
+  'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'search-context': ['serita-agenda-search-context'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
   'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
   'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'],
   // Rows whose setting holds several setq forms as text
@@ -166,6 +170,7 @@ function rhs(name, stored) {
     case 'raw': return /^\(/.test(stored) ? `'${stored}` : stored;
     case 'format': return `'${stored}`;
     case 'files': return `'${stored}`;
+    case 'extras': return `'(${stored.split(/\s+/).filter(Boolean).map((w) => (w === 'agenda-archives' ? w : printLisp(w))).join(' ')})`;
     case 'spaced': return stringList(stored.split(/\s+/).filter(Boolean));
     case 'symbols': return stored === 'nil' ? 'nil' : `'(${stored})`;
     case 'forms': return `'(${stored})`;

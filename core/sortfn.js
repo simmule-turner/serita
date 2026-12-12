@@ -88,7 +88,13 @@ export function userCompare(text, functions = '') {
   return (a, b) => {
     let r;
     try { r = lisp.evaluateIn([[FUNCALL, form, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
-    return typeof r === 'number' ? Math.sign(r) : 0;
+    // Emacs 30.1 (conformance 0.1.178): only the whole numbers 1 and -1 order a pair, nil and any other number leave it a tie, anything else is a type error.
+    const ask = (fn) => lisp.evaluateIn([[{ sym: fn }, { sym: '--r--' }]], new Map([['--r--', r]]));
+    if (!truthy(r)) return 0;
+    if (truthy(ask('floatp'))) return 0;
+    if (!truthy(ask('numberp'))) { try { lisp.evaluateIn([[{ sym: '+' }, 0, { sym: '--r--' }]], new Map([['--r--', r]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; } }
+    const n = Number(r);
+    return n === 1 || n === -1 ? n : 0;
   };
 }
 

@@ -9,10 +9,10 @@ export const VIEWS = ['agenda', 'todo', 'tags', 'search'];
 export const DEFAULT_STRATEGY = {
   agenda: ['habit-down', 'time-up', 'priority-down', 'category-keep'], todo: ['priority-down', 'category-keep'], tags: ['category-keep'], search: ['category-keep'],
 };
-/** The keys of a view in a strategy a person set: a view the strategy leaves out is not sorted, and the agenda with no keys is ordered by time. */
+/** The keys of a view in a strategy a person set: a view the strategy leaves out is not sorted. An agenda with no keys is null: it is ordered as when no strategy is set. */
 export function keysFor(strategy, view) {
   const keys = strategy[view];
-  if (view === 'agenda') return keys?.length ? keys : ['time-up'];
+  if (view === 'agenda') return keys?.length ? keys : null;
   return keys ?? [];
 }
 const BASES = ['priority', 'time', 'tag', 'todo-state', 'effort', 'alpha', 'timestamp', 'scheduled', 'deadline', 'ts', 'tsia', 'urgency', 'habit', 'user-defined'];

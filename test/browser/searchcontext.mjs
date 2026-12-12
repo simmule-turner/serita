@@ -1,0 +1,41 @@
+// 0.17.60 in headless Chrome: with Search shows body lines on, an agenda search lists the matching body lines under each entry with the words marked.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}searchcontext: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.fill('#editor', '* Plan\nthe budget is tight\nnothing here\nbudget twice, budget\n* Other\nno match\n');
+await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('s.org'); await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+const search = async () => {
+  await page.click('#btn-view'); await btn('Agenda').click();
+  await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+  await btn('Search').click(); await page.waitForTimeout(200);
+  await page.keyboard.type('budget'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+};
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-agenda-files'] = '("s.org")'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await search();
+ok(await page.locator('.sheet.agenda .arow').count() === 1 && await page.locator('.sheet.agenda .actx').count() === 0, 'off: one result, no body lines');
+await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['serita-agenda-search-context'] = 't'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await search();
+const lines = page.locator('.sheet.agenda .arow .actxl');
+ok(await lines.count() === 2, 'on: the two matching body lines are listed');
+ok((await lines.nth(0).textContent()) === 'the budget is tight', 'the first line is the body line');
+ok(await page.locator('.sheet.agenda .arow mark').count() === 3 && (await page.locator('.sheet.agenda .arow mark').first().textContent()) === 'budget', 'each matched word is marked');
+await page.locator('.sheet.agenda .arow').first().click();
+await page.waitForTimeout(300);
+ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 2 && e.value.slice(2, 6) === 'Plan'; }), 'a tap on the row still opens the heading');
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

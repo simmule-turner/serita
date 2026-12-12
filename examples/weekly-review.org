@@ -16,3 +16,7 @@ SCHEDULED: <2026-11-26 Thu>
 CLOSED: [2026-11-20 Fri 16:00]
 * Reflect :review:
 At the end of the week: what went well, what to change.
+
+* Try the agenda views
+Open the agenda, then Views, Only this file: the agenda, the TODO list, tags and search then cover just this file, and the tag "weekly-review.org only" in the title bar lifts it. In Settings, Emacs, turn on Search shows body lines and search for ~invoice~: the lines of the body that match appear under each entry.
+In the agenda, Mark some entries and Act on N: Scatter schedules each of them on a random day within the next days you give, Archive to sibling moves each under an Archive heading beside it, and Refile moves them all under one heading you choose.

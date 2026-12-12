@@ -95,6 +95,7 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-babel-expand-src-block :: shows the code the block at the cursor would run, in a buffer of its own.
 - org-babel-demarcate-block :: splits the block at the cursor in two, or makes a new block (around the selected lines, if any).
 - org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
+- org-babel-detangle :: in a tangled file written with :comments link, puts the code between the link comments back into the source blocks they name. Palette only.
 - org-edit-special :: opens the source block at the cursor in an edit buffer, and in that buffer puts the code back; in a table it edits the formulas.
 - org-edit-src-abort :: leaves the edit buffer and keeps the block as it was.
 

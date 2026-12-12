@@ -1,0 +1,32 @@
+[
+ {
+  "id": "dt-change-link",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n  (defun one ()\n    100)\n  (defun two ()\n    2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n  100)\n(defun two ()\n  2)\n;; Code:1 ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"hi\")\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-indent",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link\n\n* Code\n- item\n  #+begin_src emacs-lisp\n    (a-changed)\n    (b)\n  #+end_src\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link\n\n* Code\n- item\n  #+begin_src emacs-lisp\n  (a)\n  (b)\n  #+end_src\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(a-changed)\n(b)\n;; Code:1 ends here\n"
+ },
+ {
+  "id": "dt-noweb",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link :noweb yes\n\n* Code\n#+name: part\n#+begin_src emacs-lisp :tangle no\n(part-body)\n#+end_src\n\n#+begin_src emacs-lisp\n  (top-changed)\n  (part-body)\n#+end_src\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link :noweb yes\n\n* Code\n#+name: part\n#+begin_src emacs-lisp :tangle no\n(part-body)\n#+end_src\n\n#+begin_src emacs-lisp\n(top)\n<<part>>\n#+end_src\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:2]]\n(top-changed)\n(part-body)\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-both-blocks",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n  (defun one ()\n    11)\n  (defun two ()\n    2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"bye\")\n#+end_src\n\nmore text 1\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n  11)\n(defun two ()\n  2)\n;; Code:1 ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"bye\")\n;; Code:2 ends here\n"
+ },
+ {
+  "id": "dt-whole-block",
+  "after": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n  (defun one ()\n    1)\n  (defun two ()\n    2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n  (message \"a\")\n  (message \"b\")\n#+end_src\n\nmore text 1\n",
+  "before": "#+PROPERTY: header-args :tangle dtout.el :comments link \n\n* Code\nsome text\n\n#+begin_src emacs-lisp\n(defun one ()\n  1)\n(defun two ()\n  2)\n#+end_src\n\nmore text 0\n\n#+begin_src emacs-lisp\n(message \"hi\")\n#+end_src\n\nmore text 1\n",
+  "tangled": ";; [[file:dtsrc.org::*Code][Code:1]]\n(defun one ()\n  1)\n(defun two ()\n  2)\n;; Code:1 ends here\n\n;; [[file:dtsrc.org::*Code][Code:2]]\n(message \"a\")\n(message \"b\")\n;; Code:2 ends here\n"
+ }
+]

@@ -801,9 +801,9 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Init file: 1 file'));
   ok((await p2.locator('#message').textContent()) === 'Init file: 1 file, 1 settings, 1 problem', 'the init file runs after you trust it and says how it went');
   await p2.click('#btn-menu'); await p2.getByRole('button', { name: 'Settings', exact: true }).click(); await p2.getByRole('button', { name: /\d+ settings/ }).click();
-  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('init file'), 'a setting the init file sets shows that it comes from there');
-  ok((await p2.locator('.sheet .item', { hasText: 'Tag column' }).textContent()).includes('-60'), 'the row shows the value the init file set');
-  await p2.locator('.sheet .item', { hasText: 'Tag column' }).click();
+  ok((await p2.locator('.sheet .item', { hasText: /^Tag column/ }).textContent()).includes('init file'), 'a setting the init file sets shows that it comes from there');
+  ok((await p2.locator('.sheet .item', { hasText: /^Tag column/ }).textContent()).includes('-60'), 'the row shows the value the init file set');
+  await p2.locator('.sheet .item', { hasText: /^Tag column/ }).click();
   ok((await p2.locator('.sheet p').first().textContent()) === 'Set by the init file. Read-only.', 'such a setting opens a read-only screen that says where it is set');
   ok((await p2.locator('.sheet textarea').inputValue()) === '(setq org-tags-column -60)' && (await p2.locator('.sheet textarea').evaluate((e) => e.readOnly)), 'the read-only screen shows the full value as Lisp'); ok((await p2.getByRole('button', { name: 'Copy', exact: true }).count()) === 1, 'and offers Copy');
   await p2.getByRole('button', { name: '‹ Emacs' }).click();

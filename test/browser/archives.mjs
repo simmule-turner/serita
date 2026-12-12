@@ -1,0 +1,46 @@
+// 0.17.60 in headless Chrome: Views, Archived entries shows ARCHIVE trees and archive files; Search reads org-agenda-text-search-extra-files.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}archives: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n });
+const save = async (name, text) => {
+  await page.click('#btn-files'); await sheet.getByRole('button', { name: 'New', exact: true }).click(); await page.waitForTimeout(150);
+  await page.fill('#editor', text);
+  await page.click('#btn-files'); await sheet.getByRole('button', { name: 'Save as', exact: true }).click(); await sheet.getByLabel('File name').fill(name); await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForFunction((n) => [...document.querySelectorAll('.tab')].some((t) => t.textContent.startsWith(n)), name); await page.waitForTimeout(300);
+};
+await save('a.org', '* TODO Live item\n* TODO Old item :ARCHIVE:\n');
+await save('a.org_archive', '* TODO Filed item\n');
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-agenda-files'] = '("a.org")'; s['org-agenda-text-search-extra-files'] = 'a.org_archive'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#btn-view'); await sheet.getByRole('button', { name: 'Agenda', exact: true }).click();
+const views = () => page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+const rows = async () => (await page.locator('.sheet.agenda .arow').allInnerTexts()).join('|');
+await views(); await sheet.getByRole('button', { name: 'TODO list', exact: true }).click(); await page.waitForTimeout(400);
+let r = await rows();
+ok(/Live item/.test(r) && !/Old item|Filed item/.test(r), 'archived entries are left out by default');
+await views(); await btn('Archived entries').click(); await btn('Archived trees').click(); await page.waitForTimeout(400);
+r = await rows();
+ok(/Live item/.test(r) && /Old item/.test(r) && !/Filed item/.test(r), 'Archived trees adds the ARCHIVE tree');
+ok((await page.locator('#message').textContent()).includes('Trees with :ARCHIVE: tag are included'), 'the message says what is included');
+await views(); await btn('Archived entries').click(); await btn('Trees and archive files').click(); await page.waitForTimeout(500);
+r = await rows();
+ok(/Filed item/.test(r) && /Old item/.test(r), 'Trees and archive files adds the archive file');
+await views(); await btn('Archived entries').click(); await btn('None').click(); await page.waitForTimeout(400);
+r = await rows();
+ok(!/Old item|Filed item/.test(r), 'None leaves them out again');
+await views(); await sheet.getByRole('button', { name: 'Search', exact: true }).click();
+await page.waitForTimeout(200); await page.keyboard.type('Filed'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+r = await rows();
+ok(/Filed item/.test(r), 'Search reads the extra files');
+ok(errors.length === 0, `no page errors ${errors.join(';')}`);
+await close();
+process.exit(failed ? 1 : 0);

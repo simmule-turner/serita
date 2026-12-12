@@ -117,6 +117,29 @@ export function createBabel(d) {
     } catch (e) { failure(e); }
   }
 
+  /** org-babel-detangle: the code in the link comments of this (tangled) buffer goes back into the source file's blocks. */
+  async function detangle() {
+    const b = currentBuffer();
+    try {
+      if (!b?.name) throw new Error('Save the buffer to a file before detangling');
+      const names = new Map();
+      const nameOf = async (file) => { if (!names.has(file)) names.set(file, await d.targetName(b, file)); return names.get(file); };
+      const read = async (file) => {
+        const name = await nameOf(file);
+        const open = session.state().buffers.find((x) => x.name === name);
+        return open ? open.text : (await d.read(name))?.text ?? null;
+      };
+      const r = await babel.detangle(b.text, b.name, read);
+      for (const f of r.files) {
+        const name = await nameOf(f.file);
+        const open = session.state().buffers.find((x) => x.name === name);
+        if (open) session.apply(open.id, { text: f.text });
+        else if ((await d.write(name, f.text))?.ok === false) throw new Error(`Could not write ${f.file}`);
+      }
+      message(`Detangled ${r.count} code blocks`);
+    } catch (e) { failure(e); }
+  }
+
   // ---- C-c ' ----------------------------------------------------------------------------------------------------------------------------
   /** Opens the block at the cursor in an edit buffer; false when the cursor is not in a source block. */
   function editSpecial() {
@@ -204,5 +227,5 @@ export function createBabel(d) {
     return babel.prepareExport(text, ctx(), skip, origin);
   }
 
-  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
+  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, detangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
 }

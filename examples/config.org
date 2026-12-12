@@ -32,6 +32,10 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 #+begin_src emacs-lisp
 (setq org-agenda-files '("capture.org" "weekly-review.org" "project.org"))
 #+end_src
+A name that ends in / is a folder; every .org file directly inside it is on the list:
+#+begin_src emacs-lisp
+(setq org-agenda-files '("github:notes/" "project.org"))
+#+end_src
 With these files on the list, C-' or C-, (org-cycle-agenda-files) visits the next one, and from the last one the first.
 ** Capture templates
 #+begin_src emacs-lisp
@@ -113,7 +117,7 @@ org-table-widget-wrap-columns is t to wrap long cells in the Outline view's tabl
 org-agenda-include-diary is t or nil, diary-file names the diary (any storage name), and calendar-date-style is american, european or iso.
 
 ** Contacts
-org-contacts-files lists the contacts files (any storage names, separated by spaces), and org-contacts-birthday-property names the property that holds a birthday (BIRTHDAY by default).
+org-agenda-text-search-extra-files lists files that Search in the agenda reads as well as the agenda files, and the word agenda-archives adds the archive file of each agenda file, for example ~(setq org-agenda-text-search-extra-files '("notes.org" agenda-archives))~. org-contacts-files lists the contacts files (any storage names, separated by spaces), and org-contacts-birthday-property names the property that holds a birthday (BIRTHDAY by default); org-contacts-birthday-format sets the agenda line, for example ~(setq org-contacts-birthday-format "%l turns %Y")~.
 serita-offline-files lists the files kept offline (storage names, separated by spaces); Keep files offline in the Commands palette sets it and fetches them.
 
 ** Holidays
@@ -158,6 +162,8 @@ org-priority-highest, org-priority-lowest and org-priority-default set the range
 
 Habits (turn on ~org-habit~ in ~org-modules~) draw a graph of the last days after the entry: ~(setq org-habit-graph-column 50 org-habit-preceding-days 14 org-habit-following-days 3)~. ~org-habit-show-habits~, ~org-habit-show-habits-only-for-today~, ~org-habit-show-all-today~ and ~org-habit-show-done-always-green~ take ~t~ or ~nil~; ~org-habit-today-glyph~ and ~org-habit-completed-glyph~ are characters such as ~?!~ and ~?*~, and ~org-habit-scheduled-past-days~ hides habits scheduled longer ago than that many days.
 
+org-agenda-tags-column sets where the agenda puts tags: ~(setq org-agenda-tags-column -100)~ ends them at column 100 and ~(setq org-agenda-tags-column 60)~ starts them at column 60.
+
 With the key ~user-defined-up~ in the strategy, org-agenda-cmp-user-defined orders the lines by your own function of the two lines' text: ~(setq org-agenda-cmp-user-defined (lambda (a b) (cond ((< (length a) (length b)) -1) ((> (length a) (length b)) 1)))) (setq org-agenda-sorting-strategy '((agenda user-defined-up)))~ puts shorter lines first.
 
-org-modules lists the modules that are on; add org-habit with ~(setq org-modules '(org-habit))~ and an entry with ~:STYLE: habit~ sorts by habit-up and habit-down. serita-contact-photos set to nil stops a contact's photo from being drawn.
+org-modules lists the modules that are on; add org-habit with ~(setq org-modules '(org-habit))~ and an entry with ~:STYLE: habit~ sorts by habit-up and habit-down. serita-agenda-search-context set to t lists the body lines that matched under each entry of the agenda search. serita-contact-photos set to nil stops a contact's photo from being drawn.

@@ -733,6 +733,9 @@ export async function tangle(text, file, ctx) {
   const all = blocks(text);
   for (const [k, b] of all.entries()) {
     const params = headerArgs(text, b);
+    const h = headingOf(lines, b.begin);
+    const key = h ? h.line : -1;
+    const n = (counts.get(key) ?? 0) + 1; counts.set(key, n); // the number in a link comment counts every block of the heading, tangled or not
     const t = params.get(':tangle') ?? 'no';
     if (t === 'no') continue;
     const ext = EXT[b.lang] ?? b.lang;
@@ -740,10 +743,7 @@ export async function tangle(text, file, ctx) {
     let body = await noweb(text, b.body, params, ctx, 'tangle', 0);
     const c = params.get(':comments') ?? 'no';
     const mark = COMMENT[b.lang] ?? '#';
-    const h = headingOf(lines, b.begin);
     if (['link', 'yes', 'both', 'noweb'].includes(c)) {
-      const key = h ? h.line : -1;
-      const n = (counts.get(key) ?? 0) + 1; counts.set(key, n);
       const label = b.name ?? `${h ? h.title : 'No heading'}:${n}`;
       const search = b.name ?? (h ? `*${h.title}` : lines[b.begin].replace(/^\s*#/, '').trim());
       body = `${mark} [[file:${file}::${search}][${label}]]\n${body}${mark} ${label} ends here\n`;
@@ -760,6 +760,44 @@ export async function tangle(text, file, ctx) {
     files.set(target, [...(files.get(target) ?? []), { body, padded }]);
   }
   return [...files].map(([n, parts]) => [n, parts.map((p, i) => (i && p.padded ? `\n${p.body}` : p.body)).join('')]);
+}
+
+/**
+ * org-babel-detangle: the code between the link comments of a tangled file goes back into the source blocks the comments point to.
+ * Returns the edits as { file, text, count }, one per source file; `readSource(name)` gives the text of a source file (name as the comment writes it) or null.
+ * Only comments that carry a link are read (:comments link, yes, both or noweb); each block body is rewritten, re-indented by the block's own indentation plus two.
+ */
+export async function detangle(tangled, tangledName, readSource) {
+  const lines = tangled.split('\n');
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^[ \t]*(\S+?)[ \t]+\[\[file:(.+?)::(.+?)\]\[(.+?)\]\]\s*$/.exec(lines[i]);
+    if (!m) continue;
+    const end = lines.findIndex((l, k) => k > i && l.trim() === `${m[1]} ${m[4]} ends here`);
+    if (end < 0) continue;
+    found.push({ file: m[2], search: m[3], label: m[4], code: lines.slice(i + 1, end).join('\n') });
+    i = end;
+  }
+  const texts = new Map();
+  let count = 0;
+  for (const f of found) {
+    if (!texts.has(f.file)) { const t = await readSource(f.file); if (t === null) fail(`Cannot read ${f.file}`); texts.set(f.file, t); }
+    const text = texts.get(f.file);
+    let b;
+    if (f.search.startsWith('*')) {
+      const n = Number(/:(\d+)$/.exec(f.label)?.[1] ?? 1);
+      const src = text.split('\n');
+      const title = f.search.slice(1);
+      const at = src.findIndex((l) => { const m = /^\*+[ \t]+(.*?)(?:[ \t]+:[^\s]*:)?[ \t]*$/.exec(l); return m && m[1].replace(/^(?:TODO|DONE|[A-Z]{3,})[ \t]+/, '') === title; });
+      if (at < 0) fail(`Search failed: ${f.search}`);
+      const next = src.findIndex((l, k) => k > at && /^\*+[ \t]/.test(l));
+      b = blocks(text).filter((x) => x.begin > at && (next < 0 || x.begin < next))[n - 1];
+    } else b = blockNamed(text, f.search);
+    if (!b) fail(`Cannot find the source block for ${f.label}`);
+    texts.set(f.file, writeBack(text, b.begin, f.code.replace(/\n?$/, '\n')));
+    count++;
+  }
+  return { count, files: [...texts].map(([file, text]) => ({ file, text })) };
 }
 
 // ---- TAB ---------------------------------------------------------------------------------------------------------------------------------

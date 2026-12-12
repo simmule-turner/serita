@@ -50,16 +50,19 @@ export function habitGraph(habit, today, o = {}) {
     if (d === T + c.following) { cells.push({ text: ' ', face: null }); continue; }
     const done = dones.includes(d);
     const prev = dones.filter((x) => x < d).at(-1);
+    // the schedule a day is judged by: the one the previous completion gave (its day plus the interval, and the range after it), the habit's own for the days after the last
+    // completion and before the first
+    const rule = (p) => (p === undefined || p === dones.at(-1) ? [sched, dl] : [p + every, habit.range === null ? p + every : p + habit.range]);
     let kind; let lower = false;
     if (d === T) { kind = phase(d, sched, dl); lower = true; }
     else if (done) {
       lower = true;
-      kind = prev === undefined ? (sched < T ? 'clear' : 'ready') : d < prev + every ? 'clear' : 'ready';
-      if (c.alwaysGreen) kind = 'ready';
+      // the first completion of a habit that is not late yet is ready; a late one is judged by the habit's own schedule
+      if (prev === undefined && sched >= T) kind = 'ready';
+      else { kind = phase(d, ...rule(prev)); if (kind === 'alert') kind = 'ready'; } // a completion on the deadline day is not an alert
     } else if (d > T) kind = phase(d, sched, dl);
-    else if (prev === undefined) kind = 'clear';
-    else if (prev === dones.at(-1)) { kind = phase(d, sched, dl); lower = kind === 'overdue'; }
-    else { const s = prev + every; kind = phase(d, s, habit.range === null ? s : s + habit.range - every); lower = kind === 'overdue'; }
+    else { kind = phase(d, ...rule(prev)); lower = kind === 'overdue'; }
+    if (done && c.alwaysGreen && kind !== 'clear') kind = 'ready';
     const glyph = done ? c.doneGlyph : d === T ? c.todayGlyph : ' ';
     cells.push({ text: glyph, face: lower ? kind : `${kind}-future` });
   }
@@ -72,8 +75,9 @@ export function habitGraph(habit, today, o = {}) {
 export const graphText = (runs) => runs.map((r) => r.text).join('');
 
 /**
- * How much a habit adds to its priority when entries are sorted with no strategy set: less the further off it is, 100 on its deadline and more once past it
- * (fitted to the 12 habits Emacs sorted; the weight of a late habit on its deadline day is a guess).
+ * How much a habit adds to its priority when entries are sorted with no strategy set (1000 is a priority-less entry), as org-habit-get-priority gave it for
+ * 57 habits (conformance round 175): 10 more for each day past the scheduled day; with the deadline ahead 10 less for each day beyond the first, on the
+ * deadline day 100 (150 when the scheduled day is already past), and 100 more for each day past it.
  * @param {Date} today
  */
 export function habitAdjust(habit, today) {
@@ -81,8 +85,8 @@ export function habitAdjust(habit, today) {
   const s = habit.sched - T;
   const dl = (habit.deadline ?? habit.sched) - T;
   if (dl > 0) return -10 * s - 10 * (dl - 1);
-  if (dl === 0) return 100 - 10 * s;
-  return 500 - 10 * s;
+  if (dl === 0) return 100 + (s < 0 ? 50 : 0) - 10 * s;
+  return 100 - 100 * dl - 10 * s;
 }
 
 /** A line of the agenda with the graph laid over it at the graph column: the line is padded up to the column, and the graph covers as many characters as it has. */

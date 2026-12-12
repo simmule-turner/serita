@@ -55,6 +55,10 @@ A result of ten or more lines goes in an example block. A table becomes an Org t
 #+CINDEX: :comments
 #+FINDEX: org-babel-tangle
 
+** Detangle
+Commands, org-babel-detangle, in a tangled file whose blocks have ~:comments link~, puts the code between the link comments back into the blocks they name and says how many. Each block is rewritten with its own indentation plus two spaces; text outside the comments is ignored.
+#+FINDEX: org-babel-detangle
+
 * Calls
 ~#+CALL: name(x=4)~ runs the block named ~name~ with new values; C-c C-c on the line writes the result below it.
 #+CINDEX: #+CALL

@@ -1,0 +1,45 @@
+// 0.17.60 in headless Chrome: the agenda bulk actions Archive to sibling and Scatter (conformance 0.1.179).
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}bulkmore: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.fill('#editor', '* TODO One\n* TODO Two\n* NEXT Three\n');
+await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('b.org'); await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-agenda-files'] = '("b.org")'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+const markTwo = async () => {
+  await page.click('#btn-view'); await btn('Agenda').click();
+  await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click(); await btn('TODO list').click(); await page.waitForTimeout(300);
+  await page.locator('.sheet.agenda .abar button', { hasText: 'Mark' }).click();
+  await page.locator('.sheet.agenda .arow').nth(0).click(); await page.locator('.sheet.agenda .arow').nth(1).click();
+  await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 2' }).click();
+};
+await markTwo(); await btn('Scatter').click();
+await page.keyboard.press('Control+a'); await page.keyboard.type('3'); await page.keyboard.press('Enter');
+await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));
+const text = await page.evaluate(() => document.getElementById('editor').value);
+const days = [...text.matchAll(/SCHEDULED: <(\d{4}-\d\d-\d\d)/g)].map((m) => Math.round((Date.parse(m[1]) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5));
+ok(days.length === 2 && days.every((d) => d >= 1 && d <= 3), `scatter schedules each marked entry 1 to 3 days from today (${days})`);
+await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await markTwo(); await btn('Archive to sibling').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));
+const t2 = await page.evaluate(() => document.getElementById('editor').value);
+ok(/\* Archive\s+:ARCHIVE:/.test(t2) && /\*\* TODO One/.test(t2) && /\*\* TODO Two/.test(t2), 'archive to sibling moves both under an Archive heading');
+await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await page.fill('#editor', '* TODO One\n* TODO Two\n* NEXT Three\n');
+await markTwo(); await btn('Refile').click(); await btn('NEXT Three').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));
+const t3 = await page.evaluate(() => document.getElementById('editor').value);
+ok(t3 === '* NEXT Three\n** TODO One\n** TODO Two\n', `refile puts the marked entries under the target in order (${JSON.stringify(t3)})`);
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

@@ -63,3 +63,9 @@ test('birthday entries are flagged, other entries are not', () => {
   assert.equal(e.filter((x) => x.birthday).length, 2);
   assert.ok(e.every((x) => x.birthday || !/Birthday/.test(x.title)));
 });
+
+test('the birthday text follows org-contacts-birthday-format', () => {
+  const d = new Date(Date.UTC(2026, 10, 23));
+  const v = agenda([{ category: 'agenda', text: AGENDA }], { start: d, span: 'day', today: d, now: null, timeGrid: false, contacts: { texts: [CONTACTS], format: '%l turns %Y' } });
+  assert.deepEqual(v.days[0].entries.map((x) => x.title), ['Jane Doe turns 36th', 'John Smith turns 0th']);
+});

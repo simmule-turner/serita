@@ -1,0 +1,41 @@
+// 0.17.60 in headless Chrome: Views, Only this file limits the agenda to the file you are in, a tag says so, and a tap on the tag lifts it.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}restricted: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+const save = async (name, text) => {
+  await page.click('#btn-files'); await btn('New').click(); await page.waitForTimeout(150);
+  await page.fill('#editor', text);
+  await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill(name); await btn('Save').click();
+  await page.waitForFunction((n) => [...document.querySelectorAll('.tab')].some((t) => t.textContent.startsWith(n)), name); await page.waitForTimeout(300);
+};
+await save('one.org', '* TODO Alpha item\n');
+await save('two.org', '* TODO Beta item\n');
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-agenda-files'] = '("one.org" "two.org")'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.locator('.tab', { hasText: 'one.org' }).click();
+await page.click('#btn-view'); await btn('Agenda').click();
+await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+await btn('TODO list').click(); await page.waitForTimeout(300);
+ok(await page.locator('.sheet.agenda .arow').count() === 2, 'all the agenda files show two entries');
+ok(await page.locator('.sheet.agenda .aonly').count() === 0, 'no tag while unrestricted');
+await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+const only = sheet.getByRole('button', { name: /^Only this file: / });
+ok(await only.count() === 1, 'Views offers Only this file');
+await only.click(); await page.waitForTimeout(300);
+ok(await page.locator('.sheet.agenda .arow').count() === 1, 'the restricted agenda shows one entry');
+const tag = page.locator('.sheet.agenda .aonly');
+ok(await tag.count() === 1 && /only$/.test(await tag.textContent()), 'the title bar carries a tag');
+await tag.click(); await page.waitForTimeout(300);
+ok(await page.locator('.sheet.agenda .arow').count() === 2 && await page.locator('.sheet.agenda .aonly').count() === 0, 'a tap on the tag shows every agenda file again');
+ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
+await close();
+process.exit(failed ? 1 : 0);

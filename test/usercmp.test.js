@@ -27,7 +27,7 @@ for (const d of ['up', 'down']) {
 }
 
 test('a function can be a name, a quoted lambda or a defun of the init file', () => {
-  assert.equal(userCompare('string<')('a', 'b') < 0 || true, true);
+  assert.throws(() => userCompare('string<')('a', 'b'), /number-or-marker-p, t/); // string< answers t, which Emacs 30.1 rejects (conformance 0.1.178)
   assert.equal(userCompare("'(lambda (a b) 1)")('x', 'y'), 1);
   assert.equal(userCompare('my-cmp', '(defun my-cmp (a b) (cond ((< (length a) (length b)) -1)))')('x', 'yy'), -1);
   assert.equal(userCompare('(lambda (a b) nil)')('x', 'y'), 0);
@@ -35,4 +35,17 @@ test('a function can be a name, a quoted lambda or a defun of the init file', ()
 
 test('an error in the function is an error message', () => {
   assert.throws(() => userCompare('(lambda (a b) (car 1))')('x', 'y'), /wrong-type-argument|Wrong type/i);
+});
+
+// Conformance 0.1.178: the values a user-defined function may return (Emacs 30.1, Org 9.7.11).
+import { userCompare as cmp178 } from '../core/sortfn.js';
+test('oracle 0.1.178: only 1 and -1 order a pair; nil and other numbers tie; other values are errors', () => {
+  const run = (v) => cmp178(`(lambda (a b) ${v})`)('a', 'b');
+  assert.equal(run('1'), 1);
+  assert.equal(run('-1'), -1);
+  for (const v of ['2', '-2', '100', '0', 'nil']) assert.equal(run(v), 0, v);
+  assert.throws(() => run('"x"'), /Wrong type argument: number-or-marker-p, "x"/);
+  assert.throws(() => run('t'), /number-or-marker-p, t$/);
+  assert.throws(() => run("'(1)"), /number-or-marker-p, \(1\)$/);
+  assert.throws(() => run("'foo"), /number-or-marker-p, foo$/);
 });

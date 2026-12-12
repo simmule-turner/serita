@@ -94,7 +94,7 @@ const urgency = (e) => (e.kind === 'scheduled' ? e.late + 1 : e.kind === 'deadli
 const prioOf = (e) => prioRank(e.priority);
 
 /** Every heading of every file as the pieces the views use. */
-function headings(files) {
+function headings(files, archived = false) {
   const out = [];
   files.forEach((f, fi) => {
     const a = analyze(f.text);
@@ -103,9 +103,9 @@ function headings(files) {
     const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(f.text)?.[1] ?? f.category;
     const categoryOf = (h) => { for (let x = h; x; x = x.parent) { const p = propertiesOf(f.text, x.line, lines).find(([n]) => n.toUpperCase() === 'CATEGORY'); if (p) return p[1]; } return fileCategory; };
     for (const h of a.heads) {
-      // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view.
+      // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view, except when `archived` (org-agenda-archives-mode) asks for them.
       let skipped = false;
-      for (let x = h; x; x = x.parent) if (x.comment || x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')) skipped = true;
+      for (let x = h; x; x = x.parent) if (x.comment || (!archived && (x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')))) skipped = true;
       if (skipped) continue;
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
@@ -144,10 +144,10 @@ const gatherOrder = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => {
   const kind = (e) => (e.kind === 'deadline' ? 0 : e.kind === 'scheduled' ? 1 : 2);
   return rank(a.e) - rank(b.e) || kind(a.e) - kind(b.e) || a.i - b.i;
 }).map((x) => x.e);
-const gridLines = (entries, now, prefix, grid, nowText) => {
+const gridLines = (entries, now, prefix, grid, nowText, gridFirst = false) => {
   const timed = entries.filter((e) => e.time && !e.habit); // a habit goes after the others, timed or not
   const marks = gridMarks(now, prefix, grid, nowText, entries);
-  const rows = [...timed.map((e) => ({ entry: e, time: e.time, rank: e.diary ? 1 : 0 })), ...marks.map((m) => ({ ...m, rank: 0.5 }))]
+  const rows = [...timed.map((e) => ({ entry: e, time: e.time, rank: e.diary ? 1 : 0 })), ...marks.map((m) => ({ ...m, rank: gridFirst ? -1 : 0.5 }))]
     .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.rank - b.rank));
   return [...rows, ...entries.filter((e) => !e.time || e.habit).map((e) => ({ entry: e }))];
 };
@@ -170,9 +170,11 @@ export function entryText(e, view, prefix = NO_PREFIX, forSort = false) {
   const tags = `${inherited.length ? `:${inherited.join(':')}:` : ''}${e.tags.length ? `:${e.tags.join(':')}:` : ':'}`;
   // Links show as their description (or their target), so that is the width the tags column is aligned by.
   const shown = left.replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/\[\[([^\]]*)\]\]/g, '$1').length;
-  // The line a user-defined sort function gets has its tags aligned before the time of day is put in: 4 columns short of the column, and 12 further right with a time.
-  const width = forSort ? 75 + (e.clock ? 12 : 0) : 79;
-  return withTags(shown + tags.length + 1 > width ? `${left} ${tags}` : `${left}${' '.repeat(width - shown - tags.length)}${tags}`);
+  // The line a user-defined sort function gets has its tags 49 columns after its prefix, whatever the tags column is (conformance round 175).
+  // org-agenda-tags-column: a negative number is the column the tags end at, a positive one the column they start at (conformance round 175)
+  const col = prefix.tagsColumn ?? -79;
+  const width = forSort ? left.length - head.length + 49 : col < 0 ? -col : col + tags.length;
+  return withTags(shown + tags.length + 1 > width && (forSort || col < 0 || shown + 1 > col) ? `${left} ${tags}` : `${left}${' '.repeat(width - shown - tags.length)}${tags}`);
 }
 
 const crumbsOf = (h) => { const out = []; for (let x = h.parent; x; x = x.parent) out.unshift(`${x.title}->`); return out.join(''); };
@@ -211,7 +213,7 @@ const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: 
  * @param {{ category: string, text: string }[]} files
  * @param {{ start: Date, span: 'day'|'week'|'fortnight'|'month'|'year'|number, today: Date, warn?: number, now?: string }} o dates are UTC dates
  */
-export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null }) {
+export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
   const hab = habitsOpt ? { ...HABIT_DEFAULTS, ...(habitsOpt === true ? {} : habitsOpt) } : null;
   let from = start;
   let days = typeof span === 'number' ? span : { day: 1, week: 7, fortnight: 14 }[span];
@@ -223,7 +225,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   const byDay = new Map();
   for (let i = 0; i < days; i++) byDay.set(key(addDays(from, i)), []);
   const put = (d, e) => byDay.get(key(d))?.push({ ts: d, ...e });
-  const heads = headings(files);
+  const heads = headings(files, archived);
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
     for (const m of plan.matchAll(PLAN)) {
@@ -377,7 +379,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   };
   for (let i = 0; i < days; i++) {
     const d = addDays(from, i);
-    const custom = !usesDefault(sorting);
+    const custom = !usesDefault(sorting) && !!keysFor(sorting, 'agenda');
     const ranks = custom ? todoRanks(files) : null;
     // a habit shows on today only (unless org-habit-show-habits-only-for-today is nil), and not at all when org-habit-show-habits is nil
     const habitShown = (e) => !hab || !e.habit || e.kind !== 'scheduled' || (hab.show && e.todoRank !== -1 && (!hab.onlyToday || key(d) === key(today)) && (hab.pastDays === null || e.late <= hab.pastDays));
@@ -385,6 +387,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
     const customOrder = custom ? gatherOrder(gathered) : null;
     const entries = (customOrder ?? gathered).map((e, i2) => ({ ...e, order: i2, habit: !!hab && e.habit && e.kind === 'scheduled', ...habitFields(e), clock: e.clock?.endsWith('......') ? `${e.clock.slice(0, -6)}${gridSpec.fill}` : e.clock })).sort((a, b) => custom ? 0 :
       (a.habit ? 1 : 0) - (b.habit ? 1 : 0) || (a.time && !b.time ? -1 : !a.time && b.time ? 1 : a.time && b.time && a.time !== b.time ? (a.time < b.time ? -1 : 1) : 0)
+      || (sorting ? a.file - b.file : 0) // a strategy with no agenda keys keeps the files apart
       || ((prioOf(b) - 1) * 1000 + (b.habitAdj ?? 0)) - ((prioOf(a) - 1) * 1000 + (a.habitAdj ?? 0)) || urgency(b) - urgency(a) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
     const head = `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
     // The time grid shows on every day of a day agenda, and on today only in longer ones, and only for a day that has an entry with a time.
@@ -397,7 +400,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       const marks = grid ? gridMarks(nowHere, prefix, gridSpec, nowText, entries).reverse() : []; // gathered with the now line first, then the grid from the evening back
       rows = sortItems([...entries, ...marks], keysFor(sorting, 'agenda'), { view: 'agenda', urgency, ranks, late: sorting.late, user: sorting.user, lineOf: (x) => (x.grid ? x.text : entryText(x, 'agenda', prefix, true)) }).map((x) => (x.grid ? x : { entry: x }));
       entries.splice(0, entries.length, ...rows.filter((r) => r.entry).map((r) => r.entry));
-    } else rows = grid ? gridLines(entries, nowHere, prefix, gridSpec, nowText) : entries.map((entry) => ({ entry }));
+    } else rows = grid ? gridLines(entries, nowHere, prefix, gridSpec, nowText, !!sorting) : entries.map((entry) => ({ entry }));
     lines.push(head, ...rows.map((r) => (r.entry ? entryText(r.entry, 'agenda', prefix) : r.text)));
     outDays.push({ date: d, head, today: isToday, entries, rows });
   }
@@ -411,11 +414,11 @@ const ordered = (list, sorting, view, ranks, prefix) => (usesDefault(sorting)
 const sortByPriority = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => prioOf(b.e) - prioOf(a.e) || a.i - b.i).map((x) => x.e);
 
 /** The global list of TODO items: every open state, or only `keyword`. */
-export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null } = {}) {
+export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null, archived = false } = {}) {
   // the keywords as the files declare them, the last declared first (Emacs lists TODO NEXT | DONE as DONE NEXT TODO)
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].reverse();
   const kinds = keyword ? keyword.split('|') : null;
-  const entries = ordered(headings(files).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix);
+  const entries = ordered(headings(files, archived).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix);
   const lead = 'Press ‘N r’ (e.g. ‘0 r’) to search again:';
   const rows = [lead]; // filled to 80 columns, the lines after the first indented 22
   for (const item of ['(0)[ALL]', ...words.map((w, i) => `(${i + 1})${w}`)]) {
@@ -427,9 +430,9 @@ export function todoList(files, { keyword = null, filter = null, prefix = NO_PRE
 }
 
 /** The headings whose tags (inherited from above), TODO state, level or properties fit a match such as work+urgent/TODO. */
-export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null }) {
+export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
   const found = [];
-  for (const hd of headings(files)) {
+  for (const hd of headings(files, archived)) {
     if (todoOnly && (!hd.h.todo || done(hd))) continue;
     if (matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
   }
@@ -438,12 +441,27 @@ export function tagsView(files, { match, todoOnly = false, filter = null, prefix
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
 
+/** The body lines of an entry that hold a searched word, each with the [start, end) spans of the words in it (the optional context of the search view). */
+function matchLines(lines, regexps) {
+  const out = [];
+  for (const text of lines) {
+    const spans = [];
+    for (const re of regexps) for (const m of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`))) if (m[0] !== '') spans.push([m.index, m.index + m[0].length]);
+    if (!spans.length) continue;
+    spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const merged = [];
+    for (const s of spans) { const last = merged.at(-1); if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]); else merged.push([...s]); }
+    out.push({ text, spans: merged });
+  }
+  return out;
+}
+
 /**
  * The entries whose text (heading line, tags and body) fits `words`. A string that starts with +, - or { is a boolean search: each
  * word, "phrase" or {regexp} must be present (+, or no sign) or absent (-), as a substring in any case. Any other string is one phrase,
  * each space in it standing for any run of white space.
  */
-export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null }) {
+export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, context = false }) {
   // A leading * limits the search to the headings: the rest of the string is read as usual.
   const headlines = asked.length > 1 && asked.startsWith('*');
   const words = headlines ? asked.slice(1) : asked;
@@ -457,7 +475,11 @@ export function searchView(files, { words: asked, todoOnly = false, filter = nul
   for (const hd of headings(files)) {
     if (todoOnly && (!hd.h.todo || done(hd))) continue;
     const text = (headlines ? [hd.lines[hd.line].text] : [hd.lines[hd.line].text, ...hd.own]).join('\n');
-    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
+    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) {
+      const e = base(hd);
+      if (context && !headlines) e.context = matchLines(hd.own, tests.filter((t) => !t.not).map((t) => t.re));
+      if (keeps(e, filter)) found.push(e);
+    }
   }
   const entries = ordered(found, sorting, 'search', sorting ? todoRanks(files) : null, prefix);
   const head = [`Search words: ${asked}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];

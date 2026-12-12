@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.60
+The agenda can be limited to the file you are in (Views, Only this file) and can list archived trees and archive files (Views, Archived entries); Search can show the matching body lines and read extra files. Bulk actions gain Refile, Scatter and Archive to sibling. Folders (a name ending in /) work on the agenda files list. Commands, org-babel-detangle puts edited code of a tangled file back into its blocks. Habit order, a user-defined sort function and birthday lines follow Emacs more closely. Each was checked against Emacs 30.1 runs.
+Verified: the full unit run (12,802 tests) and the related browser tests.
+
 * 0.17.59
 Agenda sorting follows Emacs much more closely: a priority range you set (org-priority-highest, -lowest, -default), the time grid layout and now line, habits sorting up or down, "no time sorts late", and a user-defined sort function that you write in Lisp. Habits (org-habit in Org modules) draw Emacs's colored consistency graph at the graph column, with ten settings. Contacts show every property, the text under the heading and a photo. Priority stepping with S-up from no priority now gives the lowest, as Emacs does.
 Verified: the full unit run (12,706 tests) and the habits, contacts, agendasearch, commands and app browser tests.

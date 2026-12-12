@@ -26,7 +26,7 @@ import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, s
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
-import { archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
+import { parseArchiveLocation, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
 import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
 import { dropHeading } from '../core/dragheading.js';
@@ -1875,6 +1875,7 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'habit-done-glyph', 'Habit done glyph', () => peek('habit-done-glyph'), 'habit graph'],
   ['Agenda and calendar', 'habit-past-days', 'Habit scheduled past days', () => peek('habit-past-days'), 'habit graph'],
   ['Agenda and calendar', 'agenda-user-cmp', 'User-defined sort function', () => peek('agenda-user-cmp'), 'user-defined-up user-defined-down lambda'],
+  ['Agenda and calendar', 'agenda-tags-column', 'Agenda tag column', () => (agendaTagsColumn() === null ? 'auto (79)' : String(agendaTagsColumn())), 'tags align org-agenda-tags-column'],
   ['Agenda and calendar', 'modules', 'Org modules', () => (modulesList().includes('org-habit') ? 'org-habit and others' : 'Org defaults'), 'org-habit habits'],
   ['Agenda and calendar', 'time-grid-spec', 'Time grid layout', () => peek('time-grid-spec'), 'hours daily weekly today require-timed remove-match'],
   ['Agenda and calendar', 'grid-now', 'Current time in grid', () => yesNo(setting('org-agenda-show-current-time-in-grid') !== 'nil'), 'now line'],
@@ -1892,6 +1893,9 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'holidays-local', 'Local holidays', () => peek('holidays-local'), ''],
   ['Agenda and calendar', 'contacts-files', 'Contacts files', () => 'None', 'people'],
   ['Agenda and calendar', 'contact-photos', 'Contact photos', () => yesNo(contactPhotos()), 'picture avatar image'],
+  ['Agenda and calendar', 'search-extra', 'Search extra files', () => 'None', 'search extra files archives'],
+  ['Agenda and calendar', 'search-context', 'Search shows body lines', () => yesNo(searchContext()), 'search context lines match'],
+  ['Agenda and calendar', 'birthday-format', 'Birthday text', () => setting('org-contacts-birthday-format') || DEFAULT_BIRTHDAY, 'anniversary %l %Y'],
   ['Agenda and calendar', 'birthday-property', 'Birthday property', () => contactProperty(), 'anniversary'],
   ['Capture, refile and archive', 'capture-templates', 'Capture templates', () => peek('capture-templates'), 'org-capture'],
   ['Capture, refile and archive', 'refile', 'Refile targets', () => peek('refile'), 'move'],
@@ -1936,11 +1940,11 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
-  'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
+const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+  'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -1949,7 +1953,8 @@ const emacsNames = (key) => NAMES[key] ?? LOCK[key] ?? '';
 
 /** The entries of a row whose value is a list; the row shows the first and how many more, and the init file view shows each on its own line. */
 const ENTRIES = {
-  'agenda-files': () => agendaFileNames(),
+  'agenda-files': () => rawAgendaNames(),
+  'search-extra': () => searchExtraWords(),
   'contacts-files': () => contactFiles(),
   holidays: () => holidayKinds().map((k) => HOLIDAY_KINDS.find((x) => x[0] === k)?.[1] ?? k),
   'archive-context': () => archiveContext(),
@@ -2329,6 +2334,7 @@ const SPECIAL_TITLES = { info: '*Info*', help: '*Help*' };
 const babelUI = createBabel({ h, panel, put, message, failure, session, currentBuffer, setting, cursorOffset: () => cursorOffset(),
   baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
   targetName: async (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, (path.includes('/') || provider !== 'device' ? path.slice(0, path.lastIndexOf('/') + 1) : await tangleFolder(path)) + file); },
+  read: (name) => app.storage.read(name),
   write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // tangling replaces the file, as Emacs does
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p),
   region: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null) });
@@ -2618,7 +2624,8 @@ function gridOptions() {
 }
 const prefixText = () => settingsNow()['org-agenda-prefix-settings'] ?? '';
 const DEFAULT_PREFIX = `(setq org-agenda-prefix-format\n      '((agenda . "${DEFAULT_FORMATS.agenda}")\n        (todo . "${DEFAULT_FORMATS.todo}")\n        (tags . "${DEFAULT_FORMATS.tags}")\n        (search . "${DEFAULT_FORMATS.search}")))\n(setq org-agenda-category-icon-alist nil)`;
-const prefixOpts = () => { try { return parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { return parseAgendaSettings(DEFAULT_PREFIX); } };
+const agendaTagsColumn = () => { const n = Number.parseInt(setting('org-agenda-tags-column') ?? '', 10); return Number.isFinite(n) ? n : null; };
+const prefixOpts = () => { let p; try { p = parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { p = parseAgendaSettings(DEFAULT_PREFIX); } return { ...p, tagsColumn: agendaTagsColumn() }; };
 const refileText = () => settingsNow()['org-refile-settings'] ?? '';
 /** org-archive-mark-done: null (nil), true (t) or a keyword. org-archive-save-context-info: the names saved. */
 const archiveMarkDone = () => { const v = setting('org-archive-mark-done'); return !v || v === 'nil' ? null : v === 't' ? true : v; };
@@ -2638,7 +2645,8 @@ const contactNames = () => (contactFiles().length ? contactFiles() : agendaFileN
 const contactFiles = () => (setting('org-contacts-files') || '').split(/\s+/).filter(Boolean).map((n) => { const p = parseName(n); return formatName(p.provider, p.path); });
 const contactProperty = () => setting('org-contacts-birthday-property') || 'BIRTHDAY';
 let contactTexts = []; // the text of the contacts files the last agenda or calendar read
-const contactOpts = () => (contactTexts.length ? { texts: contactTexts, property: contactProperty() } : null);
+const DEFAULT_BIRTHDAY = 'Birthday: %l (%Y)';
+const contactOpts = () => (contactTexts.length ? { texts: contactTexts, property: contactProperty(), format: setting('org-contacts-birthday-format') || DEFAULT_BIRTHDAY } : null);
 const holidaysInAgenda = () => setting('diary-show-holidays-flag') !== 'nil';
 const localHolidays = () => setting('holiday-local-holidays') || '';
 const holidayOpts = () => ({ which: holidayKinds(), localText: localHolidays(), all: holidayFull() });
@@ -2684,6 +2692,7 @@ async function visitLine(name, line) {
 
 async function refileHere(copy0 = false, hd0 = enclosingHead()) {
   const a = arg;
+  await loadAgendaFolders();
   // C-0 and C-u C-u C-u clear the cache; C-u C-u goes to where the last refile put its subtree; C-u only visits the target; 3 keeps the entry
   if (!copy0 && (a?.num === 0 || a?.list === 64)) { refileCache.clear(); message('Refile cache has been cleared'); return; }
   if (!copy0 && a?.list === 16) {
@@ -2778,14 +2787,28 @@ function archiveTag(hd = enclosingHead()) {
 
 // ---- The agenda ---------------------------------------------------------------------------------
 
-const agendaState = { kind: 'agenda', span: 'week', anchor: null, match: '', words: '', keyword: null, filter: noFilter(), marking: false, marked: new Set() };
+const agendaState = { only: null, archives: null, kind: 'agenda', span: 'week', anchor: null, match: '', words: '', keyword: null, filter: noFilter(), marking: false, marked: new Set() };
 const entryKey = (e) => `${e.file}:${e.line}`;
 const mondayOf = (d) => new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000);
 /** The category Org gives a file: its name without the folder and the extension. */
 const categoryOfName = (name) => parseName(name).path.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
 
 /** org-agenda-files: storage names, kept as the Lisp list that init.el would set. */
-const agendaFileNames = () => parseStringList(settingsNow()['org-agenda-files'] ?? '()');
+const rawAgendaNames = () => parseStringList(settingsNow()['org-agenda-files'] ?? '()');
+/** A name ending in / is a folder: it stands for the .org files directly inside it (Emacs: names that match \`[^.].*\.org\', no subfolders). */
+const isFolderName = (n) => n.endsWith('/');
+const folderFiles = new Map();
+const agendaFileNames = () => [...new Set(rawAgendaNames().flatMap((n) => (isFolderName(n) ? folderFiles.get(n) ?? [] : [n])))];
+/** Lists each folder on the agenda files list; call before the files are read. */
+async function loadAgendaFolders() {
+  for (const n of rawAgendaNames().filter(isFolderName)) {
+    try {
+      const p = parseName(n);
+      const all = await app.storage.entries(n, { shallow: true });
+      folderFiles.set(n, all.filter((e) => !e.folder && /^[^.][^/]*\.org$/.test(parseName(e.name).path.slice(p.path.length))).map((e) => e.name).sort());
+    } catch (e) { folderFiles.set(n, []); message(`Cannot list ${n} (${e.message})`, true); }
+  }
+}
 const setAgendaFileNames = (names) => { if (fromInit('org-agenda-files')) { message('Agenda files are set by the init file; edit it there', true); return; } config.update({ settings: { 'org-agenda-files': formatStringList(names) } }); };
 
 /** C-' and C-,: org-cycle-agenda-files. From an agenda file it visits the next one on the list; from any other buffer, or from the last one, the first. */
@@ -2800,7 +2823,7 @@ async function cycleAgendaFiles() {
 
 /** Puts a file first on the list (Emacs: org-agenda-file-to-front). */
 function addAgendaFile(name) {
-  setAgendaFileNames([name, ...agendaFileNames().filter((n) => n !== name)]);
+  setAgendaFileNames([name, ...rawAgendaNames().filter((n) => n !== name)]);
 }
 
 /** The files the agenda covers: those on the list, taking the text of an open one from its tab. */
@@ -2810,7 +2833,31 @@ function readSaved(name) {
   r.then(() => app.storage.read(name)).catch(() => {});
   return r;
 }
-async function agendaSources() {
+/** The text of a file for the agenda: the open tab's, or the saved copy; null when it does not exist. */
+async function agendaText(name) {
+  const open = session.state().buffers.find((b) => b.name === name);
+  if (open) return { id: open.id, text: open.text };
+  const r = await readSaved(name);
+  return r ? { id: null, text: r.text } : null;
+}
+/** The archive file of each file, as org-archive-location names it; none for a file that archives into itself. */
+const archiveNamesOf = (names) => [...new Set(names.map((n) => { try { const f = parseArchiveLocation(archiveLocation(), n).file; return f && f !== n ? f : null; } catch { return null; } }).filter(Boolean))];
+/** org-agenda-text-search-extra-files: the files a search reads besides the agenda files; the word agenda-archives stands for their archive files. */
+const searchExtraWords = () => (setting('org-agenda-text-search-extra-files') || '').split(/\s+/).filter(Boolean);
+async function searchExtraSources(files) {
+  const have = new Set(files.map((f) => f.name));
+  const names = searchExtraWords().flatMap((w) => (w === 'agenda-archives' ? archiveNamesOf(files.map((f) => f.name)) : [(() => { const p = parseName(w); return formatName(p.provider, p.path); })()]));
+  const out = [];
+  for (const name of new Set(names)) {
+    if (have.has(name)) continue;
+    const t = await agendaText(name).catch((e) => { throw new Error(`Cannot read ${name} (${e.message})`); });
+    if (!t) throw new Error(`Non-existent agenda file ${name}`);
+    out.push({ id: t.id, name, category: categoryOfName(name), text: t.text });
+  }
+  return out;
+}
+async function agendaSources(withArchives = false) {
+  await loadAgendaFolders();
   const files = [];
   const unread = [];
   for (const name of agendaFileNames()) {
@@ -2823,6 +2870,13 @@ async function agendaSources() {
     } catch (e) { unread.push(`${name} (${e.message})`); }
   }
   if (unread.length) message(`Cannot read ${unread.join(', ')}`, true);
+  if (withArchives) {
+    // org-agenda-archives-mode t: the archive file of each agenda file, when there is one
+    for (const name of archiveNamesOf(files.map((f) => f.name))) {
+      if (files.some((f) => f.name === name)) continue;
+      try { const t = await agendaText(name); if (t) files.push({ id: t.id, name, category: categoryOfName(name), text: t.text }); } catch { /* an archive file that cannot be read is left out */ }
+    }
+  }
   return files;
 }
 /** The diary file's text when the agenda includes the diary: { name, text, style }, or null. */
@@ -2907,10 +2961,33 @@ function sidewaysSwipe(onSwipe) {
   };
 }
 
+/** A file name as the tabs show it: without the storage prefix and folders. */
+const shortName = (name) => name.replace(/^[a-z]+:/, '').replace(/^.*\//, '');
+
+/** The files a restricted agenda covers: just the file picked in Views (any open file, even one off the agenda files list), else all of them. */
+function restricted(st, files) {
+  if (!st.only) return files;
+  const known = files.find((f) => f.name === st.only);
+  if (known) return [known];
+  const open = session.state().buffers.find((b) => b.name === st.only);
+  return open ? [{ id: open.id, name: open.name, category: categoryOfName(open.name), text: open.text }] : files;
+}
+
 /** The Views sheet over the agenda: the view to show ({ kind, match?, words? }), or undefined when cancelled. */
 async function pickView() {
-  const kind = await choose('Views', [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }]);
+  const here = session.state().buffers.find((b) => b.id === session.state().current)?.name ?? null;
+  const rows = [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }];
+  if (agendaState.only) rows.push({ label: 'All agenda files', value: 'lift' });
+  else if (here && !here.startsWith('*')) rows.push({ label: `Only this file: ${shortName(here)}`, value: 'only' });
+  rows.push({ label: 'Archived entries', meta: { null: 'None', trees: 'Archived trees', all: 'Trees and archive files' }[agendaState.archives], value: 'archives' });
+  const kind = await choose('Views', rows);
   if (!kind) return undefined;
+  if (kind === 'archives') {
+    const pick = await choose('Archived entries', [['none', 'None'], ['trees', 'Archived trees'], ['all', 'Trees and archive files']].map(([value, label]) => ({ value, label, meta: (agendaState.archives ?? 'none') === value ? '✓' : '' })));
+    return pick ? { archives: pick === 'none' ? null : pick } : undefined;
+  }
+  if (kind === 'only') return { only: here };
+  if (kind === 'lift') return { lift: true };
   if (kind !== 'tags' && kind !== 'search') return { kind };
   const text = await askText({ prompt: kind === 'tags' ? 'Match:' : 'Search words:', title: kind === 'tags' ? 'Show headings by tag' : 'Search headings', help: kind === 'tags' ? 'Tags such as work+urgent or work|home, then / and TODO keywords.' : 'Words that must all appear in a heading and its text.', ok: 'Show' });
   if (text === undefined || text === '') return undefined;
@@ -2924,7 +3001,7 @@ async function agendaScreen(loaded = null) {
   placeForWeather();
   let refreshing = weather.snapshot === null ? (await refreshWeather(), null) : refreshWeather();
   let files = loaded?.files;
-  try { files ??= await agendaSources(); } catch (e) { failure(e); return; }
+  try { files ??= await agendaSources(agendaState.archives === 'all'); } catch (e) { failure(e); return; }
   let diary = loaded?.diary ?? await diaryData();
   for (;;) {
     const st = agendaState;
@@ -2933,9 +3010,12 @@ async function agendaScreen(loaded = null) {
     placeForWeather();
     let view;
     applyPriorityRange();
+    const scope = restricted(st, files);
+    let extraFiles = [];
+    if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     try {
-      view = st.kind === 'todo' ? todoList(files, { keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(files, { match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(files, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() })
-        : agenda(files, { sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
+      view = st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
+        : agenda(scope, { archived: st.archives !== null, sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
     let onMoveKey = null;
     const act = await panel((sheet, close) => {
@@ -2949,12 +3029,12 @@ async function agendaScreen(loaded = null) {
         };
         document.addEventListener('keydown', onMoveKey, true);
       }
-      const counter = h('button', { class: 'primary', onclick: async () => { if (await bulkAction(st, files, view)) close({ acted: true }); } }, '');
+      const counter = h('button', { class: 'primary', onclick: async () => { if (await bulkAction(st, scope, view)) close({ acted: true }); } }, '');
       const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
       const cols = phoneColumns(prefixOpts().formats[st.kind], all, prefixOpts().icons);
       const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
-      const row = (e) => h('button', { class: `arow${e.graph ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
+      const row = (e) => h('button', { class: `arow${e.graph || e.context?.length ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
@@ -2963,13 +3043,14 @@ async function agendaScreen(loaded = null) {
         ...phoneRow(cols, e),
         h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
         e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null,
-        e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null);
+        e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null,
+        e.context?.length ? h('span', { class: 'actx', 'aria-label': 'matching lines' }, e.context.map((c) => h('span', { class: 'actxl' }, markSpans(c)))) : null);
       const body = st.kind === 'agenda'
         ? view.days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}` }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))])
         : view.entries.length ? view.entries.map(row) : [h('p', { class: 'aempty' }, 'No entries')];
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet,
-        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: 'atitlebar' }, `${view.title.replace(/:$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
         Object.assign(h('div', { class: 'abody' }, ...body), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
@@ -2984,12 +3065,20 @@ async function agendaScreen(loaded = null) {
     if (act.calendar) { await calendarScreen(); return; }
     if (act.today) agendaToday();
     else if (act.move) agendaMove(act.move);
+    else if (act.lift) st.only = null;
     else if (act.refresh) { /* the filter changed; the loop draws it again */ }
     else if (act.marking !== undefined) { st.marking = act.marking; if (!act.marking) st.marked.clear(); }
     else if (act.markNone) st.marked.clear();
     else if (act.markAll) for (const e of view.days ? view.days.flatMap((d) => d.entries) : view.entries) st.marked.add(entryKey(e));
-    else if (act.acted) { st.marked.clear(); st.marking = false; try { files = await agendaSources(); diary = await diaryData(); } catch (e) { failure(e); return; } }
+    else if (act.acted) { st.marked.clear(); st.marking = false; try { files = await agendaSources(st.archives === 'all'); diary = await diaryData(); } catch (e) { failure(e); return; } }
     else if (act.span) { st.span = act.span; if (weekly(act.span)) st.anchor = mondayOf(st.anchor); }
+    else if (act.view && 'archives' in act.view) {
+      st.archives = act.view.archives;
+      try { files = await agendaSources(st.archives === 'all'); } catch (e) { failure(e); return; }
+      message({ null: 'No archives are included', trees: 'Trees with :ARCHIVE: tag are included', all: 'Trees with :ARCHIVE: tag and all active archive files are included' }[st.archives]);
+    }
+    else if (act.view?.only) { st.only = act.view.only; }
+    else if (act.view?.lift) st.only = null;
     else if (act.view) { st.kind = act.view.kind; st.keyword = null; if (act.view.match !== undefined) st.match = act.view.match; if (act.view.words !== undefined) st.words = act.view.words; }
     else if (act.jump) {
       await jumpTo(files, act.jump, 'agenda', st.kind === 'search');
@@ -3132,6 +3221,15 @@ async function contactsScreen(query) {
 
 /** Whether contact photos are drawn (serita-contact-photos, on unless turned off); a photo at a web address still needs Fetch remote images. */
 const contactPhotos = () => setting('serita-contact-photos') !== 'nil';
+/** A matching body line as nodes, the matched words in <mark>. */
+function markSpans({ text, spans }) {
+  const out = []; let at = 0;
+  for (const [a, b] of spans) { if (a > at) out.push(text.slice(at, a)); out.push(h('mark', {}, text.slice(a, b))); at = b; }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+/** Whether agenda search lists the body lines that match under each entry (serita-agenda-search-context, off by default as in Emacs). */
+const searchContext = () => setting('serita-agenda-search-context') === 't';
 const PHOTO_KEYS = new Set(['PHOTO', 'ICON', 'AVATAR']);
 /** The picture of a contact: an <img> for its PHOTO, ICON or AVATAR (a data: address, a web address, or a file next to the contacts file), or null. */
 function contactPhoto(c) {
@@ -3262,7 +3360,7 @@ async function bulkAction(st, files, view) {
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))];
   const what = await choose(`${marked.length} marked`, [
     { label: 'TODO state', value: 'todo' }, { label: 'Add tag', value: 'tag+' }, { label: 'Remove tag', value: 'tag-' }, { label: 'Priority', value: 'priority' },
-    { label: 'Schedule', value: 'schedule' }, { label: 'Deadline', value: 'deadline' }, { label: 'Archive', value: 'archive' },
+    { label: 'Schedule', value: 'schedule' }, { label: 'Deadline', value: 'deadline' }, { label: 'Archive', value: 'archive' }, { label: 'Archive to sibling', value: 'sibling' }, { label: 'Refile', value: 'refile' }, { label: 'Scatter', value: 'scatter' },
   ]);
   if (what === undefined) return false;
   let edit;
@@ -3285,7 +3383,28 @@ async function bulkAction(st, files, view) {
     if (stamp === null) return false;
     edit = (t, l) => setPlanning(t, l, what === 'schedule' ? 'SCHEDULED' : 'DEADLINE', stamp);
   }
-  const pending = marked.map((e) => ({ file: e.file, line: e.line }));
+  let target = null; let rsettings = null;
+  if (what === 'refile') {
+    // org-agenda-bulk-action r: one target for every marked entry; each goes under it as its last child
+    try {
+      rsettings = parseRefileSettings(refileText() || DEFAULT_REFILE);
+      const cname = files[marked[0].file].name;
+      const targets = listTargets(files.map((f) => ({ name: f.name, text: f.text, id: f.id })), rsettings, { current: cname, agenda: agendaFileNames() });
+      if (!targets.length) { message('No refile targets', true); return false; }
+      target = await choose('Refile to', targets.map((x) => ({ label: x.label, meta: files.length > 1 ? x.file : null, value: x })));
+      if (!target) return false;
+    } catch (e) { failure(e); return false; }
+  }
+  let days = 0;
+  if (what === 'scatter') {
+    const typed = await askText({ prompt: 'Scatter tasks: days to scatter over:', title: 'Scatter', ok: 'Scatter', value: '7' });
+    if (typed === undefined) return false;
+    days = Number(typed.trim());
+    if (!Number.isInteger(days) || days < 1) { message('Enter a whole number of days, 1 or more', true); return false; }
+  }
+  // moving a subtree below the ones after it leaves their lines alone, so each file goes from its last marked heading to its first
+  const pending = marked.map((e) => ({ file: e.file, line: e.line })).sort((a, b) => (what === 'sibling' ? a.file - b.file || b.line - a.line : 0));
+  const raws = pending.map((p) => files[p.file].text.split('\n')[p.line]);
   let done = 0;
   const texts = files.map((f) => f.text);
   const created = [];
@@ -3300,10 +3419,29 @@ async function bulkAction(st, files, view) {
       const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
       after = r.text;
       if (r.archive) { const c = created.find((x) => x.file === r.archive.file); if (c) c.text = r.archive.text; else created.push({ file: r.archive.file, text: r.archive.text }); }
-    } else after = edit(before, line).text;
+    } else if (what === 'refile') {
+      try {
+        const fobjs = files.map((f, k) => ({ name: f.name, text: texts[k], id: f.id }));
+        const cur = listTargets(fobjs, rsettings, { current: files[file].name, agenda: agendaFileNames() }).find((x) => x.label === target.label && x.file === target.file);
+        if (!cur) throw new Error('Invalid target location');
+        const ti = files.findIndex((f) => f.name === cur.file);
+        const r = refile(before, line, cur, { otherText: ti === file ? null : texts[ti], reverse: rsettings.reverse, copy: false, column: tagsColumn() });
+        if (ti !== file) texts[ti] = r.otherText;
+        after = r.text;
+      } catch (e) { failure(e); break; }
+    } else if (what === 'sibling') after = archiveToSibling(before, line, { now: localNow(), column: tagsColumn() }).text;
+    else if (what === 'scatter') after = setPlanning(before, line, 'SCHEDULED', formatStamp(new Date(todayDate().getTime() + (1 + Math.floor(Math.random() * days)) * 86400000), { time: false, active: true })).text;
+    else after = edit(before, line).text;
     texts[file] = after;
     const grew = after.split('\n').length - before.split('\n').length;
-    if (grew) for (let j = i + 1; j < pending.length; j++) if (pending[j].file === file && pending[j].line > line) pending[j].line += grew;
+    if (what === 'refile') {
+      // the lines of the entries still to do moved: find each by its own heading line, nearest to where it was
+      for (let j = i + 1; j < pending.length; j++) {
+        const lines = texts[pending[j].file].split('\n'); let best = -1;
+        for (let k = 0; k < lines.length; k++) if (lines[k] === raws[j] && (best < 0 || Math.abs(k - pending[j].line) < Math.abs(best - pending[j].line))) best = k;
+        if (best >= 0) pending[j].line = best;
+      }
+    } else if (grew) for (let j = i + 1; j < pending.length; j++) if (pending[j].file === file && pending[j].line > line) pending[j].line += grew;
     done++;
   }
   for (const [i, f] of files.entries()) {
@@ -4434,6 +4572,7 @@ function durationFormat() {
 /** Files a clocktable names (scope), read for it: the file list in the block and, for the agenda scope, the agenda files. */
 async function dblockContext(text) {
   const need = neededFiles(text);
+  if (need.agenda) await loadAgendaFolders();
   const names = [...new Set([...need.names, ...(need.agenda ? agendaFileNames() : [])])];
   const files = new Map();
   for (const n of names) { try { const f = await app.storage.read(n); if (f) files.set(n, f.text); } catch { /* a file that cannot be read is an empty one */ } }
@@ -4546,7 +4685,7 @@ function agendaFileAdd() {
 function agendaFileRemove() {
   const name = currentBuffer()?.name;
   if (!name) { message('This buffer is not visiting a file', true); return; }
-  const names = agendaFileNames();
+  const names = rawAgendaNames();
   if (!names.includes(name)) { message(`File was not in list: ${name} (not removed)`); return; }
   setAgendaFileNames(names.filter((n) => n !== name));
   message(`Removed from Org Agenda list: ${name}`);
@@ -4734,7 +4873,7 @@ const links = createLinkCommands({
   confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
   pickFile: () => askText({ prompt: 'File:', title: 'Link to a file', help: 'The name of the file, for example notes.org or ../other/notes.org.', ok: 'Next' }),
   visit: (name) => visitFile(name),
-  orgFiles: async () => (await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
+  orgFiles: async () => (await loadAgendaFolders(), await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
   openUrl: (u) => { app.links.open(u).catch(failure); },
   sparse: (re) => sparse('regexp', re),
   setting: (k) => setting(k),
@@ -5096,6 +5235,7 @@ const COMMANDS = {
   'babel-execute-buffer': () => babelUI.executeBuffer(),
   'babel-execute-subtree': () => babelUI.executeSubtree(),
   'babel-tangle': () => babelUI.tangle(),
+  'babel-detangle': () => babelUI.detangle(),
   'babel-remove-result': () => babelUI.removeResult(arg !== null),
   'babel-expand-src-block': () => babelUI.expand(),
   'babel-demarcate-block': () => babelUI.demarcate(),

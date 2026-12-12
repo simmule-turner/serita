@@ -85,12 +85,14 @@ The character that marks a day the habit was done, such as ~?*~. Default: ~?*~. 
 Hide a habit scheduled more than this many days ago; ~nil~ shows it however late it is. Default: ~nil~. Settings: Habit scheduled past days.
 ** org-agenda-cmp-user-defined
 The function the keys ~user-defined-up~ and ~user-defined-down~ of the sorting strategy call with the text of two lines; it returns a negative number to put the first line first, a positive one to put the second first, or nil for no preference. A name, a quoted name or a ~lambda~; a function the init file defines with ~defun~ works. The line is what the agenda shows. Settings: User-defined sort function.
+** org-agenda-tags-column
+Where the tags of a headline go in an agenda line: a negative number is the column they end at, a positive number the column they start at, ~auto~ (79 here) the default. Settings: Agenda tag column.
 ** org-agenda-time-grid
 The layout of the time grid: ~((FLAGS) (TIMES) FILL LINE)~, for example ~((daily today require-timed) (800 1000 1200 1400 1600 1800 2000) "......" "----------------")~. ~daily~ shows it on a day agenda, ~weekly~ on a longer one, ~today~ on today's date; ~require-timed~ keeps it from days with no timed entry; ~remove-match~ leaves out a grid line at the time of an entry. Times are written as 900 or 1330. Settings: Time grid layout.
 ** org-agenda-current-time-string
 The text of the current-time line in the time grid. Default: ~now - - - - - - - - - - - - - - - - - - - - - - - - -~. Settings: Current time text.
 ** org-agenda-files
-The files the agenda reads, as storage names. Settings: Agenda files.
+The files the agenda reads, as storage names. A name that ends in / is a folder and stands for the .org files directly inside it. Settings: Agenda files.
 ** org-agenda-include-diary
 ~t~ includes the diary file's entries in the agenda, with the category Diary. Default: ~nil~. Settings: Diary in the agenda.
 ** org-agenda-prefix-format
@@ -103,6 +105,10 @@ How each view orders its lines: a list such as ~((agenda priority-down time-up) 
 ~t~ shows the time grid of the day's hours in the daily agenda. Default: ~t~. Settings: Agenda time grid.
 ** org-contacts-birthday-property
 The property that holds a contact's birthday. Default: ~BIRTHDAY~. Settings: Birthday property.
+** org-contacts-birthday-format
+The text of a birthday line in the agenda: ~%l~ is the contact's name and ~%Y~ the age as an ordinal (0th without a birth year). Default: ~Birthday: %l (%Y)~. Settings: Birthday text.
+** org-agenda-text-search-extra-files
+Files that Search in the agenda reads besides the agenda files, any storage names separated by spaces; the word agenda-archives stands for the archive file of each agenda file. The other views do not read them. Default: ~nil~. Settings: Search extra files (set in the init file).
 ** org-contacts-files
 The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar read for birthdays. Settings: Contacts files.
 ** org-tags-exclude-from-inheritance
@@ -239,6 +245,8 @@ The width of inline pictures: a number of pixels, ~nil~ to use ~#+ATTR_ORG: :wid
 ~t~ shows image links as pictures when a file is opened. Default: ~nil~. Settings: Show inline images.
 ** serita-contact-photos
 ~t~ draws a contact's PHOTO, ICON or AVATAR on its card; a picture at a web address also needs ~org-display-remote-inline-images~. Default: ~t~. Settings: Contact photos.
+** serita-agenda-search-context
+~t~ lists, under each match of the agenda search, the body lines that matched, with the matched words marked; the entries and their order are the same. Default: ~nil~, as in Emacs. Settings: Search shows body lines.
 ** serita-init-file
 The init file Serita reads, as a storage name. Settings: Init file.
 ** serita-offline-files
