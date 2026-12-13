@@ -1,5 +1,17 @@
 #+TITLE: Changelog
 
+* 0.17.65
+With org-tempo in Org modules, TAB expands `<s`, `<q` and the other template keys at the start of a line into the block or keyword line Emacs gives. The font size now goes down to 6 and Outline headings follow it. Tables have their own font size and row spacing, and the four size cards show a live sample. The Android app ignores the phone's system font size, so its text matches the web app.
+Verified: the full unit run and the related browser tests.
+
+* 0.17.64
+A long note on a contact card now stops after four lines with a Show more link (Show less closes it), and a long web address ends in an ellipsis, so the phone, e-mail and buttons stay on screen. A tap on a value that opens nothing copies it, and a long press on any value copies it.
+Verified: the full unit run and the contact browser tests.
+
+* 0.17.63
+The contact form shows every field a contact has, including the note, and the card has a ‹ Contacts button, the name as the link to its heading, and tighter rows with notes under their label. Edit body has the footnote, timer and date buttons, and the note screens the timer and date. A capture target finds a heading that has a progress cookie. The manual and README say what Org modules does.
+Verified: the full unit run and the related browser tests.
+
 * 0.17.62
 Each org-crypt entry now asks for its own passphrase, and a restart never shows decrypted text: entries decrypted in a session come back encrypted. Edit title in the Outline view has buttons for a footnote, a timer value and a date, and timers work as in Emacs (C-c C-x 0, ., comma and underscore). Missing agenda files ask to remove or abort, C-c / p matches a property value, match expressions follow Emacs, Lisp comments align as in Emacs, and the agenda Filter can keep or hide one top-level heading.
 Verified: the full unit run (12,852 tests) and the related browser tests.

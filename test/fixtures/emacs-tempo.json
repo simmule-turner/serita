@@ -1,0 +1,236 @@
+{
+ "note": "Emacs 30.1, Org 9.7.11, org-tempo loaded, TAB with point right after the trigger; run 0.1.189",
+ "cases": [
+  {
+   "id": "tp-key-s",
+   "input": "* H\n<s\nafter\n",
+   "after": "<s",
+   "text": "* H\n#+begin_src \n\n#+end_src\nafter\n",
+   "point": 16
+  },
+  {
+   "id": "tp-key-e",
+   "input": "* H\n<e\nafter\n",
+   "after": "<e",
+   "text": "* H\n#+begin_example\n\n#+end_example\nafter\n",
+   "point": 20
+  },
+  {
+   "id": "tp-key-q",
+   "input": "* H\n<q\nafter\n",
+   "after": "<q",
+   "text": "* H\n#+begin_quote\n\n#+end_quote\nafter\n",
+   "point": 18
+  },
+  {
+   "id": "tp-key-v",
+   "input": "* H\n<v\nafter\n",
+   "after": "<v",
+   "text": "* H\n#+begin_verse\n\n#+end_verse\nafter\n",
+   "point": 18
+  },
+  {
+   "id": "tp-key-c",
+   "input": "* H\n<c\nafter\n",
+   "after": "<c",
+   "text": "* H\n#+begin_center\n\n#+end_center\nafter\n",
+   "point": 19
+  },
+  {
+   "id": "tp-key-up-c",
+   "input": "* H\n<C\nafter\n",
+   "after": "<C",
+   "text": "* H\n#+begin_comment\n\n#+end_comment\nafter\n",
+   "point": 20
+  },
+  {
+   "id": "tp-key-l",
+   "input": "* H\n<l\nafter\n",
+   "after": "<l",
+   "text": "* H\n#+begin_export latex\n\n#+end_export\nafter\n",
+   "point": 25
+  },
+  {
+   "id": "tp-key-up-l",
+   "input": "* H\n<L\nafter\n",
+   "after": "<L",
+   "text": "* H\n#+latex: \nafter\n",
+   "point": 13
+  },
+  {
+   "id": "tp-key-h",
+   "input": "* H\n<h\nafter\n",
+   "after": "<h",
+   "text": "* H\n#+begin_export html\n\n#+end_export\nafter\n",
+   "point": 24
+  },
+  {
+   "id": "tp-key-up-h",
+   "input": "* H\n<H\nafter\n",
+   "after": "<H",
+   "text": "* H\n#+html: \nafter\n",
+   "point": 12
+  },
+  {
+   "id": "tp-key-a",
+   "input": "* H\n<a\nafter\n",
+   "after": "<a",
+   "text": "* H\n#+begin_export ascii\n\n#+end_export\nafter\n",
+   "point": 25
+  },
+  {
+   "id": "tp-key-up-a",
+   "input": "* H\n<A\nafter\n",
+   "after": "<A",
+   "text": "* H\n#+ascii: \nafter\n",
+   "point": 13
+  },
+  {
+   "id": "tp-key-i",
+   "input": "* H\n<i\nafter\n",
+   "after": "<i",
+   "text": "* H\n#+index: \nafter\n",
+   "point": 13
+  },
+  {
+   "id": "tp-key-up-i",
+   "input": "* H\n<I\nafter\n",
+   "after": "<I",
+   "text": "* H\n#+include: \".\" \nafter\n",
+   "point": 19
+  },
+  {
+   "id": "tp-key-x",
+   "input": "* H\n<x\nafter\n",
+   "after": "<x",
+   "text": "* H\n<x\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-up-s",
+   "input": "* H\n<S\nafter\n",
+   "after": "<S",
+   "text": "* H\n<S\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-up-e",
+   "input": "* H\n<E\nafter\n",
+   "after": "<E",
+   "text": "* H\n#+begin_export \n\n#+end_export\nafter\n",
+   "point": 19
+  },
+  {
+   "id": "tp-key-up-q",
+   "input": "* H\n<Q\nafter\n",
+   "after": "<Q",
+   "text": "* H\n<Q\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-up-v",
+   "input": "* H\n<V\nafter\n",
+   "after": "<V",
+   "text": "* H\n<V\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-p",
+   "input": "* H\n<p\nafter\n",
+   "after": "<p",
+   "text": "* H\n<p\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-n",
+   "input": "* H\n<n\nafter\n",
+   "after": "<n",
+   "text": "* H\n<n\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-t",
+   "input": "* H\n<t\nafter\n",
+   "after": "<t",
+   "text": "* H\n<t\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-up-t",
+   "input": "* H\n<T\nafter\n",
+   "after": "<T",
+   "text": "* H\n<T\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-o",
+   "input": "* H\n<o\nafter\n",
+   "after": "<o",
+   "text": "* H\n<o\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-d",
+   "input": "* H\n<d\nafter\n",
+   "after": "<d",
+   "text": "* H\n<d\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-k",
+   "input": "* H\n<k\nafter\n",
+   "after": "<k",
+   "text": "* H\n<k\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-key-z",
+   "input": "* H\n<z\nafter\n",
+   "after": "<z",
+   "text": "* H\n<z\nafter\n",
+   "point": 6
+  },
+  {
+   "id": "tp-before-text",
+   "input": "* H\n<s rest\n",
+   "after": "<s",
+   "text": "* H\n#+begin_src \n\n#+end_src rest\n",
+   "point": 16
+  },
+  {
+   "id": "tp-indent-list",
+   "input": "* H\n- item\n  <s\n",
+   "after": "<s",
+   "text": "* H\n- item\n  #+begin_src \n\n  #+end_src\n",
+   "point": 25
+  },
+  {
+   "id": "tp-indent-sp",
+   "input": "* H\n  <s\nafter\n",
+   "after": "<s",
+   "text": "* H\n#+begin_src \n\n#+end_src\nafter\n",
+   "point": 16
+  },
+  {
+   "id": "tp-mid-line",
+   "input": "* H\ntext <s\nafter\n",
+   "after": "<s",
+   "text": "* H\ntext <s\nafter\n",
+   "point": 11
+  },
+  {
+   "id": "tp-heading",
+   "input": "* <s\nafter\n",
+   "after": "<s",
+   "text": "* <s\nafter\n",
+   "point": 4
+  },
+  {
+   "id": "tp-eob",
+   "input": "* H\n<s",
+   "after": "<s",
+   "text": "* H\n#+begin_src \n\n#+end_src",
+   "point": 16
+  }
+ ]
+}

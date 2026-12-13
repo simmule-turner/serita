@@ -52,3 +52,9 @@ test('%n is user-full-name, empty when it is empty (conformance v0.1.94: cp-n-*,
   assert.equal(run('* From %n at %U\n', 'Zed Q'), '* From Zed Q at [2026-11-26 Thu 09:30]\n');
   user.full = '';
 });
+
+test('file+headline finds a heading that has a statistics cookie after its title', async () => {
+  const { parseTemplates, place } = await import('../core/capture.js');
+  const t = parseTemplates('(setq org-capture-templates \'(("w" "W" entry (file+headline "h.org" "Inbox") "* NEW\\n")))')[0];
+  assert.equal(place('* A\n* Inbox [1/2]\n** [ ] x\n* Z\n', t, '* NEW\n').text, '* A\n* Inbox [1/2]\n** [ ] x\n** NEW\n* Z\n');
+});

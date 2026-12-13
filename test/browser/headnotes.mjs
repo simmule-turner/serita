@@ -49,6 +49,24 @@ ok((await field().inputValue()).includes('[fn:3]'), 'a later footnote takes the 
 await btn('Cancel').click();
 const after = await page.evaluate(() => document.getElementById('editor').value);
 ok(!after.includes('[fn:3]'), 'cancelling the popup adds no reference and no definition');
+// Edit body has the same three buttons; the note screen has the timer and the timestamp only
+await page.locator('.ol-head .title').first().click();
+await btn('Edit body').click();
+ok((await btn('Insert footnote').count()) === 1 && (await btn('Insert timer').count()) === 1 && (await btn('Insert timestamp').count()) === 1, 'Edit body has the footnote, timer and timestamp buttons');
+const bodyRow = await page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].pop(); const i = s.querySelector('.icons').getBoundingClientRect(); const t = s.querySelector('textarea').getBoundingClientRect(); const h = s.querySelector('h2').getBoundingClientRect(); return i.top >= h.bottom && i.bottom <= t.top; });
+ok(bodyRow, 'the row is between the title and the body field');
+await field().evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length); });
+await btn('Insert footnote').click();
+await btn('Save').click();
+const t2 = await page.evaluate(() => document.getElementById('editor').value);
+ok(/\nbody\[fn:3\]/.test(t2) && /\[fn:3\] /.test(t2.slice(t2.indexOf('* Footnotes'))), 'a footnote typed in the body is kept with its definition under Footnotes');
+await page.locator('.ol-head .title').first().click();
+await btn('Add note').click();
+ok((await btn('Insert footnote').count()) === 0 && (await btn('Insert timer').count()) === 1 && (await btn('Insert timestamp').count()) === 1, 'the note screen has the timer and timestamp buttons and no footnote button');
+await page.locator('.sheet').last().locator('textarea').evaluate((e) => e.focus());
+await btn('Insert timer').click();
+ok(/0:\d\d:\d\d/.test(await page.locator('.sheet').last().locator('textarea').inputValue()), 'the timer button types in the note');
+await btn('Skip').click();
 ok(errors.length === 0, `no page errors ${errors.join('|')}`);
 await close();
 process.exit(failed ? 1 : 0);

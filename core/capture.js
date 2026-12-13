@@ -231,7 +231,8 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
   let realign = false;
   let renumber = false;
   if (t.kind !== 'file') {
-    const find = (title, among) => among.find((h) => h.title === title);
+    const bare = (s) => s.replace(/\s*\[(?:\d*\/\d*|\d*%)\]\s*$/, ''); // a statistics cookie after the title does not matter (org-complex-heading-regexp)
+    const find = (title, among) => among.find((h) => h.title === title || bare(h.title) === title);
     if (t.kind === 'function') {
       const inside = a.heads.filter((h) => h.line <= fnLine && fnLine < h.end).sort((x, y) => y.level - x.level)[0];
       head = inside ?? null;

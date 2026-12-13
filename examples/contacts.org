@@ -3,7 +3,7 @@
 
 A birthday is a date such as 1990-11-23, an Org timestamp such as <1990-11-23 Fri>, or 11-23 without a year.
 The Contact template in config.org captures a new person with a :BIRTHDAY: property, which is what %%(org-contacts-anniversaries) shows in the diary.
-View, then Contacts, lists these people: type ~^j~ to see Jane and John, or ~#Business~ for the dental office; a tap opens the card and Edit changes it. M-x org-contacts opens the list, org-contacts-agenda asks for a name, and org-contacts-export-as-vcard writes contacts.vcf.
+View, then Contacts, lists these people: type ~^j~ to see Jane and John, or ~#Business~ for the dental office; a tap opens the card and Edit changes it; a long note shows four lines with Show more, and pressing a value for half a second copies it. M-x org-contacts opens the list, org-contacts-agenda asks for a name, and org-contacts-export-as-vcard writes contacts.vcf.
 Type ~email:example.com~ to keep the contacts with a field that holds that text; the card shows every property, the text under a heading and a PHOTO, ICON or AVATAR picture (Settings, Emacs, Contact photos).
 Jane and John use the flat layout of org-vcard; Ada uses its tree layout, where a heading with FIELDTYPE birthday holds the date.
 * Jane Doe

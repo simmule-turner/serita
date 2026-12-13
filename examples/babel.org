@@ -124,3 +124,6 @@ A block can also change its own entry: this one sets a property, then reads it b
 (org-entry-put nil "SEEN" "yes")
 (org-entry-get nil "SEEN")
 #+end_src
+
+* Template keys
+With org-tempo in Settings, Emacs, Org modules, type <s at the start of a line and press TAB (the Tab key, or Tab on the god-mode pad): the line becomes a source block and the cursor waits after "src " for the language. <q, <e, <v, <c and <C give quote, example, verse, center and comment blocks; <A, <H, <L, <i and <I give #+ascii:, #+html:, #+latex:, #+index: and #+include: lines.

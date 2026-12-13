@@ -34,6 +34,7 @@ class MainActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            textZoom = 100 // the page sizes its own text, so the phone's Font size setting does not scale it
         }
         bridge = Bridge(this, web)
         Notifier(this).restore()

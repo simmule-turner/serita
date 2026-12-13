@@ -105,18 +105,18 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 main:has(#infopane:not([hidden])) #back, main:has(#infopane:not([hidden])) #extra { bottom: 70px; }
 main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 #backnote { position: absolute; left: 10px; bottom: 56px; z-index: 6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); font-size: 13px; }
-.ol-head { display: flex; align-items: center; gap: 0; min-height: 48px; padding: 0; border-bottom: 1px solid var(--line); }
+.ol-head { font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); display: flex; align-items: center; gap: 0; min-height: 48px; padding: 0; border-bottom: 1px solid var(--line); }
 .ol-head button { min-height: 44px; border: 0; background: transparent; padding: 0 6px; }
 .ol-head .chev { width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
 .ol-head .gap { flex: none; white-space: pre; pointer-events: none; }
 .ol-head .title { display: block; flex: 1; padding-left: 0; justify-content: flex-start; text-align: left; font-weight: 600; color: var(--accent); min-width: 0; overflow-wrap: anywhere; }
 .ol-head span.title { min-height: 44px; padding: 10px 6px 10px 0; box-sizing: border-box; cursor: pointer; }
 .ol-head .tpart { min-height: 0; padding: 0; display: inline; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.ol-head .st { min-height: 24px; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 11px; }
+.ol-head .st { min-height: 24px; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
 .ol-head .st.todo { color: var(--danger); }
 .ol-head .st.done { color: #3b6d11; }
 :root[data-theme="dark"] .ol-head .st.done { color: #9bd35a; }
-.ol-head .tags, .ol-head .dots { color: var(--muted); font-size: 13px; }
+.ol-head .tags, .ol-head .dots { color: var(--muted); font-size: 0.8em; }
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 18px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line .box { display: inline; min-height: 0; padding: 0 2px; border: 0; background: transparent; font: inherit; color: var(--accent); }
 .sheet textarea { width: 100%; min-height: 140px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: var(--fs, 18px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); resize: vertical; }
@@ -242,7 +242,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .cal .day .marks .holiday { background: #EF9F27; }
 .sheet .cal .day .marks .other { background: #378ADD; }
 .ol-table { padding: 6px 12px 6px 32px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.ol-table table { border-collapse: collapse; font: calc(var(--fs, 18px) - 1px)/1.4 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
+.ol-table table { border-collapse: collapse; font: var(--tfs, calc(var(--fs, 18px) - 1px))/1.4 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-table td { border: 1px solid var(--line); padding: 0; }
 .ol-table td.num { padding: 0 6px; color: var(--muted); text-align: right; border-style: dashed; }
 .ol-table td.r { text-align: right; }
@@ -250,7 +250,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .ol-table tr.rule td { height: 3px; padding: 0; border-left: 0; border-right: 0; border-top: 2px solid var(--muted); }
 .ol-table tr.head td { font-weight: 600; }
 .ol-table tr.cookies { display: none; }
-.ol-table .cell { display: block; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; background: transparent; font: inherit; color: inherit; text-align: inherit; white-space: pre; }
+.ol-table .cell { display: block; width: 100%; min-height: 0; padding: calc(4px + var(--trs, 0px)) 8px; border: 0; background: transparent; font: inherit; color: inherit; text-align: inherit; white-space: pre; }
 .ol-table.wrap table { width: 100%; }
 .ol-table.wrap .cell { white-space: normal; overflow-wrap: break-word; }
 .ol-table.zebra tr:nth-child(even) td { background: var(--bar); }
@@ -416,7 +416,11 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .crow .ctop { display: flex; gap: 8px; align-items: baseline; }
 .crow .csub { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .cfind { flex: 1; min-width: 0; }
-.cfield { align-items: flex-start; gap: 12px; }
+.sheet .cfield { align-items: flex-start; gap: 12px; min-height: 36px; padding: 8px 4px; font-size: 14px; }
+.sheet .cfield.tall { flex-direction: column; align-items: flex-start; gap: 2px; }
+.sheet .cfield.tall .meta { text-align: left; }
+.sheet .cfield.tall .cvals { align-items: flex-start; text-align: left; }
+.cname { border: 0; background: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
 .cfield .meta { flex: none; min-width: 7ch; }
 .cvals { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; text-align: right; overflow-wrap: anywhere; }
 .cval.link { border: 0; background: none; padding: 0; color: var(--text-accent); text-align: right; font: inherit; min-height: 0; }
@@ -424,6 +428,15 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .cform { display: flex; flex-direction: column; gap: 8px; }
 .cform .field { display: flex; flex-direction: column; gap: 2px; }
 .cval { white-space: pre-wrap; }
+.cval.clamp, .cbody.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cval.clamp.open, .cbody.clamp.open { display: block; overflow: visible; }
+.cval.ell { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmore { border: 0; background: none; padding: 4px 0; min-height: 0; font: inherit; font-size: 13px; color: var(--accent); text-align: left; align-self: flex-start; }
 .cform textarea { width: 100%; box-sizing: border-box; }
 .cphoto { max-width: 100%; max-height: 40vh; object-fit: contain; align-self: center; border-radius: 6px; }
 .cbody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; font: inherit; }
+.sheet .sample { background: var(--bar); border-radius: 8px; padding: 6px 8px; overflow: hidden; }
+.sheet .sample .ol-head { min-height: 0; border-bottom: 0; }
+.sheet .sample .ol-head span.title { min-height: 0; padding: 0; cursor: default; }
+.sheet .sample .ol-line { padding: 0; }
+.sheet .sample .ol-table { padding: 0; border-bottom: 0; }

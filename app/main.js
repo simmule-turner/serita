@@ -63,6 +63,7 @@ import { backToIndentation, deleteBlankLines, deleteBackward, deleteForward, del
 import { backwardList, backwardSexp, backwardUpList, downList, forwardList, forwardSexp, killSexp, markSexp, transposeElement } from '../core/sexpkeys.js';
 import { backwardElement, backwardSentence, forwardElement, forwardSentence } from '../core/motionkeys.js';
 import { fillParagraph } from '../core/fill.js';
+import { expandTemplate } from '../core/tempo.js';
 import { tabKey } from '../core/tabkey.js';
 import { createFieldKeys } from './ui/fieldkeys.js';
 import { dragElement, dragLine, dragLines, elementAt } from '../core/elements.js';
@@ -199,6 +200,10 @@ const wrapCells = () => setting('org-table-widget-wrap-columns') === 't';
 /** C-c } and C-c { are on for this session only, as Emacs's are for the buffer. */
 let tableNumbers = false;
 let formulaDebug = false;
+/** The font size of a table in the Outline view in pixels, or null for Auto (one pixel under the text size). */
+const tableFontSize = () => { const n = Number(setting('org-table-widget-font-size')); return n >= TEXT_SIZES.min && n <= TEXT_SIZES.max ? Math.round(n) : null; };
+/** The space above and below the text in each table row, 0 to 16 pixels. */
+const tableRowSpacing = () => Math.min(16, Math.max(0, Math.round(Number(setting('org-table-widget-row-spacing'))) || 0));
 const zebraRows = () => setting('org-table-widget-zebra-stripe') === 't';
 /** The share of the screen width a table may use, from 0.3 to 1; 1 unless set. */
 const widthFraction = () => { const f = Number(setting('org-table-widget-max-width-fraction')); return f >= 0.3 && f <= 1 ? f : 1; };
@@ -312,7 +317,7 @@ const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
 const wrapOn = () => setting('view.wrap') !== 'false';
-const TEXT_SIZES = { min: 12, max: 32, normal: 18 };
+const TEXT_SIZES = { min: 6, max: 32, normal: 18 };
 const fontSize = () => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Number(setting('view.fontSize')) || TEXT_SIZES.normal));
 
 function message(text, isError = false) {
@@ -704,6 +709,8 @@ function render() {
   document.documentElement.style.setProperty('--fs', `${fontSize()}px`);
   document.documentElement.style.setProperty('--ff', fontFamily());
   document.documentElement.style.setProperty('--ps', `${paragraphSpacing()}px`);
+  if (tableFontSize() === null) document.documentElement.style.removeProperty('--tfs'); else document.documentElement.style.setProperty('--tfs', `${tableFontSize()}px`);
+  document.documentElement.style.setProperty('--trs', `${tableRowSpacing()}px`);
   applyTheme();
   $('main').classList.toggle('nums', lineNumbers());
   $('main').classList.toggle('nowrap', !wrapOn());
@@ -1992,7 +1999,7 @@ function settingsIndex() {
     ['table-wrap', 'Wrap table cells', onOff(wrapCells()), 'grid', 'org-table-widget-wrap-columns'], ['table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`, 'grid', 'org-table-widget-max-width-fraction'],
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('tools') ? 'Tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
-  return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), ...appearanceRows,
+  return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), look('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'grid size org-table-widget-font-size'), look('Table row spacing', `${tableRowSpacing()}px`, 'grid padding org-table-widget-row-spacing'), ...appearanceRows,
     { where: 'Debugging', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging() },
     { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => { await exportDialog(); return 'closed'; } },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
@@ -2147,6 +2154,12 @@ async function appearanceRow(what) {
   return true;
 }
 
+/** A two-row table drawn with the Outline view's own table styles, so a size or spacing change shows as it will look. */
+const tableSample = () => {
+  const cell = (t) => h('td', {}, h('button', { class: 'cell', tabindex: '-1', 'aria-hidden': 'true' }, t));
+  return h('div', { class: 'sample' }, h('div', { class: 'ol-table' }, h('table', {}, h('tbody', {}, h('tr', {}, cell('Item'), cell('Qty')), h('tr', {}, cell('Milk'), cell('2'))))));
+};
+
 /** The Appearance screen: theme, font, text size, paragraph spacing, tool rows and tables. Each change shows at once. */
 async function appearance() {
   const FONT_NAMES = [['monospace', 'Monospace'], ['sans-serif', 'Sans-serif'], ['serif', 'Serif'], ['system', 'System']];
@@ -2163,13 +2176,17 @@ async function appearance() {
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font'),
           h('div', { class: 'seg two' }, ...FONT_NAMES.map(([k, n]) => choice(n, fontChoice() === k, `font:${k}`)), choice(custom ? fontChoice() : 'Other…', custom, 'font-other')),
           h('p', {}, 'With a font that is not monospace, columns such as the tag column do not line up on screen.')),
-        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font size'), step('Font size', `${fontSize()}px`, 'size:-1', 'size:1'), h('p', {}, '12 to 32. The A− and A+ buttons change the same size.')),
-        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Paragraph spacing'), step('Paragraph spacing', `${paragraphSpacing()}px`, 'space:-1', 'space:1'), h('p', {}, 'The gap between paragraphs in the Outline view, 0 to 32.')),
+        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font size'), step('Font size', `${fontSize()}px`, 'size:-1', 'size:1'), h('p', {}, '6 to 32. The A− and A+ buttons change the same size.'),
+          h('div', { class: 'sample' }, h('div', { class: 'ol-head' }, h('span', { class: 'title' }, '* TODO Plan the review')), h('div', { class: 'ol-line' }, 'Body text at this size.'))),
+        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Paragraph spacing'), step('Paragraph spacing', `${paragraphSpacing()}px`, 'space:-1', 'space:1'), h('p', {}, 'The gap between paragraphs in the Outline view, 0 to 32.'),
+          h('div', { class: 'sample' }, h('div', { class: 'ol-line' }, 'First paragraph of a note.'), h('div', { class: 'ol-line blank' }), h('div', { class: 'ol-line' }, 'Second paragraph.'))),
         h('div', { class: 'sec' }, 'Text'),
         h('div', { class: 'list' }, row('pretty', 'Show scripts and entities', prettyEntities() ? 'On' : 'Off'), row('scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All')),
         h('div', { class: 'sec' }, 'Tool rows'),
         h('div', { class: 'list' }, row('tools-text', 'Tool row in the Text view', toolRowOn('text') ? 'On' : 'Off'), row('tools-outline', 'Tool row in the Outline view', toolRowOn('outline') ? 'On' : 'Off')),
         h('div', { class: 'sec' }, 'Tables'),
+        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Table font size'), step('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'tsize:-1', 'tsize:1'), h('p', {}, 'Auto is one pixel under the text size. 6 to 32.'), tableSample()),
+        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Table row spacing'), step('Table row spacing', `${tableRowSpacing()}px`, 'tspace:-1', 'tspace:1'), h('p', {}, 'The space above and below the text in each table row, 0 to 16.'), tableSample()),
         h('div', { class: 'list' }, row('table-wrap', 'Wrap table cells', wrapCells() ? 'On' : 'Off'), row('table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`), row('table-zebra', 'Stripe table rows', zebraRows() ? 'On' : 'Off')),
         h('div', { class: 'sec' }, 'Colors'),
         h('div', { class: 'list' }, row('colors-dark', 'Dark colors', colorMeta('dark')), row('colors-light', 'Light colors', colorMeta('light'))),
@@ -2181,6 +2198,8 @@ async function appearance() {
     if (kind === 'theme') config.update({ settings: { 'view.theme': arg } });
     else if (kind === 'font') config.update({ settings: { 'view.font': arg } });
     else if (kind === 'size') setTextSize(Number(arg));
+    else if (kind === 'tsize') { const now = tableFontSize() ?? Math.max(TEXT_SIZES.min, fontSize() - 1); config.update({ settings: { 'org-table-widget-font-size': String(Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, now + Number(arg)))) } }); }
+    else if (kind === 'tspace') config.update({ settings: { 'org-table-widget-row-spacing': String(Math.min(16, Math.max(0, tableRowSpacing() + Number(arg)))) } });
     else if (kind === 'space') config.update({ settings: { 'view.paragraphSpacing': String(Math.min(32, Math.max(0, paragraphSpacing() + Number(arg)))) } });
     else if (what === 'font-other') {
       const name = await panel((sheet, close) => {
@@ -3275,36 +3294,61 @@ function contactPhoto(c) {
   return null;
 }
 
-/** The card of a contact: its fields, a tap on an e-mail address, phone number, address or link using it. */
+/** Long-pressing `el` copies `text`; the click that ends the press is then ignored (returns a function telling whether it was). */
+function copyOnLongPress(el, text) {
+  let timer = null;
+  let fired = false;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  el.addEventListener('pointerdown', () => { fired = false; stop(); timer = setTimeout(() => { fired = true; navigator.clipboard.writeText(text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); }, 500); });
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel', 'pointermove']) el.addEventListener(t, stop);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  return () => { const was = fired; fired = false; return was; };
+}
+
+/** Adds Show more / Show less under each `.clamp` value of `root` that the four-line cap cuts off. */
+function addShowMore(root) {
+  for (const el of root.querySelectorAll('.clamp')) {
+    if (el.scrollHeight <= el.clientHeight + 1) continue;
+    const more = h('button', { class: 'cmore', onclick: () => { const open = el.classList.toggle('open'); more.textContent = open ? 'Show less' : 'Show more'; } }, 'Show more');
+    el.after(more);
+  }
+}
+
+/** The card of a contact: its fields, a tap on an e-mail address, phone number, address or link using it; a tap on any other value, or a long press on any, copies it. */
 function contactCard(c) {
   const use = (f, v) => {
     const kind = f.key.startsWith('EMAIL') ? 'mailto:' : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(f.key) ? 'tel:' : f.key.startsWith('ADDRESS') ? 'map' : f.key === 'URL' ? 'url' : null;
     if (/^data:/i.test(v)) return h('span', { class: 'cval' }, 'Embedded image');
-    if (!kind) return h('span', { class: 'cval' }, v);
+    const copy = () => navigator.clipboard.writeText(v).then(() => message('Copied'), () => message('Could not copy to the clipboard', true));
+    if (!kind) { const el = h('span', { class: 'cval clamp copy' }, v); const was = copyOnLongPress(el, v); el.addEventListener('click', () => { if (!was()) copy(); }); return el; }
     const target = kind === 'map' ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(v)}` : kind === 'url' ? v : kind === 'tel:' ? `tel:${v.replace(/[^\d+]/g, '')}` : `mailto:${v}`;
-    return h('button', { class: 'cval link', onclick: () => app.links.open(target).catch(failure) }, v);
+    const el = h('button', { class: `cval link${kind === 'url' ? ' ell' : ' clamp'}` }, v);
+    const was = copyOnLongPress(el, v);
+    el.addEventListener('click', () => { if (!was()) app.links.open(target).catch(failure); });
+    return el;
   };
-  const row = (f) => h('div', { class: 'item cfield' }, h('span', { class: 'meta' }, f.label),
+  const row = (f) => h('div', { class: `item cfield${f.values.some((v) => v.includes('\n')) ? ' tall' : ''}` }, h('span', { class: 'meta' }, f.label),
     h('span', { class: 'cvals' }, ...f.values.map((v) => use(f, v)),
       (f.key === 'BIRTHDAY' || f.key === 'ANNIVERSARY') && !isContactDate(f.value) ? h('span', { class: 'cwarn' }, 'Not a date the agenda reads') : null));
   const known = c.fields.filter((f) => !f.extra);
   const extra = c.fields.filter((f) => f.extra);
   return panel((sheet, close) => {
-    put(sheet, h('h2', {}, c.title), contactPhoto(c),
+    put(sheet, h('h2', {}, h('button', { class: 'cname', onclick: () => close('goto') }, c.title)), contactPhoto(c),
       h('div', { class: 'list' }, ...known.map(row)),
       extra.length ? h('p', { class: 'cap' }, 'Other properties') : null,
       extra.length ? h('div', { class: 'list' }, ...extra.map(row)) : null,
-      c.body ? h('pre', { class: 'cbody' }, c.body) : null,
+      c.body ? h('pre', { class: 'cbody clamp' }, c.body) : null,
       c.tags.length ? h('p', { class: 'cap' }, `Tags: ${c.tags.join(' ')}`) : null,
       c.fields.length || c.body ? null : h('p', { class: 'aempty' }, 'No fields yet'),
-      h('div', { class: 'row' }, h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { onclick: () => close('goto') }, 'Go to heading'), h('button', { onclick: () => close('delete') }, 'Delete')));
+      h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Contacts'), h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { onclick: () => close('delete') }, 'Delete')));
+    requestAnimationFrame(() => addShowMore(sheet));
   });
 }
 
 /** The form for a contact, or a new one: the name and a box for each field. Saving writes the file's buffer; the file is saved as any other. */
 async function contactEdit(c, files) {
   const keys = [...COMMON_KEYS];
-  for (const f of c?.fields ?? []) if (!keys.includes(f.key) && FIELD_KEYS.includes(f.key)) keys.push(f.key);
+  for (const f of c?.fields ?? []) if (!keys.includes(f.key) && f.key !== 'N') keys.push(f.key); // every field the contact has, whether the book names it or not (N is the name)
   const inputs = new Map();
   let nameInput;
   let target = c?.file ?? files[0]?.name;
@@ -3312,7 +3356,9 @@ async function contactEdit(c, files) {
   const done = await panel((sheet, close) => {
     const rows = h('div', { class: 'cform' });
     const addRow = (key) => {
-      const input = h(key === 'NOTE' ? 'textarea' : 'input', { ...(key === 'NOTE' ? { rows: 3 } : {}), value: old(key), autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': fieldLabel(key), inputmode: key.startsWith('EMAIL') ? 'email' : /PHONE|CELL|LANDLINE|FAX/.test(key) ? 'tel' : 'text' });
+      const long = key === 'NOTE' || old(key).includes('\n');
+      const input = h(long ? 'textarea' : 'input', { ...(long ? { rows: 3 } : {}), value: old(key), autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', 'aria-label': fieldLabel(key), inputmode: key.startsWith('EMAIL') ? 'email' : /PHONE|CELL|LANDLINE|FAX/.test(key) ? 'tel' : 'text' });
+      input.value = old(key); // a textarea shows its value only when it is set as a property
       inputs.set(key, input);
       rows.append(h('label', { class: 'field' }, h('span', { class: 'cap' }, fieldLabel(key)), input));
     };
@@ -4246,7 +4292,7 @@ function sayPriority(line) {
 function askNote(from, to, text = `Insert note for state change from "${from}" to "${to}".`) {
   return panel((sheet, close) => {
     const input = h('textarea', { rows: '6', autocapitalize: 'sentences', 'aria-label': 'Note' });
-    put(sheet, h('h2', {}, 'Insert note'), h('p', {}, text), input,
+    put(sheet, h('h2', {}, 'Insert note'), h('p', {}, text), iconRow(input), input,
       h('div', { class: 'row' }, h('button', { onclick: () => close(null) }, 'Skip'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Save')));
     input.focus();
   }).then((v) => v ?? null);
@@ -5131,6 +5177,19 @@ const COMMANDS = {
     if (inTable()) { tableEditAuto(table.nextField); return; } const { line, kind } = kindAtCursor();
     if (kind !== null) { cycleHeading(line); return; }
     if (viewMode() !== 'text') { message('Not at a heading or list item'); return; }
+    // org-tempo (in org-modules): `<s` and the other template keys at the start of a line expand
+    if (modulesList().includes('org-tempo')) {
+      const at = cursorOffset();
+      const ex = expandTemplate(currentBuffer().text, at);
+      if (ex?.ask) {
+        askText({ prompt: ex.ask, title: 'Include file', help: 'The file name for the #+include: line.', ok: 'Insert' }).then((file) => {
+          const done = file === undefined || file === null ? null : expandTemplate(currentBuffer().text, at, { file });
+          if (done?.text !== undefined) { runEdit(() => ({ text: done.text })); placeOffset(done.point); }
+        });
+        return;
+      }
+      if (ex) { runEdit(() => ({ text: ex.text })); placeOffset(ex.point); return; }
+    }
     // Anywhere else in the text TAB indents the line as org-indent-line does, or cycles the section (org-cycle-emulate-tab)
     const d = tabKey(currentBuffer().text, cursorOffset(), { emulate: tabSetting('org-cycle-emulate-tab', 't'), always: tabSetting('tab-always-indent', 't'), adapt: tabSetting('org-adapt-indentation', 'nil') });
     if (d.cycle) {
@@ -6214,6 +6273,31 @@ function timerText(restart = false) {
 }
 
 /**
+ * The row of buttons that type at the cursor of `input`: a footnote reference (its definition is added by the caller with `withNotes`, `footnote` true only),
+ * the timer's value, and a timestamp. `text` is the file the text goes in, which decides the footnote's label.
+ */
+function iconRow(input, { footnote = false, text = currentBuffer().text } = {}) {
+  const typeIn = (s) => { input.setRangeText(s, input.selectionStart, input.selectionEnd, 'end'); input.focus(); };
+  const note = async () => {
+    const opts = { autoLabel: setting('org-footnote-auto-label') || 't', defineInline: setting('org-footnote-define-inline') === 't' };
+    let r = F.reference(text, titleNotes, opts);
+    if (r.need) {
+      const label = await askText({ prompt: 'Label (leave empty for anonymous):', title: 'Footnote label', ok: 'Insert' });
+      if (label === undefined) return;
+      r = F.reference(text, titleNotes, { ...opts, label });
+    }
+    if (r.label) titleNotes.push(r.label);
+    typeIn(r.ref);
+  };
+  const stamp = async () => { const s = await askStamp('', true, true, null, '', '', null, false, true); if (s !== null) typeIn(s); };
+  const icon = (label, run, ...kids) => h('button', { class: 'ico', 'aria-label': label, title: label, onclick: run }, ...kids);
+  return h('div', { class: 'icons' },
+    footnote ? icon('Insert footnote', note, h('span', { class: 'fnicon' }, 'A', h('sup', {}, '1'))) : null,
+    icon('Insert timer', () => typeIn(timerText()), svgIcon('M9 2h6M12 14l3-3M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16z')),
+    icon('Insert timestamp', stamp, svgIcon('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4')));
+}
+
+/**
  * A popup with a text field for a heading's title. Resolves with the text, or undefined when cancelled. Three buttons type at the cursor:
  * a footnote reference (its definition is added when the title is accepted, see `withNotes`), the timer's value, and a timestamp.
  * `text` is the file the heading goes in, which decides the footnote's label.
@@ -6223,27 +6307,9 @@ function askTitle(title, initial, text = currentBuffer().text) {
   return panel((sheet, close) => {
     const input = h('textarea', { rows: '4', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Title' });
     input.value = initial;
-    const typeIn = (s) => { input.setRangeText(s, input.selectionStart, input.selectionEnd, 'end'); input.focus(); };
     const accept = () => { titleNotes = titleNotes.filter((l) => input.value.includes(`[fn:${l}]`)); close(input.value); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); accept(); } });
-    const note = async () => {
-      const opts = { autoLabel: setting('org-footnote-auto-label') || 't', defineInline: setting('org-footnote-define-inline') === 't' };
-      let r = F.reference(text, titleNotes, opts);
-      if (r.need) {
-        const label = await askText({ prompt: 'Label (leave empty for anonymous):', title: 'Footnote label', ok: 'Insert' });
-        if (label === undefined) return;
-        r = F.reference(text, titleNotes, { ...opts, label });
-      }
-      if (r.label) titleNotes.push(r.label);
-      typeIn(r.ref);
-    };
-    const stamp = async () => { const s = await askStamp('', true, true, null, '', '', null, false, true); if (s !== null) typeIn(s); };
-    const icon = (name, label, run, ...kids) => h('button', { class: 'ico', 'aria-label': label, title: label, onclick: run }, ...kids);
-    put(sheet, h('h2', {}, title),
-      h('div', { class: 'icons' },
-        icon('note', 'Insert footnote', note, h('span', { class: 'fnicon' }, 'A', h('sup', {}, '1'))),
-        icon('timer', 'Insert timer', () => typeIn(timerText()), svgIcon('M9 2h6M12 14l3-3M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16z')),
-        icon('stamp', 'Insert timestamp', stamp, svgIcon('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'))),
+    put(sheet, h('h2', {}, title), iconRow(input, { footnote: true, text }),
       input,
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: accept }, 'OK')));
     input.focus();
@@ -6297,12 +6363,14 @@ function svgIcon(d) {
 }
 
 /** The text under a heading in a multi-line field; Enter starts a new line. */
-function askBody(title, initial) {
+function askBody(title, initial, text = currentBuffer().text) {
+  titleNotes = [];
   return panel((sheet, close) => {
     const input = h('textarea', { rows: '10', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Body' });
     input.value = initial;
-    put(sheet, h('h2', {}, `Edit body: ${title}`), input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Save')));
+    const accept = () => { titleNotes = titleNotes.filter((l) => input.value.includes(`[fn:${l}]`)); close(input.value); };
+    put(sheet, h('h2', {}, `Edit body: ${title}`), iconRow(input, { footnote: true, text }), input,
+      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: accept }, 'Save')));
     input.focus();
   });
 }
@@ -6456,8 +6524,8 @@ async function headingDo(what0, hd, line, next) {
   else if (what === 'refile') await refileHere(false, hd);
   else if (what === 'archive') await archiveHere(hd);
   else if (what === 'body') {
-    const body = await askBody(hd.title || '(empty heading)', bodyOf(b.text, line));
-    if (body !== undefined) runEdit((t) => setBody(t, line, body));
+    const body = await askBody(hd.title || '(empty heading)', bodyOf(b.text, line), b.text);
+    if (body !== undefined) runEdit((t) => withNotes(setBody(t, line, body), line));
   } else if (what === 'edit') {
     const title = await askTitle('Edit heading title', hd.title);
     if (title !== undefined) runEdit((t) => withNotes(setTitle(t, line, title, tagsColumn())));
