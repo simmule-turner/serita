@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.70
+Changing a TODO state in the Outline view (the state chip, the heading sheet) now does what M-x org-todo does in the Text view: a repeating task moves its date on, logging and the closing stamp apply, and with org-checklist in Org modules a task with `:RESET_CHECK_BOXES: t` has its checkboxes cleared. Before, the Outline only swapped the keyword, so none of that happened there.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.69
 With org-checklist in Org modules, marking any task DONE that has `:RESET_CHECK_BOXES: t` on its own entry now clears its checkboxes and cookies, whether or not it repeats, matching how org-checklist hooks into every change to a done state. Before, only repeating tasks were cleared, so a one-off checklist stayed fully checked.
 Verified: the related browser test.

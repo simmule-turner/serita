@@ -618,6 +618,10 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.70 (Outline TODO changes use org-todo)
+
+- Original code: the Outline's state chip, heading sheet and todo command in `app/main.js` now run `todoStep` (the `org-todo` path), and `test/browser/resetboxes.mjs` covers the chip on a non-repeating and a repeating task.
+
 ### 0.17.69 (RESET_CHECK_BOXES on any DONE)
 
 - Original code, from the public org-checklist description supplied by the user (prose only; no source read): the reset in `step` of `app/main.js` now runs for any task reaching a done state, and the browser test `test/browser/resetboxes.mjs` covers a non-repeating task.

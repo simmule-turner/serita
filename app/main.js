@@ -6582,14 +6582,15 @@ async function headingDo(what0, hd, line, next) {
   let what = what0;
   const b = currentBuffer();
   const run = {
-    todo: () => (t, l) => cycleTodo(t, l, 1, tagsColumn()), promote: () => (t, l) => changeLevel(t, l, -1, false), demote: () => (t, l) => changeLevel(t, l, 1, false),
+    promote: () => (t, l) => changeLevel(t, l, -1, false), demote: () => (t, l) => changeLevel(t, l, 1, false),
     'promote-subtree': () => (t, l) => changeLevel(t, l, -1, true), 'demote-subtree': () => (t, l) => changeLevel(t, l, 1, true),
     'move-up': () => (t, l) => moveSubtree(t, l, -1), 'move-down': () => (t, l) => moveSubtree(t, l, 1),
   };
   if (what === undefined) return;
   if (what === 'refile-menu') { what = await colSheet('Refile', [[{ items: [['Refile', 'refile'], ['Refile copy', 'refile-copy']] }]]); if (what === undefined) return; }
   if (what === 'archive-menu') { what = await colSheet('Archive', [[{ items: [['Archive', 'archive'], ['To sibling', 'archive-sibling'], ['ARCHIVE tag', 'archive-tag']] }]]); if (what === undefined) return; }
-  if (run[what]) runEdit((t) => run[what]()(t, line));
+  if (what === 'todo') await withFocus({ line }, () => todoStep(1));
+  else if (run[what]) runEdit((t) => run[what]()(t, line));
   else if (what === 'tags') await setTagsDialog(line);
   else if (what === 'priority') await priorityDialog(line);
   else if (what === 'property') await setPropertyDialog(line);
@@ -6738,7 +6739,7 @@ const outlineOn = {
     return st.state === 'ready' ? { src: st.url, width, alt: t.file } : null;
   },
   cycle: cycleHeading,
-  todo: (line) => runEdit((t) => cycleTodo(t, line, 1, tagsColumn())),
+  todo: (line) => withFocus({ line }, () => todoStep(1)),
   checkbox: (line) => runEdit((t) => toggleCheckbox(t, line)),
   actions: headingActions,
   edit: editLineAt,
