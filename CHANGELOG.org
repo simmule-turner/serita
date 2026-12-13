@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.69
+With org-checklist in Org modules, marking any task DONE that has `:RESET_CHECK_BOXES: t` on its own entry now clears its checkboxes and cookies, whether or not it repeats, matching how org-checklist hooks into every change to a done state. Before, only repeating tasks were cleared, so a one-off checklist stayed fully checked.
+Verified: the related browser test.
+
+* 0.17.68
+Tapping the lines that do something now does it: a source block offers Run block, Edit code and Remove result, a dynamic block Update block, a #+TBLFM line Recalculate table, a timestamp Change and a footnote Go to, and a finished CLOCK line Update time. The item sheet gains Move, Indent and Outdent, Toggle checkbox and Update cookie. Toggling a box now recounts every cookie in its section and updates the boxes of its list, as Emacs does, which fixes stale counts on sibling items.
+Verified: the full unit run and the related browser tests.
+
 * 0.17.67
 In the Outline view every line can now be edited: tap a line of text, a drawer, a planning line or a block to edit the whole entry, SCHEDULED and properties included, or a line above the first heading to edit the file header. The Scheduled and Deadline date sheet gains Repeat, Warning and Remove, so a repeater can be added or a date taken away without typing. A table with wrapped cells is now as wide as its data and no longer stretches across the screen.
 Verified: the full unit run and the related browser tests.

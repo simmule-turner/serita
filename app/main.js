@@ -112,7 +112,7 @@ import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
 import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
-import { blocks as sourceBlocks, languageOf as babelLanguage } from '../core/babel.js';
+import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
 import { indentLisp } from '../core/lisp-indent.js';
 import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DEFAULT_FORMAT as WEATHER_FORMAT } from '../core/weather.js';
@@ -4351,17 +4351,17 @@ async function todoStep(dir) {
     if (fromDone) return c;
     // Finishing a repeating task: the date moves on and the task is open again
     const rep = completeRepeat({ text: c.text, line: l, from: from ?? '', to: c.state, reopen: before.todo.open[0], now: localNow(), drawer: logDrawer(), log: logRepeatOn(), note, closing: logDoneMode() === 'note', headings: customHeadings() });
+    // org-checklist (in org-modules): :RESET_CHECK_BOXES: t on the entry itself clears its checkboxes when it reaches a done state
+    const wantsReset = (t) => modulesList().includes('org-checklist') && propertiesOf(t, l).some(([k, v]) => k.toUpperCase() === 'RESET_CHECK_BOXES' && v.trim() === 't');
     if (!rep) {
-      if (logDoneMode() === 'off') return c;
+      if (logDoneMode() === 'off') return wantsReset(c.text) ? { ...c, text: resetCheckboxes(c.text, l) } : c;
       // org-log-done: the CLOSED stamp, and for a note the closing note under it
       let t = setClosed(c.text, l, localNow());
       if (typeof note === 'string') { t = addLogEntry(t, l, { heading: headingFor('done', { state: c.state, old: from ?? '' }), note, drawer: logDrawer(c.text, l), bare: true }); noted = true; }
-      return { ...c, text: t };
+      return { ...c, text: wantsReset(t) ? resetCheckboxes(t, l) : t };
     }
     said.push(`TODO state changed to ${c.state}`, `TODO state changed to ${before.todo.open[0]}`);
-    // org-checklist (in org-modules): :RESET_CHECK_BOXES: t on the repeating entry itself clears its checkboxes
-    const reset = modulesList().includes('org-checklist') && propertiesOf(rep.text, l).some(([k, v]) => k.toUpperCase() === 'RESET_CHECK_BOXES' && v.trim() === 't');
-    return { ...c, text: reset ? resetCheckboxes(rep.text, l) : rep.text, state: null };
+    return { ...c, text: wantsReset(rep.text) ? resetCheckboxes(rep.text, l) : rep.text, state: null };
   }
   if (noted) message('Note stored');
   else if (said.length) message(said.at(-1));
@@ -4714,7 +4714,7 @@ async function dblockContext(text) {
 async function updateDynamicBlock(all) {
   const b = currentBuffer();
   const ctx = await dblockContext(b.text);
-  const at = viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  const at = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
   try {
     if (all || arg?.list) {
       const n = dynamicBlocks(b.text).length;
@@ -6460,9 +6460,61 @@ function colSheet(title, columns, { head = null, note = null } = {}) {
   });
 }
 
+/** The Outline's way of C-c . on a timestamp: the date sheet starts from its date, a repeater stays, and the stamp is replaced. */
+async function changeStampAt(line, col) {
+  const t = currentBuffer().text;
+  const start = lineOffset(t, line) + col;
+  const old = stampAt(t, start + 1);
+  if (!old) return;
+  let stamp = await askStamp('', old.active, true, new Date(Date.UTC(old.y, old.m - 1, old.d)), '', 'Change timestamp', null, false, true);
+  if (stamp === null) return;
+  if (old.repeater) stamp = `${stamp.slice(0, -1)}${old.repeater}${stamp.slice(-1)}`;
+  runEdit((x) => ({ text: x.slice(0, old.start) + stamp + x.slice(old.end) }));
+  message(`Timestamp ${stamp}`);
+}
+
+/** The lines that do something besides hold text, in the Outline view: a source block, a #+CALL, #+RESULTS, a dynamic block and #+TBLFM. Offers what C-c C-c and its relatives do at that line; resolves to 'edit' when the line should open the entry editor. */
+async function lineSheet(line) {
+  const t = currentBuffer().text;
+  const text = t.split('\n')[line] ?? '';
+  const blk = srcBlockAt(t, line);
+  const dyn = dynamicBlocks(t).find((x) => line >= x.line && line <= x.end);
+  const edit = { label: 'Edit entry', value: 'edit' };
+  let title; let items;
+  if (blk) { title = `Source block${blk.lang ? ` · ${blk.lang}` : ''}`; items = [{ label: 'Run block', value: 'run' }, { label: 'Edit code', value: 'code' }, { label: 'Remove result', value: 'remove' }, edit]; }
+  else if (srcCallAt(t, line)) { title = 'Call'; items = [{ label: 'Run call', value: 'run' }, edit]; }
+  else if (/^[ \t]*CLOCK:/.test(text) && updateClockLine(t, line)) { title = 'Clock line'; items = [{ label: 'Update time', value: 'clock' }, edit]; }
+  else if (/^[ \t]*#\+results(?:\[[0-9a-f]+\])?:/i.test(text)) { title = 'Results'; items = [{ label: 'Remove result', value: 'remove' }, edit]; }
+  else if (dyn) { title = `Dynamic block · ${dyn.name ?? ''}`.replace(/ · $/, ''); items = [{ label: 'Update block', value: 'update' }, edit]; }
+  else if (/^[ \t]*#\+TBLFM:/i.test(text) && tblcmd.formulaLines(t, line)) { title = 'Table formulas'; items = [{ label: 'Recalculate table', value: 'recalc' }, edit]; }
+  else {
+    // a timestamp or a footnote in the text: change the date, or go to the other end of the footnote
+    const at = lineOffset(t, line);
+    const stamps = [...text.matchAll(/[<[]\d{4}-\d\d-\d\d[^>\]]*[>\]]/g)].filter((m) => stampAt(t, at + m.index + 1));
+    const notes = [...text.matchAll(/\[fn:[^\]\s]*\]/g)];
+    if (!stamps.length && !notes.length) return 'edit';
+    title = stamps.length ? 'Timestamp' : 'Footnote';
+    items = [...stamps.map((m) => ({ label: `Change ${m[0]}`, value: `stamp:${m.index}` })), ...notes.map((m) => ({ label: `Go to ${/^\[fn:/.test(text) && m.index === 0 ? 'the reference of' : ''} ${m[0]}`.replace('  ', ' '), value: `note:${m.index}` })), edit];
+  }
+  const pick = await choose(title, items);
+  if (pick === undefined || pick === 'edit') return pick;
+  if (pick === 'clock') { runEdit((x) => updateClockLine(x, line)); return pick; }
+  if (pick.startsWith('stamp:')) { await changeStampAt(line, Number(pick.slice(6))); return pick; }
+  if (pick.startsWith('note:')) { placeOffset(lineOffset(t, line)); await links.openAt(line, Number(pick.slice(5))); return pick; }
+  placeOffset(lineOffset(t, line));
+  if (pick === 'run') babelUI.ctrlCC();
+  else if (pick === 'code') babelUI.editSpecial();
+  else if (pick === 'remove') babelUI.removeResult(false);
+  else if (pick === 'update') await withFocus({ line, col: 0 }, () => updateDynamicBlock(false));
+  else if (pick === 'recalc') await recalculateAt(line, 0, 'whole');
+  return pick;
+}
+
 /** A tap on a line of the Outline that has no action of its own: the entry it is in opens for editing with the cursor on that line, or the file header for a line before the first heading. */
 async function editLineAt(line) {
   const b = currentBuffer();
+  const special = await lineSheet(line);
+  if (special !== 'edit') return;
   const a = analyze(b.text);
   const hd = a.heads.filter((x) => x.line <= line).pop();
   if (!hd) {
@@ -6623,11 +6675,16 @@ async function itemSheet(line) {
   const b = currentBuffer();
   const m = /^(\s*(?:[-+*]|\d+[.)])\s+(?:\[[ X-]\]\s+)?)(.*)$/.exec(b.text.split('\n')[line] ?? '');
   if (!m) return;
+  const cookie = /\[(?:\d*\/\d*|\d*%)\]/.exec(b.text.split('\n')[line]);
   const what = await colSheet(m[2].slice(0, 40) || '(empty item)', [
-    [{ group: 'Item', items: [['Edit item', 'edit'], ['New item below', 'new'], ['With checkbox', 'new-box'], ['Item ↔ heading', 'heading']] }],
-    [{ group: 'List', items: [['Change bullet', 'bullet'], ['Sort', 'sort', '▾'], ['Repair numbers', 'repair']] }],
+    [{ group: 'Item', items: [['Edit item', 'edit'], ['New item below', 'new'], ['With checkbox', 'new-box'], ['Toggle checkbox', 'box'], cookie ? ['Update cookie', 'cookie'] : null, ['Item ↔ heading', 'heading']] },
+      { group: 'List', items: [['Change bullet', 'bullet'], ['Sort', 'sort', '▾'], ['Repair numbers', 'repair']] }],
+    [{ group: 'Move', items: [['Move up', 'up'], ['Move down', 'down'], ['Outdent', 'out'], ['Indent', 'in'], ['Outdent with sublist', 'out-all'], ['Indent with sublist', 'in-all']] }],
   ]);
   if (what === undefined) return;
+  const direct = { up: (t) => moveItem(t, line, -1), down: (t) => moveItem(t, line, 1), out: (t) => indentItem(t, line, -1, false), in: (t) => indentItem(t, line, 1, false), 'out-all': (t) => indentItem(t, line, -1, true), 'in-all': (t) => indentItem(t, line, 1, true),
+    box: (t) => lists.boxCommand(t, line, 0, { list: 4 }), cookie: (t) => updateCookieAt(t, line, cookie.index + 1) };
+  if (direct[what]) { try { runEdit(direct[what]); } catch (e) { failure(e); } return; }
   if (what === 'edit') {
     const v = await askText({ prompt: 'Item:', title: 'Edit item', value: m[2], ok: 'Save' });
     if (v !== undefined) runEdit((t) => { const ls = t.split('\n'); ls[line] = m[1] + v; return { text: ls.join('\n'), line }; });

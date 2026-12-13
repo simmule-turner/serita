@@ -208,7 +208,7 @@ export function refreshAbove(a, lines, item, line) {
  * Turns a checkbox on or off: [ ] and [-] become [X], [X] becomes [ ]. The checkboxes of the items above it, and the
  * cookies ([2/4], [50%]) of those items and of the heading, are brought up to date. Returns null when the line has no checkbox.
  */
-export function toggleCheckbox(text, line, { lenient = false } = {}) {
+export function toggleCheckbox(text, line, { lenient = false, hierarchical = true } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
   const item = a.items.find((x) => x.line === line);
@@ -225,7 +225,41 @@ export function toggleCheckbox(text, line, { lenient = false } = {}) {
     set(line, (t) => t.replace(CHECKBOX, (all, pre) => `${pre}${done === kids.length ? 'X' : done === 0 && open === 0 ? ' ' : '-'}]`));
   } else set(line, (t) => `${m[1]}${m[2] === 'X' ? ' ' : 'X'}${t.slice(m[0].length - 1)}`);
   refreshAbove(a, lines, item, line);
-  return { text: join(lines), line, remap: same };
+  return { text: settleSection(join(lines), line, hierarchical), line, remap: same };
+}
+
+/**
+ * What Emacs does after a box changed (results of run 0.1.191): every item of the list that has boxes below it takes its own box from them, and every
+ * cookie of the section (the lines up to the next heading of any level) is counted again. Another list or a child heading is not touched.
+ */
+function settleSection(text, line, hierarchical) {
+  const a = analyze(text);
+  const lines = splitLines(text);
+  const me = a.items.find((x) => x.line === line);
+  const tops = a.items.filter((x) => !x.parent);
+  let top = me; while (top?.parent) top = top.parent;
+  if (top) {
+    const run = [top];
+    const blank = (from, to) => lines.slice(from, to).every((l) => l.text.trim() === '') && to - from <= 1;
+    for (let i = tops.indexOf(top) + 1; i < tops.length && tops[i].indent === top.indent && blank(tops[i - 1].end, tops[i].line); i++) run.push(tops[i]);
+    for (let i = tops.indexOf(top) - 1; i >= 0 && tops[i].indent === top.indent && blank(tops[i].end, tops[i + 1].line); i--) run.unshift(tops[i]);
+    const inList = (x) => { let t = x; while (t.parent) t = t.parent; return run.includes(t); };
+    const deepFirst = a.items.filter((x) => inList(x) && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line);
+    for (const it of deepFirst) {
+      const kids = it.children.filter((c) => CHECKBOX.test(lines[c.line].text));
+      if (!kids.length) continue;
+      const st = kids.map((c) => CHECKBOX.exec(lines[c.line].text)[2]);
+      const done = st.filter((x) => x === 'X').length;
+      const state = done === kids.length ? 'X' : done === 0 && !st.includes('-') ? ' ' : '-';
+      lines[it.line] = { ...lines[it.line], text: lines[it.line].text.replace(CHECKBOX, (all, pre) => `${pre}${state}]`) };
+    }
+  }
+  const head = a.heads.filter((x) => x.line <= line).pop();
+  const from = head ? head.line : 0;
+  const next = a.heads.find((x) => x.line > line);
+  const to = next ? next.line : lines.length;
+  const slice = updateCheckboxCounts(join(lines.slice(from, to)), { hierarchical });
+  return join([...lines.slice(0, from), ...splitLines(slice), ...lines.slice(to)]);
 }
 
 const markerOf = (t) => /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(t)[0];

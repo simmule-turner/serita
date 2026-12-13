@@ -35,6 +35,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 
 * Later: Emacs parity to revisit
+- A setting for ~org-checkbox-hierarchical-statistics~ (with nil a cookie counts every box below its item, not only the direct ones). The counting is built and checked against Emacs 30.1 (conformance 0.1.191), but no setting reaches it, so the Emacs default (direct boxes only) always applies.
 - Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
 - In the minibuffer, C-u and its digits, C-x C-x, M-<, M->, undo and C-q; the minibuffer's own M-p, M-n, M-r and M-s (history) are only partly there. Batch Emacs cannot read the minibuffer from keys, so the oracle can only be asked which commands those keys run there.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.

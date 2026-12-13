@@ -124,4 +124,11 @@ SCHEDULED: <2026-12-14 Mon +1w>
 :END:
 - [X] Take out the trash
 - [ ] Water the plants
-With org-checklist in Settings, Emacs, Org modules, marking this task DONE moves the date a week on and clears the boxes, ready for next time. M-x org-reset-checkbox-state-subtree clears them any time.
+With org-checklist in Settings, Emacs, Org modules, marking this task DONE moves the date a week on and clears the boxes, ready for next time; a task without a repeater is cleared too when it is marked DONE. M-x org-reset-checkbox-state-subtree clears them any time.
+
+* Moving list items in the Outline view
+- [ ] First item
+- [ ] Second item [0/1]
+  - [X] A sub-item
+- Third item
+Tap the text of an item for its sheet: Move up and Move down take the item with its sublist, Indent and Outdent change its level, Toggle checkbox adds or takes away the box, and Update cookie counts a [n/m] again. A finished CLOCK line offers Update time.

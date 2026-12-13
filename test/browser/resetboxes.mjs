@@ -1,4 +1,4 @@
-// org-checklist in headless Chrome: with org-checklist in org-modules, finishing a repeating task with :RESET_CHECK_BOXES: t clears its checkboxes; M-x org-reset-checkbox-state-subtree clears those of an entry.
+// org-checklist in headless Chrome: with org-checklist in org-modules, finishing a task (repeating or not) with :RESET_CHECK_BOXES: t clears its checkboxes; M-x org-reset-checkbox-state-subtree clears those of an entry.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -23,6 +23,9 @@ await page.reload(); await page.waitForSelector('.tab.current');
 await at(REP); await mx('org-shiftright');
 const v = await value();
 ok(/- \[ \] one\n- \[ \] two\n- \[ \] three/.test(v) && v.startsWith('* TODO Chores [0/3]'), `with org-checklist the repeating task's boxes are cleared and its cookie follows (${JSON.stringify(v)})`);
+await at('* TODO Once [2/3]\n:PROPERTIES:\n:RESET_CHECK_BOXES: t\n:END:\n- [X] one\n- [X] two\n- [ ] three\n'); await mx('org-shiftright');
+const w = await value();
+ok(/^\* DONE Once \[0\/3\]/.test(w) && /- \[ \] one\n- \[ \] two/.test(w), `a task that does not repeat is DONE and its boxes are cleared (${JSON.stringify(w)})`);
 await at(REP.replace('RESET_CHECK_BOXES: t', 'RESET_CHECK_BOXES: nil')); await mx('org-shiftright');
 ok(/- \[X\] one/.test(await value()), 'a value other than t does not reset');
 await at('* A\n- [X] a\n** B\n- [ ] b\n- [X] c\n* C\n- [X] z\n'); await mx('org-reset-checkbox-state-subtree');

@@ -617,3 +617,11 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.67 (editing every line in the Outline view)
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
+
+### 0.17.69 (RESET_CHECK_BOXES on any DONE)
+
+- Original code, from the public org-checklist description supplied by the user (prose only; no source read): the reset in `step` of `app/main.js` now runs for any task reaching a done state, and the browser test `test/browser/resetboxes.mjs` covers a non-repeating task.
+
+### 0.17.68 (running lines from the Outline view)
+- Original code: `lineSheet` in `app/main.js` (the Outline offers Run block, Edit code, Remove result, Update block and Recalculate table, and Change timestamp and Go to footnote, on the line that was tapped), `test/browser/planedit.mjs`, and the README text.
+- Original code, from run 0.1.191 (Emacs 30.1, Org 9.7.11; no source read): `settleSection` and the `hierarchical` option of `toggleCheckbox` in `core/outline-edit.js`, the item sheet's Move, Toggle checkbox and Update cookie and the CLOCK line's Update time in `app/main.js`; `test/togglecookies.test.js`, the fixture `test/fixtures/emacs-toggle-cookies.json` and the added cases of `test/browser/planedit.mjs`; the README text.
