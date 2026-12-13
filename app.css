@@ -251,7 +251,6 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .ol-table tr.head td { font-weight: 600; }
 .ol-table tr.cookies { display: none; }
 .ol-table .cell { display: block; width: 100%; min-height: 0; padding: calc(4px + var(--trs, 0px)) 8px; border: 0; background: transparent; font: inherit; color: inherit; text-align: inherit; white-space: pre; }
-.ol-table.wrap table { width: 100%; }
 .ol-table.wrap .cell { white-space: normal; overflow-wrap: break-word; }
 .ol-table.zebra tr:nth-child(even) td { background: var(--bar); }
 .sheet .report { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
@@ -440,3 +439,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet .sample .ol-head span.title { min-height: 0; padding: 0; cursor: default; }
 .sheet .sample .ol-line { padding: 0; }
 .sheet .sample .ol-table { padding: 0; border-bottom: 0; }
+.sheet .seg { display: flex; }
+.sheet .seg button { min-height: 36px; min-width: 40px; padding: 0 10px; border-radius: 0; margin-left: -1px; }
+.sheet .seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.sheet .seg button:last-child { border-radius: 0 8px 8px 0; }
+.sheet .seg button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.sheet .timerow .tpair { gap: 8px; }

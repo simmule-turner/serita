@@ -71,14 +71,14 @@ ok(await btn(/^Paste after/).isVisible(), 'Paste subtree after shows once someth
 await btn(/^Paste after/).click();
 ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Paste subtree after puts it after the heading');
 
-// The heading actions are chips for what is set, then Text and Structure; Edit body edits the text under the heading
+// The heading actions are chips for what is set, then Text and Structure; Edit entry edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
 ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Subtree · 1 heading","Insert","Clock","Move"]', 'the heading actions are grouped Text, Attach, Subtree, Insert, Clock, Move, with the values that are set as chips above');
-await btn('Edit body').click();
+await btn('Edit entry').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 await view('Text');
-ok((await value()).includes('Fresh\nfirst\nsecond\n'), 'Edit body writes the text under the heading');
+ok((await value()).includes('Fresh\nfirst\nsecond\n'), 'Edit entry writes the text under the heading');
 // The Outline view's date prompt: a month to tap, steppers for the time
 await view('Outline');
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
@@ -95,7 +95,7 @@ await sheet.getByRole('button', { name: 'Minutes later' }).click();
 ok((await dateField.inputValue()) === '2026-12-15 10:35', 'the steppers change the hour by one and the minutes by five');
 await sheet.getByRole('button', { name: '16 December 2026', exact: true }).click();
 ok((await dateField.inputValue()) === '2026-12-16 10:35', 'tapping a day keeps the time');
-await sheet.getByRole('button', { name: 'Off', exact: true }).click();
+await sheet.locator('.timerow', { hasText: 'No time' }).getByRole('button', { name: 'Off', exact: true }).click();
 ok((await dateField.inputValue()) === '2026-12-16', 'No time removes the time');
 await sheet.getByRole('button', { name: 'Next month' }).click();
 ok((await sheet.textContent()).includes('January 2027'), 'the arrows change the month');

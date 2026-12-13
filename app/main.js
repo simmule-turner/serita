@@ -24,7 +24,7 @@ import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, 
 import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
-import { bodyOf, setBody } from '../core/body.js';
+import { bodyOf, setBody, headerOf, setHeader } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
 import { parseArchiveLocation, archiveFinished, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
@@ -4387,8 +4387,14 @@ const todayDate = () => { const n = new Date(); return new Date(Date.UTC(n.getFu
 const dayOf = (d) => d.toISOString().slice(0, 10);
 
 /** The date prompt of the Outline view: the typed field with a month to tap, the time, and for a new timestamp whether it is active. */
-function askDateSheet({ label, base, active, canToggle, initial = '' }) {
+function askDateSheet({ label, base, active, canToggle, initial = '', plan = null }) {
   return panel((sheet, close) => {
+    // Scheduled and Deadline: the repeater (+1w, ++1w, .+1w) and for a deadline the warning (-2d) of the stamp, as tokens in its closing part
+    const tok = (re) => { const m = re.exec(plan?.suffix ?? ''); return m ? { on: true, type: m[1], n: +m[2], unit: m[3] } : null; };
+    let rp = tok(/(?:^| )(\+\+|\.\+|\+)(\d+)([hdwmy])/) ?? { on: false, type: '+', n: 1, unit: 'w' };
+    let wn = tok(/(?:^| )(--|-)(\d+)([hdwmy])/) ?? { on: false, type: '-', n: 2, unit: 'd' };
+    const suffix = () => `${rp.on ? ` ${rp.type}${rp.n}${rp.unit}` : ''}${wn.on ? ` ${wn.type}${wn.n}${wn.unit}` : ''}`;
+    const planBox = h('div', {});
     const two = (n) => String(n).padStart(2, '0');
     const iso = (y, m, d) => `${y}-${two(m)}-${two(d)}`;
     const input = h('input', { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Date', placeholder: dayOf(base), value: initial });
@@ -4423,9 +4429,23 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
       minutes.textContent = p?.time ? two(p.time[1]) : '--';
       noTime.textContent = p?.time ? 'Off' : 'On';
       activeBtn.textContent = isActive ? 'Active' : 'Inactive';
+      if (plan) drawPlan();
+    }
+    function drawPlan() {
+      const seg = (items, now, pick) => h('div', { class: 'seg' }, ...items.map(([l, v]) => h('button', { class: v === now ? 'on' : '', 'aria-pressed': String(v === now), onclick: () => { pick(v); draw(); } }, l)));
+      const step = (o, name, units) => h('div', { class: 'tpair' }, h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} fewer`, onclick: () => { o.n = Math.max(1, o.n - 1); draw(); } }, '−'), h('span', {}, String(o.n)), h('button', { 'aria-label': `${name} more`, onclick: () => { o.n += 1; draw(); } }, '+')),
+        seg(units.map((u) => [u, u]), o.unit, (v) => { o.unit = v; }));
+      const units = (o) => (o.unit === 'h' ? ['h', 'd', 'w', 'm', 'y'] : ['d', 'w', 'm', 'y']);
+      const kids = [h('div', { class: 'timerow' }, h('span', {}, 'Repeat'), seg([['Off', 'off'], ['On', 'on']], rp.on ? 'on' : 'off', (v) => { rp.on = v === 'on'; }))];
+      if (rp.on) kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Type'), seg([['+', '+'], ['++', '++'], ['.+', '.+']], rp.type, (v) => { rp.type = v; })), h('div', { class: 'timerow' }, h('span', {}, 'Every'), step(rp, 'Repeat', units(rp))));
+      if (plan.warning) {
+        kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Warning'), seg([['Off', 'off'], ['On', 'on']], wn.on ? 'on' : 'off', (v) => { wn.on = v === 'on'; })));
+        if (wn.on) kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Before'), step(wn, 'Warning', units(wn))));
+      }
+      planBox.replaceChildren(...kids);
     }
     input.addEventListener('input', () => { follow(); draw(); });
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close({ typed: input.value, active: isActive }); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close({ typed: input.value, active: isActive, suffix: plan ? suffix() : '' }); } });
     const stepper = (part, shownEl, name) => h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} earlier`, onclick: () => bump(part, -1) }, '−'), shownEl, h('button', { 'aria-label': `${name} later`, onclick: () => bump(part, 1) }, '+'));
     put(sheet, h('h2', {}, label),
       h('p', {}, `Date+time [${dayOf(base)}]:`), input,
@@ -4434,9 +4454,10 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
       grid,
       h('div', { class: 'timerow' }, h('span', {}, 'Time'), h('div', { class: 'tpair' }, stepper('hour', hours, 'Hour'), h('span', {}, ':'), stepper('minute', minutes, 'Minutes'))),
       h('div', { class: 'timerow' }, h('span', {}, 'No time'), noTime),
+      plan ? planBox : null,
       canToggle ? h('div', { class: 'timerow' }, h('span', {}, 'Timestamp'), activeBtn) : null,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: () => write(todayDate(), parsed()?.time ?? null, null) }, 'Today'),
-        h('button', { class: 'primary', onclick: () => close({ typed: input.value, active: isActive }) }, 'Set')));
+      h('div', { class: 'row' }, plan?.canRemove ? h('button', { onclick: () => close({ remove: true }) }, 'Remove') : h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: () => write(todayDate(), parsed()?.time ?? null, null) }, 'Today'),
+        h('button', { class: 'primary', onclick: () => close({ typed: input.value, active: isActive, suffix: plan ? suffix() : '' }) }, 'Set')));
     draw();
     // The keyboard opens only when the field is tapped, and goes away when a control below it is tapped, so the controls stay in reach.
     sheet.addEventListener('pointerdown', (e) => { if (e.target.closest('button') && !e.target.closest('.row')) input.blur(); }); // not for the buttons of the bottom row: the keyboard going away moves them, and the tap would land on a day
@@ -4444,21 +4465,23 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
 }
 
 /** Asks for a date ("2026-12-01", "+3d", "tomorrow 14:30") and returns the stamp text, or null when cancelled. */
-async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false, onSheet = false) {
+async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false, onSheet = false, plan = null) {
   const base = preset ?? todayDate();
   let typed;
+  let suffix = '';
   if (viewMode() === 'text' && !onSheet) typed = await mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' });
   else {
-    const got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base, active, canToggle, initial });
+    const got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base, active, canToggle, initial, plan });
     if (got === undefined) return null;
-    typed = got.typed; active = got.active;
+    if (got.remove) return { removed: true };
+    typed = got.typed; active = got.active; suffix = got.suffix ?? '';
   }
   if (typed === undefined) return null;
   try {
     const d = parseDate(typed, base, todayDate());
     // C-u: an answer without a time takes the time shown in the prompt
-    if (defaultTime && !d.time) { const [hh, mm] = defaultTime.split(':').map(Number); return formatStamp(new Date(d.date.getTime() + (hh * 60 + mm) * 60000), { time: true, active }); }
-    const stamp = formatStamp(d.date, { time: d.time, until: d.until, active });
+    if (defaultTime && !d.time) { const [hh, mm] = defaultTime.split(':').map(Number); return formatStamp(new Date(d.date.getTime() + (hh * 60 + mm) * 60000), { time: true, active, repeater: suffix }); }
+    const stamp = formatStamp(d.date, { time: d.time, until: d.until, active, repeater: suffix });
     return keepTyped ? { stamp, typed } : stamp;
   } catch (e) { failure(e); return null; }
 }
@@ -4805,8 +4828,10 @@ async function planHere(keyword, label, said, hd = enclosingHead()) {
   const set = /(\d{4})-(\d\d)-(\d\d)/.exec(planningStamp(currentBuffer().text, hd.line, keyword) ?? '');
   // a time that was set comes with it, as Emacs puts it in the minibuffer (a range as its start and length)
   const setTime = timePrefill(planningStamp(currentBuffer().text, hd.line, keyword));
-  const stamp = await askStamp(label, true, false, set ? new Date(Date.UTC(+set[1], +set[2] - 1, +set[3])) : null, setTime);
+  const suffix = /\d{4}-\d\d-\d\d(?: [^\s\d>\]+.-][^\s>\]]*)?(?: \d{1,2}:\d\d(?:-\d{1,2}:\d\d)?)?((?: (?:\+\+|\.\+|\+|--|-)\d+[hdwmy])*)[>\]]/.exec(planningStamp(currentBuffer().text, hd.line, keyword) ?? '')?.[1] ?? '';
+  const stamp = await askStamp(label, true, false, set ? new Date(Date.UTC(+set[1], +set[2] - 1, +set[3])) : null, setTime, '', null, false, false, { suffix, warning: keyword === 'DEADLINE', canRemove: set !== null });
   if (stamp === null) return;
+  if (stamp.removed) { await unplanHere(keyword, hd); return; }
   // org-log-reschedule and org-log-redeadline: changing a date that was set leaves a line saying so
   const mode = logMode(keyword === 'SCHEDULED' ? 'org-log-reschedule' : 'org-log-redeadline');
   const old = mode === 'off' ? null : planningStamp(currentBuffer().text, hd.line, keyword);
@@ -6366,15 +6391,16 @@ function svgIcon(d) {
 }
 
 /** The text under a heading in a multi-line field; Enter starts a new line. */
-function askBody(title, initial, text = currentBuffer().text) {
+function askBody(title, initial, text = currentBuffer().text, { label = 'Edit entry', caret = null } = {}) {
   titleNotes = [];
   return panel((sheet, close) => {
     const input = h('textarea', { rows: '10', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Body' });
     input.value = initial;
     const accept = () => { titleNotes = titleNotes.filter((l) => input.value.includes(`[fn:${l}]`)); close(input.value); };
-    put(sheet, h('h2', {}, `Edit body: ${title}`), iconRow(input, { footnote: true, text }), input,
+    put(sheet, h('h2', {}, `${label}: ${title}`), iconRow(input, { footnote: true, text }), input,
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: accept }, 'Save')));
     input.focus();
+    if (caret !== null) { const at = initial.split('\n').slice(0, caret).reduce((n, l) => n + l.length + 1, 0); input.setSelectionRange(at, at); }
   });
 }
 
@@ -6434,6 +6460,20 @@ function colSheet(title, columns, { head = null, note = null } = {}) {
   });
 }
 
+/** A tap on a line of the Outline that has no action of its own: the entry it is in opens for editing with the cursor on that line, or the file header for a line before the first heading. */
+async function editLineAt(line) {
+  const b = currentBuffer();
+  const a = analyze(b.text);
+  const hd = a.heads.filter((x) => x.line <= line).pop();
+  if (!hd) {
+    const header = await askBody(b.name ?? 'File', headerOf(b.text), b.text, { label: 'File header', caret: line });
+    if (header !== undefined) runEdit((t) => setHeader(t, header));
+    return;
+  }
+  const body = await askBody(hd.title || '(empty heading)', bodyOf(b.text, hd.line, true), b.text, { caret: line - hd.line - 1 });
+  if (body !== undefined) runEdit((t) => withNotes(setBody(t, hd.line, body, true), hd.line));
+}
+
 async function headingActions(line) {
   const b = currentBuffer();
   const hd = cur.a.heads.find((x) => x.line === line);
@@ -6466,7 +6506,7 @@ async function headingActions(line) {
         h('button', { class: 'chip add', onclick: () => close('add') }, '+ Add'),
       ]),
       h('div', { class: 'cols2' }, ...[
-        [{ group: 'Text', items: [['Edit title', 'edit'], ['Edit body', 'body'], ['Add note', 'note']] },
+        [{ group: 'Text', items: [['Edit title', 'edit'], ['Edit entry', 'body'], ['Add note', 'note']] },
           { group: 'Attach', items: [['Attach a file', 'attach-file'], ['Folder', 'attach-folder', attachCount], ['More…', 'attach-menu', '▾']] },
           { group: `Subtree · ${subtreeSize}`, items: [['Cut', 'cut-subtree'], ['Copy', 'copy-subtree'], pending ? ['Paste after', 'paste-after', pending] : null, ['Refile', 'refile-menu', '▾'], ['Archive', 'archive-menu', '▾']] }],
         [{ group: 'Insert', items: [['Heading below', 'insert'], ['TODO heading', 'insert-todo'], ['Heading ↔ text', 'heading-text']] },
@@ -6527,8 +6567,8 @@ async function headingDo(what0, hd, line, next) {
   else if (what === 'refile') await refileHere(false, hd);
   else if (what === 'archive') await archiveHere(hd);
   else if (what === 'body') {
-    const body = await askBody(hd.title || '(empty heading)', bodyOf(b.text, line), b.text);
-    if (body !== undefined) runEdit((t) => withNotes(setBody(t, line, body), line));
+    const body = await askBody(hd.title || '(empty heading)', bodyOf(b.text, line, true), b.text);
+    if (body !== undefined) runEdit((t) => withNotes(setBody(t, line, body, true), line));
   } else if (what === 'edit') {
     const title = await askTitle('Edit heading title', hd.title);
     if (title !== undefined) runEdit((t) => withNotes(setTitle(t, line, title, tagsColumn())));
@@ -6644,6 +6684,7 @@ const outlineOn = {
   todo: (line) => runEdit((t) => cycleTodo(t, line, 1, tagsColumn())),
   checkbox: (line) => runEdit((t) => toggleCheckbox(t, line)),
   actions: headingActions,
+  edit: editLineAt,
   cell: cellSheet,
   drag: true,
 };

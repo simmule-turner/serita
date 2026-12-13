@@ -49,10 +49,10 @@ ok((await field().inputValue()).includes('[fn:3]'), 'a later footnote takes the 
 await btn('Cancel').click();
 const after = await page.evaluate(() => document.getElementById('editor').value);
 ok(!after.includes('[fn:3]'), 'cancelling the popup adds no reference and no definition');
-// Edit body has the same three buttons; the note screen has the timer and the timestamp only
+// Edit entry has the same three buttons; the note screen has the timer and the timestamp only
 await page.locator('.ol-head .title').first().click();
-await btn('Edit body').click();
-ok((await btn('Insert footnote').count()) === 1 && (await btn('Insert timer').count()) === 1 && (await btn('Insert timestamp').count()) === 1, 'Edit body has the footnote, timer and timestamp buttons');
+await btn('Edit entry').click();
+ok((await btn('Insert footnote').count()) === 1 && (await btn('Insert timer').count()) === 1 && (await btn('Insert timestamp').count()) === 1, 'Edit entry has the footnote, timer and timestamp buttons');
 const bodyRow = await page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].pop(); const i = s.querySelector('.icons').getBoundingClientRect(); const t = s.querySelector('textarea').getBoundingClientRect(); const h = s.querySelector('h2').getBoundingClientRect(); return i.top >= h.bottom && i.bottom <= t.top; });
 ok(bodyRow, 'the row is between the title and the body field');
 await field().evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length); });

@@ -613,3 +613,7 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.66 (org-checklist reset of checkboxes)
 - Original code, from run 0.1.190 (Emacs 30.1, Org 9.7.11; no source read) and the public Worg org-checklist page (prose only): `resetCheckboxes` in `core/outline-edit.js` (org-reset-checkbox-state-subtree: the entry and its child headings, cookies updated, blocks and plain text left alone, `Not inside a tree`), the palette command in `app/ui/palette.js` and `app/main.js`, and `:RESET_CHECK_BOXES: t` on a repeating entry with org-checklist in org-modules; `test/resetboxes.test.js`, the fixture `test/fixtures/emacs-reset-boxes.json` and `test/browser/resetboxes.mjs`; the README, manual and `examples/outline.org` text.
 - Original code: heading rows in `app.css` scale with the font size (`--hh`), checked in `test/browser/appearance.mjs`.
+
+### 0.17.67 (editing every line in the Outline view)
+- Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
+- Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.

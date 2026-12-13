@@ -27,3 +27,7 @@ Press C-c / b and type =2026-12-01= to show the entries scheduled or due before 
 This entry has a property, so press C-c / p, type =STYLE=, then =habit=: only the entries whose STYLE is exactly habit stay open. Braces make the value a regexp, as in {ha.*}; an empty value shows the entries without the property.
 * Timers
 Press C-c C-x 0 to start the timer, then C-c C-x . here: =0:00:00= is typed at the cursor, and later presses type the time since the start, such as 0:12:40. C-c C-x , pauses the timer and lets it go on; C-c C-x _ stops it. C-u C-c C-x 0 asks for the time to start from. In the Outline view, Edit title and Edit body have three buttons: a stopwatch that types the same value, a calendar that asks for a date and types its timestamp, and a footnote that types a reference and adds its definition when you accept. The note screens have the stopwatch and the calendar.
+
+* Repeat and remove in the Outline view
+SCHEDULED: <2026-12-14 Mon +1w>
+In the Outline view, tap this heading, then the Scheduled chip: Repeat, Type and Every change the repeater, and Remove takes the date away. Tap any line of this entry, such as this one, to edit the whole entry with its planning line and drawers.

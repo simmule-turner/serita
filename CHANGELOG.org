@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.67
+In the Outline view every line can now be edited: tap a line of text, a drawer, a planning line or a block to edit the whole entry, SCHEDULED and properties included, or a line above the first heading to edit the file header. The Scheduled and Deadline date sheet gains Repeat, Warning and Remove, so a repeater can be added or a date taken away without typing. A table with wrapped cells is now as wide as its data and no longer stretches across the screen.
+Verified: the full unit run and the related browser tests.
+
 * 0.17.66
 With org-checklist in Org modules, finishing a repeating task that has `:RESET_CHECK_BOXES: t` clears the checkboxes of that entry and its children, and M-x `org-reset-checkbox-state-subtree` does it on demand, as Emacs does. Heading rows now shrink and grow with the font size instead of keeping a fixed height, and the default text size is 16 so more fits on a phone.
 Verified: the full unit run and the related browser tests.

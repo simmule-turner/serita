@@ -47,6 +47,14 @@ const s0 = await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator
 ok(Math.abs(s0 - c2) < 0.6, 'the spacing sample row is as tall as a real row');
 for (let i = 0; i < 20; i++) await btn('Table row spacing larger').click();
 ok((await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.stepper span').textContent()) === '16px', 'the spacing stops at 16px');
+// Columns fit their data, wrapped or not
+const tw = () => page.evaluate(() => { const t = document.querySelector('#outline .ol-table table'); return [t.getBoundingClientRect().width, document.querySelector('#outline .ol-table').clientWidth]; });
+for (const wrap of ['', 't']) {
+  await page.evaluate((v) => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-table-widget-wrap-columns'] = v; localStorage.setItem('serita.settings', JSON.stringify(s)); }, wrap);
+  await page.reload(); await page.waitForSelector('.tab.current');
+  const [w, c] = await tw();
+  ok(w < c * 0.5, `a short table is only as wide as its data with wrap ${wrap ? 'on' : 'off'} (${Math.round(w)} of ${c} px)`);
+}
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();
 process.exit(failed ? 1 : 0);
