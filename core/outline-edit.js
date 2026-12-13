@@ -310,6 +310,40 @@ export function updateCheckboxCounts(text, { hierarchical = true } = {}) {
   return join(lines);
 }
 
+/**
+ * org-reset-checkbox-state-subtree: every checkbox of the entry the line is in, child headings included, goes back to [ ], and the cookies
+ * ([n/m], [n%]) of the entry and its items are brought up to date (results of run 0.1.190, Emacs 30.1). Boxes in source, example and export
+ * blocks, plain text and tables are left alone; boxes in drawers are reset. Throws "Not inside a tree" before the first heading.
+ */
+export function resetCheckboxes(text, line) {
+  const a = analyze(text);
+  const head = a.heads.filter((x) => x.line <= line).pop();
+  if (!head) throw new Error('Not inside a tree');
+  const lines = splitLines(text);
+  const next = a.heads.find((x) => x.line > head.line && x.level <= head.level);
+  const end = next ? next.line : lines.length;
+  const slice = join(lines.slice(head.line, end));
+  const sl = splitLines(slice);
+  for (const it of analyze(slice).items) if (CHECKBOX.test(sl[it.line].text)) sl[it.line] = { ...sl[it.line], text: sl[it.line].text.replace(CHECKBOX, (all, pre) => `${pre} ]`) };
+  const fixed = splitLines(updateCheckboxCounts(join(sl)));
+  // A cookie in a line of text counts the boxes of the list items directly under its heading
+  const fa = analyze(join(fixed));
+  const items = new Set(fa.items.map((x) => x.line));
+  let block = false;
+  fixed.forEach((l, n) => {
+    if (/^[ \t]*#\+begin_/i.test(l.text)) block = true;
+    else if (/^[ \t]*#\+end_/i.test(l.text)) block = false;
+    else if (!block && !items.has(n) && !/^\*+ /.test(l.text) && ANY_COOKIE.test(l.text)) {
+      const h = fa.heads.filter((x) => x.line < n && x.bodyEnd > n).pop();
+      const own = fa.items.filter((x) => !x.parent && x.line > (h?.line ?? -1) && x.line < (h?.bodyEnd ?? fixed.length));
+      const total = own.filter((x) => CHECKBOX.test(fixed[x.line].text)).length;
+      fixed[n] = { ...l, text: fillCookies(l.text, 0, total) };
+    }
+    ANY_COOKIE.lastIndex = 0;
+  });
+  return join([...lines.slice(0, head.line), ...fixed, ...lines.slice(end)]);
+}
+
 /** org-update-statistics-cookies for TODO counts: a heading cookie counts its child headings that have a TODO word (all descendants when hierarchical is false). */
 export function updateTodoCounts(text, { hierarchical = true } = {}) {
   const a = analyze(text);

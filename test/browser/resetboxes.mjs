@@ -1,0 +1,34 @@
+// org-checklist in headless Chrome: with org-checklist in org-modules, finishing a repeating task with :RESET_CHECK_BOXES: t clears its checkboxes; M-x org-reset-checkbox-state-subtree clears those of an entry.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}resetboxes: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const set = async (key, value) => { await page.evaluate(([k, v]) => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s[k] = v; localStorage.setItem('serita.settings', JSON.stringify(s)); }, [key, value]); };
+const at = async (text) => { await page.fill('#editor', text); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); }); };
+const mx = async (name) => { await page.keyboard.press('Alt+x'); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
+const value = () => page.inputValue('#editor');
+const REP = '* TODO Chores [2/3]\nSCHEDULED: <2026-11-26 Thu +1d>\n:PROPERTIES:\n:RESET_CHECK_BOXES: t\n:END:\n- [X] one\n- [X] two\n- [ ] three\n';
+await set('view.emacsKeys', 'true');
+await page.reload(); await page.waitForSelector('.tab.current');
+await at(REP); await mx('org-shiftright');
+ok(/- \[X\] one/.test(await value()) && /- \[X\] two/.test(await value()), `without org-checklist in org-modules the boxes stay (${JSON.stringify(await value())})`);
+await set('org-modules', 'org-checklist');
+await page.reload(); await page.waitForSelector('.tab.current');
+await at(REP); await mx('org-shiftright');
+const v = await value();
+ok(/- \[ \] one\n- \[ \] two\n- \[ \] three/.test(v) && v.startsWith('* TODO Chores [0/3]'), `with org-checklist the repeating task's boxes are cleared and its cookie follows (${JSON.stringify(v)})`);
+await at(REP.replace('RESET_CHECK_BOXES: t', 'RESET_CHECK_BOXES: nil')); await mx('org-shiftright');
+ok(/- \[X\] one/.test(await value()), 'a value other than t does not reset');
+await at('* A\n- [X] a\n** B\n- [ ] b\n- [X] c\n* C\n- [X] z\n'); await mx('org-reset-checkbox-state-subtree');
+ok((await value()) === '* A\n- [ ] a\n** B\n- [ ] b\n- [ ] c\n* C\n- [X] z\n', `M-x org-reset-checkbox-state-subtree clears the entry and its children only (${JSON.stringify(await value())})`);
+await at('text\n- [X] a\n* H\n'); await mx('org-reset-checkbox-state-subtree');
+ok(/Not inside a tree/.test(await page.locator('#message').textContent()), 'before the first heading it says Not inside a tree');
+ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
+await close();
+process.exit(failed ? 1 : 0);

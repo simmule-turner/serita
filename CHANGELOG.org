@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.66
+With org-checklist in Org modules, finishing a repeating task that has `:RESET_CHECK_BOXES: t` clears the checkboxes of that entry and its children, and M-x `org-reset-checkbox-state-subtree` does it on demand, as Emacs does. Heading rows now shrink and grow with the font size instead of keeping a fixed height, and the default text size is 16 so more fits on a phone.
+Verified: the full unit run and the related browser tests.
+
 * 0.17.65
 With org-tempo in Org modules, TAB expands `<s`, `<q` and the other template keys at the start of a line into the block or keyword line Emacs gives. The font size now goes down to 6 and Outline headings follow it. Tables have their own font size and row spacing, and the four size cards show a live sample. The Android app ignores the phone's system font size, so its text matches the web app.
 Verified: the full unit run and the related browser tests.

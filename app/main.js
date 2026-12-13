@@ -17,7 +17,7 @@ import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { analyze, contents, cycle, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
-import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
+import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
 import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
@@ -317,7 +317,7 @@ const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
 const wrapOn = () => setting('view.wrap') !== 'false';
-const TEXT_SIZES = { min: 6, max: 32, normal: 18 };
+const TEXT_SIZES = { min: 6, max: 32, normal: 16 };
 const fontSize = () => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Number(setting('view.fontSize')) || TEXT_SIZES.normal));
 
 function message(text, isError = false) {
@@ -4359,7 +4359,9 @@ async function todoStep(dir) {
       return { ...c, text: t };
     }
     said.push(`TODO state changed to ${c.state}`, `TODO state changed to ${before.todo.open[0]}`);
-    return { ...c, text: rep.text, state: null };
+    // org-checklist (in org-modules): :RESET_CHECK_BOXES: t on the repeating entry itself clears its checkboxes
+    const reset = modulesList().includes('org-checklist') && propertiesOf(rep.text, l).some(([k, v]) => k.toUpperCase() === 'RESET_CHECK_BOXES' && v.trim() === 't');
+    return { ...c, text: reset ? resetCheckboxes(rep.text, l) : rep.text, state: null };
   }
   if (noted) message('Note stored');
   else if (said.length) message(said.at(-1));
@@ -5043,6 +5045,7 @@ const COMMANDS = {
   'complete-at-point': () => completeAtPoint(),
   'widen': () => widen(),
   'toggle-comment': () => toggleCommentHere(),
+  'reset-checkboxes': () => { const hd = enclosingHead(); if (!hd) { message('Not inside a tree', true); beep(); return; } runEdit((t) => ({ text: resetCheckboxes(t, hd.line) })); },
   'toggle-radio-button': () => listEdit((t, l, c) => lists.toggleRadio(t, l, c, { list: arg?.list ? (arg.list >= 16 ? 16 : 4) : null })),
   'comment-dwim': () => {
     const mode = bufferMode();

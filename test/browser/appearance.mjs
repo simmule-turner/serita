@@ -14,7 +14,7 @@ const sheet = page.locator('.sheet');
 const btn = (name) => sheet.getByRole('button', { name, exact: true });
 const css = (sel, prop) => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [sel, prop]);
 
-ok((await css('#editor', 'fontSize')) === '18px', 'the text is 18px by default');
+ok((await css('#editor', 'fontSize')) === '16px', 'the text is 16px by default');
 ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'System follows a light device');
 await page.emulateMedia({ colorScheme: 'dark' });
 await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark').catch(() => {});
@@ -37,7 +37,7 @@ await sheet.getByRole('button', { name: /Dark colors/ }).click();
 await btn('Reset').click();
 ok(await page.evaluate(() => document.getElementById('user-colors').textContent.trim() === ''), 'Reset goes back to the defaults');
 await btn('Font size larger').click();
-ok((await css('#editor', 'fontSize')) === '19px', 'the size stepper changes the text size');
+ok((await css('#editor', 'fontSize')) === '17px', 'the size stepper changes the text size');
 await btn('Paragraph spacing larger').click();
 ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ps').trim())) === '11px', 'the paragraph spacing stepper changes the gap');
 await btn('‹ Settings').click();
@@ -55,6 +55,12 @@ await page.mouse.down();
 await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 6 });
 await page.mouse.up();
 ok((await page.locator('.ol-line').count()) !== before, 'swiping a heading right to left changes what is shown, like TAB');
+
+// Heading rows follow the font size
+const rowH = async (px) => { await page.evaluate((v) => document.documentElement.style.setProperty('--fs', v + 'px'), px); return (await head.boundingBox()).height; };
+const h16 = await rowH(16), h6 = await rowH(6), h32 = await rowH(32);
+ok(h6 < h16 * 0.7 && h32 > h16, `a heading row shrinks with a smaller font and grows with a larger one (${h6} / ${h16} / ${h32} px)`);
+await page.evaluate(() => document.documentElement.style.removeProperty('--fs'));
 
 // Restore
 await page.waitForTimeout(700);

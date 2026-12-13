@@ -23,9 +23,9 @@ await page.evaluate(() => document.activeElement.blur());
 await tool('Larger text').click(); await tool('Smaller text').click(); await tool('Line numbers').click(); await tool('Line numbers').click();
 ok((await page.evaluate(() => document.activeElement.id)) !== 'editor', 'pressing tool buttons does not focus the text, so the keyboard stays down');
 await tool('Larger text').click();
-ok((await page.evaluate(() => getComputedStyle(document.getElementById('editor')).fontSize)) === '19px', 'Larger text makes the text 19px');
+ok((await page.evaluate(() => getComputedStyle(document.getElementById('editor')).fontSize)) === '17px', 'Larger text makes the text 17px');
 await tool('Smaller text').click(); await tool('Smaller text').click();
-ok((await page.evaluate(() => getComputedStyle(document.getElementById('editor')).fontSize)) === '17px', 'Smaller text makes it 17px');
+ok((await page.evaluate(() => getComputedStyle(document.getElementById('editor')).fontSize)) === '15px', 'Smaller text makes it 15px');
 
 await tool('Line numbers').click();
 ok((await page.locator('.hl-line').evaluateAll((els) => els.map((e) => e.dataset.n))).join() === '1,2,3,4', 'Line numbers shows a number for every line');
