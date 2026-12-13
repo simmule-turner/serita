@@ -15,6 +15,7 @@ Folding is the same in the Outline and Text views.
 - org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in; the mode line says Narrow. The Text view only.
 - widen :: ~C-x n w~ shows the whole buffer again.
 - org-sparse-tree :: shows only the lines that match a regexp, and the headings above them.
+- org-sparse-tree (p) :: ~C-c / p~ asks for a property and a value and shows the entries whose property has exactly that value; a value in braces is a regexp, and an empty value finds entries without the property.
 - org-match-sparse-tree :: ~C-c / m~ or ~C-c \~ shows the headings whose tags or properties match a query.
 - org-show-todo-tree :: shows the entries that are not done, or only those with the keyword you give.
 - org-check-deadlines :: shows deadlines that are past due or coming up within 14 days; a prefix argument changes the number of days.
@@ -57,6 +58,10 @@ Folding is the same in the Outline and Text views.
 - org-schedule :: sets the SCHEDULED date of the entry.
 - org-deadline :: sets the DEADLINE date of the entry.
 - org-timestamp :: inserts an active timestamp, from a date prompt.
+- org-timer-start :: C-c C-x 0 starts the relative timer, or sets it back to zero; with C-u it asks for the time to start from.
+- org-timer :: C-c C-x . types the timer's value (H:MM:SS) at the cursor; the first use starts the timer, and with C-u it starts again.
+- org-timer-pause-or-continue :: C-c C-x , pauses the timer, or lets it go on.
+- org-timer-stop :: C-c C-x _ stops the timer.
 - org-timestamp-inactive :: inserts an inactive timestamp, in square brackets, which the agenda ignores.
 - org-priority :: sets the priority cookie of the heading.
 - org-priority-up :: raises the priority of the heading.
@@ -64,8 +69,8 @@ Folding is the same in the Outline and Text views.
 - org-set-effort :: sets the Effort property of the entry.
 - org-encrypt-entry :: encrypts the entry with a passphrase asked twice: the heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. An entry that is already encrypted is left alone.
 - org-decrypt-entry :: asks for the passphrase and puts the text of the entry back.
-- org-encrypt-entries :: encrypts every entry tagged ~:crypt:~ with one passphrase, asked once for the command.
-- org-decrypt-entries :: decrypts every encrypted entry tagged ~:crypt:~ with one passphrase.
+- org-encrypt-entries :: encrypts every entry tagged ~:crypt:~, asking for a passphrase for each entry (once, with epa-file-cache-passphrase-for-symmetric-encryption ~t~).
+- org-decrypt-entries :: decrypts every encrypted entry tagged ~:crypt:~, asking for a passphrase for each entry.
 - org-add-note :: adds a note to the entry's log.
 - org-clock-in :: starts the clock on the heading.
 - org-clock-out :: stops the clock and records the time.

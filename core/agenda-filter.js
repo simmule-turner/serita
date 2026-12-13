@@ -19,14 +19,14 @@ export function parseEffort(typed) {
 }
 
 /** No filter at all. */
-export const noFilter = () => ({ tags: [], category: [], regexp: [], effort: null });
+export const noFilter = () => ({ tags: [], category: [], regexp: [], effort: null, top: null });
 
-export const filterActive = (f) => !!f && (f.tags.length > 0 || f.category.length > 0 || f.regexp.length > 0 || f.effort !== null);
+export const filterActive = (f) => !!f && (f.tags.length > 0 || f.category.length > 0 || f.regexp.length > 0 || f.effort !== null || !!f.top);
 
 /** What the filter says, for the agenda's title bar: [+work -home] [+calls] [<1:00] [+rent]. */
 export function filterLabel(f) {
   const one = (list) => list.map((x) => `${x.sign}${x.value}`).join(' ');
-  return [f.tags.length ? `[${one(f.tags)}]` : '', f.category.length ? `[${one(f.category)}]` : '', f.effort ? `[${f.effort.op}${f.effort.minutes}]` : '', f.regexp.length ? `[${one(f.regexp)}]` : ''].filter(Boolean).join(' ');
+  return [f.tags.length ? `[${one(f.tags)}]` : '', f.category.length ? `[${one(f.category)}]` : '', f.effort ? `[${f.effort.op}${f.effort.minutes}]` : '', f.regexp.length ? `[${one(f.regexp)}]` : '', f.top ? `[${f.top.strip ? '-' : '+'}${f.top.title}]` : ''].filter(Boolean).join(' ');
 }
 
 /**
@@ -44,6 +44,7 @@ export function keeps(e, f) {
     if (e.effort === null) return op === '>';
     if (!(op === '<' ? e.effort < minutes : op === '>' ? e.effort > minutes : e.effort === minutes)) return false;
   }
+  if (f.top) { const under = e.file === f.top.file && e.top?.line === f.top.line; if (under === !!f.top.strip) return false; }
   for (const r of f.regexp) { const re = emacsRegexp(r.value, true); re.lastIndex = 0; if (re.test(e.text) !== (r.sign === '+')) return false; }
   return true;
 }

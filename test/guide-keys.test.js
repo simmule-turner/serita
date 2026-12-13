@@ -18,7 +18,7 @@ const GUIDE = [
   ['M-S-<left>', 'org-shiftmetaleft', 'bound'], ['M-S-<right>', 'org-shiftmetaright', 'bound'],
   ['C-c C-w', 'org-refile', 'bound'], ['C-u C-c C-w', 'org-refile', 'bound'], ['C-u C-u C-c C-w', 'org-refile-goto-last-stored', 'bound'],
   ['C-x n s', 'org-narrow-to-subtree', 'bound'], ['C-x n w', 'widen', 'bound'],
-  ['C-c /', 'org-sparse-tree', 'bound'], ['C-c / r', 'org-occur', 'bound'], ['C-c / t', 'org-show-todo-tree', 'bound'], ['C-c / m', 'org-match-sparse-tree', 'bound'],
+  ['C-c /', 'org-sparse-tree', 'bound'], ['C-c / r', 'org-occur', 'bound'], ['C-c / t', 'org-show-todo-tree', 'bound'], ['C-c / m', 'org-match-sparse-tree', 'bound'], ['C-c / p', 'org-sparse-tree', 'bound'],
   ['C-c \\', 'org-match-sparse-tree', 'bound'],
   ['C-c C-c', 'org-ctrl-c-ctrl-c', 'bound'], ['C-c -', 'org-ctrl-c-minus', 'bound'],
   ['C-c |', 'org-table-create-or-convert-from-region', 'bound'],
@@ -40,7 +40,7 @@ const GUIDE = [
   ['C-c [', 'org-agenda-file-to-front', 'bound'], ['C-c ]', 'org-remove-file', 'bound'],
   ["C-'", 'org-cycle-agenda-files', 'bound'], ['C-,', 'org-cycle-agenda-files', 'bound'],
   ["C-c '", 'org-edit-special', 'bound', 'in a table, edits the formulas; source blocks come with Babel'],
-  ['C-c C-x f', 'org-footnote-action', 'bound'], ['C-c C-e', 'org-export-dispatch', 'bound'],
+  ['C-c C-x f', 'org-footnote-action', 'bound'], ['C-c C-x 0', 'org-timer-start', 'bound'], ['C-c C-x .', 'org-timer', 'bound'], ['C-c C-x ,', 'org-timer-pause-or-continue', 'bound'], ['C-c C-x _', 'org-timer-stop', 'bound'], ['C-c C-e', 'org-export-dispatch', 'bound'],
   ['C-c ;', 'org-toggle-comment', 'bound'], ['C-c C-,', 'org-insert-structure-template', 'bound'],
   ['C-c C-x C-x', 'org-clock-in-last', 'bound'],
 ];

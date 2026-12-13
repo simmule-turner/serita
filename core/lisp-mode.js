@@ -121,7 +121,9 @@ export function commentDwim(text, pos) {
   const c = commentStart(line);
   const code = (c < 0 ? line : line.slice(0, c)).replace(/[ \t]+$/, '');
   const base = columnOf(code);
-  const gap = code === '' ? leading(line) : indentTo(base, Math.max(COMMENT_COLUMN, base + 1));
+  // a comment that starts with one ; and has no code before it moves to the comment column; ;; and ;;; stay where they are
+  const single = code === '' && /^;(?!;)/.test(line.slice(c));
+  const gap = code === '' ? (single && columnOf(leading(line)) < COMMENT_COLUMN ? indentTo(0, COMMENT_COLUMN) : leading(line)) : indentTo(base, Math.max(COMMENT_COLUMN, base + 1));
   if (c < 0) return swap(`${code}${gap};`, code.length + gap.length + 1);
   const comment = line.slice(c);
   const skip = /^;+[ \t]*/.exec(comment)[0].length;
@@ -237,7 +239,14 @@ function fillString(text, pos, [open, close], column, justify) {
   return { text: text.slice(0, open + 1) + before + filled + after + text.slice(end), pos: open + 1 + before.length + r.pos };
 }
 
-/** C-u M-; (comment-kill): removes the comment of the line, and the blanks before it. */
+/** C-u M-; (comment-dwim with the raw prefix): removes the comment of the line, and the blanks before it; on a blank line it starts a ";;;; " comment (run 0.1.186). */
+export function commentRaw(text, pos) {
+  const ls = lineStart(text, pos);
+  if (/^[ \t]*$/.test(text.slice(ls, lineEnd(text, pos)))) return { text: `${text.slice(0, ls)};;;; ${text.slice(lineEnd(text, pos))}`, pos: ls + 5 };
+  return commentKill(text, pos);
+}
+
+/** The comment of the line removed, and the blanks before it (comment-kill). */
 export function commentKill(text, pos) {
   const { comments } = syntax(text);
   const row = lineNo(text, pos);

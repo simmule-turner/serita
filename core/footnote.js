@@ -56,8 +56,9 @@ export function references(lines) {
 const numberFor = (labels) => { let n = 1; while (labels.has(String(n))) n++; return String(n); };
 
 /** Whether a new footnote can start at this line: not in a source or example block, a comment, a keyword, a drawer or a property line. */
-export function allowedAt(lines, line) {
+export function allowedAt(lines, line, col = Infinity) {
   const l = lines[line] ?? '';
+  if (isHead(l) && col <= /^\*+/.exec(l)[0].length) return false; // on the stars of a heading (run 0.1.187)
   if (inBlock(lines, line) || /^\s*#(?:\s|$)/.test(l) || /^\s*#\+/.test(l) || /^\s*:[\w-]+:\s*$/.test(l) || /^\s*:[\w-]+:\s/.test(l)) return false;
   for (let i = line; i >= 0; i--) { if (/^\s*:(?:PROPERTIES|LOGBOOK|[A-Z_]+):\s*$/i.test(lines[i]) && !/^\s*:END:\s*$/i.test(lines[i])) return !(i < line && !lines.slice(i, line).some((x) => /^\s*:END:\s*$/i.test(x))); if (isHead(lines[i])) break; }
   return true;
@@ -89,23 +90,63 @@ export function create(text, line, col, { label = null, section = 'Footnotes', i
   const exists = used.has(name);
   lines[line] = `${lines[line].slice(0, col)}[fn:${name}]${lines[line].slice(col)}`;
   if (exists && definitions(lines).some((d) => d.label === name)) return { text: lines.join('\n'), line, col: col + name.length + 5, message: 'New reference to existing note' };
+  const { at } = addDefinition(lines, name, line, section);
+  return { text: lines.join('\n'), line: at, col: name.length + 5, message: EDIT_HINT, marked: true };
+}
+
+/** Adds the definition `[fn:name] ` for a reference on `line`, in the section, or after the line's paragraph when there is no section; returns its line and what it inserted: { at, from, count } (count 0 when it was added at the end). */
+function addDefinition(lines, name, line, section) {
   const def = `[fn:${name}] `;
   const sec = section ? lines.findIndex((l) => l === `* ${section}`) : -1;
   let at;
+  let from = 0;
+  let count = 2;
   if (section === null) {
     let end = line + 1;
-    while (end < lines.length && !isBlank(lines[end]) && !isHead(lines[end])) end++;
+    if (isHead(lines[line])) {
+      // a reference in a heading: the definition goes at the end of the entry, after its last line of text (run 0.1.187)
+      while (end < lines.length && !isHead(lines[end])) end++;
+      while (end > line + 1 && isBlank(lines[end - 1])) end--;
+    } else while (end < lines.length && !isBlank(lines[end]) && !isHead(lines[end])) end++;
     lines.splice(end, 0, '', def);
     at = end + 1;
+    from = end;
   } else if (sec >= 0) {
     lines.splice(sec + 1, 0, '', def);
     at = sec + 2;
+    from = sec + 1;
   } else {
     while (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
     lines.push('', `* ${section}`, '', def, '');
     at = lines.length - 2;
+    count = 0;
   }
-  return { text: lines.join('\n'), line: at, col: name.length + 5, message: EDIT_HINT, marked: true };
+  return { at, from, count };
+}
+
+/** The definitions the labels still need, for references typed on `line` (the heading title popup's footnote button). */
+export function define(text, line, labels, { section = 'Footnotes' } = {}) {
+  const lines = text.split('\n');
+  const inserts = [];
+  for (const name of labels) if (!definitions(lines).some((d) => d.label === name)) { const r = addDefinition(lines, name, line, section); if (r.count) inserts.push(r); }
+  return { text: lines.join('\n'), inserts };
+}
+
+/**
+ * The reference the heading title popup's footnote button types: { ref, label } where `label` is the note that still needs a definition
+ * (null for an anonymous or inline note), or { need: 'label' } when org-footnote-auto-label asks for it. `taken` is the labels the title
+ * already got from earlier taps.
+ */
+export function reference(text, taken, { autoLabel = 't', defineInline = false, label } = {}) {
+  const lines = text.split('\n');
+  const used = new Set([...definitions(lines).map((d) => d.label), ...references(lines).filter((r) => r.label).map((r) => r.label), ...taken]);
+  let name;
+  if (autoLabel === 'anonymous') name = '';
+  else if (autoLabel === 'random') name = randomLabel();
+  else if (autoLabel === 'confirm' || autoLabel === 'nil') { if (label === undefined) return { need: 'label' }; name = label; }
+  else name = numberFor(used);
+  if (name === '') return { ref: '[fn::]', label: null };
+  return defineInline ? { ref: `[fn:${name}:]`, label: null } : { ref: `[fn:${name}]`, label: name };
 }
 
 /** C-c C-x f on a reference or definition: where it leads, or null when nothing is there. */
@@ -280,7 +321,7 @@ export function action(text, line, col, { prefix = null, choice, label, opts = {
   if (prefix === null || prefix === undefined) {
     const j = jump(text, line, col);
     if (j !== undefined) return { ...j, text };
-    if (allowedAt(lines, line)) {
+    if (allowedAt(lines, line, col)) {
       if (autoLabel === 'anonymous') return create(text, line, col, { label: '', section, inline: defineInline });
       if (autoLabel === 'random') return create(text, line, col, { label: randomLabel(), section, inline: defineInline });
       if (autoLabel !== 'confirm' && autoLabel !== 'nil') return create(text, line, col, { section, inline: defineInline });

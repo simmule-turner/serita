@@ -296,7 +296,7 @@ await page.locator('.sheet button', { hasText: /Scheduled/ }).first().click();
 const field = sheet.getByLabel('Date');
 ok((await field.inputValue()) === '10:30', 'the field starts with the time that was set');
 const real = await page.evaluate(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; });
-ok((await sheet.locator('.day.today').getAttribute('aria-label')) !== '23 November 2026' || real === '2026-11-23', 'the day marked as today is not the date of the task');
+ok((await sheet.locator('.day.today').count()) === 0 || (await sheet.locator('.day.today').getAttribute('aria-label')) !== '23 November 2026' || real === '2026-11-23', 'the day marked as today is not the date of the task');
 await sheet.getByRole('button', { name: 'Today', exact: true }).click();
 ok((await field.inputValue()) === `${real} 10:30`, 'Today puts today, keeping the time');
 await field.fill('2026-11-24 10:30');

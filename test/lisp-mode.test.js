@@ -65,9 +65,19 @@ for (const c of FILLS) test(`lisp fill ${c.id}`, () => {
   assert.equal(r.pos, c.expectPoint);
 });
 
-import { commentDwim, commentKill, orgComment } from '../core/lisp-mode.js';
+import { commentDwim, commentKill, commentRaw, orgComment } from '../core/lisp-mode.js';
 // M-; and C-u M-; (Emacs 30.1, conformance 0.1.139; a batch Emacs has no active region, so these are the no-region answers).
 const MC = [['2lines', '(foo a)\n(bar b)\n(baz c)\n', 8, '(foo a)\n(bar b)\t\t\t\t\t;\n(baz c)\n', 21], ['eol', '(foo a)\n(bar b)\n(baz c)\n', 7, '(foo a)\t\t\t\t\t;\n(bar b)\n(baz c)\n', 13], ['codecmt', '(foo a) ; note\n', 2, '(foo a)\t\t\t\t\t; note\n', 14], ['uncomment', ';; (foo a)\n', 3, ';; (foo a)\n', 3], ['blank', '(a\n    \n b)\n', 5, '(a\n ;; \n b)\n', 7]];
 for (const [n, t, p, e, ep] of MC) test(`comment-dwim ${n}`, () => { const r = commentDwim(t, p); assert.equal(r.text, e); assert.equal(r.pos, ep); });
 test('C-u M-; kills the comment', () => assert.deepEqual(commentKill('(foo a) ; note\n', 2), { text: '(foo a)\n', pos: 2 }));
 test('M-; in an Org buffer opens a comment line above', () => assert.deepEqual(orgComment('abc\n', 1), { text: '# \nabc\n', pos: 2 }));
+
+// Run 0.1.186 (Emacs 30.1): M-; and C-u M-; on single Lisp lines, with the cursor at the start of the line.
+const LC = [
+  ['', ';; ', 3, ';;;; ', 5], ['   ', ';; ', 3, ';;;; ', 5], ['(foo bar)', '(foo bar)\t\t\t\t;', 14, '(foo bar)', 0],
+  ['; text', '\t\t\t\t\t; text', 7, '', 0], [';; text', ';; text', 3, '', 0], ['(foo) ; note', '(foo)\t\t\t\t\t; note', 12, '(foo)', 0],
+];
+for (const [t, d, dp, k, kp] of LC) {
+  test(`M-; on ${JSON.stringify(t)} (run 0.1.186)`, () => { const r = commentDwim(`${t}\nnext\n`, 0); assert.equal(r.text, `${d}\nnext\n`); assert.equal(r.pos, dp); });
+  test(`C-u M-; on ${JSON.stringify(t)} (run 0.1.186)`, () => { const r = commentRaw(`${t}\nnext\n`, 0); assert.equal(r.text, `${k}\nnext\n`); assert.equal(r.pos, kp); });
+}

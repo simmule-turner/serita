@@ -46,14 +46,17 @@ ok(await value() === body, 'decrypting restores the entry exactly');
 await page.fill('#editor', '* A :crypt:\none\n* B\n** C :crypt:\nthree\n');
 await cmd('org-encrypt-entries');
 await page.waitForSelector('input[type=password]');
-await page.keyboard.type('pw'); await page.keyboard.press('Enter');
-await page.waitForTimeout(150);
-await page.keyboard.type('pw'); await page.keyboard.press('Enter');
+for (let i = 0; i < 2; i++) { // a prompt, and its confirmation, for each entry (Emacs asks for each one)
+  await page.waitForSelector('input[type=password]');
+  await page.keyboard.type('pw'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await page.keyboard.type('pw'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+}
 await page.waitForFunction(() => (document.getElementById('editor').value.match(/BEGIN PGP/g) ?? []).length === 2, null, { timeout: 20000 });
 ok(true, 'org-encrypt-entries encrypts every entry tagged crypt');
 await cmd('org-decrypt-entries');
-await page.waitForSelector('input[type=password]');
-await page.keyboard.type('pw'); await page.keyboard.press('Enter');
+for (let i = 0; i < 2; i++) { await page.waitForSelector('input[type=password]'); await page.keyboard.type('pw'); await page.keyboard.press('Enter'); await page.waitForTimeout(300); }
 await page.waitForFunction(() => !document.getElementById('editor').value.includes('BEGIN PGP'), null, { timeout: 20000 });
 ok(await value() === '* A :crypt:\none\n* B\n** C :crypt:\nthree\n', 'org-decrypt-entries restores them');
 

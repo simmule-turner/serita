@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.62
+Each org-crypt entry now asks for its own passphrase, and a restart never shows decrypted text: entries decrypted in a session come back encrypted. Edit title in the Outline view has buttons for a footnote, a timer value and a date, and timers work as in Emacs (C-c C-x 0, ., comma and underscore). Missing agenda files ask to remove or abort, C-c / p matches a property value, match expressions follow Emacs, Lisp comments align as in Emacs, and the agenda Filter can keep or hide one top-level heading.
+Verified: the full unit run (12,852 tests) and the related browser tests.
+
 * 0.17.61
 Keys that take a prefix behave as in Emacs (a number with TAB, C-u C-c C-t, C-u C-c C-w, C-u C-c C-x C-a, which now asks before each archive), keyboard macros can be edited (bound to a key, a key added with C-c C-q, the last 300 keys typed including text) and a user-defined sort function keeps its variables. Org-crypt follows Emacs for clock lines, an option keeps the passphrase for the next entry, detangle writes code back with the right indentation, and bulk Schedule and Deadline accept ++2d to move each entry's own date. Each was checked against Emacs 30.1 runs.
 Verified: the full unit run (12,824 tests) and the related browser tests.

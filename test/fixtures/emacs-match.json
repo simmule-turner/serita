@@ -1,0 +1,462 @@
+{
+ "text": "* Root\n** TODO [#A] One :work:home:\n** NEXT [#B] Two :work:\n:PROPERTIES:\n:Effort: 2:00\n:END:\n** DONE Three :wip:\n** [#A] Four :homework:\n** TODO Five :work:\n:PROPERTIES:\n:STYLE: habit\n:END:\n** WAIT Six :other:\n** CANCELED Seven\n** TODO [#C] Eight :home:\n:PROPERTIES:\n:Effort: 0:30\n:END:\n",
+ "cases": [
+  {
+   "id": "sp-amp-sp",
+   "expr": "work & home",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-cat",
+   "expr": "CATEGORY=\"x\"",
+   "titles": []
+  },
+  {
+   "id": "sp-comma",
+   "expr": "work,home",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-eff",
+   "expr": "Effort>\"1:00\"",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-eff-eq",
+   "expr": "Effort=\"2:00\"",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-eff-lt",
+   "expr": "Effort<\"1:00\"",
+   "titles": [
+    "Root",
+    "One",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-eff-ne",
+   "expr": "Effort<>\"2:00\"",
+   "titles": [
+    "Root",
+    "One",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-eff-num",
+   "expr": "Effort>=60",
+   "titles": []
+  },
+  {
+   "id": "sp-item",
+   "expr": "ITEM=\"Two\"",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-item-ne",
+   "expr": "ITEM<>\"Two\"",
+   "titles": [
+    "Root",
+    "One",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-item-rx",
+   "expr": "ITEM={^T}",
+   "titles": [
+    "Two",
+    "Three"
+   ]
+  },
+  {
+   "id": "sp-level",
+   "expr": "LEVEL=2",
+   "titles": [
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-level-lt",
+   "expr": "LEVEL<2",
+   "titles": [
+    "Root"
+   ]
+  },
+  {
+   "id": "sp-minus",
+   "expr": "-work",
+   "titles": [
+    "Root",
+    "Three",
+    "Four",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-no-todo",
+   "expr": "-TODO={.+}",
+   "titles": [
+    "Root",
+    "Four"
+   ]
+  },
+  {
+   "id": "sp-pa",
+   "expr": "PRIORITY=\"A\"",
+   "titles": [
+    "One",
+    "Four"
+   ]
+  },
+  {
+   "id": "sp-pdefault",
+   "expr": "PRIORITY=\"B\"+work",
+   "titles": [
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-pgt",
+   "expr": "PRIORITY>\"B\"",
+   "titles": [
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-plt",
+   "expr": "PRIORITY<\"B\"",
+   "titles": [
+    "One",
+    "Four"
+   ]
+  },
+  {
+   "id": "sp-plus",
+   "expr": "+work-home",
+   "titles": [
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-plus-plus",
+   "expr": "+work+home",
+   "titles": [
+    "One"
+   ]
+  },
+  {
+   "id": "sp-pne",
+   "expr": "PRIORITY<>\"B\"",
+   "titles": [
+    "One",
+    "Four",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-prop-or",
+   "expr": "STYLE=\"habit\"|Effort=\"0:30\"",
+   "titles": [
+    "Five",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-prop-tag",
+   "expr": "Effort=\"2:00\"+work",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-quote",
+   "expr": "\"work\"",
+   "titles": [
+    "Root",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-rx",
+   "expr": "{^wo}",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-rx-and",
+   "expr": "{^wo}&home",
+   "titles": [
+    "One"
+   ]
+  },
+  {
+   "id": "sp-rx-end",
+   "expr": "{work$}",
+   "titles": [
+    "One",
+    "Two",
+    "Four",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-rx-not",
+   "expr": "-{^wo}",
+   "titles": [
+    "Root",
+    "Three",
+    "Four",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-slash",
+   "expr": "work/TODO",
+   "titles": [
+    "One",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-slash-bar",
+   "expr": "work/TODO|NEXT",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-slash-done",
+   "expr": "/DONE",
+   "titles": [
+    "Three"
+   ]
+  },
+  {
+   "id": "sp-slash-ex",
+   "expr": "+work/!TODO",
+   "titles": [
+    "One",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-slash-ne",
+   "expr": "work/-TODO",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-slash-only",
+   "expr": "/TODO",
+   "titles": [
+    "One",
+    "Five",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-slash-two",
+   "expr": "work/TODO NEXT",
+   "titles": [
+    "One",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-space",
+   "expr": "work home",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-style",
+   "expr": "STYLE=\"habit\"",
+   "titles": [
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-style-rx",
+   "expr": "STYLE={ha}",
+   "titles": [
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-tag",
+   "expr": "work",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-tag-and",
+   "expr": "work&home",
+   "titles": [
+    "One"
+   ]
+  },
+  {
+   "id": "sp-tag-not",
+   "expr": "work&-home",
+   "titles": [
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-tag-or",
+   "expr": "work|home",
+   "titles": [
+    "One",
+    "Two",
+    "Five",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-tag-prop",
+   "expr": "work+Effort=\"2:00\"",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-todo",
+   "expr": "TODO=\"TODO\"",
+   "titles": [
+    "One",
+    "Five",
+    "Eight"
+   ]
+  },
+  {
+   "id": "sp-todo-empty",
+   "expr": "TODO=\"\"",
+   "titles": [
+    "Root",
+    "Four"
+   ]
+  },
+  {
+   "id": "sp-todo-ne",
+   "expr": "TODO<>\"TODO\"",
+   "titles": [
+    "Root",
+    "Two",
+    "Three",
+    "Four",
+    "Six",
+    "Seven"
+   ]
+  },
+  {
+   "id": "sp-todo-next",
+   "expr": "TODO=\"NEXT\"",
+   "titles": [
+    "Two"
+   ]
+  },
+  {
+   "id": "sp-todo-rx",
+   "expr": "TODO={N.*}",
+   "titles": [
+    "Two",
+    "Three",
+    "Seven"
+   ]
+  },
+  {
+   "id": "sp-todo-wait",
+   "expr": "TODO=\"WAIT\"",
+   "titles": [
+    "Six"
+   ]
+  },
+  {
+   "id": "sp-todoonly",
+   "expr": "work",
+   "titles": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "id": "sp-todoonly-rx",
+   "expr": "TODO={.+}",
+   "titles": [
+    "One",
+    "Two",
+    "Three",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight"
+   ]
+  }
+ ]
+}

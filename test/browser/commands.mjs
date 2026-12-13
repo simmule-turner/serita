@@ -431,6 +431,18 @@ await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click()
 ok(await page.locator('.sheet.agenda').count() === 1, 'the Filter sheet opens over the agenda');
 await page.locator('.sheet button.dismiss').click();
 ok(await page.locator('.sheet.agenda').count() === 1, 'closing the Filter sheet leaves the agenda as it was');
+// Top headline: keep the entries under one top-level heading, then hide them
+await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await btn(/^Top headline/).click();
+await page.locator('.sheet button', { hasText: /^Pay rent.*agenda-test$/ }).last().click();
+await btn(/^Show only entries/).click();
+ok(await page.locator('.sheet.agenda .arow').count() === 1 && (await page.locator('.sheet.agenda .atitlebar').textContent()).includes('[+'), 'Top headline keeps the entries under one top-level heading and shows it in the title');
+await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await btn(/^Top headline/).click();
+await page.locator('.sheet button', { hasText: /^Pay rent.*agenda-test$/ }).last().click();
+await btn(/^Hide entries/).click();
+ok(await page.locator('.sheet.agenda .arow').count() === 0 && (await page.locator('.sheet.agenda .atitlebar').textContent()).includes('[-'), 'Hide removes the entries under that heading');
+await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await page.locator('.sheet button', { hasText: /Clear all filters/ }).last().click();
+await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await btn(/^Tag/).click();
+await page.keyboard.type('+home'); await page.keyboard.press('Enter');
 await page.locator('.sheet.agenda .abar button', { hasText: 'Mark' }).click();
 await page.locator('.sheet.agenda .arow').first().click();
 ok((await page.locator('.sheet.agenda .arow.marked').count()) === 1 && (await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 1' }).count()) === 1, 'Mark turns a tap into a mark and counts them');

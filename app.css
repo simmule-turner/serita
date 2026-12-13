@@ -46,6 +46,10 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet > .body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .sheet .row { display: flex; gap: 8px; flex: none; }
 .sheet .row > button { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+.sheet .icons { display: flex; justify-content: flex-start; gap: 8px; flex: none; }
+.sheet .icons > button.ico { flex: 0 0 44px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.sheet .icons > button.ico .fnicon { font-size: 18px; line-height: 1; }
+.sheet .icons > button.ico sup { font-size: 11px; }
 .sheet .item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 16px; text-align: left; }
 .sheet .item:last-child { border-bottom: 0; }
 .sheet .item.dim { color: var(--muted); }

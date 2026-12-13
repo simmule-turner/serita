@@ -32,7 +32,7 @@ import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../cor
 import { dropHeading } from '../core/dragheading.js';
 import { splitLines } from '../core/parse.js';
 import { createOutlineDrag } from './ui/outline-drag.js';
-import { armoredOf, cryptHeadings, isEncrypted, plainOf, withDecrypted, withEncrypted } from '../core/crypt.js';
+import { armoredOf, cryptHeadings, isEncrypted, plainOf, withDecrypted, withEncrypted, withoutDecrypted } from '../core/crypt.js';
 import { PgpError, decryptToText, encryptSymmetric } from '../core/openpgp.js';
 import { withCrypt } from './storage/crypt.js';
 import { DEFAULT_FORMATS, parseAgendaSettings, phoneCells, phoneColumns } from '../core/prefix.js';
@@ -106,6 +106,8 @@ import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
 import { createInfo } from './ui/info.js';
 import { createHistory } from './ui/history.js';
 import { createLinkCommands } from './ui/linkcmds.js';
+import * as F from '../core/footnote.js';
+import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
 import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
@@ -1410,6 +1412,13 @@ async function queryReplace(regexp = false) {
 async function sparse(kind, preset) {
   if (finding || shownId === null) return;
   let arg = preset ?? '';
+  if (kind === 'property') { // C-c / p: asks for a property and a value, then matches Property="value" (a value in braces is a regexp; run 0.1.188)
+    const prop = await askText({ prompt: 'Property:', title: 'Show entries with a property', help: 'The name of the property, such as Effort or STYLE.', ok: 'Next' });
+    if (prop === undefined || prop === '') return;
+    const value = await askText({ prompt: 'Value:', title: `Show entries with ${prop}`, help: 'The value the property must have; {regexp} in braces matches a regexp. Empty finds entries without the property.', ok: 'Show' });
+    if (value === undefined) return;
+    return sparse('match', value.startsWith('{') ? `${prop}=${value}` : `${prop}="${value}"`);
+  }
   if (kind !== 'todo' && preset === undefined) {
     const ask = {
       regexp: { prompt: 'Regexp:', title: 'Show matching lines', help: 'Shows the lines that match an Emacs regexp, and the headings above them.' },
@@ -2724,11 +2733,11 @@ async function refileHere(copy0 = false, hd0 = enclosingHead()) {
       // org-refile-allow-creating-parent-nodes: the new heading is made first, at the end of the parent's subtree
       const parent = await choose('New heading under', rows.filter((x) => x.value.line >= 0));
       if (!parent) return;
-      const title = await askTitle('New heading', '');
+      const title = await askTitle('New heading', '', files.find((f) => f.name === parent.file).text);
       if (title === undefined || title.trim() === '') return;
       if (refileNew() === 'confirm' && !(await ask('New heading', `Create new node "${title.trim()}"?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return;
       const home = files.find((f) => f.name === parent.file);
-      const made = newChild(home.text, parent, title.trim());
+      const made = withNotes(newChild(home.text, parent, title.trim()));
       session.apply(home.id, { text: made.text });
       t = { label: `${parent.label}/${title.trim()}`, file: parent.file, line: made.line, level: parent.level + 1 };
       if (home.id === b.id) { const grew = made.text.split('\n').length - home.text.split('\n').length; if (made.line <= hd.line) hd = { ...hd, line: hd.line + grew, end: hd.end + grew }; b = currentBuffer(); }
@@ -2862,7 +2871,14 @@ async function searchExtraSources(files) {
   }
   return out;
 }
-async function agendaSources(withArchives = false) {
+/** A file on the agenda files list that does not exist: Emacs asks to remove it from the list or to abort the agenda. */
+async function missingAgendaFile(name) {
+  const choice = await ask('Agenda files', `Non-existent agenda file ${name}.  [R]emove from list or [A]bort?`, [{ label: 'Abort', value: 'a' }, { label: 'Remove from list', value: 'r', primary: true }]);
+  if (choice !== 'r') throw Object.assign(new Error('Abort'), { abort: true });
+  setAgendaFileNames(rawAgendaNames().filter((n) => n !== name));
+  message(`Removed from Org Agenda list: ${name}`);
+}
+async function agendaSources(withArchives = false, prompt = false) {
   await loadAgendaFolders();
   const files = [];
   const unread = [];
@@ -2872,8 +2888,9 @@ async function agendaSources(withArchives = false) {
     try {
       const r = await readSaved(name);
       if (r) files.push({ id: null, name, category: categoryOfName(name), text: r.text });
+      else if (prompt) await missingAgendaFile(name);
       else unread.push(`${name} (not found)`);
-    } catch (e) { unread.push(`${name} (${e.message})`); }
+    } catch (e) { if (e.abort) throw e; unread.push(`${name} (${e.message})`); }
   }
   if (unread.length) message(`Cannot read ${unread.join(', ')}`, true);
   if (withArchives) {
@@ -3007,7 +3024,7 @@ async function agendaScreen(loaded = null) {
   placeForWeather();
   let refreshing = weather.snapshot === null ? (await refreshWeather(), null) : refreshWeather();
   let files = loaded?.files;
-  try { files ??= await agendaSources(agendaState.archives === 'all'); } catch (e) { failure(e); return; }
+  try { files ??= await agendaSources(agendaState.archives === 'all', true); } catch (e) { failure(e); return; }
   let diary = loaded?.diary ?? await diaryData();
   for (;;) {
     const st = agendaState;
@@ -3061,7 +3078,7 @@ async function agendaScreen(loaded = null) {
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, h('button', { onclick: () => close({ marking: false }) }, 'Done')]
-            : [h('button', { onclick: async () => { if (await agendaFilterDialog(st)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
+            : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
               h('button', { onclick: async () => { const pick = await pickView(); if (pick) close({ view: pick }); } }, 'Views'), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { class: 'right', onclick: () => close({ today: true }) }, 'Today') : null])));
       count();
       if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true }); }); }
@@ -3076,11 +3093,11 @@ async function agendaScreen(loaded = null) {
     else if (act.marking !== undefined) { st.marking = act.marking; if (!act.marking) st.marked.clear(); }
     else if (act.markNone) st.marked.clear();
     else if (act.markAll) for (const e of view.days ? view.days.flatMap((d) => d.entries) : view.entries) st.marked.add(entryKey(e));
-    else if (act.acted) { st.marked.clear(); st.marking = false; try { files = await agendaSources(st.archives === 'all'); diary = await diaryData(); } catch (e) { failure(e); return; } }
+    else if (act.acted) { st.marked.clear(); st.marking = false; try { files = await agendaSources(st.archives === 'all', true); diary = await diaryData(); } catch (e) { failure(e); return; } }
     else if (act.span) { st.span = act.span; if (weekly(act.span)) st.anchor = mondayOf(st.anchor); }
     else if (act.view && 'archives' in act.view) {
       st.archives = act.view.archives;
-      try { files = await agendaSources(st.archives === 'all'); } catch (e) { failure(e); return; }
+      try { files = await agendaSources(st.archives === 'all', true); } catch (e) { failure(e); return; }
       message({ null: 'No archives are included', trees: 'Trees with :ARCHIVE: tag are included', all: 'Trees with :ARCHIVE: tag and all active archive files are included' }[st.archives]);
     }
     else if (act.view?.only) { st.only = act.view.only; }
@@ -3125,7 +3142,7 @@ async function calendarScreen() {
   const t = todayDate();
   calendarState.y ??= t.getUTCFullYear(); calendarState.m ??= t.getUTCMonth() + 1; calendarState.day ??= isoOf(t);
   let files;
-  try { files = await agendaSources(); } catch (e) { failure(e); return; }
+  try { files = await agendaSources(false, true); } catch (e) { failure(e); return; }
   placeForWeather(); // the saved forecast, so the diary line shows without the Agenda having been opened
   const diary = await diaryData();
   for (;;) {
@@ -3341,15 +3358,28 @@ async function contactDelete(c) {
 }
 
 /** The Filter button: by tag, category, effort or regexp, typed as Emacs's / commands take them; Clear removes them all. */
-async function agendaFilterDialog(st) {
+async function agendaFilterDialog(st, view) {
   const f = st.filter;
   const v = await choose('Filter', [
     { label: 'Tag', meta: filterLabel({ ...noFilter(), tags: f.tags }) || null, value: 'tags' }, { label: 'Category', meta: filterLabel({ ...noFilter(), category: f.category }) || null, value: 'category' },
     { label: 'Effort', meta: f.effort ? `${f.effort.op}${f.effort.minutes} min` : null, value: 'effort' }, { label: 'Regexp', meta: filterLabel({ ...noFilter(), regexp: f.regexp }) || null, value: 'regexp' },
+    { label: 'Top headline', meta: filterLabel({ ...noFilter(), top: f.top }) || null, value: 'top' },
     ...(filterActive(f) ? [{ label: 'Clear all filters', value: 'clear' }] : []),
   ]);
   if (v === undefined) return false;
   if (v === 'clear') { st.filter = noFilter(); return true; }
+  if (v === 'top') { // org-agenda-filter-by-top-headline: the entries under one top-level heading, or all the others; the same choice again removes it
+    const shown = (view.days ? view.days.flatMap((d) => d.entries) : view.entries).filter((e) => e.top && e.file >= 0);
+    const tops = [...new Map(shown.map((e) => [`${e.file}:${e.top.line}`, e])).values()];
+    if (!tops.length) { message('No entries to filter'); return false; }
+    const pick = await choose('Top headline', tops.map((e) => ({ label: e.top.title, meta: e.category, value: e })));
+    if (pick === undefined) return false;
+    const how = await choose(pick.top.title, [{ label: 'Show only entries under it', value: false }, { label: 'Hide entries under it', value: true }]);
+    if (how === undefined) return false;
+    const same = f.top && f.top.file === pick.file && f.top.line === pick.top.line && !!f.top.strip === how;
+    st.filter = { ...f, top: same ? null : { file: pick.file, line: pick.top.line, title: pick.top.title, strip: how } };
+    return true;
+  }
   const help = { tags: 'Tags to keep (+work) or hide (-home), separated by spaces. Empty removes the tag filter.', category: 'A category to keep (+calls) or hide (-calls).',
     effort: 'An effort limit such as <1:00, >0:30 or =2:00. Empty removes it.', regexp: 'An Emacs regexp the line must match (+rent) or must not match (-rent).' }[v];
   const typed = await askText({ prompt: `${v === 'tags' ? 'Tag' : v === 'category' ? 'Category' : v === 'effort' ? 'Effort' : 'Regexp'}:`, title: `Filter by ${v === 'tags' ? 'tag' : v}`, help, ok: 'Filter' });
@@ -4366,10 +4396,10 @@ function askDateSheet({ label, base, active, canToggle, initial = '' }) {
 }
 
 /** Asks for a date ("2026-12-01", "+3d", "tomorrow 14:30") and returns the stamp text, or null when cancelled. */
-async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false) {
+async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false, onSheet = false) {
   const base = preset ?? todayDate();
   let typed;
-  if (viewMode() === 'text') typed = await mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' });
+  if (viewMode() === 'text' && !onSheet) typed = await mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' });
   else {
     const got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base, active, canToggle, initial });
     if (got === undefined) return null;
@@ -4452,8 +4482,14 @@ async function cryptOne(text, line, encrypt, pass) {
     return r === null ? text : withEncrypted(text, line, await encryptSymmetric(r.plain, pass));
   }
   const a = armoredOf(text, line);
-  return a === null ? text : withDecrypted(text, line, await decryptToText(a.armored, pass));
+  if (a === null) return text;
+  const plain = await decryptToText(a.armored, pass);
+  const id = currentBuffer().id;
+  decryptedHere.set(id, [...(decryptedHere.get(id) ?? []), { head: text.split('\n')[line], armored: a.armored }]); // so the copy kept for a restart can hold the entry as it was
+  return withDecrypted(text, line, plain);
 }
+/** The entries decrypted in each buffer, by buffer id: what the copy kept for a restart puts back (see saveSession). */
+const decryptedHere = new Map();
 
 /** org-encrypt-entry and org-decrypt-entry: the entry at the cursor. */
 async function cryptEntry(encrypt, hd = enclosingHead()) {
@@ -4471,14 +4507,14 @@ async function cryptEntry(encrypt, hd = enclosingHead()) {
 /** org-encrypt-entries and org-decrypt-entries: every entry tagged :crypt: in the buffer, from the top. */
 async function cryptEntries(encrypt) {
   if (cryptHeadings(currentBuffer().text, { encrypted: !encrypt }).length === 0) return;
-  const pass = await cryptPassphrase(encrypt);
-  if (pass === undefined) return;
   let text = currentBuffer().text;
   let failed = null;
   try {
     for (let from = -1; ;) {
       const next = cryptHeadings(text, { encrypted: !encrypt }).find((l) => l > from);
       if (next === undefined) break;
+      const pass = await cryptPassphrase(encrypt); // one prompt per entry, as in Emacs, unless the passphrase is reused
+      if (pass === undefined) break;
       text = await cryptOne(text, next, encrypt, pass);
       from = next;
     }
@@ -4971,7 +5007,7 @@ const COMMANDS = {
     if (regionPM()) { regionEdit((t, p, m) => commentOrUncomment(t, p, m, mode, arg)); return; }
     if (mode === 'emacs-lisp') {
       if (arg?.num !== undefined) keyEdit((t, p) => lispMode.commentKillLines(t, p, arg.num));
-      else keyEdit((t, p) => (arg?.list ? lispMode.commentKill(t, p) : lispMode.commentDwim(t, p)));
+      else keyEdit((t, p) => (arg?.list ? lispMode.commentRaw(t, p) : lispMode.commentDwim(t, p)));
       return;
     }
     keyEdit((t, p) => (arg?.list ? lispMode.orgCommentKill(t, p) : lispMode.orgComment(t, p)));
@@ -5027,6 +5063,10 @@ const COMMANDS = {
   'footnote': () => links.footnote(),
   'emphasize': () => links.emphasize(),
   'effort': () => setEffort(),
+  'timer-start': () => timerStart(),
+  'timer': () => timerInsert(),
+  'timer-pause': () => timerPause(),
+  'timer-stop': () => timerStop(),
   'encrypt-entry': () => cryptEntry(true),
   'decrypt-entry': () => cryptEntry(false),
   'encrypt-entries': () => cryptEntries(true),
@@ -5178,6 +5218,7 @@ const COMMANDS = {
   'agenda-search': () => openAgenda('search'),
   'sparse-tree-regexp': () => sparse('regexp'),
   'sparse-tree-match': () => sparse('match'),
+  'sparse-tree-property': () => sparse('property'),
   'sparse-tree-todo': () => sparse('todo'),
   'sparse-tree-todo-keyword': () => sparse('todo-keyword'),
   'sparse-tree-deadlines': () => sparseDeadlines(),
@@ -6140,16 +6181,119 @@ function renderTools(mode) {
   ]));
 }
 
-/** A popup with a text field for a heading's title. Resolves with the text, or undefined when cancelled. */
-function askTitle(title, initial) {
+/** The footnotes the title popup's button typed that the title still holds; a caller adds their definitions with `withNotes`. */
+let titleNotes = [];
+
+/** The relative timer (C-c C-x 0, C-c C-x .): null until it is started. */
+let relativeTimer = null;
+
+/** The result of a title edit with the definitions of the footnotes the title popup typed, for the heading on `at` of the result. */
+function withNotes(r, at = r.line) {
+  if (!titleNotes.length) return r;
+  const d = F.define(r.text, at, titleNotes, { section: footnoteSection() });
+  titleNotes = [];
+  if (!d.inserts.length) return r;
+  const was = r.remap;
+  const remap = (n) => d.inserts.reduce((m, i) => (m >= i.from ? m + i.count : m), was ? was(n) : n);
+  return { ...r, text: d.text, line: remap(r.line), remap };
+}
+
+const footnoteSection = () => (setting('org-footnote-section') === 'nil' ? null : (setting('org-footnote-section') || 'Footnotes'));
+
+/** The timer started (or started again) with `offset` seconds on it; says so as Emacs does. */
+function startTimer(offset = 0) {
+  const now = Date.now();
+  relativeTimer = T.start(now, offset);
+  message(`Timer start time set to ${T.clockString(relativeTimer.start)}, current value is ${T.valueString(T.seconds(relativeTimer, now))}`);
+}
+
+/** The timer's value as C-c C-x . types it; the first use starts the timer. */
+function timerText(restart = false) {
+  if (restart || relativeTimer === null) startTimer();
+  return T.format(T.seconds(relativeTimer, Date.now()));
+}
+
+/**
+ * A popup with a text field for a heading's title. Resolves with the text, or undefined when cancelled. Three buttons type at the cursor:
+ * a footnote reference (its definition is added when the title is accepted, see `withNotes`), the timer's value, and a timestamp.
+ * `text` is the file the heading goes in, which decides the footnote's label.
+ */
+function askTitle(title, initial, text = currentBuffer().text) {
+  titleNotes = [];
   return panel((sheet, close) => {
     const input = h('textarea', { rows: '4', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Title' });
     input.value = initial;
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
-    put(sheet, h('h2', {}, title), input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: () => close(input.value) }, 'OK')));
+    const typeIn = (s) => { input.setRangeText(s, input.selectionStart, input.selectionEnd, 'end'); input.focus(); };
+    const accept = () => { titleNotes = titleNotes.filter((l) => input.value.includes(`[fn:${l}]`)); close(input.value); };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); accept(); } });
+    const note = async () => {
+      const opts = { autoLabel: setting('org-footnote-auto-label') || 't', defineInline: setting('org-footnote-define-inline') === 't' };
+      let r = F.reference(text, titleNotes, opts);
+      if (r.need) {
+        const label = await askText({ prompt: 'Label (leave empty for anonymous):', title: 'Footnote label', ok: 'Insert' });
+        if (label === undefined) return;
+        r = F.reference(text, titleNotes, { ...opts, label });
+      }
+      if (r.label) titleNotes.push(r.label);
+      typeIn(r.ref);
+    };
+    const stamp = async () => { const s = await askStamp('', true, true, null, '', '', null, false, true); if (s !== null) typeIn(s); };
+    const icon = (name, label, run, ...kids) => h('button', { class: 'ico', 'aria-label': label, title: label, onclick: run }, ...kids);
+    put(sheet, h('h2', {}, title),
+      h('div', { class: 'icons' },
+        icon('note', 'Insert footnote', note, h('span', { class: 'fnicon' }, 'A', h('sup', {}, '1'))),
+        icon('timer', 'Insert timer', () => typeIn(timerText()), svgIcon('M9 2h6M12 14l3-3M12 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16z')),
+        icon('stamp', 'Insert timestamp', stamp, svgIcon('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'))),
+      input,
+      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: accept }, 'OK')));
     input.focus();
   });
+}
+
+/** C-c C-x 0: starts the relative timer, or sets it back to zero; C-u asks for the time it starts from. */
+async function timerStart() {
+  let offset = 0;
+  if (arg?.list === 4) {
+    const typed = await askText({ prompt: 'Restart timer with offset [0:00:00]:', title: 'Timer offset', value: '', ok: 'Start' });
+    if (typed === undefined) return;
+    offset = typed.trim() === '' ? 0 : T.parseOffset(typed);
+    if (offset === null) { message(`Cannot parse HMS string "${typed}"`, true); return; }
+  }
+  startTimer(offset);
+}
+
+/** C-c C-x .: types the timer's value at the cursor; the first use starts the timer, and C-u starts it again. */
+function timerInsert() {
+  const at = cursorOffset();
+  const s = timerText(arg?.list === 4);
+  const r = runEdit((t) => ({ text: t.slice(0, at) + s + t.slice(at) }));
+  if (r) placeOffset(at + s.length);
+}
+
+/** C-c C-x ,: pauses the timer, or lets it go on. */
+function timerPause() {
+  if (relativeTimer === null) { message('No timer is running', true); return; }
+  const now = Date.now();
+  relativeTimer = T.pauseOrContinue(relativeTimer, now);
+  message(`${relativeTimer.paused === null ? 'Timer continues at' : 'Timer paused at'} ${T.format(T.seconds(relativeTimer, now))}`);
+}
+
+/** C-c C-x _: stops the timer. */
+function timerStop() {
+  if (relativeTimer === null) { message('No timer running', true); return; }
+  relativeTimer = null;
+  message('Timer stopped');
+}
+
+/** A 24 by 24 outline icon drawn from one path, in the text color. */
+function svgIcon(d) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '22'); svg.setAttribute('height', '22'); svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  for (const [k, v] of Object.entries({ d, fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) path.setAttribute(k, v);
+  svg.append(path);
+  return svg;
 }
 
 /** The text under a heading in a multi-line field; Enter starts a new line. */
@@ -6303,7 +6447,7 @@ async function headingDo(what0, hd, line, next) {
   else if (what === 'heading-text') await withFocus({ line }, () => listEdit(lists.toggleHeading));
   else if (what === 'insert-todo') {
     const title = await askTitle('New TODO heading', '');
-    if (title !== undefined) runEdit((t) => insertHeadingAfter(t, line, `TODO ${title}`));
+    if (title !== undefined) runEdit((t) => withNotes(insertHeadingAfter(t, line, `TODO ${title}`)));
   }
   else if (what === 'timestamp') await addTimestampBody(hd);
   else if (what === 'cut-subtree') subtreeKill(true, line);
@@ -6316,10 +6460,10 @@ async function headingDo(what0, hd, line, next) {
     if (body !== undefined) runEdit((t) => setBody(t, line, body));
   } else if (what === 'edit') {
     const title = await askTitle('Edit heading title', hd.title);
-    if (title !== undefined) runEdit((t) => setTitle(t, line, title, tagsColumn()));
+    if (title !== undefined) runEdit((t) => withNotes(setTitle(t, line, title, tagsColumn())));
   } else if (what === 'insert') {
     const title = await askTitle('New heading', '');
-    if (title !== undefined) runEdit((t) => insertHeadingAfter(t, line, title));
+    if (title !== undefined) runEdit((t) => withNotes(insertHeadingAfter(t, line, title)));
   }
 }
 
@@ -7257,9 +7401,19 @@ let restoring = true;
 function saveSession() {
   if (restoring) return;
   try {
-    if (restoreOn() && session.state().buffers.length > 0) localStorage.setItem(SESSION_KEY, JSON.stringify(session.snapshot()));
+    if (restoreOn() && session.state().buffers.length > 0) localStorage.setItem(SESSION_KEY, JSON.stringify(restartCopy(session.snapshot())));
     else localStorage.removeItem(SESSION_KEY);
   } catch (e) { failure(e); }
+}
+/** The snapshot as it is kept for a restart: no decrypted text. Entries decrypted here go back to their armored message (edits made since are not kept), and a draft of a .gpg file is not kept at all. */
+function restartCopy(snap) {
+  const kept = session.state().buffers.filter((b) => !b.kind && b.mode !== 'edmacro');
+  return { ...snap, buffers: snap.buffers.map((e, i) => {
+    if (e.draft === undefined) return e;
+    if (e.name !== null && /\.gpg$/i.test(e.name)) { const { draft, ...rest } = e; return rest; }
+    const recs = decryptedHere.get(kept[i]?.id);
+    return recs ? { ...e, draft: withoutDecrypted(e.draft, recs) } : e;
+  }) };
 }
 let saveTimer = null;
 session.subscribe(() => { clearTimeout(saveTimer); saveTimer = setTimeout(saveSession, 400); });

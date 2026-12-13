@@ -33,3 +33,22 @@ test('filter by effort: entries without one stay only for >', () => {
 test('the TODO list takes the same filter', () => {
   assert.deepEqual(todoList(files, { filter: make({ tags: parseSigned('+work') }) }).entries.map((e) => e.title), ['Report', 'Call Bob']);
 });
+
+test('a top headline filter keeps the entries under one top-level heading, or hides them (run 0.1.188)', async () => {
+  const { keeps, noFilter } = await import('../core/agenda-filter.js');
+  const e = (file, line) => ({ file, top: { line, title: 'T' }, itags: [], category: '', effort: null, text: '' });
+  const keep = { ...noFilter(), top: { file: 0, line: 0, strip: false } };
+  const strip = { ...noFilter(), top: { file: 0, line: 0, strip: true } };
+  for (const [x, a, b] of [[e(0, 0), true, false], [e(0, 5), false, true], [e(1, 0), false, true]]) { assert.equal(keeps(x, keep), a); assert.equal(keeps(x, strip), b); }
+});
+
+test('top headline: the same entries as Emacs in the 0.1.188 lists', () => {
+  const two = [
+    { name: 'a.org', category: 'a', text: '* TODO Alpha one :work:\n** TODO Alpha child\n* TODO Alpha two :home:\n' },
+    { name: 'b.org', category: 'b', text: '* TODO Beta one\n* TODO Beta two :work:\n' },
+  ];
+  const titles = (top) => todoList(two, { filter: make({ top }) }).entries.map((e) => e.title);
+  assert.deepEqual(titles({ file: 0, line: 0, strip: false }), ['Alpha one', 'Alpha child']);
+  assert.deepEqual(titles({ file: 0, line: 0, strip: true }), ['Alpha two', 'Beta one', 'Beta two']);
+  assert.deepEqual(titles({ file: 1, line: 1, strip: false }), ['Beta two']);
+});

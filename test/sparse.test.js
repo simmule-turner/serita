@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { analyze, hiddenLines, ellipsisLines, cycle } from '../core/outline.js';
-import { sparseTree } from '../core/sparse.js';
+import { sparseTree, matcher } from '../core/sparse.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/emacs-sparse.json', import.meta.url), 'utf8'));
 
@@ -92,3 +92,23 @@ for (const c of dlCases) {
     assert.equal(r.count, Number(/^(\d+)/.exec(c.message)[1]));
   });
 }
+
+test('a match expression with an AND NOT term and a bad regexp (run 0.1.186)', () => {
+  const text = '#+TODO: TODO NEXT | DONE\n* One :work:\n** Child :home:\n';
+  const a = analyze(text);
+  const child = a.heads.find((h) => h.title === 'Child');
+  assert.equal(matcher('work&-home', a)(child, text), false);
+  assert.equal(matcher('work&+home', a)(child, text), true);
+  assert.throws(() => matcher('{[}', a), { message: 'Invalid regexp: "Unmatched [ or [^"' });
+});
+
+// Run 0.1.188 (Emacs 30.1): the entries each match expression selects on a flat tree, as org-map-entries lists them.
+test('match expressions select the entries Emacs selects (run 0.1.188)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/emacs-match.json', import.meta.url), 'utf8'));
+  const text = `#+TODO: TODO NEXT | DONE\n#+TODO: WAIT | CANCELED\n${fx.text}`;
+  const a = analyze(text);
+  for (const c of fx.cases) {
+    const ok = matcher(c.expr, a);
+    assert.deepEqual(a.heads.filter((h) => ok(h, text)).map((h) => h.title.replace(/ +:[\w:@#%]+:$/, '')), c.titles, `${c.id}: ${c.expr}`);
+  }
+});

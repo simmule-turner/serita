@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { commentOrUncomment, fillRegion, hasCommentSyntax, orgToggleComment } from '../core/regioncmds.js';
-import { orgComment, orgCommentKill, commentKill, commentKillLines, commentDwim, fillLisp } from '../core/lisp-mode.js';
+import { orgComment, orgCommentKill, commentRaw, commentKillLines, commentDwim, fillLisp } from '../core/lisp-mode.js';
 import { fillParagraph } from '../core/fill.js';
 
 // Emacs 30.1 (conformance 0.1.140 and 0.1.141): M-; and M-q with an active region (transient-mark-mode on), M-; in Org and with a number, and C-u M-q.
@@ -52,7 +52,7 @@ function commentKey(t, p, mark, mode, arg) {
   if (mark !== null && mark !== p) return commentOrUncomment(t, p, mark, mode, arg);
   if (mode === 'emacs-lisp') {
     if (arg?.num !== undefined) return commentKillLines(t, p, arg.num);
-    return arg?.list ? commentKill(t, p) : commentDwim(t, p);
+    return arg?.list ? commentRaw(t, p) : commentDwim(t, p);
   }
   return arg?.list ? orgCommentKill(t, p) : orgComment(t, p);
 }

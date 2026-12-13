@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decryptToText, encryptSymmetric } from '../core/openpgp.js';
-import { plainOf, withEncrypted, armoredOf, withDecrypted, isEncrypted, cryptHeadings } from '../core/crypt.js';
+import { plainOf, withEncrypted, armoredOf, withDecrypted, isEncrypted, cryptHeadings, withoutDecrypted } from '../core/crypt.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/emacs-crypt.json', import.meta.url))).filter((c) => c.name !== 'cr-gpgfile');
 
@@ -87,4 +87,14 @@ test('entry layouts of run 0.1.177: where the message goes and which blank lines
     assert.equal(withEncrypted(c.decrypted, 0, a.armored), c.encrypted, `${c.id}: encrypting`);
     assert.equal(withDecrypted(c.encrypted, 0, plain), c.decrypted, `${c.id}: decrypting`);
   }
+});
+
+test('a copy kept for a restart has the decrypted entries put back as they were', () => {
+  const armored = '-----BEGIN PGP MESSAGE-----\n\nabc\n=x\n-----END PGP MESSAGE-----\n';
+  const typed = '* A :crypt:\nsecret edited\n* B :crypt:\nother\n* C\ntext\n';
+  const out = withoutDecrypted(typed, [{ head: '* A :crypt:', armored }]);
+  assert.equal(out, `* A :crypt:\n${armored}* B :crypt:\nother\n* C\ntext\n`);
+  assert.ok(!out.includes('secret'));
+  assert.equal(withoutDecrypted(typed, [{ head: '* Gone :crypt:', armored }]), typed); // a heading that changed cannot be matched
+  assert.equal(withoutDecrypted(out, [{ head: '* A :crypt:', armored }]), out); // an entry that is encrypted again is left alone
 });

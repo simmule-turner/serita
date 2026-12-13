@@ -9,6 +9,9 @@ import { tagGroupState, parseTagGroups, expandTag } from './taggroups.js';
 
 const COMPARE = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
 
+/** A {regexp} of a match expression; Emacs reports a bad one as an invalid-regexp error (run 0.1.186). */
+const matchRegexp = (src) => { try { return emacsRegexp(src); } catch (e) { throw new Error(`Invalid regexp: "${e.message}"`); } };
+
 /**
  * A match expression as Emacs's tag search reads it: tags joined with | (or), and + or & (and), - (not); LEVEL=2 and Property="value"
  * comparisons (a tag that names a group in #+TAGS also matches the tags in it, unless tag groups are off; `groups` gives the groups to use instead of the text's own); and after a /, TODO keywords separated by | (a leading ! negates). Tags are inherited from the headings above.
@@ -16,20 +19,22 @@ const COMPARE = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '<': (a, b) =
  */
 export function matcher(expr, a, { groups = null } = {}) {
   if (expr.trim() === '') throw new Error(`Invalid match tag: "${expr}"`);
-  const [tagPart, todoPart] = expr.split('/');
-  // A term is a tag, a {regexp} over the tags, or a property comparison; names may be in double quotes; , reads as |.
+  const [tagPart, todoWords] = expr.split('/');
+  const todoPart = todoWords?.split(/\s/)[0]; // the keywords end at a space, as the tags do (run 0.1.188)
+  // A term is a tag, a {regexp} over the tags, or a property comparison; names may be in double quotes before a comparison.
   // Terms are read one after another; reading stops at the first thing that is not a term, as Emacs does ("a b" is just "a").
-  const TERM = /([-+&]?)(?:\{([^}]*)\}|"?([^-+&=<>\s"{|,]+)"?)(?:(<>|<=|>=|=|<|>)(?:"([^"]*)"|([^-+&|,]*)))?/y;
+  const TERM = /(&[-+]?|[-+]?)(?:\{([^}]*)\}|"?([^-+&=<>\s"{|,]+)"?)(?:(<>|<=|>=|=|<|>)(?:"([^"]*)"|(\{[^}]*\})|([^-+&|,]*)))?/y;
   const terms = (alt) => {
     const out = [];
     TERM.lastIndex = 0;
     for (let m = TERM.exec(alt); m; m = TERM.exec(alt)) {
-      out.push({ not: m[1] === '-', re: m[2] !== undefined ? emacsRegexp(m[2]) : null, name: m[3], op: m[4], value: m[5] ?? m[6], quoted: m[5] !== undefined });
+      if (m[3] !== undefined && m[4] === undefined && /^[-+&]*"/.test(m[0])) break; // a quoted name alone is not a term (run 0.1.188)
+      out.push({ not: m[1].endsWith('-'), re: m[2] !== undefined ? matchRegexp(m[2]) : null, name: m[3], op: m[4], value: m[5] ?? m[6] ?? m[7], quoted: m[5] !== undefined });
       if (TERM.lastIndex >= alt.length) break;
     }
     return out;
   };
-  const ors = tagPart.split(/[|,]/).map(terms);
+  const ors = tagPart.split('|').map(terms);
   // After the /: a leading ! keeps only unfinished TODO entries; the keywords follow, separated by |, each with an optional - to exclude it.
   const todoOnly = (todoPart ?? '').startsWith('!');
   // Alternatives separated by |; in each, keywords joined by + or - (a - excludes the keyword): TODO|NEXT, -TODO-NEXT.
@@ -68,7 +73,7 @@ export function matcher(expr, a, { groups = null } = {}) {
       } else if (name === 'CATEGORY') { if (category !== undefined) have = category; else { for (let x = h; x && have === undefined; x = x.parent) have = propsOf(x).CATEGORY; have ??= ''; } }
       else have = propsOf(h)[name] ?? '';
       const braced = /^\{.*\}$/.test(term.value ?? '') && (term.op === '=' || term.op === '<>'); // PROP={regexp}
-      if (braced) { const re = emacsRegexp(term.value.slice(1, -1)); ok = re.test(String(have)); return term.not !== ((term.op === '<>') !== ok); }
+      if (braced) { const re = matchRegexp(term.value.slice(1, -1)); ok = re.test(String(have)); return term.not !== ((term.op === '<>') !== ok); }
       const numeric = name === 'LEVEL' || (!term.quoted && /^[-+]?\d*\.?\d+$/.test(term.value));
       const n = (x) => { const v = parseFloat(x); return Number.isNaN(v) ? 0 : v; };
       ok = COMPARE[term.op](numeric ? n(have) : String(have), numeric ? n(term.value) : term.value);

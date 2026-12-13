@@ -57,6 +57,36 @@
  {
   "name": "cr-utf8",
   "encrypted": "* H :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCQSlHEmEIesP/0kcBr7v1/GYPFujFwUXJxP9LomzSE12W9zGSjhsPWC9w\nGg1BRNCPv2WK+R6drD0tniWJdpC5EFwMyEJO/tn29LzWyIlDAC6cpg==\n=vhuw\n-----END PGP MESSAGE-----\n",
-  "decrypted": "* H :crypt:\nüñí ✓ text\n"
+  "decrypted": "* H :crypt:\n\u00fc\u00f1\u00ed \u2713 text\n"
+ },
+ {
+  "name": "cr-empty-last",
+  "encrypted": "* A :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCX8Gps5yv3p//0jUBQZ9FvNlqc2aUUoPJ0dqazHzCgGDxs/th7gZVz478\nkdpzolExyPBw2xv705Lxs4yRhkB1vQ==\n=TYjt\n-----END PGP MESSAGE-----\n",
+  "decrypted": "* A :crypt:\n"
+ },
+ {
+  "name": "cr-empty-then-head",
+  "encrypted": "* A :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCqUdcfq/dmyf/0jUBEvFmTmp8drCBd77QtshKlvrdbflDh/dU39ICnKkE\nOaqe9sdVgY+qENYGrK1oIYl9kq+oeA==\n=OiKr\n-----END PGP MESSAGE-----\n* B\ntext\n",
+  "decrypted": "* A :crypt:\n* B\ntext\n"
+ },
+ {
+  "name": "cr-planning-only",
+  "encrypted": "* A :crypt:\nSCHEDULED: <2026-11-26 Thu>\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCNeAzwNRQyIL/0jUBtV8P5ufvd1h0T3b4UfNpbcTtghiA+gsyueVZdlgG\nGfxoFr1Q2WC/VXvawwDw31Xx6PwlEQ==\n=4YAG\n-----END PGP MESSAGE-----\n* B\n",
+  "decrypted": "* A :crypt:\nSCHEDULED: <2026-11-26 Thu>\n* B\n"
+ },
+ {
+  "name": "cr-props-only",
+  "encrypted": "* A :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCi2slfs4HEq//0jUB23AUnNmZ1WBpKXp3jM5Lz/JIqAiDjZUAy2cm7PJ3\nuGXVuofWubCO8oFYspayzsLfl1LDAg==\n=gjkz\n-----END PGP MESSAGE-----\n* B\n",
+  "decrypted": "* A :crypt:\n:PROPERTIES:\n:ID: 1\n:END:\n* B\n"
+ },
+ {
+  "name": "cr-blank-body",
+  "encrypted": "* A :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMCfCw9GBQVlCr/0jkBUzXuIdQ7PrJYkEOEq7hYRO28gM/K7xuWeLqS9ui+\nhtEi8NjdnUw7fgkXLC/bls7RzjbzeRxnmrc=\n=n5G7\n-----END PGP MESSAGE-----\n* B\n",
+  "decrypted": "* A :crypt:\n\n\n* B\n"
+ },
+ {
+  "name": "cr-child-only",
+  "encrypted": "* A :crypt:\n-----BEGIN PGP MESSAGE-----\n\njA0ECQMC/1QxlhsxLO7/0jsB6riHFICXnVHXmCbDg4zK3O1bAue7eHn1lTmqimJv\n9jhxrKgB2YUyLw3EiGgOv9iMz91heUNBdxv2zw==\n=7Is5\n-----END PGP MESSAGE-----\n* B\n",
+  "decrypted": "* A :crypt:\n** C\n* B\n"
  }
 ]

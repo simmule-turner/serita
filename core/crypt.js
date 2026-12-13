@@ -93,3 +93,22 @@ export function cryptHeadings(text, { encrypted }) {
   }
   return out;
 }
+
+/**
+ * `text` with the entries that were decrypted in this session put back as they were encrypted, so that a copy kept for a restart holds no decrypted text.
+ * Each record is the heading line as it was and the armored message that came out of it; an entry whose heading changed since cannot be matched and is kept as it is.
+ * @param {string} text
+ * @param {{ head: string, armored: string }[]} records
+ */
+export function withoutDecrypted(text, records) {
+  let out = text;
+  for (const r of records) {
+    const lines = out.split('\n');
+    for (const l of cryptHeadings(out, { encrypted: false })) {
+      if (lines[l] !== r.head) continue;
+      out = withEncrypted(out, l, r.armored);
+      break;
+    }
+  }
+  return out;
+}

@@ -199,8 +199,10 @@ function planDates(hd) {
   return out;
 }
 
+/** The top-level heading an entry is under (itself when it is one): the line and the title. */
+const topOf = (h) => { let x = h; while (x.parent) x = x.parent; return { line: x.line, title: x.title }; };
 const base = (hd) => ({ ...planDates(hd), todoRank: hd.h.todo ? (hd.a.todo.done.includes(hd.h.todo) ? -1 : hd.a.todo.open.includes(hd.h.todo) ? hd.a.todo.open.indexOf(hd.h.todo) : null) : null, file: hd.file, line: hd.line, category: hd.category, todo: hd.h.todo, priority: hd.h.priority, title: hd.h.title, tags: hd.h.tags, done: done(hd),
-  itags: inheritedTags(hd.h), level: hd.h.level, crumbs: crumbsOf(hd.h),
+  itags: inheritedTags(hd.h), top: topOf(hd.h), level: hd.h.level, crumbs: crumbsOf(hd.h),
   habit: propertiesOf(hd.text, hd.line, hd.lines).some(([n, v]) => n.toUpperCase() === 'STYLE' && v.trim().toLowerCase() === 'habit'),
   habitSpec: () => ({ title: hd.h.title, style: 'habit', scheduled: planDates(hd).sched, schedText: /SCHEDULED:\s*(<[^>]*>)/.exec(hd.own[0] ?? '')?.[1] ?? '', body: hd.own, done: hd.a.todo.done }),
   effortText: propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1] ?? '', effort: effortMinutes(propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1]),
