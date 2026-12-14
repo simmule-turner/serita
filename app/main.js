@@ -2701,9 +2701,10 @@ let lastRefile = null;
 /** Takes the buffer shown to the line of a heading, as visiting it does; the view stays as it is, and in the Outline view the heading is scrolled into view. */
 async function visitLine(name, line) {
   const here = currentBuffer();
+  const from = hereNow();
   const x = bufferName(here) === name ? here : await bufferFor(name);
   if (!x) { failure(new Error(`${name} does not exist`)); return false; }
-  leaveHere();
+  leaveHere(from);
   session.select(x.id);
   const outline = viewMode() === 'outline';
   // as Emacs does when it goes to a refile target: the folds that hide it open
@@ -4980,12 +4981,13 @@ function revealLine(line) { const b = currentBuffer(); const opened = reveal(ana
 
 /** What the link, footnote and emphasis commands (app/ui/linkcmds.js) use of the app. */
 async function visitFile(name) {
+  const from = hereNow();
   let x = session.state().buffers.find((b) => bufferName(b) === name) ?? (await bufferFor(name));
   // A link between the example files opens the example, as it does between files in one folder.
   if (!x && SAMPLES.some(([f]) => `${f}.org` === name)) { await openSample(name.replace(/\.org$/, '')); x = session.state().buffers.find((b) => bufferName(b) === name); }
   if (!x) { session.createFile(name, ''); x = session.state().buffers.find((b) => bufferName(b) === name); }
   if (!x) return false;
-  if (x.id !== shownId) { leaveHere(); session.select(x.id); }
+  if (x.id !== from?.id) { leaveHere(from); session.select(x.id); }
   return true;
 }
 
@@ -6068,10 +6070,13 @@ let wasKill = false;
 /** Where the cursor is in the real text. */
 const cursorOffset = () => toFull(cur.proj, editor.selectionStart);
 
-/** Records where the cursor is before a jump leaves it, so Back can return. */
-function leaveHere() {
-  if (shownId === null || !cur) return;
-  places.push({ kind: 'place', id: shownId, offset: cursorOffset() });
+/** Where the cursor is now, as a place Back can return to; null when no buffer is shown. */
+const hereNow = () => (shownId === null || !cur ? null : { kind: 'place', id: shownId, offset: cursorOffset() });
+
+/** Records where the cursor is before a jump leaves it, so Back can return. `from` is a place taken earlier, before opening a file made the new buffer the one shown. */
+function leaveHere(from = hereNow()) {
+  if (!from) return;
+  places.push(from);
   showBack();
 }
 

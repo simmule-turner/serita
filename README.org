@@ -21,6 +21,18 @@ View switches between Outline and Text; both show the same document and the same
 
 The Outline view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Text view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
 
+The Text view shows the raw Org text, with ~...~ after a folded heading. A file's ~#+STARTUP:~ line sets what is folded when it opens; without one, everything is shown.
+
+Settings, Emacs, Hide leading stars, shows only the last star of each heading. Indent files on open turns on org-indent-mode: each level is indented two columns and the text under a heading lines up with the heading's text, with nothing added to the file. A file can ask for it with ~#+STARTUP: indent~ or refuse with ~#+STARTUP: noindent~, and the palette command Indent mode toggles it for the file you are in. Both apply to the Text view; the Outline view always shows every star and its own indentation.
+
+** Narrowing
+C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~.
+
+Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
+
+** Outline view
+The Outline view is the touch way to work on a file: tap a heading, a line, a table cell or a list item and a sheet offers what applies there. Example: ~outline.org~.
+
 Tap a line of text, a drawer or a planning line to edit the entry it is in, with the cursor on that line; a finished ~CLOCK:~ line (Update time), a line of a source block, a ~#+CALL~, ~#+RESULTS~, a dynamic block or ~#+TBLFM~ first offers what C-c C-c does there (Run block, Edit code, Remove result, Update block, Recalculate table) and Edit entry; a line with a timestamp or a footnote offers to change the date (a repeater stays) or go to the other end of the footnote, and Edit entry; a line above the first heading opens the file header (the ~#+~ lines and the text before the first heading). The values that are set show as chips (state, priority, scheduled, deadline, tags, effort) that you tap to change; + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Below, in two columns: Text (edit the title or the entry, add a note), Insert (a heading or a TODO heading below, heading to text and back), Clock (in, out, cancel) and Subtree (cut, copy, paste after, refile or refile as a copy, archive, archive to a sibling, toggle the ARCHIVE tag).
 
 Drag a heading by the grip ⠿ at its right to move it. A blue line snaps between headings, and a tag says where the heading will go: Into a heading, Same level as one, or Top level. Moving sideways steps through the levels that fit there, rightward being deeper. The chip shows Subtree (the heading with everything under it) or Heading only (the heading and its own text; its children stay where they are); tap the other one with a second finger, or press Shift on a keyboard, to change it. Let go to drop. Letting go over the top bar or the mode line, or pressing Escape, cancels. Promote, demote and move are also the commands M-left, M-right, M-S-left, M-S-right, M-up and M-down, and are in the Commands list.
@@ -29,9 +41,19 @@ Tap a cell of a table for its sheet: edit, blank, copy down, field info, copy, c
 
 The heading sheet groups its commands: Text, Attach and Subtree on the left; Insert, Clock and Move (Promote and Demote take the whole subtree; Move up, Move down) on the right. Edit title and Insert heading below open a popup with a text field, where Enter accepts it; three buttons type at the cursor: a footnote reference (its definition is added under the Footnotes heading when you accept, following ~org-footnote-auto-label~ and ~org-footnote-define-inline~), the timer's value (the first tap starts the timer) and a timestamp (the date sheet, then ~<2026-12-01 Tue>~); Edit entry opens a larger field for everything under the heading, up to its first sub-heading: the SCHEDULED, DEADLINE and CLOSED line, the properties and log drawers and the body, with the same three buttons; the note screens have the timer and timestamp buttons.
 
+** Lists and checkboxes
+- Tap a checkbox :: toggles it in the Outline view.
+- C-c C-c :: on a line with a checkbox toggles it; on a ~[/]~ or ~[%]~ cookie it recounts it; C-u C-c C-c adds or removes a box and C-u C-u C-c C-c sets it to ~[-]~.
+- M-RET, M-S-RET :: start a new item (M-S-RET with a checkbox).
+- C-c - :: changes the bullet of the list (-, +, 1., 1)).
+- C-c ^ :: sorts the list alphabetically, numerically, by time or by checkbox.
+- C-c C-x C-r :: makes the item the only checked one of its list (a radio button).
+- M-x org-list-repair :: renumbers an ordered list and fixes the counts of the parent.
+- M-x org-reset-checkbox-state-subtree :: clears every checkbox of the entry and its children (see Org modules for ~:RESET_CHECK_BOXES:~).
+
 A checkbox toggles when you tap it. The checkbox of the item above it follows, and so do the boxes of the other items of that list that have boxes below them; every ~[2/4]~ or ~[50%]~ count in that section (up to the next heading) is counted again. A list item folds with its arrow, like a heading.
 
-The Text view shows the raw Org text, with ~...~ after a folded heading. A file's ~#+STARTUP:~ line sets what is folded when it opens; without one, everything is shown.
+Example: ~outline.org~ (Weekly chores, Moving list items in the Outline view).
 
 ** Emacs keys
 Settings, Emacs, Emacs keys, turns on these keys in the Text view:
@@ -102,17 +124,16 @@ In the Info and Help tabs the g button and the pad work too, and the keys are In
 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 
-The mode line shows the state (~--~, ~**~, ~%%~, ~%*~), the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l when the first line sets ~lexical-binding~). A file on GitHub is written ~G:notes.org~, on WebDAV ~W:notes.org~, and on the device ~D:notes.org~; files in app storage have no prefix. The same letters work when you type a file name: ~g:notes.org~ is ~github:notes.org~.
-
-Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), and each request Syncing sent with what the server answered and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export or Sync, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on. Check layers measures the open file's text area and the layer that draws its links and highlights (sizes, fonts, and the first row where they stop lining up) and shows the result in the log area; Copy copies it. It runs only when you press it and stores nothing.
-
-Settings, Emacs, Hide leading stars, shows only the last star of each heading. Indent files on open turns on org-indent-mode: each level is indented two columns and the text under a heading lines up with the heading's text, with nothing added to the file. A file can ask for it with ~#+STARTUP: indent~ or refuse with ~#+STARTUP: noindent~, and the palette command Indent mode toggles it for the file you are in. Both apply to the Text view; the Outline view always shows every star and its own indentation.
-
 ** Tool row
 Under the tabs, one row of buttons: undo, redo, line numbers, wrap, smaller text, larger text, and Line. Settings, Appearance turns the row on or off for each view. In the Outline view the row keeps undo, redo and the two size buttons. Line opens Lines and text: go to a line, select all, copy all, duplicate, delete (to the kill ring), move, indent and outdent the line. Typing within a second is one undo step; each structure edit is its own.
 
+** Mode line
+The mode line shows the state (~--~, ~**~, ~%%~, ~%*~), the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l when the first line sets ~lexical-binding~). A file on GitHub is written ~G:notes.org~, on WebDAV ~W:notes.org~, and on the device ~D:notes.org~; files in app storage have no prefix. The same letters work when you type a file name: ~g:notes.org~ is ~github:notes.org~.
+
 ** Appearance
 Menu, Settings, Appearance: Theme (System, Light or Dark), Font (monospace by default, or another, or a font name from your device), Font size (6 to 32; A− and A+ change the same size; headings follow it) and Paragraph spacing (0 to 32 px, Outline view), each with a sample that changes as you step, Light colors and Dark colors (a picker and a hex value for each color; Reset goes back to the defaults), the Tool row of each view, and the Tables settings: Table font size, Table row spacing, Wrap table cells, Table width and Stripe table rows. Menus and buttons keep a fixed size.
+
+Show scripts and entities (Settings → Appearance, or ~org-pretty-entities~ in the init file) draws ~\alpha~ as α and lowers or raises ~H_{2}O~ and ~x^{2}~ in the Outline view; Scripts chooses all ~_~ and ~^~ or only the braced ones (~org-use-sub-superscripts~).
 
 ** Settings, Emacs
 Menu, Settings, Emacs lists the Emacs settings in sections. Tap a row to see its value as the Lisp an init file holds, for example ~(setq org-startup-indented t)~. Edit it and tap Save, or use the On and Off chips on a yes/no row and the other chips on a row of choices. Reset goes back to the Emacs default. A row the init file sets is read-only; Copy copies its Lisp. The search field at the top of Settings finds a row by its Emacs variable name.
@@ -147,8 +168,6 @@ C-u multiplies the argument of the next command by four, and C-0 to C-9 or C-- g
 ** Find
 Type to search. The prompt shows ~I-search:~, ~Wrapped I-search:~ or ~Failing I-search:~. The match is highlighted; ▲ and ▼ go to the previous and next match. Past the last match the search fails; one more press wraps. C-s on an empty field recalls the last search. A lowercase query ignores case; an uppercase letter makes it exact. Return keeps the cursor on the match, and × returns to where you started. In the Outline view the matches are marked in the rows and the view stays where it is.
 
-C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~.
-
 ** Regexp search
 C-M-s and C-M-r search forward and backward for an Emacs regexp; M-r inside a search switches between plain and regexp. The prompt reads ~Regexp I-search:~.
 
@@ -156,8 +175,6 @@ C-M-s and C-M-r search forward and backward for an Emacs regexp; M-r inside a se
 M-% replaces text; C-M-% replaces a regexp (\& is the match, \1 a group, \# the count). Answer each match with y or SPC (replace), n or DEL (skip), ! (replace the rest), . (replace and stop), q or RET (stop), ^ (back). A replacement follows the case of the match unless the search has a capital. On a touch screen each key has a button. Example: M-% ~cat~ RET ~dog~ RET, then ~!~.
 
 ** Sparse trees
-Show scripts and entities (Settings → Appearance, or ~org-pretty-entities~ in the init file) draws ~\alpha~ as α and lowers or raises ~H_{2}O~ and ~x^{2}~ in the Outline view; Scripts chooses all ~_~ and ~^~ or only the braced ones (~org-use-sub-superscripts~). ~user-login-name~ and ~user-full-name~ are what ~%u~ and ~%U~ give in a log heading.
-
 C-u N C-c / d uses N days instead of 14, and C-u alone shows every deadline. Trees tagged ARCHIVE stay folded when you cycle with TAB or S-TAB; ~org-cycle-open-archived-trees~ set to t cycles them like any other tree, and M-x org-force-cycle-archived (C-TAB) cycles one tree anyway. C-u C-u TAB shows everything.
 
 C-c / c, pressed before b, a or D, cycles the dates they compare: scheduled and deadline, all timestamps, only scheduled, only deadline.
@@ -175,6 +192,8 @@ With marks present, a column formula reaches only the rows marked ~#~ or ~*~ whe
 
 Palette: ~org-table-export~ (also Export in the Outline view's table sheet) shows the table as csv, tsv, orgtbl, generic, LaTeX, HTML, Texinfo or Unicode text to Copy or Save (LaTeX, HTML and Texinfo turn Org markup in the cells into each format's own: ~*bold*~, ~/italic/~, links, entities such as ~\alpha~, ~x_1~ and ~x^2~); ~org-table-import~ takes pasted text or a chosen file and turns it into a table at the cursor.
 In the Outline view a table is a grid. Tap a cell for its sheet: edit the cell, change its row or column, or sort by it. A width cookie such as ~<10>~ shortens what the grid shows, not the text. In Settings, Emacs: Table font size (~org-table-widget-font-size~, 6 to 32; Auto is one pixel under the text size) and Table row spacing (~org-table-widget-row-spacing~, 0 to 16 px above and below each row's text) each show a sample table as you step, Wrap table cells (~org-table-widget-wrap-columns~) wraps long cells so rows grow taller, Table width (~org-table-widget-max-width-fraction~) sets how much of the screen a table may use, and Stripe table rows (~org-table-widget-zebra-stripe~) shades every other row. With wrapping on, a width cookie sets that column's width and its text wraps inside it.
+
+A table cell that starts with = or := (a formula) is drawn in the formula color. Emphasis in table cells (~*bold*~, ~/italic/~, ~_underline_~, ~+strike+~, ~=verbatim=~, ~~code~~) is shown as in text; each cell is read alone, so a pair never spans two cells.
 
 ** Table formulas
 A ~#+TBLFM:~ line directly under a table holds its formulas, separated by ~::~. ~$3=$1+$2~ fills column 3 below the first rule; ~@5$3=vsum(@I..@II)~ sets one field. C-c C-c on the ~#+TBLFM:~ line recalculates the table. Example: ~| 2 | 3 |  |~ with ~#+TBLFM: $3=$1*$2~ gives 6. The examples file ~tables.org~ has more.
@@ -247,7 +266,9 @@ In the Outline view a link to an image file, such as ~[[file:diagrams/map.png]]~
 
 A picture is read from the same GitHub repository or WebDAV folder as the file, relative to the file (~../~ and ~/~ work as in a path). A missing file leaves the link as text and the message line says so. Only bracket links are drawn: ~[[file:a.png]]~ (also with a ~::~ search), and ~[[https://example.org][file:a.png]]~, whose description is the picture; C-u C-c C-x C-v also draws ~[[file:a.png][any text]]~. Pictures are kept for offline use.
 
-Pictures keep their own width, never wider than the screen. Settings, Emacs, Image width (~org-image-actual-width~) is a number of pixels, ~nil~ to use ~#+ATTR_ORG: :width 300~ (or ~#+ATTR_HTML~; ~300px~ and ~50%~ also work) above the paragraph, or ~(400)~ to use the attribute and 400 where there is none. Fetch remote images (~org-display-remote-inline-images~) is off; when on, ~[[https://example.org/a.png]]~ is loaded from its site.
+Pictures keep their own width, never wider than the screen. Settings, Emacs, Image width (~org-image-actual-width~) is a number of pixels, ~nil~ to use ~#+ATTR_ORG: :width 300~ (or ~#+ATTR_HTML~; ~300px~ and ~50%~ also work) above the paragraph, or ~(400)~ to use the attribute and 400 where there is none. Fetch remote images (~org-display-remote-inline-images~) is off; when on, ~[[https://example.org/a.png]]~ is loaded from its site, and a picture at a web address in a ~[[https://example.org][file:a.png]]~ link is too.
+
+Contact photos: a contact's PHOTO, ICON or AVATAR shows on its card in View, Contacts. A picture given as a data address, or as a file next to the contacts file, shows as it is; one at a web address also needs Fetch remote images. Settings, Emacs, Contact photos turns the contact pictures off. Example: ~contacts.org~.
 
 ** Attachments
 C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A key picks a command, as in Emacs: ~a~ attach files, ~c~ copy, ~m~ move (then asks to delete the original), ~l~ store a ~[[file:…]]~ link, ~p~ photo or video, ~r~ record audio, ~u~ from a URL, ~n~ new text file, ~b~ attach an open buffer, ~O~ open a text file in the app, ~o~ open (a text file in the Text view, a picture or PDF in the browser, anything else saved), ~O~ open in the app, ~x~ download one to the device, ~f~ the Folder view, ~d~ delete one, ~D~ delete all, ~s~ set DIR, ~S~ unset DIR, ~z~ sync the tag. In the Outline view the heading sheet has an Attach group and, once the heading is tagged ~ATTACH~, an Attach chip that opens the Folder view.
@@ -292,7 +313,7 @@ The headlines at the frame level (~#+OPTIONS: H:2~; 1 when not set) become slide
 ~#+BEAMER: \pause~ and ~#+ATTR_BEAMER: :overlay <+->~ on a list reveal step by step, ~#+begin_notes~ is speaker notes, and ~#+BEAMER_THEME~ picks Madrid, Berlin, Warsaw or dark (otherwise a light theme). Arrow keys, a swipe or a tap move through the slides; n shows the notes, o an overview and f full screen; printing gives one slide to a page. Example: ~slides.org~.
 
 ** Import
-Menu, Import turns a calendar or a contacts file into a new buffer of Org text. iCalendar (~.ics~) gives a heading per event or task: the time as a timestamp (a range, an all-day date or a repeater), ~TODO~ or ~DONE~ with SCHEDULED and DEADLINE for tasks, categories as tags, the location as a property and the description as the body. vCard (~.vcf~) gives contacts in the Tree or Flat layout you pick; what you export from there imports back unchanged. Example: ~contacts.org~.
+Menu, Import turns a calendar or a contacts file into a new buffer of Org text. iCalendar (~.ics~) gives a heading per event or task: the time as a timestamp (a range, an all-day date or a repeater), ~TODO~ or ~DONE~ with SCHEDULED and DEADLINE for tasks, categories as tags, the location as a property and the description as the body. vCard (~.vcf~) gives contacts in the Tree or Flat layout you pick (the layouts of org-vcard); it reads versions 2.1, 3.0 and 4.0, the three that Export writes, and what you export from there imports back unchanged. Example: ~contacts.org~.
 
 ** Dates
 C-c C-s schedules the heading and C-c C-d sets its deadline; C-c . inserts a timestamp and C-c ! an inactive one; on a timestamp they change it instead (the prompt starts from its date, a repeater stays, a time or range goes; with C-u the prompt shows the time, 00:00 when there is none, and the stamp keeps one). C-u C-c C-s and C-u C-c C-d take the schedule or the deadline away and log it.
@@ -301,8 +322,6 @@ The prompt takes a date (~2026-12-01~, ~dec 5~, ~12/5~, ~fri~ (the next Friday a
 
 In the Outline view the prompt also shows a month to tap, steppers for the hour and the minutes, and a No time switch. For Scheduled and Deadline it has a Repeat switch (type ~+~, ~++~ or ~.+~, a number and h, d, w, m or y), for a deadline a Warning switch (~-2d~), and Remove when a date is set. S-up and S-down on a timestamp change the part under the cursor: year, month, day (or weekday), hour, minute, or a repeater's number or unit; on either bracket they switch between active and inactive. S-left and S-right move the date a day.
 
-C-c C-x 0 starts the relative timer, or sets it back to zero (C-u asks for the time to start from, such as ~0:05:00~). C-c C-x . types the timer's value, such as ~0:12:40~, at the cursor and starts the timer the first time; with C-u it starts again from zero. C-c C-x , pauses the timer and lets it go on, and C-c C-x _ stops it. Example: ~dates.org~.
-
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one, on a SCHEDULED or DEADLINE line or on any active timestamp in the entry, and keeps it open.
 
 ** Clocking
@@ -310,9 +329,10 @@ C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ dr
 
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 
-** Clock reports
-A table cell that starts with = or := (a formula) is drawn in the formula color. Emphasis in table cells (~*bold*~, ~/italic/~, ~_underline_~, ~+strike+~, ~=verbatim=~, ~~code~~) is shown as in text; each cell is read alone, so a pair never spans two cells. Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
+** Timers
+C-c C-x 0 starts the relative timer, or sets it back to zero (C-u asks for the time to start from, such as ~0:05:00~). C-c C-x . types the timer's value, such as ~0:12:40~, at the cursor and starts the timer the first time; with C-u it starts again from zero. C-c C-x , pauses the timer and lets it go on, and C-c C-x _ stops it. Example: ~dates.org~.
 
+** Clock reports
 M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line, until you edit or press C-c C-c; C-u C-u counts only a time block you name. Settings, Emacs, Duration format sets how times read (h:mm by default).
 
 ** Effort
@@ -323,6 +343,8 @@ Settings, Emacs, Tag inheritance turns inheritance of tags on or off, or limits 
 
 ** Agenda files
 The agenda covers the files on the agenda files list, not the tabs that happen to be open; a file that is open shows its current text. C-c [ puts the current file on the list and C-c ] takes it off; C-' or C-, (org-cycle-agenda-files) visits the next file on the list, or the first one when the current tab is not on it or is the last; Settings, Emacs, Agenda files shows the list and adds files from any storage. A name that ends in / is a folder: it stands for the ~.org~ files directly inside it (not subfolders, dot files or other extensions), in alphabetical order. A file on the list that does not exist makes the agenda ask to remove it from the list or to abort. The list is saved as ~org-agenda-files~, the way an ~init.el~ would set it.
+
+Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
 
 ** Agenda
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else; tap a day to list its entries, and Agenda opens that day in the agenda. Settings, Emacs, Diary file names a file of diary entries (any storage name) and Diary in the agenda shows them with the category Diary, in the calendar too.
@@ -335,13 +357,7 @@ A line that starts with a space or a tab continues the entry above it, so a note
 
 An ~&~ before a date or a sexp keeps the entry in the agenda but leaves its day unmarked in the calendar. A sexp may run over indented lines in the diary file; in an Org file it is a single line.
 
-Birthdays: Settings, Emacs, Contacts files names your contacts files, and a ~%%(org-contacts-anniversaries)~ line in the diary or in an agenda file shows each contact's birthday as ~Birthday: Jane Doe (36th)~.
-
-Birthday property changes the property read (BIRTHDAY by default); its value is a date such as ~1990-11-23~, an Org timestamp, or ~11-23~ without a year. Both layouts that org-vcard writes work: the flat one, with ~:BIRTHDAY:~ in the heading's properties, and the tree one, where a child heading with ~:FIELDTYPE: birthday~ holds the date.
-
-Contacts: View, then Contacts, lists the contacts of your contacts files, both layouts of org-vcard. Type in the search field a name (an Emacs regexp, any case), ~#tag~ (~#friend ^an~ keeps the friends whose name starts with An) or ~field:text~ (~email:example.org~ keeps the contacts with a field that holds the text); a tap opens the card, which shows every property, the text under the heading and the contact's photo (a PHOTO, ICON or AVATAR given as a data address, a file next to the contacts file or, with remote images on, a web address; Settings, Emacs, Contact photos turns it off), and where an e-mail address, a phone number or an address opens the mail, phone or map app. A long note stops after four lines with Show more under it, and a long web address ends in an ellipsis (a tap still opens all of it); a tap on a value that opens nothing, or a long press on any value, copies it. With no Contacts files named, every agenda file is read, as org-contacts does. Edit changes the fields in a form, + New adds a contact in the layout Export, Contact layout names, and Delete removes one; The name at the top of the card opens its heading in the file, and ‹ Contacts goes back to the list. M-x org-contacts opens the list, org-contacts-agenda asks for a name first, and org-contacts-export-as-vcard writes ~contacts.vcf~. Edit shows a box for every field the contact has, named or not (X-FOO, PHOTO), and Add field adds the others; a change is written to that field in the contact's own layout.
-
-The calendar also lists holidays: Settings, Emacs, Holidays turns the General, Christian, Hebrew, Islamic, Bahá’í, Chinese and Solar categories on or off, and its Lisp form can ask for the full list of a calendar, such as ~(setq calendar-christian-all-holidays-flag t)~ or ~(setq calendar-hebrew-all-holidays-flag t)~ (Solar lists the equinoxes and solstices, and the daylight saving changes, in your time zone), Holidays in the agenda shows them as Diary lines, and Local holidays takes your own as Emacs forms, such as ~(holiday-fixed 3 14 "Pi Day")~, ~(holiday-float 11 4 4 "Fourth Thursday")~ or ~(holiday-sexp '(if (= year 2026) (list 7 4 year)) "Sexp day")~.
+Birthdays and holidays show in the agenda too; see Contacts and Holidays.
 
 View, then Agenda, lists what is scheduled, due or dated in the open files, by Day, Week, 2 weeks, Month or Year; the arrows, a swipe left or right, or f and b move through time, and a tap on a row goes to that heading. Overdue tasks show again on today ("Sched. 3x:" is three days late), deadlines show "In 3 d." as they near, and repeating tasks appear on each of their dates after today (before it, only the date written). A ~--2d~ after a scheduled date delays it, a ~-3d~ after a deadline warns that many days ahead, and ~<a>--<b>~ shows on every day between, as (1/3):, (2/3):. Views switches to the TODO list, a tags view (a match such as ~work+urgent~) or a search for words (a plain phrase, or ~+rent -{^\*}~ with ~+~, ~-~ and ~{regexp}~; a leading ~*~ looks in headings only). On a day with timed entries a time grid (8:00, 10:00 and so on, with a line for now on today) shows the free hours; Settings, Emacs, Agenda time grid turns it off.
 
@@ -349,9 +365,68 @@ Settings, Emacs, Agenda sorting sets org-agenda-sorting-strategy, which orders t
 
 Settings, Emacs, Agenda tag column (org-agenda-tags-column) puts the tags of an agenda line at a column: negative ends them there, positive starts them there.
 
-Org modules (Settings, Emacs, Org modules, ~org-modules~) lists the optional libraries that are on: ~org-habit~ turns on the habit graphs, ~ol-doi~ makes ~doi:~ links open doi.org and ~ol-irc~ makes ~irc:~ links open, ~org-tempo~ makes TAB (the Tab key, the pad's Tab in god-mode) expand a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~ to type the language, ~<q~ a quote block, likewise ~<e~ ~<v~ ~<c~ ~<C~ ~<a~ ~<h~ ~<l~ and ~<E~, and ~<A~ ~<H~ ~<L~ ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line (the last asks for a file); inside a source block nothing expands, ~org-checklist~ makes marking a task DONE that has ~:RESET_CHECK_BOXES: t~ on its own entry clear every checkbox in the entry and its child headings (a value other than ~t~ does not), and M-x ~org-reset-checkbox-state-subtree~ clears them on demand, updating the ~[n/m]~ and ~[n%]~ cookies; links of the other libraries (info, gnus, rmail, mhe, bbdb, w3m, eww, bibtex, docview) stay in the file as written. Habits: add org-habit to Org modules (Settings, Emacs, Org modules) and give an entry ~:STYLE: habit~ and a repeater, for example ~SCHEDULED: <2026-11-26 Thu .+1d/3d>~. Its agenda line ends in a graph of the last 21 days, today and the next 7, one cell per day: blue before it is due, green when it is due, yellow on the last day, red when late; ~*~ marks a day it was done and ~!~ today. The Habit settings (graph column, days before and after, show habits, only on today, show all today, done days always green, glyphs, scheduled past days) change it; examples/habits.org has some.
-
 Filter keeps some of the rows: by tag (~+work -home~), category (~+calls~), effort (~<1:00~, ~>0:30~, ~=2:00~; entries with no effort stay only for ~>~) and an Emacs regexp (~+rent~ keeps lines that match, ~-rent~ hides them). Top headline lists the top-level headings of the rows shown: pick one to keep only the entries under it, or to hide them; picking the same one again removes the filter. The filters show in the title and Clear all filters removes them. Views, Archived entries, shows the headings tagged ARCHIVE in the day, week, TODO and tags views (Archived trees), and the archive file of each agenda file as well (Trees and archive files); None, the default, leaves them out. ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads. Mark turns a tap into a mark; All and None mark every row or none, and Act on N sets the TODO state, adds or removes a tag, sets the priority, schedules or sets a deadline (the same date for every entry; ~++2d~ moves each entry's own date by two days), archives, archives to a sibling (an Archive heading beside it), refiles (one target; each entry becomes its last child, in the order marked, and may move to another file) or scatters every marked entry (each is scheduled a random 1 to N days from today). In the Text view C-c a a opens the agenda, C-c a t the TODO list, C-c a m tags and C-c a s a search.
+
+** Agenda line format
+Settings, Emacs, Agenda line format takes ~org-agenda-prefix-format~ and ~org-agenda-category-icon-alist~ as ~init.el~ writes them. The fields are ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs and ~%T~ last tag.
+: (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s")))
+
+** Holidays
+The agenda calendar lists holidays. Settings, Emacs, Holidays turns the General, Christian, Hebrew, Islamic, Bahá’í, Chinese and Solar categories on or off, and its Lisp form can ask for the full list of a calendar, such as ~(setq calendar-christian-all-holidays-flag t)~ or ~(setq calendar-hebrew-all-holidays-flag t)~ (Solar lists the equinoxes and solstices, and the daylight saving changes, in your time zone), Holidays in the agenda shows them as Diary lines, and Local holidays takes your own as Emacs forms, such as ~(holiday-fixed 3 14 "Pi Day")~, ~(holiday-float 11 4 4 "Fourth Thursday")~ or ~(holiday-sexp '(if (= year 2026) (list 7 4 year)) "Sexp day")~.
+
+Example: ~config.org~ (Holidays).
+
+** Sun, weather and diary lines
+These are diary lines (a ~%%(...)~ line in the diary or an agenda file; see Agenda) that show up in the agenda and the calendar.
+
+The diary line ~%%(diary-sunrise-sunset)~ shows each day's sunrise and sunset, such as ~Sunrise 7:04am (EST), sunset 5:01pm (EST) at 36.0N, 78.9W (9:56 hrs daylight)~, from ~calendar-latitude~ and ~calendar-longitude~ in the init file (~calendar-location-name~ names the place). Times can differ from Emacs by a minute. ~sunrise-sunset~ in the palette says today's times; with C-u it asks for a date first.
+
+~calendar-sunrise-sunset-month~ lists every day of the month the Calendar shows, and ~S~ (or the Sun button) in the Calendar says the times of the chosen day. All three need ~calendar-latitude~ and ~calendar-longitude~. ~calendar-time-display-form~ sets how the times read (for example ~(24-hours ":" minutes)~).
+
+For a line of your own, ~solar-sunrise-sunset~, ~solar-time-string~, ~calendar-current-date~, ~equal~, ~when~, ~let~, ~format~, ~apply~, ~car~, ~cadr~, ~nth~, ~string-replace~ and ~replace-regexp-in-string~ work inside a ~%%(...)~ diary line.
+
+The diary line ~%%(org-weather)~ shows today's conditions and forecast from Open-Meteo for the same place, such as ~Weather: Slight rain, 12(8-16)°C, 1013hPa, 71%, 14km/h, 20m~.
+
+~org-weather-format~ shapes it (%desc %icon %main, %tmorn %tday %teve %tnight, %tcur %tmin %tmax %tamin %tamax, %h %p %s %a, and the units %tu %hu %pu %su %au), ~org-weather-refresh-interval~ gives the hours between refreshes, and ~org-weather-temperature-unit~ and ~org-weather-speed-unit~ choose the units. M-x org-weather-refresh fetches it now; a refresh that fails keeps the last forecast.
+
+To show it on today's entry only, define ~(defun today-p () (equal date (calendar-current-date)))~ in the init file and use ~%%(when (today-p) (org-weather))~; functions you define with ~defun~ can be called from diary sexps, and ~date~ is the date being checked.
+
+In an Org file, a timestamp in a heading shows that heading on its day, and ~<%%(...)>~ shows it on each day the sexp holds: in the heading, in the text below it, or after ~SCHEDULED:~ or ~DEADLINE:~ (the agenda says Scheduled: or Deadline:). A time after the sexp, as in ~<%%(diary-float t 4 4) 10:00-11:00>~, gives the entry its time. The entry shows the heading as written, whatever the sexp returns; for a line of computed text, such as sun times, use a ~%%(...)~ line at the left margin.
+
+Example: ~diary.org~.
+
+** Habits
+Add org-habit to Org modules and give an entry ~:STYLE: habit~ and a repeater, for example ~SCHEDULED: <2026-11-26 Thu .+1d/3d>~. Its agenda line ends in a graph of the last 21 days, today and the next 7, one cell per day: blue before it is due, green when it is due, yellow on the last day, red when late; ~*~ marks a day it was done and ~!~ today. The Habit settings (graph column, days before and after, show habits, only on today, show all today, done days always green, glyphs, scheduled past days) change it;
+
+Example: ~habits.org~.
+
+** Contacts
+Contacts come from the files named in Settings, Emacs, Contacts files. With no Contacts files named, every agenda file is read, as org-contacts does. The layouts are those of org-vcard, the Emacs package that turns contacts into vCards and back, so files it wrote open as they are, and Import and Export (vCard) use the same two: the flat one, with the fields as properties of the heading, and the tree one, where child headings hold the fields (a child with ~:FIELDTYPE: birthday~ holds the date).
+
+View, then Contacts, lists the contacts. Type in the search field a name (an Emacs regexp, any case), ~#tag~ (~#friend ^an~ keeps the friends whose name starts with An) or ~field:text~ (~email:example.org~ keeps the contacts with a field that holds the text).
+
+A tap opens the card, which shows every property, the text under the heading and the contact's photo (a PHOTO, ICON or AVATAR given as a data address, a file next to the contacts file or, with remote images on, a web address; Settings, Emacs, Contact photos turns it off), and where an e-mail address, a phone number or an address opens the mail, phone or map app. A long note stops after four lines with Show more under it, and a long web address ends in an ellipsis (a tap still opens all of it); a tap on a value that opens nothing, or a long press on any value, copies it.
+
+Edit changes the fields in a form, + New adds a contact in the layout Export, Contact layout names, and Delete removes one. The name at the top of the card opens its heading in the file, and ‹ Contacts goes back to the list. Edit shows a box for every field the contact has, named or not (X-FOO, PHOTO), and Add field adds the others; a change is written to that field in the contact's own layout.
+
+M-x org-contacts opens the list, org-contacts-agenda asks for a name first, and org-contacts-export-as-vcard writes ~contacts.vcf~.
+
+Birthdays: a ~%%(org-contacts-anniversaries)~ line in the diary or in an agenda file shows each contact's birthday as ~Birthday: Jane Doe (36th)~.
+
+Birthday property changes the property read (BIRTHDAY by default); its value is a date such as ~1990-11-23~, an Org timestamp, or ~11-23~ without a year. The flat layout keeps ~:BIRTHDAY:~ in the heading's properties; in the tree layout a child heading with ~:FIELDTYPE: birthday~ holds the date.
+
+Example: ~contacts.org~.
+
+** Org modules
+Org modules (Settings, Emacs, Org modules, ~org-modules~) lists the optional libraries that are on, for example ~(setq org-modules '(org-habit ol-doi))~.
+
+- org-habit :: turns on the habit graphs (see Habits).
+- org-tempo :: makes TAB (the Tab key, the pad's Tab in god-mode) expand a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~ to type the language, ~<q~ a quote block, likewise ~<e~ ~<v~ ~<c~ ~<C~ ~<a~ ~<h~ ~<l~ and ~<E~, and ~<A~ ~<H~ ~<L~ ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line (the last asks for a file); inside a source block nothing expands.
+- org-checklist :: makes marking a task DONE that has ~:RESET_CHECK_BOXES: t~ on its own entry clear every checkbox in the entry and its child headings (a value other than ~t~ does not), and M-x ~org-reset-checkbox-state-subtree~ clears them on demand, updating the ~[n/m]~ and ~[n%]~ cookies.
+- ol-doi, ol-irc :: ~doi:~ links open doi.org and ~irc:~ links open.
+- ol-info, ol-gnus, ol-rmail, ol-mhe, ol-bbdb, ol-w3m, ol-eww, ol-bibtex, ol-docview :: links of these libraries stay in the file as written.
+
+Example: ~outline.org~ (Weekly chores).
 
 ** Capture
 C-c c (or Menu, Commands, Capture) lists the capture templates by key and description. Tap one, or type its key, answer its questions, edit the text, and Save files it into the template's target; Cancel drops it.
@@ -363,6 +438,16 @@ Emacs's own template, ~t~ Task, which files a TODO under Tasks, is there until y
   '(("t" "Todo" entry (file+headline "notes.org" "Inbox")
      "* TODO %?\n")))
 #+end_example
+
+To save a web page from your phone, share it to Serita (Android; see Android app) and use a template that files the shared link as a task under a Web heading:
+
+#+begin_example
+(setq org-capture-templates
+  '(("w" "Web page" entry (file+headline "inbox.org" "Web")
+     "* TODO Read %i\n  Added %U\n  %?")))
+#+end_example
+
+Choose Serita in the browser's Share menu, tap the ~w~ template, add a note if you like, and Save. ~%i~ is the shared text, ~%U~ the date and time, and ~%?~ is where the caret starts. Example: ~capture.org~.
 
 Capture templates can come from the init file (next section); ~add-to-list~ puts the newest template first, as in Emacs.
 
@@ -396,6 +481,8 @@ Which headings are listed is set as ~init.el~ writes it, in Settings, Emacs, Ref
 A target is a file (~nil~ is this one, ~org-agenda-files~ is the agenda files) with ~:maxlevel~, ~:level~, ~:tag~, ~:todo~ or ~:regexp~. ~org-refile-use-outline-path~ shows the path of each heading, ~org-reverse-note-order~ puts the subtree first instead of last, and ~org-refile-use-cache~ keeps the target list until you run Clear refile cache.
 
 C-c C-x C-a (or C-c $) archives the subtree into the file named in Settings, Emacs, Archive location, ~%s_archive::~ unless you change it; ~::* Archived~ keeps it in the same file under a heading. The entry records when and where it came from in ARCHIVE_TIME, ARCHIVE_FILE, ARCHIVE_OLPATH and ARCHIVE_CATEGORY properties. C-u C-c C-x C-a archives the entries below the heading that are not open TODOs (done ones, and ones with no keyword) one by one and keeps the heading, and C-u C-u does nothing. C-c C-x A moves it under an Archive heading among its siblings, and C-c C-x a toggles the ARCHIVE tag.
+
+Settings, Emacs, Archive marks done (nil, t or a keyword such as CANCELLED) marks a TODO heading done before it is archived, and Archive saves lists the properties kept on the archived entry (time, file, olpath, category, todo, itags). Refile new headings (Not allowed, Ask first or Allowed) adds New heading under… to the refile list: pick the parent and a title, and the heading is made at the end of the parent's subtree first.
 
 ** Encryption
 org-encrypt-entry encrypts the entry at the cursor: its heading, planning line and properties stay, and the rest of the subtree becomes one OpenPGP message. org-decrypt-entry turns it back. org-encrypt-entries and org-decrypt-entries do this for every entry tagged ~:crypt:~. Each asks for a passphrase (twice when encrypting); an empty one is refused. The entries are ordinary passphrase-encrypted OpenPGP (AES-256, the format ~gpg --symmetric~ and Emacs's org-crypt write), so Emacs and gpg open them and Serita opens theirs. The passphrase is asked each time; ~epa-file-cache-passphrase-for-symmetric-encryption~ ~t~ (Settings, Keys and editing, Reuse the passphrase) keeps the one you typed for the next entry or file until the page closes.
@@ -431,28 +518,12 @@ C-c C-z adds a note to the entry: a line ~- Note taken on [time]~ with your text
 
 When ~org-log-done~ is ~note~, the closing note takes the place of a repeating task's log line. ~org-log-note-headings~ (in the init file) changes the text of each kind of line, with ~%t~, ~%T~, ~%d~, ~%D~, ~%s~, ~%S~; Settings, Emacs, Note when a clock stops asks for a note under the clock line.
 
-The diary line ~%%(diary-sunrise-sunset)~ shows each day's sunrise and sunset, such as ~Sunrise 7:04am (EST), sunset 5:01pm (EST) at 36.0N, 78.9W (9:56 hrs daylight)~, from ~calendar-latitude~ and ~calendar-longitude~ in the init file (~calendar-location-name~ names the place). Times can differ from Emacs by a minute. ~sunrise-sunset~ in the palette says today's times; with C-u it asks for a date first.
-
-~calendar-sunrise-sunset-month~ lists every day of the month the Calendar shows, and ~S~ (or the Sun button) in the Calendar says the times of the chosen day. All three need ~calendar-latitude~ and ~calendar-longitude~. ~calendar-time-display-form~ sets how the times read (for example ~(24-hours ":" minutes)~).
-
-For a line of your own, ~solar-sunrise-sunset~, ~solar-time-string~, ~calendar-current-date~, ~equal~, ~when~, ~let~, ~format~, ~apply~, ~car~, ~cadr~, ~nth~, ~string-replace~ and ~replace-regexp-in-string~ work inside a ~%%(...)~ diary line.
-
-The diary line ~%%(org-weather)~ shows today's conditions and forecast from Open-Meteo for the same place, such as ~Weather: Slight rain, 12(8-16)°C, 1013hPa, 71%, 14km/h, 20m~.
-
-~org-weather-format~ shapes it (%desc %icon %main, %tmorn %tday %teve %tnight, %tcur %tmin %tmax %tamin %tamax, %h %p %s %a, and the units %tu %hu %pu %su %au), ~org-weather-refresh-interval~ gives the hours between refreshes, and ~org-weather-temperature-unit~ and ~org-weather-speed-unit~ choose the units. M-x org-weather-refresh fetches it now; a refresh that fails keeps the last forecast.
-
-To show it on today's entry only, define ~(defun today-p () (equal date (calendar-current-date)))~ in the init file and use ~%%(when (today-p) (org-weather))~; functions you define with ~defun~ can be called from diary sexps, and ~date~ is the date being checked.
-
-In an Org file, a timestamp in a heading shows that heading on its day, and ~<%%(...)>~ shows it on each day the sexp holds: in the heading, in the text below it, or after ~SCHEDULED:~ or ~DEADLINE:~ (the agenda says Scheduled: or Deadline:). A time after the sexp, as in ~<%%(diary-float t 4 4) 10:00-11:00>~, gives the entry its time. The entry shows the heading as written, whatever the sexp returns; for a line of computed text, such as sun times, use a ~%%(...)~ line at the left margin.
-
 Settings, Emacs, Log into drawer names the drawer (such as LOGBOOK) that holds the log line of a repeating task; empty leaves the line in the text. Log repeats is Time, Note or Off: Time adds the log line, Note asks for a note under it too (saving it empty adds the line alone; Skip and the cross cancel the note and add nothing), Off records nothing when a repeating task is done.
 
-Settings, Emacs, Archive marks done (nil, t or a keyword such as CANCELLED) marks a TODO heading done before it is archived, and Archive saves lists the properties kept on the archived entry (time, file, olpath, category, todo, itags). Refile new headings (Not allowed, Ask first or Allowed) adds New heading under… to the refile list: pick the parent and a title, and the heading is made at the end of the parent's subtree first.
+~user-login-name~ and ~user-full-name~ are what ~%u~ and ~%U~ give in a log heading.
 
 ** Settings
 Menu, then Settings, sets up GitHub (owner, repository, branch, token), WebDAV (address, user, password) and Syncing. They are kept in this browser, on this device. Each of these sheets ends in ‹ Settings (back, nothing saved), Reset and Save; the × leaves without saving.
-
-Settings, Syncing mirrors your agenda files into a calendar (CalDAV) and your contacts files into an address book (CardDAV) on your own server, such as Radicale or Nextcloud, so the items show up, with alarms, in your phone's calendar app. Create the calendar and the address book on the server first, then enter their addresses; a blank address turns that one off. Tick Use WebDAV credentials to sign in as your WebDAV user, or untick it to enter a user name and password once for both. It is one way: the server follows your files, and edits made in a calendar app are overwritten, so give it a calendar of its own. What goes in is what the Agenda shows over a window of days back and days ahead (30 and 183 unless you change them): scheduled, deadline and timestamp entries, repeats, the diary, holidays, birthdays and today's weather and sun lines, so the agenda's own settings decide what is synced. Completed items and the overdue and warning entries are left out. Each event has the heading's title, time, tags, ~:LOCATION:~ and body (the ~org-icalendar-include-body~ and ~org-icalendar-exclude-tags~ settings apply), and a timed event rings ~appt-message-warning-time~ minutes before (12; set it in the init file). Contacts go in as one vCard each. If the server refuses an item, the others still go in; the sheet names the refused ones and the next sync tries them again. An event older than the window leaves the calendar. Only objects the app made (named ~serita-…~) are replaced or deleted. It syncs at launch, and the calendar again when a new weather forecast arrives; Sync does it now, and Rebuild deletes the app's objects and sends them all again; tick Calendar, Contacts or both to choose what they act on. After a refused password, automatic syncing waits until you save the settings or press Sync. The server must allow cross-origin requests, including ~PUT~, ~DELETE~ and ~PROPFIND~ with the ~Authorization~, ~Content-Type~ and ~Depth~ headers.
 
 The search field at the top of Settings finds any setting, whichever screen it is on: type part of its name, its Emacs variable (~org-log~, ~org-tags-column~) or a related word (shift arrow). Tap a result to change it there; you return to the results.
 
@@ -463,6 +534,22 @@ Export writes an Org file of your settings. Give it a passphrase to encrypt the 
 If someone changes a file on the server before you save, you can merge the two copies, keep yours, or use theirs.
 
 When you switch to a tab or return to the app, an open file is compared with storage: one without unsaved edits is reloaded, and one with edits says it changed, and saving then asks which copy to keep. Saves made offline are sent when you are back online; the mode line shows how many are waiting. If one clashed with a newer server copy, a list names the files and each is settled the same way.
+
+** Syncing
+Settings, Syncing mirrors your agenda files into a calendar (CalDAV) and your contacts files into an address book (CardDAV) on your own server, such as Radicale or Nextcloud, so the items show up, with alarms, in your phone's calendar app. Create the calendar and the address book on the server first, then enter their addresses; a blank address turns that one off. Tick Use WebDAV credentials to sign in as your WebDAV user, or untick it to enter a user name and password once for both.
+
+It is one way: the server follows your files, and edits made in a calendar app are overwritten, so give it a calendar of its own. What goes in is what the Agenda shows over a window of days back and days ahead (30 and 183 unless you change them): scheduled, deadline and timestamp entries, repeats, the diary, holidays, birthdays and today's weather and sun lines, so the agenda's own settings decide what is synced. Completed items and the overdue and warning entries are left out.
+
+Each event has the heading's title, time, tags, ~:LOCATION:~ and body (the ~org-icalendar-include-body~ and ~org-icalendar-exclude-tags~ settings apply), and a timed event rings ~appt-message-warning-time~ minutes before (12; set it in the init file). Contacts go in as one vCard each. If the server refuses an item, the others still go in; the sheet names the refused ones and the next sync tries them again. An event older than the window leaves the calendar. Only objects the app made (named ~serita-…~) are replaced or deleted.
+
+It syncs at launch, and the calendar again when a new weather forecast arrives; Sync does it now, and Rebuild deletes the app's objects and sends them all again; tick Calendar, Contacts or both to choose what they act on. After a refused password, automatic syncing waits until you save the settings or press Sync.
+
+The server must allow cross-origin requests, including ~PUT~, ~DELETE~ and ~PROPFIND~ with the ~Authorization~, ~Content-Type~ and ~Depth~ headers.
+
+Example: ~export.org~ (Syncing the agenda to a calendar).
+
+** Debugging
+Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), and each request Syncing sent with what the server answered and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export or Sync, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on. Check layers measures the open file's text area and the layer that draws its links and highlights (sizes, fonts, and the first row where they stop lining up) and shows the result in the log area; Copy copies it. It runs only when you press it and stores nothing.
 
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.
@@ -478,10 +565,6 @@ Share to Serita: share text or a link from another app and choose Serita. The ca
 ~mailto:~, ~news:~, ~irc:~, ~http:~ and ~https:~ links open in the phone's own app for them (C-c C-o).
 
 C-c C-v t tangles beside the file when the file is in a folder you chose. A file opened from another app has no folder beside it: the first tangle asks you to choose one, and Serita uses it for that file from then on.
-
-** Agenda line format
-Settings, Emacs, Agenda line format takes ~org-agenda-prefix-format~ and ~org-agenda-category-icon-alist~ as ~init.el~ writes them. The fields are ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs and ~%T~ last tag.
-: (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s")))
 
 * Run the checks and tests
 Needs Node 22 or later and no packages.

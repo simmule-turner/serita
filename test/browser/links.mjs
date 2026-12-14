@@ -80,6 +80,18 @@ await page.click('#back');
 await page.waitForTimeout(200);
 ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'Back after following a link stays in the Outline view');
 
+// A link to a file that is not open yet leaves Back behind: it shows, and a tap returns to the file the link was in
+await page.click('#btn-view'); await btn('Text').click();
+await at('* Home\n[[file:outline.org][Older Journals]]\n', 1);
+await page.click('#btn-view'); await btn('Outline').click();
+const originTab = await page.locator('.tab.current').textContent();
+await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).click();
+await page.waitForTimeout(500);
+ok(!(await page.locator('#back').evaluate((e) => e.hidden)) && (await page.locator('.tab.current').textContent()).startsWith('outline.org'), 'a link to a file that was not open opens it and shows Back');
+await page.click('#back');
+await page.waitForTimeout(300);
+ok((await page.locator('.tab.current').textContent()) === originTab, 'Back goes to the file the link was in');
+
 // A link in a heading is not inside a button: a screen reader reaches the link and the text next to it, and a tap on the text still opens the heading's actions
 await page.click('#btn-view'); await btn('Text').click();
 await at('* Read [[https://orgmode.org/][the guide]] today\n', 1);

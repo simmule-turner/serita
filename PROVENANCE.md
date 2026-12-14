@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.71 (Back after a link, Guide sections)
+
+- Original code: `hereNow` and `leaveHere(from)` in `app/main.js` record the place before a file opens, so Back returns after a link to a file that was not open; `test/browser/links.mjs` covers it, and `test/browser/commands.mjs` takes its short swipe at the top edge of the agenda.
+- Original documentation: `README.org` (new and reorganized sections, from the project's own text and the public vCard and org-vcard descriptions; no source read), `examples/capture.org` (web page sharing).
+
 ### 0.17.70 (Outline TODO changes use org-todo)
 
 - Original code: the Outline's state chip, heading sheet and todo command in `app/main.js` now run `todoStep` (the `org-todo` path), and `test/browser/resetboxes.mjs` covers the chip on a non-repeating and a repeating task.

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.71
+Back now shows after you follow a link to a file that was not open yet, and returns to the file the link was in; before, opening the file hid the place to return to, so Back stayed hidden or went somewhere older. The Guide is reorganized: Contacts, Habits, Holidays, Org modules, Syncing, Outline view, Lists and checkboxes, Narrowing, Timers, Mode line, Debugging, and Sun, weather and diary lines each have their own section, and Import and Inline images say which vCard versions and which remote and contact pictures work. Capture gains an example for sharing a web page to Serita.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.70
 Changing a TODO state in the Outline view (the state chip, the heading sheet) now does what M-x org-todo does in the Text view: a repeating task moves its date on, logging and the closing stamp apply, and with org-checklist in Org modules a task with `:RESET_CHECK_BOXES: t` has its checkboxes cleared. Before, the Outline only swapped the keyword, so none of that happened there.
 Verified: the related browser tests and the full unit run.
