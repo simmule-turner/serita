@@ -92,6 +92,17 @@ await page.click('#back');
 await page.waitForTimeout(300);
 ok((await page.locator('.tab.current').textContent()) === originTab, 'Back goes to the file the link was in');
 
+// Back after a link lands on the line of the link, not on the last heading
+await page.click('#btn-view'); await btn('Text').click();
+await at(Array.from({ length: 80 }, (_, i) => (i === 30 ? '* Middle\n[[file:outline.org][Older Journals]]' : `* Heading ${i}\nsome text`)).join('\n') + '\n', 1);
+await page.click('#btn-view'); await btn('Outline').click();
+await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).scrollIntoViewIfNeeded();
+await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).click();
+await page.waitForTimeout(400);
+await page.click('#back');
+await page.waitForTimeout(600);
+ok(await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Back shows the line the link was on');
+
 // A link in a heading is not inside a button: a screen reader reaches the link and the text next to it, and a tap on the text still opens the heading's actions
 await page.click('#btn-view'); await btn('Text').click();
 await at('* Read [[https://orgmode.org/][the guide]] today\n', 1);

@@ -1,0 +1,48 @@
+// God-mode in the Outline view: Left and Right fold and unfold the drawer or list item under the tinted row, as they do a heading, in headless Chrome.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godfold: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+await page.fill('#editor', '* TODO Task\nSCHEDULED: <2026-12-15 Tue .+1d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n:LOGBOOK:\n- State "DONE" from "TODO" [2026-12-14 Mon 08:00]\n:END:\n- item\n  - child\n');
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#godbtn');
+const rows = () => page.evaluate(() => [...document.querySelectorAll('#outline .ol-line')].map((r) => r.textContent.trim()));
+await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+await page.keyboard.press('ArrowLeft');
+await page.waitForTimeout(200);
+ok(!(await rows()).includes(':STYLE: habit'), 'Left folds the properties drawer');
+await page.keyboard.press('ArrowRight');
+await page.waitForTimeout(200);
+ok((await rows()).includes(':STYLE: habit'), 'Right unfolds it');
+await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+await page.keyboard.press('ArrowLeft');
+await page.waitForTimeout(200);
+ok(!(await rows()).includes('- child'), 'Left folds a list item with a sublist');
+// A table: RET edits the cell under the tint, TAB goes to the next cell
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.fill('#editor', '| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n');
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+if (!(await page.locator('#godbar').isVisible())) await page.click('#godbtn');
+const cur = () => page.evaluate(() => document.querySelector('.godcell')?.textContent.trim());
+for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
+for (let i = 0; i < 8 && (await cur()) !== '1'; i++) await page.keyboard.press('ArrowDown');
+ok((await cur()) === '1', `the tint is on the first cell of a table row (${await cur()})`);
+await page.keyboard.press('Tab');
+ok((await cur()) === '2', 'TAB moves to the next cell');
+await page.keyboard.press('Tab');
+ok((await cur()) === '3', 'TAB at the end of a row goes to the next row');
+await page.keyboard.press('Enter');
+await page.locator('.sheet').last().getByRole('textbox').fill('three');
+await page.locator('.sheet').last().getByRole('button', { name: 'Save', exact: true }).click();
+await page.waitForTimeout(300);
+ok((await page.locator('#outline').textContent()).includes('three'), 'RET opens the cell for editing and Save writes it');
+ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+await close();
+if (failed) process.exit(1);

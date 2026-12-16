@@ -14,6 +14,8 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 - Save :: writes the current tab to its file.
 - Save as :: writes it to another storage or name; with Device files, your device's save dialog opens.
 - Save some buffers :: asks in the minibuffer about each unsaved tab, in the Text and the Outline view: ~y~ saves, ~n~ skips, ~!~ saves this and the rest, ~.~ saves this one and stops, ~q~ (or ~C-g~) stops, ~C-r~ views the tab read-only and ~C-h~ lists the keys; each key is also a button. ~d~ shows the tab against its file in a read-only ~*Diff*~ tab, which you can scroll and search while the question is up (Diff mode: ~n~, TAB and ~M-n~ go to the next hunk and ~p~ and ~M-p~ to the previous, ~N~ and ~P~ (or ~M-N~, ~M-P~) to the next and previous file, ~k~ removes the hunk at point (the whole file when it is the file's only hunk) and ~K~ the whole file, both onto the kill ring, ~q~ closes it; ~M-x diff-mode~ and files ending in .diff or .patch use it too); when the questions end you are back on the tab you started from.
+- Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs says ~Newest in GitHub~ with Diffs (shows what Update would change in a ~*Diff*~ buffer), Update (loads it, and Undo takes it back) and Keep (hides the line until the copy changes again). If you saved over a newer copy, the line offers Diffs, Update and Overwrite; Merge replaces Update when the two copies' changes do not overlap. A file removed from the store offers Recreate and Keep.
+- Undo after a restart :: each tab keeps its undo and redo history (the last 100 steps, up to 200 KB) when the app closes, as long as the text is unchanged since; encrypted files keep none.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
 
 ** Views
@@ -51,7 +53,7 @@ The heading sheet groups its commands: Text, Attach and Subtree on the left; Ins
 - M-x org-list-repair :: renumbers an ordered list and fixes the counts of the parent.
 - M-x org-reset-checkbox-state-subtree :: clears every checkbox of the entry and its children (see Org modules for ~:RESET_CHECK_BOXES:~).
 
-A checkbox toggles when you tap it. The checkbox of the item above it follows, and so do the boxes of the other items of that list that have boxes below them; every ~[2/4]~ or ~[50%]~ count in that section (up to the next heading) is counted again. A list item folds with its arrow, like a heading.
+A checkbox toggles when you tap it. The checkbox of the item above it follows, and so do the boxes of the other items of that list that have boxes below them; every ~[2/4]~ or ~[50%]~ count in that section (up to the next heading) is counted again. A list item folds with its arrow, like a heading. Edit item opens the item's own lines (its text and the lines that continue it, not its sublist) in one box, like Edit entry.
 
 Example: ~outline.org~ (Weekly chores, Moving list items in the Outline view).
 
@@ -121,6 +123,8 @@ God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the fl
 - Esc :: cancels a half-typed sequence, or turns god-mode off.
 
 In the Info and Help tabs the g button and the pad work too, and the keys are Info's. One row of the node is tinted: ~n~ and ~p~ (and Down and Up) move it, Right does what Return does on it (follows its link), and Left goes back in the history. ~SPC ]~ is the next node and ~SPC [~ the previous one.
+
+In the Outline view the tint also sits on drawers and list items: Left folds and Right unfolds them as it does a heading. On a table row Left and Right move between cells, Tab goes to the next cell (and to the next row at the end of one), and Return edits the cell in a box; the pad stays above the keyboard.
 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 
@@ -407,7 +411,7 @@ View, then Contacts, lists the contacts. Type in the search field a name (an Ema
 
 A tap opens the card, which shows every property, the text under the heading and the contact's photo (a PHOTO, ICON or AVATAR given as a data address, a file next to the contacts file or, with remote images on, a web address; Settings, Emacs, Contact photos turns it off), and where an e-mail address, a phone number or an address opens the mail, phone or map app. A long note stops after four lines with Show more under it, and a long web address ends in an ellipsis (a tap still opens all of it); a tap on a value that opens nothing, or a long press on any value, copies it.
 
-Edit changes the fields in a form, + New adds a contact in the layout Export, Contact layout names, and Delete removes one. The name at the top of the card opens its heading in the file, and ‹ Contacts goes back to the list. Edit shows a box for every field the contact has, named or not (X-FOO, PHOTO), and Add field adds the others; a change is written to that field in the contact's own layout.
+The card lists only the fields that hold something: e-mail, phone and address first (home, then work), then the other fields, then the note and the photo. Edit shows the same fields; Add field adds one that is missing, in its place. Edit changes the fields in a form, + New adds a contact in the layout Export, Contact layout names, and Delete removes one. The name at the top of the card opens its heading in the file, and ‹ Contacts goes back to the list. Edit shows a box for every field the contact has, named or not (X-FOO, PHOTO), and Add field adds the others; a change is written to that field in the contact's own layout.
 
 M-x org-contacts opens the list, org-contacts-agenda asks for a name first, and org-contacts-export-as-vcard writes ~contacts.vcf~.
 

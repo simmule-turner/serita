@@ -132,3 +132,9 @@ With org-checklist in Settings, Emacs, Org modules, marking this task DONE moves
   - [X] A sub-item
 - Third item
 Tap the text of an item for its sheet: Move up and Move down take the item with its sublist, Indent and Outdent change its level, Toggle checkbox adds or takes away the box, and Update cookie counts a [n/m] again. A finished CLOCK line offers Update time.
+
+* Editing an item in several lines
+- Shopping list for Saturday
+  continue on a second line
+  - eggs
+Tap the item, then Edit item: its two lines open in one box and the sublist stays where it is.

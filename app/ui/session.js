@@ -67,6 +67,31 @@ export function createSession({ app, openArchived = () => false }) {
   };
 
   const HISTORY = 200;
+  // The undo and redo lists across a restart: each step is stored as the change from the text next to it, and only while the text is the one it was saved for.
+  const KEPT_STEPS = 100;
+  const KEPT_BYTES = 200000;
+  const hashOf = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return `${t.length}:${x}`; };
+  const packList = (text, list) => {
+    const out = [];
+    let cur = text;
+    let bytes = 0;
+    for (let i = list.length - 1; i >= 0 && out.length < KEPT_STEPS; i--) {
+      const d = diff(cur, list[i]);
+      bytes += d.insert.length + 24;
+      if (bytes > KEPT_BYTES) break;
+      out.push([d.from, d.to, d.insert]);
+      cur = list[i];
+    }
+    return out;
+  };
+  const unpackHistory = (e, text) => (e.history && e.history.of === hashOf(text)
+    ? { undo: unpackList(text, e.history.undo ?? []), redo: unpackList(text, e.history.redo ?? []) } : { undo: [], redo: [] });
+  const unpackList = (text, steps) => {
+    const list = [];
+    let cur = text;
+    for (const [from, to, insert] of steps) { cur = cur.slice(0, from) + insert + cur.slice(to); list.unshift(cur); }
+    return list;
+  };
   /** The patch with the undo history updated: the text before the edit is kept, and redo is dropped. `group` joins quick typing into one step. */
   const record = (b, patch, group) => {
     if (patch.text === b.text) return patch;
@@ -185,6 +210,7 @@ export function createSession({ app, openArchived = () => false }) {
         buffers: kept.map((b) => ({
           name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
+          ...(b.undo.length || b.redo.length ? { history: { of: hashOf(b.text), undo: packList(b.text, b.undo), redo: packList(b.text, b.redo) } } : {}),
         })),
       };
     },
@@ -202,14 +228,14 @@ export function createSession({ app, openArchived = () => false }) {
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -303,8 +329,8 @@ export function createSession({ app, openArchived = () => false }) {
     },
 
     /**
-     * Compares an open file with storage. Without unsaved edits a changed file is reloaded. Returns 'same', 'reloaded',
-     * 'changed' (it changed and the buffer has unsaved edits), 'gone' (it is no longer in storage) or 'new' (not saved yet).
+     * Compares an open file with storage. Nothing is loaded: a changed file is reported and the person decides (`update`).
+     * Returns 'same', 'changed', 'gone' (it is no longer in storage) or 'new' (not saved yet).
      */
     async check(id) {
       const b = find(id);
@@ -312,10 +338,28 @@ export function createSession({ app, openArchived = () => false }) {
       const r = await app.storage.read(b.name);
       if (!r) return 'gone';
       if (r.version === b.version) return 'same';
-      if (b.text !== b.saved) return 'changed';
-      replace(b.id, { ...retext(b, r.text), saved: r.text, version: r.version });
+      replace(id, { seen: r.version });
+      return 'changed';
+    },
+
+    /** The version of storage that `check` last reported as different, so a copy the person chose to keep is not reported again. */
+    seen(id) { return find(id).seen ?? null; },
+
+    /** The stored copy of a file: { text, version }, or null when it is gone. */
+    async theirs(id) {
+      const b = find(id);
+      const r = await app.storage.read(b.name);
+      return r ? { text: r.text, version: r.version } : null;
+    },
+
+    /** Takes the stored copy (or `text`, a merge made from it) as the buffer. One undo step; the unsaved edits are in it. Returns false when the file is gone. */
+    async update(id, text) {
+      const b = writable(id);
+      const r = await app.storage.read(b.name);
+      if (!r) return false;
+      replace(id, { ...record(b, retext(b, text ?? r.text), false), saved: r.text, version: r.version, seen: undefined });
       changed();
-      return 'reloaded';
+      return true;
     },
 
     /** Three-way merge of a conflict: { clean, text } or the segments to choose from. */

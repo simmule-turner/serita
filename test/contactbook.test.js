@@ -91,3 +91,9 @@ test('finds by a property value', () => {
   assert.deepEqual(findContacts(all, { props: [{ key: 'email', value: 'EXAMPLE.com' }] }).map((c) => c.title), ['Jane Doe', 'John Smith']);
   assert.deepEqual(findContacts(all, { props: [{ key: 'Birthday', value: '1990' }] }).map((c) => c.title), ['Jane Doe']);
 });
+
+test('orderKeys puts e-mail, phone and address first, home before work, then the note and the photo last', async () => {
+  const { orderKeys } = await import('../core/contactbook.js');
+  assert.deepEqual(orderKeys(['NOTE', 'PHOTO', 'ORG', 'ADDRESS_WORK', 'EMAIL_WORK', 'EMAIL', 'ADDRESS_HOME', 'EMAIL_HOME', 'HOME_PHONE', 'WORK_PHONE', 'BIRTHDAY']),
+    ['EMAIL_HOME', 'EMAIL_WORK', 'EMAIL', 'HOME_PHONE', 'WORK_PHONE', 'ADDRESS_HOME', 'ADDRESS_WORK', 'ORG', 'BIRTHDAY', 'NOTE', 'PHOTO']);
+});

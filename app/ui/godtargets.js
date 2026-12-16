@@ -60,7 +60,7 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
  * on screen, so folded text is skipped; in a table Left and Right step along the row; on a heading they fold and unfold by a level. Return does what a
  * tap on the row does.
  */
-export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
+export function createOutlineTarget({ editCell, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
   let head = null;
   let col = 0;
   let on = false;
@@ -104,7 +104,6 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
       const row = here();
       if (!row) return;
       if (row.tagName === 'TR') { col += dir; target.paint(true); return; }
-      if (!row.classList.contains('ol-head')) return;
       const b = buffer();
       const r = stepFold(analysis().foldables, b.folds, head, dir, { openArchived: openArchived() });
       if (!r) return;
@@ -112,6 +111,17 @@ export function createOutlineTarget({ keys, keymap, root, analysis, buffer, setF
       message(r.state.toUpperCase());
     },
     async chord(chord, pending) {
+      if (!pending && (chord === 'RET' || chord === 'TAB')) {
+        const tr = here();
+        // In a table RET edits the cell under the tint and TAB moves to the next cell, going on to the next row at the end of one
+        if (tr?.tagName === 'TR' && chord === 'RET') { const j = col; await editCell(Number(tr.dataset.line), cells(tr).length ? j : 0); target.paint(true); return; }
+        if (tr?.tagName === 'TR') {
+          if (col + 1 < cells(tr).length) col += 1;
+          else { const all = stops().filter((e) => e.tagName === 'TR'); const next = all[all.indexOf(tr) + 1]; if (next) { head = Number(next.dataset.line); col = 0; } }
+          target.paint(true);
+          return;
+        }
+      }
       if (!pending && chord === 'RET') {
         const row = here();
         const click = row && (row.tagName === 'TR' ? cells(row)[col] : row.classList.contains('ol-head') ? row.querySelector('.title') : row);

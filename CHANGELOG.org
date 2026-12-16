@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.72
+A file that changed in GitHub or WebDAV is never loaded behind your back: one line under the tabs says "Newest in GitHub" with Diffs, Update and Keep, and Update can be undone. Undo history now survives a restart. Back returns to the line you tapped. God-mode folds drawers and list items, edits table cells with Tab and Return, and its pad stays above the keyboard. Chevrons line up at any text size, Edit item takes several lines, and contacts show only filled fields, email, phone and address first, note and photo last.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.71
 Back now shows after you follow a link to a file that was not open yet, and returns to the file the link was in; before, opening the file hid the place to return to, so Back stayed hidden or went somewhere older. The Guide is reorganized: Contacts, Habits, Holidays, Org modules, Syncing, Outline view, Lists and checkboxes, Narrowing, Timers, Mode line, Debugging, and Sun, weather and diary lines each have their own section, and Import and Inline images say which vCard versions and which remote and contact pictures work. Capture gains an example for sharing a web page to Serita.
 Verified: the related browser tests and the full unit run.

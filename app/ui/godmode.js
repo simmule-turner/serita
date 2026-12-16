@@ -35,15 +35,22 @@ export function createGodScreen({ card, button, bar, pad, store, label, send, to
   pad.replaceChildren(
     h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
     grip, up, ...keys, down);
-  const place = (x, y) => {
-    at.x = Math.min(Math.max(0, x), Math.max(0, window.innerWidth - pad.offsetWidth));
-    at.y = Math.min(Math.max(0, y), Math.max(0, window.innerHeight - pad.offsetHeight));
-    pad.style.left = `${at.x}px`; pad.style.top = `${at.y}px`;
+  // The pad stays inside what can be seen: with the keyboard open the visible part is shorter, and the pad rests above the keyboard without losing the place the person gave it.
+  const bounds = () => { const vv = window.visualViewport; return { w: window.innerWidth, h: vv ? vv.height + vv.offsetTop : window.innerHeight }; };
+  const clamp = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
+  const layout = () => {
+    if (pad.hidden) return;
+    const b = bounds();
+    pad.style.left = `${clamp(at.x ?? (b.w - pad.offsetWidth) / 2, b.w - pad.offsetWidth)}px`;
+    pad.style.top = `${clamp(at.y ?? b.h * 0.58, b.h - pad.offsetHeight)}px`;
   };
-  const layout = () => { if (pad.hidden) return; place(at.x ?? Math.max(0, (window.innerWidth - pad.offsetWidth) / 2), at.y ?? Math.max(0, window.innerHeight * 0.58)); };
+  const place = (x, y) => { const b = bounds(); at.x = clamp(x, b.w - pad.offsetWidth); at.y = clamp(y, b.h - pad.offsetHeight); layout(); };
+  window.addEventListener('resize', layout);
+  window.visualViewport?.addEventListener('resize', layout);
+  window.visualViewport?.addEventListener('scroll', layout);
   grip.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    const dx = e.clientX - at.x; const dy = e.clientY - at.y;
+    const r = pad.getBoundingClientRect(); const dx = e.clientX - r.left; const dy = e.clientY - r.top;
     const move = (ev) => place(ev.clientX - dx, ev.clientY - dy);
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); store.setItem('serita.godpad', JSON.stringify(at)); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);

@@ -70,6 +70,17 @@ await page.click('#godbtn');
 ok(await visible('#godbar'), 'god-mode turns on in the Outline view');
 await page.keyboard.press('c'); await page.keyboard.press('t');
 ok(await visible('.sheet') || /Task|Other/.test(await page.locator('#outline').textContent()), 'c t in the Outline view runs the command (it asks which heading)');
+// With the on-screen keyboard open the page is shorter: the pad stays in view, and goes back to its place when the keyboard closes
+const full = page.viewportSize();
+const padBox = async () => page.locator('#godpad').boundingBox();
+const before = await padBox();
+await page.setViewportSize({ width: full.width, height: Math.round(full.height * 0.45) });
+await page.waitForTimeout(300);
+const shrunk = await padBox();
+ok(shrunk.y + shrunk.height <= Math.round(full.height * 0.45) + 1, `the pad stays above the keyboard (${Math.round(shrunk.y + shrunk.height)} of ${Math.round(full.height * 0.45)})`);
+await page.setViewportSize(full);
+await page.waitForTimeout(300);
+ok(Math.abs((await padBox()).y - before.y) < 2, 'the pad returns to its place when the keyboard closes');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

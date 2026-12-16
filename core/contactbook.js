@@ -8,12 +8,22 @@ import { FIELDS, BY_FLAT, BY_TREE, orgHeadings, headProp, verseOf } from './vcar
 const LABELS = {
   EMAIL: 'Email', EMAIL_HOME: 'Email (home)', EMAIL_WORK: 'Email (work)', PHONE: 'Phone', CELL: 'Cell', LANDLINE: 'Landline', WORK_PHONE: 'Phone (work)',
   HOME_PHONE: 'Phone (home)', FAX: 'Fax', ADDRESS: 'Address', ADDRESS_HOME: 'Address (home)', ADDRESS_WORK: 'Address (work)', ORG: 'Organization',
-  TITLE: 'Job title', ROLE: 'Role', URL: 'URL', CATEGORIES: 'Categories', NICKNAME: 'Nickname', BIRTHDAY: 'Birthday', ANNIVERSARY: 'Anniversary', NOTE: 'Note',
+  TITLE: 'Job title', ROLE: 'Role', URL: 'URL', CATEGORIES: 'Categories', NICKNAME: 'Nickname', BIRTHDAY: 'Birthday', ANNIVERSARY: 'Anniversary', NOTE: 'Note', PHOTO: 'Photo',
 };
 /** The fields a contact can have, in the order the card lists them. */
 export const FIELD_KEYS = Object.keys(LABELS).filter((k) => k !== 'CATEGORIES');
-/** The fields the edit form always shows. */
-export const COMMON_KEYS = ['EMAIL', 'PHONE', 'ADDRESS', 'BIRTHDAY', 'NICKNAME', 'NOTE'];
+/** The fields the form of a new contact starts with. */
+export const COMMON_KEYS = ['EMAIL', 'PHONE', 'ADDRESS', 'NOTE'];
+const PHOTO_FIELDS = new Set(['PHOTO', 'ICON', 'AVATAR']);
+/**
+ * The keys in the order a card and the edit form show them: e-mail, phone, address (each home, then work, then the rest), the other fields,
+ * then the note, then the photo. Keys that rank alike keep their order.
+ */
+export function orderKeys(keys) {
+  const kind = (k) => (PHOTO_FIELDS.has(k) ? 5 : k === 'NOTE' ? 4 : k.startsWith('EMAIL') ? 0 : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(k) ? 1 : k.startsWith('ADDRESS') ? 2 : 3);
+  const place = (k) => (/(^|_)HOME(_|$)/.test(k) ? 0 : /(^|_)WORK(_|$)/.test(k) ? 1 : 2);
+  return keys.map((k, i) => [k, i]).sort((a, b) => kind(a[0]) - kind(b[0]) || (kind(a[0]) < 3 ? place(a[0]) - place(b[0]) : 0) || a[1] - b[1]).map(([k]) => k);
+}
 export { isContactDate };
 export const fieldLabel = (key) => LABELS[key] ?? key[0] + key.slice(1).toLowerCase().replace(/_/g, ' ');
 /** The properties that make a heading a contact (org-contacts's own names). */

@@ -87,7 +87,7 @@ import { exportLatex } from '../core/export-latex.js';
 import { exportAscii } from '../core/export-ascii.js';
 import { exportIcs, ICS_DEFAULTS } from '../core/export-ics.js';
 import { exportVcard, importVcf } from '../core/vcard.js';
-import { listContacts, findContacts, updateContact, addContact, deleteContact, fieldLabel, FIELD_KEYS, COMMON_KEYS, isContactDate } from '../core/contactbook.js';
+import { listContacts, findContacts, updateContact, addContact, deleteContact, fieldLabel, FIELD_KEYS, COMMON_KEYS, orderKeys, isContactDate } from '../core/contactbook.js';
 import { emacsRegexp } from '../core/regexp.js';
 import { parseStrategy } from '../core/agenda-sort.js';
 import { createSyncing } from './ui/syncing.js';
@@ -692,12 +692,17 @@ $('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.cl
 $('modeline').addEventListener('click', (e) => { if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto'](); });
 
 let tabsShown = '';
+/** The banner under the tabs: per buffer, what the person is asked about its stored copy; and the stored version each buffer's person chose to keep. */
+const staleBars = new Map();
+const keptVersion = new Map();
+
 function render() {
   Object.assign(scriptDisplay, { markers: hideMarkers(), entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
   const s = session.state();
   $('tabs').replaceChildren(...s.buffers.map((b) => h('span', { class: `tab${b.id === s.current ? ' current' : ''}` },
     h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, b.title + (b.dirty ? ' *' : '')),
     h('button', { 'aria-label': `Close ${b.title}`, onclick: () => closeBuffer(b.id) }, '×'))));
+  renderChangeBar();
   const tabKey = `${s.current}\u0000${s.buffers.length}`; // the current buffer's tab is always in view; asking for it makes the browser lay the page out, which is slow on a large file
   if (tabKey !== tabsShown) { tabsShown = tabKey; $('tabs').querySelector('.tab.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   const shown = s.buffers.find((x) => x.id === s.current);
@@ -1197,13 +1202,11 @@ function askClash({ name, theirsGone, mineGone, offline, merge: mergeFn }) {
   });
 }
 
+/** A save met a newer stored copy: the banner under the tabs asks what to do; nothing is written or loaded until a button is pressed. */
 async function conflict(c) {
-  const choice = await askClash({ name: c.name, theirsGone: c.theirs === null, mineGone: false, offline: false, merge: () => session.merge(c) });
-  if (choice === undefined) return false;
-  if (choice === 'mine') { session.settle(c, c.mine); return saveBuffer(c.id); }
-  if (choice === 'theirs') { session.settle(c, c.theirs); message('Loaded the server copy'); return false; }
-  session.settle(c, choice.merged);
-  message('Merged. Save to send it.');
+  const merged = c.theirs === null ? null : session.merge(c);
+  staleBars.set(c.id, { kind: 'save', conflict: c, merge: merged?.clean ? merged.text : null });
+  renderChangeBar();
   return false;
 }
 
@@ -3331,8 +3334,11 @@ function contactCard(c) {
   const row = (f) => h('div', { class: `item cfield${f.values.some((v) => v.includes('\n')) ? ' tall' : ''}` }, h('span', { class: 'meta' }, f.label),
     h('span', { class: 'cvals' }, ...f.values.map((v) => use(f, v)),
       (f.key === 'BIRTHDAY' || f.key === 'ANNIVERSARY') && !isContactDate(f.value) ? h('span', { class: 'cwarn' }, 'Not a date the agenda reads') : null));
-  const known = c.fields.filter((f) => !f.extra);
-  const extra = c.fields.filter((f) => f.extra);
+  // Only the fields that hold something, in the order orderKeys gives (a stable sort of the fields by their keys)
+  const shown = c.fields.filter((f) => f.value.trim());
+  const sorted = (fs) => { const order = orderKeys(fs.map((f) => f.key)); return [...fs].sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key)); };
+  const known = sorted(shown.filter((f) => !f.extra));
+  const extra = shown.filter((f) => f.extra);
   return panel((sheet, close) => {
     put(sheet, h('h2', {}, h('button', { class: 'cname', onclick: () => close('goto') }, c.title)), contactPhoto(c),
       h('div', { class: 'list' }, ...known.map(row)),
@@ -3348,8 +3354,10 @@ function contactCard(c) {
 
 /** The form for a contact, or a new one: the name and a box for each field. Saving writes the file's buffer; the file is saved as any other. */
 async function contactEdit(c, files) {
-  const keys = [...COMMON_KEYS];
-  for (const f of c?.fields ?? []) if (!keys.includes(f.key) && f.key !== 'N') keys.push(f.key); // every field the contact has, whether the book names it or not (N is the name)
+  // A new contact starts with the common fields; a contact shows the fields it holds (the rest come from Add field), the note and photo last
+  const keys = c ? [] : [...COMMON_KEYS];
+  for (const f of c?.fields ?? []) if (!keys.includes(f.key) && f.key !== 'N' && f.value.trim()) keys.push(f.key); // every field the contact has, whether the book names it or not (N is the name)
+  keys.splice(0, keys.length, ...orderKeys(keys));
   const inputs = new Map();
   let nameInput;
   let target = c?.file ?? files[0]?.name;
@@ -3367,7 +3375,7 @@ async function contactEdit(c, files) {
     rows.append(h('label', { class: 'field' }, h('span', { class: 'cap' }, 'Name'), nameInput));
     keys.forEach(addRow);
     put(sheet, h('h2', {}, c ? 'Edit contact' : 'New contact'), rows,
-      h('div', { class: 'row' }, h('button', { onclick: async () => { const rest = FIELD_KEYS.filter((k) => !inputs.has(k)); const k = await choose('Add field', rest.map((x) => ({ label: fieldLabel(x), value: x }))); if (k) { addRow(k); inputs.get(k).focus(); } } }, 'Add field'),
+      h('div', { class: 'row' }, h('button', { onclick: async () => { const rest = FIELD_KEYS.filter((k) => !inputs.has(k)); const k = await choose('Add field', rest.map((x) => ({ label: fieldLabel(x), value: x }))); if (k) { addRow(k); for (const x of orderKeys([...inputs.keys()])) rows.append(inputs.get(x).parentElement); inputs.get(k).focus(); } } }, 'Add field'),
         h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => { if (!nameInput.value.trim()) { message('Enter a name', true); return; } close(true); } }, 'Save')));
   });
   if (!done) return;
@@ -4163,6 +4171,17 @@ async function formulasSheet(line, j, rowNo) {
   }
 }
 
+/** Edit cell: the text box for one cell, as the Edit cell item of the cell sheet and RET in god-mode on a cell open it. */
+async function editCell(line, j) {
+  const b = currentBuffer();
+  const v = table.tableView(b.text, line);
+  const row = v?.rows.find((r) => r.line === line);
+  if (!row || row.rule) return;
+  const rowNo = v.rows.filter((r) => !r.rule && r.line <= line).length;
+  const v2 = await askText({ prompt: 'Cell:', title: `Edit ${columnName(j)}${rowNo}`, value: row.cells[j] ?? '', ok: 'Save' });
+  if (v2 !== undefined) tableEditAt(line, table.cellCol(currentBuffer().text, line, j), (t, l) => table.setField(t, l, j, v2), { place: false });
+}
+
 /** What a tap on a cell of a table in the Outline view opens. */
 async function cellSheet(line, j) {
   for (;;) {
@@ -4189,11 +4208,7 @@ async function cellSheet(line, j) {
     const direct = { blank: 'table-blank-field', 'copy-down': 'table-copy-down', 'field-info': 'table-field-info', 'copy-cells': 'table-copy-region', 'cut-cells': 'table-cut-region', 'paste-cells': 'table-paste-rectangle',
       import: 'table-import', transpose: 'table-transpose', sum: 'table-sum', debug: 'table-toggle-debug', mark: 'table-rotate-recalc-marks' };
     if (direct[what]) { await withFocus({ line, col: at() }, () => COMMANDS[direct[what]]()); if (what === 'field-info' || what === 'debug') continue; return; }
-    if (what === 'edit') {
-      const v2 = await askText({ prompt: 'Cell:', title: `Edit ${columnName(j)}${rowNo}`, value, ok: 'Save' });
-      if (v2 !== undefined) run((t, l) => table.setField(t, l, j, v2));
-      continue;
-    }
+    if (what === 'edit') { await editCell(line, j); continue; }
     const sub = {
       row: ['Row', [['Insert above', (t, l, c) => table.insertRow(t, l, c)], ['Insert below', (t, l, c) => table.insertRow(t, l, c, true)], ['Move up', (t, l, c) => table.moveRow(t, l, c, -1)], ['Move down', (t, l, c) => table.moveRow(t, l, c, 1)],
         ['Add rule below', (t, l, c) => table.insertHline(t, l, c)], ['Delete', table.deleteRow]]],
@@ -6071,7 +6086,18 @@ let wasKill = false;
 const cursorOffset = () => toFull(cur.proj, editor.selectionStart);
 
 /** Where the cursor is now, as a place Back can return to; null when no buffer is shown. */
-const hereNow = () => (shownId === null || !cur ? null : { kind: 'place', id: shownId, offset: cursorOffset() });
+/** The line last tapped in the Outline view: taps do not move the hidden cursor, so this is where the person was. */
+let tappedLine = null;
+$('outline').addEventListener('click', (ev) => {
+  const row = ev.target.closest?.('[data-line]');
+  if (row && shownId !== null) tappedLine = { id: shownId, line: Number(row.dataset.line) };
+}, true);
+const hereNow = () => {
+  if (shownId === null || !cur) return null;
+  const b = currentBuffer();
+  if (viewMode() === 'outline' && tappedLine?.id === shownId) return { kind: 'place', id: shownId, offset: lineOffset(b.text, Math.min(tappedLine.line, b.text.split('\n').length - 1)) };
+  return { kind: 'place', id: shownId, offset: cursorOffset() };
+};
 
 /** Records where the cursor is before a jump leaves it, so Back can return. `from` is a place taken earlier, before opening a file made the new buffer the one shown. */
 function leaveHere(from = hereNow()) {
@@ -6692,8 +6718,20 @@ async function itemSheet(line) {
     box: (t) => lists.boxCommand(t, line, 0, { list: 4 }), cookie: (t) => updateCookieAt(t, line, cookie.index + 1) };
   if (direct[what]) { try { runEdit(direct[what]); } catch (e) { failure(e); } return; }
   if (what === 'edit') {
-    const v = await askText({ prompt: 'Item:', title: 'Edit item', value: m[2], ok: 'Save' });
-    if (v !== undefined) runEdit((t) => { const ls = t.split('\n'); ls[line] = m[1] + v; return { text: ls.join('\n'), line }; });
+    // The item's own lines (its text and what continues it, not its sublist) in one box, like Edit entry; the continuation lines show without their indentation
+    const it = cur.a.items.find((x) => x.line === line);
+    const lines = b.text.split('\n');
+    const stop = it ? Math.max(line + 1, it.bodyEnd) : line + 1;
+    const own = lines.slice(line, stop);
+    const pad = ' '.repeat(m[1].length);
+    const shown = [m[2], ...own.slice(1).map((l) => (l.startsWith(pad) ? l.slice(pad.length) : l.trimStart()))].join('\n');
+    const v = await askBody(m[2].slice(0, 40) || '(empty item)', shown, b.text, { label: 'Edit item' });
+    if (v !== undefined) runEdit((t) => {
+      const ls = t.split('\n');
+      const [first, ...rest] = v.split('\n');
+      ls.splice(line, stop - line, m[1] + first, ...rest.map((l) => (l === '' ? l : pad + l)));
+      return { text: ls.join('\n'), line };
+    });
     return;
   }
   await withFocus({ line }, async () => {
@@ -7440,7 +7478,7 @@ const commandLabel = (command) => PALETTE.find((e) => e.command === command)?.la
 const godInput = $('godinput');
 const textTarget = createTextTarget({ keys: TEXT_KEYS, keymap, editor, mirror: $('mirror'), tint: $('godline'), h, focusPoint, focusEditor, pressKey, runChord, invoke, inTable,
   active: () => viewMode() === 'text' && !currentBuffer()?.kind });
-const outlineTarget = createOutlineTarget({ keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
+const outlineTarget = createOutlineTarget({ editCell: (line, j) => editCell(line, j), keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
   stepFold, openArchived: () => openArchived(), message: (...a) => message(...a), beep: () => beep(), runCommand: (c) => runCommand(c),
   active: () => viewMode() === 'outline' && !currentBuffer()?.kind });
 const infoTargets = {};
@@ -7515,17 +7553,79 @@ if (!bridge && 'serviceWorker' in navigator) {
 
 /** Looks at the open file in storage when you switch to it or come back to the app, and says what it found. A failed check stays quiet; saving reports a failure. */
 let missedNotice = null;
+const sourceLabel = (name) => providerLabel(parseName(name).provider);
+
 async function checkChanged(id) {
   try {
     const b = session.state().buffers.find((x) => x.id === id);
     if (!b) return;
     const r = await session.check(id);
-    // A tab in the background shows its notice when it comes back, so it is not missed
-    if (r === 'reloaded') { if (document.hidden) missedNotice = `${b.title} changed in storage; reloaded`; else message(`${b.title} changed in storage; reloaded`); }
-    else if (r === 'changed') message(`${b.title} changed in storage; saving will ask which copy to keep`, true);
-    else if (r === 'gone') message(`${b.title} is no longer in storage`, true);
+    const bar = staleBars.get(id);
+    if (r === 'changed') { if (!bar && keptVersion.get(id) !== session.seen(id)) staleBars.set(id, { kind: 'changed' }); }
+    else if (r === 'gone') { if (!bar && keptVersion.get(id) !== 'gone') staleBars.set(id, { kind: 'gone' }); }
+    else if (r === 'same' && (bar?.kind === 'changed' || bar?.kind === 'gone')) staleBars.delete(id);
+    renderChangeBar();
   } catch { /* offline or unreachable */ }
 }
+
+async function showChanges(id) {
+  const b = session.state().buffers.find((x) => x.id === id);
+  const bar = staleBars.get(id);
+  let from = b.text;
+  let to;
+  if (bar?.kind === 'updated') { from = bar.before; to = b.text; }
+  else if (bar?.kind === 'save') { if (bar.conflict.theirs === null) { message(`${b.title} is no longer in storage`, true); return; } to = bar.conflict.theirs; }
+  else { const t = await session.theirs(id); if (!t) { message(`${b.title} is no longer in storage`, true); return; } to = t.text; }
+  const temp = `buffer-content-${Array.from({ length: 6 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 62)]).join('')}`;
+  leaveHere();
+  session.openDiff(diffBufferText(b.name, b.title, from, to, currentTimeString(), temp));
+}
+
+async function updateFromStore(id) {
+  const b = session.state().buffers.find((x) => x.id === id);
+  const bar = staleBars.get(id);
+  const before = b.text;
+  const ok = await session.update(id, bar?.merge ?? undefined);
+  if (!ok) { message(`${b.title} is no longer in storage`, true); staleBars.set(id, { kind: 'gone' }); renderChangeBar(); return; }
+  const mine = { kind: 'updated', before, verb: bar?.merge ? 'Merged with' : 'Updated from' };
+  staleBars.set(id, mine);
+  setTimeout(() => { if (staleBars.get(id) === mine) { staleBars.delete(id); renderChangeBar(); } }, 30000);
+  renderChangeBar();
+}
+
+function keepMine(id) {
+  const bar = staleBars.get(id);
+  keptVersion.set(id, bar?.kind === 'gone' ? 'gone' : session.seen(id));
+  staleBars.delete(id);
+  renderChangeBar();
+}
+
+async function overwriteStore(id) {
+  const bar = staleBars.get(id);
+  staleBars.delete(id);
+  renderChangeBar();
+  session.settle(bar.conflict, bar.conflict.mine);
+  await saveBuffer(id);
+}
+
+function renderChangeBar() {
+  const el = $('changebar');
+  const id = session.state().current;
+  const b = session.state().buffers.find((x) => x.id === id);
+  const bar = staleBars.get(id);
+  if (!b || !bar || !b.name) { el.hidden = true; el.replaceChildren(); return; }
+  const where = sourceLabel(b.name);
+  const btn = (label, fn, aria) => h('button', { 'aria-label': aria ?? label, onclick: fn }, label);
+  const gone = bar.kind === 'gone' || (bar.kind === 'save' && bar.conflict.theirs === null);
+  const text = bar.kind === 'updated' ? `${bar.verb} ${where}` : gone ? `Removed from ${where}` : `Newest in ${where}`;
+  const buttons = bar.kind === 'updated' ? [btn('Undo', () => { stepHistory('undo'); staleBars.delete(id); renderChangeBar(); }), btn('Diffs', () => showChanges(id))]
+    : gone ? [bar.kind === 'save' ? btn('Recreate', () => overwriteStore(id)) : null, btn('Keep', () => keepMine(id))]
+    : [btn('Diffs', () => showChanges(id)), btn(bar.merge ? 'Merge' : 'Update', () => updateFromStore(id)), bar.kind === 'save' ? btn('Overwrite', () => overwriteStore(id)) : btn('Keep', () => keepMine(id))];
+  el.className = bar.kind === 'updated' ? 'done' : '';
+  el.hidden = false;
+  el.replaceChildren(h('span', { class: 't' }, text), ...buttons.filter(Boolean));
+}
+
 // A file changed by another tab of the app is checked at once; this tab's own saves are not.
 const watching = new Map();
 session.subscribe(() => {
@@ -7584,10 +7684,11 @@ function saveSession() {
 function restartCopy(snap) {
   const kept = session.state().buffers.filter((b) => !b.kind && b.mode !== 'edmacro');
   return { ...snap, buffers: snap.buffers.map((e, i) => {
-    if (e.draft === undefined) return e;
-    if (e.name !== null && /\.gpg$/i.test(e.name)) { const { draft, ...rest } = e; return rest; }
+    // The undo steps of an encrypted file would hold its decrypted text, so they are not kept
+    if (e.name !== null && /\.gpg$/i.test(e.name)) { const { draft, history, ...rest } = e; return rest; }
     const recs = decryptedHere.get(kept[i]?.id);
-    return recs ? { ...e, draft: withoutDecrypted(e.draft, recs) } : e;
+    if (recs) { const { history, ...rest } = e; return e.draft === undefined ? rest : { ...rest, draft: withoutDecrypted(e.draft, recs) }; }
+    return e;
   }) };
 }
 let saveTimer = null;

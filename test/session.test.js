@@ -198,15 +198,25 @@ test('a sample opened as a scratch buffer is unmodified until it is edited', () 
   assert.equal(s.state().buffers[0].dirty, true);
 });
 
-test('check reloads a changed file, keeps unsaved edits, and notices a deleted file', async () => {
+test('check reports a changed file without loading it; update takes it as one undo step; a deleted file is noticed', async () => {
   const { app, s } = make();
   await app.storage.write('a.org', '* A\n');
   const r = await s.openFile('a.org');
   assert.equal(await s.check(r.id), 'same');
   const bump = async (text) => app.storage.write('a.org', text, { baseVersion: (await app.storage.read('a.org')).version });
   await bump('* A2\n');
-  assert.equal(await s.check(r.id), 'reloaded');
+  assert.equal(await s.check(r.id), 'changed');
+  assert.equal(s.state().buffers[0].text, '* A\n');
+  assert.notEqual(s.seen(r.id), null);
+  assert.equal((await s.theirs(r.id)).text, '* A2\n');
+  assert.equal(await s.update(r.id), true);
   assert.equal(s.state().buffers[0].text, '* A2\n');
+  assert.equal(s.state().buffers[0].dirty, false);
+  assert.equal(await s.check(r.id), 'same');
+  s.undo(r.id);
+  assert.equal(s.state().buffers[0].text, '* A\n');
+  assert.equal(s.state().buffers[0].dirty, true);
+  s.redo(r.id);
   await bump('* A3\n');
   s.setText(r.id, '* mine\n');
   assert.equal(await s.check(r.id), 'changed');
@@ -214,6 +224,7 @@ test('check reloads a changed file, keeps unsaved edits, and notices a deleted f
   assert.equal(await s.check(s.newScratch()), 'new');
   await app.storage.remove('a.org');
   assert.equal(await s.check(r.id), 'gone');
+  assert.equal(await s.update(r.id), false);
 });
 
 test('a read-only buffer refuses edits, undo and structure changes, and can be switched back', () => {
@@ -238,4 +249,33 @@ test('a file whose first line says buffer-read-only opens read-only', async () =
   await s.openFile('local:r.org');
   await s.openFile('local:w.org');
   assert.deepEqual(s.state().buffers.map((b) => b.readOnly), [true, false]);
+});
+
+test('the undo and redo steps of a buffer survive a restart while its text is the same', async () => {
+  const { app, s } = make();
+  await app.storage.write('h.org', '* A\n');
+  const o = await s.openFile('h.org');
+  s.apply(o.id, { text: '* A\nline two\n' });
+  s.apply(o.id, { text: '* A\nline two\nline three\n' });
+  s.apply(o.id, { text: '* B\nline two\nline three\n' });
+  s.undo(o.id);
+  const snap = JSON.parse(JSON.stringify(s.snapshot()));
+  const again = createSession({ app });
+  await again.restore(snap);
+  const id = again.state().buffers[0].id;
+  assert.equal(again.state().buffers[0].text, '* A\nline two\nline three\n');
+  again.undo(id);
+  assert.equal(again.state().buffers[0].text, '* A\nline two\n');
+  again.undo(id);
+  assert.equal(again.state().buffers[0].text, '* A\n');
+  assert.equal(again.undo(id), null);
+  again.redo(id); again.redo(id); again.redo(id);
+  assert.equal(again.state().buffers[0].text, '* B\nline two\nline three\n');
+  const stale = JSON.parse(JSON.stringify(s.snapshot()));
+  await app.storage.write('h.org', 'other\n', { baseVersion: (await app.storage.read('h.org')).version });
+  s.undo(o.id); s.undo(o.id); s.undo(o.id);
+  stale.buffers[0].history.of = 'x';
+  const third = createSession({ app });
+  await third.restore(stale);
+  assert.equal(third.undo(third.state().buffers[0].id), null);
 });

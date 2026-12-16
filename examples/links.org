@@ -40,3 +40,6 @@ C-u C-c C-x f asks for s (sort), r (renumber), n (normalize) or d (delete); the 
 <<<broken name>>>
 A radio link may be split over a line, as in broken
   name here: the break and indentation count as the space.
+
+* A file changed elsewhere
+When the copy of an open GitHub or WebDAV file is newer, one line under the tabs says Newest in GitHub with Diffs, Update and Keep; nothing is loaded until you tap Update, and Undo takes it back.

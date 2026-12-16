@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.72 (Changed-file banner, undo across restarts, god-mode folding and cells, contacts)
+
+- Original code, from the project's own design and observed behavior of the app (no Emacs, Org or contacts source read): the changed-file line (`renderChangeBar` and its helpers in `app/main.js`, `check`, `seen`, `theirs` and `update` in `app/ui/session.js`), undo history kept across restarts (`packList` and `unpackHistory` in `app/ui/session.js`), the viewport-aware god-mode pad (`app/ui/godmode.js`), drawer and list-item folding and table-cell Tab and Return in `app/ui/godtargets.js`, `editCell` and the multi-line Edit item in `app/main.js`, `orderKeys` in `core/contactbook.js`, and the chevron sizing in `app.css`.
+- Original tests: `test/browser/changedbar.mjs`, `test/browser/chevalign.mjs`, `test/browser/edititem.mjs`, `test/browser/godfold.mjs`; additions to `test/session.test.js`, `test/contactbook.test.js`, `test/browser/godmode.mjs`, `test/browser/contactform.mjs` and `test/browser/links.mjs`.
+- Original documentation: `README.org`, `examples/god-mode.org`, `examples/outline.org` and `examples/links.org`.
+
 ### 0.17.71 (Back after a link, Guide sections)
 
 - Original code: `hereNow` and `leaveHere(from)` in `app/main.js` record the place before a file opens, so Back returns after a link to a file that was not open; `test/browser/links.mjs` covers it, and `test/browser/commands.mjs` takes its short swipe at the top edge of the agenda.

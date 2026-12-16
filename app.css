@@ -124,7 +124,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 16px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: 0; }
 .ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
-.ol-line .ichev { position: absolute; left: max(0px, calc(var(--pad, 32px) - 24px)); top: 0; min-height: 1.5em; height: 1.5em; width: 24px; font-size: 20px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 24px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .ol-line .dots { color: var(--muted); }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
@@ -445,3 +445,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet .seg button:last-child { border-radius: 0 8px 8px 0; }
 .sheet .seg button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .sheet .timerow .tpair { gap: 8px; }
+
+#changebar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 14px; }
+#changebar[hidden] { display: none; }
+#changebar .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#changebar button { min-height: 32px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
+#changebar.done .t { color: var(--accent); }
