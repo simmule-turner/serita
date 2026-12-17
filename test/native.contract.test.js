@@ -51,13 +51,6 @@ test('native: links, clipboard and the pickers go to the shell', async () => {
   assert.deepEqual(shell.log.links, ['mailto:a@example.org']);
   await i.clipboard.write('héllo');
   assert.equal(await i.clipboard.read(), 'héllo');
-  shell.willPickOpen('x.org', '* A\n');
-  assert.deepEqual(await i.files.pickOpen(), { name: 'x.org', text: '* A\n' });
-  assert.equal(await i.files.pickOpen(), null);
-  shell.willPickSave(true);
-  assert.equal(await i.files.pickSave('y.org', 'text'), true);
-  assert.equal(await i.files.pickSave('y.org', 'text'), false);
-  assert.deepEqual(shell.log.saved, [{ name: 'y.org', text: 'text' }]);
   // a file the page made goes to the shell as bytes, and backing out is false
   shell.willPickSave(true);
   assert.equal(await i.files.save('table.csv', new Blob(['a,é\n'])), true);

@@ -39,23 +39,6 @@ test('browser: links open in a new tab without an opener', async () => {
   assert.deepEqual(calls, [['https://example.com', '_blank', 'noopener']]);
 });
 
-test('browser: file pickers return content, and cancelling is null or false', async () => {
-  const abort = Object.assign(new Error('x'), { name: 'AbortError' });
-  let written = '';
-  const env = {
-    showOpenFilePicker: async () => [{ getFile: async () => ({ name: 'n.org', text: async () => '* hi\n' }) }],
-    showSaveFilePicker: async () => ({ createWritable: async () => ({ write: async (t) => { written = t; }, close: async () => {} }) }),
-  };
-  const i = createBrowserInterface({ providers: { local: local() }, env });
-  assert.deepEqual(await i.files.pickOpen(), { name: 'n.org', text: '* hi\n' });
-  assert.equal(await i.files.pickSave('out.org', 'text'), true);
-  assert.equal(written, 'text');
-  const cancelling = createBrowserInterface({ providers: { local: local() }, env: {
-    showOpenFilePicker: async () => { throw abort; }, showSaveFilePicker: async () => { throw abort; } } });
-  assert.equal(await cancelling.files.pickOpen(), null);
-  assert.equal(await cancelling.files.pickSave('o', 't'), false);
-});
-
 test('browser: save hands the file to a download link', async () => {
   const log = [];
   const link = { click: () => log.push(['click', link.download, link.href]), remove: () => log.push(['remove']), };
@@ -76,12 +59,6 @@ test('browser: save hands the file to a download link', async () => {
   assert.equal(await j.files.open('d.docx', new Blob(['x'], { type: 'application/zip' })), true);
   assert.deepEqual(log.map((e) => e[0]), ['click', 'remove', 'revoke']);
   await assert.rejects(createBrowserInterface({ providers: { local: local() }, env: {} }).files.save('a', new Blob([])), /not available|unavailable|files/i);
-});
-
-test('browser: a real error from a picker is not swallowed', async () => {
-  const i = createBrowserInterface({ providers: { local: local() }, env: {
-    showOpenFilePicker: async () => { throw new Error('disk'); }, showSaveFilePicker: async () => {} } });
-  await assert.rejects(i.files.pickOpen(), /disk/);
 });
 
 test('browser: folders need the native apps', async () => {

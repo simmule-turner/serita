@@ -70,10 +70,8 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "links.open" -> { openLink(a.getString("url")); "null" }
         "clipboard.read" -> JSONObject().put("text", onMain { clipboardText() }).toString()
         "clipboard.write" -> { onMain { clipboard().setPrimaryClip(ClipData.newPlainText("Serita", a.getString("text"))) }; "null" }
-        "files.pickOpen" -> pickOpen()
         "files.openBytes" -> { openBytes(a.getString("name"), a.getString("base64")); "null" }
         "files.saveBytes" -> JSONObject().put("saved", saveBytes(a.getString("name"), a.getString("base64"))).toString()
-        "files.pickSave" -> JSONObject().put("saved", pickSave(a.getString("suggestedName"), a.getString("text"))).toString()
         else -> throw BridgeError("unknown", "unknown method $method")
     }
 
@@ -122,22 +120,6 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
 
     private fun clipboard() = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private fun clipboardText(): String = clipboard().primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString() ?: ""
-
-    private fun pickOpen(): String {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-        val uri = (await { done -> activity.launch(intent, done) } ?: return "null").data ?: return "null"
-        val name = activity.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "file"
-        val text = activity.contentResolver.openInputStream(uri)!!.use { String(it.readBytes(), Charsets.UTF_8) }
-        return JSONObject().put("name", name).put("text", text).toString()
-    }
-
-    private fun pickSave(suggestedName: String, text: String): Boolean {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, suggestedName)
-        val uri = (await { done -> activity.launch(intent, done) } ?: return false).data ?: return false
-        activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-        return true
-    }
 
     /** Shows a file the page holds (an attachment) in the phone's own viewer for its type. */
     private fun openBytes(name: String, base64: String) {

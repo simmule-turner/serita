@@ -30,9 +30,7 @@
  *             cancel: (id: string) => Promise<void> }} notify
  * @property {{ open: (url: string) => Promise<void> }} links
  * @property {{ read: () => Promise<string>, write: (text: string) => Promise<void> }} clipboard
- * @property {{ pickOpen: () => Promise<{ name: string, text: string } | null>,
- *              pickSave: (suggestedName: string, text: string) => Promise<boolean>,
- *              save: (name: string, blob: Blob) => Promise<boolean>,
+ * @property {{ save: (name: string, blob: Blob) => Promise<boolean>,
  *              open: (name: string, blob: Blob) => Promise<boolean>,
  *              pickFolder: () => Promise<string | null> }} files
  * @property {{ run: (req: { language: string, code: string, vars?: object,

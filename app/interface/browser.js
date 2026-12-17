@@ -8,7 +8,7 @@ import { parseName, formatName, PROVIDERS } from '../../core/names.js';
 
 const REASONS = Object.freeze({
   notify: 'the browser cannot deliver reminders while the app is closed; the native apps can',
-  files: 'this browser cannot open and save real files',
+  files: 'this browser cannot open folders on the device; the Android and iOS apps can',
   script: 'running source blocks arrives in a later release',
 });
 
@@ -37,10 +37,9 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
 
   const hasClipboard = typeof env.navigator?.clipboard?.writeText === 'function' && typeof env.navigator?.clipboard?.readText === 'function';
   const hasLinks = typeof env.open === 'function';
-  const hasFiles = typeof env.showOpenFilePicker === 'function' && typeof env.showSaveFilePicker === 'function';
+  const hasFiles = typeof env.showDirectoryPicker === 'function';
   const available = { storage: true, clock: true, notify: false, links: hasLinks, clipboard: hasClipboard, files: hasFiles, script: false };
   const need = (cap) => { if (!available[cap]) throw new CapabilityUnavailable(cap, REASONS[cap]); };
-  const cancelled = (e) => e?.name === 'AbortError';
 
   async function entries(prefix = '', options) {
     const providerOnly = prefix.endsWith(':') && PROVIDERS.includes(prefix.slice(0, -1));
@@ -113,24 +112,6 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
     },
 
     files: {
-      async pickOpen() {
-        need('files');
-        try {
-          const [handle] = await env.showOpenFilePicker();
-          const file = await handle.getFile();
-          return { name: file.name, text: await file.text() };
-        } catch (e) { if (cancelled(e)) return null; throw e; }
-      },
-      async pickSave(suggestedName, text) {
-        need('files');
-        try {
-          const handle = await env.showSaveFilePicker({ suggestedName });
-          const w = await handle.createWritable();
-          await w.write(text);
-          await w.close();
-          return true;
-        } catch (e) { if (cancelled(e)) return false; throw e; }
-      },
       /** Hands the browser a file to download: it goes to the browser's download folder, so there is no way to back out. */
       async save(name, blob) {
         const doc = env.document;
@@ -151,8 +132,10 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
         env.setTimeout(() => env.URL.revokeObjectURL(url), 60000);
         return true;
       },
+      /** Asks the browser for a folder; its files then appear as `device:name/path/inside`. Resolves with the folder's name here, or null. */
       async pickFolder() {
-        throw new CapabilityUnavailable('files', 'folder access arrives with the native apps');
+        need('files');
+        return provider('device').pickFolder();
       },
     },
 

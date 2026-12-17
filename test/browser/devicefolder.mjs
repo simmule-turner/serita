@@ -1,0 +1,48 @@
+// A folder on the device in headless Chrome, with the browser's real folder handles (the origin's private file system stands in for the folder the picker would return): listing, reading, writing and creating files under it through the app's own device provider.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}devicefolder: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+const r = await page.evaluate(async () => {
+  const { createDeviceProvider } = await import('/app/storage/device.js');
+  const { openIdbKv } = await import('/app/storage/kv-idb.js');
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry('Notes', { recursive: true }).catch(() => {});
+  const dir = await root.getDirectoryHandle('Notes', { create: true });
+  const put = async (d, n, t) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); };
+  await put(dir, 'a.org', '* A\n');
+  const sub = await dir.getDirectoryHandle('sub', { create: true });
+  await put(sub, 'b.org', '* B\n');
+  const kv = await openIdbKv({ indexedDB, name: 'devicefolder-test' });
+  const p = createDeviceProvider({ kv, env: { showDirectoryPicker: async () => dir } });
+  const out = {};
+  out.label = await p.pickFolder();
+  out.again = await p.pickFolder();
+  out.all = await p.entries('');
+  out.shallow = await p.entries('Notes/', { shallow: true });
+  out.read = await p.read('Notes/sub/b.org');
+  const w = await p.write('Notes/a.org', '* A2\n', { baseVersion: (await p.read('Notes/a.org')).version });
+  out.write = w.ok;
+  out.created = (await p.write('Notes/new/c.org', 'hi')).ok;
+  out.back = (await p.read('Notes/new/c.org'))?.text;
+  out.onDisk = await (await (await dir.getFileHandle('a.org')).getFile()).text();
+  const stale = await p.write('Notes/a.org', 'x', { baseVersion: '1' });
+  out.stale = stale.ok === false && stale.conflict.theirs === '* A2\n';
+  await root.removeEntry('Notes', { recursive: true });
+  return out;
+});
+ok(r.label === 'Notes' && r.again === 'Notes', 'the folder is picked under its name, once');
+ok(JSON.stringify(r.all.map((e) => e.path)) === JSON.stringify(['Notes/a.org', 'Notes/sub/b.org']), `its files are listed (${r.all.map((e) => e.path)})`);
+ok(r.shallow.some((e) => e.path === 'Notes/sub/' && e.folder) && r.shallow.some((e) => e.path === 'Notes/a.org'), 'a shallow listing shows the folder and the file');
+ok(r.read?.text === '* B\n', 'a file in a subfolder reads');
+ok(r.write && r.onDisk === '* A2\n', 'a file saves in place');
+ok(r.created && r.back === 'hi', 'a new file is created with its folder');
+ok(r.stale, 'a stale version is refused');
+ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+await close();
+if (failed) process.exit(1);

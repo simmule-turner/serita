@@ -35,3 +35,12 @@ test('C-c C-c toggles a checkbox', () => {
   m.press('C-c');
   assert.deepEqual(m.press('C-c'), { kind: 'run', command: 'toggle-checkbox' });
 });
+
+test('C-c SPC blanks a table field and C-c ` edits it', () => {
+  const km = createKeymap(TEXT_KEYS);
+  assert.deepEqual(km.press('C-c').kind, 'prefix');
+  assert.equal(km.press('SPC').command, 'table-blank-field');
+  km.reset();
+  km.press('C-c');
+  assert.equal(km.press('`').command, 'table-edit-field');
+});

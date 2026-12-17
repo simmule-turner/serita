@@ -17,7 +17,7 @@ export function createMockShell(opts = {}) {
   const tick = () => ++clock;
   const files = new Map(); // a picked file: key -> { bytes, mtime }
   const folders = new Map(); // a granted folder: label -> Map(relative path -> { bytes, mtime })
-  const picks = { folders: [], files: [], open: [], save: [] };
+  const picks = { folders: [], files: [], save: [] };
   const incoming = [];
   const log = { notifications: new Map(), links: [], clip: '', saved: [], opened: [] };
   const caps = {
@@ -113,15 +113,6 @@ export function createMockShell(opts = {}) {
     'links.open': ({ url }) => { log.links.push(url); return null; },
     'clipboard.read': () => ({ text: log.clip }),
     'clipboard.write': ({ text }) => { log.clip = text; return null; },
-    'files.pickOpen': () => {
-      const next = picks.open.shift();
-      return next ? { name: next.name, text: next.text } : null;
-    },
-    'files.pickSave': ({ suggestedName, text }) => {
-      const ok = picks.save.shift();
-      if (ok) log.saved.push({ name: suggestedName, text });
-      return { saved: Boolean(ok) };
-    },
     'files.openBytes': ({ name, base64 }) => { log.opened.push({ name, text: Buffer.from(base64, 'base64').toString('utf8') }); return null; },
     'files.saveBytes': ({ name, base64 }) => {
       const ok = picks.save.shift();
@@ -154,7 +145,6 @@ export function createMockShell(opts = {}) {
     state: { files, folders },
     willPickFolder: (label, filesIn = {}) => picks.folders.push({ label, files: filesIn }),
     willPickFile: (name, text = '') => picks.files.push({ name, text }),
-    willPickOpen: (name, text) => picks.open.push({ name, text }),
     willPickSave: (ok = true) => picks.save.push(ok),
     /** What the interface needs: the bridge with the shell's hello answer. */
     async connect() { return { call: bridge.call, on: bridge.on, info: await bridge.call('hello') }; },

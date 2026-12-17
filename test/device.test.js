@@ -79,3 +79,83 @@ test('unknown names read as missing, write throws, and remove is not offered', a
   await assert.rejects(p.write('nope.org', 'x'), /not picked/);
   await assert.rejects(p.remove('nope.org'), CapabilityUnavailable);
 });
+
+// ---- folders (showDirectoryPicker) ----
+
+class FileH {
+  constructor(name, text = '') { this.kind = 'file'; this.name = name; this.text = text; this.mtime = 1000; }
+  async getFile() { const t = this.text; return { lastModified: this.mtime, size: t.length, text: async () => t }; }
+  async createWritable() { let buf = ''; return { write: async (x) => { buf = x; }, close: async () => { this.text = buf; this.mtime += 1; } }; }
+}
+class DirH {
+  constructor(name) { this.kind = 'directory'; this.name = name; this.kids = new Map(); this.granted = 'granted'; this.asked = 0; }
+  async queryPermission() { return this.granted; }
+  async requestPermission() { this.asked++; return this.granted; }
+  async isSameEntry(o) { return o === this; }
+  async *entries() { yield* this.kids.entries(); }
+  async getFileHandle(n, { create } = {}) {
+    const k = this.kids.get(n);
+    if (k?.kind === 'file') return k;
+    if (k) throw Object.assign(new Error('x'), { name: 'TypeMismatchError' });
+    if (!create) throw Object.assign(new Error('x'), { name: 'NotFoundError' });
+    const f = new FileH(n); this.kids.set(n, f); return f;
+  }
+  async getDirectoryHandle(n, { create } = {}) {
+    const k = this.kids.get(n);
+    if (k?.kind === 'directory') return k;
+    if (k) throw Object.assign(new Error('x'), { name: 'TypeMismatchError' });
+    if (!create) throw Object.assign(new Error('x'), { name: 'NotFoundError' });
+    const d = new DirH(n); this.kids.set(n, d); return d;
+  }
+}
+const tree = () => {
+  const root = new DirH('Notes');
+  root.kids.set('a.org', new FileH('a.org', '* A\n'));
+  const sub = new DirH('sub'); sub.kids.set('b.org', new FileH('b.org', '* B\n'));
+  root.kids.set('sub', sub);
+  return root;
+};
+
+test('a picked folder lists, reads and writes under its name, and a stale version is refused', async () => {
+  const root = tree();
+  const p = make({ env: { showDirectoryPicker: async () => root } });
+  assert.equal(await p.pickFolder(), 'Notes');
+  assert.deepEqual(await p.entries(''), [{ path: 'Notes/a.org', size: 4 }, { path: 'Notes/sub/b.org', size: 4 }]);
+  assert.deepEqual(await p.entries('Notes/', { shallow: true }), [{ path: 'Notes/a.org', size: 4 }, { path: 'Notes/sub/', size: null, folder: true }]);
+  assert.deepEqual(await p.read('Notes/sub/b.org'), { text: '* B\n', version: '1000' });
+  assert.equal(await p.read('Notes/none.org'), null);
+  assert.equal(await p.read('Notes/sub/none/x.org'), null);
+  assert.deepEqual(await p.write('Notes/a.org', 'two', { baseVersion: '1000' }), { ok: true, version: '1001' });
+  assert.equal(root.kids.get('a.org').text, 'two');
+  root.kids.get('a.org').text = 'outside'; root.kids.get('a.org').mtime = 5000;
+  assert.deepEqual(await p.write('Notes/a.org', 'three', { baseVersion: '1001' }), { ok: false, conflict: { theirs: 'outside', theirsVersion: '5000' } });
+});
+
+test('a file written under a folder is created, with the folders on its way', async () => {
+  const root = tree();
+  const p = make({ env: { showDirectoryPicker: async () => root } });
+  await p.pickFolder();
+  assert.deepEqual(await p.write('Notes/new/deep/c.org', 'hi'), { ok: true, version: '1001' });
+  assert.equal(root.kids.get('new').kids.get('deep').kids.get('c.org').text, 'hi');
+  await assert.rejects(p.write('Other/x.org', 'x'), /not picked/);
+});
+
+test('the same folder picked twice is one name; permission is asked again after a restart, and refusing stops the call', async () => {
+  const root = tree();
+  const kv = createMemoryKv();
+  const env = { showDirectoryPicker: async () => root };
+  const p = createDeviceProvider({ kv, env });
+  assert.equal(await p.pickFolder(), 'Notes');
+  assert.equal(await p.pickFolder(), 'Notes');
+  root.granted = 'prompt';
+  await assert.rejects(p.read('Notes/a.org'), CapabilityUnavailable);
+  assert.ok(root.asked >= 1);
+  root.granted = 'granted';
+  assert.equal((await p.read('Notes/a.org')).text, '* A\n');
+});
+
+test('folders need showDirectoryPicker, and cancelling gives null', async () => {
+  await assert.rejects(make().pickFolder(), CapabilityUnavailable);
+  const p = make({ env: { showDirectoryPicker: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); } } });
+  assert.equal(await p.pickFolder(), null);
+});

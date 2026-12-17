@@ -19,6 +19,7 @@ import { analyze, contents, cycle, revealMatch, cycleGlobal, stepFold, diff, ell
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
+import { blockedBy } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
 import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
 import { clockDisplay } from '../core/clockdisplay.js';
@@ -1875,6 +1876,8 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
   ['Keys and editing', 'crypt-reuse', 'Reuse the passphrase', () => yesNo(setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't'), 'encrypt decrypt password crypt gpg cache'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
+  ['Tasks and logging', 'todo-checkbox-dependencies', 'Open checkboxes block finishing', () => yesNo(setting('org-enforce-todo-checkbox-dependencies') === 't'), 'checkbox dependencies unchecked done'],
+  ['Tasks and logging', 'todo-dependencies', 'Open subtasks block finishing', () => yesNo(setting('org-enforce-todo-dependencies') === 't'), 'todo dependencies children ordered noblocking done'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
   ['Tasks and logging', 'log-drawer', 'Log into drawer', () => logDrawer() ?? 'Off', 'logbook'],
@@ -1963,7 +1966,7 @@ const EMACS_ROWS = [
 const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -3458,7 +3461,8 @@ async function bulkAction(st, files, view) {
   if (what === 'todo') {
     const state = await choose('TODO state', [...words.map((w) => ({ label: w, value: w })), { label: 'None', value: '' }]);
     if (state === undefined) return false;
-    edit = (t, l) => { let cur = t; for (let i = 0; i < 30; i++) { const hd = analyze(cur).heads.find((x) => x.line === l); if ((hd?.todo ?? '') === state) break; cur = cycleTodo(cur, l, 1, tagsColumn()).text; } return { text: cur }; };
+    if (state) edit = async (t, l) => ({ text: (await changeState(t, l, state))?.text ?? t });
+    else edit = (t, l) => { let cur = t; for (let i = 0; i < 30; i++) { const hd = analyze(cur).heads.find((x) => x.line === l); if ((hd?.todo ?? '') === state) break; cur = cycleTodo(cur, l, 1, tagsColumn()).text; } return { text: cur }; };
   } else if (what === 'tag+' || what === 'tag-') {
     const typed = await askText({ prompt: 'Tag:', title: what === 'tag+' ? 'Add tag' : 'Remove tag', ok: 'Set' });
     if (typed === undefined || !typed.trim()) return false;
@@ -3528,7 +3532,7 @@ async function bulkAction(st, files, view) {
       } catch (e) { failure(e); break; }
     } else if (what === 'sibling') after = archiveToSibling(before, line, { now: localNow(), column: tagsColumn() }).text;
     else if (what === 'scatter') after = setPlanning(before, line, 'SCHEDULED', formatStamp(new Date(todayDate().getTime() + (1 + Math.floor(Math.random() * days)) * 86400000), { time: false, active: true })).text;
-    else after = edit(before, line).text;
+    else after = (await edit(before, line)).text;
     texts[file] = after;
     const grew = after.split('\n').length - before.split('\n').length;
     if (what === 'refile') {
@@ -4320,6 +4324,16 @@ async function todoStep(dir) {
   const a = arg;
   // S-LEFT and S-RIGHT on a list bullet change the list's bullet
   if (viewMode() === 'text' && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
+  {
+    const hd = enclosingHead();
+    if (hd) {
+      const t = currentBuffer().text;
+      const before = analyze(t);
+      const from = before.heads.find((x) => x.line === hd.line)?.todo ?? null;
+      const refused = blockedChange(t, hd.line, from, cycleTodo(t, hd.line, dir, tagsColumn(), todoTarget(a, before.todo, from)).state);
+      if (refused) { message(refused); return; }
+    }
+  }
   const said = [];
   let same = false;
   let noted = false;
@@ -4623,6 +4637,14 @@ function clockDrawer(text, line) {
   const raw = (prop !== undefined ? prop : setting('org-clock-into-drawer') ?? '').trim();
   return raw === '' || raw === 't' ? (logDrawer(text, line) || 'LOGBOOK') : parseIntoDrawer(raw);
 }
+/** org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies as the options of blockedBy. */
+const dependencyRules = () => ({ todo: (startupOf('org-enforce-todo-dependencies') ?? setting('org-enforce-todo-dependencies')) === 't', checkbox: (startupOf('org-enforce-todo-checkbox-dependencies') ?? setting('org-enforce-todo-checkbox-dependencies')) === 't' });
+/** Emacs's message when a change to a done state is refused, or '' when `to` is not a done state or nothing blocks it. */
+function blockedChange(text, line, from, to) {
+  if (!to || (from && analyze(text).todo.done.includes(from)) || !analyze(text).todo.done.includes(to)) return '';
+  const why = blockedBy(text, line, dependencyRules());
+  return why ? `TODO state change from ${from ?? ''} to ${to} blocked (by ${why})` : '';
+}
 const clockWhenDone = () => setting('org-clock-out-when-done') !== 'nil';
 const clockRemoveZero = () => setting('org-clock-out-remove-zero-time-clocks') === 't';
 /** The headings clocked in last, newest first ({ id, title }), up to org-clock-history-length (5): C-c C-x C-x clocks in the first, C-u C-c C-x C-j picks one. */
@@ -4678,20 +4700,48 @@ async function clockGoto(pick = false) {
 }
 
 
-/** org-clock-in-switch-to-state and org-clock-out-switch-to-state: gives the heading that TODO keyword, whether or not it has one, and returns the message, or ''. */
-function switchState(id, line, target) {
-  if (!target) return '';
-  const b = session.state().buffers.find((x) => x.id === id);
-  const an = analyze(b.text);
+/** Gives the heading at `line` that TODO keyword, whether or not it has one, the way org-todo does for the clock switch and the Agenda's bulk action: the CLOSED stamp, the repeater, and the State log line or note a log marker asks for (Emacs 30.1, probes 192 to 194). Returns { text, state } with the keyword the heading ends in, or null when it is already in it or the keyword is unknown. */
+async function changeState(btext, line, target, enforce = false) {
+  const an = analyze(btext);
   const cur = an.heads.find((x) => x.line === line)?.todo ?? null;
-  if (cur === target || ![...an.todo.open, ...an.todo.done].includes(target)) return '';
-  session.apply(id, { text: cycleTodo(b.text, line, 0, tagsColumn(), target).text });
-  return `TODO state changed to ${target}`;
+  if (cur === target || ![...an.todo.open, ...an.todo.done].includes(target)) return null;
+  const refused = enforce ? blockedChange(btext, line, cur, target) : '';
+  if (refused) return { text: btext, state: cur, refused };
+  let text = cycleTodo(btext, line, 0, tagsColumn(), target).text;
+  const opens = an.todo.open[0];
+  if (an.todo.done.includes(target) && !an.todo.done.includes(cur ?? '')) {
+    const repeats = completeRepeat({ text, line, from: cur ?? '', to: target, reopen: opens, now: localNow(), drawer: logDrawer(), log: logRepeatOn(), note: null });
+    let note;
+    if (logDoneMode() === 'note') note = await askNote(cur ?? '', target, 'Insert note for closed todo item.');
+    else if (repeats && logRepeatMode() === 'note') note = await askNote(cur ?? '', target);
+    const rep = completeRepeat({ text, line, from: cur ?? '', to: target, reopen: opens, now: localNow(), drawer: logDrawer(), log: logRepeatOn(), note, closing: logDoneMode() === 'note', headings: customHeadings() });
+    if (rep) return { text: rep.text, state: opens };
+    if (logDoneMode() !== 'off') {
+      text = setClosed(text, line, localNow());
+      if (typeof note === 'string') text = addLogEntry(text, line, { heading: headingFor('done', { state: target, old: cur ?? '' }), note, drawer: logDrawer(text, line), bare: true });
+    }
+  }
+  const m = stateMark(an.todo.marks, cur, target);
+  if (m) {
+    const kwNote = m === 'note' ? await askNote(cur ?? '', target) : undefined;
+    if (kwNote !== null) text = addLogEntry(text, line, { heading: headingFor('state', { state: target, old: cur ?? '' }), note: kwNote, drawer: logDrawer(text, line), bare: true });
+  }
+  return { text, state: target };
+}
+
+/** org-clock-in-switch-to-state and org-clock-out-switch-to-state: the message, or ''. */
+async function switchState(id, line, target) {
+  if (!target) return '';
+  const r = await changeState(session.state().buffers.find((x) => x.id === id).text, line, target, true);
+  if (!r) return '';
+  if (r.refused) return r.refused;
+  session.apply(id, { text: r.text });
+  return `TODO state changed to ${r.state}`;
 }
 
 /** Stops the running clock and says so; returns the message text. */
 async function stopClock(c, now) {
-  const switched = switchState(c.buffer.id, c.headLine, setting('org-clock-out-switch-to-state'));
+  const switched = await switchState(c.buffer.id, c.headLine, setting('org-clock-out-switch-to-state'));
   if (switched) c = { ...c, buffer: session.state().buffers.find((x) => x.id === c.buffer.id) };
   const r = clockOut(c.buffer.text, c.clockLine, c.start, now, clockRemoveZero());
   let text = r.text;
@@ -4771,7 +4821,7 @@ async function clockInHere(hd = enclosingHead(), back = false) {
   if (c && c.buffer.id === b.id && inClockedEntry(b.text, c.headLine, hd.line)) { message(`Clock continues in "${c.title}"`); return; }
   let said = '';
   if (c) said = await stopClock(c, now);
-  const switched = switchState(b.id, hd.line, setting('org-clock-in-switch-to-state'));
+  const switched = await switchState(b.id, hd.line, setting('org-clock-in-switch-to-state'));
   const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
   if (r) {
     rememberClock(b.id, hd.title);
@@ -7652,13 +7702,17 @@ function renderChangeBar() {
   const where = sourceLabel(b.name);
   const btn = (label, fn, aria) => h('button', { 'aria-label': aria ?? label, onclick: fn }, label);
   const gone = bar.kind === 'gone' || (bar.kind === 'save' && bar.conflict.theirs === null);
-  const text = bar.kind === 'updated' ? `${bar.verb} ${where}` : gone ? `Removed from ${where}` : `Newest in ${where}`;
+  const text = bar.kind === 'updated' ? `${bar.verb} ${where}` : gone ? `Removed from ${where}` : bar.kind === 'save' ? `Not saved: newest in ${where}` : `Newest in ${where}`;
   const buttons = bar.kind === 'updated' ? [btn('Undo', () => { stepHistory('undo'); staleBars.delete(id); renderChangeBar(); }), btn('Diffs', () => showChanges(id))]
     : gone ? [bar.kind === 'save' ? btn('Recreate', () => overwriteStore(id)) : null, btn('Keep', () => keepMine(id))]
     : [btn('Diffs', () => showChanges(id)), btn(bar.merge ? 'Merge' : 'Update', () => updateFromStore(id)), bar.kind === 'save' ? btn('Overwrite', () => overwriteStore(id)) : btn('Keep', () => keepMine(id))];
-  el.className = bar.kind === 'updated' ? 'done' : '';
+  // Quiet green after an update; amber while a newer copy waits; red when the file is gone or a save was refused. The bar stays until a button is tapped, and the button that settles it is solid white.
+  el.className = bar.kind === 'updated' ? 'done' : bar.kind === 'save' || gone ? 'alert' : 'newer';
   el.hidden = false;
-  el.replaceChildren(h('span', { class: 't' }, text), ...buttons.filter(Boolean));
+  const main = bar.kind === 'updated' ? null : gone ? (bar.kind === 'save' ? 'Recreate' : 'Keep') : bar.kind === 'save' ? 'Overwrite' : bar.merge ? 'Merge' : 'Update';
+  const kids = buttons.filter(Boolean);
+  for (const k of kids) if (k.textContent === main) k.classList.add('main');
+  el.replaceChildren(h('span', { class: 'i', 'aria-hidden': 'true' }, bar.kind === 'updated' ? '✓' : '⚠'), h('span', { class: 't' }, text), ...kids);
 }
 
 // A file changed by another tab of the app is checked at once; this tab's own saves are not.

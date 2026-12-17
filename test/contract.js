@@ -113,7 +113,7 @@ export function runContract(label, make) {
     const i = make();
     for (const [name, cap] of Object.entries(i.capabilities())) {
       if (cap.available) continue;
-      const calls = { files: () => i.files.pickOpen(), script: () => i.script.run({ language: 'js', code: '1' }) };
+      const calls = { files: () => i.files.pickFolder(), script: () => i.script.run({ language: 'js', code: '1' }) };
       if (!calls[name]) continue;
       await assert.rejects(calls[name](), (e) => e instanceof CapabilityUnavailable && e.capability === name);
     }

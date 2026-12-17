@@ -14,7 +14,7 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 - Save :: writes the current tab to its file.
 - Save as :: writes it to another storage or name; with Device files, your device's save dialog opens.
 - Save some buffers :: asks in the minibuffer about each unsaved tab, in the Text and the Outline view: ~y~ saves, ~n~ skips, ~!~ saves this and the rest, ~.~ saves this one and stops, ~q~ (or ~C-g~) stops, ~C-r~ views the tab read-only and ~C-h~ lists the keys; each key is also a button. ~d~ shows the tab against its file in a read-only ~*Diff*~ tab, which you can scroll and search while the question is up (Diff mode: ~n~, TAB and ~M-n~ go to the next hunk and ~p~ and ~M-p~ to the previous, ~N~ and ~P~ (or ~M-N~, ~M-P~) to the next and previous file, ~k~ removes the hunk at point (the whole file when it is the file's only hunk) and ~K~ the whole file, both onto the kill ring, ~q~ closes it; ~M-x diff-mode~ and files ending in .diff or .patch use it too); when the questions end you are back on the tab you started from.
-- Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs says ~Newest in GitHub~ with Diffs (shows what Update would change in a ~*Diff*~ buffer), Update (loads it, and Undo takes it back) and Keep (hides the line until the copy changes again). If you saved over a newer copy, the line offers Diffs, Update and Overwrite; Merge replaces Update when the two copies' changes do not overlap. A file removed from the store offers Recreate and Keep.
+- Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs, amber with a warning sign, says ~Newest in GitHub~ and stays until you tap a button, with Diffs (shows what Update would change in a ~*Diff*~ buffer), Update (loads it, and Undo takes it back) and Keep (hides the line until the copy changes again). If you saved over a newer copy, the line offers Diffs, Update and Overwrite; Merge replaces Update when the two copies' changes do not overlap. A file removed from the store offers Recreate and Keep; those two cases are red, and the line turns green after Update.
 - Undo after a restart :: each tab keeps its undo and redo history (the last 100 steps, up to 200 KB) when the app closes, as long as the text is unchanged since; encrypted files keep none.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
 
@@ -79,7 +79,7 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 - The text scrolls to keep the cursor in view after any movement or search, and puts the cursor in the middle of the screen when it was off screen.
 - C-g :: quits a pending key or command. Errors and quits give a short beep (Settings, Emacs, Beep on errors).
 - C-s, C-r :: search forward or backward; again inside the search, the next or previous match; on an empty field, the last search. C-g or the cancel button returns to where you started.
-- C-c C-t :: changes the TODO state, from the heading or anywhere in its body. S-right and S-left go to the next or previous state; the parent's ~[2/4]~ count follows.
+- C-c C-t :: changes the TODO state, from the heading or anywhere in its body. S-right and S-left go to the next or previous state; the parent's ~[2/4]~ count follows. With ~org-enforce-todo-dependencies~ on (Settings, Emacs, Tasks and logging), a heading with an open keyword below it cannot be finished; ~org-enforce-todo-checkbox-dependencies~ does the same for an unchecked checkbox in its own text; =:ORDERED: t= on the parent makes each child wait for the ones before it, and =:NOBLOCKING: t= lets one heading through. The echo area says what blocks it.
 - S-up, S-down :: raise or lower the priority of the heading. On a heading with none, S-up gives the lowest and S-down the highest; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
 - C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. M-x org-delete-property removes one.
 - C-c C-q :: sets the tags.
@@ -559,7 +559,7 @@ Settings, Debugging, Record debug log, keeps what the app did while it is on: wh
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.
 
 ** Android app
-The Android app is the same Serita with real folders and files, reminders that arrive while it is closed, and links that open other apps. Menu, Files, Device files, chooses a folder; its Org files open and save in place.
+The Android app is the same Serita with real folders and files, reminders that arrive while it is closed, and links that open other apps. Under Files, Open, Change, Device files opens the phone's file picker; a file you pick opens and saves in place. The first tangle of such a file asks for a folder.
 
 Open with Serita: tap an Org or text file in a file manager, a mail attachment or a cloud app and choose Serita; it opens as a tab and saves back to that file.
 
@@ -568,7 +568,7 @@ Share to Serita: share text or a link from another app and choose Serita. The ca
 
 ~mailto:~, ~news:~, ~irc:~, ~http:~ and ~https:~ links open in the phone's own app for them (C-c C-o).
 
-C-c C-v t tangles beside the file when the file is in a folder you chose. A file opened from another app has no folder beside it: the first tangle asks you to choose one, and Serita uses it for that file from then on.
+C-c C-v t tangles beside the file when the file is in a folder you chose. A file opened from another app has no folder beside it: the first tangle asks you to choose one, and Serita uses it for that file from then on. In Chrome and Edge on a computer the same prompt opens the browser's folder picker; the browser asks for permission again after a restart, and other browsers say they cannot open folders.
 
 * Run the checks and tests
 Needs Node 22 or later and no packages.

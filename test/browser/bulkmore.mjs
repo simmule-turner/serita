@@ -27,7 +27,7 @@ await markTwo(); await btn('Scatter').click();
 await page.keyboard.press('Control+a'); await page.keyboard.type('3'); await page.keyboard.press('Enter');
 await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));
 const text = await page.evaluate(() => document.getElementById('editor').value);
-const days = [...text.matchAll(/SCHEDULED: <(\d{4}-\d\d-\d\d)/g)].map((m) => Math.round((Date.parse(m[1]) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5));
+const days = [...text.matchAll(/SCHEDULED: <(\d{4}-\d\d-\d\d)/g)].map((m) => Math.round((Date.parse(m[1]) - Date.parse(new Date().toLocaleDateString('en-CA'))) / 864e5));
 ok(days.length === 2 && days.every((d) => d >= 1 && d <= 3), `scatter schedules each marked entry 1 to 3 days from today (${days})`);
 await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
 await markTwo(); await btn('Archive to sibling').click();

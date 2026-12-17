@@ -53,7 +53,7 @@ One object, passed explicitly into the core and UI (no module-level state). Ever
 | notify | `schedule({ id, at, title, body })`, `cancel(id)` | Absent in the web build where the browser cannot do it; native shells fill it |
 | links | `open(url)` | OS handlers (mailto, irc, others) in the shells |
 | clipboard | `read()`, `write(text)` | |
-| files | `pickOpen()`, `pickSave(suggestedName)`, `pickFolder()` | File System Access in Chromium; shells elsewhere |
+| files | `pickFolder()`, and `save` and `open` for files the page made | File System Access in Chromium; shells elsewhere |
 | script | `run({ language, code, vars, limits })` returns `{ value, output }` | Babel workers, phase 6. Declared now so the contract does not change later |
 
 **Decided 2026-11-21:** secrets and network access live inside the providers, not in the interface. Each provider is constructed with what it needs (its settings, a secure-store handle from the platform, a fetch function), so the interface stays at the spec's list.

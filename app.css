@@ -453,4 +453,10 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #changebar[hidden] { display: none; }
 #changebar .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #changebar button { min-height: 32px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
-#changebar.done .t { color: var(--accent); }
+#changebar { color: #fff; border-bottom: 0; }
+#changebar.newer { background: #94590B; --on: #5C3607; }
+#changebar.alert { background: #A32D2D; --on: #791F1F; }
+#changebar.done { background: #3B6D11; --on: #27500A; }
+#changebar .i { flex: none; font-size: 16px; line-height: 1; }
+#changebar button { background: rgba(255, 255, 255, 0.22); color: #fff; border: 0; }
+#changebar button.main { background: #fff; color: var(--on); }

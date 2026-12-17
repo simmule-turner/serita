@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.74
+A TODO change from the clock or the Agenda's bulk State action now does what org-todo does: CLOSED, repeaters moving on, and the State line or note a log marker asks for. Two new settings, Open subtasks block finishing and Open checkboxes block finishing, keep a task from being finished while a subtask or checkbox is open, with :ORDERED: and :NOBLOCKING: as in Emacs. Chrome and Edge on a computer can choose a folder to tangle into. The changed-file banner is colored amber, red or green with an icon until you act on it, and C-c SPC blanks a table field.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.73
 God-mode on a table cell in the Outline view now runs the table commands on that cell: Tab and Return move between fields and rows, M-arrows move rows and columns, M-S-arrows insert and delete them, C-c - adds a rule line and C-c ^ sorts. C-c ` edits the field in a box and returns to god-mode afterward. The pad gets a c` key beside the up arrow, shown only in a table, that does it in one tap in both views. Left and Right fold drawers and list items.
 Verified: the related browser tests and the full unit run.

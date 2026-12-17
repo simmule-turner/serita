@@ -22,8 +22,6 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `intents.take` | | `[{kind: "open", path}, {kind: "share", text}]`: what other apps handed to the shell since the last call, oldest first, and the queue is emptied. `open` is a file another app opened with Serita ("Open with"); its `path` is a picked file, as from `fs.pickFile`. `share` is text shared to Serita. |
 | `links.open` | `url` | null |
 | `clipboard.read` / `clipboard.write` | `text` | `{text}` / null |
-| `files.pickOpen` | | `{name, text}` or null |
-| `files.pickSave` | `suggestedName`, `text` | `{saved: boolean}` |
 | `files.openBytes` | `name`, `base64` | null: shows the file in the phone's own viewer for its type (a one-time read grant on a cached copy); an error when no app opens it |
 | `files.saveBytes` | `name`, `base64` | `{saved: boolean}`: the file chooser to save a file the page made (an export, a plot, an attachment); false when the user backs out |
 | `files.pickFolder` | | same as `fs.pickFolder` |
