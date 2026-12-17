@@ -264,9 +264,17 @@ A TODO keyword such as ~DONE~ that the heading is given when its clock stops. De
 ** epa-file-cache-passphrase-for-symmetric-encryption
 ~nil~ (the default, as in Emacs) asks for the passphrase every time. ~t~ keeps the passphrase in memory after you type it, so the next entry or file uses it without asking; it is forgotten when the page closes or reloads. Settings: Reuse the passphrase.
 ** org-enforce-todo-dependencies
-~nil~ (the default) lets any heading be finished. ~t~ keeps a heading from reaching a done state while a heading below it still has an open keyword (TODO, STARTED), and, when its parent has ~:ORDERED: t~, while an earlier sibling is open; the echo area says ~TODO state change from TODO to DONE blocked (by "TODO Child")~ and nothing changes. A property ~:NOBLOCKING: t~ on the heading lets it through. The Agenda's bulk action does not check. Settings: Open subtasks block finishing.
+~nil~ (the default) lets any heading be finished. ~t~ keeps a heading from reaching a done state while a heading below it still has an open keyword (TODO, STARTED), and, when its parent has ~:ORDERED: t~, while an earlier sibling is open or has an open heading below it; the echo area says ~TODO state change from TODO to DONE blocked (by "TODO Child")~ and nothing changes. A property ~:NOBLOCKING: t~ on the heading lets it through. The Agenda's bulk action does not check. Settings: Open subtasks block finishing.
 ** org-enforce-todo-checkbox-dependencies
 ~nil~ (the default) ignores checkboxes. ~t~ keeps a heading from reaching a done state while its own text has an unchecked checkbox (~[ ]~, or ~[-]~ with open items below); the echo area says ~blocked (by contained checkboxes)~. It works without org-enforce-todo-dependencies. Settings: Open checkboxes block finishing.
+** org-checkbox-hierarchical-statistics
+~t~ (the default, as in Emacs) makes a cookie count only the checkboxes directly under its item. ~nil~ makes it count every checkbox below it, at any depth. Settings: Cookies count direct checkboxes only.
+** org-hierarchical-todo-statistics
+~t~ (the default, as in Emacs) makes a state change count again the cookie of the parent heading only, and the cookie count only the child headings directly below it. ~nil~ counts every heading below, and counts again every cookie above the heading that changed. A ~:COOKIE_DATA: recursive~ property does that for one heading and its children. Settings: Cookies count direct subtasks only.
+** org-provide-todo-statistics
+Which headings a cookie such as ~[1/3]~ counts when a state changes: ~t~ (the default) the ones with a TODO keyword, ~all-headlines~ every heading, ~nil~ none (the cookie is left alone), or, written in the init file, a list of keywords that counts those and the done ones. Settings: Task cookies count.
+** org-timer-default-timer
+The time C-c C-x ; starts its question with, such as ~5~ or ~0:10:00~; with the default ~0~ the question starts empty. C-u C-c C-x ; starts a countdown of this time without asking, and a number such as C-7 C-c C-x ; starts one of that many minutes. A heading with an Effort uses the Effort. Settings: Default countdown time.
 ** org-clock-out-when-done
 ~t~ (the default) stops the clock when its heading is set to a done state. Settings: Stop the clock when a task is done.
 ** org-clock-mode-line-total

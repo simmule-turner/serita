@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.76
+C-c # and C-c C-c now count cookies the way Emacs does in more cases: a heading counts its TODO children unless its own COOKIE_DATA says checkbox, recursive COOKIE_DATA reaches the ancestors and the items, org-provide-todo-statistics all-headlines, nil and keyword lists count as Emacs counts them, and C-c C-c on a checkbox also renumbers the list and settles the boxes below an item. Every case of a 4638-case Emacs comparison now agrees.
+Verified: against Emacs 30.1 on every line of five documents under eight variable settings.
+
+* 0.17.75
+C-c C-x ; starts a countdown timer that shows at the end of the mode line (tap it to stop; a long mode line scrolls) and announces "time out" with the heading, and C-u or a number prefix skips the question. Statistics cookies now follow Emacs: a state change recounts every ancestor cookie, two new settings choose direct or recursive counting and which headings count, C-c # recounts on demand, and tags stay aligned. Save as on Device files stays on that storage and never silently overwrites a file.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.74
 A TODO change from the clock or the Agenda's bulk State action now does what org-todo does: CLOSED, repeaters moving on, and the State line or note a log marker asks for. Two new settings, Open subtasks block finishing and Open checkboxes block finishing, keep a task from being finished while a subtask or checkbox is open, with :ORDERED: and :NOBLOCKING: as in Emacs. Chrome and Edge on a computer can choose a folder to tangle into. The changed-file banner is colored amber, red or green with an icon until you act on it, and C-c SPC blanks a table field.
 Verified: the related browser tests and the full unit run.

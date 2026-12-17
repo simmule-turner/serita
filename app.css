@@ -25,7 +25,8 @@ main { flex: 1; min-height: 0; display: flex; position: relative; background: va
 main.nowrap #stack { width: max-content; min-width: 100%; }
 #editor { display: block; field-sizing: content; overflow: hidden; width: 100%; resize: none; border: 0; outline: 0; padding: 10px 12px; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
 #editor:disabled { color: var(--muted); }
-#modeline { padding: 4px 10px; background: #5f6368; color: #ffffff; border-top: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
+#modeline { padding: 4px 10px; background: #5f6368; color: #ffffff; border-top: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#modeline::-webkit-scrollbar { display: none; }
 #message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }
 #message.error { color: var(--danger); }
 body:has(#layer .scrim) #message { position: relative; z-index: 11; background: var(--bg); color: var(--fg); }
@@ -330,7 +331,7 @@ sup.em-script { top: -0.3em; }
 .sheet .chips .chip:not(.add) { flex: 1; align-items: center; text-align: center; }
 .sheet p.error { color: var(--danger); }
 
-#modeline .clock-string { cursor: pointer; text-decoration: underline dotted; }
+#modeline .clock-string, #modeline .timer-string { cursor: pointer; text-decoration: underline dotted; }
 .sheet .colorrow { display: flex; align-items: center; gap: 8px; padding: 4px 4px; }
 .sheet .colorrow span { flex: 1; min-width: 0; }
 .sheet .colorrow input[type=color] { flex: none; width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }

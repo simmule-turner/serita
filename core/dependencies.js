@@ -1,4 +1,4 @@
-// org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies: what keeps a heading from reaching a done state, as the Agenda's t shows it in Emacs 30.1 (conformance 0.1.195 to 0.1.198).
+// org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies: what keeps a heading from reaching a done state, as the Agenda's t shows it in Emacs 30.1 (conformance 0.1.195 to 0.1.201).
 import { analyze } from './outline.js';
 import { propertiesOf } from './properties.js';
 import { info } from './lists.js';
@@ -9,7 +9,7 @@ const on = (v) => v !== undefined && v !== '' && v !== 'nil';
 /**
  * Why the heading at `line` may not be finished, as the text of Emacs's message, or null when nothing blocks it.
  * `todo` is org-enforce-todo-dependencies, `checkbox` org-enforce-todo-checkbox-dependencies.
- *  - An open keyword on any heading below it blocks it, and so does an earlier open sibling when the parent has :ORDERED:.
+ *  - An open keyword on any heading below it blocks it, and so does an earlier open sibling, or an open heading below one, when the parent has :ORDERED: (the first in document order is named).
  *  - With the checkbox setting, an unchecked box in the entry's own text blocks it.
  *  - :NOBLOCKING: on the heading lets it through.
  */
@@ -25,8 +25,14 @@ export function blockedBy(text, line, { todo = false, checkbox = false } = {}) {
     const kid = below(h).find((c) => open.has(c.todo));
     if (kid) return said(kid);
     if (h.parent && on(prop(text, h.parent.line, 'ORDERED')) && open.has(h.todo)) {
-      const before = h.parent.children.slice(0, h.parent.children.indexOf(h)).find((c) => open.has(c.todo));
+      const before = h.parent.children.slice(0, h.parent.children.indexOf(h)).flatMap((c) => [c, ...below(c)]).find((c) => open.has(c.todo));
       if (before) return `"${'*'.repeat(before.level)} ${before.todo} ${before.title}"`;
+    }
+    // a heading under one that waits for an earlier open sibling waits too; Emacs names that sibling without its stars (0.1.201, one case)
+    for (let p = h.parent; p?.parent; p = p.parent) {
+      if (!on(prop(text, p.parent.line, 'ORDERED')) || !open.has(p.todo)) continue;
+      const before = p.parent.children.slice(0, p.parent.children.indexOf(p)).flatMap((c) => [c, ...below(c)]).find((c) => open.has(c.todo));
+      if (before) return said(before);
     }
   }
   if (checkbox) {

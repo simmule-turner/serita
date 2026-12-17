@@ -1,0 +1,48 @@
+// Device files in Save as and Open, in headless Chrome with the browser's real file handles (the origin's private file system stands in for the device): the storage chosen last is offered again, and a new file saved through the device's own dialog is not reported as existing.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}devicesave: ${m}`); if (!c) failed++; };
+const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript(() => {
+  window.showSaveFilePicker = async ({ suggestedName }) => (await navigator.storage.getDirectory()).getFileHandle(suggestedName, { create: true });
+  window.showOpenFilePicker = async () => [await (await navigator.storage.getDirectory()).getFileHandle('picked.org', { create: true })];
+});
+await page.goto(`${base}/`); await page.evaluate(() => localStorage.removeItem('serita.lastStorage')); await page.reload(); await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.fill('#editor', '* TODO One\n');
+await page.click('#btn-files'); await btn('Save as').click();
+await sheet.getByRole('button', { name: /^Storage:/ }).waitFor(); const first = await sheet.textContent();
+ok(first.includes('Storage: App storage'), `Save as starts in app storage the first time (${first.slice(0, 60)})`);
+await sheet.getByRole('button', { name: /^Storage:/ }).click();
+await page.getByRole('button', { name: /Device files/ }).click();
+await sheet.getByLabel('File name').fill('fresh.org');
+ok(!(await sheet.textContent()).includes('exists'), 'a new name on the device is not reported as existing');
+await btn('Save').click();
+await page.waitForFunction(() => /Wrote|Saved/.test(document.getElementById('message').textContent), null, { timeout: 5000 }).catch(() => {});
+const asked = await page.getByText(/exists; overwrite/).count();
+ok(asked === 0, 'saving to the device does not ask to overwrite the file its own dialog just made');
+const disk = await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('fresh.org')).getFile()).text());
+ok(disk === '* TODO One\n', `the file is written (${JSON.stringify(disk)})`);
+await page.click('#btn-files'); await btn('Save as').click();
+ok((await sheet.textContent()).includes('Storage: Device files'), 'Save as of an unnamed file offers the storage chosen last');
+await page.keyboard.press('Escape');
+await page.evaluate(async () => { const w = await (await (await navigator.storage.getDirectory()).getFileHandle('taken.org', { create: true })).createWritable(); await w.write('* TODO One\n'); await w.close(); });
+await page.fill('#editor', '* TODO Two\n');
+await page.click('#btn-files'); await btn('Save as').click();
+await sheet.getByLabel('File name').fill('taken.org'); await btn('Save').click();
+await page.getByText(/exists; overwrite/).waitFor({ timeout: 5000 }).then(() => ok(true, 'a device file with content asks before it is replaced'), () => ok(false, 'a device file with content asks before it is replaced'));
+const kept = await page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('taken.org')).getFile()).text());
+ok(kept === '* TODO One\n', 'the file is unchanged until you agree');
+await page.keyboard.press('Escape');
+await page.evaluate(async () => { await (await navigator.storage.getDirectory()).removeEntry('fresh.org').catch(() => {}); await (await navigator.storage.getDirectory()).removeEntry('taken.org').catch(() => {}); await (await navigator.storage.getDirectory()).removeEntry('picked.org').catch(() => {}); });
+await page.click('#btn-files'); await btn('Open').click();
+ok((await sheet.textContent()).includes('Storage: Device files') && (await sheet.textContent()).includes('Choose a file…'), 'Open offers the same storage, with a row that opens the file dialog');
+ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
+await close();
+if (failed) process.exit(1);

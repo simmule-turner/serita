@@ -279,3 +279,16 @@ test('the undo and redo steps of a buffer survive a restart while its text is th
   await third.restore(stale);
   assert.equal(third.undo(third.state().buffers[0].id), null);
 });
+
+test('Save as to a device file: an empty one made seconds ago is the new file the dialog returned; any other asks first', async () => {
+  for (const [text, age, status] of [['', 2000, 'saved'], ['', 60000, 'exists'], ['old', 2000, 'exists']]) {
+    const { app, s } = make();
+    const wrote = [];
+    app.storage.read = async () => ({ text, version: `${Date.now() - age}:${text.length}` });
+    app.storage.write = async (name, t, o) => { wrote.push(o?.baseVersion); return { ok: true, version: 'v' }; };
+    const id = s.newScratch();
+    s.setText(id, 'mine');
+    assert.equal((await s.saveAs(id, 'device:n.org')).status, status);
+    assert.equal(wrote.length, status === 'saved' ? 1 : 0);
+  }
+});

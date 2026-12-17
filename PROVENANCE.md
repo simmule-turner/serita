@@ -618,6 +618,19 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.76 (Cookie counting against the Emacs oracle)
+
+- Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 205 to 212; no Emacs source read): the cookie rules in `core/outline-edit.js` (`updateCookieAt`, `updateStatistics`, `updateStatisticsAt`, `updateCheckboxCounts`, `todoCount`, `toggleCheckbox`, `settleStates`) and the C-c C-c call in `app/main.js`.
+- Original tests and fixtures: `test/cookies-oracle.test.js`, `test/fixtures/cookies-oracle.json`, `test/cookies-oracle-212.test.js`, `test/fixtures/cookies-oracle-212.json`; additions to `test/todo-statistics.test.js`.
+- Original documentation: `README.org`.
+
+### 0.17.75 (Timers, TODO statistics cookies, sticky device storage)
+
+- Original code, from conformance runs 0.1.199 to 0.1.205 (Emacs 30.1, Org 9.7.11; answers only, no source read; the prompt of the region change from the function's interactive form): the countdown timer (`parseCountdown`, `countdown`, `firstTimer` in `core/timer.js`; `timerSet`, `expireCountdown`, the mode-line timer in `app/main.js`), `org-timer-default-timer`, `updateAncestors`, `updateStatistics`, `updateCookieAt`, `todoStatisticsFrom` and the tag realignment in `core/outline-edit.js`, `updateStatisticsCookies` in `app/main.js`, and the settings `org-hierarchical-todo-statistics`, `org-provide-todo-statistics`, `org-timer-default-timer` (`app/ui/config.js`, `core/setting-lisp.js`, `core/init.js`).
+- Original code: sticky device storage and the no-overwrite rule of Save as (`app/main.js`), from the project's own design.
+- Original tests: `test/todo-statistics.test.js`, `test/outline-edit.test.js`, `test/browser/timers.mjs`, `test/browser/todostats.mjs`, `test/browser/devicesave.mjs`; additions to `test/timer.test.js`, `test/outline.test.js`, `test/guide-keys.test.js`, `test/browser/commands.mjs`.
+- Original documentation: `README.org`, `manual/keys.org`, `manual/variables.org`, `examples/dates.org`, `examples/project.org`, `examples/config.org`.
+
 ### 0.17.74 (Clock and bulk State change, dependency settings, folders in the browser, banner colors, C-c SPC)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 192 to 198; no Emacs source read): `changeState` in `app/main.js` gives a heading its new TODO keyword as org-todo does (CLOSED, the repeater, the State line or note a log marker asks for) and serves the clock switch and the Agenda's bulk State action. `core/dependencies.js` says what blocks a heading from reaching a done state under org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies (open keywords below it, an earlier open sibling under :ORDERED:, unchecked boxes in its own text, :NOBLOCKING:) and gives Emacs's message; `core/init.js`, `core/setting-lisp.js`, `app/ui/config.js`, `sw.js` and the Settings rows in `app/main.js` carry the two settings.

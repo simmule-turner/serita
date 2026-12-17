@@ -141,7 +141,7 @@ ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift
 await btn('‹ Settings').click();
 await find('org-log');
 ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debugging/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
-ok((await sheet.locator('.item:visible').count()) === 20 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
+ok((await sheet.locator('.item:visible').count()) === 24 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
 await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 5, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');

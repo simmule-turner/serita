@@ -1,4 +1,4 @@
-// org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies against Emacs 30.1 / Org 9.7.11 (conformance 0.1.195 to 0.1.198, the Agenda's t).
+// org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies against Emacs 30.1 / Org 9.7.11 (conformance 0.1.195 to 0.1.201, the Agenda's t).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blockedBy } from '../core/dependencies.js';
@@ -42,4 +42,24 @@ test('an unchecked box in the entry\'s own text blocks with the checkbox setting
 });
 test('an open child is named before the checkboxes', () => {
   assert.equal(by('* TODO Parent\n- [ ] one\n** TODO Child\n', 1, { todo: true, checkbox: true }), '"TODO Child"');
+});
+
+test('ORDERED names the first open earlier sibling, or an open heading below an earlier done one, with its stars (0.1.199)', () => {
+  const o = (kids) => `* TODO Boss\n:PROPERTIES:\n:ORDERED: t\n:END:\n${kids}`;
+  assert.equal(by(o('** TODO Zed\n** TODO Yak\n** TODO Xan\n** TODO Wen\n'), 8, T), '"** TODO Zed"');
+  assert.equal(by(o('** DONE Zed\n** TODO Yak\n** TODO Xan\n** TODO Wen\n'), 8, T), '"** TODO Yak"');
+  assert.equal(by(o('** TODO Zed\n** DONE Yak\n** TODO Xan\n** TODO Wen\n'), 8, T), '"** TODO Zed"');
+  assert.equal(by(o('** STARTED Zed\n** TODO Yak\n** TODO Xan\n'), 7, T), '"** STARTED Zed"');
+  assert.equal(by(o('** DONE Zed\n*** TODO Kid\n** TODO Yak\n'), 7, T), '"*** TODO Kid"');
+  assert.equal(by(o('** TODO Zed\n** TODO Yak\n*** TODO Kid\n'), 6, T), '"TODO Kid"');
+});
+
+test('ORDERED across several earlier siblings with open subtasks, and under a waiting ancestor (0.1.201)', () => {
+  const o = (kids) => `* TODO Boss\n:PROPERTIES:\n:ORDERED: t\n:END:\n${kids}`;
+  assert.equal(by(o('** DONE Zed\n*** TODO Kid\n** DONE Yak\n*** TODO Elf\n** TODO Xan\n'), 9, T), '"*** TODO Kid"');
+  assert.equal(by(o('** TODO Zed\n*** TODO Kid\n** TODO Yak\n'), 7, T), '"** TODO Zed"');
+  assert.equal(by(o('** TODO Zed\n** DONE Yak\n*** TODO Kid\n** TODO Xan\n'), 8, T), '"** TODO Zed"');
+  assert.equal(by(o('** DONE Zed\n*** DONE Kid\n**** TODO Elf\n** TODO Yak\n'), 8, T), '"**** TODO Elf"');
+  assert.equal(by(o('** DONE Zed\n*** STARTED Kid\n** TODO Yak\n'), 7, T), '"*** STARTED Kid"');
+  assert.equal(by(o('** TODO Zed\n** TODO Yak\n*** TODO Elf\n*** TODO Fox\n'), 8, T), '"TODO Zed"');
 });

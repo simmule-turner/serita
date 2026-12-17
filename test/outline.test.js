@@ -220,14 +220,15 @@ test('#+STARTUP indent and noindent', async () => {
 });
 
 import { readFileSync } from 'node:fs';
-import { updateCheckboxCounts, updateTodoCounts } from '../core/outline-edit.js';
+import { updateCheckboxCounts, updateStatistics, todoStatisticsFrom } from '../core/outline-edit.js';
 {
   const C = JSON.parse(readFileSync(new URL('./fixtures/emacs-cookies.json', import.meta.url)));
   for (const [id, c] of Object.entries(C)) {
     if (!/^ck-/.test(id) || c.keys) continue;
     test(`Emacs cookies: ${id}`, () => {
       const opt = { hierarchical: !/hierarchical-(todo|checkbox)-statistics nil|checkbox-hierarchical-statistics nil/.test(c.eval) };
-      const got = /update-statistics-cookies/.test(c.eval) ? updateTodoCounts(c.input, opt) : updateCheckboxCounts(c.input, opt);
+      todoStatisticsFrom(() => ({ hierarchical: opt.hierarchical, provide: 't' }));
+      const got = /update-statistics-cookies/.test(c.eval) ? updateStatistics(c.input) : updateCheckboxCounts(c.input, opt);
       assert.equal(got, c.text);
     });
   }

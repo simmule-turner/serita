@@ -17,7 +17,7 @@ import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { analyze, contents, cycle, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
-import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
+import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { blockedBy } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
@@ -186,6 +186,11 @@ const setting = (k) => settingsNow()[k];
 Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?? '' }, full: { get: () => setting('user-full-name') ?? '' } });
 const fromInit = (k) => k in initResult.settings;
 tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
+checkboxHierarchyFrom(() => setting('org-checkbox-hierarchical-statistics') !== 'nil');
+todoStatisticsFrom(() => {
+  const v = setting('org-provide-todo-statistics') || 't';
+  return { hierarchical: setting('org-hierarchical-todo-statistics') !== 'nil', provide: ['t', 'nil', 'all-headlines'].includes(v) ? v : v.split(/\s+/), column: tagsColumn() };
+});
 const viewMode = () => (setting('view.mode') === 'outline' && !babelUI?.inEdit(shownId) && bufferMode() === 'org' ? 'outline' : 'text'); // a source edit buffer is always drawn as text
 /** The major mode of the shown buffer; the Outline view and Org's folding belong to Org buffers only. */
 const bufferMode = () => session?.state().buffers.find((x) => x.id === shownId)?.mode ?? 'org';
@@ -683,14 +688,20 @@ function renderModeLine() {
   const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? `Outline${narrowed.has(b.id) ? '  Narrow' : ''}` : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  ${where}  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
-  $('modeline').replaceChildren(base, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []));
+  const timer = timerModeText();
+  $('modeline').replaceChildren(base, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []),
+    ...(timer ? [' ', h('span', { class: 'timer-string', role: 'button', title: 'Stop the timer' }, timer)] : []));
+  $('modeline').scrollLeft = 0; // a long line scrolls sideways; a new line starts at its left
 }
 
 // The clock string counts up: the mode line is redrawn each minute, and a tap on the string goes to the clocked heading.
 setInterval(() => { if (runningClock()) renderModeLine(); }, 60000);
 // Pressing the string must not take the focus from the editor (an open keyboard stays open).
-$('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.clock-string')) e.preventDefault(); });
-$('modeline').addEventListener('click', (e) => { if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto'](); });
+$('modeline').addEventListener('mousedown', (e) => { if (e.target.closest?.('.clock-string, .timer-string')) e.preventDefault(); });
+$('modeline').addEventListener('click', (e) => {
+  if (e.target.closest?.('.clock-string')) COMMANDS['clock-goto']();
+  else if (e.target.closest?.('.timer-string')) timerStop(); // a tap stops the timer, as C-c C-x _ does
+});
 
 let tabsShown = '';
 /** The banner under the tabs: per buffer, what the person is asked about its stored copy; and the stored version each buffer's person chose to keep. */
@@ -1256,14 +1267,17 @@ async function clashList(found) {
 
 // ---- File browser (Open and Save as) -------------------------------------------------------------
 
+/** The storage the Open and Save as sheets last switched to. */
+const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
 function browse({ mode, suggested = '', current = null }) {
-  const wanted = current ? parseName(current).provider : 'local';
-  const usable = wanted in providers && !(mode === 'open' && wanted === 'device');
+  // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
+  const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
+  const usable = wanted in providers;
   let provider = usable ? wanted : 'local';
-  let dir = current && usable ? parseName(current).path.replace(/[^/]*$/, '') : '';
+  let dir = current && usable && parseName(current).provider === provider ? parseName(current).path.replace(/[^/]*$/, '') : '';
   return panel((sheet, close) => {
     let listing = { folders: [], files: [] };
     let loadError = null;
@@ -1293,10 +1307,7 @@ function browse({ mode, suggested = '', current = null }) {
         value: p, label: providerLabel(p), meta: p === 'device' ? 'picker' : p in providers ? '' : 'set up' }));
       const p = await choose('Storage', items);
       if (!p) return;
-      if (p === 'device' && mode === 'open') {
-        try { const path = await providers.device.pickOpen(); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); }
-        return;
-      }
+      localStorage.setItem(LAST_STORAGE, p);
       if (!(p in providers)) { await setup(p); if (!(p in providers)) return; }
       provider = p; dir = ''; load();
     }
@@ -1304,7 +1315,9 @@ function browse({ mode, suggested = '', current = null }) {
       put(sheet, 
         h('h2', {}, mode === 'open' ? 'Open' : 'Save as'),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: change }, h('span', {}, `Storage: ${providerLabel(provider)}`), h('span', { class: 'meta' }, 'Change'))),
-        provider === 'device' ? h('p', {}, 'A file dialog opens when you tap Save.') : h('div', { class: 'path' }, `${provider}:${dir}`),
+        provider === 'device' ? (mode === 'open'
+          ? h('div', { class: 'list' }, h('button', { class: 'item', onclick: async () => { try { const path = await providers.device.pickOpen(); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); } } }, h('span', {}, 'Choose a file…'), h('span', { class: 'meta' }, 'dialog')))
+          : h('p', {}, 'A file dialog opens when you tap Save.')) : h('div', { class: 'path' }, `${provider}:${dir}`),
         loadError ? h('p', { class: 'tag' }, loadError) : null,
         h('div', { class: 'list' },
           dir ? h('button', { class: 'item', onclick: () => { dir = parentDir(dir); load(); } }, h('span', {}, 'Up'), h('span', { class: 'meta' }, '..')) : null,
@@ -1876,6 +1889,10 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
   ['Keys and editing', 'crypt-reuse', 'Reuse the passphrase', () => yesNo(setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't'), 'encrypt decrypt password crypt gpg cache'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
+  ['Tasks and logging', 'checkbox-statistics', 'Cookies count direct checkboxes only', () => yesNo(setting('org-checkbox-hierarchical-statistics') !== 'nil'), 'checkbox statistics cookie count hierarchical nested'],
+  ['Tasks and logging', 'timer-default', 'Default countdown time', () => setting('org-timer-default-timer') || '0', 'timer countdown default minutes set timer'],
+  ['Tasks and logging', 'todo-statistics', 'Cookies count direct subtasks only', () => yesNo(setting('org-hierarchical-todo-statistics') !== 'nil'), 'todo statistics cookie count hierarchical nested subtasks'],
+  ['Tasks and logging', 'todo-provide', 'Task cookies count', () => ({ nil: 'Off', 'all-headlines': 'All headings', t: 'Tasks' })[setting('org-provide-todo-statistics') || 't'] ?? setting('org-provide-todo-statistics'), 'todo statistics cookie provide count headings keywords state change'],
   ['Tasks and logging', 'todo-checkbox-dependencies', 'Open checkboxes block finishing', () => yesNo(setting('org-enforce-todo-checkbox-dependencies') === 't'), 'checkbox dependencies unchecked done'],
   ['Tasks and logging', 'todo-dependencies', 'Open subtasks block finishing', () => yesNo(setting('org-enforce-todo-dependencies') === 't'), 'todo dependencies children ordered noblocking done'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
@@ -1966,7 +1983,7 @@ const EMACS_ROWS = [
 const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -5208,6 +5225,8 @@ const COMMANDS = {
   'timer-start': () => timerStart(),
   'timer': () => timerInsert(),
   'timer-pause': () => timerPause(),
+  'timer-item': () => timerItem(),
+  'timer-set': () => timerSet(),
   'timer-stop': () => timerStop(),
   'encrypt-entry': () => cryptEntry(true),
   'decrypt-entry': () => cryptEntry(false),
@@ -5227,6 +5246,7 @@ const COMMANDS = {
   'clock-in-last': () => clockInLast(),
   'clock-cancel': () => clockCancel(),
   'clock-goto': () => clockGoto(!!arg),
+  'update-statistics-cookies': () => updateStatisticsCookies(),
   'update-dblock': () => updateDynamicBlock(false),
   'update-all-dblocks': () => updateDynamicBlock(true),
   'org-mode': () => setMajorMode('org'),
@@ -5405,7 +5425,7 @@ const COMMANDS = {
     const col = at - lineOffset(currentBuffer().text, lineAt(cur.proj, at));
     const here = kindAtCursor();
     if (here.kind === 'item' && !/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?\[[ X-]\]/.test(currentBuffer().text.split('\n')[here.line]) && !updateCookieAt(currentBuffer().text, here.line, col)) { listEdit(lists.repair); return; }
-    const r = runEdit((t) => updateCookieAt(t, lineAt(cur.proj, at), col) ?? toggleCheckbox(t, kindAtCursor().line));
+    const r = runEdit((t) => updateCookieAt(t, lineAt(cur.proj, at), col, { click: true }) ?? toggleCheckbox(t, kindAtCursor().line, { fix: true }));
     if (!r) message('Nothing to do here'); else if (r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
   },
   'insert-heading-here': () => {
@@ -6375,18 +6395,52 @@ function withNotes(r, at = r.line) {
 
 const footnoteSection = () => (setting('org-footnote-section') === 'nil' ? null : (setting('org-footnote-section') || 'Footnotes'));
 
-/** The timer started (or started again) with `offset` seconds on it; says so as Emacs does. */
+/** The countdown timer (C-c C-x ;): null when none is set. Only one of the two timers runs at a time. */
+let countdownTimer = null;
+
+/** The timer started (or started again) with `offset` seconds on it; says so as Emacs does. False, with the error shown, while a countdown runs. */
 function startTimer(offset = 0) {
+  if (countdownTimer !== null) { message('Countdown timer is running.  Cancel first', true); return false; }
   const now = Date.now();
   relativeTimer = T.start(now, offset);
   message(`Timer start time set to ${T.clockString(relativeTimer.start)}, current value is ${T.valueString(T.seconds(relativeTimer, now))}`);
+  renderModeLine();
+  return true;
 }
 
-/** The timer's value as C-c C-x . types it; the first use starts the timer. */
+/** The timer's value as C-c C-x . types it (the time left while a countdown runs); the first use starts the timer. Null when it could not start. */
 function timerText(restart = false) {
-  if (restart || relativeTimer === null) startTimer();
+  if (countdownTimer !== null && !restart) return T.format(T.countdownSeconds(countdownTimer, Date.now()));
+  if ((restart || relativeTimer === null) && !startTimer()) return null;
   return T.format(T.seconds(relativeTimer, Date.now()));
 }
+
+/** What the mode line shows after the rest of its text while a timer runs: <H:MM:SS>, the time left or the time counted. */
+function timerModeText() {
+  const now = Date.now();
+  if (countdownTimer !== null) return `<${T.valueString(T.countdownSeconds(countdownTimer, now))}>`;
+  if (relativeTimer !== null) return `<${T.valueString(T.seconds(relativeTimer, now))}>`;
+  return '';
+}
+
+/** Ends a countdown that has run out: clears it, says so, and where the device can show one sends a notification. */
+function expireCountdown() {
+  if (countdownTimer === null || !T.countdownDone(countdownTimer, Date.now())) return;
+  const { title } = countdownTimer;
+  countdownTimer = null;
+  const said = title ? `${title}: time out` : 'Timer done'; // Emacs: the heading line, then ": time out" (conformance 0.1.203)
+  message(said);
+  if (app.capabilities().notify?.available) app.notify.schedule({ id: 'serita-timer', at: new Date(), title: 'Timer done', ...(title ? { body: said } : {}) }).catch(failure);
+  renderModeLine();
+}
+
+// The timer in the mode line counts each second; the text is changed in place so a scrolled mode line stays where it is.
+setInterval(() => {
+  expireCountdown();
+  const el = $('modeline').querySelector('.timer-string');
+  const text = timerModeText();
+  if (el && text) { if (el.textContent !== text) el.textContent = text; } else if (!!el !== !!text) renderModeLine();
+}, 250);
 
 /**
  * The row of buttons that type at the cursor of `input`: a footnote reference (its definition is added by the caller with `withNotes`, `footnote` true only),
@@ -6446,25 +6500,98 @@ async function timerStart() {
 
 /** C-c C-x .: types the timer's value at the cursor; the first use starts the timer, and C-u starts it again. */
 function timerInsert() {
+  if (arg?.list === 16) { timerChangeRegion(); return; }
   const at = cursorOffset();
   const s = timerText(arg?.list === 4);
+  if (s === null) return;
   const r = runEdit((t) => ({ text: t.slice(0, at) + s + t.slice(at) }));
   if (r) placeOffset(at + s.length);
 }
 
+/** C-u C-u C-c C-x .: asks for a time difference and moves every H:MM:SS in the region by it. */
+async function timerChangeRegion() {
+  const bounds = regionBounds();
+  if (bounds === null) { message(NO_REGION, true); return; }
+  const typed = await askText({ prompt: 'Enter time difference like "-1:08:26".  Default is first time to zero:', title: 'Change timers', help: 'Empty makes the first timer in the region zero.', value: '', ok: 'Change' });
+  if (typed === undefined) return;
+  const text = currentBuffer().text;
+  const first = T.firstTimer(text, bounds[0], bounds[1]);
+  const delta = typed.trim() === '' ? (first === null ? null : -first) : T.parseOffset(typed);
+  if (delta === null) { message(`Cannot parse HMS string "${typed}"`, true); return; }
+  const r = T.changeTimes(text, bounds[0], bounds[1], delta);
+  if (r.error) { message(r.error, true); return; }
+  const at = cursorOffset();
+  // the cursor stays where it was; inside a timer that changed it goes to the start of that timer (conformance 0.1.202)
+  const inside = r.edits.find((e) => at > e.from && at < e.to);
+  const shift = r.edits.filter((e) => e.to <= (inside?.from ?? at)).reduce((n, e) => n + e.len - (e.to - e.from), 0);
+  keyEdit(() => ({ text: r.text }));
+  placeOffset((inside?.from ?? at) + shift);
+}
+
+/** C-c C-x -: a new item of a timer list with the timer's value (org-timer-item); the first use starts the timer. */
+function timerItem() {
+  listEdit((t, l, c) => {
+    const probe = T.timerItem(t, l, c, T.valueString(0));
+    return probe.error ? probe : T.timerItem(t, l, c, timerText().trim());
+  });
+}
+
+/**
+ * C-c # (org-update-statistics-cookies): with an argument every cookie of the file is counted again. Without one, on a heading line that heading's cookie;
+ * in a list, the cookie of the item the cursor is in or the nearest one above it; in the text of an entry, the heading's cookie from its checkboxes
+ * (conformance 0.1.205).
+ */
+function updateStatisticsCookies() {
+  if (arg) { runEdit((t) => ({ text: updateStatistics(t, { line: kindAtCursor().line }) })); return; }
+  const { line } = kindAtCursor();
+  runEdit((t) => ({ text: updateStatisticsAt(t, line) }));
+}
+
 /** C-c C-x ,: pauses the timer, or lets it go on. */
 function timerPause() {
-  if (relativeTimer === null) { message('No timer is running', true); return; }
   const now = Date.now();
+  if (countdownTimer !== null) {
+    countdownTimer = T.pauseOrContinueCountdown(countdownTimer, now);
+    message(`${countdownTimer.left === null ? 'Timer continues at' : 'Timer paused at'} ${T.format(T.countdownSeconds(countdownTimer, now))}`);
+    return;
+  }
+  if (relativeTimer === null) { message('No timer is running', true); return; }
   relativeTimer = T.pauseOrContinue(relativeTimer, now);
   message(`${relativeTimer.paused === null ? 'Timer continues at' : 'Timer paused at'} ${T.format(T.seconds(relativeTimer, now))}`);
 }
 
-/** C-c C-x _: stops the timer. */
+/** C-c C-x _: stops the timer, either kind. A tap on the timer in the mode line does the same. */
 function timerStop() {
-  if (relativeTimer === null) { message('No timer running', true); return; }
+  if (relativeTimer === null && countdownTimer === null) { message('No timer running', true); return; }
   relativeTimer = null;
+  countdownTimer = null;
   message('Timer stopped');
+  renderModeLine();
+}
+
+/**
+ * C-c C-x ;: counts down from a time typed as minutes or h:mm:ss. A heading with an Effort property uses that, with no question.
+ * Another countdown asks before it is replaced; the relative timer must be stopped first. When the time is up the mode line clears and an alert shows.
+ */
+async function timerSet() {
+  if (relativeTimer !== null) { message('Relative timer is running.  Stop first', true); return; }
+  const hd = enclosingHead();
+  const text = currentBuffer().text;
+  const effort = hd ? propertiesOf(text, hd.line).find(([k]) => k.toUpperCase() === 'EFFORT')?.[1]?.trim() : '';
+  let secs = effort ? effortMinutes(effort) : null;
+  const suggested = setting('org-timer-default-timer') ?? '0';
+  if (secs !== null) secs *= 60;
+  else {
+    // C-u uses org-timer-default-timer, a number N means N minutes, and the prompt starts with the default unless it is 0 (conformance 0.1.205)
+    const typed = arg?.list ? suggested : arg?.num !== undefined ? String(arg.num) : await askText({ prompt: 'How much time left? (minutes or h:mm:ss)', title: 'Set a timer', value: suggested === '0' ? '' : suggested, ok: 'Start' });
+    if (typed === undefined) return;
+    secs = T.parseCountdown(typed);
+    if (secs === null) { message('No timer set'); return; }
+  }
+  // the time is asked first and the replacing second, as Emacs does (conformance 0.1.203)
+  if (countdownTimer !== null && !(await ask('Replace timer', 'Replace current timer?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) { message('No timer set'); return; }
+  countdownTimer = T.countdown(Date.now(), secs, hd ? text.split('\n')[hd.line].replace(/^\*+[ \t]+/, '') : '');
+  renderModeLine();
 }
 
 /** A 24 by 24 outline icon drawn from one path, in the text color. */
@@ -6699,7 +6826,7 @@ async function headingDo(what0, hd, line, next) {
   else if (what === 'heading-text') await withFocus({ line }, () => listEdit(lists.toggleHeading));
   else if (what === 'insert-todo') {
     const title = await askTitle('New TODO heading', '');
-    if (title !== undefined) runEdit((t) => withNotes(insertHeadingAfter(t, line, `TODO ${title}`)));
+    if (title !== undefined) runEdit((t) => { const r = withNotes(insertHeadingAfter(t, line, `TODO ${title}`)); return { ...r, text: updateAncestors(r.text, r.line) }; }); // the parent's cookie counts the new task (conformance 0.1.204)
   }
   else if (what === 'timestamp') await addTimestampBody(hd);
   else if (what === 'cut-subtree') subtreeKill(true, line);

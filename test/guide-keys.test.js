@@ -40,7 +40,7 @@ const GUIDE = [
   ['C-c [', 'org-agenda-file-to-front', 'bound'], ['C-c ]', 'org-remove-file', 'bound'],
   ["C-'", 'org-cycle-agenda-files', 'bound'], ['C-,', 'org-cycle-agenda-files', 'bound'],
   ["C-c '", 'org-edit-special', 'bound', 'in a table, edits the formulas; source blocks come with Babel'],
-  ['C-c C-x f', 'org-footnote-action', 'bound'], ['C-c C-x 0', 'org-timer-start', 'bound'], ['C-c C-x .', 'org-timer', 'bound'], ['C-c C-x ,', 'org-timer-pause-or-continue', 'bound'], ['C-c C-x _', 'org-timer-stop', 'bound'], ['C-c C-e', 'org-export-dispatch', 'bound'],
+  ['C-c C-x f', 'org-footnote-action', 'bound'], ['C-c C-x 0', 'org-timer-start', 'bound'], ['C-c C-x .', 'org-timer', 'bound'], ['C-c C-x ,', 'org-timer-pause-or-continue', 'bound'], ['C-c C-x -', 'org-timer-item', 'bound'], ['C-c C-x ;', 'org-timer-set-timer', 'bound'], ['C-c #', 'org-update-statistics-cookies', 'bound'], ['C-c C-x _', 'org-timer-stop', 'bound'], ['C-c C-e', 'org-export-dispatch', 'bound'],
   ['C-c ;', 'org-toggle-comment', 'bound'], ['C-c C-,', 'org-insert-structure-template', 'bound'],
   ['C-c C-x C-x', 'org-clock-in-last', 'bound'],
 ];

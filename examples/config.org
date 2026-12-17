@@ -79,6 +79,12 @@ Settings, Emacs, Tasks and logging sets these too. org-log-done, org-log-refile,
 
 org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies are t to stop a task from being finished while a subtask or a checkbox is open: with =* TODO Trip= over =** TODO Book hotel=, C-c C-t on Trip says =TODO state change from TODO to DONE blocked (by "TODO Book hotel")=. =:ORDERED: t= on the parent makes each child wait for the ones before it, and =:NOBLOCKING: t= lets one heading through. Both are off by default, as in Emacs, and neither stops the Agenda's bulk State change.
 
+org-checkbox-hierarchical-statistics is nil to make a cookie such as =[/]= count every checkbox below its item, not only the direct ones; it is t by default.
+
+org-hierarchical-todo-statistics is nil to make a heading cookie such as =[/]= count every heading below it with a TODO keyword, and to count again every cookie above a heading whose state changed; it is t by default. org-provide-todo-statistics is t (headings with a keyword), all-headlines or nil (cookies are not counted again after a state change).
+
+org-timer-default-timer is the time the countdown timer (C-c C-x ;) suggests, such as ="5"= or ="0:10:00"=; it is ="0"= by default, which suggests nothing.
+
 org-support-shift-select is t to let S-left and S-right select text where Org has no use for them; it is off by default, as in Emacs, and they then say so in the echo area.
 ** Links and footnotes
 org-html-head is what goes into the head of every HTML export: HTML on one line, or the name of a file next to the document, such as print-head.html.

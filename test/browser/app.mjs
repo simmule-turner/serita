@@ -147,6 +147,7 @@ const sheet3 = p3.locator('.sheet');
 await p3.click('#btn-files'); await sheet3.getByRole('button', { name: 'Open', exact: true }).click();
 await sheet3.getByRole('button', { name: /Storage/ }).click();
 await sheet3.getByRole('button', { name: /Device files/ }).click();
+await sheet3.getByRole('button', { name: /Choose a file/ }).click();
 await sheet3.getByText('cannot open and save files on the device').waitFor();
 ok(true, 'Device files says plainly when the browser has no file picker');
 

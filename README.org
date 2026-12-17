@@ -45,13 +45,15 @@ The heading sheet groups its commands: Text, Attach and Subtree on the left; Ins
 
 ** Lists and checkboxes
 - Tap a checkbox :: toggles it in the Outline view.
-- C-c C-c :: on a line with a checkbox toggles it; on a ~[/]~ or ~[%]~ cookie it recounts it; C-u C-c C-c adds or removes a box and C-u C-u C-c C-c sets it to ~[-]~.
+- C-c C-c :: on a line with a checkbox toggles it and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it; C-u C-c C-c adds or removes a box and C-u C-u C-c C-c sets it to ~[-]~.
 - M-RET, M-S-RET :: start a new item (M-S-RET with a checkbox).
 - C-c - :: changes the bullet of the list (-, +, 1., 1)).
 - C-c ^ :: sorts the list alphabetically, numerically, by time or by checkbox.
 - C-c C-x C-r :: makes the item the only checked one of its list (a radio button).
 - M-x org-list-repair :: renumbers an ordered list and fixes the counts of the parent.
 - M-x org-reset-checkbox-state-subtree :: clears every checkbox of the entry and its children (see Org modules for ~:RESET_CHECK_BOXES:~).
+
+A statistics cookie on a heading, ~* Trip [/]~ or ~* Trip [%]~, counts its child headings that have a TODO keyword, and a TODO state change counts the parent's cookie again. C-c # counts the cookie of the heading or list item you are in again (in the text of an entry, the heading's cookie from its checkboxes), and C-u C-c # every cookie of the file. A cookie change puts the heading's tags back at the tags column. A cookie counts the checkboxes under its heading instead when it has some and no TODO children, or when the heading has ~:COOKIE_DATA: checkbox~ (~todo~ picks the TODO count, ~recursive~ counts every heading below). Settings, Emacs, Tasks and logging: Cookies count direct subtasks only and Task cookies count. Example: ~project.org~.
 
 A checkbox toggles when you tap it. The checkbox of the item above it follows, and so do the boxes of the other items of that list that have boxes below them; every ~[2/4]~ or ~[50%]~ count in that section (up to the next heading) is counted again. A list item folds with its arrow, like a heading. Edit item opens the item's own lines (its text and the lines that continue it, not its sublist) in one box, like Edit entry.
 
@@ -84,7 +86,7 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 - C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. M-x org-delete-property removes one.
 - C-c C-q :: sets the tags.
 - M-x :: runs a command by name. Type any words of the label or name; TAB completes, RET runs.
-- C-c C-c :: toggles the checkbox on the line; on a ~[/]~ or ~[%]~ cookie it recounts it.
+- C-c C-c :: toggles the checkbox on the line and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it.
 - M-RET, M-S-RET :: on a list item, start a new item (M-S-RET with a checkbox): above the item when the cursor is at the start of its text, otherwise the line breaks at the cursor and the rest becomes the new item. Numbered lists renumber.
 - RET :: in the text of a list item (Emacs keys on), breaks the line and indents the new one to the item's text. S-LEFT and S-RIGHT anywhere on an item's first line change the list's bullet as C-c - does; elsewhere off a heading and a timestamp they select nothing and say so, unless ~org-support-shift-select~ is ~t~ in the settings file.
 - C-c - :: on a list item, changes the bullet of the whole list to the next kind (-, +, 1., 1)); a number prefix picks the kind (0 is -, 1 is +, and so on; an indented list also has *). On a line of text or a heading, or on selected lines, it makes items.
@@ -334,7 +336,7 @@ C-c C-x C-i starts a clock on the heading: a ~CLOCK:~ line in its ~:LOGBOOK:~ dr
 C-c C-c on a closed ~CLOCK:~ line rewrites its duration.
 
 ** Timers
-C-c C-x 0 starts the relative timer, or sets it back to zero (C-u asks for the time to start from, such as ~0:05:00~). C-c C-x . types the timer's value, such as ~0:12:40~, at the cursor and starts the timer the first time; with C-u it starts again from zero. C-c C-x , pauses the timer and lets it go on, and C-c C-x _ stops it. Example: ~dates.org~.
+C-c C-x 0 starts the relative timer, or sets it back to zero (C-u asks for the time to start from, such as ~0:05:00~). C-c C-x . types the timer's value, such as ~0:12:40~, at the cursor and starts the timer the first time; with C-u it starts again from zero. C-c C-x - starts a new item of a timer list, such as ~- 0:12:40 :: ~, and on a line of text turns it into one. With C-u C-u, C-c C-x . changes every timer in the region by a time you type, such as ~0:00:30~ or ~-0:01:00~. C-c C-x ; counts down from a time you type, ~5~ for minutes or ~1:30:00~; a heading with an ~Effort~ property uses that time and asks nothing, C-u uses the Default countdown time setting without asking, and a number prefix means that many minutes. The time left shows at the end of the mode line as ~<0:04:59>~ (the relative timer shows there too); a long mode line scrolls sideways. At zero the heading and ~: time out~ show, and a notification where the device gives them. C-c C-x , pauses the timer and lets it go on, and C-c C-x _ stops it; so does a tap on the time in the mode line. Example: ~dates.org~.
 
 ** Clock reports
 M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks of the file and fills it; C-c C-c inside the block, or C-c C-x C-u (org-dblock-update), updates it, and org-update-all-dblocks updates every dynamic block. Parameters as in Emacs: ~:scope~ (~file~, ~subtree~, ~tree~, ~treeN~, ~agenda~, file names), ~:maxlevel~, ~:block~ (~today~, ~thisweek~, ~2026-11~, ~2026-W47~ and the rest), ~:tstart~, ~:tend~, ~:step~ with ~:stepskip0~, ~:match~, ~:tags~, ~:properties~, ~:narrow~, ~:compact~, ~:formula~, ~:link~, ~:lang~. C-c C-x C-d (org-clock-display) shows the time clocked under each heading in grey at the end of its line, until you edit or press C-c C-c; C-u C-u counts only a time block you name. Settings, Emacs, Duration format sets how times read (h:mm by default).

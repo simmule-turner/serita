@@ -16,3 +16,20 @@ CLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:15] =>  1:15
 :END:
 ** TODO Build the pages
 SCHEDULED: <2026-11-30 Mon>
+
+* Statistics cookies
+The cookies on the headings below count their child headings with a TODO keyword. Change the state of a heading under Trip with C-c C-t and its parent counts again; C-c # on a heading counts its own cookie again, and C-u C-c # counts every cookie of the file. The Packing heading has :COOKIE_DATA: recursive, so its cookie counts the two levels below it.
+** Trip [/]
+*** TODO Book the hotel
+*** DONE Buy the tickets
+*** TODO Pack [%]
+**** DONE Passport
+**** TODO Charger
+** Packing [/]
+:PROPERTIES:
+:COOKIE_DATA: recursive
+:END:
+*** TODO Clothes
+**** DONE Socks
+**** TODO Shirts
+*** DONE Books
