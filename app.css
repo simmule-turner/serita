@@ -363,6 +363,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godpad .gb.arm { left: 125px; top: 0; width: 54px; height: 146px; }
 #godpad .gb.row { left: 0; top: 46px; width: 272px; height: 54px; }
 #godpad .gd { background: #121212; border-radius: 13px; }
+#godpad .gb.ext { left: 172px; top: 0; width: 56px; height: 52px; }
+#godpad .gd.ext { left: 175px; top: 3px; width: 50px; height: 46px; }
+#godpad [hidden] { display: none; }
 #godpad .gd.arm { left: 128px; top: 3px; width: 48px; height: 140px; }
 #godpad .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }
 #godpad .gk { position: absolute; width: 42px; height: 42px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #555; border-radius: 9px; background: #1c1c1c; color: #fff; font-size: 17px; line-height: 1; }

@@ -100,6 +100,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-a': 'attach',
   'C-c |': 'table-create',
   'C-c ?': 'table-field-info',
+  'C-c `': 'table-edit-field',
   'C-c *': 'ctrl-c-star',
   'C-c =': 'table-formula',
   "C-c '": 'edit-special',

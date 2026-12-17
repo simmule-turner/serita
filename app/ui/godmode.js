@@ -5,7 +5,7 @@ import { h } from './dom.js';
 /**
  * @param {{ card: HTMLElement, button: HTMLElement, bar: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
  */
-export function createGodScreen({ card, button, bar, pad, store, label, send, toggle, press, toggleKeyboard }) {
+export function createGodScreen({ card, button, bar, pad, store, label, send, toggle, press, toggleKeyboard, editField }) {
   const noFocus = (e) => e.preventDefault(); // pressing here must not open or close the on-screen keyboard
   button.onpointerdown = noFocus;
   button.onmousedown = noFocus;
@@ -31,10 +31,14 @@ export function createGodScreen({ card, button, bar, pad, store, label, send, to
     at_('gk', kbd, 36, 52), at_('gk', key('Tab', 'Tab'), 71, 52), at_('gk', key('←', 'ArrowLeft', 'Left'), 108, 52), at_('gk', key('→', 'ArrowRight', 'Right'), 153, 52), at_('gk', sBtn, 198, 52), at_('gk', gBtn, 234, 52),
   ];
   keys[0].classList.add('w32'); keys[1].classList.add('w33'); keys[4].classList.add('w32'); keys[5].classList.add('w32');
+  // c` (edit the field): one tap for the C-c ` that takes several on a phone; the pad shows it only while the cursor is in a table
+  const edit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Edit field', title: 'Edit field (C-c `)', hidden: true, onpointerdown: noFocus, onmousedown: noFocus, onclick: () => editField?.() }, 'c`'), 180, 6);
+  const extBlue = h('span', { class: 'gb ext', hidden: true });
+  const extDark = h('span', { class: 'gd ext', hidden: true });
   grip.style.left = '10px'; grip.style.top = '52px';
   pad.replaceChildren(
-    h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
-    grip, up, ...keys, down);
+    extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
+    grip, up, edit, ...keys, down);
   // The pad stays inside what can be seen: with the keyboard open the visible part is shorter, and the pad rests above the keyboard without losing the place the person gave it.
   const bounds = () => { const vv = window.visualViewport; return { w: window.innerWidth, h: vv ? vv.height + vv.offsetTop : window.innerHeight }; };
   const clamp = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
@@ -71,6 +75,8 @@ export function createGodScreen({ card, button, bar, pad, store, label, send, to
       if (!on) { card.hidden = true; setShift(false); } else requestAnimationFrame(layout);
       gBtn.classList.remove('on');
     },
+    /** The c` key and the corner it sits in show while the cursor is in a table. */
+    cellKey(on) { edit.hidden = extBlue.hidden = extDark.hidden = !on; },
     /** g on the pad lights while Meta is waiting for the next key. */
     armed(on) { gBtn.classList.toggle('on', on); },
     showButton(show) { button.hidden = !show; },

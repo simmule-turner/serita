@@ -124,7 +124,7 @@ God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the fl
 
 In the Info and Help tabs the g button and the pad work too, and the keys are Info's. One row of the node is tinted: ~n~ and ~p~ (and Down and Up) move it, Right does what Return does on it (follows its link), and Left goes back in the history. ~SPC ]~ is the next node and ~SPC [~ the previous one.
 
-In the Outline view the tint also sits on drawers and list items: Left folds and Right unfolds them as it does a heading. On a table row Left and Right move between cells, Tab goes to the next cell (and to the next row at the end of one), and Return edits the cell in a box; the pad stays above the keyboard.
+In the Outline view the tint also sits on drawers and list items: Left folds and Right unfolds them as it does a heading. On a table row Left and Right move between cells, and the table commands work on the cell under the tint as they do at the cursor in the Text view: Tab and S-Tab move between fields, Return goes to the next row (adding one at the end), M-up, M-down, M-left and M-right move the row or column, M-S-up and M-S-down delete and insert a row, M-S-left and M-S-right delete and insert a column, ~c -~ adds a rule line and ~c ^~ sorts. ~c `~ (C-c `) opens the field in a box; Save or Cancel returns to god-mode with the tint where it was. The pad has a ~c`~ key right of the up arrow, shown only while the cursor (the Text view) or the tint (the Outline view) is in a table row: one tap does C-c `. The pad stays above the keyboard.
 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 

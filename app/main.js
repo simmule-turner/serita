@@ -3732,6 +3732,7 @@ function tableEditAt(line, col, fn, { place = !sheetFocus } = {}) {
   try { r = fn(text, line, col); } catch (e) { failure(e); return; }
   if (r.text !== text) session.apply(currentBuffer().id, { text: r.text });
   lastCycle = null;
+  if (sheetFocus && r.line !== undefined) sheetFocus.moved = { line: r.line, col: r.col };
   if (place) placeOffset(lineOffset(r.text, r.line) + r.col);
   if (r.error) message(r.error, true);
 }
@@ -5432,6 +5433,12 @@ const COMMANDS = {
   'table-rotate-recalc-marks': () => tableEdit((t, l, c) => ({ ...tblcmd.rotateMark(t, l), col: c })),
   'keep-offline': () => offlineDialog(),
   'table-create': () => tableCreate(),
+  'table-edit-field': async () => {
+    const at = tableHere();
+    const f = at && table.fieldIndex(currentBuffer().text, at.line, at.col);
+    if (!f || f.rule) { message('Not in table', true); return; }
+    await editCell(at.line, f.field);
+  },
   'table-field-info': () => { const at = tableHere(); const i = at && table.fieldInfo(currentBuffer().text, at.line, at.col); message(i ?? 'Not in table', !i); },
   'table-transpose': () => tableEdit(table.transpose),
   'undo': () => stepHistory('undo'),
@@ -6971,8 +6978,27 @@ async function commandPalette() {
 }
 
 /** Runs a command by name; in the Outline view a command that needs a heading or an item asks which. */
+/** The commands that act on a table when the cursor, or the tinted cell of the Outline view, is in one. */
+const TABLE_AWARE = new Set(['cycle', 'cycle-global', 'move-up', 'move-down', 'shiftmetaup', 'shiftmetadown', 'promote', 'demote', 'promote-subtree', 'demote-subtree', 'toggle-checkbox',
+  'ctrl-c-star', 'ctrl-c-minus', 'sort', 'cut-special', 'copy-special', 'paste-special', 'insert-heading-here']);
+
+/** Runs a command; when the box of C-c ` closes, god-mode is back on if it was on, so it need not be started again. */
 async function runCommand(command) {
+  const wasGod = command === 'table-edit-field' && godControl.on();
+  await runCommandNow(command);
+  if (wasGod && !godControl.on()) godControl.setOn(true);
+}
+
+async function runCommandNow(command) {
   goal = null;
+  const tint = viewMode() === 'outline' ? outlineTarget.cell() : null;
+  if (tint && (TABLE_AWARE.has(command) || command.startsWith('table-'))) {
+    // god-mode on a cell of a table: the command acts on that cell, as at the cursor in the Text view, and the tint follows where it leaves the cursor
+    const focus = { line: tint.line, col: table.cellCol(currentBuffer().text, tint.line, tint.j) };
+    await withFocus(focus, () => invoke(command));
+    if (focus.moved) outlineTarget.moveTo(focus.moved.line, focus.moved.col);
+    return;
+  }
   if (viewMode() === 'outline' && HEADING_COMMANDS.has(command)) {
     const line = godControl.head() !== null ? outlineTarget.headingAbove(godControl.head()) : await pickHeading();
     if (line === undefined) return;
@@ -7478,7 +7504,7 @@ const commandLabel = (command) => PALETTE.find((e) => e.command === command)?.la
 const godInput = $('godinput');
 const textTarget = createTextTarget({ keys: TEXT_KEYS, keymap, editor, mirror: $('mirror'), tint: $('godline'), h, focusPoint, focusEditor, pressKey, runChord, invoke, inTable,
   active: () => viewMode() === 'text' && !currentBuffer()?.kind });
-const outlineTarget = createOutlineTarget({ editCell: (line, j) => editCell(line, j), keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
+const outlineTarget = createOutlineTarget({ onPaint: () => godControl.refresh(), tableField: (text, line, c) => table.fieldIndex(text, line, c)?.field ?? null, keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
   stepFold, openArchived: () => openArchived(), message: (...a) => message(...a), beep: () => beep(), runCommand: (c) => runCommand(c),
   active: () => viewMode() === 'outline' && !currentBuffer()?.kind });
 const infoTargets = {};
@@ -7490,7 +7516,16 @@ const godControl = createGodControl({
   targets: () => [textTarget, outlineTarget, infoTarget('info'), infoTarget('help')], current: keyTarget, label: commandLabel,
   settings: { card: godCardOn, emacsKeys }, message: (...a) => message(...a), busy: () => describing !== null,
   ignores: (e) => MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229,
+  inTable: () => godInTable(), editField: () => runCommand('table-edit-field'),
 });
+/** Whether the cursor, or in the Outline view the tinted row, is in a table: when the pad shows its c` key. */
+function godInTable() {
+  const kind = currentBuffer()?.kind;
+  if (kind === 'info' || kind === 'help') return false;
+  if (viewMode() === 'outline') return outlineTarget.cell() !== null;
+  const at = tableHere();
+  return at !== null && cur.a.nodes[at.line]?.type === 'table-row'; // a rule line has no field to edit
+}
 const keys = createKeyRouter({
   overlay: () => $('layer').childElementCount > 0 || !$('findbar').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && document.activeElement !== editor && document.activeElement !== godInput,
   view: () => { const kind = currentBuffer()?.kind; return kind ? { nativeKey: (e) => info.key(kind, e) } : null; },

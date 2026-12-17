@@ -17,12 +17,14 @@ const echo = (pend) => (pend ? `God-mode · ${pend}-` : GOD_IDLE);
  *   ignores: (e: KeyboardEvent) => boolean, onKeyboardChange?: () => void,
  * }} deps  `targets` are all the targets, `current` the one for the view in front, `busy` says a prompt of Describe key has the pad's keys.
  */
-export function createGodControl({ els, store, targets, current, label, settings, message, busy, ignores }) {
+export function createGodControl({ els, store, targets, current, label, settings, message, busy, ignores, inTable, editField }) {
   const god = createGod();
   const { editor, input } = els;
   let soft = false; // the on-screen keyboard is wanted while the pad is shown
   const showCard = (next) => screen.cardFor(settings.card() ? next : []);
-  const paint = () => { for (const t of targets()) t.paint(god.state().on); };
+  const paint = () => { for (const t of targets()) t.paint(god.state().on); refresh(); };
+  /** The c` key of the pad shows while god-mode is on and the cursor, or the tint, is in a table. */
+  const refresh = () => screen.cellKey(god.state().on && Boolean(inTable?.()));
 
   const screen = createGodScreen({
     card: els.card, button: els.button, bar: els.bar, pad: els.pad, store, label,
@@ -30,6 +32,7 @@ export function createGodControl({ els, store, targets, current, label, settings
     toggle: () => setOn(!god.state().on),
     press: (key, shift) => press(key, shift),
     toggleKeyboard: () => toggleKeyboard(),
+    editField: () => { god.cancel(); screen.armed(false); current().reset(); return editField?.(); },
   });
 
   /** God-mode is off (turned off here, or by Esc in the rules): clear what it showed and what it had half typed. */
@@ -76,8 +79,9 @@ export function createGodControl({ els, store, targets, current, label, settings
     const t = current();
     const pend = t.pending();
     const full = [pend, chord].filter(Boolean).join(' ');
-    if (!pend && ARROWS.has(chord)) { t.arrow(chord); return; }
+    if (!pend && ARROWS.has(chord)) { t.arrow(chord); refresh(); return; }
     await t.chord(chord, pend);
+    refresh();
     if (!god.state().on) return;
     const after = t.pending();
     showCard(after ? nextKeys(t.keys, after) : []);
@@ -117,6 +121,7 @@ export function createGodControl({ els, store, targets, current, label, settings
     /** The part of the screen for god-mode: the g button, the pad, the card and the line at the bottom. */
     screen,
     paint,
+    refresh,
     /** The line the Outline view's god-mode cursor is on, or null when god-mode is off or the view has none. */
     head: () => (god.state().on ? current().head() : null),
     /** What the router needs to ask and to hand over. */

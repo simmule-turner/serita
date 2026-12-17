@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.73
+God-mode on a table cell in the Outline view now runs the table commands on that cell: Tab and Return move between fields and rows, M-arrows move rows and columns, M-S-arrows insert and delete them, C-c - adds a rule line and C-c ^ sorts. C-c ` edits the field in a box and returns to god-mode afterward. The pad gets a c` key beside the up arrow, shown only in a table, that does it in one tap in both views. Left and Right fold drawers and list items.
+Verified: the related browser tests and the full unit run.
+
 * 0.17.72
 A file that changed in GitHub or WebDAV is never loaded behind your back: one line under the tabs says "Newest in GitHub" with Diffs, Update and Keep, and Update can be undone. Undo history now survives a restart. Back returns to the line you tapped. God-mode folds drawers and list items, edits table cells with Tab and Return, and its pad stays above the keyboard. Chevrons line up at any text size, Edit item takes several lines, and contacts show only filled fields, email, phone and address first, note and photo last.
 Verified: the related browser tests and the full unit run.

@@ -60,7 +60,7 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
  * on screen, so folded text is skipped; in a table Left and Right step along the row; on a heading they fold and unfold by a level. Return does what a
  * tap on the row does.
  */
-export function createOutlineTarget({ editCell, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
+export function createOutlineTarget({ onPaint, tableField, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
   let head = null;
   let col = 0;
   let on = false;
@@ -72,6 +72,15 @@ export function createOutlineTarget({ editCell, keys, keymap, root, analysis, bu
     pending: () => keymap.pending(),
     reset: () => keymap.reset(),
     head: () => head,
+    /** The tinted cell of a table row: its line and index, or null. */
+    cell() { const r = on && active() ? here() : null; return r?.tagName === 'TR' ? { line: head, j: col } : null; },
+    /** Puts the tint on the field at a column of a line of the text, where a table command left the cursor. */
+    moveTo(line, textCol) {
+      head = line;
+      const f = tableField(buffer().text, line, textCol);
+      if (f !== null) col = f;
+      target.paint(true);
+    },
     /** The heading at or above a line: what the heading commands act on when the current row is not a heading. */
     headingAbove: (line) => [...analysis().heads].reverse().find((x) => x.line <= line)?.line ?? null,
     enter() {},
@@ -91,6 +100,7 @@ export function createOutlineTarget({ editCell, keys, keymap, root, analysis, bu
         cs[col]?.closest('td').classList.add('godcell');
       }
       if (scroll) row.scrollIntoView({ block: 'nearest' });
+      onPaint?.();
     },
     arrow(chord) {
       if (chord === '<up>' || chord === '<down>') {
@@ -111,20 +121,10 @@ export function createOutlineTarget({ editCell, keys, keymap, root, analysis, bu
       message(r.state.toUpperCase());
     },
     async chord(chord, pending) {
-      if (!pending && (chord === 'RET' || chord === 'TAB')) {
-        const tr = here();
-        // In a table RET edits the cell under the tint and TAB moves to the next cell, going on to the next row at the end of one
-        if (tr?.tagName === 'TR' && chord === 'RET') { const j = col; await editCell(Number(tr.dataset.line), cells(tr).length ? j : 0); target.paint(true); return; }
-        if (tr?.tagName === 'TR') {
-          if (col + 1 < cells(tr).length) col += 1;
-          else { const all = stops().filter((e) => e.tagName === 'TR'); const next = all[all.indexOf(tr) + 1]; if (next) { head = Number(next.dataset.line); col = 0; } }
-          target.paint(true);
-          return;
-        }
-      }
       if (!pending && chord === 'RET') {
         const row = here();
-        const click = row && (row.tagName === 'TR' ? cells(row)[col] : row.classList.contains('ol-head') ? row.querySelector('.title') : row);
+        // on a table row RET is org-table-next-row, run below
+        const click = row && row.tagName !== 'TR' && (row.classList.contains('ol-head') ? row.querySelector('.title') : row);
         if (click) { click.click(); return; }
       }
       const r = keymap.press(chord);

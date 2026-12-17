@@ -135,6 +135,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-table-paste-rectangle :: pastes copied cells at the cursor, adding rows and columns as needed.
 - org-table-rotate-recalc-marks :: changes the recalculation mark of the row: none, automatic, or manual.
 - org-table-transpose-table-at-point :: swaps rows and columns.
+- org-table-edit-field :: opens the text of the field in a box (C-c `); Save writes it and Cancel leaves it. In god-mode on a table cell of the Outline view, god-mode is back on afterward.
 - org-table-field-info :: shows the coordinates of the field, such as @2$3, and its formula if it has one.
 - org-table-copy-down :: copies the field above into this one and moves down, adding one to a number.
 - org-table-next-row :: moves to the same column of the next row, adding a row at the end.

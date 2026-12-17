@@ -13,6 +13,7 @@ const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const set = (text, offset) => page.evaluate(([t, o]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(o, o); }, [text, offset]);
+const buffer = () => page.evaluate(() => document.getElementById('editor').value);
 const visible = (id) => page.locator(id).isVisible();
 const value = () => page.evaluate(() => document.getElementById('editor').value);
 
@@ -103,10 +104,7 @@ await page.keyboard.press('ArrowUp');
 ok((await page.locator('td.godcell').textContent()).trim() === 'b', 'Up moves to the row above, same column');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(150);
-ok(await visible('.sheet'), 'Return opens the cell sheet');
-await page.keyboard.press('Escape');
-await page.waitForTimeout(100);
-if (!(await visible('#godbar'))) await page.click('#godbtn');
+ok((await page.locator('td.godcell').textContent()).trim() === '' && !(await visible('.sheet')) && (await buffer()).includes('| a | b |\n|   |   |\n|---+---|'), 'Return before a rule adds a row and goes to it, as org-table-next-row does');
 for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
 ok(await page.locator('.ol-table.godtable').count() === 0, 'Down from the last row leaves the table');
 
