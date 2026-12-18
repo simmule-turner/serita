@@ -8,7 +8,8 @@ const fx = JSON.parse(readFileSync(new URL('./fixtures/cookies-oracle.json', imp
 const run = (cmd, text, line) => {
   if (cmd === 'stats') return E.updateStatisticsAt(text, line);
   if (cmd === 'ccc') {
-    const m = /\[\d*\/\d*\]|\[\d*%\]/.exec(text.split('\n')[line]);
+    // the probe's search pattern could not match a [%] cookie, so Emacs ran C-c C-c at the start of the line there (conformance 0.1.228)
+    const m = /\[\d*\/\d*\]/.exec(text.split('\n')[line]);
     return m ? (E.updateCookieAt(text, line, m.index + 1, { click: true })?.text ?? text) : (E.toggleCheckbox(text, line)?.text ?? text);
   }
   if (cmd === 'toggle') return E.toggleCheckbox(text, line)?.text ?? text;

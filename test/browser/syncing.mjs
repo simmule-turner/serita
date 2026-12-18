@@ -66,6 +66,9 @@ ok(over <= 0, `the tallest Syncing sheet does not scroll (${over}px over)`);
 const edge = await sheet.evaluate((s) => { const r = s.getBoundingClientRect(); return [...s.querySelectorAll('button, input')].every((e) => { const b = e.getBoundingClientRect(); return b.width === 0 || (b.right <= r.right + 0.5 && b.left >= r.left - 0.5); }); });
 ok(edge, 'nothing sticks out past the sheet at 393 wide');
 
+await sheet.getByLabel('Calendar address (CalDAV)').fill('http://dav.test/cal/');
+await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+ok((await page.locator('#message').textContent()).includes('Calendar address must start with https://'), 'an http calendar address is refused on Save');
 await sheet.getByLabel('Calendar address (CalDAV)').fill('https://dav.test/cal/');
 await sheet.getByLabel('User name').fill('me');
 await sheet.getByLabel('Password').fill('pw');

@@ -30,7 +30,8 @@ import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, s
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody, headerOf, setHeader } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
-import { parseArchiveLocation, archiveFinished, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
+import { columnTable, allowedValues, stepValue, editable, setCell } from '../core/columnview.js';
+import { parseArchiveLocation, archiveFinished, archiveSubtree, archiveLocationOf, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
 import { adaptIndentationFrom, deleteProperty, insertPropertyDrawer, propertiesOf, propertyFormatFrom, propertyNames, setProperty } from '../core/properties.js';
 import { dropHeading } from '../core/dragheading.js';
@@ -48,6 +49,8 @@ import * as lists from '../core/lists.js';
 import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/universal.js';
 import { defineFunctions } from '../core/diary.js';
 import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
+import { isSecureUrl } from './storage/secure-url.js';
+import { parseCommands, runCommand as runAgendaCommand, readValue } from '../core/blocks.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
@@ -1664,6 +1667,7 @@ async function setup(p) {
           // A token never has spaces or line breaks; they come from copying, and the browser refuses to send them.
           const secretValue = p === 'github' ? secret.value.trim() : secret.value;
           if (p === 'github' && /[^\x21-\x7e]/.test(secretValue)) { message('The token has characters a GitHub token never contains; paste it again', true); return; }
+          if (p === 'webdav') { const u = inputs.find(([k]) => k === 'webdav.url')[1].value.trim(); if (u !== '' && !isSecureUrl(u)) { message('Server address must start with https://', true); return; } }
           config.update({ settings: Object.fromEntries(inputs.map(([k, i]) => [k, i.value.trim()])), secrets: secretValue ? { [def.secret[0]]: secretValue } : {} });
           try { await rebuild(); await updatePending(); message(config[`${p}Ready`]() ? `${def.title} set up` : `${def.title} needs every field before it can be used`); } catch (e) { failure(e); }
           close(true);
@@ -1741,6 +1745,7 @@ async function syncingSheet() {
   const days = (input, label) => { const v = input.value.trim(); if (v !== '' && !/^\d+$/.test(v)) throw new Error(`${label} must be a whole number of days`); return v; };
   const save = () => {
     const window = { 'sync.back': days(back, 'Days back'), 'sync.ahead': days(ahead, 'Days ahead') };
+    for (const [input, label] of [[cal, 'Calendar address'], [con, 'Contacts address']]) { const u = input.value.trim(); if (u !== '' && !isSecureUrl(u)) throw new Error(`${label} must start with https://`); }
     config.update({
       settings: { ...window, 'sync.calendar': cal.value.trim(), 'sync.contacts': con.value.trim(), 'sync.webdav': String(useWebdav), 'sync.username': user.value.trim() },
       secrets: pass.value ? { 'sync.password': pass.value } : {},
@@ -2828,7 +2833,7 @@ async function archiveHere(hd = enclosingHead()) {
     await attach.beforeArchive(hd.line);
     const b = currentBuffer();
     const cname = bufferName(b);
-    const loc = archiveLocation();
+    const loc = archiveLocationOf(b.text, hd.line, archiveLocation());
     if (b.name === null && loc.slice(0, loc.indexOf('::')).includes('%s')) { message('No file associated to buffer', true); return; }
     const file = loc.slice(0, loc.indexOf('::')).replace('%s', cname);
     const ab = file && file !== cname ? await (async () => { const x = session.state().buffers.find((y) => y.name === file); if (x) return x; const o = await openFile(file); return o.ok ? session.state().buffers.find((y) => y.id === o.id) : null; })() : null;
@@ -3074,6 +3079,33 @@ async function pickView() {
 }
 
 /** The agenda over the agenda files: a full screen of rows for the dates, the TODO list, tags or a search. Tapping a row goes to that heading. */
+/** The blocks of the custom agenda command in use, drawn as one view whose entries are those of every block. */
+function blocksView(scope, st) {
+  const day = todayDate();
+  const sep = settingsNow()['org-agenda-block-separator'];
+  const out = runAgendaCommand(st.command, {
+    files: scope, today: day, now: localClock(),
+    agendaOpts: { archived: st.archives !== null, sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
+    compact: settingsNow()['org-agenda-compact-blocks'] === 't',
+    separator: sep === undefined ? undefined : readValue(sep),
+  });
+  const entries = out.blocks.flatMap((b) => (b.view.days ? b.view.days.flatMap((d) => d.entries) : b.view.entries));
+  return { title: st.command.description, entries, blocks: out.blocks };
+}
+
+/** Asks which custom agenda command to run, by its key, and opens it. */
+async function customAgenda() {
+  const text = settingsNow()['org-agenda-custom-commands'];
+  if (!text) { message('No custom agenda commands: set org-agenda-custom-commands in the init file', true); return; }
+  let commands;
+  try { commands = parseCommands(text); } catch (e) { failure(e); return; }
+  const pick = await choose('Custom agenda', commands.map((c) => ({ key: c.key, label: c.description || c.key, meta: c.key, value: c })));
+  if (!pick) return;
+  agendaState.command = pick;
+  agendaState.kind = 'blocks';
+  await agendaScreen();
+}
+
 async function agendaScreen(loaded = null) {
   agendaState.anchor ??= todayDate();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
@@ -3093,7 +3125,7 @@ async function agendaScreen(loaded = null) {
     let extraFiles = [];
     if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     try {
-      view = st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
+      view = st.kind === 'blocks' ? blocksView(scope, st) : st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
         : agenda(scope, { archived: st.archives !== null, sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
     let onMoveKey = null;
@@ -3111,22 +3143,26 @@ async function agendaScreen(loaded = null) {
       const counter = h('button', { class: 'primary', onclick: async () => { if (await bulkAction(st, scope, view)) close({ acted: true }); } }, '');
       const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
-      const cols = phoneColumns(prefixOpts().formats[st.kind], all, prefixOpts().icons);
+      const colsFor = (kind, es) => phoneColumns(prefixOpts().formats[kind], es, prefixOpts().icons);
+      const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
       const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
-      const row = (e) => h('button', { class: `arow${e.graph || e.context?.length ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
+      const row = (e, c = cols) => h('button', { class: `arow${e.graph || e.context?.length ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
         ev.currentTarget.classList.toggle('marked', st.marked.has(k)); ev.currentTarget.setAttribute('aria-pressed', String(st.marked.has(k))); count();
       } },
-        ...phoneRow(cols, e),
+        ...phoneRow(c, e),
         h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
         e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null,
         e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null,
         e.context?.length ? h('span', { class: 'actx', 'aria-label': 'matching lines' }, e.context.map((c) => h('span', { class: 'actxl' }, markSpans(c)))) : null);
-      const body = st.kind === 'agenda'
-        ? view.days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}` }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))])
-        : view.entries.length ? view.entries.map(row) : [h('p', { class: 'aempty' }, 'No entries')];
+      const daysBody = (days, c) => days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}`, role: 'heading', 'aria-level': '3' }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry, c) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))]);
+      const listBody = (es, c) => (es.length ? es.map((e) => row(e, c)) : [h('p', { class: 'aempty' }, 'No entries')]);
+      const formatOf = (type) => ({ agenda: 'agenda', todo: 'todo', alltodo: 'todo', tags: 'tags', 'tags-todo': 'tags', search: 'search' })[type];
+      const body = st.kind === 'blocks'
+        ? view.blocks.flatMap((bl) => [...(bl.header ? [h('div', { class: 'aday', role: 'heading', 'aria-level': '3' }, bl.header)] : []), ...(bl.view.days ? daysBody(bl.view.days, colsFor('agenda', bl.view.days.flatMap((d) => d.entries))) : listBody(bl.view.entries, colsFor(formatOf(bl.kind), bl.view.entries)))])
+        : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet,
         h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
@@ -3545,7 +3581,7 @@ async function bulkAction(st, files, view) {
     let after;
     if (what === 'archive') {
       const f = files[file];
-      const loc = archiveLocation();
+      const loc = archiveLocationOf(before, line, archiveLocation());
       const archName = loc.slice(0, loc.indexOf('::')).replace('%s', f.name);
       const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed(), inheritTags: archiveInheritedTags() });
       after = r.text;
@@ -5410,6 +5446,7 @@ const COMMANDS = {
   'contacts-agenda': async () => { const q = await askText({ prompt: 'Name:', title: 'Contacts matching a name', help: 'A name, or an Emacs regexp; #tag keeps one tag.', ok: 'Search' }); if (q !== undefined) await contactsScreen(q); },
   'contacts-vcard': () => exportContactsVcard(),
   'agenda-todo': () => openAgenda('todo'),
+  'custom-agenda': () => customAgenda(),
   'calendar': () => calendarScreen(),
   'org-weather-refresh': async () => { placeForSun(); if (solarWhere.lat === null || solarWhere.lon === null) { message('Set calendar-latitude and calendar-longitude in the init file', true); return; } if (await refreshWeather(true)) message('Weather refreshed'); },
   'sunrise-sunset': () => sunriseSunsetCommand(),
@@ -5420,6 +5457,7 @@ const COMMANDS = {
   'sparse-tree-match': () => sparse('match'),
   'sparse-tree-property': () => sparse('property'),
   'sparse-tree-todo': () => sparse('todo'),
+  'columns': () => columnViewDialog(),
   'sparse-tree-todo-keyword': () => sparse('todo-keyword'),
   'sparse-tree-deadlines': () => sparseDeadlines(),
   'sparse-tree-date-type': () => { sparseType = SPARSE_TYPES[(SPARSE_TYPES.indexOf(sparseType) + 1) % SPARSE_TYPES.length]; message(`Sparse tree: [r]egexp [t]odo [T]odo-kwd [m]atch [p]roperty\n             [d]eadlines [b]efore-date [a]fter-date [D]ates range\n             [c]ycle through date types: ${SPARSE_LABELS[sparseType ?? '']}`); keymap.enter('C-c /'); },
@@ -5445,11 +5483,30 @@ const COMMANDS = {
       if (c) { runEdit(() => c); return; }
       if (dynamicBlocks(currentBuffer().text).some((b) => ln >= b.line && ln <= b.end)) { updateDynamicBlock(false); return; }
     }
-    if (arg?.list && inItem()) { listEdit((t, l, c, region) => lists.boxCommand(t, l, c, { list: arg.list >= 16 ? 16 : 4, region })); return; }
+    // C-c C-c ignores a selection: a cookie is counted again, a heading asks for its tags, an item changes its box, and any other line has nothing to do
+    // (conformance 0.1.227)
     const at = editor.selectionStart;
-    const col = at - lineOffset(currentBuffer().text, lineAt(cur.proj, at));
-    const r = runEdit((t) => updateCookieAt(t, lineAt(cur.proj, at), col, { click: true }) ?? toggleCheckbox(t, kindAtCursor().line, { fix: true }));
-    if (!r) message('Nothing to do here'); else if (r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
+    const line = viewMode() === 'text' ? lineAt(cur.proj, at) : kindAtCursor().line;
+    const col = viewMode() === 'text' ? at - lineOffset(currentBuffer().text, line) : (currentBuffer().text.split('\n')[line] ?? '').length;
+    const row = currentBuffer().text.split('\n')[line] ?? '';
+    const counted = updateCookieAt(currentBuffer().text, line, col, { click: true });
+    if (counted) { runEdit(() => counted); return; }
+    if (/^\*+[ \t]/.test(row)) { COMMANDS['set-tags'](); return; }
+    if (!inItem()) { message('\u2018C-c C-c\u2019 can do nothing useful here', true); return; }
+    if (arg?.list === 4 || arg?.list === 16) { listEdit((t, l, c) => lists.boxCommand(t, l, c, { list: arg.list, dashMissing: true })); return; }
+    const r = runEdit((t) => toggleCheckbox(t, kindAtCursor().line, { fix: true }));
+    if (r && r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
+  },
+  'toggle-box': () => {
+    // org-toggle-checkbox: on a heading or over a selection every box of the items changes together; the first item with a box decides (conformance 0.1.226)
+    const p = listPoint();
+    const list = arg?.list === 4 ? 4 : arg?.list === 16 ? 16 : null;
+    const many = lists.boxesOver(currentBuffer().text, p.line, p.col, { list, region: p.region });
+    if (many) { if (many.error) message(many.error, true); else listEdit(() => many); return; }
+    if (!inItem()) { message('Not at an item or heading, and no active region', true); return; }
+    if (list) { listEdit((t, l, c) => lists.boxCommand(t, l, c, { list })); return; }
+    const r = runEdit((t) => toggleCheckbox(t, kindAtCursor().line, { fix: true, lenient: true }));
+    if (r && r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
   },
   'insert-heading-here': () => {
     // C-u puts the heading after the subtree at point, C-u C-u at the end of the tree above it
@@ -6700,6 +6757,57 @@ async function deletePropertyDialog(line) {
   const name = await askText({ prompt: 'Property:', title: 'Delete property', ok: 'Delete', wordComplete: true,
     complete: (t) => names.filter((n) => matchWords(t, n)).map((n) => ({ label: n, value: n })) });
   if (name !== undefined) runEdit((t) => deleteProperty(t, line, name));
+}
+
+/** org-columns (C-c C-x C-c): the entries as a table with the columns of the COLUMNS format; a cell is picked, then edited, its whole value shown, or its column widened or narrowed. */
+async function columnViewDialog() {
+  const b = currentBuffer();
+  const line = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  const ctx = await dblockContext(b.text);
+  let model;
+  try { model = columnTable(b.text, ctx, line); } catch (e) { failure(e); return; }
+  if (!model.rows.length) { message('No entries to show in the column view', true); return; }
+  const itemCol = model.cols.findIndex((c) => c.property.toUpperCase() === 'ITEM');
+  const widths = model.cols.map((c, j) => c.width ?? Math.min(40, Math.max(3, c.title.length, ...model.rows.map((r) => r.values[j].length + (j === itemCol ? 2 * (r.level - 1) : 0)))));
+  const here = [...model.rows].reverse().find((r) => r.line <= line);
+  const at = { row: Math.max(0, model.rows.indexOf(here ?? model.rows[0])), col: 0 };
+  const formatText = model.cols.map((c) => `%${c.width ?? ''}${c.property}${c.title !== c.property ? `(${c.title})` : ''}${c.summary ? `{${c.summary}${c.fmt ? `;${c.fmt}` : ''}}` : ''}`).join(' ');
+  return panel((sheet, close) => {
+    sheet.classList.add('cv');
+    let cells = [];
+    const sized = (j) => `width:${widths[j]}ch;min-width:${widths[j]}ch;max-width:${widths[j]}ch`;
+    const mark = () => cells.forEach((rowCells, i) => rowCells.forEach((td, j) => { const on = i === at.row && j === at.col; td.classList.toggle('cur', on); td.setAttribute('aria-selected', String(on)); }));
+    const edit = (i, j) => {
+      const r = model.rows[i]; const c = model.cols[j];
+      if (!editable(c.property)) { message(`Cannot edit the ${c.property} column`, true); return; }
+      if (r.summed[j]) { message('This value is the summary of the entries below it', true); return; }
+      const allowed = allowedValues(currentBuffer().text, r.line, c.property);
+      return panel((es, closeEdit) => {
+        const box = h('input', { type: 'text', value: r.values[j], 'aria-label': c.title, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+        const step = (d) => { const v = stepValue(allowed, box.value, d); if (v !== null) box.value = v; };
+        const save = () => {
+          try { runEdit((t) => ({ text: setCell(t, r.line, c.property, box.value, { column: tagsColumn() }) })); } catch (e) { failure(e); return; }
+          closeEdit(true);
+        };
+        const chips = allowed.length ? h('div', { class: 'chips' }, ...allowed.map((v) => h('button', { class: 'chip', onclick: () => { box.value = v; } }, v))) : null;
+        put(es, h('h2', {}, c.title), h('p', {}, r.values[itemCol] ?? ''), box, chips,
+          h('div', { class: 'row' }, h('button', { disabled: !allowed.length, onclick: () => step(-1) }, '‹ Prev'), h('button', { disabled: !allowed.length, onclick: () => step(1) }, 'Next ›'), h('button', { class: 'primary', onclick: save }, 'Save')));
+      }).then((saved) => { if (saved) { try { model = columnTable(currentBuffer().text, ctx, line); } catch (e) { failure(e); } build(); } });
+    };
+    const build = () => {
+      cells = model.rows.map((r, i) => r.values.map((v, j) => h('td', { role: 'gridcell', class: r.summed[j] ? 'sum' : '', style: sized(j), title: v, tabindex: '0', onclick: () => { at.row = i; at.col = j; mark(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); at.row = i; at.col = j; mark(); } } }, j === itemCol ? `${'\u2003'.repeat(r.level - 1)}${v}` : v)));
+      const heads = model.cols.map((c, j) => h('th', { role: 'columnheader', scope: 'col', style: sized(j), tabindex: '0', onclick: () => { at.col = j; mark(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); at.col = j; mark(); } } }, c.title));
+      const table = h('table', { class: 'cvt', role: 'grid', 'aria-label': 'Column view' }, h('thead', {}, h('tr', {}, ...heads)), h('tbody', {}, ...cells.map((rc) => h('tr', {}, ...rc))));
+      const resize = (d) => { widths[at.col] = Math.max(1, widths[at.col] + d); cells.forEach((rc) => { rc[at.col].style.cssText = sized(at.col); }); heads[at.col].style.cssText = sized(at.col); };
+      put(sheet, h('h2', {}, 'Column view'), h('p', { class: 'cvhead' }, `${currentBuffer().name ?? 'Buffer'} · ${formatText}`), h('div', { class: 'cvwrap' }, table),
+        h('p', { class: 'note' }, 'The first column stays at the left while the others scroll.'),
+        h('div', { class: 'row' }, h('button', { onclick: () => edit(at.row, at.col) }, 'Edit'),
+          h('button', { onclick: () => { const v = model.rows[at.row].values[at.col]; message(v === '' ? '(empty)' : v); } }, 'Value'),
+          h('button', { onclick: () => resize(1) }, 'Widen'), h('button', { onclick: () => resize(-1) }, 'Narrow'), h('button', { onclick: () => close() }, 'Quit')));
+      mark();
+    };
+    build();
+  });
 }
 
 /** A sheet of items in two columns, each under a group name: [label, value, meta] rows. Resolves to the value tapped. */

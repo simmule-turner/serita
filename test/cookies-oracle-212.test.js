@@ -11,7 +11,8 @@ const SET = { dflt: {}, hiernil: { hierarchical: false }, boxhiernil: { boxhier:
 const CMD = {
   stats: (t, line) => E.updateStatisticsAt(t, line),
   ccc: (t, line) => {
-    const m = /\[\d*\/\d*\]|\[\d*%\]/.exec(t.split('\n')[line]);
+    // the probe looked for a [%] cookie with a pattern that could not match it, so Emacs ran C-c C-c at the start of the line there (conformance 0.1.228)
+    const m = /\[\d*\/\d*\]/.exec(t.split('\n')[line]);
     return m ? (E.updateCookieAt(t, line, m.index + 1, { click: true })?.text ?? t) : (E.toggleCheckbox(t, line, { lenient: true, fix: true })?.text ?? t);
   },
   toggle: (t, line) => E.toggleCheckbox(t, line, { lenient: true })?.text ?? t,

@@ -318,7 +318,8 @@ export function columnViewBody(text, block, ctx) {
   let noHeading = false;
   let here = [...a.heads].reverse().find((h) => h.line < block.line && h.end > block.line) ?? null;
   for (let x = here; x; x = x.parent) if (info.out.get(x).own.has('COLUMNS')) { here = x; break; }
-  if (id === 'global') scope = null;
+  if (ctx.scope !== undefined) { scope = a.heads.find((x) => x.line === ctx.scope) ?? null; noHeading = scope === null; } // the interactive view: the heading whose COLUMNS property rules
+  else if (id === 'global') scope = null;
   else if (id === undefined || id === true || id === 'local') { scope = here; noHeading = here === null; }
   else if (/^file:/.test(id)) throw new Error(`No such file: ${JSON.stringify(id)}`);
   else {
@@ -400,5 +401,5 @@ export function columnViewBody(text, block, ctx) {
   if (vl) out.push(`| / | ${cols.map(() => '<>').join(' | ')} |`);
   let result = alignLines(out);
   if (noHeading || stringLevel) result = [''];
-  return { text: t, body: result };
+  return { text: t, body: result, cols, rows: noHeading || stringLevel ? [] : listed.map((h) => ({ line: h.line, level: h.level, values: vals.get(h), summed: cols.map((c, j) => summed.has(`${h.line}:${j}`)) })) };
 }

@@ -57,3 +57,5 @@ Put the cursor on the =#+BEGIN: columnview= line and press C-c C-c (or C-c C-x C
 :END:
 #+BEGIN: columnview :id local
 #+END:
+To work on the same table by cell, press C-c C-x C-c (or run org-columns): tap Hours of a heading, then Edit. Give a property its allowed values with a line such as =#+PROPERTY: Hours_ALL 0:30 1:00 2:00=; Next and Prev step through them.
+#+PROPERTY: Hours_ALL 0:30 1:00 2:00

@@ -58,14 +58,30 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The oracle's results are in the round 220 files; a comparer needs each setting mapped to an export option.
 
 * Later: block agendas
-- Custom agenda commands (several blocks in one view) are not in Serita. Conformance 0.1.223 (435 probes, Emacs 30.1) shows how Emacs lays them out. Blocks are joined by a blank line, the separator (default 79 =), and a blank line; ~org-agenda-block-separator~ takes a character (a line of 79), a string (printed as given) or nil (no line and no blank lines); a header line is written for each block (the overriding header replaces it, an empty one leaves a blank line); compact blocks drop the separator and the block headers, keeping only the day heading; a ~(tags "")~ block is the error "Invalid match tag"; an empty ~(todo "")~ means all keywords.
-- The raw results are kept with the probe files (round 223).
+- Custom agenda commands: ~stuck~ blocks, skip functions (~org-agenda-skip-function~), and settings other than the six listed in the manual are not supported (they are an error, never ignored). Round 223 shows the skip-function cases to match.
 
 * Later: round 224 differences (Emacs 30.1)
 - Properties: setting TODO as a property changes the keyword in Emacs; a property drawer before the first heading (file level) is not supported; org-use-property-inheritance, inheritance with a plus-suffixed name (Z+), #+PROPERTY keywords that accumulate with M+, and allowed values (X_ALL with S-C-right) are not in Serita.
 - Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.
 - Sparse trees: org-show-context-detail variants (local, lineage, tree, canonical), org-reveal, narrowing, /DONE with the todo-only form, and an empty match with the todo-only form.
-- Fill: justify on a checkbox item spreads the extra blanks differently (the blank after the box takes one).
-- Checkbox: org-toggle-checkbox on a heading acts on the checkboxes of its section; org-move-subtree-up and -down work from the body text of an entry (Serita has no command for either).
-- Archive: Emacs 30.1 adds no "Archived entries from file" note when a new heading is made in the same file for a file that starts with #+TITLE and already has an Archive heading, but the older answers (0.1.215) do add it; the rule that tells them apart is not found. The :ARCHIVE: property (an archive location per entry) is not read.
 - Link insert: an inactive region is not used by Emacs in batch; nothing to do.
+
+* Later: round 225 differences (Emacs 30.1)
+- Archive: an entry archived with a new heading of level 2 or more at the end of a file whose last entry it is takes the new heading as a child in Emacs, so the whole entry goes; Serita keeps both. org-archive--compute-location (the inherit "selective" lookup of ARCHIVE) is not a command.
+- Fill: a one-line checkbox or description item hangs by the bullet, as conformance 0.1.225, 0.1.226 and 0.1.227 show; the 0.1.224 answers for the same text show no hang and are left out of the tests.
+- Properties: a TODO property changes the keyword, a drawer before the first heading, special properties, and the allowed-values stepping (X_ALL, S-C-right and S-C-left wrap around; a value not in the list goes to the first for next and to the last for previous) are not in Serita; the column view edit sheet will use the allowed values.
+
+* Later: security review (December 2026)
+Read in the code, not tested against an attacker; no Android or iOS device was used.
+- Cleartext: WebDAV, CalDAV and CardDAV addresses must be https (http only to localhost, 127.0.0.1 or [::1]); Save refuses anything else and the code refuses to send a password to one.
+- Content-Security-Policy: img-src and connect-src allow http: as well as https: (needed for a server on the LAN); style-src allows inline styles (the app sets styles from script). Scripts are limited to the app and one hashed inline script.
+- Secrets: tokens and passwords sit in the browser's local storage on the device, as Settings says; the settings file export includes them and can be sealed with a passphrase (PBKDF2-SHA-256, AES-GCM).
+- HTML export writes link addresses as written, as Org does, so a ~javascript:~ link would be kept in the exported file. The preview is a sandboxed frame without scripts unless the export asks for them.
+- Init files run only when their name and SHA-256 hash are trusted; the Lisp is read by Serita's own interpreter and no code is evaluated with eval or Function. The one use of innerHTML is the plot drawing, whose labels are escaped and whose colors are fixed.
+
+* Later: accessibility review (December 2026)
+Read in the code and in headless Chrome; no screen reader (TalkBack, VoiceOver) was available.
+- Pinch zoom is off (maximum-scale=1, user-scalable=no) because Serita is a fixed-form app; text size is changed in Settings, View (A- and A+ in the toolbar).
+- A sheet is a dialog named by its heading, closes with Escape and returns focus to the field that had it; the page behind it is not inert and focus is not held inside the sheet, so Tab from a keyboard can reach the page behind it.
+- Colors: the main text and muted text pairs were not measured against 4.5:1 for every theme.
+- Swipes in the agenda (sideways for earlier and later) have the Earlier and Later buttons as alternatives; every control is a button of at least 40 px.

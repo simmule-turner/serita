@@ -13,6 +13,7 @@ import { Pair, show } from './lisp-lib.js';
 import { parseName, formatName, PROVIDERS } from './names.js';
 import { formatStringList } from './lisp-list.js';
 import { parseTemplates } from './capture.js';
+import { parseCommands } from './blocks.js';
 import { LAYOUT_SYMBOLS } from './attach.js';
 import { ARCHIVE_CONTEXT } from './refile.js';
 
@@ -59,6 +60,8 @@ const SIMPLE = {
   'org-occur-case-fold-search': ['org-occur-case-fold-search', (v) => (v === null ? 'nil' : isSym(v) && v.sym === 'smart' ? 'smart' : 't')],
   'org-archive-sibling-heading': ['org-archive-sibling-heading', text],
   'org-columns-default-format': ['org-columns-default-format', text],
+  'org-agenda-block-separator': ['org-agenda-block-separator', (v) => (v === null ? 'nil' : typeof v === 'number' ? glyphText(v) : printLisp(text(v)))],
+  'org-agenda-compact-blocks': ['org-agenda-compact-blocks', bool],
   'org-columns-skip-archived-trees': ['org-columns-skip-archived-trees', bool],
   'org-contacts-birthday-property': ['org-contacts-birthday-property', text],
   'org-contacts-birthday-format': ['org-contacts-birthday-format', text],
@@ -234,7 +237,7 @@ const GROUPS = {
   'org-agenda-prefix-settings': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
 };
 /** The setting a variable gives; a variable that goes with others (refile, agenda prefix) gives the setting of its group. */
-export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' ? name : name.startsWith('holiday-') || name in HOLIDAY_FLAGS ? 'calendar-holidays' : name);
+export const settingKey = (name) => SIMPLE[name]?.[0] ?? Object.keys(GROUPS).find((k) => GROUPS[k].includes(name)) ?? (name === 'org-capture-templates' || name === 'org-agenda-custom-commands' ? name : name.startsWith('holiday-') || name in HOLIDAY_FLAGS ? 'calendar-holidays' : name);
 const HOLIDAYS = { 'holiday-general-holidays': 'general', 'holiday-christian-holidays': 'christian', 'holiday-hebrew-holidays': 'hebrew', 'holiday-islamic-holidays': 'islamic', 'holiday-bahai-holidays': 'bahai', 'holiday-oriental-holidays': 'chinese', 'holiday-solar-holidays': 'solar' };
 /** The variables that ask for the whole list of a calendar's holidays; each is kept in the holiday setting as a word. */
 const HOLIDAY_FLAGS = { 'calendar-christian-all-holidays-flag': 'all-christian', 'calendar-hebrew-all-holidays-flag': 'all-hebrew', 'calendar-islamic-all-holidays-flag': 'all-islamic', 'calendar-bahai-all-holidays-flag': 'all-bahai', 'calendar-chinese-all-holidays-flag': 'all-chinese' };
@@ -324,7 +327,7 @@ export async function loadInit({ file, read, trusted, now }) {
       if (SIMPLE[n]) { const [key, fmt] = SIMPLE[n]; settings[key] = fmt(value(n)); }
       else if (HOLIDAYS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) === null) kinds.delete(HOLIDAYS[n]); }
       else if (HOLIDAY_FLAGS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) !== null) flags.add(HOLIDAY_FLAGS[n]); }
-      else if (n === 'org-capture-templates') { /* below, with the functions */ }
+      else if (n === 'org-capture-templates' || n === 'org-agenda-custom-commands') { /* below, with the functions */ }
       else {
         const g = Object.keys(GROUPS).find((k) => GROUPS[k].includes(n));
         if (g) (groupSeen[g] ??= []).push(n);
@@ -343,6 +346,13 @@ export async function loadInit({ file, read, trusted, now }) {
       parseTemplates(`${functions}\n\n${t}`);
       settings['org-capture-templates'] = t;
     } catch (e) { problem('org-capture-templates', e); }
+  }
+  if (touched.has('org-agenda-custom-commands')) {
+    try {
+      const t = `(setq org-agenda-custom-commands ${valueText(value('org-agenda-custom-commands'))})\n`;
+      parseCommands(t);
+      settings['org-agenda-custom-commands'] = t;
+    } catch (e) { problem('org-agenda-custom-commands', e); }
   }
   return { settings, files, report, functions };
 }

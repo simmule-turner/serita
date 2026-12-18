@@ -88,7 +88,7 @@ function split(text) {
   const e = rest.findIndex((l, i) => i > b && l === '#+end_encrypted');
   const hdr = rest[b].split(' ');
   const iterations = Number(hdr[2]);
-  if (e < 0 || hdr[1] !== 'PBKDF2-SHA256' || hdr[3] !== 'AES-GCM' || !Number.isInteger(iterations) || iterations < 1) {
+  if (e < 0 || hdr[1] !== 'PBKDF2-SHA256' || hdr[3] !== 'AES-GCM' || !Number.isInteger(iterations) || iterations < 1 || iterations > 10_000_000) {
     throw new SettingsFileError('not-settings', 'The encrypted section of this file is damaged.');
   }
   const inner = rest.slice(b + 1, e);

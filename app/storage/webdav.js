@@ -9,6 +9,7 @@
 
 import { CapabilityUnavailable, NetworkUnavailable } from '../interface/contract.js';
 import { parseXml, childrenOf } from './xml.js';
+import { requireSecureUrl } from './secure-url.js';
 import { fetchWithin } from './timeout.js';
 
 const DAV = 'DAV:';
@@ -47,6 +48,7 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
   const urlOf = (path) => root + encodePath(path);
 
   async function call(method, url, { headers = {}, body } = {}) {
+    requireSecureUrl(url, 'Server address');
     const creds = await getCredentials();
     if (!creds) throw new CapabilityUnavailable('storage', 'the webdav provider has no credentials');
     try {

@@ -245,9 +245,9 @@ export function toggleHeading(text, line, col) {
 /**
  * org-toggle-checkbox with a prefix argument. C-u adds an empty checkbox to an item that has none and removes the one it has;
  * C-u C-u sets it to the intermediate [-]. Applies to the item at the cursor, or to every item in a region.
- * @param {{ list: 4 | 16, region?: [number, number] }} opts
+ * @param {{ list: 4 | 16, region?: [number, number], dashMissing?: boolean }} opts (dashMissing: C-u C-u also gives an item with no box a [-])
  */
-export function boxCommand(text, line, col, { list, region = null }) {
+export function boxCommand(text, line, col, { list, region = null, dashMissing = false }) {
   const lines = splitLines(text);
   const rows = [];
   if (region) { for (let n = region[0]; n < region[1] && n < lines.length; n++) if (info(lines[n].text)) rows.push(n); }
@@ -260,8 +260,11 @@ export function boxCommand(text, line, col, { list, region = null }) {
     let next;
     let span;
     if (list === 16) {
-      if (m.box === null) continue; // C-u C-u leaves an item with no box alone (conformance 0.1.214)
-      next = t.slice(0, m.boxAt) + '[-]' + t.slice(m.boxAt + 3); span = [m.boxAt, m.boxAt + 3, 3];
+      if (m.box === null) { // C-u C-u leaves an item with no box alone in org-toggle-checkbox and gives it [-] in C-c C-c (conformance 0.1.214, 0.1.227)
+        if (!dashMissing) continue;
+        const p = m.bulletEnd + (m.counter !== null ? t.slice(m.bulletEnd).search(/\]/) + 2 : 0);
+        next = t.slice(0, p) + '[-] ' + t.slice(p); span = [p, p, 4];
+      } else { next = t.slice(0, m.boxAt) + '[-]' + t.slice(m.boxAt + 3); span = [m.boxAt, m.boxAt + 3, 3]; }
     } else if (m.box !== null) {
       next = t.slice(0, m.boxAt) + t.slice(m.textStart); span = [m.boxAt - 1, m.textStart - 1, 0];
     } else {
@@ -272,6 +275,47 @@ export function boxCommand(text, line, col, { list, region = null }) {
     if (n === line) at = track(col, span[0], span[1], span[2]);
   }
   return { text: settleSection(join(lines), line), line, col: at };
+}
+
+/**
+ * org-toggle-checkbox over several items: on a heading, the items of its entry (up to the next heading); with a region, the items in it
+ * (Emacs 30.1, conformance 0.1.226). Without a prefix every box takes one state, set by the first item that has a box: a box that is not
+ * checked checks them all, a checked one clears them all. C-u removes every box when the first item has one, and otherwise gives every
+ * item an unchecked box; C-u C-u makes the boxes [-].
+ * @param {{ list?: 4 | 16 | null, region?: [number, number] | null }} opts
+ */
+export function boxesOver(text, line, col, { list = null, region = null }) {
+  const lines = splitLines(text);
+  let from; let to;
+  if (region) [from, to] = region;
+  else if (/^\*+[ \t]/.test(lines[line]?.text ?? '')) {
+    from = line + 1; to = from;
+    while (to < lines.length && !/^\*+[ \t]/.test(lines[to].text)) to++;
+  } else return null;
+  const rows = [];
+  for (let n = from; n < to && n < lines.length; n++) if (!/^\*+[ \t]/.test(lines[n].text) && info(lines[n].text)) rows.push(n);
+  if (!rows.length) return { error: region ? 'Not at an item or heading, and no active region' : 'No item in subtree' };
+  const first = info(lines[rows[0]].text);
+  const firstBoxed = rows.map((n) => info(lines[n].text)).find((m) => m.box !== null) ?? null;
+  const set = (t, m, state) => `${t.slice(0, m.boxAt + 1)}${state}${t.slice(m.boxAt + 2)}`;
+  for (const n of rows) {
+    const t = lines[n].text;
+    const m = info(t);
+    let next = t;
+    if (list === 16) { if (m.box !== null) next = set(t, m, '-'); }
+    else if (list === 4) {
+      if (first.box !== null) { if (m.box !== null) next = t.slice(0, m.boxAt) + t.slice(m.textStart); }
+      else if (m.box !== null) next = set(t, m, ' ');
+      else { const p = m.bulletEnd + (m.counter !== null ? t.slice(m.bulletEnd).search(/\]/) + 2 : 0); next = t.slice(0, p) + '[ ] ' + t.slice(p); }
+    } else if (m.box !== null) next = set(t, m, firstBoxed.box === 'X' ? ' ' : 'X');
+    lines[n] = { ...lines[n], text: next };
+  }
+  let out = settleSection(join(lines), rows[0]);
+  if (!region) { // on a heading the cookies of the entry before it count again too (conformance 0.1.225)
+    const before = splitLines(out).slice(0, line).map((l, n) => [l.text, n]).filter(([t]) => /^\*+[ \t]/.test(t)).pop();
+    if (before) out = settleSection(out, before[1]);
+  }
+  return { text: out, line, col };
 }
 
 /**

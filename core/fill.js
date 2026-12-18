@@ -23,9 +23,7 @@ function paragraphLines(rows, types, row) {
   if (isItem) {
     const m = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ X-]\][ \t]+)?)/.exec(rows[r]);
     first = m[1];
-    hang = ' '.repeat(m[1].length);
-    // a checkbox or a description term on a one-line item: the lines after the first start at the margin (Emacs 30.1, conformance 0.1.224)
-    if (/\[[ X-]\][ \t]+$/.test(m[1]) || /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+.+? ::[ \t]/.test(rows[r])) { const next = rows[r + 1]; if (r + 1 >= rows.length || types[r + 1] !== 'text' || /^\s*$/.test(next ?? '')) hang = ''; }
+    hang = ' '.repeat(/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(rows[r])[0].length); // the box is not part of the hang
   } else if (isComment) {
     while (from > 0 && types[from - 1] === 'comment-line') from--;
     first = /^[ \t]*#[ \t]*/.exec(rows[from])[0];
@@ -114,7 +112,7 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   let curWords = [];
   words.forEach((w, i) => {
     const gap = curWords.length ? (gapDouble[i - 1] ? '  ' : ' ') : '';
-    if (curWords.length && colLen(cur + gap + w) > column) {
+    if (curWords.length && colLen(cur + gap + w) > column && !(isItem && !lines.length && curWords[curWords.length - 1].w === '::')) { // no break after the :: of a description (conformance 0.1.225)
       // a break is not made after a period followed by one space (conformance 0.1.141): that word goes down to the next line
       const carry = [];
       while (curWords.length > 1 && /\.$/.test(curWords[curWords.length - 1].w) && !curWords[curWords.length - 1].double) carry.unshift(curWords.pop());
@@ -127,9 +125,15 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   });
   if (curWords.length) lines.push({ prefix: lines.length ? hang : first, words: curWords });
   const out = lines.map((l, idx) => {
+    // the box of a checkbox item is a word of the first line when it is justified (conformance 0.1.225)
+    const bx = justify && idx === 0 ? /^([ \t]*)([-+*][ \t]+)?(\d+[.)][ \t]+)?(\[[ X-]\][ \t]+)?$/.exec(l.prefix) : null; // a numbered bullet is one too, and so is a plain one before a box
+    if (bx && bx[4]) { // with a box the bullet stays in front and the box is the first word, an empty one two words: [ and ] (conformance 0.1.227)
+      const box = bx[4].trim();
+      l = { ...l, prefix: bx[1] + (bx[2] ?? '') + (bx[3] ?? ''), words: [...(box === '[ ]' ? ['[', ']'] : [box]).map((w) => ({ w, double: false })), ...l.words] };
+    } else if (bx && bx[3]) l = { ...l, prefix: bx[1], words: [...[bx[2], bx[3]].filter(Boolean).map((w) => ({ w: w.trim(), double: false })), ...l.words] };
     let s = l.prefix;
     l.words.forEach((x, k) => { s += (k ? (l.words[k - 1].double ? '  ' : ' ') : '') + x.w; });
-    if (justify && idx < lines.length - 1 && l.words.length > 1) {
+    if (justify && idx < lines.length - 1 && l.words.length > 1 && column > colLen(s)) { // a line that is too long to start with is left as it is
       const gaps = l.words.length - 1;
       let extra = column - colLen(s);
       const add = new Array(gaps).fill(0);

@@ -106,6 +106,8 @@ await p2.waitForSelector('.tab.current');
 const sheet2 = p2.locator('.sheet');
 const b2 = (name) => sheet2.getByRole('button', { name, exact: true });
 await p2.click('#btn-menu'); await b2('Settings').click(); await sheet2.getByRole('button', { name: 'WebDAV' }).click();
+await sheet2.getByLabel('Server address').fill('http://dav.test/dav/'); await sheet2.getByLabel('User name').fill('me'); await b2('Save').click();
+ok((await p2.locator('#message').textContent()).includes('Server address must start with https://') && await sheet2.getByLabel('Server address').count() === 1, 'an http WebDAV address is refused on Save and the sheet stays open');
 await sheet2.getByLabel('Server address').fill('https://dav.test/dav/');
 await sheet2.getByLabel('User name').fill('me');
 await sheet2.getByLabel('Password').fill('pw');

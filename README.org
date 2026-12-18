@@ -45,7 +45,8 @@ The heading sheet groups its commands: Text, Attach and Subtree on the left; Ins
 
 ** Lists and checkboxes
 - Tap a checkbox :: toggles it in the Outline view.
-- C-c C-c :: on a line with a checkbox toggles it and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it; C-u C-c C-c adds or removes a box and C-u C-u C-c C-c sets it to ~[-]~.
+- C-c C-c :: on a line with a checkbox toggles it and renumbers the list; on a ~[/]~ or ~[%]~ cookie, in a heading, an item or a line of text, it recounts it; C-u C-c C-c adds or removes a box and C-u C-u C-c C-c sets it to ~[-]~. On any other heading it asks for the tags; elsewhere it says there is nothing to do. It ignores a selection.
+- C-c C-x C-b :: toggles the checkbox of the item. On a heading, or with text selected, it changes every item of the entry or the selection: the first item with a box decides. C-u removes the boxes, C-u C-u makes them ~[-]~.
 - M-RET, M-S-RET :: start a new item (M-S-RET with a checkbox).
 - C-c - :: changes the bullet of the list (-, +, 1., 1)).
 - C-c ^ :: sorts the list alphabetically, numerically, by time or by checkbox.
@@ -350,6 +351,8 @@ M-x org-clock-report inserts a ~#+BEGIN: clocktable~ block that sums the clocks 
 
 Summaries (after the property, in braces): =+=, =$=, =min=, =max=, =mean= (numbers, with ~;format~ such as =+;%.2f=), =:=, =:min=, =:max=, =:mean= (durations), =X=, =X/=, =X%= (checkboxes), =est+= (ranges), =@min=, =@max=, =@mean= (ages). A heading with children shows the summary of its children, and writes it back to its own property when it has one. Special columns: ITEM, TODO, PRIORITY, TAGS, ALLTAGS, CLOCKSUM, DEADLINE, SCHEDULED, CLOSED, TIMESTAMP, TIMESTAMP_IA, FILE, CATEGORY.
 
+~M-x org-columns~ (C-c C-x C-c) shows the entries as a table with the columns of the format, for the whole file or for the heading that has a COLUMNS property. Tap a cell, then Edit to change it: the sheet offers the allowed values (a property =Effort_ALL= or a =#+PROPERTY: Effort_ALL= line, the TODO keywords or the priorities), ‹ Prev and Next › step through them and wrap round. Value shows the whole value, Widen and Narrow change the column, Quit closes the table. The sum of a heading with children cannot be edited.
+
 ** Effort
 C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:00~, ~2h~, ~30min~ or ~1d~. An empty answer leaves the property empty.
 
@@ -360,6 +363,8 @@ Settings, Emacs, Tag inheritance turns inheritance of tags on or off, or limits 
 The agenda covers the files on the agenda files list, not the tabs that happen to be open; a file that is open shows its current text. C-c [ puts the current file on the list and C-c ] takes it off; C-' or C-, (org-cycle-agenda-files) visits the next file on the list, or the first one when the current tab is not on it or is the last; Settings, Emacs, Agenda files shows the list and adds files from any storage. A name that ends in / is a folder: it stands for the ~.org~ files directly inside it (not subfolders, dot files or other extensions), in alphabetical order. A file on the list that does not exist makes the agenda ask to remove it from the list or to abort. The list is saved as ~org-agenda-files~, the way an ~init.el~ would set it.
 
 Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
+
+Custom agenda (in the Commands palette, ~org-agenda~) runs one of the commands in ~org-agenda-custom-commands~ from the init file: tap its key and its blocks show one after another, each under its header, with the block separator between them. A block is ~agenda~, ~todo~, ~alltodo~, ~tags~, ~tags-todo~ or ~search~, with ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~ or ~org-agenda-use-time-grid~ if you want; ~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs. Marking and Filter act on the entries of all the blocks.
 
 ** Agenda
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else; tap a day to list its entries, and Agenda opens that day in the agenda. Settings, Emacs, Diary file names a file of diary entries (any storage name) and Diary in the agenda shows them with the category Diary, in the calendar too.
@@ -551,7 +556,7 @@ If someone changes a file on the server before you save, you can merge the two c
 When you switch to a tab or return to the app, an open file is compared with storage: one without unsaved edits is reloaded, and one with edits says it changed, and saving then asks which copy to keep. Saves made offline are sent when you are back online; the mode line shows how many are waiting. If one clashed with a newer server copy, a list names the files and each is settled the same way.
 
 ** Syncing
-Settings, Syncing mirrors your agenda files into a calendar (CalDAV) and your contacts files into an address book (CardDAV) on your own server, such as Radicale or Nextcloud, so the items show up, with alarms, in your phone's calendar app. Create the calendar and the address book on the server first, then enter their addresses; a blank address turns that one off. Tick Use WebDAV credentials to sign in as your WebDAV user, or untick it to enter a user name and password once for both.
+Settings, Syncing mirrors your agenda files into a calendar (CalDAV) and your contacts files into an address book (CardDAV) on your own server, such as Radicale or Nextcloud, so the items show up, with alarms, in your phone's calendar app. Create the calendar and the address book on the server first, then enter their addresses; a blank address turns that one off. Tick Use WebDAV credentials to sign in as your WebDAV user, or untick it to enter a user name and password once for both. Server addresses (WebDAV, CalDAV, CardDAV) must start with ~https://~; only localhost, 127.0.0.1 and [::1] may use ~http://~.
 
 It is one way: the server follows your files, and edits made in a calendar app are overwritten, so give it a calendar of its own. What goes in is what the Agenda shows over a window of days back and days ahead (30 and 183 unless you change them): scheduled, deadline and timestamp entries, repeats, the diary, holidays, birthdays and today's weather and sun lines, so the agenda's own settings decide what is synced. Completed items and the overdue and warning entries are left out.
 

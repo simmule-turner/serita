@@ -4,6 +4,7 @@
 import { NetworkUnavailable } from '../interface/contract.js';
 import { parseXml, childrenOf } from './xml.js';
 import { fetchWithin } from './timeout.js';
+import { requireSecureUrl } from './secure-url.js';
 
 const DAV = 'DAV:';
 const BODY = '<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><getetag/></prop></propfind>';
@@ -24,6 +25,7 @@ const base64 = (s) => {
 export function createCollection({ url, username, password, fetch = fetchWithin(), log }) {
   const root = url.endsWith('/') ? url : `${url}/`;
   async function call(method, target, { headers = {}, body } = {}) {
+    requireSecureUrl(target, 'Address');
     let res;
     try { res = await fetch(target, { method, headers: { Authorization: `Basic ${base64(`${username}:${password}`)}`, ...headers }, body, cache: 'no-store' }); } catch (e) { log?.(`${method} ${target}: no answer (${e?.message ?? e})`); throw new NetworkUnavailable(e); }
     log?.(`${method} ${target}: ${res.status}${body === undefined ? '' : `, sent ${body.length} characters`}`);

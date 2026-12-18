@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.79
+Custom agenda commands now build block agendas (agenda, todo, tags, search and the other block types, with Emacs's separators and headers), and the WebDAV and CalDAV addresses must start with https:// (a local address is the one exception), so a password is never sent in the clear. C-c C-c and Toggle checkbox are now two commands, as in Emacs: Toggle checkbox (C-c C-x C-b) changes every item under a heading or in a selection, while C-c C-c acts at the cursor. A cookie on any heading, item or line of text counts again, item text hangs by its bullet, and justified checkbox items match Emacs.
+Verified: against Emacs 30.1 on 258 block agenda cases and conformance rounds 226 to 228 (1,000 cases).
+
+* 0.17.78
+Column view can now be worked cell by cell: M-x org-columns (C-c C-x C-c) shows the entries as a table, and a cell is edited with the allowed values of its NAME_ALL property, which Prev and Next step through and wrap round. Archiving follows Emacs more closely: the ARCHIVE property and the #+ARCHIVE: line choose the location, a new heading in the same file gets no "Archived entries" note, and the blank lines at the end of a file match. Moving a subtree works from its body text, and justifying checkbox, numbered and description items spaces the words as Emacs does.
+Verified: against Emacs 30.1 on 332 cases of conformance round 225.
+
 * 0.17.77
 Column view (a #+BEGIN: columnview block) now builds a table of properties with the sums, means, checkbox counts, estimates and ages Emacs gives. Beyond that, Serita now follows Emacs on filling comments, quotes, checkbox items and source blocks, toggling an item on a heading, emptying a link, same-file archive date trees, the archive sibling heading, exact archive headings, and property and tag edge cases.
 Verified: against Emacs 30.1 on about 2,000 column view cases and 965 cases of conformance round 224.

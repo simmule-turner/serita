@@ -1,0 +1,41 @@
+// Custom agenda commands in headless Chrome: the command asks for a key, then shows each block under its header with the separator between.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}blocks: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+await page.fill('#editor', '#+TODO: TODO NEXT | DONE\n* NEXT First thing :work:\n* TODO Second thing\n* Plain\n');
+await page.waitForTimeout(700);
+const btn = (n) => page.locator('.sheet').last().getByRole('button', { name: n });
+await page.click('#btn-files'); await btn('Save as').click(); await page.locator('.sheet').last().getByLabel('File name').fill('blk.org'); await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+await page.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}');
+  s['view.emacsKeys'] = 'true';
+  s['org-agenda-files'] = '("blk.org")';
+  s['org-agenda-custom-commands'] = `(setq org-agenda-custom-commands '(("n" "Next and todo" ((todo "NEXT" ((org-agenda-overriding-header "Up next"))) (todo "TODO" ((org-agenda-overriding-header "Later")))))))`;
+  localStorage.setItem('serita.settings', JSON.stringify(s));
+});
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#editor'); await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda'); await page.keyboard.press('Enter');
+await page.waitForTimeout(400);
+const chooser = page.locator('.sheet').last();
+ok(/Next and todo/.test(await chooser.innerText()), 'the chooser lists the command');
+await page.keyboard.press('n'); await page.waitForTimeout(500); 
+await page.waitForSelector('.sheet.agenda');
+const a = page.locator('.sheet.agenda');
+const t = await a.innerText();
+ok(/Up next/.test(t) && /Later/.test(t), 'each block shows its overriding header');
+ok(/First thing/.test(t) && /Second thing/.test(t) && !/Plain/.test(t), 'the entries of each block show');
+ok((await a.locator('.arow').count()) === 2, 'one row for each entry');
+await a.locator('.arow').first().click();
+await page.waitForTimeout(300);
+ok(!(await page.locator('.sheet.agenda').count()), 'tapping a row leaves the agenda');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

@@ -61,7 +61,9 @@ function swapBlocks(lines, a, b) {
 
 /** Moves a heading's subtree before its previous sibling (dir -1) or after its next one (dir 1). */
 export function moveSubtree(text, line, dir) {
-  const { h } = headOf(text, line);
+  // from body text the entry around it moves (conformance 0.1.225)
+  const enclosing = analyze(text).heads.filter((x) => x.line <= line && line < x.end).pop();
+  const { h } = headOf(text, enclosing ? enclosing.line : line);
   const sibs = h.parent ? h.parent.children : analyze(text).heads.filter((x) => !x.parent);
   const other = sibs[sibs.findIndex((x) => x.line === h.line) + dir];
   if (!other) throw new Error('Cannot move past superior level or buffer limit');
@@ -230,7 +232,8 @@ const COOKIE = /\[(\d*)\/(\d*)\]|\[(\d*)%\]/;
 
 /** Rewrites the first statistics cookie in a line: [done/total] or [percent%]. */
 function withCookie(text, done, total) {
-  return retag(text.replace(COOKIE, (all, a, b) => (a !== undefined ? `[${done}/${total}]` : `[${total ? Math.floor((100 * done) / total) : 0}%]`)), tagsColumnNow());
+  const next = text.replace(COOKIE, (all, a, b) => (a !== undefined ? `[${done}/${total}]` : `[${total ? Math.floor((100 * done) / total) : 0}%]`));
+  return next === text ? text : retag(next, tagsColumnNow()); // a heading with no cookie, or one that did not change, keeps its tags where they are (conformance 0.1.227)
 }
 
 /** After a checkbox changed: the boxes and cookies of the items above it and of the heading follow what is below them. */
@@ -269,16 +272,22 @@ export function toggleCheckbox(text, line, { lenient = false, hierarchical = hie
   const set = (n, patch) => { lines[n] = { ...lines[n], text: patch(lines[n].text) }; };
   const kids = item.children.filter((c) => CHECKBOX.test(lines[c.line].text));
   if (kids.length) {
-    // C-c C-c refuses a partly checked item; org-toggle-checkbox just sets its box from the ones below
-    if (m[2] === '-' && !lenient) throw new Error('Cannot toggle an item with unfinished sub-items');
-    // C-c C-c on an item with checkboxes below it sets its box from them; a partly checked item cannot be switched
+    // an item with checkboxes below it takes its box from them; when the box already says so, C-c C-c refuses and org-toggle-checkbox does nothing
+    // (conformance 0.1.227)
     const done = kids.filter((c) => CHECKBOX.exec(lines[c.line].text)[2] === 'X').length;
     const open = kids.filter((c) => CHECKBOX.exec(lines[c.line].text)[2] === '-').length;
-    set(line, (t) => t.replace(CHECKBOX, (all, pre) => `${pre}${done === kids.length ? 'X' : done === 0 && open === 0 ? ' ' : '-'}]`));
+    const state = done === kids.length ? 'X' : done === 0 && open === 0 ? ' ' : '-';
+    set(line, (t) => t.replace(CHECKBOX, (all, pre) => `${pre}${state}]`));
   } else set(line, (t) => `${m[1]}${m[2] === 'X' ? ' ' : 'X'}${t.slice(m[0].length - 1)}`);
   refreshAbove(a, lines, item, line);
   const settled = settleSection(join(lines), line, hierarchical);
-  return { text: fix ? (repair(settled, line).text ?? settled) : settled, line, remap: same }; // C-c C-c repairs the bullets of the list too (conformance 0.1.212)
+  const out = fix ? (repair(settled, line).text ?? settled) : settled;
+  const boxes = (t) => t.split('\n').map((l) => CHECKBOX.exec(l)?.[2] ?? '').join('');
+  if (kids.length && !lenient && boxes(out) === boxes(text)) { // no box changed: this one already says what the boxes below it say
+    const state = CHECKBOX.exec(lines[line].text)[2];
+    throw new Error(state === 'X' ? 'Cannot toggle this checkbox: all subitems checked' : 'Cannot toggle this checkbox: unchecked subitems');
+  }
+  return { text: out, line, remap: same }; // C-c C-c repairs the bullets of the list too (conformance 0.1.212)
 }
 
 /**
@@ -450,6 +459,14 @@ export function updateCheckboxCounts(text, { hierarchical = hierarchyNow(), igno
     const { done, total } = stats(a.items.filter((x) => (recursive || !x.parent) && x.line > h.line && x.line < h.bodyEnd)); set(h.line, done, total);
   }
   const inItem = new Set(a.items.map((x) => x.line));
+  for (let n = first; n < lines.length; n++) { // a cookie in a line of text counts the boxes of the entry it is in (conformance 0.1.228)
+    if (inItem.has(n) || /^\*+ /.test(lines[n].text) || !ANY_COOKIE.test(lines[n].text)) { ANY_COOKIE.lastIndex = 0; continue; }
+    ANY_COOKIE.lastIndex = 0;
+    const h = headAbove(n);
+    if (!h || n >= h.bodyEnd || (!flags && cookieWords(lines, h, !ownData).includes('todo'))) continue;
+    const recursive = !hierarchical || flags?.includes('recursive');
+    const { done, total } = stats(a.items.filter((x) => (recursive || !x.parent) && x.line > h.line && x.line < h.bodyEnd)); set(n, done, total);
+  }
   for (let n = 0; n < first; n++) if (!inItem.has(n)) { const { done, total } = stats(a.items.filter((x) => !x.parent && x.line > n && x.line < first)); set(n, done, total); }
   return join(lines);
 }
@@ -591,8 +608,7 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
   const lines = splitLines(text);
   const t = lines[line]?.text ?? '';
   const hit = [...t.matchAll(ANY_COOKIE)].find((m) => col >= m.index && col <= m.index + m[0].length);
-  if (!hit || !(/^\*+ /.test(t) || CHECKBOX_OR_ITEM.test(t))) return null;
-  if (click && hit[0] === '[%]' && /^\*+ /.test(t)) return null; // C-c C-c does not take an empty percent cookie for a statistics cookie (conformance 0.1.210)
+  if (!hit) return null;
   let cookie; let todoLine = null; let boxLine = null; let todoNone = false;
   const r = /^\*+ /.test(t) ? headOf(text, line) : null;
   const words = r ? cookieWords(lines, r.h) : [];

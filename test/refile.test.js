@@ -39,7 +39,7 @@ test('archive to the default file, to a heading in the same file, and to a headi
   assert.equal(a.archive.text, `\nArchived entries from file /tmp/f.org\n\n\n* A\n${props()}** A1\n*** A1a\n** A2\n`);
   assert.equal(a.message, 'Subtree archived in file: /tmp/f.org_archive');
   const s = archiveSubtree(T, at(T, 'A2'), { ...o, location: '::* Archived' });
-  assert.equal(s.text, '* A\n** A1\n*** A1a\n* B\nbody b\n** B1\n* C :x:\n\nArchived entries from file /tmp/f.org\n\n\n* Archived\n\n** A2\n' + props('A'));
+  assert.equal(s.text, '* A\n** A1\n*** A1a\n* B\nbody b\n** B1\n* C :x:\n\n* Archived\n\n** A2\n' + props('A'));
   assert.equal(s.message, 'Subtree archived under heading: * Archived');
   const d = archiveSubtree(T, at(T, 'A2'), { ...o, location: '/tmp/f.org_archive::* Done' });
   assert.equal(d.archive.text, `\nArchived entries from file /tmp/f.org\n\n\n* Done\n\n** A2\n${props('A')}`);

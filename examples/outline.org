@@ -148,3 +148,9 @@ Some notes about plants.
 Settings, Emacs, or the init file, can say ~(setq org-blank-before-new-entry '((heading . t) (plain-list-item . auto)))~ to always get a blank line around a new heading.
 
 M-x org-insert-property-drawer puts an empty properties drawer under the heading you are on, below its SCHEDULED line. Try it on the Plant heading above; with the drawer already there, nothing changes.
+
+* Checkboxes together
+Put the cursor on this heading and run Toggle checkbox (C-c C-x C-b): every box below it, up to the next heading, is checked at once; run it again and they are all cleared. Select a few of the lines and it does the same for the selection.
+- [ ] pack the tent
+- [X] pack the stove
+- [ ] pack the water

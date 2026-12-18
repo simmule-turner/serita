@@ -1,0 +1,78 @@
+#+TODO: TODO NEXT | DONE CANCELED
+* TODO Sched today
+SCHEDULED: <2026-11-26 Thu>
+* TODO Sched past
+SCHEDULED: <2026-11-22 Sun>
+* TODO Sched future
+SCHEDULED: <2026-11-30 Mon>
+* TODO Sched timed
+SCHEDULED: <2026-11-26 Thu 14:00>
+* TODO Dead today
+DEADLINE: <2026-11-26 Thu>
+* TODO Dead soon :work:
+DEADLINE: <2026-11-29 Sun>
+* TODO Dead far
+DEADLINE: <2027-01-10 Sun>
+* TODO Dead past
+DEADLINE: <2026-11-20 Fri>
+* TODO Dead warn
+DEADLINE: <2026-12-04 Fri -10d>
+* TODO Sched and dead
+SCHEDULED: <2026-11-24 Tue> DEADLINE: <2026-11-27 Fri>
+* TODO Sched after dead
+SCHEDULED: <2026-11-28 Sat> DEADLINE: <2026-11-27 Fri>
+* TODO Sched delay
+SCHEDULED: <2026-11-24 Tue --3d>
+* DONE Done sched
+CLOSED: [2026-11-25 Wed 10:00] SCHEDULED: <2026-11-25 Wed>
+* DONE Done dead
+CLOSED: [2026-11-25 Wed 11:00] DEADLINE: <2026-11-27 Fri>
+* DONE Done stamp
+CLOSED: [2026-11-26 Thu 08:00]
+<2026-11-26 Thu>
+* TODO Repeat sched
+SCHEDULED: <2026-11-19 Thu +1w>
+* TODO Repeat dead
+DEADLINE: <2026-11-19 Thu +1w>
+* TODO Repeat plusplus
+SCHEDULED: <2026-11-20 Fri ++2d>
+* TODO Repeat dotplus
+SCHEDULED: <2026-11-25 Wed .+1d>
+:PROPERTIES:
+:LAST_REPEAT: [2026-11-25 Wed 09:00]
+:END:
+* TODO Repeat monthly
+SCHEDULED: <2026-10-26 Mon +1m>
+* Plain stamp
+<2026-11-26 Thu 10:00>
+* Plain range
+<2026-11-26 Thu 11:00-12:30>
+* Plain date range
+<2026-11-25 Wed>--<2026-11-27 Fri>
+* Inactive
+[2026-11-26 Thu 09:00]
+* Sexp
+<%%(diary-float t 4 4)> Thanksgiving
+* TODO [#A] Prio A :work:home:
+SCHEDULED: <2026-11-26 Thu>
+* TODO With effort
+SCHEDULED: <2026-11-26 Thu>
+:PROPERTIES:
+:Effort: 1:30
+:END:
+* TODO Archived :ARCHIVE:
+SCHEDULED: <2026-11-26 Thu>
+* TODO Clocked
+SCHEDULED: <2026-11-26 Thu>
+:LOGBOOK:
+CLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 08:45] =>  0:45
+- State "DONE"       from "TODO"       [2026-11-25 Wed 17:00]
+:END:
+* NEXT Next one
+SCHEDULED: <2026-11-27 Fri 08:30>
+* CANCELED Cancelled
+SCHEDULED: <2026-11-26 Thu>
+* TODO Parent of
+** TODO Child sched
+SCHEDULED: <2026-11-26 Thu>
+** TODO Child plain

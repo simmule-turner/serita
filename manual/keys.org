@@ -86,6 +86,7 @@ Folding is the same in the Outline and Text views.
 - org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
 - org-dblock-update :: updates the dynamic block at the cursor.
 - org-update-all-dblocks :: updates every dynamic block of the file.
+- org-columns :: ~C-c C-x C-c~ shows the entries as a table with the columns of the COLUMNS format. Tap a cell and press Edit to change it, with the allowed values (=NAME_ALL=) as chips and Prev and Next stepping through them round and round; Value shows the whole value, Widen and Narrow change the column, Quit closes the table.
 
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
@@ -152,13 +153,15 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-toggle-radio-button :: C-c C-x C-r makes the item the only checked one of its list, and gives every item of the list a checkbox; on the checked item it clears them all. C-u only adds the missing checkboxes, and C-u C-u removes the checkbox of this item. The clock report is M-x org-clock-report.
 - org-reset-checkbox-state-subtree :: clears every checkbox of the entry the cursor is in, its child headings included, and brings the ~[n/m]~ and ~[n%]~ cookies of the entry and its items up to date; boxes in source and example blocks, plain text and tables stay. Before the first heading it says Not inside a tree. With ~org-checklist~ in Org modules, marking a task DONE (repeating or not) that has ~:RESET_CHECK_BOXES: t~ does the same.
 - org-update-statistics-cookies :: C-c # counts the statistics cookie of the heading the cursor is under again; with C-u it counts every cookie of the file, a heading's TODO children first and its checkboxes when it has none. The org-hierarchical-todo-statistics and org-provide-todo-statistics settings and a COOKIE_DATA property (todo, checkbox, recursive) decide what is counted.
-- org-toggle-checkbox :: toggles the checkbox of the item, and on a heading line adds or removes one; on a ~#+TBLFM:~ line it recalculates the table.
+- org-toggle-checkbox :: C-c C-x C-b toggles the checkbox of the item. On a heading, or with a region selected, it changes every item of the entry or the region together: the first item with a box decides whether they all get checked or all cleared, ~C-u~ removes every box (or gives each item an empty one when the first has none) and ~C-u C-u~ makes them ~[-]~. With no item and no region it says so.
+- org-ctrl-c-ctrl-c :: C-c C-c acts at the cursor and ignores a selection. On an item it toggles the box (an item whose sub-items are all checked or unchecked says so and changes nothing; ~C-u~ removes the box, ~C-u C-u~ makes it ~[-]~); on a ~#+TBLFM:~ line it recalculates the table; on a statistics cookie it counts again; on any other heading it asks for the tags; anywhere else it says there is nothing useful to do.
 - org-insert-todo-heading :: ~M-S-RET~ inserts a list item with a checkbox, or on a heading a heading with a TODO keyword (C-u C-u puts it at the end of the tree above).
 - org-ctrl-c-minus :: changes the bullet of the list among -, +, 1. and 1), or makes the line a list item.
 - org-list-repair :: renumbers an ordered list and fixes the checkbox counts of its parent.
 
 * Agenda and calendar
 - org-agenda-list :: shows the agenda of the week, with scheduled items, deadlines and timestamps.
+- org-agenda :: in the Commands palette (Custom agenda); asks for one of the commands of ~org-agenda-custom-commands~ by its key and shows its blocks (agenda, todo, alltodo, tags, tags-todo and search) in one view, each under its header. ~org-agenda-block-separator~, ~org-agenda-compact-blocks~, ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~ and ~org-agenda-use-time-grid~ are read.
 - org-todo-list :: shows every unfinished entry of the agenda files.
 - org-tags-view :: shows the entries whose tags or properties match a query.
 - org-search-view :: shows the entries whose text matches the words you type.

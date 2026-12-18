@@ -618,6 +618,20 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.79 (Block agendas, https only, checkbox commands and conformance rounds 223 to 228)
+
+- Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 223 to 228; answers only, no Emacs or Org source read): `core/blocks.js` (custom agenda commands and their block types, separators and headers), the item hang and justify rules in `core/fill.js`, `boxesOver` and `boxCommand` in `core/lists.js`, the checkbox and cookie rules in `core/outline-edit.js`, the split of C-c C-c and Toggle checkbox in `app/main.js`, `app/ui/keys.js` and `app/ui/palette.js`.
+- Original code, from the project's own design: `app/storage/secure-url.js` and its use in `app/storage/webdav.js`, `app/storage/davsync.js` and `app/main.js`; the column view table roles and the PBKDF2 limit in `core/settings-file.js` from the accessibility and security reviews.
+- Original tests and fixtures: `test/round223-oracle.test.js`, `test/round226-oracle.test.js`, `test/round227-oracle.test.js`, `test/round228-oracle.test.js`, `test/fixtures/emacs-223.json`, `test/fixtures/emacs-226.json`, `test/fixtures/emacs-227.json`, `test/fixtures/emacs-228.json`, `test/fixtures/agenda-223.org` (answers recorded from the Emacs 30.1 oracle), `test/secure-url.test.js`, `test/browser/blocks.mjs`, `test/browser/boxes.mjs`; changes to `test/round224-oracle.test.js`, `test/cookies-oracle.test.js`, `test/cookies-oracle-212.test.js`, `test/fixtures/emacs-224.json`, `test/browser/app.mjs`, `test/browser/syncing.mjs`.
+- Original documentation: `README.org`, `ROADMAP.org`, `manual/keys.org`, `examples/weekly-review.org`, `examples/config.org`, `examples/outline.org`.
+
+### 0.17.78 (Interactive column view and conformance round 225)
+
+- Original code, from the answers of the Emacs 30.1 oracle (conformance round 225; answers only, no Emacs or Org source read): `core/columnview.js` (the table of org-columns, allowed values and their stepping, setting a cell), the archive rules in `core/refile.js` (ARCHIVE property and `#+ARCHIVE:`, the end-of-file blank line, no note in the same file), moves from body text in `core/outline-edit.js`, list item justification in `core/fill.js`, and `core/columns.js` (rows for the table).
+- Original code: the column view sheet in `app/main.js` and `app.css`, from the project's own design.
+- Original tests and fixtures: `test/columnview.test.js`, `test/browser/columnview.mjs`, `test/round225-oracle.test.js`, `test/fixtures/emacs-225.json` (answers recorded from the Emacs 30.1 oracle); changes to `test/round224-oracle.test.js`, `test/subtree-oracle-215.test.js`, `test/refile.test.js`.
+- Original documentation: `README.org`, `ROADMAP.org`, `manual/keys.org`, `examples/clocking.org`.
+
 ### 0.17.77 (Column view and the oracle rounds 213 to 224)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 213 to 224; answers only, no Emacs or Org source read): `core/columns.js` (the columnview dynamic block: summaries, printf formats, durations, ages, links), `core/clone.js` (subtree cloning with a time shift), `core/sort-entries.js` (sorting entries), `core/todo-state.js` (TODO state changes); changes to `core/fill.js`, `core/lists.js`, `core/links.js`, `core/refile.js`, `core/properties.js`, `core/sparse.js`, `core/outline-edit.js`, `core/clocktable.js`, `core/table.js`, `core/init.js` and `app/main.js`.

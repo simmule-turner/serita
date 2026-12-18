@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.77';
+const VERSION = '0.17.79';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -24,6 +24,7 @@ const FILES = [
   'app/storage/github.js',
   'app/storage/kv-idb.js',
   'app/storage/local.js',
+  'app/storage/secure-url.js',
   'app/storage/webdav.js',
   'app/storage/xml.js',
   'app/ui/config.js',
@@ -169,6 +170,8 @@ const FILES = [
   'core/duration.js',
   'core/clocktable.js',
   'core/columns.js',
+  'core/blocks.js',
+  'core/columnview.js',
   'core/lisp-list.js',
   'core/outline-edit.js',
   'core/table.js',

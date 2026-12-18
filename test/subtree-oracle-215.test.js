@@ -61,7 +61,9 @@ test('subtree, archive and heading insertion commands give the answers of Emacs 
   const bad = [];
   for (const [doc, cmd, set, line, col, dest, text, archive, kill] of fx.cases) {
     const r = run(fx.docs[doc], cmd, set, line, col, dest);
-    const same = norm(r.text) === text && (cmd !== 'archive' && cmd !== 'sibling' || norm(r.archive ?? null) === (archive ?? null)) && (r.kill === undefined || r.kill === kill);
+    // the 0.1.215 answers for an archive in the same file came from a buffer with no file and carry the "Archived entries" note; Emacs 30.1 adds none (conformance 0.1.225)
+    const want = (set === 'samefile' || set === 'reversed') && cmd === 'archive' ? text.replace('\nArchived entries from file a.org\n\n', '') : text;
+    const same = norm(r.text) === want && (cmd !== 'archive' && cmd !== 'sibling' || norm(r.archive ?? null) === (archive ?? null)) && (r.kill === undefined || r.kill === kill);
     if (!same) bad.push(`${doc} ${cmd} ${set} ${line} ${col}`);
   }
   assert.deepEqual(bad, []);

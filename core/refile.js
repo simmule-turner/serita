@@ -186,11 +186,23 @@ export function parseArchiveLocation(loc, fileName) {
   const i = loc.indexOf('::');
   if (i < 0) throw new Error('The archive location needs ::');
   const file = loc.slice(0, i).replace('%s', fileName);
+  if (file === fileName && fileName) return { ...parseArchiveLocation(`::${loc.slice(i + 2)}`, fileName) }; // the buffer's own file name is the same file (conformance 0.1.225)
   let heading = loc.slice(i + 2).trim();
   let datetree = false;
   if (heading.startsWith('datetree/')) { datetree = true; heading = heading.slice(9).trim(); }
   heading = heading.replaceAll('%s', fileName);
   return { file: file === '' ? null : file, heading: heading === '' ? null : heading, datetree };
+}
+
+/** The archive location of an entry: its ARCHIVE property, or the nearest parent's, then the #+ARCHIVE: line, then the setting (conformance 0.1.225). */
+export function archiveLocationOf(text, line, fallback) {
+  const a = analyze(text);
+  for (let x = a.heads.find((y) => y.line === line); x; x = x.parent) {
+    const p = propertiesOf(text, x.line).find(([n]) => n.toUpperCase() === 'ARCHIVE');
+    if (p) { if (p[1].trim() === '') throw new Error('Invalid archive location: ""'); return p[1].trim(); }
+  }
+  const kw = /^#\+ARCHIVE:[ \t]*(\S.*?)[ \t]*$/im.exec(text);
+  return kw ? kw[1] : fallback;
 }
 
 /** The heading an archive location names is the line itself, stars and tags included: `** Archive` is not `* Archive` (Emacs 30.1, conformance 0.1.224). */
@@ -300,7 +312,7 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
   })();
   if (sameFile) {
     // the entry is cut from the file first, so the places in it have moved up
-    const base0 = loc.datetree ? ensureDay(rest, now, {}) : null; // a date tree in the same file (conformance 0.1.224)
+    const base0 = loc.datetree ? (() => { const r = ensureDay(rest, now, {}); return rest === '' ? { text: r.text.replace(/^\n/, ''), line: r.line - 1 } : r; })() : null; // a date tree in the same file (conformance 0.1.224)
     const base = splitLines(base0 ? base0.text : rest);
     const ra = analyze(base0 ? base0.text : rest);
     let pos = base.length; let lv = level;
@@ -314,12 +326,16 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     } else if (loc.heading) {
       const hm = /^(\*+)\s+(.*)$/.exec(loc.heading); const title = hm ? hm[2] : loc.heading;
       const h = ra.heads.find((x) => headingIs(base, x, loc.heading, title));
-      if (!h) { if (base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' }; base.push(...(head.end >= splitLines(text).length ? [] : splitLines(`${ARCHIVE_HEADER(fileName)}\n\n`)), { text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' }); pos = base.length; // a heading made in the same file comes with the "Archived entries" note unless the entry was the last in the file (conformance 0.1.215)
+      if (!h) { if (base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' }; if (head.end < splitLines(text).length) base.push({ text: '', eol: '\n' }); base.push({ text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' }); pos = base.length; // a heading made in the same file never comes with the "Archived entries" note (conformance 0.1.225; the 0.1.215 answers came from a buffer with no file)
         lv = (hm ? hm[1].length : 1) + 1; }
       else { pos = reverse ? h.bodyEnd : h.end; lv = h.level + 1; }
     }
     const e2 = splitLines(withProps.replace(/^\*+/, '*'.repeat(lv)));
-    if (!dayH) pos = ensureBlankBefore(base, pos);
+    if (!dayH && !loc.heading) { // at the end of the file: a blank line before the entry unless it was the last in the file, or the text had no final newline (conformance 0.1.225)
+      if (base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' };
+      else if (head.end < splitLines(text).length && base.length) base.push({ text: '', eol: '\n' });
+      pos = base.length;
+    } else if (!dayH) pos = ensureBlankBefore(base, pos);
     base.splice(pos, 0, ...e2);
     return { text: join(base), archive: null, message: `Subtree archived under heading: ${loc.heading ?? ''}`.trim() };
   }

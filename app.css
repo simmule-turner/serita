@@ -461,3 +461,15 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #changebar .i { flex: none; font-size: 16px; line-height: 1; }
 #changebar button { background: rgba(255, 255, 255, 0.22); color: #fff; border: 0; }
 #changebar button.main { background: #fff; color: var(--on); }
+
+/* the column view */
+#layer .sheet.cv { height: calc(92% - var(--message-h, 0px)); }
+.sheet.cv .cvhead { white-space: nowrap; overflow-x: auto; scrollbar-width: none; font: 12px ui-monospace, Menlo, Consolas, monospace; flex: none; }
+.sheet.cv .cvwrap { overflow: auto; flex: 1 1 auto; min-height: 120px; border: 1px solid var(--line); border-radius: 8px; }
+.cvt { border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.cvt th, .cvt td { padding: 8px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+.cvt th { position: sticky; top: 0; background: var(--bar); z-index: 2; font-weight: 600; }
+.cvt th:first-child, .cvt td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--line); }
+.cvt th:first-child { z-index: 3; background: var(--bar); }
+.cvt td.cur { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--bar); }
+.cvt td.sum { font-style: italic; }
