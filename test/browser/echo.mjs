@@ -1,0 +1,38 @@
+// The echo area: a message stays until the next command or a tap on its line; errors stay too; the god-mode button shows when it is on.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}echo: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.fill('#editor', '* H\nbody\n');
+await page.waitForTimeout(500);
+const msg = () => page.locator('#message').textContent();
+await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
+await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
+await page.keyboard.press('Alt+<');
+await page.waitForTimeout(100);
+await page.keyboard.press('Control+p');
+await page.waitForTimeout(150);
+const err = await msg();
+ok(/beginning of buffer/i.test(err), `an error is shown (${err})`);
+await page.keyboard.press('Control+f');
+await page.waitForTimeout(150);
+ok((await msg()) === '', 'the next command clears it');
+await page.keyboard.press('Control+p'); await page.waitForTimeout(100); await page.keyboard.press('Control+p');
+await page.waitForTimeout(100);
+await page.locator('#message').click();
+ok((await msg()) === '', 'a tap on the line clears it');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(150);
+ok(await page.locator('#godbtn.on').count() === 1, 'the g button shows god-mode is on');
+ok(await page.locator('#godbar').count() === 0, 'there is no separate god-mode line');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

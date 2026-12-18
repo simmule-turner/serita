@@ -335,11 +335,21 @@ const wrapOn = () => setting('view.wrap') !== 'false';
 const TEXT_SIZES = { min: 6, max: 32, normal: 16 };
 const fontSize = () => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Number(setting('view.fontSize')) || TEXT_SIZES.normal));
 
+let commandNumber = 0;
+let messageNumber = 0;
 function message(text, isError = false) {
   const el = $('message');
   el.textContent = text;
   el.classList.toggle('error', isError);
+  messageNumber = commandNumber;
 }
+// A message stays until the next command or a tap on its line, errors included: the next key, or a tap on a button or the text.
+function startCommand() {
+  commandNumber++;
+  if (messageNumber < commandNumber && $('message').textContent) message('');
+}
+document.addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape'].includes(e.key)) startCommand(); }, true);
+document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('#message')) message(''); else if (e.target.closest?.('button, #editor, #outline')) startCommand(); }, true);
 // The short tone Emacs gives for an error, a quit or an undefined key. Browsers play sound only after a tap or key press, which has always happened here.
 let audio = null;
 function beep() {
@@ -7228,8 +7238,8 @@ function describeKey() {
       input.addEventListener('keydown', onKey);
       // Meta, Ctrl and Shift wait for the next letter and write it in Emacs notation (Ctrl, then c, types C-c); Tab types TAB.
       const held = { 'C-': false, 'M-': false, 'S-': false };
-      const holds = ['Meta', 'Ctrl', 'Shift'].map((label, i) => { const k = ['M-', 'C-', 'S-'][i]; const b = h('button', { type: 'button', 'aria-pressed': 'false', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { held[k] = !held[k]; b.setAttribute('aria-pressed', String(held[k])); b.classList.toggle('primary', held[k]); } }, label); return b; });
-      const typeKey = (name) => { const pre = ['C-', 'M-', 'S-'].filter((k) => held[k]).join(''); appendKey(input, `${pre}${name}`); for (const k of Object.keys(held)) held[k] = false; for (const b of holds) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('primary'); } };
+      const holds = ['Meta', 'Ctrl', 'Shift'].map((label, i) => { const k = ['M-', 'C-', 'S-'][i]; const b = h('button', { type: 'button', 'aria-pressed': 'false', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { held[k] = !held[k]; b.setAttribute('aria-pressed', String(held[k])); b.classList.toggle('on', held[k]); } }, label); return b; });
+      const typeKey = (name) => { const pre = ['C-', 'M-', 'S-'].filter((k) => held[k]).join(''); appendKey(input, `${pre}${name}`); for (const k of Object.keys(held)) held[k] = false; for (const b of holds) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); } };
       input.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertText' && e.data?.length === 1 && Object.values(held).some(Boolean)) { e.preventDefault(); typeKey(e.data); } });
       const modRow = h('div', { class: 'row' }, ...holds, h('button', { type: 'button', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => typeKey('TAB') }, 'Tab'));
       put(sheet, h('h2', {}, 'Describe key'), prompt, input, modRow,
@@ -7800,7 +7810,7 @@ const focusEditor = () => { if (document.activeElement !== editor) editor.focus(
 followViewport(window, (open) => {
   if (open) return;
   godControl.keyboard.closed();
-});
+}, (text) => dlog(text, 'layer'));
 /** A key from the god-mode pad: arrows move, and the others are chords. */
 function pressKey(key, mods) {
     if (describing) { const chord = chordOf({ key, ...mods }); if (chord) describing.type(chord); return; }
@@ -7833,7 +7843,7 @@ const infoTarget = (kind) => (infoTargets[kind] ??= createInfoTarget({ kind, rea
 /** The target of the view in front: the Info or Help tab, else the Text or Outline view. */
 const keyTarget = () => { const kind = currentBuffer()?.kind; return kind ? infoTarget(kind) : viewMode() === 'text' ? textTarget : outlineTarget; };
 const godControl = createGodControl({
-  els: { card: $('godcard'), button: $('godbtn'), bar: $('godbar'), pad: $('godpad'), editor, input: godInput }, store: localStorage,
+  els: { card: $('godcard'), button: $('godbtn'), pad: $('godpad'), editor, input: godInput }, store: localStorage,
   targets: () => [textTarget, outlineTarget, infoTarget('info'), infoTarget('help')], current: keyTarget, label: commandLabel,
   settings: { card: godCardOn, emacsKeys }, message: (...a) => message(...a), busy: () => describing !== null,
   ignores: (e) => MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229,

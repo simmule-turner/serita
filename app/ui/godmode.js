@@ -3,9 +3,9 @@
 import { h } from './dom.js';
 
 /**
- * @param {{ card: HTMLElement, button: HTMLElement, bar: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
+ * @param {{ card: HTMLElement, button: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
  */
-export function createGodScreen({ card, button, bar, pad, store, label, send, toggle, press, toggleKeyboard, editField }) {
+export function createGodScreen({ card, button, pad, store, label, send, toggle, press, toggleKeyboard, editField }) {
   const noFocus = (e) => e.preventDefault(); // pressing here must not open or close the on-screen keyboard
   button.onpointerdown = noFocus;
   button.onmousedown = noFocus;
@@ -70,7 +70,6 @@ export function createGodScreen({ card, button, bar, pad, store, label, send, to
     setOn(on) {
       button.classList.toggle('on', on);
       button.setAttribute('aria-pressed', String(on));
-      bar.hidden = !on;
       pad.hidden = !on;
       if (!on) { card.hidden = true; setShift(false); } else requestAnimationFrame(layout);
       gBtn.classList.remove('on');
@@ -80,6 +79,5 @@ export function createGodScreen({ card, button, bar, pad, store, label, send, to
     /** g on the pad lights while Meta is waiting for the next key. */
     armed(on) { gBtn.classList.toggle('on', on); },
     showButton(show) { button.hidden = !show; },
-    say(text) { bar.textContent = text; },
   };
 }

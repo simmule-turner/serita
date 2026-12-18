@@ -85,7 +85,6 @@ const shown = await page.locator('#outline').textContent();
 ok(/Child/.test(shown) && !/child text/.test(shown), 'Left folds a subtree one level, to its children');
 await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
 ok(/child text/.test(await page.locator('#outline').textContent()), 'Right unfolds one level, to the subtree');
-ok((await page.locator('#godbar').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'nowrap', 'the god-mode line never wraps');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(150);
 ok(await visible('.sheet'), 'Return opens the sheet a tap on the heading opens');

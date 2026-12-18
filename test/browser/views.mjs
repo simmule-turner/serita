@@ -123,7 +123,7 @@ await page.keyboard.press('Control+c');
 ok((await msg()) !== 'C-c-', 'a keyboard\'s own C-c is left alone, so it still copies');
 const { ctrl } = godKeys(page);
 await ctrl('c');
-ok((await page.locator('#godbar').textContent()).trim() === 'God-mode · C-c-', 'in god-mode, c starts the C-c prefix');
+ok((await msg()) === 'C-c-', 'in god-mode, c starts the C-c prefix');
 await page.keyboard.press('Escape');
 await caretAt('- [ ] two');
 await ctrl('c'); await ctrl('c');

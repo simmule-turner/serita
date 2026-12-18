@@ -5,13 +5,12 @@
 import { createGod, nextKeys } from '../../core/godmode.js';
 import { createGodScreen } from './godmode.js';
 
-const GOD_IDLE = '🧠 God-mode (Esc to exit)';
 const ARROWS = new Set(['<up>', '<down>', '<left>', '<right>']);
-const echo = (pend) => (pend ? `God-mode · ${pend}-` : GOD_IDLE);
+const echo = (pend) => `${pend}-`; // the keys typed so far, as Emacs shows a prefix in the echo area
 
 /**
  * @param {{
- *   els: { card: HTMLElement, button: HTMLElement, bar: HTMLElement, pad: HTMLElement, editor: HTMLTextAreaElement, input: HTMLInputElement },
+ *   els: { card: HTMLElement, button: HTMLElement, pad: HTMLElement, editor: HTMLTextAreaElement, input: HTMLInputElement },
  *   store: Storage, targets: () => object[], current: () => object, label: (command: string) => string,
  *   settings: { card: () => boolean, emacsKeys: () => boolean }, message: (text: string, bad?: boolean) => void, busy: () => boolean,
  *   ignores: (e: KeyboardEvent) => boolean, onKeyboardChange?: () => void,
@@ -27,7 +26,7 @@ export function createGodControl({ els, store, targets, current, label, settings
   const refresh = () => screen.cellKey(god.state().on && Boolean(inTable?.()));
 
   const screen = createGodScreen({
-    card: els.card, button: els.button, bar: els.bar, pad: els.pad, store, label,
+    card: els.card, button: els.button, pad: els.pad, store, label,
     send: (chord) => { god.cancel(); screen.armed(false); chord_(chord); },
     toggle: () => setOn(!god.state().on),
     press: (key, shift) => press(key, shift),
@@ -50,7 +49,6 @@ export function createGodControl({ els, store, targets, current, label, settings
     for (const t of targets()) t.reset();
     screen.setOn(true);
     paint();
-    screen.say(GOD_IDLE);
     // The on-screen keyboard stays down until the pad's keyboard button asks for it.
     soft = false; editor.inputMode = 'none'; input.inputMode = 'none';
     current().enter();
@@ -62,10 +60,10 @@ export function createGodControl({ els, store, targets, current, label, settings
     const pend = t.pending();
     const r = god.key(key, { shift, pending: pend !== '', accepts: (c) => nextKeys(t.keys, pend).some((e) => e.chord === c) });
     if (r.kind === 'off') { teardown(); return; }
-    if (r.kind === 'cancel') { screen.armed(false); t.reset(); screen.cardFor([]); screen.say(GOD_IDLE); message(''); return; }
-    if (r.kind === 'literal') { screen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.on ? 'literal' : ''}`.trim()); return; }
+    if (r.kind === 'cancel') { screen.armed(false); t.reset(); screen.cardFor([]); message(''); return; }
+    if (r.kind === 'literal') { message(`${pend ? `${pend} ` : ''}${r.on ? 'literal' : ''}`.trim()); return; }
     if (r.kind === 'meta') {
-      screen.say(`God-mode · ${pend ? `${pend} ` : ''}${r.text}`);
+      message(`${pend ? `${pend} ` : ''}${r.text}`);
       screen.armed(true);
       if (!pend) showCard(nextKeys(t.keys, '').filter((e) => e.chord.startsWith(r.text)));
       return;
@@ -85,10 +83,8 @@ export function createGodControl({ els, store, targets, current, label, settings
     if (!god.state().on) return;
     const after = t.pending();
     showCard(after ? nextKeys(t.keys, after) : []);
-    if (after) { screen.say(echo(after)); if (document.getElementById('message').textContent === `${after}-`) message(''); return; }
+    if (after) { message(echo(after)); return; }
     god.done();
-    const command = t.keys[full];
-    screen.say(command ? `God-mode · ${full} → ${label(command)}` : GOD_IDLE);
   }
 
   // ---- the on-screen keyboard

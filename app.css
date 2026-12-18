@@ -348,14 +348,13 @@ sup.em-script { top: -0.3em; }
 .sheet .login[hidden] { display: none; }
 
 /* God-mode: the card of keys that can come next, the g button and the line that echoes the sequence. */
-#godcard[hidden], #godbtn[hidden], #godbar[hidden] { display: none; }
+#godcard[hidden], #godbtn[hidden] { display: none; }
 #godcard { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 6; max-height: 45%; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 #godcard button { display: flex; gap: 8px; align-items: baseline; justify-content: flex-start; text-align: left; min-height: 38px; padding: 4px 8px; }
 #godcard .k { font-family: monospace; font-weight: 600; flex: none; }
 #godcard .c { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #godbtn { position: absolute; right: 10px; bottom: 56px; z-index: 6; height: 36px; min-height: 36px; width: 36px; min-width: 36px; padding: 0; font-size: 18px; background: var(--bar); }
 main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
-#godbar { position: relative; z-index: 2; padding: 8px 12px; background: var(--bar); border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #godinput { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 #godpad[hidden] { display: none; }
 #godpad { position: fixed; z-index: 7; width: 272px; height: 146px; }
@@ -371,9 +370,8 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godpad .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }
 #godpad .gk { position: absolute; width: 42px; height: 42px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #555; border-radius: 9px; background: #1c1c1c; color: #fff; font-size: 17px; line-height: 1; }
 #godpad .gk.w32 { width: 32px; } #godpad .gk.w33 { width: 33px; }
-#godpad .gk.on { background: #185FA5; border-color: #378ADD; }
+#godpad .gk.on { border-color: #78aeed; box-shadow: inset 0 0 0 1px #78aeed; color: #78aeed; font-weight: 500; }
 #godpad .ggrip { width: 22px; height: 42px; display: flex; align-items: center; justify-content: center; color: #888; touch-action: none; cursor: grab; font-size: 16px; }
-#godbtn.on { background: var(--bar); color: inherit; border-color: var(--line); }
 
 /* God-mode shows where you are: the line of the cursor in the Text view, the current heading in the Outline view. */
 #godline { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 4px solid var(--accent); }
@@ -473,3 +471,6 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .cvt th:first-child { z-index: 3; background: var(--bar); }
 .cvt td.cur { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--bar); }
 .cvt td.sum { font-style: italic; }
+
+/* One look for a button that stays on: the accent color on the border and the label. */
+#godbtn.on, .sheet .row > button.on, .sheet .row.prefix button.on, #tools button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 500; }

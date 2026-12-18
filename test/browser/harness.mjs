@@ -42,12 +42,13 @@ export async function start() {
  * once the sequence is complete god-mode is left again, so the next ordinary key is typed as text.
  */
 export function godKeys(page) {
-  const bar = page.locator('#godbar');
+  const bar = page.locator('#godpad');
+  const echo = page.locator('#message');
   const ensure = async () => { if (!(await bar.isVisible())) await page.keyboard.press('Escape'); };
   const settle = async () => {
     await page.waitForTimeout(40);
     if (!(await bar.isVisible())) return;
-    if (!/^God-mode · .+-$/.test(((await bar.textContent()) ?? '').trim())) await page.keyboard.press('Escape');
+    if (!/^\S.*-$/.test(((await echo.textContent()) ?? '').trim())) await page.keyboard.press('Escape');
   };
   return {
     ctrl: async (k) => { await ensure(); await page.keyboard.press(k); await settle(); },

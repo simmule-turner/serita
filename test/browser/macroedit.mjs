@@ -17,7 +17,7 @@ const T = 'abcdef\nghijkl\nmnopqr\nstuvwx\n';
 const value = () => page.evaluate(() => document.getElementById('editor').value);
 const at = () => page.evaluate(() => document.getElementById('editor').selectionStart);
 const msg = () => page.locator('#message').textContent();
-const godOn = async () => { if (!(await page.locator('#godbar').isVisible())) await page.keyboard.press('Escape'); };
+const godOn = async () => { if (!(await page.locator('#godpad').isVisible())) await page.keyboard.press('Escape'); };
 const fresh = async () => { await page.evaluate((t) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(0, 0); }, T); await godOn(); };
 const god = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await page.waitForTimeout(25); } };
 const settle = () => page.waitForTimeout(150);

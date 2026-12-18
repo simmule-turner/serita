@@ -16,8 +16,8 @@ await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ set
 const set = (text, from, to = from) => page.evaluate(([t, a, b]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(a, b); }, [text, from, to]);
 const value = () => page.evaluate(() => document.getElementById('editor').value);
 const echo = () => page.evaluate(() => document.getElementById('message')?.textContent ?? '');
-const bar = () => page.locator('#godbar').isVisible();
-const god = async (...ks) => { await page.locator('#editor').focus(); if (!(await bar())) { await page.keyboard.press('Escape'); await page.locator('#godbar').waitFor({ timeout: 2000 }); } for (const k of ks) await page.keyboard.press(k); };
+const bar = () => page.locator('#godpad').isVisible();
+const god = async (...ks) => { await page.locator('#editor').focus(); if (!(await bar())) { await page.keyboard.press('Escape'); await page.locator('#godpad').waitFor({ timeout: 2000 }); } for (const k of ks) await page.keyboard.press(k); };
 const godOff = async () => { if (await bar()) { await page.locator('#editor').focus(); await page.keyboard.press('Escape'); } };
 const answer = async (text) => { await page.keyboard.type(text); await page.keyboard.press('Enter'); };
 

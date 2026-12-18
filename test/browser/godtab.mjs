@@ -26,7 +26,7 @@ await page.keyboard.press('Shift+Tab');
 ok((await msg()) === 'SHOW ALL', 'S-Tab a third time says SHOW ALL');
 await page.keyboard.press('Tab');
 ok(/FOLDED|CHILDREN|SUBTREE/.test(await msg()), `Tab in god-mode cycles the heading at point (${await msg()})`);
-ok(await page.locator('#godbar').isVisible(), 'god-mode stays on after Tab and S-Tab');
+ok(await page.locator('#godpad').isVisible(), 'god-mode stays on after Tab and S-Tab');
 await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
 
 // Outline view
@@ -46,7 +46,7 @@ ok(/child text/.test(await text()), 'S-Tab a third time shows everything');
 await page.keyboard.press('Tab');
 await page.waitForTimeout(150);
 ok(!/body one/.test(await text()) || !/child text/.test(await text()), 'Tab on the current heading folds it a step');
-ok(await page.locator('#godbar').isVisible(), 'god-mode stays on in the Outline view');
+ok(await page.locator('#godpad').isVisible(), 'god-mode stays on in the Outline view');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

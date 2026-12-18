@@ -77,14 +77,14 @@ ok((await text()) === '* H\n- one\n    + A child item\n    + Another child\n' &&
 
 // C-2 C-c - picks the kind of bullet, typed in god-mode as on a phone
 await at('* H\n- one\n- two\n', 2, 3);
-const bar = () => page.locator('#godbar').textContent();
+const bar = () => page.locator('#message').textContent();
 await ctrl('2');
 const echo1 = (await bar()).trim();
 await ctrl('c');
 const echo2 = (await bar()).trim();
 await page.keyboard.press('-');
 await page.keyboard.press('Escape');
-ok(/C-2/.test(echo1) && echo2 === 'God-mode · C-c-', `the god-mode line names C-2 and then waits after C-c (${echo1} / ${echo2})`);
+ok(/C-2/.test(echo1) && echo2 === 'C-c-', `the echo area names C-2 and then waits after C-c (${echo1} / ${echo2})`);
 ok((await text()) === '* H\n1. one\n2. two\n', 'C-2 C-c - typed in god-mode picks the bullet');
 
 // C-2 C-c - several times in a row

@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.80 (One echo area, message clearing, toggle borders)
+
+- Original code, from the project's own design and the mockups the user approved: the echo area and message clearing in `app/main.js`, the god-mode echo in `app/ui/godcontrol.js` and `app/ui/godmode.js`, the shared toggle look in `app.css`, the removed god-mode line in `index.html`, and the viewport log in `app/ui/viewport.js`.
+- Original tests: `test/browser/echo.mjs`; changes to `test/browser/godmode.mjs`, `test/browser/harness.mjs`, `test/browser/lists.mjs`, `test/browser/views.mjs` and the god-mode browser tests that read the old line.
+- Original documentation: `README.org`.
+
 ### 0.17.79 (Block agendas, https only, checkbox commands and conformance rounds 223 to 228)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 223 to 228; answers only, no Emacs or Org source read): `core/blocks.js` (custom agenda commands and their block types, separators and headers), the item hang and justify rules in `core/fill.js`, `boxesOver` and `boxCommand` in `core/lists.js`, the checkbox and cookie rules in `core/outline-edit.js`, the split of C-c C-c and Toggle checkbox in `app/main.js`, `app/ui/keys.js` and `app/ui/palette.js`.

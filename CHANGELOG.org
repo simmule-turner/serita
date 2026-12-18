@@ -1,5 +1,8 @@
 #+TITLE: Changelog
 
+* 0.17.80
+The bottom of the screen now follows Emacs: the separate god-mode line is gone and the echo area is the only line under the mode line, showing a half-typed sequence such as C-c- and then each command's own message. A message stays until the next command or a tap on its line, errors included. Every button that stays on (S and g in the pad, the corner g button, Meta, Ctrl, Shift and C-u) now shows it the same way, with an accent border. With Record debug log on, the viewport sizes are also written to the log, to find the empty band above the iPhone keyboard.
+
 * 0.17.79
 Custom agenda commands now build block agendas (agenda, todo, tags, search and the other block types, with Emacs's separators and headers), and the WebDAV and CalDAV addresses must start with https:// (a local address is the one exception), so a password is never sent in the clear. C-c C-c and Toggle checkbox are now two commands, as in Emacs: Toggle checkbox (C-c C-x C-b) changes every item under a heading or in a selection, while C-c C-c acts at the cursor. A cookie on any heading, item or line of text counts again, item text hangs by its bullet, and justified checkbox items match Emacs.
 Verified: against Emacs 30.1 on 258 block agenda cases and conformance rounds 226 to 228 (1,000 cases).

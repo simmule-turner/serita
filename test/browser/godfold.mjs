@@ -29,7 +29,7 @@ ok(!(await rows()).includes('- child'), 'Left folds a list item with a sublist')
 await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
 await page.fill('#editor', '| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n');
 await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
-if (!(await page.locator('#godbar').isVisible())) await page.click('#godbtn');
+if (!(await page.locator('#godpad').isVisible())) await page.click('#godbtn');
 const cur = () => page.evaluate(() => document.querySelector('.godcell')?.textContent.trim());
 for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
 for (let i = 0; i < 8 && (await cur()) !== '1'; i++) await page.keyboard.press('ArrowDown');
