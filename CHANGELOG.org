@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.81
+On an iPhone the page now ends right above the keyboard. The installed app shrinks its whole window when the keyboard opens, so the old check never saw a keyboard and left the bottom safe-area padding in place; a focused text field with a window about 120 points shorter than before now counts as the keyboard. The sparse tree menu keeps its text while god-mode waits in its prefix.
+Verified: the viewport numbers from an iPhone log, and all 85 browser tests.
+
 * 0.17.80
 The bottom of the screen now follows Emacs: the separate god-mode line is gone and the echo area is the only line under the mode line, showing a half-typed sequence such as C-c- and then each command's own message. A message stays until the next command or a tap on its line, errors included. Every button that stays on (S and g in the pad, the corner g button, Meta, Ctrl, Shift and C-u) now shows it the same way, with an accent border. With Record debug log on, the viewport sizes are also written to the log, to find the empty band above the iPhone keyboard.
 

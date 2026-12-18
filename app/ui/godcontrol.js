@@ -83,7 +83,7 @@ export function createGodControl({ els, store, targets, current, label, settings
     if (!god.state().on) return;
     const after = t.pending();
     showCard(after ? nextKeys(t.keys, after) : []);
-    if (after) { message(echo(after)); return; }
+    if (after) { if (!t.keys[full]) message(echo(after)); return; } // a command that stays in its prefix (the sparse tree menu) keeps what it said
     god.done();
   }
 

@@ -25,7 +25,7 @@ ok(/Updating dynamic block ‘clocktable’ at line 7\.\.\.done/.test(await mess
 // a CLOCK line is completed by C-c C-c
 await page.fill('#editor', '* H\nCLOCK: [2026-11-26 Thu 08:00]--[2026-11-26 Thu 09:15]\n');
 await cursorAt(2);
-await page.keyboard.press('Alt+x'); await page.keyboard.type('org-toggle-checkbox'); await page.keyboard.press('Enter');
+await page.keyboard.press('Alt+x'); await page.keyboard.type('org-ctrl-c-ctrl-c'); await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 t = await page.inputValue('#editor');
 ok(/=>  1:15/.test(t), 'the C-c C-c command on a CLOCK line writes the time');

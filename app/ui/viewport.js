@@ -8,6 +8,8 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   if (!vv) return () => {};
   const root = win.document.documentElement;
   let open = false;
+  let tallest = vv.height; // the height with no keyboard: an installed iPhone app shrinks the window too, so the window alone does not show the keyboard
+  let width = vv.width;
   let last = '';
   let polls = null;
   // `report` gets the numbers each time they change, and for two seconds after an event, so a viewport that iOS settles late shows in the debug log
@@ -22,7 +24,10 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   const fit = () => {
     root.style.setProperty('--vvh', `${vv.height}px`);
     root.style.setProperty('--vvt', `${vv.offsetTop}px`);
-    const now = win.innerHeight - vv.height > 120;
+    if (vv.width !== width) { width = vv.width; tallest = vv.height; }
+    const typing = (() => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); })();
+    tallest = typing ? Math.max(tallest, vv.height) : vv.height;
+    const now = win.innerHeight - vv.height > 120 || (typing && tallest - vv.height > 120);
     root.classList.toggle('keyboard', now);
     if (now !== open) { open = now; onKeyboard(now); }
     if (win.scrollY || win.scrollX) win.scrollTo(0, 0);
@@ -31,6 +36,8 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
   win.addEventListener('scroll', fit);
+  win.document.addEventListener('focusin', fit);
+  win.document.addEventListener('focusout', () => setTimeout(fit, 0));
   fit();
-  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('scroll', fit); };
+  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('scroll', fit); win.document.removeEventListener('focusin', fit); };
 }

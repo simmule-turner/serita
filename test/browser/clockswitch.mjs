@@ -17,8 +17,7 @@ async function run(text, settings, line = 0) {
   await page.click('#godbtn');
   for (const k of ['c', 'x', 'i']) await page.keyboard.press(k);
   await page.waitForTimeout(200);
-  await page.click('#godbtn').catch(() => {});
-  await page.click('#godbtn');
+  if (!(await page.locator('#godbtn.on').count())) await page.click('#godbtn');
   for (const k of ['c', 'x', 'o']) await page.keyboard.press(k);
   await page.waitForTimeout(300);
   return page.evaluate(() => document.getElementById('editor').value);

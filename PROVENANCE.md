@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.81 (Keyboard detection on an installed iPhone app)
+
+- Original code, from the project's own design and the viewport numbers an iPhone log gave: the keyboard check in `app/ui/viewport.js` and the echo of a command that stays in its prefix in `app/ui/godcontrol.js`.
+- Original tests: changes to `test/viewport.test.js`, `test/browser/clocktable.mjs`, `test/browser/clockswitch.mjs` and `test/browser/scripts.mjs`.
+
 ### 0.17.80 (One echo area, message clearing, toggle borders)
 
 - Original code, from the project's own design and the mockups the user approved: the echo area and message clearing in `app/main.js`, the god-mode echo in `app/ui/godcontrol.js` and `app/ui/godmode.js`, the shared toggle look in `app.css`, the removed god-mode line in `index.html`, and the viewport log in `app/ui/viewport.js`.

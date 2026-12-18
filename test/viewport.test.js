@@ -5,10 +5,10 @@ import { followViewport } from '../app/ui/viewport.js';
 
 function fakeWindow() {
   const listeners = {};
-  const vv = { height: 800, offsetTop: 0, addEventListener: (n, f) => { (listeners[n] ??= []).push(f); }, removeEventListener() {} };
+  const vv = { height: 800, width: 400, offsetTop: 0, addEventListener: (n, f) => { (listeners[n] ??= []).push(f); }, removeEventListener() {} };
   const style = {};
-  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
-  return { win, vv, resize: () => listeners.resize.forEach((f) => f()) };
+  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { activeElement: { tagName: 'BODY' }, addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
+  return { win, vv, focus: (on) => { win.document.activeElement = { tagName: on ? 'TEXTAREA' : 'BODY' }; }, resize: () => listeners.resize.forEach((f) => f()) };
 }
 
 test('viewport: the keyboard callback is called when the keyboard opens and when it closes, not for other resizes', () => {
@@ -20,4 +20,24 @@ test('viewport: the keyboard callback is called when the keyboard opens and when
   vv.height = 800; resize();
   vv.height = 790; resize();
   assert.deepEqual(seen, [true, false]);
+});
+
+test('viewport: on an installed iPhone app the window shrinks with the keyboard, which is told by the field in focus', () => {
+  const { win, vv, focus, resize } = fakeWindow();
+  const seen = [];
+  followViewport(win, (open) => seen.push(open));
+  focus(true);
+  win.innerHeight = 500; vv.height = 500; resize();
+  win.innerHeight = 480; vv.height = 480; resize();
+  focus(false);
+  win.innerHeight = 800; vv.height = 800; resize();
+  assert.deepEqual(seen, [true, false]);
+});
+
+test('viewport: a window that shrinks with no field in focus is not a keyboard', () => {
+  const { win, vv, resize } = fakeWindow();
+  const seen = [];
+  followViewport(win, (open) => seen.push(open));
+  win.innerHeight = 500; vv.height = 500; resize();
+  assert.deepEqual(seen, []);
 });
