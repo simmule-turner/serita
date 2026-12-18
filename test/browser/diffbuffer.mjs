@@ -1,0 +1,43 @@
+// M-x diff-buffer-with-file: the current tab against its saved file in the read-only *Diff* tab; a tab with no file says so.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}diffbuffer: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
+let asked = '';
+const mx = async (answer = '') => {
+  await page.keyboard.press('Alt+x'); await page.keyboard.type('diff-buffer-with-file'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /^Buffer \(default/.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
+  asked = await page.locator('#findbar .prompt').textContent();
+  if (answer) await page.keyboard.type(answer);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+};
+await page.fill('#editor', 'one\ntwo\n');
+await mx();
+ok(/not visiting a file/.test(await page.locator('#message').textContent()), 'a tab with no file says so');
+ok(/^Buffer \(default \*scratch\*\): $/.test(asked), `it asks for the buffer like Emacs: ${asked}`);
+await page.fill('#editor', 'one\ntwo\nthree\n');
+await page.click('#btn-files'); await btn('Save as').click();
+await sheet.getByLabel('File name').fill('d.txt');
+await btn('Save').click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote local:d.txt'));
+await page.fill('#editor', 'one\nTWO\nthree\n');
+await mx();
+const title = await page.locator('.tab.current .title').textContent();
+const text = await page.inputValue('#editor');
+ok(title === '*Diff*', 'the *Diff* tab opens');
+ok(/^-two$/m.test(text) && /^\+TWO$/m.test(text), `it shows the change (${JSON.stringify(text.slice(0, 120))})`);
+await mx('nosuch');
+ok(/^No buffer named nosuch$/.test(await page.locator('#message').textContent()), 'a buffer that does not exist is refused');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

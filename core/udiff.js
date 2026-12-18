@@ -31,11 +31,12 @@ function common(a, b) {
 /**
  * The hunks of `diff -u` between `a` and `b`, each line prefixed with ' ', '-' or '+'; '' when the texts are equal.
  * A last line with no newline is followed by "\ No newline at end of file".
+ * `settle(aLines, bLines, same)` may return another list of equal-line pairs (git moves a change up or down among equal lines).
  */
-export function unifiedDiff(a, b, context = 3) {
+export function unifiedDiff(a, b, context = 3, settle = (x, y, pairs) => pairs) {
   const A = split(a);
   const B = split(b);
-  const same = common(A.lines, B.lines);
+  const same = settle(A.lines, B.lines, common(A.lines, B.lines));
   // edit script as runs: [type, ai, bi]
   const ops = [];
   let i = 0;

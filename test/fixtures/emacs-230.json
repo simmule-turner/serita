@@ -1,0 +1,156 @@
+[
+ {
+  "id": "plain-dirty",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\nthree\nfour\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..ebe8519 100644\n--- a/a.org\n+++ b/a.org\n@@ -2,3 +2,4 @@\n one\n TWO\n three\n+four\n"
+ },
+ {
+  "id": "plain-dirty-del",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..ed9c75b 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,4 +1,3 @@\n * A\n one\n TWO\n-three\n"
+ },
+ {
+  "id": "plain-staged",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\nthree\nfour\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..ebe8519 100644\n--- a/a.org\n+++ b/a.org\n@@ -2,3 +2,4 @@\n one\n TWO\n three\n+four\n"
+ },
+ {
+  "id": "plain-single",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\ntwo\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..66bc95a 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+two\n"
+ },
+ {
+  "id": "plain-nonl",
+  "path": "a.org",
+  "old": "* A\none",
+  "new": "* A\none\nmore",
+  "text": "diff --git a/a.org b/a.org\nindex 28b17b1..a02fd96 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n-one\n\\ No newline at end of file\n+one\n+more\n\\ No newline at end of file\n"
+ },
+ {
+  "id": "plain-space",
+  "path": "d/my notes.org",
+  "old": "* A\none\ntwo\n",
+  "new": "* A\none\ntwo\nthree\n",
+  "text": "diff --git a/d/my notes.org b/d/my notes.org\nindex 66bc95a..cf0d693 100644\n--- a/d/my notes.org\t\n+++ b/d/my notes.org\t\n@@ -1,3 +1,4 @@\n * A\n one\n two\n+three\n"
+ },
+ {
+  "id": "plain-unsaved",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\nthree\nunsaved\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..0d44cef 100644\n--- a/a.org\n+++ b/a.org\n@@ -2,3 +2,4 @@\n one\n TWO\n three\n+unsaved\n"
+ },
+ {
+  "id": "plain-unsaved-dirty",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\nthree\nfour\nunsaved\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..c788e24 100644\n--- a/a.org\n+++ b/a.org\n@@ -2,3 +2,5 @@\n one\n TWO\n three\n+four\n+unsaved\n"
+ },
+ {
+  "id": "rev-dirty-0",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\ntwo\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..66bc95a 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+two\n"
+ },
+ {
+  "id": "rev-dirty-1",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\nTWO\nthree\nfour\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..ebe8519 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,5 @@\n * A\n one\n+TWO\n+three\n+four\n"
+ },
+ {
+  "id": "rev-dirty-3",
+  "path": "a.org",
+  "old": "* A\none\ntwo\n",
+  "new": "* A\none\nTWO\nthree\nfour\n",
+  "text": "diff --git a/a.org b/a.org\nindex 66bc95a..ebe8519 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,3 +1,5 @@\n * A\n one\n-two\n+TWO\n+three\n+four\n"
+ },
+ {
+  "id": "rev-dirty-4",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..f724f6b 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,4 +1,2 @@\n * A\n one\n-TWO\n-three\n"
+ },
+ {
+  "id": "rev-dirty-7",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\nTWO\nthree\nfour\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..ebe8519 100644\n--- a/a.org\n+++ b/a.org\n@@ -2,3 +2,4 @@\n one\n TWO\n three\n+four\n"
+ },
+ {
+  "id": "rev-dirty-10",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\nTWO\nthree\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..8637e93 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,4 @@\n * A\n one\n+TWO\n+three\n"
+ },
+ {
+  "id": "rev-clean-0",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\ntwo\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..66bc95a 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+two\n"
+ },
+ {
+  "id": "rev-clean-1",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\nTWO\nthree\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..8637e93 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,4 @@\n * A\n one\n+TWO\n+three\n"
+ },
+ {
+  "id": "rev-clean-3",
+  "path": "a.org",
+  "old": "* A\none\ntwo\n",
+  "new": "* A\none\nTWO\nthree\n",
+  "text": "diff --git a/a.org b/a.org\nindex 66bc95a..8637e93 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,3 +1,4 @@\n * A\n one\n-two\n+TWO\n+three\n"
+ },
+ {
+  "id": "rev-clean-4",
+  "path": "a.org",
+  "old": "* A\none\nTWO\nthree\n",
+  "new": "* A\none\n",
+  "text": "diff --git a/a.org b/a.org\nindex 8637e93..f724f6b 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,4 +1,2 @@\n * A\n one\n-TWO\n-three\n"
+ },
+ {
+  "id": "rev-dirty-del",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\nTWO\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..ed9c75b 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+TWO\n"
+ },
+ {
+  "id": "rev-single",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\ntwo\n",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..66bc95a 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+two\n"
+ },
+ {
+  "id": "rev-nonl",
+  "path": "a.org",
+  "old": "* A\none\n",
+  "new": "* A\none\nmore",
+  "text": "diff --git a/a.org b/a.org\nindex f724f6b..a02fd96 100644\n--- a/a.org\n+++ b/a.org\n@@ -1,2 +1,3 @@\n * A\n one\n+more\n\\ No newline at end of file\n"
+ },
+ {
+  "id": "rev-space",
+  "path": "d/my notes.org",
+  "old": "* A\none\n",
+  "new": "* A\none\ntwo\nthree\n",
+  "text": "diff --git a/d/my notes.org b/d/my notes.org\nindex f724f6b..cf0d693 100644\n--- a/d/my notes.org\t\n+++ b/d/my notes.org\t\n@@ -1,2 +1,4 @@\n * A\n one\n+two\n+three\n"
+ }
+]

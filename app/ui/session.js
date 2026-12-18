@@ -182,11 +182,11 @@ export function createSession({ app, openArchived = () => false }) {
       return id;
     },
     /** The reused *Diff* buffer, read-only, holding `text`; it becomes the current buffer. */
-    openDiff(text) {
-      const open = buffers.find((b) => b.name === null && b.title === '*Diff*');
+    openDiff(text, title = '*Diff*') {
+      const open = buffers.find((b) => b.name === null && b.title === title);
       if (open) { replace(open.id, { text, saved: text, mode: 'diff', readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
       const id = nextId++;
-      buffers = [...buffers, { id, name: null, title: '*Diff*', text, saved: text, version: null, folds: {}, mode: 'diff', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: {}, mode: 'diff', undo: [], redo: [], group: false, at: 0, readOnly: true }];
       current = id;
       changed();
       return id;

@@ -32,3 +32,14 @@ Put this in the init file, then run Custom agenda from the Commands palette and 
           (todo "TODO" ((org-agenda-overriding-header "To do"))))
          ((org-agenda-block-separator ?-)))))
 #+end_src
+A block can leave entries out with ~org-agenda-skip-function~, as ~'(org-agenda-skip-entry-if CONDITION...)~ (the entry only) or ~'(org-agenda-skip-subtree-if CONDITION...)~ (and everything below it). The conditions are ~todo~ (with ~'done~, ~'any~ or a list of keywords), ~nottodo~, ~scheduled~, ~notscheduled~, ~deadline~, ~notdeadline~, ~timestamp~, ~nottimestamp~, ~regexp~ and ~notregexp~ (with a string); the entry is left out when any of them holds. Here the TODO block shows only entries without a schedule:
+#+begin_src emacs-lisp
+(setq org-agenda-custom-commands
+      '(("u" "Unscheduled"
+         ((todo "TODO" ((org-agenda-skip-function '(org-agenda-skip-entry-if 'scheduled 'deadline)))))))))
+#+end_src
+A stuck block lists the projects that have no next action. ~org-stuck-projects~ says what a project is and what keeps it moving: a match, the TODO keywords, the tags and a regexp. Here every heading tagged PROJECT is one, and a NEXT item anywhere below it keeps it off the list:
+#+begin_src emacs-lisp
+(setq org-stuck-projects '("+PROJECT/-DONE" ("NEXT") nil ""))
+(setq org-agenda-custom-commands '(("s" "Stuck projects" ((stuck "")))))
+#+end_src

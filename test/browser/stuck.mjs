@@ -1,0 +1,31 @@
+// Stuck projects in headless Chrome: the Views sheet lists them (org-stuck-projects, or Emacs's default), and a (stuck "") block shows them in a custom agenda.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}stuck: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const sheet = page.locator('.sheet');
+await page.fill('#editor', '#+TODO: TODO NEXT | DONE\n* Area\n** Idle project\n** Moving project\n*** NEXT step\n* Other :PROJECT:\n** TODO a\n');
+await page.waitForTimeout(500);
+await page.click('#btn-files'); await sheet.getByRole('button', { name: 'Save as', exact: true }).click(); await sheet.getByLabel('File name').fill('stk.org'); await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-agenda-files'] = '("stk.org")'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.click('#btn-view'); await sheet.getByRole('button', { name: 'Agenda', exact: true }).click();
+await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
+const names = await sheet.last().getByRole('button').allInnerTexts();
+ok(names.indexOf('Stuck projects') === names.indexOf('Search') + 1, 'Stuck projects comes right after Search');
+await sheet.last().getByRole('button', { name: 'Stuck projects', exact: true }).click(); await page.waitForTimeout(400);
+const rows = (await page.locator('.sheet.agenda .arow').allInnerTexts()).join('|');
+ok(/Idle project/.test(rows) && !/Moving project/.test(rows), 'the default lists the level 2 project with no next action');
+ok(/List of stuck projects/.test(await page.locator('.sheet.agenda .atext').innerText()), 'the title says what the list is');
+await page.locator('.sheet.agenda .arow').first().click(); await page.waitForTimeout(300);
+ok(!(await page.locator('.sheet.agenda').count()), 'tapping a row leaves the agenda');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

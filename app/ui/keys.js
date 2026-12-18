@@ -182,6 +182,7 @@ export const TEXT_KEYS = Object.freeze({
   'M-r': 'move-to-window-line-top-bottom',
   'C-x k': 'kill-buffer',
   'C-x s': 'save-some-buffers',
+  'C-x v =': 'vc-diff',
   'M-h': 'mark-element',
   'C-c @': 'mark-subtree',
   'C-SPC': 'set-mark-command',

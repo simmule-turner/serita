@@ -94,9 +94,10 @@ const urgency = (e) => (e.kind === 'scheduled' ? e.late + 1 : e.kind === 'deadli
 const prioOf = (e) => prioRank(e.priority);
 
 /** Every heading of every file as the pieces the views use. */
-function headings(files, archived = false) {
+function headings(files, archived = false, skip = null, want = () => true) {
   const out = [];
   files.forEach((f, fi) => {
+    let skipUntil = 0; // org-agenda-skip-function: a skipped subtree ends here
     const a = analyze(f.text);
     const lines = splitLines(f.text);
     // A :CATEGORY: property on the heading or an ancestor wins over the file's #+CATEGORY: line, which wins over its name.
@@ -106,10 +107,14 @@ function headings(files, archived = false) {
       // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view, except when `archived` (org-agenda-archives-mode) asks for them.
       let skipped = false;
       for (let x = h; x; x = x.parent) if (x.comment || (!archived && (x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')))) skipped = true;
-      if (skipped) continue;
+      if (skipped || h.line < skipUntil) continue;
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
-      out.push({ file: fi, category: categoryOf(h), line: h.line, h, a, own, text: f.text, lines, order: out.length });
+      const hd = { file: fi, category: categoryOf(h), line: h.line, h, a, own, text: f.text, lines, order: out.length };
+      const what = skip && want(hd) ? skip(hd) : null;
+      if (what === 'subtree') skipUntil = h.end;
+      if (what) continue;
+      out.push(hd);
     }
   });
   return out;
@@ -199,6 +204,35 @@ function planDates(hd) {
   return out;
 }
 
+/**
+ * org-agenda-skip-function as the manual gives it: (org-agenda-skip-entry-if CONDITION...) skips the entry itself, (org-agenda-skip-subtree-if CONDITION...) the entry and
+ * everything below it, when any condition holds. A condition is todo, nottodo (alone, or with done, any or a list of keywords), scheduled, notscheduled, deadline,
+ * notdeadline, regexp or notregexp (with a regexp; the tags views ignore case, the agenda and the TODO list match it). Returns a function of a heading: 'entry', 'subtree' or null.
+ */
+export function skipFunction(which, conditions, fold = true) {
+  const region = (hd) => hd.lines.slice(hd.line, which === 'subtree' ? hd.h.end : hd.h.bodyEnd).map((l) => l.text).join('\n');
+  const has = (re) => (hd) => re.test(region(hd));
+  const tests = conditions.map(({ kind, arg }) => {
+    const todo = (hd) => {
+      const kw = hd.h.todo;
+      if (!kw) return false;
+      if (arg === undefined) return false;
+      if (arg === 'todo') return !done(hd);
+      if (arg === 'done') return done(hd);
+      if (arg === 'any') return true;
+      return arg.includes(kw);
+    };
+    if (kind === 'todo') return todo;
+    if (kind === 'nottodo') return (hd) => !todo(hd);
+    const re = { scheduled: /SCHEDULED:[ \t]*[<[]/, deadline: /DEADLINE:[ \t]*[<[]/, timestamp: /[<[]\d{4}-\d\d-\d\d/ }[kind.replace(/^not/, '')];
+    if (re) return kind.startsWith('not') ? (hd) => !has(re)(hd) : has(re);
+    const rx = emacsRegexp(arg, fold);
+    const found = (hd) => { rx.lastIndex = 0; return rx.test(region(hd)); };
+    return kind === 'regexp' ? found : (hd) => !found(hd);
+  });
+  return (hd) => (tests.some((t) => t(hd)) ? which : null);
+}
+
 /** The top-level heading an entry is under (itself when it is one): the line and the title. */
 const topOf = (h) => { let x = h; while (x.parent) x = x.parent; return { line: x.line, title: x.title }; };
 const base = (hd) => ({ ...planDates(hd), todoRank: hd.h.todo ? (hd.a.todo.done.includes(hd.h.todo) ? -1 : hd.a.todo.open.includes(hd.h.todo) ? hd.a.todo.open.indexOf(hd.h.todo) : null) : null, file: hd.file, line: hd.line, category: hd.category, todo: hd.h.todo, priority: hd.h.priority, title: hd.h.title, tags: hd.h.tags, done: done(hd),
@@ -215,7 +249,7 @@ const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: 
  * @param {{ category: string, text: string }[]} files
  * @param {{ start: Date, span: 'day'|'week'|'fortnight'|'month'|'year'|number, today: Date, warn?: number, now?: string }} o dates are UTC dates
  */
-export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
+export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null }) {
   const hab = habitsOpt ? { ...HABIT_DEFAULTS, ...(habitsOpt === true ? {} : habitsOpt) } : null;
   let from = start;
   let days = typeof span === 'number' ? span : { day: 1, week: 7, fortnight: 14 }[span];
@@ -227,7 +261,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   const byDay = new Map();
   for (let i = 0; i < days; i++) byDay.set(key(addDays(from, i)), []);
   const put = (d, e) => byDay.get(key(d))?.push({ ts: d, ...e });
-  const heads = headings(files, archived);
+  const heads = headings(files, archived, skip, (hd) => hd.own.some((l) => /<(?:[^>]*\d{4}-\d\d-\d\d|%%\()/.test(l)) || /<\d{4}-\d\d-\d\d/.test(hd.lines[hd.line].text)); // the function is asked at each heading that holds a date
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
     for (const m of plan.matchAll(PLAN)) {
@@ -417,11 +451,12 @@ const ordered = (list, sorting, view, ranks, prefix) => (usesDefault(sorting)
 const sortByPriority = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => prioOf(b.e) - prioOf(a.e) || a.i - b.i).map((x) => x.e);
 
 /** The global list of TODO items: every open state, or only `keyword`. */
-export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null, archived = false } = {}) {
+export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null } = {}) {
   // the keywords as the files declare them, the last declared first (Emacs lists TODO NEXT | DONE as DONE NEXT TODO)
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].reverse();
   const kinds = keyword ? keyword.split('|') : null;
-  const entries = ordered(headings(files, archived).filter((hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd))).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix);
+  const wanted = (hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd));
+  const entries = ordered(headings(files, archived, skip, wanted).filter(wanted).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix);
   const lead = 'Press ‘N r’ (e.g. ‘0 r’) to search again:';
   const rows = [lead]; // filled to 80 columns, the lines after the first indented 22
   for (const item of ['(0)[ALL]', ...words.map((w, i) => `(${i + 1})${w}`)]) {
@@ -433,13 +468,45 @@ export function todoList(files, { keyword = null, filter = null, prefix = NO_PRE
 }
 
 /** The headings whose tags (inherited from above), TODO state, level or properties fit a match such as work+urgent/TODO. */
-export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
+export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null }) {
   const found = [];
-  for (const hd of headings(files, archived)) {
-    if (todoOnly && (!hd.h.todo || done(hd))) continue;
-    if (matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
+  const fits = (hd) => !(todoOnly && (!hd.h.todo || done(hd))) && matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category);
+  for (const hd of headings(files, archived, skip, fits)) {
+    if (fits(hd)) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
   }
   const head = [`Headlines with TAGS match: ${match}`, 'Press ‘C-u r’ to search again'];
+  const entries = ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix);
+  return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
+}
+
+/** org-stuck-projects as Emacs ships it: level 2 headings that are not DONE, not stuck when they hold a TODO, NEXT or NEXTACTION. */
+export const DEFAULT_STUCK = ['+LEVEL=2/-DONE', ['TODO', 'NEXT', 'NEXTACTION'], null, ''];
+
+/**
+ * The projects that are stuck (org-stuck-projects, `spec` = [match, keywords, tags, regexp]): the headings that fit `match` whose
+ * subtree, the project's own line included, holds none of the keywords, none of the tags and no match of the regexp.
+ */
+export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
+  const [match, keywords, tags, regexp] = spec;
+  if (typeof match !== 'string') throw new Error('Invalid match tag: ""');
+  for (const list of [keywords, tags]) if (typeof list === 'string') throw new Error(`Wrong type argument: listp, ${JSON.stringify(list)}`);
+  const words = keywords ?? [];
+  const tagList = tags ?? [];
+  if (!words.length && !tagList.length && !regexp) throw new Error('Missing information to identify unstuck projects');
+  const rx = regexp ? emacsRegexp(regexp, false) : null;
+  const found = [];
+  for (const hd of headings(files, archived)) {
+    if (!matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) continue;
+    const inside = hd.a.heads.filter((x) => x.line >= hd.h.line && x.line < hd.h.end);
+    // a keyword counts as the text it is, at the start of a heading: "*" stands for every open state of the file
+    const names = words.includes('*') ? [...words.filter((w) => w !== '*'), ...hd.a.todo.open] : words;
+    const kw = names.length ? new RegExp(`^\\*+ +(?:${names.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?= |$)`) : null;
+    if (inside.some((x) => (kw && kw.test(hd.lines[x.line].text)) || (x.tags ?? []).some((t) => tagList.includes(t)))) continue;
+    if (rx) { rx.lastIndex = 0; if (rx.test(hd.lines.slice(hd.h.line, hd.h.end).map((l) => l.text).join('\n'))) continue; }
+    const e = base(hd);
+    if (keeps(e, filter)) found.push(e);
+  }
+  const head = ['List of stuck projects: '];
   const entries = ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix);
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
@@ -464,7 +531,7 @@ function matchLines(lines, regexps) {
  * word, "phrase" or {regexp} must be present (+, or no sign) or absent (-), as a substring in any case. Any other string is one phrase,
  * each space in it standing for any run of white space.
  */
-export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, context = false }) {
+export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, context = false, skip = null }) {
   // A leading * limits the search to the headings: the rest of the string is read as usual.
   const headlines = asked.length > 1 && asked.startsWith('*');
   const words = headlines ? asked.slice(1) : asked;
@@ -475,10 +542,13 @@ export function searchView(files, { words: asked, todoOnly = false, filter = nul
       not: sign === '-', re: w.startsWith('{') ? fold(w.slice(1, w.endsWith('}') ? -1 : undefined)) : phrase(w.replace(/^"|"$/g, '')) }))
     : words.trim() ? [{ not: false, re: phrase(words) }] : [];
   const found = [];
-  for (const hd of headings(files)) {
-    if (todoOnly && (!hd.h.todo || done(hd))) continue;
+  const fits = (hd) => {
+    if (todoOnly && (!hd.h.todo || done(hd))) return false;
     const text = (headlines ? [hd.lines[hd.line].text] : [hd.lines[hd.line].text, ...hd.own]).join('\n');
-    if (tests.length && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; })) {
+    return tests.length > 0 && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; });
+  };
+  for (const hd of headings(files, false, skip, fits)) {
+    if (fits(hd)) {
       const e = base(hd);
       if (context && !headlines) e.context = matchLines(hd.own, tests.filter((t) => !t.not).map((t) => t.re));
       if (keeps(e, filter)) found.push(e);

@@ -62,6 +62,7 @@ const SIMPLE = {
   'org-columns-default-format': ['org-columns-default-format', text],
   'org-agenda-block-separator': ['org-agenda-block-separator', (v) => (v === null ? 'nil' : typeof v === 'number' ? glyphText(v) : printLisp(text(v)))],
   'org-agenda-compact-blocks': ['org-agenda-compact-blocks', bool],
+  'org-stuck-projects': ['org-stuck-projects', (v) => { if (!Array.isArray(v) || v.length !== 4 || typeof v[0] !== 'string' || typeof v[3] !== 'string') throw new Error('Expected a match, a list of keywords, a list of tags and a regexp'); strings(v[1]); strings(v[2]); return printLisp(v); }],
   'org-columns-skip-archived-trees': ['org-columns-skip-archived-trees', bool],
   'org-contacts-birthday-property': ['org-contacts-birthday-property', text],
   'org-contacts-birthday-format': ['org-contacts-birthday-format', text],

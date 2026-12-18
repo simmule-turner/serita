@@ -58,7 +58,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The oracle's results are in the round 220 files; a comparer needs each setting mapped to an export option.
 
 * Later: block agendas
-- Custom agenda commands: ~stuck~ blocks, skip functions (~org-agenda-skip-function~), and settings other than the six listed in the manual are not supported (they are an error, never ignored). Round 223 shows the skip-function cases to match.
+- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~, and settings other than the seven listed in the manual are not supported (they are an error, never ignored).
 
 * Later: round 224 differences (Emacs 30.1)
 - Properties: setting TODO as a property changes the keyword in Emacs; a property drawer before the first heading (file level) is not supported; org-use-property-inheritance, inheritance with a plus-suffixed name (Z+), #+PROPERTY keywords that accumulate with M+, and allowed values (X_ALL with S-C-right) are not in Serita.

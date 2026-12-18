@@ -80,8 +80,8 @@ export function createGithubProvider({
   const fail = (r) => new GithubError(r.status, r.json?.message ?? 'request failed');
 
   /** `etag` is the ETag of a copy already held: the server answers 304 when it is still current, and `{ notModified: true }` comes back. */
-  async function getFile(path, { etag } = {}) {
-    const r = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`, undefined, etag ? { 'If-None-Match': etag } : {});
+  async function getFile(path, { etag, ref = branch } = {}) {
+    const r = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, etag ? { 'If-None-Match': etag } : {});
     if (r.status === 304) return { notModified: true };
     if (r.status === 404) return null;
     if (r.status !== 200) throw fail(r);
@@ -108,8 +108,27 @@ export function createGithubProvider({
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });
   const repoExists = async () => (await call('GET', repoUrl)).status === 200;
 
+  /** The newest commits of the branch that touched `path`, newest first: [{ sha, subject }]. */
+  async function commits(path, { limit = 30 } = {}) {
+    const r = await call('GET', `${repoUrl}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${limit}`);
+    if (r.status !== 200) throw fail(r);
+    return r.json.map((c) => ({ sha: c.sha, subject: String(c.commit?.message ?? '').split('\n')[0] }));
+  }
+
+  /** The commit a branch, tag or commit id names, as its full id; null when there is none. */
+  async function commitOf(ref) {
+    const r = await call('GET', `${repoUrl}/commits/${encodeURIComponent(ref)}`);
+    if (r.status === 404 || r.status === 422) return null;
+    if (r.status !== 200) throw fail(r);
+    return r.json.sha;
+  }
+
   const provider = {
     read: getFile,
+    /** The file as it was at a branch, tag or commit; null when it did not exist then. */
+    readAt: (path, ref) => getFile(path, { ref }),
+    commits,
+    commitOf,
     readBytes: getBytes,
 
     async write(path, text, { baseVersion } = {}) {

@@ -138,3 +138,22 @@ runContract('github via the browser interface', () => {
     env: { navigator: { clipboard: (() => { let c = ''; return { writeText: async (t) => { c = t; }, readText: async () => c }; })() } },
   });
 });
+
+test('github: history reads a file at a commit, lists the commits of a path and finds the commit of a ref', async () => {
+  const { p, fake } = make();
+  const a = await p.write('a.org', 'one\n');
+  await p.write('b.org', 'other\n');
+  await p.write('a.org', 'two\n', { baseVersion: a.version });
+  const [c1, c2] = [fake.history[0].sha, fake.history[2].sha];
+  assert.deepEqual((await p.commits('a.org')).map((c) => c.sha), [c2, c1]);
+  assert.equal((await p.commits('a.org'))[0].subject, 'Update a.org');
+  assert.ok(fake.calls.some((c) => c.path.endsWith('/commits') && c.search.includes('path=a.org') && c.search.includes('sha=main')));
+  assert.equal((await p.readAt('a.org', c1)).text, 'one\n');
+  assert.equal((await p.readAt('a.org', fake.history[1].sha)).text, 'one\n');
+  assert.equal(await p.readAt('b.org', c1), null);
+  fake.tags.set('v1', c1);
+  assert.equal((await p.readAt('a.org', 'v1')).text, 'one\n');
+  assert.equal(await p.commitOf('main'), c2);
+  assert.equal(await p.commitOf('v1'), c1);
+  assert.equal(await p.commitOf('nosuch'), null);
+});

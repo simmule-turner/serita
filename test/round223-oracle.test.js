@@ -25,8 +25,10 @@ test('block agendas lay out as Emacs 30.1 does', () => {
 });
 
 test('an unsupported setting or block type is an error', () => {
-  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((agenda "" ((org-agenda-skip-function 'x)))))))`), /not supported/);
-  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((stuck "")))))`), /not a block type/);
+  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((agenda "" ((org-agenda-skip-function 'x)))))))`), /org-agenda-skip-entry-if/);
+  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((agenda "" ((org-agenda-skip-function '(org-agenda-skip-entry-if 'never))))))))`), /not a condition/);
+  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((agenda "" ((org-agenda-todo-ignore-scheduled t)))))))`), /not supported/);
+  assert.throws(() => B.parseCommands(`(setq org-agenda-custom-commands '(("a" "A" ((clock "")))))`), /not a block type/);
 });
 
 test('the commands read from init text', () => {

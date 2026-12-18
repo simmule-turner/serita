@@ -2,11 +2,11 @@
 // Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.223, 435 probes); no Emacs or Org source was read.
 
 import { readForms, isSym } from './lisp-read.js';
-import { agenda, todoList, tagsView, searchView, entryText } from './agenda.js';
+import { agenda, todoList, tagsView, searchView, stuckView, entryText, skipFunction } from './agenda.js';
 
-const TYPES = new Set(['agenda', 'alltodo', 'todo', 'tags', 'tags-todo', 'search']);
+const TYPES = new Set(['agenda', 'alltodo', 'todo', 'tags', 'tags-todo', 'search', 'stuck']);
 /** Settings a block may carry; any other would be dropped without a word, so it is an error. */
-const SETTINGS = new Set(['org-agenda-overriding-header', 'org-agenda-block-separator', 'org-agenda-compact-blocks', 'org-agenda-span', 'org-agenda-start-day', 'org-agenda-use-time-grid']);
+const SETTINGS = new Set(['org-agenda-overriding-header', 'org-agenda-block-separator', 'org-agenda-compact-blocks', 'org-agenda-span', 'org-agenda-start-day', 'org-agenda-use-time-grid', 'org-agenda-skip-function']);
 const DEFAULT_SEPARATOR = '='.repeat(79);
 
 /** A value of a setting: nil, t, a number, a string, a character (written ?c) or a quoted symbol. */
@@ -26,18 +26,47 @@ function valueOf(x) {
 /** The value of a setting written as text, such as ?= or "-----" or nil. */
 export const readValue = (text) => valueOf(readForms(text)[0]);
 
+const unquote = (x) => (x && typeof x === 'object' && 'quote' in x ? x.quote : Array.isArray(x) && isSym(x[0], 'quote') ? x[1] : x);
+const SKIPS = { 'org-agenda-skip-entry-if': 'entry', 'org-agenda-skip-subtree-if': 'subtree' };
+const CONDITIONS = new Set(['todo', 'nottodo', 'scheduled', 'notscheduled', 'deadline', 'notdeadline', 'timestamp', 'nottimestamp', 'regexp', 'notregexp']);
+
+/** The skip function of a setting: '(org-agenda-skip-entry-if CONDITION...) or '(org-agenda-skip-subtree-if CONDITION...), as { which, conditions }. */
+function skipOf(raw, where) {
+  const f = unquote(raw);
+  const name = Array.isArray(f) && isSym(f[0]) ? f[0].sym : null;
+  if (!SKIPS[name]) throw new Error(`${where}: org-agenda-skip-function is supported as '(org-agenda-skip-entry-if ...) or '(org-agenda-skip-subtree-if ...)`);
+  const items = f.slice(1).map(unquote);
+  const conditions = [];
+  for (let i = 0; i < items.length; i++) {
+    const kind = isSym(items[i]) ? items[i].sym : null;
+    if (!CONDITIONS.has(kind)) throw new Error(`${where}: ${kind ?? 'that'} is not a condition of ${name} this agenda has`);
+    if (kind === 'regexp' || kind === 'notregexp') {
+      if (typeof items[i + 1] !== 'string') throw new Error(`${where}: ${kind} takes a string`);
+      conditions.push({ kind, arg: items[++i] });
+    } else if (kind === 'todo' || kind === 'nottodo') {
+      const next = items[i + 1];
+      if (isSym(next) && ['todo', 'done', 'any'].includes(next.sym)) conditions.push({ kind, arg: items[++i].sym });
+      else if (Array.isArray(next) && next.every((w) => typeof w === 'string')) conditions.push({ kind, arg: items[++i] });
+      else conditions.push({ kind });
+    } else conditions.push({ kind });
+  }
+  // as Emacs 30.1 reads them, the argument of todo or nottodo counts only when it is the last condition and the only todo or nottodo
+  conditions.forEach((c, k) => { if ((c.kind === 'todo' || c.kind === 'nottodo') && (k < conditions.length - 1 || conditions.filter((x) => x.kind === 'todo' || x.kind === 'nottodo').length > 1)) delete c.arg; });
+  return { which: SKIPS[name], conditions };
+}
+
 function settingsOf(list, where) {
   const out = new Map();
   for (const item of list ?? []) {
     if (!Array.isArray(item) || !isSym(item[0])) throw new Error(`${where}: a setting is a list of a variable and a value`);
     if (!SETTINGS.has(item[0].sym)) throw new Error(`${where}: ${item[0].sym} is not supported in a custom agenda command`);
-    out.set(item[0].sym, valueOf(item[1]));
+    out.set(item[0].sym, item[0].sym === 'org-agenda-skip-function' ? skipOf(item[1], where) : valueOf(item[1]));
   }
   return out;
 }
 
 const blockOf = (form, where) => {
-  if (!Array.isArray(form) || !isSym(form[0]) || !TYPES.has(form[0].sym)) throw new Error(`${where}: ${isSym(form?.[0]) ? form[0].sym : 'a block'} is not a block type this agenda has (agenda, alltodo, todo, tags, tags-todo, search)`);
+  if (!Array.isArray(form) || !isSym(form[0]) || !TYPES.has(form[0].sym)) throw new Error(`${where}: ${isSym(form?.[0]) ? form[0].sym : 'a block'} is not a block type this agenda has (agenda, alltodo, todo, tags, tags-todo, search, stuck)`);
   return { type: form[0].sym, arg: typeof form[1] === 'string' ? form[1] : '', settings: settingsOf(form[2], where) };
 };
 
@@ -94,6 +123,8 @@ export function runCommand(command, env) {
     const own = (name) => (b.settings.has(name) ? b.settings.get(name) : command.settings.get(name));
     const s = (name) => (b.settings.has(name) ? b.settings.get(name) : command.settings.has(name) ? command.settings.get(name) : env[{ 'org-agenda-block-separator': 'separator', 'org-agenda-compact-blocks': 'compact', 'org-agenda-overriding-header': 'header' }[name]]);
     const compact = s('org-agenda-compact-blocks') === true;
+    const sk = b.settings.has('org-agenda-skip-function') ? b.settings.get('org-agenda-skip-function') : command.settings.get('org-agenda-skip-function');
+    const skip = sk ? skipFunction(sk.which, sk.conditions, b.type === 'tags' || b.type === 'tags-todo') : null;
     const override = s('org-agenda-overriding-header');
     const o = env.agendaOpts ?? {};
     let view;
@@ -108,17 +139,18 @@ export function runCommand(command, env) {
       const weekly = span === 'week' || span === 14;
       const start = given ?? (weekly ? mondayOf(env.today) : env.today);
       const grid = own('org-agenda-use-time-grid') === undefined ? o.timeGrid : own('org-agenda-use-time-grid') !== null;
-      view = agenda(env.files, { ...o, start, span, today: env.today, now: env.now, timeGrid: grid });
+      view = agenda(env.files, { ...o, start, span, today: env.today, now: env.now, timeGrid: grid, skip });
       const lines = view.text.split('\n');
       head = lines[0];
       body = lines.slice(1).join('\n');
     } else {
-      if (b.type === 'tags' || b.type === 'tags-todo') {
+      if (b.type === 'stuck') view = stuckView(env.files, { ...o, spec: env.stuck });
+      else if (b.type === 'tags' || b.type === 'tags-todo') {
         if (b.arg === '') throw new Error('Invalid match tag');
-        view = tagsView(env.files, { ...o, match: b.arg, todoOnly: b.type === 'tags-todo' });
-      } else if (b.type === 'search') { if (b.arg === '') throw new Error('Search words are empty'); view = searchView(env.files, { ...o, words: b.arg }); }
-      else view = todoList(env.files, { ...o, keyword: b.type === 'alltodo' || b.arg === '' ? null : b.arg });
-      const kind = b.type === 'todo' || b.type === 'alltodo' ? 'todo' : b.type === 'search' ? 'search' : 'tags';
+        view = tagsView(env.files, { ...o, match: b.arg, todoOnly: b.type === 'tags-todo', skip });
+      } else if (b.type === 'search') { if (b.arg === '') throw new Error('Search words are empty'); view = searchView(env.files, { ...o, words: b.arg, skip }); }
+      else view = todoList(env.files, { ...o, keyword: b.type === 'alltodo' || b.arg === '' ? null : b.arg, skip });
+      const kind = b.type === 'todo' || b.type === 'alltodo' ? 'todo' : b.type === 'search' ? 'search' : 'tags'; // a stuck block is listed as a tags block is
       head = view.title;
       body = view.entries.map((e) => `${entryText(e, kind, prefix)}\n`).join('');
     }

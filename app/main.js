@@ -12,6 +12,7 @@ import { search } from './ui/find.js';
 import { createRecent } from './ui/recent.js';
 import { children, parentDir } from './storage/browse.js';
 import { formatName, parseName, LETTER_OF } from '../core/names.js';
+import { gitDiff } from '../core/gitdiff.js';
 import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
@@ -48,7 +49,7 @@ import { visibleHeading, sameLevelHeading, upHeading, toggleComment, structureTe
 import * as lists from '../core/lists.js';
 import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/universal.js';
 import { defineFunctions } from '../core/diary.js';
-import { agenda, searchView, tagsView, todoList } from '../core/agenda.js';
+import { agenda, searchView, stuckView, tagsView, todoList } from '../core/agenda.js';
 import { isSecureUrl } from './storage/secure-url.js';
 import { parseCommands, runCommand as runAgendaCommand, readValue } from '../core/blocks.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
@@ -1125,6 +1126,57 @@ function diffBuffer(id) {
   if (b.name === null) { message('Buffer is not visiting a file', true); return null; }
   const temp = `buffer-content-${Array.from({ length: 6 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 62)]).join('')}`;
   return session.openDiff(diffBufferText(b.name, b.title, b.saved, b.text, currentTimeString(), temp));
+}
+
+/**
+ * C-x v = (vc-diff). Only a file in the GitHub repository has revisions. Without a prefix it shows the saved file against the latest commit; with one it asks for an older
+ * and a newer revision (empty: the commit the branch is at, and the saved file). The result is in the read-only *vc-diff* buffer, in the form git prints.
+ */
+async function vcDiff(historic) {
+  const here = currentBuffer();
+  if (here.name === null) { message(`No VC backend is responsible for ${here.title}`, true); return; }
+  const { provider, path } = parseName(here.name);
+  const remote = provider === 'github' ? providers.github : null;
+  if (!remote) { message('File is not under version control', true); return; }
+  const branch = settingsNow()['github.branch'] || 'main';
+  const live = () => session.state().buffers.find((x) => x.id === here.id);
+  if (!historic) {
+    // vc-buffer-sync asks again while the buffer is still modified
+    for (let i = 0; i < 2 && live().text !== live().saved; i++) {
+      const yes = await ask('Save', `Buffer ${here.title} modified; save it?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]);
+      if (yes === undefined) { message('Quit', true); return; }
+      if (yes && !(await saveBuffer(here.id))) return;
+    }
+  }
+  try {
+    const rev = (name) => ({ name, ref: name === 'HEAD' ? branch : name });
+    let older = { name: 'HEAD', ref: branch, label: 'working revision', known: true };
+    let newer = null;
+    if (historic) {
+      const log = await remote.commits(path);
+      const head = await remote.commitOf(branch);
+      const choices = [{ label: 'HEAD', value: 'HEAD' }, { label: branch, value: branch }, ...log.map((c) => ({ label: `${c.sha.slice(0, 7)} ${c.subject}`, value: c.sha }))];
+      const pick = (t) => choices.filter((i) => i.label.toLowerCase().includes(t.toLowerCase()));
+      const from = await askText({ prompt: head ? `Older revision (default ${head}): ` : 'Older revision: ', title: 'Older revision', wordComplete: true, future: head ? [head] : [], complete: pick });
+      if (from === undefined) { message('Quit', true); return; }
+      const to = await askText({ prompt: 'Newer revision (default current source): ', title: 'Newer revision', wordComplete: true, complete: pick });
+      if (to === undefined) { message('Quit', true); return; }
+      if (from === '' && to !== '') { message('Not a valid revision range', true); return; }
+      older = from === '' ? { name: 'HEAD', ref: head ?? branch, known: true } : rev(from);
+      if (to !== '') newer = rev(to);
+    }
+    for (const r of [older, newer]) {
+      if (!r || r.known || r.ref === branch || await remote.commitOf(r.ref) !== null) continue;
+      message(`Failed (status 128): git --no-pager ${newer ? 'diff-tree' : 'diff-index'} --exit-code -p ${older.name}${newer ? ` ${newer.name}` : ' '} -- ${path}`, true);
+      return;
+    }
+    const was = (await remote.readAt(path, older.ref))?.text ?? null;
+    const now = newer ? (await remote.readAt(path, newer.ref))?.text ?? null : live().saved;
+    if (was === now) { message(`No changes between ${older.label ?? older.name} and ${newer ? newer.name : 'workfile'}`); return; }
+    message(`Finding changes in ${here.name}...`);
+    leaveHere();
+    session.openDiff(gitDiff(path, was, now), '*vc-diff*');
+  } catch (e) { failure(e); }
 }
 
 /**
@@ -3070,7 +3122,7 @@ function restricted(st, files) {
 /** The Views sheet over the agenda: the view to show ({ kind, match?, words? }), or undefined when cancelled. */
 async function pickView() {
   const here = session.state().buffers.find((b) => b.id === session.state().current)?.name ?? null;
-  const rows = [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }];
+  const rows = [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }, { label: 'Stuck projects', value: 'stuck' }];
   if (agendaState.only) rows.push({ label: 'All agenda files', value: 'lift' });
   else if (here && !here.startsWith('*')) rows.push({ label: `Only this file: ${shortName(here)}`, value: 'only' });
   rows.push({ label: 'Archived entries', meta: { null: 'None', trees: 'Archived trees', all: 'Trees and archive files' }[agendaState.archives], value: 'archives' });
@@ -3094,7 +3146,7 @@ function blocksView(scope, st) {
   const day = todayDate();
   const sep = settingsNow()['org-agenda-block-separator'];
   const out = runAgendaCommand(st.command, {
-    files: scope, today: day, now: localClock(),
+    files: scope, today: day, now: localClock(), stuck: stuckSpec(),
     agendaOpts: { archived: st.archives !== null, sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
     compact: settingsNow()['org-agenda-compact-blocks'] === 't',
     separator: sep === undefined ? undefined : readValue(sep),
@@ -3102,6 +3154,9 @@ function blocksView(scope, st) {
   const entries = out.blocks.flatMap((b) => (b.view.days ? b.view.days.flatMap((d) => d.entries) : b.view.entries));
   return { title: st.command.description, entries, blocks: out.blocks };
 }
+
+/** org-stuck-projects from the init file (undefined: Emacs's default). */
+const stuckSpec = () => (settingsNow()['org-stuck-projects'] ? readForms(settingsNow()['org-stuck-projects'])[0] : undefined);
 
 /** Asks which custom agenda command to run, by its key, and opens it. */
 async function customAgenda() {
@@ -3135,7 +3190,7 @@ async function agendaScreen(loaded = null) {
     let extraFiles = [];
     if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     try {
-      view = st.kind === 'blocks' ? blocksView(scope, st) : st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
+      view = st.kind === 'blocks' ? blocksView(scope, st) : st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { archived: st.archives !== null, spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
         : agenda(scope, { archived: st.archives !== null, sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
     let onMoveKey = null;
@@ -3153,7 +3208,7 @@ async function agendaScreen(loaded = null) {
       const counter = h('button', { class: 'primary', onclick: async () => { if (await bulkAction(st, scope, view)) close({ acted: true }); } }, '');
       const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
-      const colsFor = (kind, es) => phoneColumns(prefixOpts().formats[kind], es, prefixOpts().icons);
+      const colsFor = (kind, es) => phoneColumns(prefixOpts().formats[kind === 'stuck' ? 'tags' : kind], es, prefixOpts().icons);
       const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
       const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
       const row = (e, c = cols) => h('button', { class: `arow${e.graph || e.context?.length ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
@@ -3175,7 +3230,7 @@ async function agendaScreen(loaded = null) {
         : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet,
-        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
         Object.assign(h('div', { class: 'abody' }, ...body), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
@@ -5301,6 +5356,17 @@ const COMMANDS = {
   'fundamental-mode': () => setMajorMode('fundamental'),
   'emacs-lisp-mode': () => setMajorMode('emacs-lisp'),
   'diff-mode': () => setMajorMode('diff'),
+  'diff-buffer-with-file': async () => {
+    const s = session.state();
+    const dflt = currentBuffer().title;
+    const typed = await askText({ prompt: `Buffer (default ${dflt}): `, title: 'Diff buffer with file', wordComplete: true, future: [dflt], complete: (t) => s.buffers.map((x) => ({ label: x.title, value: x.title })).filter((i) => i.value.toLowerCase().includes(t.toLowerCase())) });
+    if (typed === undefined) return;
+    const b = typed === '' ? currentBuffer() : s.buffers.find((x) => x.title === typed);
+    if (!b) { message(`No buffer named ${typed}`, true); return; }
+    leaveHere();
+    diffBuffer(b.id);
+  },
+  'vc-diff': () => vcDiff(arg !== null),
   'clock-report': () => clockReportHere(),
   'clock-display': async () => {
     if (bufferMode() !== 'org') { message('org-clock-display is undefined', true); return; }

@@ -1,0 +1,513 @@
+[
+ {
+  "name": "a new file",
+  "path": "new.org",
+  "old": null,
+  "new": "* A\none\n",
+  "text": "diff --git a/new.org b/new.org\nnew file mode 100644\nindex 0000000..f724f6b\n--- /dev/null\n+++ b/new.org\n@@ -0,0 +1,2 @@\n+* A\n+one\n"
+ },
+ {
+  "name": "a deleted file",
+  "path": "gone.org",
+  "old": "* A\none\ntwo\n",
+  "new": null,
+  "text": "diff --git a/gone.org b/gone.org\ndeleted file mode 100644\nindex 66bc95a..0000000\n--- a/gone.org\n+++ /dev/null\n@@ -1,3 +0,0 @@\n-* A\n-one\n-two\n"
+ },
+ {
+  "name": "a new empty text is not a new file",
+  "path": "e.org",
+  "old": "",
+  "new": "x\n",
+  "text": "diff --git a/e.org b/e.org\nindex e69de29..587be6b 100644\n--- a/e.org\n+++ b/e.org\n@@ -0,0 +1 @@\n+x\n"
+ },
+ {
+  "name": "a file name with a space",
+  "path": "d/my notes.org",
+  "old": "a\nb\n",
+  "new": "a\nB\n",
+  "text": "diff --git a/d/my notes.org b/d/my notes.org\nindex 422c2b7..55dce13 100644\n--- a/d/my notes.org\t\n+++ b/d/my notes.org\t\n@@ -1,2 +1,2 @@\n a\n-b\n+B\n"
+ },
+ {
+  "name": "a file name with an accent",
+  "path": "café.org",
+  "old": "a\nb\n",
+  "new": "a\nB\n",
+  "text": "diff --git \"a/caf\\303\\251.org\" \"b/caf\\303\\251.org\"\nindex 422c2b7..55dce13 100644\n--- \"a/caf\\303\\251.org\"\n+++ \"b/caf\\303\\251.org\"\n@@ -1,2 +1,2 @@\n a\n-b\n+B\n"
+ },
+ {
+  "name": "a file name with a quote",
+  "path": "q\"x.org",
+  "old": "a\nb\n",
+  "new": "a\nB\n",
+  "text": "diff --git \"a/q\\\"x.org\" \"b/q\\\"x.org\"\nindex 422c2b7..55dce13 100644\n--- \"a/q\\\"x.org\"\n+++ \"b/q\\\"x.org\"\n@@ -1,2 +1,2 @@\n a\n-b\n+B\n"
+ },
+ {
+  "name": "the nearest earlier line that starts with a letter follows the @@",
+  "path": "f.org",
+  "old": "Intro\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n",
+  "new": "Intro\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nLINE 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\n",
+  "text": "diff --git a/f.org b/f.org\nindex 15314d3..f5abe4d 100644\n--- a/f.org\n+++ b/f.org\n@@ -18,7 +18,7 @@ line 16\n line 17\n line 18\n line 19\n-line 20\n+LINE 20\n line 21\n line 22\n line 23\n"
+ },
+ {
+  "name": "the name stops at 80 bytes",
+  "path": "f.org",
+  "old": "Zxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "new": "Zxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nx\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "text": "diff --git a/f.org b/f.org\nindex aac18b2..3e72bb1 100644\n--- a/f.org\n+++ b/f.org\n@@ -13,7 +13,7 @@ line 11\n line 12\n line 13\n line 14\n-line 15\n+x\n line 16\n line 17\n line 18\n"
+ },
+ {
+  "name": "a heading line does not name the hunk",
+  "path": "f.org",
+  "old": "* H\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "new": "* H\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nx\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "text": "diff --git a/f.org b/f.org\nindex 74a9544..c36a1db 100644\n--- a/f.org\n+++ b/f.org\n@@ -13,7 +13,7 @@ line 11\n line 12\n line 13\n line 14\n-line 15\n+x\n line 16\n line 17\n line 18\n"
+ },
+ {
+  "name": "two hunks",
+  "path": "f.org",
+  "old": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\n",
+  "new": "line 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nthirty-five\nline 36\nline 37\nline 38\nline 39\nline 40\n",
+  "text": "diff --git a/f.org b/f.org\nindex bab081f..6965f18 100644\n--- a/f.org\n+++ b/f.org\n@@ -2,7 +2,7 @@ line 1\n line 2\n line 3\n line 4\n-line 5\n+five\n line 6\n line 7\n line 8\n@@ -32,7 +32,7 @@ line 31\n line 32\n line 33\n line 34\n-line 35\n+thirty-five\n line 36\n line 37\n line 38\n"
+ },
+ {
+  "name": "hunks that touch are one",
+  "path": "f.org",
+  "old": "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "new": "line 1\nline 2\nline 3\nline 4\nfive\nline 6\nline 7\nline 8\nline 9\nline 10\neleven\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\n",
+  "text": "diff --git a/f.org b/f.org\nindex c4352f8..6bf77b2 100644\n--- a/f.org\n+++ b/f.org\n@@ -2,13 +2,13 @@ line 1\n line 2\n line 3\n line 4\n-line 5\n+five\n line 6\n line 7\n line 8\n line 9\n line 10\n-line 11\n+eleven\n line 12\n line 13\n line 14\n"
+ },
+ {
+  "name": "an inserted block slides to a blank line",
+  "path": "f.org",
+  "old": "* A\ntext\n\n* B\nmore\n",
+  "new": "* A\ntext\n\n* N\nnew\n\n* B\nmore\n",
+  "text": "diff --git a/f.org b/f.org\nindex ee9cd6a..b97677f 100644\n--- a/f.org\n+++ b/f.org\n@@ -1,5 +1,8 @@\n * A\n text\n \n+* N\n+new\n+\n * B\n more\n"
+ },
+ {
+  "name": "an inserted block slides to a blank line (code)",
+  "path": "f.org",
+  "old": "def a():\n    x\n\ndef b():\n    y\n",
+  "new": "def a():\n    x\n\ndef n():\n    z\n\ndef b():\n    y\n",
+  "text": "diff --git a/f.org b/f.org\nindex ae96b09..fe59d4b 100644\n--- a/f.org\n+++ b/f.org\n@@ -1,5 +1,8 @@\n def a():\n     x\n \n+def n():\n+    z\n+\n def b():\n     y\n"
+ },
+ {
+  "name": "a change next to a repeated line",
+  "path": "f.org",
+  "old": "a\nb\nb\nc\n",
+  "new": "a\nb\nx\nb\nc\n",
+  "text": "diff --git a/f.org b/f.org\nindex 5ee6b74..fb258e3 100644\n--- a/f.org\n+++ b/f.org\n@@ -1,4 +1,5 @@\n a\n b\n+x\n b\n c\n"
+ },
+ {
+  "name": "no newline at the end of either side",
+  "path": "f.org",
+  "old": "a\nb",
+  "new": "a\nc",
+  "text": "diff --git a/f.org b/f.org\nindex 0a207c0..817f660 100644\n--- a/f.org\n+++ b/f.org\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n"
+ },
+ {
+  "name": "a newline added at the end",
+  "path": "f.org",
+  "old": "a\nb",
+  "new": "a\nb\n",
+  "text": "diff --git a/f.org b/f.org\nindex 0a207c0..422c2b7 100644\n--- a/f.org\n+++ b/f.org\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+b\n"
+ },
+ {
+  "name": "random edit 1",
+  "path": "f.txt",
+  "old": "  y\n    z\n  y\ndef f:\n\ntext\n* H\n* H\n  y\n",
+  "new": "  y\n    z\n  y\ndef f:\ntext\n* H\n* H\n  y\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 93e9173..9b8e6ee 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -2,7 +2,6 @@\n     z\n   y\n def f:\n-\n text\n * H\n * H\n"
+ },
+ {
+  "name": "random edit 2",
+  "path": "f.txt",
+  "old": "l4\nl9\nl2\nl1\nl2\nl7\n",
+  "new": "l12\nl4\nl9\nl1\nl1\nl2\nl7\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 77e4e43..b67c13c 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,7 @@\n+l12\n l4\n l9\n-l2\n+l1\n l1\n l2\n l7\n"
+ },
+ {
+  "name": "random edit 3",
+  "path": "f.txt",
+  "old": "    z\n    z\nx\n",
+  "new": "    z\nx\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex f7edcd0..cb480fd 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,3 @@\n     z\n-    z\n x\n+\n"
+ },
+ {
+  "name": "random edit 4",
+  "path": "f.txt",
+  "old": "l11\nl5\nl5\nl9\nl10\nl7\nl1\nl2\nl7\nl4\nl6\nl8\n",
+  "new": "l11\nl5\nl5\nl9\nl10\nl7\nl1\nl7\nl11\nl8\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 19c6fce..7b013e8 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -5,8 +5,6 @@ l9\n l10\n l7\n l1\n-l2\n l7\n-l4\n-l6\n+l11\n l8\n"
+ },
+ {
+  "name": "random edit 5",
+  "path": "f.txt",
+  "old": "  y\nx\n    z\n{\n  y\ntext\n",
+  "new": "  y\nx\n    z\n{\n* H\n\ntext\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 9afca9f..fb92940 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -2,5 +2,6 @@\n x\n     z\n {\n-  y\n+* H\n+\n text\n"
+ },
+ {
+  "name": "random edit 6",
+  "path": "f.txt",
+  "old": "l6\nl6\nl12\nl2\nl3\nl8\nl4\nl10\nl5\nl11\nl10\nl11\n",
+  "new": "l6\nl6\nl12\nl2\nl3\nl8\nl12\nl4\nl10\nl5\nl11\nl9\nl10\nl11\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 0e7fb5f..5a73e78 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -4,9 +4,11 @@ l12\n l2\n l3\n l8\n+l12\n l4\n l10\n l5\n l11\n+l9\n l10\n l11\n"
+ },
+ {
+  "name": "random edit 7",
+  "path": "f.txt",
+  "old": "def f:\n    z\n  y\n",
+  "new": "    z\n  y\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 7d8b7a7..28a62a8 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,2 @@\n-def f:\n     z\n   y\n"
+ },
+ {
+  "name": "random edit 8",
+  "path": "f.txt",
+  "old": "l8\nl8\nl1\nl9\nl11\nl2\nl6\nl11\nl6\nl4\nl3\nl3\n",
+  "new": "l9\nl8\nl8\nl1\nl9\nl11\nl2\nl6\nl11\nl6\nl4\nl3\nl3\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 8dd5e3c..2cda4d8 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,4 @@\n+l9\n l8\n l8\n l1\n"
+ },
+ {
+  "name": "random edit 9",
+  "path": "f.txt",
+  "old": "    z\n  y\n    z\n  y\n{\ntext\n  y\ndef f:\nx\n    z\n",
+  "new": "    z\n  y\n    z\n  y\n    z\ndef f:\n{\ntext\ndef f:\ndef f:\nx\n    z\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex d9d1354..0b1bd03 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -2,9 +2,11 @@\n   y\n     z\n   y\n+    z\n+def f:\n {\n text\n-  y\n+def f:\n def f:\n x\n     z\n"
+ },
+ {
+  "name": "random edit 10",
+  "path": "f.txt",
+  "old": "l1\nl1\nl1\nl7\nl4\nl6\nl6\nl12\nl12\nl12\nl8\n",
+  "new": "l1\nl1\nl5\nl7\nl4\nl6\nl6\nl12\nl4\nl12\nl12\nl8\nl1\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 08809f6..e0e0bba 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,11 +1,13 @@\n l1\n l1\n-l1\n+l5\n l7\n l4\n l6\n l6\n l12\n+l4\n l12\n l12\n l8\n+l1\n"
+ },
+ {
+  "name": "random edit 11",
+  "path": "f.txt",
+  "old": "}\n    z\n{\n{\n* H\n\n}\nx\ntext\n\ndef f:\n* H\n",
+  "new": "}\n    z\n{\n{\n* H\n\n}\nx\n  y\ntext\n\ndef f:\n* H\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 929098c..a4361ef 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -6,6 +6,7 @@\n \n }\n x\n+  y\n text\n \n def f:\n"
+ },
+ {
+  "name": "random edit 12",
+  "path": "f.txt",
+  "old": "l4\nl2\nl5\nl3\nl5\nl11\nl2\nl9\nl3\nl7\nl5\nl9\nl4\nl4\n",
+  "new": "l4\nl2\nl8\nl3\nl5\nl11\nl2\nl9\nl3\nl7\nl5\nl9\nl4\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex f08f7ba..acfc2bc 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,6 @@\n l4\n l2\n-l5\n+l8\n l3\n l5\n l11\n"
+ },
+ {
+  "name": "random edit 13",
+  "path": "f.txt",
+  "old": "    z\ndef f:\ntext\ndef f:\ntext\n* H\ndef f:\n}\n}\ntext\n\n    z\n",
+  "new": "    z\ndef f:\ntext\ndef f:\ntext\nx\n* H\ndef f:\n}\n}\ntext\n\n    z\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex b06e892..4672b7f 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -3,6 +3,7 @@ def f:\n text\n def f:\n text\n+x\n * H\n def f:\n }\n"
+ },
+ {
+  "name": "random edit 14",
+  "path": "f.txt",
+  "old": "l2\nl3\nl3\nl6\nl9\nl8\nl10\nl11\nl4\nl9\nl2\nl2\nl11\nl5\n",
+  "new": "l2\nl3\nl6\nl9\nl8\nl10\nl11\nl4\nl9\nl2\nl2\nl11\nl5\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 3218a24..ec85693 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,5 @@\n l2\n l3\n-l3\n l6\n l9\n l8\n"
+ },
+ {
+  "name": "random edit 15",
+  "path": "f.txt",
+  "old": "  y\n\ntext\n    z\n{\n{\nx\nx\n  y\ntext\n{\n    z\n}\n",
+  "new": "  y\n\ntext\n    z\n{\n{\n}\n  y\ntext\n{\n    z\n}\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex cbc61e7..beec8e7 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -4,8 +4,7 @@ text\n     z\n {\n {\n-x\n-x\n+}\n   y\n text\n {\n"
+ },
+ {
+  "name": "random edit 17",
+  "path": "f.txt",
+  "old": "\n}\n}\n",
+  "new": "}\n    z\ndef f:\ntext\n}\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 89021bd..47cc571 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,5 @@\n-\n }\n+    z\n+def f:\n+text\n }\n"
+ },
+ {
+  "name": "random edit 18",
+  "path": "f.txt",
+  "old": "l11\nl5\nl11\n",
+  "new": "l5\nl11\nl5\nl11\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex e588b84..6167240 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,4 @@\n+l5\n l11\n l5\n l11\n"
+ },
+ {
+  "name": "random edit 19",
+  "path": "f.txt",
+  "old": "}\ntext\n{\n\n  y\n* H\n}\n  y\n    z\n\n",
+  "new": "}\ntext\n{\n\n  y\n* H\n}\n  y\n    z\n    z\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex eef765e..a2e0fbb 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -7,4 +7,5 @@ text\n }\n   y\n     z\n+    z\n \n"
+ },
+ {
+  "name": "random edit 20",
+  "path": "f.txt",
+  "old": "l7\nl5\nl10\nl10\nl9\nl11\n",
+  "new": "l7\nl5\nl7\nl10\nl10\nl9\nl11\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex acf7a25..0354c5d 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,6 @@\n l7\n l5\n+l7\n l10\n l10\n l9\n"
+ },
+ {
+  "name": "random edit 21",
+  "path": "f.txt",
+  "old": "  y\ntext\n  y\nx\n}\n    z\n",
+  "new": "  y\ntext\nx\n}\n    z\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex c8479ec..b1fe10c 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,5 @@\n   y\n text\n-  y\n x\n }\n     z\n"
+ },
+ {
+  "name": "random edit 22",
+  "path": "f.txt",
+  "old": "l7\nl9\nl7\nl7\nl6\nl8\nl8\nl3\nl9\nl8\nl3\nl4\nl1\nl4\n",
+  "new": "l7\nl2\nl9\nl7\nl7\nl1\nl8\nl3\nl9\nl8\nl3\nl4\nl1\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 2c406e6..8ebe1da 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,9 +1,9 @@\n l7\n+l2\n l9\n l7\n l7\n-l6\n-l8\n+l1\n l8\n l3\n l9\n"
+ },
+ {
+  "name": "random edit 23",
+  "path": "f.txt",
+  "old": "\n  y\n}\n    z\n\n",
+  "new": "text\n}\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 892b20d..17e7553 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,3 @@\n-\n-  y\n+text\n }\n-    z\n \n"
+ },
+ {
+  "name": "random edit 24",
+  "path": "f.txt",
+  "old": "l7\nl7\nl8\nl4\n",
+  "new": "l7\nl5\nl3\nl8\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex fd19ed4..eadda9c 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,5 @@\n l7\n-l7\n+l5\n+l3\n l8\n l4\n"
+ },
+ {
+  "name": "random edit 25",
+  "path": "f.txt",
+  "old": "\ntext\n* H\n}\ndef f:\ntext\n\ntext\n",
+  "new": "text\n* H\n}\ndef f:\ndef f:\ntext\ntext\n\n\ntext\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 9b7bb6d..29c5c11 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,8 +1,10 @@\n-\n text\n * H\n }\n def f:\n+def f:\n text\n+text\n+\n \n text\n"
+ },
+ {
+  "name": "random edit 26",
+  "path": "f.txt",
+  "old": "l11\nl2\nl3\nl2\nl12\nl3\nl3\nl5\nl11\nl12\nl3\nl4\nl10\nl3\n",
+  "new": "l11\nl2\nl3\nl2\nl12\nl3\nl3\nl5\nl11\nl11\nl12\nl3\nl10\nl3\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 06415d2..af75563 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -7,8 +7,8 @@ l3\n l3\n l5\n l11\n+l11\n l12\n l3\n-l4\n l10\n l3\n"
+ },
+ {
+  "name": "random edit 27",
+  "path": "f.txt",
+  "old": "text\nx\n{\nx\n",
+  "new": "text\ntext\nx\n{\nx\n  y\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 8df3633..d65279e 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,6 @@\n text\n+text\n x\n {\n x\n+  y\n"
+ },
+ {
+  "name": "random edit 28",
+  "path": "f.txt",
+  "old": "l4\nl3\nl3\nl10\nl8\nl8\nl7\n",
+  "new": "l3\nl4\nl3\nl3\nl1\nl10\nl8\nl8\nl7\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex f3e6414..e2ab0a9 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,7 +1,10 @@\n+l3\n l4\n l3\n l3\n+l1\n l10\n l8\n l8\n l7\n+l4\n"
+ },
+ {
+  "name": "random edit 29",
+  "path": "f.txt",
+  "old": "  y\ndef f:\n}\ntext\n",
+  "new": "* H\ndef f:\n}\ntext\nx\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex b98f331..69b6682 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,5 @@\n-  y\n+* H\n def f:\n }\n text\n+x\n"
+ },
+ {
+  "name": "random edit 30",
+  "path": "f.txt",
+  "old": "l9\nl11\nl6\nl10\nl12\nl12\nl12\nl2\nl3\nl4\nl10\n",
+  "new": "l9\nl11\nl6\nl12\nl12\nl2\nl3\nl4\nl7\nl10\nl3\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 14ada96..d6dcf6a 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,11 +1,11 @@\n l9\n l11\n l6\n-l10\n-l12\n l12\n l12\n l2\n l3\n l4\n+l7\n l10\n+l3\n"
+ },
+ {
+  "name": "random edit 31",
+  "path": "f.txt",
+  "old": "{\n{\n\nx\ndef f:\n",
+  "new": "{\n{\n{\n  y\ntext\nx\ndef f:\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 2e08a5e..dbb825a 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,7 @@\n {\n {\n-\n+{\n+  y\n+text\n x\n def f:\n"
+ },
+ {
+  "name": "random edit 32",
+  "path": "f.txt",
+  "old": "l7\nl11\nl2\n",
+  "new": "l7\nl11\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 31b2e68..47cf690 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,2 @@\n l7\n l11\n-l2\n"
+ },
+ {
+  "name": "random edit 33",
+  "path": "f.txt",
+  "old": "{\n{\n* H\ntext\n* H\n{\n  y\n",
+  "new": "{\n{\n* H\ntext\n* H\n{\n{\n}\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 80eef67..8e7b798 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -4,4 +4,5 @@\n text\n * H\n {\n-  y\n+{\n+}\n"
+ },
+ {
+  "name": "random edit 34",
+  "path": "f.txt",
+  "old": "l4\nl11\nl6\nl2\n",
+  "new": "l4\nl11\nl5\nl6\nl2\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 979bd29..dc08a0a 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,5 @@\n l4\n l11\n+l5\n l6\n l2\n"
+ },
+ {
+  "name": "random edit 35",
+  "path": "f.txt",
+  "old": "text\n}\n    z\nx\n{\n    z\nx\ndef f:\n* H\n",
+  "new": "text\ntext\n    z\nx\n    z\n    z\nx\ndef f:\n* H\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 84c67e2..44e461d 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,8 +1,8 @@\n text\n-}\n+text\n     z\n x\n-{\n+    z\n     z\n x\n def f:\n"
+ },
+ {
+  "name": "random edit 36",
+  "path": "f.txt",
+  "old": "l10\nl5\nl4\nl3\n",
+  "new": "l10\nl5\nl3\nl4\nl3\nl10\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 0a3a610..f2f8b25 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,6 @@\n l10\n l5\n+l3\n l4\n l3\n+l10\n"
+ },
+ {
+  "name": "random edit 37",
+  "path": "f.txt",
+  "old": "x\n  y\n\nx\n{\n* H\n    z\n  y\ntext\n}\nx\nx\n    z\nx\n",
+  "new": "x\n  y\n    z\nx\n\n* H\n    z\n  y\ntext\n}\nx\nx\n    z\nx\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 3a52dc5..1211034 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,8 +1,8 @@\n x\n   y\n-\n+    z\n x\n-{\n+\n * H\n     z\n   y\n"
+ },
+ {
+  "name": "random edit 38",
+  "path": "f.txt",
+  "old": "l3\nl11\nl9\nl9\nl4\nl3\nl5\n",
+  "new": "l2\nl3\nl11\nl9\nl12\nl4\nl3\nl7\nl11\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 19ab386..882a39e 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,7 +1,9 @@\n+l2\n l3\n l11\n l9\n-l9\n+l12\n l4\n l3\n-l5\n+l7\n+l11\n"
+ },
+ {
+  "name": "random edit 39",
+  "path": "f.txt",
+  "old": "def f:\n  y\n    z\nx\n\n{\n}\ndef f:\n    z\ndef f:\n}\n}\n\n    z\n",
+  "new": "def f:\n  y\n    z\nx\n\n{\n}\n{\n    z\ndef f:\n}\n}\n\n    z\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 723b074..c9691fb 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -5,10 +5,11 @@ x\n \n {\n }\n-def f:\n+{\n     z\n def f:\n }\n }\n \n     z\n+\n"
+ },
+ {
+  "name": "random edit 41",
+  "path": "f.txt",
+  "old": "x\n{\n    z\n\n  y\n",
+  "new": "x\n\n{\n\n    z\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 3ea7e33..47ab487 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,5 @@\n x\n+\n {\n-    z\n \n-  y\n+    z\n"
+ },
+ {
+  "name": "random edit 42",
+  "path": "f.txt",
+  "old": "l3\nl8\nl12\nl2\nl7\nl1\n",
+  "new": "l11\nl8\nl12\nl2\nl5\nl7\nl1\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 96735fc..397f7a5 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,7 @@\n-l3\n+l11\n l8\n l12\n l2\n+l5\n l7\n l1\n"
+ },
+ {
+  "name": "random edit 43",
+  "path": "f.txt",
+  "old": "def f:\n}\n}\nx\n    z\n* H\nx\n",
+  "new": "}\nx\n    z\n* H\nx\ntext\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex ad88143..e4e98bb 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,7 +1,6 @@\n-def f:\n-}\n }\n x\n     z\n * H\n x\n+text\n"
+ },
+ {
+  "name": "random edit 44",
+  "path": "f.txt",
+  "old": "l4\nl10\nl4\nl6\nl2\nl7\nl9\nl8\nl6\n",
+  "new": "l4\nl1\nl6\nl7\nl2\nl9\nl9\nl8\nl6\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex b1e827e..a44c357 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,9 +1,9 @@\n l4\n-l10\n-l4\n+l1\n l6\n-l2\n l7\n+l2\n+l9\n l9\n l8\n l6\n"
+ },
+ {
+  "name": "random edit 45",
+  "path": "f.txt",
+  "old": "* H\n\n}\ndef f:\n  y\n\ntext\n  y\n{\n}\n{\n  y\n",
+  "new": "* H\n}\n}\ndef f:\n  y\n\ntext\n  y\n{\n}\n{\n  y\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 1efe415..c14b7c6 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,5 @@\n * H\n-\n+}\n }\n def f:\n   y\n"
+ },
+ {
+  "name": "random edit 47",
+  "path": "f.txt",
+  "old": "{\n* H\n* H\ntext\n  y\n",
+  "new": "{\n* H\n}\n* H\ntext\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 10c2831..dc4259e 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,5 +1,6 @@\n {\n * H\n+}\n * H\n text\n-  y\n+\n"
+ },
+ {
+  "name": "random edit 48",
+  "path": "f.txt",
+  "old": "l3\nl12\nl3\nl9\nl4\nl12\nl3\nl4\n",
+  "new": "l7\nl12\nl3\nl9\nl2\nl12\nl3\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex eb0548c..51446b4 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,8 +1,8 @@\n-l3\n+l7\n l12\n l3\n l9\n-l4\n+l2\n l12\n l3\n l4\n"
+ },
+ {
+  "name": "random edit 49",
+  "path": "f.txt",
+  "old": "* H\nx\n\n",
+  "new": "text\n    z\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex e3b6cd8..328ea34 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,3 @@\n-* H\n-x\n+text\n+    z\n \n"
+ },
+ {
+  "name": "random edit 50",
+  "path": "f.txt",
+  "old": "l2\nl5\nl12\nl8\nl1\n",
+  "new": "l2\nl5\nl12\nl8\nl1\nl2\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 01a0c60..320bca0 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -3,3 +3,4 @@ l5\n l12\n l8\n l1\n+l2\n"
+ },
+ {
+  "name": "random edit 51",
+  "path": "f.txt",
+  "old": "text\n\n{\n    z\n{\n  y\n    z\ndef f:\n  y\n* H\n    z\n* H\n}\ntext\n",
+  "new": "\n{\n    z\n{\n  y\n    z\ndef f:\n  y\n* H\n    z\n* H\n}\ntext\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 4b03004..cf58da0 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,4 +1,3 @@\n-text\n \n {\n     z\n"
+ },
+ {
+  "name": "random edit 52",
+  "path": "f.txt",
+  "old": "l5\nl2\nl6\nl12\nl1\nl8\n",
+  "new": "l11\nl4\nl6\nl12\nl1\nl3\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 0f41b91..9e59c93 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,6 +1,6 @@\n-l5\n-l2\n+l11\n+l4\n l6\n l12\n l1\n-l8\n+l3\n"
+ },
+ {
+  "name": "random edit 53",
+  "path": "f.txt",
+  "old": "\n* H\nx\n* H\n}\nx\n{\ntext\nx\n\n    z\n",
+  "new": "\n* H\nx\n* H\n}\nx\n{\ntext\ndef f:\n\n    z\n\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 37907db..44f52ce 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -6,6 +6,7 @@ x\n x\n {\n text\n-x\n+def f:\n \n     z\n+\n"
+ },
+ {
+  "name": "random edit 54",
+  "path": "f.txt",
+  "old": "l4\nl5\nl9\nl2\nl5\nl2\nl6\nl5\nl10\nl12\nl12\nl10\n",
+  "new": "l4\nl5\nl9\nl2\nl7\nl5\nl2\nl6\nl5\nl10\nl12\nl12\nl10\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 81edc39..3b165b4 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -2,6 +2,7 @@ l4\n l5\n l9\n l2\n+l7\n l5\n l2\n l6\n"
+ },
+ {
+  "name": "random edit 55",
+  "path": "f.txt",
+  "old": "* H\n{\ndef f:\n",
+  "new": "def f:\n{\n{\ndef f:\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 95739df..fc008c4 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,4 @@\n-* H\n+def f:\n+{\n {\n def f:\n"
+ },
+ {
+  "name": "random edit 56",
+  "path": "f.txt",
+  "old": "l6\nl10\nl8\nl2\nl3\nl4\nl12\nl6\nl8\n",
+  "new": "l6\nl5\nl7\nl2\nl12\nl3\nl4\nl12\nl8\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 9720d36..db1b07c 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,9 +1,9 @@\n l6\n-l10\n-l8\n+l5\n+l7\n l2\n+l12\n l3\n l4\n l12\n-l6\n l8\n"
+ },
+ {
+  "name": "random edit 57",
+  "path": "f.txt",
+  "old": "text\ndef f:\n{\nx\n",
+  "new": "text\ndef f:\n{\nx\nx\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 5722ae5..d9a3797 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -2,3 +2,4 @@ text\n def f:\n {\n x\n+x\n"
+ },
+ {
+  "name": "random edit 58",
+  "path": "f.txt",
+  "old": "l11\nl2\nl8\nl7\nl4\nl11\nl6\nl5\nl12\nl11\nl3\n",
+  "new": "l11\nl2\nl8\nl7\nl4\nl11\nl12\nl5\nl12\nl11\nl3\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 51d9756..728439a 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -4,7 +4,7 @@ l8\n l7\n l4\n l11\n-l6\n+l12\n l5\n l12\n l11\n"
+ },
+ {
+  "name": "random edit 59",
+  "path": "f.txt",
+  "old": "text\n\n\n\n* H\n  y\nx\n* H\n",
+  "new": "text\n\n\nx\n* H\n  y\nx\n* H\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 6c057a6..cf07172 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,7 +1,7 @@\n text\n \n \n-\n+x\n * H\n   y\n x\n"
+ },
+ {
+  "name": "random edit 60",
+  "path": "f.txt",
+  "old": "l3\nl8\nl1\nl7\nl1\nl12\nl6\nl5\nl11\nl1\nl6\nl1\nl11\nl3\n",
+  "new": "l3\nl8\nl1\nl7\nl1\nl12\nl6\nl12\nl5\nl11\nl1\nl6\nl1\nl11\nl3\nl4\n",
+  "text": "diff --git a/f.txt b/f.txt\nindex 747260d..926717e 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -5,6 +5,7 @@ l7\n l1\n l12\n l6\n+l12\n l5\n l11\n l1\n@@ -12,3 +13,4 @@ l6\n l1\n l11\n l3\n+l4\n"
+ }
+]

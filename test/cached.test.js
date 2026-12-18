@@ -275,3 +275,18 @@ runContract('cached provider via the browser interface', () => {
     env: { navigator: { clipboard: (() => { let c = ''; return { writeText: async (t) => { c = t; }, readText: async () => c }; })() } },
   });
 });
+
+test('cached: history reads go to the remote and are an error offline, never answered from the cache', async () => {
+  let offline = false;
+  const seen = [];
+  const remote = { read: async () => null, readAt: async (p, r) => { seen.push(['readAt', p, r]); return { text: 'old', version: 'v' }; }, commits: async (p) => { seen.push(['commits', p]); return []; }, commitOf: async (r) => { seen.push(['commitOf', r]); return 'abc'; } };
+  const p = createCachedProvider({ remote, cache: createMemoryKv(), isOnline: () => !offline });
+  assert.equal((await p.readAt('a.org', 'v1')).text, 'old');
+  assert.deepEqual(await p.commits('a.org'), []);
+  assert.equal(await p.commitOf('main'), 'abc');
+  assert.deepEqual(seen, [['readAt', 'a.org', 'v1'], ['commits', 'a.org'], ['commitOf', 'main']]);
+  offline = true;
+  await assert.rejects(async () => p.readAt('a.org', 'v1'), NetworkUnavailable);
+  await assert.rejects(async () => p.commits('a.org'), NetworkUnavailable);
+  await assert.rejects(async () => p.commitOf('main'), NetworkUnavailable);
+});
