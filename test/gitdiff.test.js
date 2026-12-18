@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gitDiff, blobId, quoteName } from '../core/gitdiff.js';
+import { gitDiff, blobId, quoteName, revisionTime } from '../core/gitdiff.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8'));
 
@@ -24,4 +24,13 @@ test('quoteName quotes only what git quotes', () => {
   assert.equal(quoteName('a/b c.org'), 'a/b c.org');
   assert.equal(quoteName('café'), '"caf\\303\\251"');
   assert.equal(quoteName('a"b'), '"a\\"b"');
+});
+
+test('a commit time reads as a date and time with its age', () => {
+  const now = new Date(2026, 11, 18, 18, 0);
+  assert.deepEqual(revisionTime(new Date(2026, 11, 18, 17, 12).toISOString(), now), { when: 'Dec 18, 17:12', age: 'today' });
+  assert.equal(revisionTime(new Date(2026, 11, 17, 8, 5).toISOString(), now).age, 'yesterday');
+  assert.equal(revisionTime(new Date(2026, 11, 11, 21, 3).toISOString(), now).age, '7 days ago');
+  assert.equal(revisionTime(new Date(2026, 9, 1, 9, 0).toISOString(), now).age, '2 months ago');
+  assert.deepEqual(revisionTime(new Date(2025, 4, 3, 9, 7).toISOString(), now), { when: 'May 3 2025, 09:07', age: '19 months ago' });
 });

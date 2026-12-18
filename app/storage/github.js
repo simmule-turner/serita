@@ -108,11 +108,19 @@ export function createGithubProvider({
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });
   const repoExists = async () => (await call('GET', repoUrl)).status === 200;
 
-  /** The newest commits of the branch that touched `path`, newest first: [{ sha, subject }]. */
-  async function commits(path, { limit = 30 } = {}) {
-    const r = await call('GET', `${repoUrl}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${limit}`);
+  /** The commits of the branch that touched `path`, newest first, a page of `limit` at a time: [{ sha, subject, date }]. */
+  async function commits(path, { limit = 30, page = 1 } = {}) {
+    const r = await call('GET', `${repoUrl}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${limit}&page=${page}`);
     if (r.status !== 200) throw fail(r);
-    return r.json.map((c) => ({ sha: c.sha, subject: String(c.commit?.message ?? '').split('\n')[0] }));
+    return r.json.map((c) => ({ sha: c.sha, subject: String(c.commit?.message ?? '').split('\n')[0], date: c.commit?.committer?.date ?? c.commit?.author?.date ?? null }));
+  }
+
+  /** The lines a commit added to and removed from `path`: { added, removed }, or null when it did not touch it. */
+  async function changes(sha, path) {
+    const r = await call('GET', `${repoUrl}/commits/${encodeURIComponent(sha)}`);
+    if (r.status !== 200) throw fail(r);
+    const f = (r.json.files ?? []).find((x) => x.filename === path);
+    return f ? { added: f.additions, removed: f.deletions } : null;
   }
 
   /** The commit a branch, tag or commit id names, as its full id; null when there is none. */
@@ -128,6 +136,7 @@ export function createGithubProvider({
     /** The file as it was at a branch, tag or commit; null when it did not exist then. */
     readAt: (path, ref) => getFile(path, { ref }),
     commits,
+    changes,
     commitOf,
     readBytes: getBytes,
 

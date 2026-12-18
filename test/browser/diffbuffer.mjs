@@ -18,6 +18,8 @@ const mx = async (answer = '') => {
   await page.keyboard.press('Alt+x'); await page.keyboard.type('diff-buffer-with-file'); await page.keyboard.press('Enter');
   await page.waitForFunction(() => /^Buffer \(default/.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
   asked = await page.locator('#findbar .prompt').textContent();
+  const r = await page.evaluate(() => { const a = document.querySelector('#findbar .prompt').getBoundingClientRect(); const i = document.querySelector('#findbar input').getBoundingClientRect(); const f = document.querySelector('#findbar .field').getBoundingClientRect(); return { same: i.left >= a.right - 1, height: f.height }; });
+  ok(r.same && r.height < 50, `the answer is typed on the prompt's line in a box ${Math.round(r.height)}px tall`);
   if (answer) await page.keyboard.type(answer);
   await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 };

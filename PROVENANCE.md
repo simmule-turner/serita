@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.83 (revision picker for vc-diff)
+
+- Original code, from the project's own design and the mockups the user approved: the revision sheets of `vc-diff` in `app/main.js`, `commits` pages and dates and `changes` in `app/storage/github.js` and `app/storage/cached.js`, `revisionTime` in `core/gitdiff.js`, the keyboard that stays up in `app/ui/godcontrol.js`, and the picker and one-line prompt styles in `app.css`.
+- Original tests: changes to `test/github.test.js`, `test/gitdiff.test.js`, `test/fake-github.js`, `test/browser/vcdiff.mjs`, `test/browser/diffbuffer.mjs` and `test/browser/godmode.mjs`.
+- Original documentation: `README.org`, `manual/keys.org` and `examples/search-replace.org`.
+
 ### 0.17.82 (vc-diff, skip functions and stuck projects)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 229 to 232; answers only, no Emacs or Org source read) and real `git` output: `core/gitdiff.js` (the git diff format, blob ids and run sliding), `core/udiff.js` (the optional settle step), `core/agenda.js` (`skipFunction`, `stuckView`, the skip hook of every view), `core/blocks.js` (`org-agenda-skip-function` and the stuck block), `core/init.js` (`org-stuck-projects`).

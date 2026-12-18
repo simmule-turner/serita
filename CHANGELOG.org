@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.83
+C-u C-x v = now lets you tap the two commits to compare: each row shows its date and time, the lines it changed, its age and its message, and the older list marks the newest commit; "Other revision" still takes a branch, tag or id by name. The diff-buffer-with-file question now keeps its answer on the prompt's line instead of a tall box, and turning god-mode on no longer lowers a keyboard that is already up.
+Verified: vc-diff picker, minibuffer and god-mode browser checks.
+
 * 0.17.82
 C-x v = shows what changed in a GitHub file since its last commit (or between two revisions with C-u) as git's own diff, and diff-buffer-with-file now asks which buffer. Custom agenda blocks can leave entries out with org-agenda-skip-function (skip-entry-if and skip-subtree-if with todo, scheduled, deadline, timestamp and regexp conditions), and a new stuck block and Views row list the projects that have no next action, as org-stuck-projects describes them.
 Verified: against Emacs 30.1 on 22 vc-diff outputs, 73 git diffs, and 200 stuck-project and skip-function cases.

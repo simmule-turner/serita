@@ -15,8 +15,8 @@ await context.route('https://api.github.com/**', async (route) => {
   if (u.pathname.includes('/git/trees')) return json(200, { truncated: false, tree: [{ path: 'a.org', type: 'blob', sha: 'blob03', size: 20 }] });
   const m = /^\/repos\/me\/org\/(contents|commits)(?:\/(.*))?$/.exec(u.pathname);
   if (!m) return json(404, { message: 'Not Found' });
-  if (m[1] === 'commits' && m[2] === undefined) return json(200, [...history].reverse().map((c) => ({ sha: c.sha, commit: { message: c.subject } })));
-  if (m[1] === 'commits') { const ref = decodeURIComponent(m[2]); const c = ref === 'main' ? history.at(-1) : history.find((x) => x.sha === ref); return c ? json(200, { sha: c.sha }) : json(422, { message: 'No commit found' }); }
+  if (m[1] === 'commits' && m[2] === undefined) return json(200, [...history].reverse().map((c) => ({ sha: c.sha, commit: { message: c.subject, committer: { date: `2026-12-${String(10 + Number(c.sha.at(-1))).padStart(2, '0')}T17:12:00Z` } } })));
+  if (m[1] === 'commits') { const ref = decodeURIComponent(m[2]); const c = ref === 'main' ? history.at(-1) : history.find((x) => x.sha === ref); return c ? json(200, { sha: c.sha, files: [{ filename: 'a.org', additions: 3, deletions: 1 }] }) : json(422, { message: 'No commit found' }); }
   if (route.request().method() === 'PUT') {
     const body = route.request().postDataJSON();
     history.push({ sha: sha(history.length + 1), text: Buffer.from(body.content, 'base64').toString('utf8'), subject: body.message });
@@ -67,31 +67,31 @@ ok(text.startsWith('diff --git a/a.org b/a.org\nindex ') && / 100644\n--- a\/a.o
 await page.locator('#editor').click(); await page.keyboard.type('zzz');
 ok((await page.inputValue('#editor')) === text, 'it is read-only: typing changes nothing');
 
-await page.locator('.tab', { hasText: 'a.org' }).first().click();
-await ctrl('u'); await ctrl('x'); await plain('v'); await plain('=');
-await page.waitForSelector('#findbar .prompt');
-ok(/^Older revision \(default 0{39}4\): $/.test(await prompt()), `asks for the older revision: ${await prompt()}`);
-await page.keyboard.type(sha(1)); await page.keyboard.press('Enter');
-await page.waitForFunction(() => /^Newer revision/.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
-ok((await prompt()) === 'Newer revision (default current source): ', 'then for the newer one');
-await page.keyboard.type(sha(2)); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+const cu = async () => { await page.locator('.tab', { hasText: 'a.org' }).first().click(); await ctrl('u'); await ctrl('x'); await plain('v'); await plain('='); };
+const rows = () => page.locator('.sheet').last().locator('.item.rev');
+await cu();
+await page.waitForFunction(() => /Older revision/.test(document.querySelector('#layer .sheet')?.textContent ?? ''));
+ok((await rows().count()) === 4, `the older revision is a list of the four commits: ${await rows().count()}`);
+await page.waitForFunction(() => /\+3\s*−1/.test(document.querySelector('#layer .sheet .item.rev')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
+const first = await rows().first().innerText();
+ok(/Dec \d+, \d\d:\d\d/.test(first) && /\+3\s*−1/.test(first) && /ago|today|yesterday/.test(first) && /^0{7}/m.test(first), `a row has the date and time, the changed lines, the age and the id: ${JSON.stringify(first)}`);
+ok(await rows().first().evaluate((e) => e.classList.contains('chosen')), 'the newest commit is the marked default');
+ok(!/Update a.org/.test(first), 'the message Serita writes itself is not repeated');
+await rows().nth(3).click();
+await page.waitForFunction(() => /Newer revision/.test(document.querySelector('#layer .sheet')?.textContent ?? ''));
+ok(/Current source/.test(await sheet.last().innerText()) && (await rows().nth(4).getAttribute('aria-disabled')) === 'true', 'the newer list starts with Current source and the older pick cannot be chosen again');
+await rows().nth(3).click(); await page.waitForTimeout(500);
 const two = await page.inputValue('#editor');
 ok(/^\+two$/m.test(two) && /^diff --git/.test(two), `the two commits: ${JSON.stringify(two.slice(0, 120))}`);
 
-await page.locator('.tab', { hasText: 'a.org' }).first().click();
-await ctrl('u'); await ctrl('x'); await plain('v'); await plain('=');
+await cu();
+await page.waitForFunction(() => /Older revision/.test(document.querySelector('#layer .sheet')?.textContent ?? ''));
+await btn(/Other revision/).click();
 await page.waitForSelector('#findbar .prompt');
-await page.keyboard.press('Enter');
-await page.waitForFunction(() => /^Newer revision/.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
-await page.keyboard.type('nosuch'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
-ok(/^Not a valid revision range$/.test(await message()), `an empty older with a newer one: ${await message()}`);
-
-await page.locator('.tab', { hasText: 'a.org' }).first().click();
-await ctrl('u'); await ctrl('x'); await plain('v'); await plain('=');
-await page.waitForSelector('#findbar .prompt');
+ok((await prompt()) === 'Older revision: ', 'Other revision asks for a name to type');
 await page.keyboard.type('nosuch'); await page.keyboard.press('Enter');
-await page.waitForFunction(() => /^Newer revision/.test(document.querySelector('#findbar .prompt')?.textContent ?? ''));
-await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+await page.waitForFunction(() => /Newer revision/.test(document.querySelector('#layer .sheet')?.textContent ?? ''));
+await rows().filter({ hasText: 'Current source' }).click(); await page.waitForTimeout(400);
 ok(/^Failed \(status 128\): git --no-pager diff-index --exit-code -p nosuch  -- a.org$/.test(await message()), `an unknown revision: ${await message()}`);
 // an unsaved edit: the question comes first, and again while the buffer is still modified
 await page.locator('.tab', { hasText: 'a.org' }).first().click();

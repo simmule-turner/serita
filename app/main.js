@@ -12,7 +12,7 @@ import { search } from './ui/find.js';
 import { createRecent } from './ui/recent.js';
 import { children, parentDir } from './storage/browse.js';
 import { formatName, parseName, LETTER_OF } from '../core/names.js';
-import { gitDiff } from '../core/gitdiff.js';
+import { gitDiff, revisionTime } from '../core/gitdiff.js';
 import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
@@ -436,8 +436,8 @@ function choose(title, items, { cancel = true, subtitle = null, back = null } = 
     put(sheet, 
       title ? h('h2', {}, title) : null,
       subtitle ? h('p', {}, subtitle) : null,
-      h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}`, onclick: () => close(it.value) },
-        h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null)))),
+      h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
+        ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null]))))),
       cancel ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
     );
     if (keyed && keyboardOpen) {
@@ -1153,17 +1153,22 @@ async function vcDiff(historic) {
     let older = { name: 'HEAD', ref: branch, label: 'working revision', known: true };
     let newer = null;
     if (historic) {
-      const log = await remote.commits(path);
-      const head = await remote.commitOf(branch);
-      const choices = [{ label: 'HEAD', value: 'HEAD' }, { label: branch, value: branch }, ...log.map((c) => ({ label: `${c.sha.slice(0, 7)} ${c.subject}`, value: c.sha }))];
-      const pick = (t) => choices.filter((i) => i.label.toLowerCase().includes(t.toLowerCase()));
-      const from = await askText({ prompt: head ? `Older revision (default ${head}): ` : 'Older revision: ', title: 'Older revision', wordComplete: true, future: head ? [head] : [], complete: pick });
+      const hist = { log: await remote.commits(path), page: 1 };
+      if (!hist.log.length) { message('File is not under version control', true); return; }
+      const from = await pickRevision(remote, path, hist, { title: 'Older revision', subtitle: `${path} on ${branch}. A tap picks it.` });
       if (from === undefined) { message('Quit', true); return; }
-      const to = await askText({ prompt: 'Newer revision (default current source): ', title: 'Newer revision', wordComplete: true, complete: pick });
+      if (from === TYPED) {
+        const name = await askText({ prompt: 'Older revision: ', title: 'Older revision' });
+        if (name === undefined) { message('Quit', true); return; }
+        older = name === '' ? { name: 'HEAD', ref: hist.log[0].sha, known: true } : rev(name);
+      } else older = { name: from.sha.slice(0, 7), ref: from.sha, known: true };
+      const to = await pickRevision(remote, path, hist, { title: 'Newer revision', subtitle: `Against ${older.name}`, first: { label: 'Current source', note: 'the saved file' }, not: older.ref });
       if (to === undefined) { message('Quit', true); return; }
-      if (from === '' && to !== '') { message('Not a valid revision range', true); return; }
-      older = from === '' ? { name: 'HEAD', ref: head ?? branch, known: true } : rev(from);
-      if (to !== '') newer = rev(to);
+      if (to === TYPED) {
+        const name = await askText({ prompt: 'Newer revision: ', title: 'Newer revision' });
+        if (name === undefined) { message('Quit', true); return; }
+        if (name !== '') newer = rev(name);
+      } else if (to !== 'first') newer = { name: to.sha.slice(0, 7), ref: to.sha, known: true };
     }
     for (const r of [older, newer]) {
       if (!r || r.known || r.ref === branch || await remote.commitOf(r.ref) !== null) continue;
@@ -1177,6 +1182,49 @@ async function vcDiff(historic) {
     leaveHere();
     session.openDiff(gitDiff(path, was, now), '*vc-diff*');
   } catch (e) { failure(e); }
+}
+
+const MORE = Symbol('more');
+const TYPED = Symbol('typed');
+
+/**
+ * Asks which version of a GitHub file to compare, by touch: its commits, newest first, each with its date and time, the lines it
+ * changed and how long ago, then its short id and the message when Serita did not write it. `hist` ({ log, page }) grows when Show more
+ * is tapped. Resolves with a commit, 'first' (the extra row `first` offers), TYPED (a name is to be typed) or undefined.
+ */
+async function pickRevision(remote, path, hist, { title, subtitle, first = null, not = null }) {
+  const line = (head, ...rest) => h('span', { class: 'revrow' }, h('span', { class: 'rev1' }, ...[].concat(head)), h('span', { class: 'rev2' }, ...rest));
+  for (;;) {
+    const counts = [];
+    const items = [];
+    if (first) items.push({ node: line(h('span', { class: 'rwhen' }, first.label), h('span', { class: 'rmsg' }, first.note)), value: 'first', chosen: true });
+    hist.log.forEach((c, k) => {
+      const { when, age } = revisionTime(c.date);
+      const span = h('span', { class: 'rcount' });
+      counts.push({ c, span });
+      const own = c.subject === `Update ${path}` || c.subject === `Create ${path}`;
+      items.push({
+        node: line([h('span', { class: 'rwhen' }, when), span, h('span', { class: 'rage' }, age)], h('span', { class: 'rsha' }, c.sha.slice(0, 7)), own ? null : h('span', { class: 'rmsg' }, c.subject)),
+        value: c, chosen: !first && k === 0, disabled: c.sha === not, dim: c.sha === not,
+      });
+    });
+    if (hist.log.length === hist.page * 30) items.push({ label: 'Show more', dim: true, value: MORE });
+    items.push({ label: 'Other revision (branch, tag or sha)…', dim: true, value: TYPED });
+    // the changed lines come in after the sheet is up, a few commits at a time
+    (async () => {
+      for (let k = 0; k < counts.length; k += 6) {
+        await Promise.all(counts.slice(k, k + 6).map(async ({ c, span }) => {
+          try {
+            const n = await remote.changes(c.sha, path);
+            if (n && span.isConnected) span.replaceChildren(h('span', { class: 'radd' }, `+${n.added}`), ' ', h('span', { class: 'rdel' }, `−${n.removed}`));
+          } catch { /* a count that cannot be read is left out */ }
+        }));
+      }
+    })();
+    const r = await choose(title, items, { subtitle });
+    if (r !== MORE) return r;
+    hist.log = hist.log.concat(await remote.commits(path, { page: ++hist.page }));
+  }
 }
 
 /**

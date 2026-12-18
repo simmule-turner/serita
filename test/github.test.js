@@ -157,3 +157,15 @@ test('github: history reads a file at a commit, lists the commits of a path and 
   assert.equal(await p.commitOf('v1'), c1);
   assert.equal(await p.commitOf('nosuch'), null);
 });
+
+test('github: commits carry their dates and pages, and a commit says how many lines it changed in a file', async () => {
+  const { p, fake } = make();
+  const a = await p.write('a.org', 'one\ntwo\n');
+  await p.write('a.org', 'one\nthree\nfour\n', { baseVersion: a.version });
+  const log = await p.commits('a.org');
+  assert.match(log[0].date, /^2026-11-02T/);
+  assert.deepEqual(await p.changes(log[0].sha, 'a.org'), { added: 2, removed: 1 });
+  assert.equal(await p.changes(log[0].sha, 'other.org'), null);
+  assert.deepEqual((await p.commits('a.org', { limit: 1, page: 2 })).map((c) => c.sha), [log[1].sha]);
+  assert.ok(fake.calls.some((c) => c.search.includes('per_page=1') && c.search.includes('page=2')));
+});

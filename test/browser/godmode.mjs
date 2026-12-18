@@ -82,6 +82,12 @@ ok(shrunk.y + shrunk.height <= Math.round(full.height * 0.45) + 1, `the pad stay
 await page.setViewportSize(full);
 await page.waitForTimeout(300);
 ok(Math.abs((await padBox()).y - before.y) < 2, 'the pad returns to its place when the keyboard closes');
+if (await on()) await page.keyboard.press('Escape');
+await page.evaluate(() => { document.documentElement.classList.add('keyboard'); document.getElementById('editor').focus(); });
+await page.keyboard.press('Escape');
+ok(await on() && (await page.evaluate(() => document.getElementById('editor').inputMode)) === 'text', 'turning god-mode on with the keyboard up leaves it up');
+await page.keyboard.press('Escape');
+await page.evaluate(() => document.documentElement.classList.remove('keyboard'));
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

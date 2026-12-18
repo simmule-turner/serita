@@ -5,7 +5,7 @@
 export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false } = {}) {
   const files = new Map(); // path -> { text, sha }
   const history = []; // commits, oldest first: { sha, path, text, subject }
-  const commit = (path, text, subject) => history.push({ sha: (history.length + 1).toString(16).padStart(40, '0'), path, text, subject });
+  const commit = (path, text, subject) => history.push({ sha: (history.length + 1).toString(16).padStart(40, '0'), path, text, subject, date: new Date(Date.UTC(2026, 10, 1 + history.length, 12)).toISOString() });
   const tags = new Map(); // tag -> commit sha
   const textAt = (path, sha) => { for (let i = history.findLastIndex((c) => c.sha === sha); i >= 0; i--) if (history[i].path === path) return history[i].text; return null; };
   const calls = [];
@@ -26,11 +26,18 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     if (m[3] === 'commits') {
       if (m[4] === undefined) {
         const only = u.searchParams.get('path');
-        return reply(200, history.filter((c) => !only || c.path === only).reverse().slice(0, Number(u.searchParams.get('per_page') ?? 30)).map((c) => ({ sha: c.sha, commit: { message: c.subject } })));
+        return reply(200, history.filter((c) => !only || c.path === only).reverse().slice((Number(u.searchParams.get('page') ?? 1) - 1) * Number(u.searchParams.get('per_page') ?? 30)).slice(0, Number(u.searchParams.get('per_page') ?? 30)).map((c) => ({ sha: c.sha, commit: { message: c.subject, committer: { date: c.date } } })));
       }
       const ref = decodeURIComponent(m[4]);
       const sha = ref === 'main' ? history.at(-1)?.sha : tags.get(ref) ?? history.find((c) => c.sha === ref)?.sha;
-      return sha ? reply(200, { sha }) : reply(422, { message: 'No commit found for the ref' });
+      if (!sha) return reply(422, { message: 'No commit found for the ref' });
+      const at = history.findIndex((c) => c.sha === sha);
+      const before = history.slice(0, at).findLast((c) => c.path === history[at].path)?.text ?? '';
+      const lines = (t) => t.split('\n').filter((x) => x !== '');
+      const had = lines(before);
+      const added = lines(history[at].text).filter((x) => !had.includes(x)).length;
+      const removed = had.filter((x) => !lines(history[at].text).includes(x)).length;
+      return reply(200, { sha, files: [{ filename: history[at].path, additions: added, deletions: removed }] });
     }
     const rest = decodeURIComponent(m[4]);
 

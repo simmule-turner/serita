@@ -148,3 +148,16 @@ export function gitDiff(path, oldText, newText) {
   lines.push(`--- ${aName}${oldText === null ? '' : tab}`, `+++ ${bName}${newText === null ? '' : tab}`);
   return `${lines.join('\n')}\n${withFunctionNames(body, oldText ?? '')}`;
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A commit time as a person reads it: { when: 'Dec 18, 17:12' (with the year when it is not this one), age: 'today' | 'yesterday' | '5 days ago' | '3 months ago' }, in local time. */
+export function revisionTime(iso, now = new Date()) {
+  const d = new Date(iso);
+  const day = (x) => Math.floor(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86400000);
+  const days = day(now) - day(d);
+  const two = (n) => String(n).padStart(2, '0');
+  const when = `${MONTHS[d.getMonth()]} ${d.getDate()}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}, ${two(d.getHours())}:${two(d.getMinutes())}`;
+  const age = days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : days < 730 ? `${Math.floor(days / 30)} months ago` : `${Math.floor(days / 365)} years ago`;
+  return { when, age };
+}

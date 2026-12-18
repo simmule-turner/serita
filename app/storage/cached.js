@@ -55,6 +55,7 @@ export function createCachedProvider({ remote, cache, isOnline = () => true }) {
     /** History is read from the remote only; offline is an error. */
     readAt: (path, ref) => attempt(() => remote.readAt(path, ref)),
     commits: (path, opts) => attempt(() => remote.commits(path, opts)),
+    changes: (sha, path) => attempt(() => remote.changes(sha, path)),
     commitOf: (ref) => attempt(() => remote.commitOf(ref)),
 
     /** Bytes are never cached here (the app keeps pictures in its own cache); offline is an error. */

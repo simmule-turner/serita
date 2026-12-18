@@ -44,14 +44,16 @@ export function createGodControl({ els, store, targets, current, label, settings
 
   function setOn(on) {
     if (on === god.state().on) return;
+    const raised = on && document.documentElement.classList.contains('keyboard'); // a keyboard that is up stays up
     god.set(on);
     if (!on) { teardown(); return; }
     for (const t of targets()) t.reset();
     screen.setOn(true);
     paint();
-    // The on-screen keyboard stays down until the pad's keyboard button asks for it.
-    soft = false; editor.inputMode = 'none'; input.inputMode = 'none';
+    // The on-screen keyboard stays down until the pad's keyboard button asks for it, and stays up when it was up.
+    soft = raised; editor.inputMode = raised ? 'text' : 'none'; input.inputMode = raised ? 'text' : 'none';
     current().enter();
+    if (raised) (current().id === 'text' ? editor : input).focus({ preventScroll: true });
   }
 
   /** One key from the keyboard or the pad, in the browser's names (a character, ArrowUp, Tab, Enter, Backspace, Escape). */
