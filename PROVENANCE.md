@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.77 (Column view and the oracle rounds 213 to 224)
+
+- Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 213 to 224; answers only, no Emacs or Org source read): `core/columns.js` (the columnview dynamic block: summaries, printf formats, durations, ages, links), `core/clone.js` (subtree cloning with a time shift), `core/sort-entries.js` (sorting entries), `core/todo-state.js` (TODO state changes); changes to `core/fill.js`, `core/lists.js`, `core/links.js`, `core/refile.js`, `core/properties.js`, `core/sparse.js`, `core/outline-edit.js`, `core/clocktable.js`, `core/table.js`, `core/init.js` and `app/main.js`.
+- Original tests and fixtures, each reading answers recorded from the Emacs 30.1 oracle: `test/lists-oracle-213.test.js`, `test/lists-oracle-214.test.js`, `test/subtree-oracle-215.test.js`, `test/todo-oracle-215.test.js`, `test/heading-oracle-216.test.js`, `test/table-oracle-217.test.js`, `test/stamp-oracle-218.test.js`, `test/stamp-oracle-219.test.js`, `test/clocktable-oracle-219.test.js`, `test/clock-oracle-219.test.js`, `test/export-oracle-220.test.js`, `test/columns-oracle-221.test.js` and `test/round224-oracle.test.js`, with their files in `test/fixtures/`.
+- Original documentation: `README.org`, `ROADMAP.org`, `examples/clocking.org`, `examples/config.org`.
+
 ### 0.17.76 (Cookie counting against the Emacs oracle)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 205 to 212; no Emacs source read): the cookie rules in `core/outline-edit.js` (`updateCookieAt`, `updateStatistics`, `updateStatisticsAt`, `updateCheckboxCounts`, `todoCount`, `toggleCheckbox`, `settleStates`) and the C-c C-c call in `app/main.js`.

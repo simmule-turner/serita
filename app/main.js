@@ -17,7 +17,10 @@ import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { analyze, contents, cycle, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
-import { DEFAULT_TAGS_COLUMN, changeLevel, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeadingHere, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
+import { sortEntries } from '../core/sort-entries.js';
+import { changeTodoState, notesNeeded, targetFor } from '../core/todo-state.js';
+import { cloneSubtree, parseShift } from '../core/clone.js';
+import { DEFAULT_TAGS_COLUMN, changeLevel, newTodoKeyword, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeading, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { blockedBy } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
@@ -29,7 +32,7 @@ import { bodyOf, setBody, headerOf, setHeader } from '../core/body.js';
 import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
 import { parseArchiveLocation, archiveFinished, archiveSubtree, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
-import { deleteProperty, propertiesOf, propertyNames, setProperty } from '../core/properties.js';
+import { adaptIndentationFrom, deleteProperty, insertPropertyDrawer, propertiesOf, propertyFormatFrom, propertyNames, setProperty } from '../core/properties.js';
 import { dropHeading } from '../core/dragheading.js';
 import { splitLines } from '../core/parse.js';
 import { createOutlineDrag } from './ui/outline-drag.js';
@@ -56,7 +59,7 @@ import { formatCounter, lineStartsIn } from '../core/kmacro.js';
 import { formatEdit, parseEdit, parseKeys, keyLine, stepsOf, unitsOf } from '../core/edmacro.js';
 import { bufferListText, BUFFER_LIST_TITLE } from '../core/buflist.js';
 import { tagGroupState } from '../core/taggroups.js';
-import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, planningDate, setPlanning, shiftStamp, stampAt } from '../core/timestamp.js';
+import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, setClosed, insertStamp, parseDate, planningDate, setPlanning, shiftStamp, stampAt, toggleStampType, evaluateRange } from '../core/timestamp.js';
 import { createMinibuffer } from './ui/minibuffer.js';
 import { complete as dabbrevComplete, expand as dabbrevExpand } from '../core/dabbrev.js';
 import { caseWords, killLines, killWord, openLine, transposeChars, transposeWords, yankText } from '../core/wordedit.js';
@@ -187,6 +190,9 @@ Object.defineProperties(user, { login: { get: () => setting('user-login-name') ?
 const fromInit = (k) => k in initResult.settings;
 tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
 checkboxHierarchyFrom(() => setting('org-checkbox-hierarchical-statistics') !== 'nil');
+propertyFormatFrom(() => setting('org-property-format'));
+table.tableSettingsFrom(() => ({ increment: setting('org-table-copy-increment') !== 'nil', jump: setting('org-table-tab-jumps-over-hlines') !== 'nil' }));
+adaptIndentationFrom(() => setting('org-adapt-indentation'));
 todoStatisticsFrom(() => {
   const v = setting('org-provide-todo-statistics') || 't';
   return { hierarchical: setting('org-hierarchical-todo-statistics') !== 'nil', provide: ['t', 'nil', 'all-headlines'].includes(v) ? v : v.split(/\s+/), column: tagsColumn() };
@@ -1454,7 +1460,7 @@ async function sparse(kind, preset) {
   }
   const b = currentBuffer();
   let r;
-  try { r = sparseTree(b.text, cur.a, { kind, arg }); } catch (e) { failure(e); return; }
+  try { r = sparseTree(b.text, cur.a, { kind, arg, caseFold: ({ nil: false, smart: 'smart' })[setting('org-occur-case-fold-search')] ?? true }); } catch (e) { failure(e); return; }
   const at = cursorOffset();
   session.setFolds(b.id, r.folds);
   marks = r.ranges;
@@ -1865,6 +1871,8 @@ const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inh
 const EMACS_ROWS = [
   ['Babel', 'babel-confirm', 'Ask before running code', () => (setting('org-confirm-babel-evaluate') === 'nil' ? 'Run' : 'Ask'), 'babel evaluate confirm eval code block'],
   ['Babel', 'babel-fontify', 'Highlight source blocks', () => yesNo(setting('org-src-fontify-natively') !== 'nil'), 'babel source code color font lock fontify'],
+  ['Keys and editing', 'new-blank', 'New heading blank lines', () => ({ t: 'Always', nil: 'Never', auto: 'Only if above has one' }[blankHeading()]), 'org-blank-before-new-entry empty line M-RET'],
+  ['Keys and editing', 'new-respect', 'New heading after subtree', () => yesNo(respectContent()), 'org-insert-heading-respect-content M-RET'],
   ['Keys and editing', 'yank-folded', 'Fold a pasted subtree', () => yesNo(setting('org-yank-folded-subtrees') !== 'nil'), 'yank paste folded subtrees kill'],
   ['Babel', 'babel-tab', 'TAB works as in the language', () => yesNo(setting('org-src-tab-acts-natively') !== 'nil'), 'babel source code tab indent natively'],
   ...ATTACH_SETTINGS.map(([key, label, variable, kind, opts, words]) => ['Attachments', key, label, () => {
@@ -1875,6 +1883,7 @@ const EMACS_ROWS = [
   }, words]),
   ['Tasks and logging', 'duration-units', 'Duration units', () => peek('duration-units'), 'days hours minutes working day'],
   ['Tasks and logging', 'duration', 'Duration format', () => peek('duration'), 'clock time hours minutes clocktable'],
+  ['Tasks and logging', 'fast-todo', 'Fast state selection', () => (fastTodoOn() ? 'When keys exist' : 'Never'), 'letter keys keyword todo'],
   ['Tasks and logging', 'log-done', 'When a task is done', () => modeName('org-log-done'), 'closed timestamp note'],
   ['Tasks and logging', 'log-reschedule', 'When rescheduled', () => modeName('org-log-reschedule'), 'scheduled log note'],
   ['Tasks and logging', 'log-redeadline', 'When a deadline changes', () => modeName('org-log-redeadline'), 'deadline log note'],
@@ -1942,6 +1951,7 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'refile-new', 'Refile new headings', () => ({ nil: 'Not allowed', confirm: 'Ask', t: 'Allowed' }[refileNew()]), 'create parent'],
   ['Capture, refile and archive', 'archive', 'Archive location', () => archiveLocation(), ''],
   ['Capture, refile and archive', 'archive-reversed', 'Archive newest first', () => yesNo(archiveReversed()), 'reverse order'],
+  ['Capture, refile and archive', 'archive-itags', 'Archive inherited tags', () => ({ nil: 'No', t: 'Always', infile: 'In same file' }[archiveInheritedTags()] ?? archiveInheritedTags()), ''],
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
   ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
@@ -1980,7 +1990,7 @@ const EMACS_ROWS = [
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
-const LOCK = { 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
+const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-blank-before-new-entry', 'new-respect': 'org-insert-heading-respect-content', 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', 'archive-itags': 'org-archive-subtree-add-inherited-tags', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
   'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
@@ -2681,7 +2691,10 @@ const prefixOpts = () => { let p; try { p = parseAgendaSettings(prefixText() || 
 const refileText = () => settingsNow()['org-refile-settings'] ?? '';
 /** org-archive-mark-done: null (nil), true (t) or a keyword. org-archive-save-context-info: the names saved. */
 const archiveMarkDone = () => { const v = setting('org-archive-mark-done'); return !v || v === 'nil' ? null : v === 't' ? true : v; };
+const blankHeading = () => { const v = setting('org-blank-before-new-entry'); return v === 't' || v === 'nil' ? v : 'auto'; };
+const respectContent = () => setting('org-insert-heading-respect-content') === 't';
 const archiveReversed = () => setting('org-archive-reversed-order') === 't';
+const archiveInheritedTags = () => setting('org-archive-subtree-add-inherited-tags') || 'infile';
 const archiveContext = () => { const v = setting('org-archive-save-context-info'); return !v ? ARCHIVE_CONTEXT : v === 'nil' ? [] : v.split(/\s+/); };
 const refileNew = () => setting('org-refile-allow-creating-parent-nodes') || 'nil';
 const diaryOn = () => setting('org-agenda-include-diary') === 't';
@@ -2821,7 +2834,7 @@ async function archiveHere(hd = enclosingHead()) {
     const ab = file && file !== cname ? await (async () => { const x = session.state().buffers.find((y) => y.name === file); if (x) return x; const o = await openFile(file); return o.ok ? session.state().buffers.find((y) => y.id === o.id) : null; })() : null;
     const category = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(b.text)?.[1] ?? cname.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
     // C-u: the finished entries below the heading, not the heading itself
-    const r = await (a?.list === 4 ? archiveFinished : archiveSubtree)(b.text, hd.line, { confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true, fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
+    const r = await (a?.list === 4 ? archiveFinished : archiveSubtree)(b.text, hd.line, { confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true, fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed(), inheritTags: archiveInheritedTags() });
     session.apply(b.id, { text: r.text });
     if (r.archive) {
       if (ab) session.apply(ab.id, { text: r.archive.text });
@@ -2834,7 +2847,7 @@ async function archiveHere(hd = enclosingHead()) {
 
 function archiveSibling(hd = enclosingHead()) {
   if (!hd) { message('Not at a heading'); return; }
-  runEdit((t) => archiveToSibling(t, hd.line, { now: localNow(), column: tagsColumn() }));
+  runEdit((t) => archiveToSibling(t, hd.line, { now: localNow(), column: tagsColumn(), heading: setting('org-archive-sibling-heading') || 'Archive' }));
 }
 
 function archiveTag(hd = enclosingHead()) {
@@ -3534,7 +3547,7 @@ async function bulkAction(st, files, view) {
       const f = files[file];
       const loc = archiveLocation();
       const archName = loc.slice(0, loc.indexOf('::')).replace('%s', f.name);
-      const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed() });
+      const r = archiveSubtree(before, line, { fileName: f.name, category: f.category, location: loc, now: localNow(), archiveText: created.find((c) => c.file === archName)?.text ?? (await bufferFor(archName))?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed(), inheritTags: archiveInheritedTags() });
       after = r.text;
       if (r.archive) { const c = created.find((x) => x.file === r.archive.file); if (c) c.text = r.archive.text; else created.push({ file: r.archive.file, text: r.archive.text }); }
     } else if (what === 'refile') {
@@ -3547,7 +3560,7 @@ async function bulkAction(st, files, view) {
         if (ti !== file) texts[ti] = r.otherText;
         after = r.text;
       } catch (e) { failure(e); break; }
-    } else if (what === 'sibling') after = archiveToSibling(before, line, { now: localNow(), column: tagsColumn() }).text;
+    } else if (what === 'sibling') after = archiveToSibling(before, line, { now: localNow(), column: tagsColumn(), heading: setting('org-archive-sibling-heading') || 'Archive' }).text;
     else if (what === 'scatter') after = setPlanning(before, line, 'SCHEDULED', formatStamp(new Date(todayDate().getTime() + (1 + Math.floor(Math.random() * days)) * 86400000), { time: false, active: true })).text;
     else after = (await edit(before, line)).text;
     texts[file] = after;
@@ -3849,10 +3862,18 @@ function ctrlCMinus() {
   listEdit((t, l, c, region) => lists.ctrlCMinus(t, l, c, { region, which }));
 }
 
-/** C-c ^: sorts the table lines, or the list the cursor is in; a key picks how (a capital reverses). */
+/** C-c ^: sorts the table lines, the list the cursor is in, or the entries below the heading (or in the region); a key picks how (a capital reverses; C-u makes it case-sensitive). */
 async function sortHere() {
   if (inTable()) { COMMANDS['table-sort'](); return; }
-  if (!inItem()) { message('Not at a table or list item', true); return; }
+  if (!inItem()) {
+    const kinds = [['a', 'Alphabetically'], ['n', 'Numerically'], ['t', 'By time'], ['c', 'By creation time'], ['s', 'By SCHEDULED'], ['d', 'By DEADLINE'], ['p', 'By priority'], ['o', 'By TODO state'], ['k', 'By clocking time']];
+    const how = await choose('Sort entries', [...kinds, ...kinds.map(([k, label]) => [k.toUpperCase(), `${label}, reversed`])].map(([k, label]) => ({ label, value: k, key: k })));
+    if (!how) return;
+    const p = listPoint();
+    const r = runEdit((t) => { const s = sortEntries(t, p.line, how, { withCase: arg?.list === 4, now: localNow(), range: p.region ? { from: p.region[0], to: p.region[1] } : null }); if (s.error) { message(s.error, true); return null; } message(s.messages[1]); return { text: s.text }; });
+    void r;
+    return;
+  }
   const key = await choose('Sort plain list', [['a', 'Alphabetically'], ['n', 'Numerically'], ['t', 'By time'], ['x', 'By checkbox'], ['A', 'Alphabetically, reversed'], ['N', 'Numerically, reversed'], ['T', 'By time, reversed'], ['X', 'By checkbox, reversed']].map(([k, label]) => ({ label, value: k, key: k })));
   if (key) listEdit((t, l) => lists.sortList(t, l, key));
 }
@@ -4337,80 +4358,52 @@ function askNote(from, to, text = `Insert note for state change from "${from}" t
 }
 
 /** Changes the TODO state of the enclosing heading and says the new state. */
-async function todoStep(dir) {
+/** What the change of TODO state reads from the settings. */
+const fastTodoOn = () => setting('org-use-fast-todo-selection') !== 'nil';
+const tagTriggers = () => { const v = setting('org-todo-state-tags-triggers'); if (!v || v === 'nil') return []; try { return JSON.parse(v); } catch { return []; } };
+const todoContext = (a, ring = false, shift = false, target = undefined) => ({ a, ring, shift, target, tagTriggers: tagTriggers(), repeatToState: (v => (v && v !== 'nil' ? v : undefined))(setting('org-todo-repeat-to-state')), doneWithTime: setting('org-log-done-with-time') !== 'nil', logReversed: setting('org-log-states-order-reversed') !== 'nil', shiftChange: setting('org-treat-S-cursor-todo-selection-as-state-change') !== 'nil', tagsColumn: tagsColumn(), logDone: logDoneMode(), logRepeat: logRepeatMode(), drawer: (t, l) => logDrawer(t, l), now: localNow(), headings: customHeadings(), checklist: modulesList().includes('org-checklist') });
+
+async function todoStep(dir, { ring = false, shift = false, target = undefined } = {}) {
   const a = arg;
   // S-LEFT and S-RIGHT on a list bullet change the list's bullet
   if (viewMode() === 'text' && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
+  if (!ring && target === undefined && fastTodoOn() && (!a || a.list === 4)) { // keywords with letters, as in #+TODO: TODO(t) | DONE(d): the letter picks the state
+    const hd = enclosingHead();
+    const todo = analyze(currentBuffer().text).todo;
+    if (hd && Object.keys(todo.keys).length) {
+      const now = analyze(currentBuffer().text).heads.find((x) => x.line === hd.line)?.todo ?? null;
+      const picked = await choose('TODO state', [
+        ...todo.sequences.flatMap((q) => { const ws = [...q.open, ...q.done].filter((w) => todo.keys[w]); return ws.length ? [{ group: `${q.open.join(' ')} | ${q.done.join(' ')}` }, ...ws.map((w) => ({ label: w, key: todo.keys[w], value: w, meta: `${todo.keys[w]}${w === now ? ' · now' : ''}` }))] : []; }),
+        { separator: true }, { label: 'No state', key: ' ', value: null, meta: 'SPC' },
+      ]);
+      if (picked === undefined) return;
+      return todoStep(dir, { ring, shift, target: picked });
+    }
+  }
   {
     const hd = enclosingHead();
     if (hd) {
       const t = currentBuffer().text;
       const before = analyze(t);
       const from = before.heads.find((x) => x.line === hd.line)?.todo ?? null;
-      const refused = blockedChange(t, hd.line, from, cycleTodo(t, hd.line, dir, tagsColumn(), todoTarget(a, before.todo, from)).state);
+      const refused = blockedChange(t, hd.line, from, cycleTodo(t, hd.line, dir, tagsColumn(), targetFor(todoContext(a, ring, shift, target), before.todo, from, dir)).state);
       if (refused) { message(refused); return; }
     }
   }
-  const said = [];
-  let same = false;
-  let noted = false;
-  let startState = null;
-  // org-log-repeat note: when finishing a repeating task, the note is asked for first
   let note;
   let kwNote;
-  // C-u: the state changes as usual and the note is asked for whatever the log settings say
-  const forceNote = a?.list === 4;
-  if (forceNote || logRepeatMode() === 'note' || logDoneMode() === 'note' || Object.keys(analyze(currentBuffer().text).todo.marks).length) {
+    const ctx = todoContext(a, ring, shift, target);
+  {
     const hd = enclosingHead();
-    try {
-      const t = currentBuffer().text;
-      const before = analyze(t);
-      const from = before.heads.find((x) => x.line === hd?.line)?.todo ?? null;
-      const c = hd ? cycleTodo(t, hd.line, dir, tagsColumn()) : null;
-      if (c?.state && before.todo.done.includes(c.state) && !before.todo.done.includes(from)) {
-        const repeats = completeRepeat({ text: c.text, line: hd.line, from: from ?? '', to: c.state, reopen: before.todo.open[0], now: localNow() });
-        if (repeats && logDoneMode() === 'note') note = await askNote(from ?? '', c.state, 'Insert note for closed todo item.');
-        else if (repeats && logRepeatMode() === 'note') note = await askNote(from ?? '', c.state);
-        else if (!repeats && logDoneMode() === 'note') note = await askNote(from ?? '', c.state, 'Insert note for closed todo item.');
-      }
-      if (c?.state && c.state !== from && (forceNote || stateMark(before.todo.marks, from, c.state) === 'note')) kwNote = await askNote(from ?? '', c.state);
-    } catch { /* the plain path reports it */ }
+    const need = hd ? notesNeeded(currentBuffer().text, hd.line, dir, ctx) : { first: null, kw: null };
+    // org-log-repeat note: when finishing a repeating task, the note is asked for first
+    if (need.first) note = await askNote(need.first.from, need.first.to, need.first.kind === 'closed' ? 'Insert note for closed todo item.' : undefined);
+    if (need.kw) kwNote = await askNote(need.kw.from, need.kw.to);
   }
   const clockedHere = enclosingHead()?.line;
-  const r = onEnclosingHeading((t, l) => {
-    const out = step(t, l);
-    if (said.length || same || !out.state || out.state === startState) return out;
-    const m = forceNote ? 'note' : stateMark(analyze(t).todo.marks, startState, out.state);
-    if (!m) return out;
-    if (m === 'note') noted = typeof kwNote === 'string' || noted;
-    if (m === 'note' && kwNote === null) return out;
-    return { ...out, text: addLogEntry(out.text, l, { heading: headingFor('state', { state: out.state, old: startState ?? '' }), note: m === 'note' ? kwNote : undefined, drawer: logDrawer(out.text, l), bare: true }) };
-  });
-  function step(t, l) {
-    const before = analyze(t);
-    const from = before.heads.find((x) => x.line === l)?.todo ?? null;
-    startState = from;
-    const to = todoTarget(a, before.todo, from);
-    const c = cycleTodo(t, l, dir, tagsColumn(), to);
-    if (to !== undefined && c.state === from) { same = true; return c; }
-    const fromDone = from !== null && before.todo.done.includes(from);
-    // org-log-done time or note, or a log mark on any keyword: leaving a done state takes the CLOSED stamp away
-    if (!c.state || !before.todo.done.includes(c.state)) return (logDoneMode() !== 'off' || Object.keys(before.todo.marks).length) && fromDone ? { ...c, text: dropClosed(c.text, l) } : c;
-    if (fromDone) return c;
-    // Finishing a repeating task: the date moves on and the task is open again
-    const rep = completeRepeat({ text: c.text, line: l, from: from ?? '', to: c.state, reopen: before.todo.open[0], now: localNow(), drawer: logDrawer(), log: logRepeatOn(), note, closing: logDoneMode() === 'note', headings: customHeadings() });
-    // org-checklist (in org-modules): :RESET_CHECK_BOXES: t on the entry itself clears its checkboxes when it reaches a done state
-    const wantsReset = (t) => modulesList().includes('org-checklist') && propertiesOf(t, l).some(([k, v]) => k.toUpperCase() === 'RESET_CHECK_BOXES' && v.trim() === 't');
-    if (!rep) {
-      if (logDoneMode() === 'off') return wantsReset(c.text) ? { ...c, text: resetCheckboxes(c.text, l) } : c;
-      // org-log-done: the CLOSED stamp, and for a note the closing note under it
-      let t = setClosed(c.text, l, localNow());
-      if (typeof note === 'string') { t = addLogEntry(t, l, { heading: headingFor('done', { state: c.state, old: from ?? '' }), note, drawer: logDrawer(c.text, l), bare: true }); noted = true; }
-      return { ...c, text: wantsReset(t) ? resetCheckboxes(t, l) : t };
-    }
-    said.push(`TODO state changed to ${c.state}`, `TODO state changed to ${before.todo.open[0]}`);
-    return { ...c, text: wantsReset(rep.text) ? resetCheckboxes(rep.text, l) : rep.text, state: null };
-  }
+  let res;
+  const r = onEnclosingHeading((t, l) => { res = changeTodoState(t, l, dir, ctx, { note, kwNote }); return res; });
+  const { said = [], same = false, noted = false } = res ?? {};
   if (noted) message('Note stored');
   else if (said.length) message(said.at(-1));
   else if (same) message(`TODO state was already ${r?.state ?? ''}`);
@@ -4540,10 +4533,14 @@ function withClockTime(text, offset) {
   return updateClockLine(text, line)?.text ?? text;
 }
 
+/** The minutes S-up and S-down on a timestamp's minutes round to: the second number of org-time-stamp-rounding-minutes (5 by default). */
+const roundingMinutes = () => Number(setting('org-time-stamp-rounding-minutes')) || 5;
+
 /** S-up and S-down: on a timestamp they change the part under the cursor; elsewhere they are the priority keys. */
 function shiftOrPriority(dir) {
   if (viewMode() === 'text') {
-    const r = shiftStamp(currentBuffer().text, cursorOffset(), -dir);
+    const n = argN();
+    const r = shiftStamp(currentBuffer().text, cursorOffset(), -dir, { count: Math.max(1, Math.abs(n ?? 1)), step: roundingMinutes() });
     if (r) { const b = currentBuffer(); session.apply(b.id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); if (r.said) message(r.said); return; }
   }
   applyPriorityRange();
@@ -4557,7 +4554,7 @@ function shiftDayOrTodo(dir) {
     const r = shiftStamp(currentBuffer().text, cursorOffset(), dir, { sideways: true });
     if (r) { session.apply(currentBuffer().id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); return; }
   }
-  todoStep(dir);
+  todoStep(dir, { ring: true, shift: true });
 }
 
 /** C-c C-x e: sets the Effort property of the heading. An empty answer leaves the property empty, as Emacs does. */
@@ -4791,7 +4788,7 @@ async function dblockContext(text) {
   const names = [...new Set([...need.names, ...(need.agenda ? agendaFileNames() : [])])];
   const files = new Map();
   for (const n of names) { try { const f = await app.storage.read(n); if (f) files.set(n, f.text); } catch { /* a file that cannot be read is an empty one */ } }
-  return { fileName: currentBuffer().name ?? '', now: localNow(), files, agenda: need.agenda ? agendaFileNames() : [], durationFormat: durationFormat() };
+  return { fileName: currentBuffer().name ?? '', now: localNow(), files, agenda: need.agenda ? agendaFileNames() : [], durationFormat: durationFormat(), defaultFormat: setting('org-columns-default-format') || undefined, skipArchived: setting('org-columns-skip-archived-trees') !== 'nil' && setting('org-columns-skip-archived-trees') !== false };
 }
 
 /** C-c C-x C-u: updates the dynamic block at the cursor; with C-u, every block of the buffer. */
@@ -4987,14 +4984,18 @@ function withHeading(fn) {
   return fn(hd.line);
 }
 
-/** A heading after the subtree at the cursor (C-RET), or at the end of the tree above it. */
-function insertHeadingAfterSubtree(atParentEnd) {
-  const { line, kind } = kindAtCursor();
-  if (kind === 'item') { message('Not at a heading'); return; }
-  const head = [...cur.a.heads].reverse().find((x) => x.line <= line);
-  if (!head) { message('Not at a heading'); return; }
-  const r = runEdit((t) => insertHeadingAfter(t, head.line, '', atParentEnd));
-  if (r) placeCursor(r.line, true);
+/**
+ * M-RET, C-RET and their TODO forms on a heading or the text under it, as Emacs does them (conformance 0.1.215): `a` is the prefix (4, 16 or 0),
+ * `respect` puts the heading after the subtree, `todo` makes it a TODO heading. The cursor goes to the new heading's text.
+ */
+function insertHeadingCommand({ a = 0, respect = false, todo = false } = {}) {
+  const off = cursorOffset();
+  const r = runEdit((t) => {
+    const line = t.slice(0, off).split('\n').length - 1;
+    const col = off - (t.lastIndexOf('\n', off - 1) + 1);
+    return insertHeading(t, line, col, { arg: a, respect: respect || respectContent(), todo: todo ? newTodoKeyword(t, line) : null, blank: blankHeading() });
+  });
+  if (r) placeOffset(r.pos);
 }
 
 /** The universal argument typed or tapped so far, and the one the running command sees (a command reads it before it first waits). */
@@ -5339,6 +5340,20 @@ const COMMANDS = {
   // M-S-up / M-S-down: a table row goes away or comes in, anywhere else the line swaps places with its neighbour
   'shiftmetaup': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-delete-row']() : lineDrag(-1),
   'shiftmetadown': () => inTable() || viewMode() !== 'text' ? COMMANDS['table-insert-row']() : lineDrag(1),
+  // C-c @ marks the subtree at point: the mark at its end, point at its heading
+  'mark-subtree': () => {
+    const text = currentBuffer().text;
+    const off = cursorOffset();
+    const line = text.slice(0, off).split('\n').length - 1;
+    const h = [...cur.a.heads].reverse().find((x) => x.line <= line);
+    if (!h) { message('Before first headline at position ' + (off + 1)); return; }
+    const at = (n) => text.split('\n').slice(0, n).reduce((s, x) => s + x.length + 1, 0);
+    const m = markOf();
+    pushMark(Math.min(at(h.end), text.length));
+    m.active = true;
+    placeOffset(at(h.line));
+    paintOverlay();
+  },
   // M-h marks the element at point: the mark goes to its end and point to its beginning
   'mark-element': () => {
     const r = bufferMode() === 'org' ? elementAt(currentBuffer().text, cursorOffset()) : plain.paragraphAt(currentBuffer().text, cursorOffset());
@@ -5355,7 +5370,8 @@ const COMMANDS = {
   'promote-subtree': () => inTable() ? tableEdit(table.deleteColumn) : plainShift() || editHere((t, l) => changeLevel(t, l, -1, true), (t, l) => indentItem(t, l, -1, true)),
   'demote-subtree': () => inTable() ? tableEdit(table.insertColumn) : plainShift() || editHere((t, l) => changeLevel(t, l, 1, true), (t, l) => indentItem(t, l, 1, true)),
   // On a heading or in its body: a new sibling heading after the subtree, as C-RET does in Emacs.
-  'insert-heading': () => insertHeadingAfterSubtree(false),
+  'insert-heading': () => { if (kindAtCursor().kind === 'item') { message('Not at a heading'); return; } insertHeadingCommand({ a: 4 }); },
+  'insert-todo-heading-respect': () => { if (kindAtCursor().kind === 'item') { message('Not at a heading'); return; } insertHeadingCommand({ a: 4, todo: true }); },
   'todo': () => todoStep(1),
   'todo-next': () => shiftDayOrTodo(1),
   'todo-previous': () => shiftDayOrTodo(-1),
@@ -5370,8 +5386,17 @@ const COMMANDS = {
     if (arg?.list === 4) { withHeading((line) => { const p = cur.a.heads.find((x) => x.line === line).priority; message(`Priority is ${{ A: 2000, B: 1000, C: 0 }[p ?? 'B']}`); }); return; }
     withHeading(priorityDialog);
   },
+  'toggle-timestamp-type': () => {
+    const b = currentBuffer();
+    const r = toggleStampType(b.text, cursorOffset());
+    if (!r) { message('Not at a timestamp'); return; }
+    session.apply(b.id, { text: r.text }); placeOffset(r.pos);
+  },
+  'evaluate-time-range': () => { const r = evaluateRange(currentBuffer().text, cursorOffset()); message(r ? r.said : 'Not at a timestamp range, and none found in current line'); },
   'set-property': () => withHeading(setPropertyDialog),
+  'clone-subtree': () => withHeading(cloneSubtreeDialog),
   'delete-property': () => withHeading(deletePropertyDialog),
+  'insert-property-drawer': () => withHeading((line) => runEdit((t) => insertPropertyDrawer(t, line))),
   'set-tags': () => withHeading(setTagsDialog),
   'isearch-forward': () => startFind(false),
   'isearch-backward': () => startFind(true),
@@ -5423,18 +5448,16 @@ const COMMANDS = {
     if (arg?.list && inItem()) { listEdit((t, l, c, region) => lists.boxCommand(t, l, c, { list: arg.list >= 16 ? 16 : 4, region })); return; }
     const at = editor.selectionStart;
     const col = at - lineOffset(currentBuffer().text, lineAt(cur.proj, at));
-    const here = kindAtCursor();
-    if (here.kind === 'item' && !/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?\[[ X-]\]/.test(currentBuffer().text.split('\n')[here.line]) && !updateCookieAt(currentBuffer().text, here.line, col)) { listEdit(lists.repair); return; }
     const r = runEdit((t) => updateCookieAt(t, lineAt(cur.proj, at), col, { click: true }) ?? toggleCheckbox(t, kindAtCursor().line, { fix: true }));
     if (!r) message('Nothing to do here'); else if (r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
   },
   'insert-heading-here': () => {
     // C-u puts the heading after the subtree at point, C-u C-u at the end of the tree above it
-    if (arg?.list) { insertHeadingAfterSubtree(arg.list >= 16); return; }
-    if (inTable()) { tableEdit(table.splitField); return; }
-    if (inItem() && listEdit((t, l, c) => lists.insertItem(t, l, c))) return;
-    const r = runEdit((t) => insertHeadingHere(t, cursorOffset())); if (r) placeOffset(r.pos); },
-  'insert-todo-item': () => { if (!inItem()) { message('Not at a list item', true); return; } listEdit((t, l, c) => lists.insertItem(t, l, c, { box: true })); },
+    if (arg?.list && kindAtCursor().kind === 'item') { message('Not at a heading'); return; }
+    if (!arg?.list && inTable()) { tableEdit(table.splitField); return; }
+    if (!arg?.list && inItem() && listEdit((t, l, c) => lists.insertItem(t, l, c))) return;
+    insertHeadingCommand({ a: arg?.list >= 16 ? 16 : arg?.list ? 4 : 0 }); },
+  'insert-todo-item': () => { if (!inItem()) { insertHeadingCommand({ a: arg?.list >= 16 ? 16 : 0, todo: true }); return; } listEdit((t, l, c) => lists.insertItem(t, l, c, { box: true })); },
   'ctrl-c-minus': () => ctrlCMinus(),
   'add-note': async () => {
     const hd = enclosingHead();
@@ -6623,8 +6646,7 @@ async function setTagsDialog(line) {
   const hd = cur.a.heads.find((x) => x.line === line);
   const value = await askText({ prompt: 'Tags:', title: 'Tags', help: 'Separate tags with a colon, for example work:home.', value: hd.tags.join(':'), ok: 'Set' });
   if (value === undefined) return;
-  const tags = value.split(':').map((s) => s.trim()).filter(Boolean);
-  if (tags.some((t) => !/^[\p{L}\p{N}_@#%]+$/u.test(t))) { message('Tags can have letters, digits and _ @ # %', true); return; }
+  const tags = value.split(/[^\p{L}\p{N}_@#%]+/u).filter(Boolean); // anything that cannot be in a tag separates tags, as in Emacs
   runEdit((t) => setTags(t, line, tags, tagsColumn()));
 }
 
@@ -6646,6 +6668,20 @@ const matchWords = (typed, ...fields) => {
   const hay = fields.join(' ').toLowerCase();
   return typed.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 };
+
+/** C-c C-x c: copies the subtree N times with its time stamps moved on by the shift each time. */
+async function cloneSubtreeDialog(line) {
+  const count = await askText({ prompt: 'Number of clones to produce:', title: 'Clone subtree', value: '1', ok: 'Next' });
+  if (count === undefined) return;
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 1) { message('Number of clones to produce must be at least 1', true); return; }
+  const text = await askText({ prompt: 'Date shift per clone (e.g. +1w, empty to keep dates):', title: 'Clone subtree', value: '', ok: 'Clone' });
+  if (text === undefined) return;
+  let shift;
+  try { shift = parseShift(text); } catch (e) { message(e.message, true); return; }
+  const r = runEdit((t) => cloneSubtree(t, line, n, shift, { newId: () => crypto.randomUUID() }));
+  if (r) message(`Cloned ${n} ${n === 1 ? 'time' : 'times'}`);
+}
 
 async function setPropertyDialog(line) {
   const names = propertyNames(currentBuffer().text);
@@ -6826,7 +6862,7 @@ async function headingDo(what0, hd, line, next) {
   else if (what === 'heading-text') await withFocus({ line }, () => listEdit(lists.toggleHeading));
   else if (what === 'insert-todo') {
     const title = await askTitle('New TODO heading', '');
-    if (title !== undefined) runEdit((t) => { const r = withNotes(insertHeadingAfter(t, line, `TODO ${title}`)); return { ...r, text: updateAncestors(r.text, r.line) }; }); // the parent's cookie counts the new task (conformance 0.1.204)
+    if (title !== undefined) runEdit((t) => { const r = withNotes(insertHeadingAfter(t, line, `${newTodoKeyword(t, line)} ${title}`)); return { ...r, text: updateAncestors(r.text, r.line) }; }); // the parent's cookie counts the new task (conformance 0.1.204)
   }
   else if (what === 'timestamp') await addTimestampBody(hd);
   else if (what === 'cut-subtree') subtreeKill(true, line);
@@ -6933,7 +6969,7 @@ async function pickHeading() {
   return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
 }
 const HEADING_NAMES = ['org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
-  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in', 'org-encrypt-entry', 'org-decrypt-entry',
+  'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-insert-todo-heading-respect-content', 'org-mark-subtree', 'org-clone-subtree-with-time-shift', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in', 'org-encrypt-entry', 'org-decrypt-entry',
   'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
   'org-attach', 'org-attach-attach', 'org-attach-new', 'org-attach-url', 'org-attach-open', 'org-attach-buffer', 'org-attach-reveal-in-emacs', 'org-attach-delete-one', 'org-attach-delete-all', 'org-attach-set-directory', 'org-attach-unset-directory', 'org-attach-sync'];
 const ITEM_NAMES = ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-ctrl-c-star', 'org-sort', 'org-list-repair', 'org-insert-todo-heading'];

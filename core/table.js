@@ -23,7 +23,7 @@ export function stringWidth(s) {
 
 /** org-table-number-regexp: what makes a field a number when a column is aligned. */
 /** The width of a field as Org lays it out: a link counts as the text shown for it, [[target][description]] as description. */
-const cellWidth = (c) => stringWidth(c.includes('[[') ? c.replace(/\[\[(?:[^\][]|\\.)*\]\[((?:[^\][]|\\.)*)\]\]/g, '$1').replace(/\[\[((?:[^\][]|\\.)*)\]\]/g, '$1') : c);
+const cellWidth = (c) => stringWidth(c.includes('[[') ? c.replace(/\[\[(?:[^\][]|\\.)*\]\[([\s\S]+?)\]\]/g, '$1').replace(/\[\[((?:[^\][]|\\.)*)\]\]/g, '$1').replace(/\u200b/g, 'x') : c);
 const NUMBER = /^([<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%:]*|0[xX][0-9a-fA-F]+|nan|[-+]?inf)$/i;
 /** org-table-number-fraction: the share of numbers that right-aligns a column. */
 const NUMBER_FRACTION = 0.5;
@@ -57,9 +57,23 @@ export function tableAt(text, line) {
 /** The 0-based index of the field the column is in; -1 before the first bar. A bar belongs to the field on its left. */
 function fieldAt(s, col) {
   let n = 0;
-  for (let i = 0; i < Math.min(col, s.length); i++) if (s[i] === '|') n++;
+  const rule = /^\s*\|[-+]*\|?\s*$/.test(s); // on a rule the + signs divide the columns too
+  for (let i = 0; i < Math.min(col, s.length); i++) if (s[i] === '|' || (rule && s[i] === '+')) n++;
   return n - 1;
 }
+
+// org-table-copy-increment and org-table-tab-jumps-over-hlines, as the init file or the settings give them.
+let tableSettings = () => ({ increment: true, jump: true });
+export const tableSettingsFrom = (get) => { tableSettings = get; };
+
+/** Where a column is in a row line, as Org's data-field check sees it: before the first bar, after a last bar with nothing behind it, or inside a field. */
+const place = (s, col) => {
+  const c = Math.min(col, s.length);
+  if (c <= s.indexOf('|')) return 'before';
+  const last = s.lastIndexOf('|');
+  return c > last && s.slice(last + 1).trim() === '' ? 'end' : 'in';
+};
+const NOT_FIELD = 'Not in table data field';
 
 const barAt = (s, k) => { let at = -1; for (let i = 0; i <= k; i++) at = s.indexOf('|', at + 1); return at; };
 /** Where the cursor goes when moving into field k of an aligned line: two columns after its bar. */
@@ -179,8 +193,18 @@ export function nextField(text, line, col) {
   const idx = t.rows[line - t.start].rule ? -1 : fieldAt(t.lines[line], col);
   const { lines, n } = layout(t.rows, t.indent);
   let out = splice(text, t.start, t.end, lines);
+  if (t.rows[line - t.start].rule && !tableSettings().jump && line + 1 < t.end && t.rows[line + 1 - t.start].rule) {
+    const add = [...lines.slice(0, line - t.start + 1), emptyRow(n), ...lines.slice(line - t.start + 1)];
+    return goField(splice(text, t.start, t.end, layout(add.map(readRow), t.indent).lines), line + 1, 0);
+  }
   if (t.rows[line - t.start].rule) { for (let i = line + 1; i < t.end; i++) if (!t.rows[i - t.start].rule) return goField(out, i, 0); }
   else if (idx + 1 < n) return goField(out, line, idx + 1);
+  // with the jump over rules off, the row after a rule-bounded one is a new row where the cursor is
+  const nextRule = line + 1 < t.end && t.rows[line + 1 - t.start].rule;
+  if (nextRule && !tableSettings().jump) {
+    const add = [...lines.slice(0, line - t.start + 1), emptyRow(n), ...lines.slice(line - t.start + 1)];
+    return goField(splice(text, t.start, t.end, layout(add.map(readRow), t.indent).lines), line + 1, 0);
+  }
   for (let i = line + 1; i < t.end; i++) if (!t.rows[i - t.start].rule) return goField(out, i, 0);
   const add = [...lines, emptyRow(n)];
   out = splice(text.endsWith('\n') || t.end < t.lines.length ? text : `${text}\n`, t.start, t.end, layout(add.map(readRow), t.indent).lines);
@@ -209,12 +233,21 @@ export function nextRow(text, line, col) {
   const nextIsRow = line + 1 < t.end && !t.rows[line + 1 - t.start].rule;
   if (nextIsRow) return goField(splice(text, t.start, t.end, lines), line + 1, Math.min(idx, n - 1));
   const add = [...lines.slice(0, line - t.start + 1), emptyRow(n), ...lines.slice(line - t.start + 1)];
-  return goField(splice(text, t.start, t.end, layout(add.map(readRow), t.indent).lines), line + 1, Math.min(idx, n - 1));
+  const base = text.endsWith('\n') || line + 1 < t.lines.length ? text : `${text}\n`; // a row added at the end of the file ends in a newline
+  return goField(splice(base, t.start, t.end, layout(add.map(readRow), t.indent).lines), line + 1, Math.min(idx, n - 1));
 }
 
 const LAST_NUMBER = /^(.*?)([-+]?\d+(?:\.\d+)?)([^0-9]*)$/;
 /** S-RET adds one to the last number of a field it copies (org-table-copy-increment); a date counts its year up and a time its hours. */
-const increment = (v) => {
+const increment = (v, prev = null) => {
+  if (!tableSettings().increment) return v;
+  // under a number that came from a number the step is the same again: 10 over 9 makes 11, 9 over 10 makes 8
+  const a = LAST_NUMBER.exec(v);
+  const b = prev === null ? null : LAST_NUMBER.exec(prev);
+  if (a && b && /^[-+]?\d+(?:\.\d+)?$/.test(v.trim()) && /^[-+]?\d+(?:\.\d+)?$/.test(prev.trim())) {
+    const x = Number(a[2]);
+    return `${Math.round((x + (x - Number(b[2]))) * 1e10) / 1e10}`;
+  }
   const date = /^(\d{4})(-\d\d-\d\d)$/.exec(v);
   if (date) return `${Number(date[1]) + 1}${date[2]}`;
   const time = /^(\d+)(:\d\d(?::\d\d)?)$/.exec(v);
@@ -227,22 +260,25 @@ const increment = (v) => {
 const setCell = (row, j, value, n) => { const cells = [...row.cells]; while (cells.length < n) cells.push(''); cells[j] = value; return `${row.indent}|${cells.map((c) => ` ${c} `).join('|')}|`; };
 
 /** S-RET: fills an empty field from above, or copies a field down to the next row; numbers count up. */
-export function copyDown(text, line, col) {
+export function copyDown(text, line, col, count = 1) {
   const t = load(text, line);
-  if (!t || t.rows[line - t.start].rule) return { ...here(text, line, col), ...NOT_IN_TABLE };
+  if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
+  if (t.rows[line - t.start].rule || place(t.lines[line], col) !== 'in') return { ...here(text, line, col), error: NOT_FIELD };
   const j = Math.max(0, fieldAt(t.lines[line], col));
   const n = columnInfo(t.rows).n;
   const row = t.rows[line - t.start];
   const redo = (lines, to) => { const out = splice(text, t.start, t.end, layout(lines.map(readRow), t.indent).lines); return goField(out, to, j); };
   const lines = t.lines.slice(t.start, t.end);
   if ((row.cells[j] ?? '') === '') {
+    let seen = 0;
     for (let i = line - 1; i >= t.start; i--) {
       const r = t.rows[i - t.start];
-      if (!r.rule && (r.cells[j] ?? '') !== '') { lines[line - t.start] = setCell(row, j, increment(r.cells[j]), n); return redo(lines, line); }
+      if (!r.rule && (r.cells[j] ?? '') !== '' && ++seen === count) { lines[line - t.start] = setCell(row, j, increment(r.cells[j]), n); return redo(lines, line); }
     }
     return { ...here(text, line, col), error: 'No non-empty field found' };
   }
-  const value = increment(row.cells[j]);
+  const above = line - 1 >= t.start && !t.rows[line - 1 - t.start].rule ? t.rows[line - 1 - t.start].cells[j] ?? null : null;
+  const value = increment(row.cells[j], above);
   const below = line + 1 < t.end && !t.rows[line + 1 - t.start].rule;
   if (below) lines[line + 1 - t.start] = setCell(t.rows[line + 1 - t.start], j, value, n);
   else lines.splice(line + 1 - t.start, 0, setCell(readRow(emptyRow(n)), j, value, n));
@@ -280,16 +316,14 @@ export function insertHline(text, line, col, above = false) {
   let c = col;
   let rows = t.rows;
   if (t.rows[line - t.start].rule) {
-    const a = align(text, line, col);
-    base = a.text;
-    c = 1;
-    const t2 = load(base, line);
-    rows = t2.rows;
-    const rule = t2.lines[line];
-    return here(splice(base, line + 1, line + 1, [rule]), line, c);
+    if (/^\s*\|-*$/.test(t.lines[line])) { // the short form |- is widened by aligning
+      const a = align(text, line, col);
+      return here(splice(a.text, line + 1, line + 1, [load(a.text, line).lines[line]]), line, 1);
+    }
+    return here(splice(text, line + 1, line + 1, [t.lines[line]]), line, 1); // on a full rule, another like it below, without aligning
   }
   const raw = rows[line - t.start].raw;
-  const rule = `${t.indent}|${(raw.length ? raw : ['']).map((r) => '-'.repeat(r.length)).join('+')}|`;
+  const rule = `${t.indent}|${(raw.length ? raw : ['']).map((r) => '-'.repeat(stringWidth(r))).join('+')}|`;
   const at = above ? line : line + 1;
   if (!above && at === t.lines.length && !text.endsWith('\n')) return here(`${text}${rule}\n`, t.start, t.indent.length + 2); // Org 9.7.11 does this: the rule lands on the last row's line
   return here(splice(base, at, at, [rule]), above ? line + 1 : line, c);
@@ -300,13 +334,14 @@ export function hlineAndMove(text, line, col) {
   const r = insertHline(text, line, col, false);
   if (r.error) return r;
   const t = load(r.text, line);
+  if (!t || r.text.split('\n')[line + 1] === undefined) return r; // the rule landed on the last row's line
   const idx = Math.max(0, fieldAt(linesOf(text)[line], col));
   const { lines, n } = layout(t.rows, t.indent);
   const at = line + 2;
   const hasRow = at < t.end && !t.rows[at - t.start].rule;
-  if (hasRow) return goField(splice(r.text, t.start, t.end, lines), at, Math.min(idx, n - 1));
+  if (hasRow) return goField(splice(r.text, t.start, t.end, lines), at, 0); // the first field of the row after the rule
   const add = [...lines.slice(0, at - t.start), emptyRow(n), ...lines.slice(at - t.start)];
-  return goField(splice(r.text, t.start, t.end, layout(add.map(readRow), t.indent).lines), at, Math.min(idx, n - 1));
+  return goField(splice(r.text, t.start, t.end, layout(add.map(readRow), t.indent).lines), at, 0);
 }
 
 /** M-up and M-down: swaps the line with its neighbor in the table. */
@@ -327,7 +362,8 @@ export function deleteRow(text, line, col) {
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
   const lines = t.lines.slice(t.start, t.end);
   lines.splice(line - t.start, 1);
-  const out = splice(text, t.start, t.end, lines);
+  const lastLine = line === t.lines.length - 1;
+  const out = splice(text, t.start, t.end, lines) + (lastLine && !text.endsWith('\n') && lines.length ? '\n' : ''); // the line before keeps its newline
   if (lines.length === 0) return here(out, Math.min(line, Math.max(0, linesOf(out).length - 1)), 0);
   const to = Math.min(line, t.start + lines.length - 1);
   return here(out, to, Math.min(col, linesOf(out)[to].length));
@@ -341,7 +377,8 @@ export function insertRow(text, line, col, below = false) {
   const lines = t.lines.slice(t.start, t.end);
   const at = line - t.start + (below ? 1 : 0);
   lines.splice(at, 0, emptyRow(n));
-  const out = splice(text, t.start, t.end, layout(lines.map(readRow), t.indent).lines);
+  const base = text.endsWith('\n') || at + t.start < t.lines.length ? text : `${text}\n`; // a row added after the last line of the file ends in a newline
+  const out = splice(base, t.start, t.end, layout(lines.map(readRow), t.indent).lines);
   return goField(out, t.start + at, 0);
 }
 
@@ -355,10 +392,11 @@ function mapColumns(t, fn) {
 export function moveColumn(text, line, col, dir) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
+  if (place(t.lines[line], col) !== 'in') return { ...here(text, line, col), error: NOT_FIELD };
   const idx = Math.max(0, fieldAt(t.lines[line], col));
   const { n } = columnInfo(t.rows);
   const to = idx + dir;
-  if (to < 0 || to >= n) return { ...here(text, line, col), error: `Cannot move column ${dir < 0 ? 'left' : 'right'}` };
+  if (to < 0 || to >= n) return { ...here(text, line, col), error: `Cannot move column further ${dir < 0 ? 'left' : 'right'}` };
   const rows = mapColumns(t, (cells, had) => { if (had > Math.max(idx, to)) [cells[idx], cells[to]] = [cells[to], cells[idx]]; return cells; });
   return goField(splice(text, t.start, t.end, layout(rows.map(readRow), t.indent).lines), line, to);
 }
@@ -367,7 +405,8 @@ export function moveColumn(text, line, col, dir) {
 export function deleteColumn(text, line, col) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
-  const idx = Math.max(0, fieldAt(t.lines[line], col));
+  if (place(t.lines[line], col) === 'before') return { ...here(text, line, col), error: NOT_FIELD };
+  const idx = Math.min(Math.max(0, fieldAt(t.lines[line], col)), columnInfo(t.rows).n - 1); // after the last bar it is the last column
   const rows = mapColumns(t, (cells) => { cells.splice(idx, 1); return cells; });
   if (columnInfo(t.rows).n <= 1) return here(splice(text, t.start, t.end, rows.map(() => `${t.indent}||`)), line, t.indent.length + 1);
   const out = splice(text, t.start, t.end, layout(rows.map(readRow), t.indent).lines);
@@ -386,8 +425,8 @@ export function insertColumn(text, line, col) {
   return goField(out, line, idx);
 }
 
-/** Alphabetic order as Emacs gives it here: letters compared without case and accents, ties kept in order. */
-const COLLATE = new Intl.Collator('en', { sensitivity: 'base' });
+/** Alphabetic order as Emacs gives it here: letters compared without case and accents, punctuation and spaces ignored, ties kept in order. */
+const COLLATE = new Intl.Collator('en', { sensitivity: 'base', ignorePunctuation: true });
 
 /** The number a field starts with, or 0 (string-to-number). */
 const toNumber = (s) => { const m = /^[ \t]*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(s); return m ? Number(m[0]) : 0; };
@@ -407,7 +446,7 @@ export function sortRows(text, line, col, kind, fn = null) {
   if (!/^[antfANTF]$/.test(kind)) return { ...here(text, line, col), error: `Invalid sorting type ‘${kind}’` };
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
-  if (t.rows[line - t.start].rule) return { ...here(text, line, col), error: 'Not in a sorting section' };
+  if (t.rows[line - t.start].rule || place(t.lines[line], col) === 'end') return { ...here(text, line, col), error: NOT_FIELD };
   const idx = Math.max(0, fieldAt(t.lines[line], col));
   let from = line;
   let to = line;
@@ -431,8 +470,8 @@ export function sortRows(text, line, col, kind, fn = null) {
     try { order = fn.order(entries, kind === 'F').map((k) => from + k); } catch (e) { return { ...here(text, line, col), error: e.message }; } // an error in the user's function leaves the table as it was
   } else {
     order = Array.from({ length: to - from + 1 }, (_, k) => from + k).map((i) => ({ i, k: key(i) }));
-    order.sort((a, b) => cmp(a.k, b.k) || a.i - b.i);
-    if (kind !== lower) order.reverse();
+    const sign = kind !== lower ? -1 : 1; // a capital reverses the order, and rows that compare equal keep theirs
+    order.sort((a, b) => sign * cmp(a.k, b.k) || a.i - b.i);
     order = order.map((o) => o.i);
   }
   const lines = t.lines.slice(t.start, t.end);
@@ -463,7 +502,8 @@ export function createTable(text, line, columns = 5, rows = 2, col = 0) {
   const after = here0.slice(col);
   if (before.trim() === '') {
     const add = (rows > 1 ? [cell, rule, ...Array(rows - 1).fill(cell)] : [cell]).map((x) => before + x);
-    return here(ls.length === 0 ? `${add.join('\n')}\n` : splice(text, at, at, add), at, 0);
+    const out = ls.length === 0 ? `${add.join('\n')}\n` : splice(text, at, at, add);
+    return tableAt(text, at) ? here(align(out, at, 0).text, at, 0) : here(out, at, 0); // inside a table the new rows join it and the table is aligned
   }
   // Org 9.7.11 observed: with text before the cursor the rule comes first and the row before it is not made
   const add = [before, rule, ...Array(rows).fill(cell), ...(after === '' ? [] : [after])];
@@ -493,7 +533,9 @@ export function splitDelimited(lines, sep = 'guess') {
     if (how === 'tab') return bars(l.split('\t'));
     if (how === 'comma') return bars(csv(l));
     if (typeof how === 'number') return bars(l.trim().split(new RegExp(` {${how},}|\\t+`)));
-    return bars(l.split(new RegExp(how)));
+    const parts = l.split(new RegExp(how));
+    if (parts.length > 1 && parts[parts.length - 1] === '') parts.pop(); // a separator at the end of a line makes no empty field
+    return bars(parts);
   });
 }
 
@@ -517,6 +559,12 @@ export function importText(text, offset, imported, sep = 'guess') {
   const from = text.slice(0, offset).split('\n').length - 1;
   const to = from + imported.replace(/\n$/, '').split('\n').length;
   return convertRegion(t, from, to, sep);
+}
+
+/** Whether the position is in a data field of a table row (not on a rule, before the first bar or after the last one). */
+export function inDataField(text, line, col) {
+  const t = load(text, line);
+  return !!t && !t.rows[line - t.start].rule && place(t.lines[line], col) === 'in';
 }
 
 /** The table as rows of strings, with 'hline' for each rule (org-table-to-lisp). */
@@ -584,7 +632,7 @@ export function setField(text, line, j, value) {
 /** org-table-sum without a region: the numbers in the field's column, as Emacs prints them; null outside a table. */
 export function sumColumn(text, line, col) {
   const t = load(text, line);
-  if (!t) return null;
+  if (!t || place(t.lines[line], col) !== 'in') return null;
   const j = Math.max(fieldAt(t.lines[line], col), 0);
   let sum = 0;
   for (const r of t.rows) if (!r.rule && NUMBER.test((r.cells[j] ?? '').trim())) sum += Number((r.cells[j]).trim());
@@ -595,12 +643,12 @@ export function sumColumn(text, line, col) {
 export function blankField(text, line, col) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
-  if (t.rows[line - t.start].rule) return { ...here(text, line, col), error: 'Not in table data field' };
+  if (t.rows[line - t.start].rule || place(t.lines[line], col) !== 'in') return { ...here(text, line, col), error: NOT_FIELD };
   const s = t.lines[line];
   const j = Math.max(fieldAt(s, col), 0);
   const from = barAt(s, j) + 1;
   const to = s.indexOf('|', from) < 0 ? s.length : s.indexOf('|', from);
-  const next = `${s.slice(0, from)}${' '.repeat(to - from)}${s.slice(to)}`;
+  const next = `${s.slice(0, from)}${' '.repeat(stringWidth(s.slice(from, to)))}${s.slice(to)}`;
   return here(splice(text, line, line + 1, [next]), line, fieldStart(next, j));
 }
 

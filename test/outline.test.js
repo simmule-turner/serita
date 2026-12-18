@@ -133,7 +133,7 @@ test('tags are set at column 77 and removed again', () => {
 test('a checkbox toggles between [ ] and [X]', () => {
   assert.equal(toggleCheckbox('- [ ] a\n', 0).text, '- [X] a\n');
   assert.equal(toggleCheckbox('  1. [X] a\n', 0).text, '  1. [ ] a\n');
-  assert.equal(toggleCheckbox('- plain\n', 0), null);
+  assert.equal(toggleCheckbox('- plain\n', 0).text, '- plain\n'); // an item with no box changes nothing itself (conformance 0.1.214)
 });
 
 test('list items own the deeper-indented lines under them, and fold like headings', () => {

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
-import { insertHeadingHere } from '../core/outline-edit.js';
+import { insertHeading } from '../core/outline-edit.js';
+const insertHeadingHere = (t, pos) => { const line = t.slice(0, pos).split('\n').length - 1; return insertHeading(t, line, pos - (t.lastIndexOf('\n', pos - 1) + 1), { blank: 'nil' }); };
 import { analyze, cycle } from '../core/outline.js';
 
 test('line numbers and starts', () => {
@@ -43,6 +44,7 @@ test('insert heading at point: above, below, split, convert', () => {
   assert.equal(insertHeadingHere(t, 4).text, '* A\n* body\n** B\n');
   assert.equal(insertHeadingHere(t, 9).text, '* A\nbody\n** \n** B\n');
   assert.equal(insertHeadingHere('text', 2).text, 'te\n* xt');
+  assert.equal(insertHeading('* One\n\nbody\n', 0, 0).text, '\n* \n\n* One\n\nbody\n'); // org-blank-before-new-entry auto, blank lines in the buffer (Emacs 30.1)
 });
 
 test('TAB goes on from the remembered state, and skips children only when there are none', () => {

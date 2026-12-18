@@ -44,3 +44,28 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: links and markup
 - Link types that need other programs (info, gnus, rmail, mhe, bbdb, w3m, eww, bibtex, docview): they are kept and exported, and opening one says it is not supported.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
+
+* Later: agenda settings
+- Agenda variables that change what Emacs lists and that Serita does not have yet (conformance 0.1.219): the skip-if-done family (scheduled, deadline, timestamp), skip-scheduled-if-deadline-is-shown, skip-deadline-prewarning-if-scheduled, org-scheduled-delay-days, show-future-repeats, prefer-last-repeat, entry-types, include-deadlines, deadline-warning-days, show-all-dates, timegrid-use-ampm, time-leading-zero, a custom time grid, max-entries, max-todos, max-tags, max-effort, remove-tags, hide-tags-regexp, todo-keyword-format, prefix-format variants, start-on-weekday, the todo-ignore family, skip-archived-trees and sorting by time.
+- Agenda log mode (org-agenda-start-with-log-mode and its items), block agendas (separator, compact blocks, overriding header) and the habit settings are not probed yet.
+- The oracle's results are in the round 219 files; a comparer needs each setting mapped to an agenda option.
+
+* Later: export settings
+- Export variables that change what Emacs writes and that Serita does not have yet (conformance 0.1.220, 147 probes): ASCII (charset, text width, margins, bullets, underline, headline spacing, footnotes section, table lines), HTML (doctype, container element, divs, head and meta tags, checkbox type, table tags and attributes, id and class prefixes, footnote format, postamble and preamble formats, inline images, LaTeX fragments, indent, wrap of source lines), LaTeX (classes, default packages, hyperref template, listings backend, caption position, table environment and booktabs, image size, title and TOC commands, headline format).
+- ~#+ATTR_HTML: :textarea t~ on a source block is not supported; one probe gave ~<textarea cols="80" rows="1">~ for one line, which does not show how the size is chosen.
+- With ~e:nil f:nil~ after a bare ~:nil~ in one OPTIONS line, Emacs still converted entities in HTML and LaTeX; Serita follows each option on its own, which matches the single-option probes.
+- ASCII: a paragraph line that starts with ~*~ keeps its star in Serita; Emacs drops it. Table rule width for ragged tables and the line width with ~\n:t~ differ by a character or two.
+- The oracle's results are in the round 220 files; a comparer needs each setting mapped to an export option.
+
+* Later: block agendas
+- Custom agenda commands (several blocks in one view) are not in Serita. Conformance 0.1.223 (435 probes, Emacs 30.1) shows how Emacs lays them out. Blocks are joined by a blank line, the separator (default 79 =), and a blank line; ~org-agenda-block-separator~ takes a character (a line of 79), a string (printed as given) or nil (no line and no blank lines); a header line is written for each block (the overriding header replaces it, an empty one leaves a blank line); compact blocks drop the separator and the block headers, keeping only the day heading; a ~(tags "")~ block is the error "Invalid match tag"; an empty ~(todo "")~ means all keywords.
+- The raw results are kept with the probe files (round 223).
+
+* Later: round 224 differences (Emacs 30.1)
+- Properties: setting TODO as a property changes the keyword in Emacs; a property drawer before the first heading (file level) is not supported; org-use-property-inheritance, inheritance with a plus-suffixed name (Z+), #+PROPERTY keywords that accumulate with M+, and allowed values (X_ALL with S-C-right) are not in Serita.
+- Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.
+- Sparse trees: org-show-context-detail variants (local, lineage, tree, canonical), org-reveal, narrowing, /DONE with the todo-only form, and an empty match with the todo-only form.
+- Fill: justify on a checkbox item spreads the extra blanks differently (the blank after the box takes one).
+- Checkbox: org-toggle-checkbox on a heading acts on the checkboxes of its section; org-move-subtree-up and -down work from the body text of an entry (Serita has no command for either).
+- Archive: Emacs 30.1 adds no "Archived entries from file" note when a new heading is made in the same file for a file that starts with #+TITLE and already has an Archive heading, but the older answers (0.1.215) do add it; the rule that tells them apart is not found. The :ARCHIVE: property (an archive location per entry) is not read.
+- Link insert: an inactive region is not used by Emacs in batch; nothing to do.

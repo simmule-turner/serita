@@ -15,11 +15,14 @@ import { parseNodes, DEFAULT_TODO } from './parse.js';
 export function todoOptions(text) {
   const sequences = [];
   const marks = {};
+  const keys = {};
   for (const m of text.matchAll(/^[ \t]*#\+(?:SEQ_TODO|TYP_TODO|TODO):[ \t]*(.*)$/gim)) {
     const words = m[1].trim().split(/\s+/).filter(Boolean);
     const bar = words.indexOf('|');
     const clean = (w) => w.replace(/\(.*\)$/, '');
     for (const w of words) {
+      const k = /^(.+?)\(([^@!/)\s])/.exec(w); // WORD(key): the letter that picks the keyword in the fast selection
+      if (k) keys[k[1]] = k[2];
       // WORD(key@/!): what is logged on entering the state (before the /) and on leaving it (after): @ asks for a note, ! records the time
       const m = /^(.+?)\((?:[^@!/)]*)([@!])?(?:\/([@!])?)?\)$/.exec(w);
       if (m && (m[2] || m[3])) marks[m[1]] = { enter: { '@': 'note', '!': 'time' }[m[2]] ?? null, leave: { '@': 'note', '!': 'time' }[m[3]] ?? null };
@@ -29,7 +32,7 @@ export function todoOptions(text) {
     if (open.length + done.length > 0) sequences.push({ open, done });
   }
   if (sequences.length === 0) sequences.push({ open: [...DEFAULT_TODO.open], done: [...DEFAULT_TODO.done] });
-  return { sequences, marks, open: sequences.flatMap((s) => s.open), done: sequences.flatMap((s) => s.done) };
+  return { sequences, marks, keys, open: sequences.flatMap((s) => s.open), done: sequences.flatMap((s) => s.done) };
 }
 
 /**

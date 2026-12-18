@@ -6,7 +6,7 @@ import { analyze } from './outline.js';
 import { readForms, isSym } from './lisp-read.js';
 import { emacsRegexp } from './regexp.js';
 import { propertiesOf, setProperty } from './properties.js';
-import { DEFAULT_TAGS_COLUMN, setTags } from './outline-edit.js';
+import { DEFAULT_TAGS_COLUMN, setTags, recountHeadingCookie } from './outline-edit.js';
 import { relevel } from './subtree.js';
 import { formatStamp } from './timestamp.js';
 import { ensureDay } from './datetree.js';
@@ -193,6 +193,9 @@ export function parseArchiveLocation(loc, fileName) {
   return { file: file === '' ? null : file, heading: heading === '' ? null : heading, datetree };
 }
 
+/** The heading an archive location names is the line itself, stars and tags included: `** Archive` is not `* Archive` (Emacs 30.1, conformance 0.1.224). */
+const headingIs = (lines, h, heading, title) => (/^\*+\s/.test(heading) ? lines[h.line].text.replace(/\s+$/, '') === heading.replace(/\s+$/, '').replace(/^(\*+)\s+/, '$1 ') : h.title === title);
+
 const ensureBlankBefore = (lines, at) => { if (at > 0 && lines[at - 1].text.trim() !== '') { if (lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' }; lines.splice(at, 0, { text: '', eol: '\n' }); return at + 1; } return at; };
 
 /**
@@ -229,15 +232,16 @@ export const ARCHIVE_CONTEXT = ['time', 'file', 'olpath', 'category', 'todo', 'i
  * @param {{ fileName: string, category: string, location: string, now: Date, archiveText: string|null }} o archiveText is the text of the archive file, null when it does not exist yet
  * @returns {{ text: string, archive: { file: string, text: string }|null, message: string }}
  */
-export function archiveSubtree(text, line, { fileName, category, location, now, archiveText, column = DEFAULT_TAGS_COLUMN, markDone = null, contextInfo = ARCHIVE_CONTEXT, reverse = false }) {
+export function archiveSubtree(text, line, { fileName, category, location, now, archiveText, column = DEFAULT_TAGS_COLUMN, markDone = null, contextInfo = ARCHIVE_CONTEXT, reverse = false, inheritTags = 'infile' }) {
   const doneWords = analyze(text).todo.done;
   const done = markDone === null ? null : markDone === true || !doneWords.includes(markDone) ? doneWords[0] : markDone; // a word that is no done keyword gives the first one, as Emacs does
   const before = analyze(text).heads.find((x) => x.line === line);
-  // org-archive-mark-done: a TODO heading that is not done yet is marked done first; the saved state is the one it had.
-  if (done && before?.todo && !analyze(text).todo.done.includes(before.todo)) {
+  // org-archive-mark-done: a heading that is not done yet is marked done first, one with no keyword too; the saved state is the one it had (conformance 0.1.215).
+  if (done && !(before?.todo && doneWords.includes(before.todo))) {
     const ls = splitLines(text);
-    ls[line] = { ...ls[line], text: ls[line].text.replace(new RegExp(`^(\\*+ +)${before.todo}(?=\\s|$)`), `$1${done}`) };
+    ls[line] = { ...ls[line], text: before?.todo ? ls[line].text.replace(new RegExp(`^(\\*+ +)${before.todo}(?=\\s|$)`), `$1${done}`) : ls[line].text.replace(/^(\*+ +)/, `$1${done} `) };
     text = join(ls);
+    if (before?.tags.length) text = setTags(text, line, before.tags, column).text;
   }
   const loc = parseArchiveLocation(location, fileName);
   const a = analyze(text);
@@ -260,7 +264,7 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     const hm = /^(\*+)\s+(.*)$/.exec(loc.heading);
     const title = hm ? hm[2] : loc.heading;
     const within = day ? da.heads.filter((x) => x.line > day.line && x.line < day.end) : da.heads;
-    const h = within.find((x) => x.title === title);
+    const h = within.find((x) => headingIs(dlines, x, loc.heading, title));
     if (!h) {
       at = day ? day.end : ensureBlankBefore(dlines, dlines.length);
       if (dlines.length && dlines[dlines.length - 1].eol === '' && at === dlines.length) dlines[dlines.length - 1] = { ...dlines[dlines.length - 1], eol: '\n' };
@@ -271,13 +275,18 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     } else { level = h.level + 1; at = reverse ? h.bodyEnd : h.end; }
   } else if (reverse && !day) at = da.heads[0]?.line ?? dlines.length;
   const sameHeadEnd = sameFile ? head : null;
-  const { sub, rest } = cut(text, line, level, column);
+  const { sub, rest: cutRest } = cut(text, line, level, column);
+  // Emacs recounts the cookie of the parent of the heading the cursor lands on, the one that followed the entry (conformance 0.1.215)
+  const landed = analyze(cutRest).heads.find((x) => x.line === line);
+  const rest = landed?.parent ? recountHeadingCookie(cutRest, landed.parent.line) : cutRest;
   const entry = join(sub);
   let own = category;
   for (let x = head; x; x = x.parent) { const p = propertiesOf(text, x.line).find(([n]) => n.toUpperCase() === 'CATEGORY'); if (p) { own = p[1]; break; } }
   const itags = []; for (let x = head.parent; x; x = x.parent) itags.unshift(...x.tags);
   const withProps = (() => {
     let t = entry;
+    // org-archive-subtree-add-inherited-tags: t always, infile only for an archive in the same file (conformance 0.1.215)
+    if (itags.length && (inheritTags === true || inheritTags === 't' || (inheritTags === 'infile' && sameFile))) t = setTags(t, 0, [...head.tags, ...itags.filter((x) => !head.tags.includes(x))], column).text;
     const stamp = formatStamp(now, { time: true, active: false }).slice(1, -1);
     const has = (k) => contextInfo.includes(k);
     if (has('time')) t = setProperty(t, 0, 'ARCHIVE_TIME', stamp).text;
@@ -286,21 +295,31 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     if (has('category')) t = setProperty(t, 0, 'ARCHIVE_CATEGORY', own).text;
     if (has('todo') && before.todo) t = setProperty(t, 0, 'ARCHIVE_TODO', before.todo).text;
     if (has('itags') && itags.length) t = setProperty(t, 0, 'ARCHIVE_ITAGS', itags.join(' ')).text;
+    if (has('ltags') && head.tags.length) t = setProperty(t, 0, 'ARCHIVE_LTAGS', head.tags.join(' ')).text; // the entry's own tags (conformance 0.1.224)
     return t;
   })();
   if (sameFile) {
     // the entry is cut from the file first, so the places in it have moved up
-    const base = splitLines(rest);
-    const ra = analyze(rest);
+    const base0 = loc.datetree ? ensureDay(rest, now, {}) : null; // a date tree in the same file (conformance 0.1.224)
+    const base = splitLines(base0 ? base0.text : rest);
+    const ra = analyze(base0 ? base0.text : rest);
     let pos = base.length; let lv = level;
-    if (loc.heading) {
+    const dayH = base0 ? ra.heads.find((x) => x.line === base0.line) : null;
+    if (dayH) { pos = dayH.end; lv = dayH.level + 1; }
+    if (loc.heading && dayH) {
       const hm = /^(\*+)\s+(.*)$/.exec(loc.heading); const title = hm ? hm[2] : loc.heading;
-      const h = ra.heads.find((x) => x.title === title);
-      if (!h) { pos = ensureBlankBefore(base, base.length); if (pos === base.length && base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' }; base.splice(pos, 0, { text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' }); pos = base.length; lv = (hm ? hm[1].length : 1) + 1; }
+      const h = ra.heads.find((x) => x.line > dayH.line && x.line < dayH.end && x.title === title);
+      if (!h) { base.splice(dayH.end, 0, { text: `${'*'.repeat(dayH.level + 1)} ${title}`, eol: '\n' }); pos = dayH.end + 1; lv = dayH.level + 2; }
+      else { pos = reverse ? h.bodyEnd : h.end; lv = h.level + 1; }
+    } else if (loc.heading) {
+      const hm = /^(\*+)\s+(.*)$/.exec(loc.heading); const title = hm ? hm[2] : loc.heading;
+      const h = ra.heads.find((x) => headingIs(base, x, loc.heading, title));
+      if (!h) { if (base.length && base[base.length - 1].eol === '') base[base.length - 1] = { ...base[base.length - 1], eol: '\n' }; base.push(...(head.end >= splitLines(text).length ? [] : splitLines(`${ARCHIVE_HEADER(fileName)}\n\n`)), { text: `${hm ? hm[1] : '*'} ${title}`, eol: '\n' }); pos = base.length; // a heading made in the same file comes with the "Archived entries" note unless the entry was the last in the file (conformance 0.1.215)
+        lv = (hm ? hm[1].length : 1) + 1; }
       else { pos = reverse ? h.bodyEnd : h.end; lv = h.level + 1; }
     }
     const e2 = splitLines(withProps.replace(/^\*+/, '*'.repeat(lv)));
-    pos = ensureBlankBefore(base, pos);
+    if (!dayH) pos = ensureBlankBefore(base, pos);
     base.splice(pos, 0, ...e2);
     return { text: join(base), archive: null, message: `Subtree archived under heading: ${loc.heading ?? ''}`.trim() };
   }
@@ -321,22 +340,22 @@ export function toggleArchiveTag(text, line, column) {
 }
 
 /** C-c C-x A: moves the subtree under an "Archive" heading, tagged ARCHIVE, among its parent's children. */
-export function archiveToSibling(text, line, { now, column = DEFAULT_TAGS_COLUMN }) {
+export function archiveToSibling(text, line, { now, column = DEFAULT_TAGS_COLUMN, heading = 'Archive' }) {
   const a = analyze(text);
   const head = a.heads.find((x) => x.line === line);
   if (!head) throw new Error('Not at a heading');
   const parentLine = head.parent ? head.parent.line : -1;
-  const { sub, rest } = cut(text, line, 1, column);
-  let t = rest;
+  const { sub, rest: cutRest } = cut(text, line, 1, column);
+  let t = head.parent ? recountHeadingCookie(cutRest, head.parent.line) : cutRest;
   let ra = analyze(t);
   const kids = parentLine < 0 ? ra.heads.filter((x) => x.level === 1) : ra.heads.find((x) => x.line === parentLine).children;
-  let arch = kids.find((c) => c.title === 'Archive' && c.tags.includes('ARCHIVE'));
+  let arch = kids.find((c) => c.title === heading && c.tags.includes('ARCHIVE'));
   if (!arch) {
     const lines = splitLines(t);
     const at = parentLine < 0 ? lines.length : ra.heads.find((x) => x.line === parentLine).end;
     const level = parentLine < 0 ? 1 : ra.heads.find((x) => x.line === parentLine).level + 1;
     if (at > 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
-    lines.splice(at, 0, { text: `${'*'.repeat(level)} Archive`, eol: '\n' });
+    lines.splice(at, 0, { text: `${'*'.repeat(level)} ${heading}`, eol: '\n' });
     t = setTags(join(lines), at, ['ARCHIVE'], column).text;
     ra = analyze(t); arch = ra.heads.find((x) => x.line === at);
   }

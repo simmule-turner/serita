@@ -5,7 +5,7 @@
 const KINDS = { '*': 'bold', '/': 'italic', _: 'underline', '+': 'strike-through', '=': 'verbatim', '~': 'code' };
 const PRE = /[-\s('"{]/;
 const POST = /[-\s.,:!?;'")}[\\]/;
-const BORDER = /[\s,"']/;
+const BORDER = /[\s]/;
 
 /**
  * The emphasis in a line or paragraph (lines joined with newlines): { start, end, kind, inner } with `inner` the range between the markers. Verbatim and code hold no other emphasis.

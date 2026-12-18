@@ -11,28 +11,29 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const REPEAT_UNITS = ['d', 'w', 'm', 'y'];
 const two = (n) => String(n).padStart(2, '0');
-const STAMP = /([<[])(\d{4})-(\d\d)-(\d\d)(?: ([^\s\d>\]+.-][^\s>\]]*))?(?: (\d{1,2}):(\d\d)(?:-\d{1,2}:\d\d)?)?((?: (?:\+\+|\.\+|\+|--|-)\d+[hdwmy])*)([>\]])/g;
+const STAMP = /([<[])(\d{4})-(\d\d)-(\d\d)(?: ([^\s\d>\]+.-][^\s>\]]*))?(?: (\d{1,2}):(\d\d)(?:-\d{1,2}:\d\d)?)?((?: (?:\+\+|\.\+|\+|--|-)\d+[hdwmy](?:\/\d+[hdwmy])?)*)([>\]])/g;
 
 /** @returns {Date} a UTC date for the parts, normalized as a calendar does (month 12 is January of the next year). */
 const utc = (y, m, d, h = 0, mi = 0) => new Date(Date.UTC(y, m - 1, d, h, mi));
 const parts = (d) => ({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() });
 
 /** The text of a timestamp for a date, with an optional time and repeater. */
-export function formatStamp(date, { time = false, until = null, repeater = '', active = true } = {}) {
+export function formatStamp(date, { time = false, until = null, repeater = '', active = true, weekday = true } = {}) {
   const p = parts(date);
-  return `${active ? '<' : '['}${p.y}-${two(p.m)}-${two(p.d)} ${DAYS[date.getUTCDay()]}${time ? ` ${two(p.h)}:${two(p.mi)}${until ? `-${until}` : ''}` : ''}${repeater}${active ? '>' : ']'}`;
+  return `${active ? '<' : '['}${p.y}-${two(p.m)}-${two(p.d)}${weekday ? ` ${DAYS[date.getUTCDay()]}` : ''}${time ? ` ${two(p.h)}:${two(p.mi)}${until ? `-${until}` : ''}` : ''}${repeater}${active ? '>' : ']'}`;
 }
 
 /** The timestamp on the line that the offset is in or at the end of: { start, end, ... } with the parsed parts, or null. */
-export function stampAt(text, offset) {
+export function stampAt(text, offset, lax = false) {
   const ls = text.lastIndexOf('\n', offset - 1) + 1;
   const le = text.indexOf('\n', offset) < 0 ? text.length : text.indexOf('\n', offset);
   const line = text.slice(ls, le);
   for (const m of line.matchAll(STAMP)) {
     const start = ls + m.index;
     const end = start + m[0].length;
-    if (offset < start || offset >= end) continue;
-    return { start, end, active: m[1] === '<', y: +m[2], m: +m[3], d: +m[4], hasTime: m[6] !== undefined, h: +(m[6] ?? 0), mi: +(m[7] ?? 0), repeater: m[8], raw: m[0], rel: offset - start,
+    if (offset < start || offset > end || (offset === end && !lax)) continue;
+    const until = / \d{1,2}:\d\d-(\d{1,2}:\d\d)/.exec(m[0])?.[1] ?? null;
+    return { start, end, until, weekday: m[5] !== undefined, active: m[1] === '<', y: +m[2], m: +m[3], d: +m[4], hasTime: m[6] !== undefined, h: +(m[6] ?? 0), mi: +(m[7] ?? 0), repeater: m[8], raw: m[0], rel: offset - start,
       timeAt: m[6] !== undefined ? m[0].indexOf(`${m[6]}:${m[7]}`) : -1, closeAt: m[0].length - 1, repeaterAt: m[8] ? m[0].length - 1 - m[8].length : -1 };
   }
   return null;
@@ -43,25 +44,97 @@ export function stampAt(text, offset) {
  * goes up or down by one; on the closing bracket the stamp becomes inactive or active; on the repeater the number changes.
  * @returns {{ text: string, pos: number, said: string | null } | null} null when the cursor is not on a timestamp
  */
-export function shiftStamp(text, offset, dir, { sideways = false } = {}) {
-  const s = stampAt(text, offset);
-  if (!s) return null;
+export function shiftStamp(text, offset, dir, { sideways = false, step = 5, count = 1 } = {}) {
+  const amt = dir * count;
+  const s = stampAt(text, offset, sideways);
+  if (!s) return stampAt(text, offset, true) ? changeStamp(text, offset, 0, 'none') : null; // just after the closing bracket the date is written out again, nothing else changes
   const r = s.rel;
   let date = utc(s.y, s.m, s.d, s.h, s.mi);
   let repeater = s.repeater;
   let active = s.active;
   let said = null;
-  if (sideways) date = utc(s.y, s.m, s.d + dir, s.h, s.mi);
-  else if (r === s.closeAt || r === 0) { active = !active; said = `Timestamp is now ${active ? 'active' : 'inactive'}`; }
-  else if (s.repeaterAt >= 0 && r === s.closeAt - 1) repeater = repeater.replace(/[hdwmy]$/, (u) => (REPEAT_UNITS.includes(u) ? REPEAT_UNITS[Math.min(REPEAT_UNITS.length - 1, Math.max(0, REPEAT_UNITS.indexOf(u) + dir))] : u));
-  else if (s.repeaterAt >= 0 && r >= s.repeaterAt) repeater = repeater.replace(/(\d+)(?=[hdwmy]$)/, (n) => String(Math.max(1, +n + dir)));
-  else if (s.hasTime && r >= s.timeAt + 3) { const m = s.mi; date = utc(s.y, s.m, s.d, s.h, (dir > 0 ? Math.floor(m / 5) * 5 + 5 : Math.ceil(m / 5) * 5 - 5)); }
-  else if (s.hasTime && r >= s.timeAt) date = utc(s.y, s.m, s.d, s.h + dir, s.mi);
-  else if (r < 6) date = utc(s.y + dir, s.m, s.d, s.h, s.mi);
-  else if (r < 9) date = utc(s.y, s.m + dir, s.d, s.h, s.mi);
-  else date = utc(s.y, s.m, s.d + dir, s.h, s.mi);
-  const next = formatStamp(date, { time: s.hasTime, repeater, active });
+  let until = s.until; // the end time of a range like 09:30-11:45, in minutes of the day
+  let untilMin = until ? Number(until.slice(0, until.indexOf(':'))) * 60 + Number(until.slice(until.indexOf(':') + 1)) : null;
+  const dayMin = (d) => d.getUTCHours() * 60 + d.getUTCMinutes();
+  let endMoved = false;
+  const endHourAt = s.timeAt + 6;
+  const endMinAt = s.timeAt + 9;
+  if (sideways) date = utc(s.y, s.m, s.d + amt, s.h, s.mi);
+  else if (r === s.closeAt || r === 0) { active = !active; endMoved = true; said = `Timestamp is now ${active ? 'active' : 'inactive'}`; }
+  else if (s.repeaterAt >= 0 && r > s.repeaterAt) {
+    // in a repeater or warning the number of a plain +N repeater or of a warning counts, and the unit letter steps through d, w, m, y;
+    // a ++ or .+ repeater, a --N delay and any hour unit leave everything after the date alone
+    endMoved = true;
+    const rel = r - s.repeaterAt;
+    const item = [...repeater.matchAll(/ (\+\+|\.\+|\+|--|-)(\d+)([hdwmy])(\/\d+[hdwmy])?/g)].find((m) => rel > m.index && rel <= m.index + m[0].length);
+    if (item && !/ (\+\+|\.\+)\d/.test(repeater) && item[3] !== 'h' && (item[1] === '+' || item[1] === '-')) {
+      const at = rel - item.index;
+      const numAt = 1 + item[1].length;
+      const tail = item[4] ?? '';
+      const pos = REPEAT_UNITS.indexOf(item[3]) + amt;
+      let repl = null;
+      if (at === numAt + item[2].length || at === numAt + item[2].length + 1) repl = ` ${item[1]}${item[2]}${pos < -1 || pos > REPEAT_UNITS.length ? '' : REPEAT_UNITS[Math.min(REPEAT_UNITS.length - 1, Math.max(0, pos))]}${tail}`;
+      else if (at >= numAt && at < numAt + item[2].length) repl = ` ${item[1]}${Math.max(item[1] === '+' ? 1 : 0, +item[2] + amt)}${item[3]}${tail}`;
+      if (repl !== null) repeater = repeater.slice(0, item.index) + repl + repeater.slice(item.index + item[0].length);
+    }
+  } else if (until && r >= endMinAt) { untilMin += amt; endMoved = true; }
+  else if (until && r >= endHourAt) { untilMin += amt * 60; endMoved = true; }
+  else if (s.hasTime && r >= s.timeAt + 3) { const m = s.mi; date = utc(s.y, s.m, s.d, s.h, step <= 1 ? m + amt : (dir > 0 ? Math.floor(m / step) * step + step : Math.ceil(m / step) * step - step)); }
+  else if (s.hasTime && r >= s.timeAt) date = utc(s.y, s.m, s.d, s.h + amt, s.mi);
+  else if (r < 6) date = utc(s.y + amt, s.m, s.d, s.h, s.mi);
+  else if (r < 9) date = utc(s.y, s.m + amt, s.d, s.h, s.mi);
+  else date = utc(s.y, s.m, s.d + amt, s.h, s.mi);
+  if (until && !endMoved) untilMin += count > 1 && step > 1 && r >= s.timeAt + 3 ? amt * step : dayMin(date) - (s.h * 60 + s.mi); // the end time moves with the start time (by a step for each count)
+  if (until) { const t = ((untilMin % 1440) + 1440) % 1440; until = `${two(Math.floor(t / 60))}:${two(t % 60)}`; }
+  const next = formatStamp(date, { time: s.hasTime, until, repeater, active, weekday: s.weekday || date.getTime() !== utc(s.y, s.m, s.d, s.h, s.mi).getTime() }); // a date that moves gets its weekday
   return { text: text.slice(0, s.start) + next + text.slice(s.end), pos: offset, said };
+}
+
+
+/**
+ * org-timestamp-change: the timestamp the offset is in (or just after) changes by `n` of a unit, whatever part the cursor is on.
+ * @param {'year' | 'month' | 'day' | 'hour' | 'minute'} unit a time unit leaves a date without a time alone; a range's end time moves with its start
+ * @returns {{ text: string, pos: number, said: null } | null} null when the cursor is not on a timestamp
+ */
+export function changeStamp(text, offset, n, unit) {
+  const s = stampAt(text, offset, true);
+  if (!s) return null;
+  const d = { year: [n, 0, 0, 0, 0], month: [0, n, 0, 0, 0], day: [0, 0, n, 0, 0], hour: [0, 0, 0, n, 0], minute: [0, 0, 0, 0, n] }[unit] ?? [0, 0, 0, 0, 0];
+  const date = utc(s.y + d[0], s.m + d[1], s.d + d[2], s.h + d[3], s.mi + d[4]); // a date alone counts as 00:00, so minutes can carry into the day
+  const moved = date.getUTCHours() * 60 + date.getUTCMinutes() - (s.h * 60 + s.mi);
+  let until = s.until;
+  if (until) { const t = ((Number(until.slice(0, until.indexOf(':'))) * 60 + Number(until.slice(until.indexOf(':') + 1)) + moved) % 1440 + 1440) % 1440; until = `${two(Math.floor(t / 60))}:${two(t % 60)}`; }
+  const next = formatStamp(date, { time: s.hasTime, until, repeater: s.repeater, active: s.active });
+  return { text: text.slice(0, s.start) + next + text.slice(s.end), pos: offset === s.end ? s.start + next.length : offset, said: null };
+}
+
+/**
+ * org-evaluate-time-range: the time between the two timestamps of a range (the one the cursor is in, or the first on the line) as Org says it.
+ * @returns {{ said: string } | null} null when the line has no range
+ */
+export function evaluateRange(text, offset) {
+  const ls = text.lastIndexOf('\n', offset - 1) + 1;
+  const le = text.indexOf('\n', offset) < 0 ? text.length : text.indexOf('\n', offset);
+  const line = text.slice(ls, le);
+  const m = /[<[](\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d))?[^>\]]*[>\]]--[<[](\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d))?[^>\]]*[>\]]/.exec(line);
+  if (!m) return null;
+  const a = utc(+m[1], +m[2], +m[3], +(m[4] ?? 0), +(m[5] ?? 0));
+  const b = utc(+m[6], +m[7], +m[8], +(m[9] ?? 0), +(m[10] ?? 0));
+  let minutes = Math.round((b - a) / 60000);
+  const days = Math.floor(minutes / 1440);
+  minutes -= days * 1440;
+  const y = Math.floor(days / 365);
+  const parts = [[y, 'year'], [days - y * 365, 'day'], [Math.floor(minutes / 60), 'hour'], [minutes % 60, 'minute']];
+  return { said: parts.filter(([n]) => n > 0).map(([n, u]) => `${n} ${u}${n === 1 ? '' : 's'} `).join('') };
+}
+
+/** org-toggle-timestamp-type: the timestamp at the cursor becomes inactive if it is active, and active if it is not. */
+export function toggleStampType(text, offset) {
+  const s = stampAt(text, offset, true);
+  if (!s) return null;
+  const open = s.active ? '[' : '<';
+  const close = s.active ? ']' : '>';
+  return { text: text.slice(0, s.start) + open + text.slice(s.start + 1, s.end - 1) + close + text.slice(s.end), pos: offset, said: null };
 }
 
 /**
@@ -262,17 +335,17 @@ export const logLine = (to, from, now, custom = {}) => `- ${formatHeading('state
  * A CLOSED stamp is dropped. Returns null when the entry has nothing that repeats.
  * @param {{ text: string, line: number, from: string, to: string, reopen: string, now: Date }} o `from` is the state before, `to` the done state
  */
-export function completeRepeat({ text, line, from, to, reopen, now, drawer = null, log = true, note, closing = false, headings = {} }) {
+export function completeRepeat({ text, line, from, to, reopen, now, drawer = null, log = true, note, closing = false, headings = {}, append = false }) {
   const lines = splitLines(text);
   let any = false;
-  const REPEATING = /<(\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d))?((?: (?:\+\+|\.\+|\+)\d+[hdwmy])+)>/g;
+  const REPEATING = /<(\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d))?((?: (?:\+\+|\.\+|\+)\d+[hdwmy](?:\/\d+[hdwmy])?)+)((?: -{1,2}\d+[hdwmy])*)>/g;
   const end = lines.findIndex((l, i) => i > line && /^\*+ /.test(l.text));
   const last = end < 0 ? lines.length : end;
   for (let i = line + 1; i < last; i++) {
-    lines[i] = { ...lines[i], text: lines[i].text.replace(REPEATING, (all, y, mo, d, h, mi, rep) => {
+    lines[i] = { ...lines[i], text: lines[i].text.replace(REPEATING, (all, y, mo, d, h, mi, rep, warn) => {
       any = true;
-      const next = nextRepeat(utc(+y, +mo, +d, +(h ?? 0), +(mi ?? 0)), rep.trim().split(/\s+/)[0], now);
-      return formatStamp(next, { time: h !== undefined, repeater: rep });
+      const next = nextRepeat(utc(+y, +mo, +d, +(h ?? 0), +(mi ?? 0)), rep.trim().split(/\s+/)[0].replace(/\/.*/, ''), now);
+      return formatStamp(next, { time: h !== undefined, repeater: rep + warn });
     }) };
   }
   if (!any) return null;
@@ -291,7 +364,7 @@ export function completeRepeat({ text, line, from, to, reopen, now, drawer = nul
   // The log line goes after the properties drawer, or inside the log drawer (org-log-into-drawer) that follows it.
   if (note === null) return { text: out, line };
   const heading = closing ? formatHeading('done', { state: to, old: from, now }, headings) : logLine(to, from, now, headings).slice(2);
-  return { text: addLogEntry(out, line, { heading, note, drawer, bare: note !== undefined }), line };
+  return { text: addLogEntry(out, line, { heading, note, drawer, bare: note !== undefined, append }), line };
 }
 
 /**
@@ -299,7 +372,7 @@ export function completeRepeat({ text, line, from, to, reopen, now, drawer = nul
  * drawer `drawer` (made when it is missing; the newest entry first). An empty note adds the heading alone. `bare` leaves the end of the
  * text without a line end when the entry is its last line.
  */
-export function addLogEntry(text, line, { heading, note, drawer = null, bare = false }) {
+export function addLogEntry(text, line, { heading, note, drawer = null, bare = false, append = false }) {
   const after = splitLines(text);
   let at = line + 1;
   if (/^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(after[at]?.text ?? '')) at++;
@@ -310,8 +383,12 @@ export function addLogEntry(text, line, { heading, note, drawer = null, bare = f
   const entry = { text: heading === '' && noteLines !== '' ? `- ${note.replace(/\n+$/, '').split('\n').map((l, i) => (i === 0 || l === '' ? l : `  ${l}`)).join('\n')}` : `- ${heading}${noteLines}`, eol: bare && drawer === null && insertAt >= after.length ? '' : '\n' };
   const open = drawer === null ? -1 : after.findIndex((l, i) => i >= insertAt && l.text.trim().toUpperCase() === `:${drawer.toUpperCase()}:`);
   if (drawer === null) after.splice(insertAt, 0, entry);
-  else if (open >= 0 && open === insertAt) after.splice(open + 1, 0, entry);
-  else after.splice(insertAt, 0, { text: `:${drawer}:`, eol: '\n' }, entry, { text: ':END:', eol: bare && insertAt >= after.length && noteLines === '' ? '' : '\n' });
+  else if (open >= 0 && open === insertAt) { // the newest entry goes first, or last with org-log-states-order-reversed nil
+    let at = open + 1;
+    if (append) while (at < after.length && !/^\s*:END:/i.test(after[at].text)) at++;
+    after.splice(append ? at : open + 1, 0, entry);
+  }
+  else after.splice(insertAt, 0, { text: `:${drawer}:`, eol: '\n' }, entry, { text: ':END:', eol: '\n' });
   return after.map((l) => l.text + l.eol).join('');
 }
 
@@ -325,7 +402,7 @@ export function dropClosed(text, line) {
 }
 
 /** The entry's CLOSED stamp set to `now`. */
-export const setClosed = (text, line, now) => setPlanning(text, line, 'CLOSED', formatStamp(now, { time: true, active: false })).text;
+export const setClosed = (text, line, now, time = true) => setPlanning(text, line, 'CLOSED', formatStamp(now, { time, active: false })).text;
 
 /** The date an entry's planning stamp has (its text, as an inactive stamp with its weekday and time), or null. */
 export function planningStamp(text, line, keyword) {

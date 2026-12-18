@@ -14,3 +14,7 @@ SCHEDULED: <2026-12-01 Tue +1w>
 Finishing a repeating task asks for a note (lognoterepeat) and moves the date a week on.
 * A clocked task
 Press C-c C-x C-i to clock in and C-c C-x C-o to clock out; with Note when a clock stops on, you are asked for a note.
+* TODO Tag follows the state
+With (setq org-todo-state-tags-triggers '((done ("fin" . t)) ("TODO" ("fin")))) in the init file, finishing this heading adds the tag fin and reopening it takes the tag away.
+* TODO Pick the state by letter
+With a line #+TODO: TODO(t) NEXT(n) | DONE(d) at the top of the file, C-c C-t lists the keywords with their letters: press n for NEXT, d for DONE, or SPC for no state.

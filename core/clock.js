@@ -53,22 +53,35 @@ export function clockIn(text, line, now, drawer = 'LOGBOOK') {
   // an existing drawer of that name anywhere in the entry takes the new clock line, at its top
   const find = (nm) => { for (let i = at; i < h.end; i++) { const m = DRAWER_OPEN.exec(lines[i].text); if (m && m[1].toUpperCase() === nm.toUpperCase() && !END.test(lines[i].text)) return i; } return -1; };
   const existing = at < h.end ? DRAWER_OPEN.exec(lines[at].text) : null;
+  // a new drawer takes in every clock line of the entry, which come before the new one
+  const create = (nm) => {
+    const moved = [];
+    for (let i = at; i < lines.length; i++) { if (i > h.line && /^\*+[ \t]/.test(lines[i].text)) break; if (CLOCK_ANY.test(lines[i].text)) moved.push(i); }
+    const olds = moved.map((i) => ({ text: lines[i].text, eol: '\n' }));
+    const lastMoved = moved.includes(last) && lines[last].eol === '';
+    const tail = lastMoved ? '' : at <= last ? '\n' : endEol(at - 1);
+    for (let k = moved.length - 1; k >= 0; k--) lines.splice(moved[k], 1);
+    if (at - 1 >= 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
+    lines.splice(at, 0, { text: `:${nm}:`, eol: '\n' }, ...olds, entry, { text: ':END:', eol: tail });
+    return { text: join(lines), line, remap: (n) => (n >= at ? n + 3 + olds.length - moved.filter((i) => i < n).length : n), started };
+  };
   if (drawer === null || typeof drawer === 'number') {
     let n = 0;
     while (at + n < h.end && CLOCK_ANY.test(lines[at + n].text)) n++;
     const open = find('LOGBOOK') >= 0;
-    if (drawer === null || (n < drawer && !open)) {
+    if (drawer === null && existing && existing[1].toUpperCase() === 'LOGBOOK') {
+      // with no drawer asked for, a clock goes into the logbook the entry starts with, after the notes and before its clocks
+      let k = at + 1;
+      while (k < h.end && !CLOCK_ANY.test(lines[k].text) && !END.test(lines[k].text)) k++;
+      lines.splice(k, 0, entry);
+      return { text: join(lines), line, remap: (x) => (x >= k ? x + 1 : x), started };
+    }
+    if (drawer === null || (n + 1 < drawer && !open)) {
       if (at - 1 >= 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
       lines.splice(at, 0, entry);
       return { text: join(lines), line, remap: (x) => (x >= at ? x + 1 : x), started };
     }
-    if (n >= drawer && n > 0 && !open) {
-      const tail = lines[at + n - 1].eol;
-      lines[at + n - 1] = { ...lines[at + n - 1], eol: '\n' };
-      lines.splice(at + n, 0, { text: ':END:', eol: tail });
-      lines.splice(at, 0, { text: ':LOGBOOK:', eol: '\n' }, entry);
-      return { text: join(lines), line, remap: (x) => (x >= at ? x + 2 : x), started };
-    }
+    if (!open) return create('LOGBOOK');
     name = 'LOGBOOK';
   }
   const found = find(name);
@@ -76,10 +89,7 @@ export function clockIn(text, line, now, drawer = 'LOGBOOK') {
     lines.splice(found + 1, 0, entry);
     return { text: join(lines), line, remap: (n) => (n > found ? n + 1 : n), started };
   }
-  const tail = at <= last ? '\n' : endEol(at - 1);
-  if (at - 1 >= 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
-  lines.splice(at, 0, { text: `:${name}:`, eol: '\n' }, entry, { text: ':END:', eol: tail });
-  return { text: join(lines), line, remap: (n) => (n >= at ? n + 3 : n), started };
+  return create(name);
 }
 
 /** Closes the running clock at `clockLine`. With `removeZero` (org-clock-out-remove-zero-time-clocks) a clock of no time is removed instead. */

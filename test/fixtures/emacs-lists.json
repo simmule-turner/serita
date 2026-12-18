@@ -58,10 +58,10 @@
   "input": "* H\n- [ ] one\n- two\n",
   "line": 3,
   "col": 3,
-  "text": "* H\n- [ ] one\n- [-] two\n",
+  "text": "* H\n- [ ] one\n- two\n",
   "pt": [
    3,
-   7
+   3
   ],
   "error": false
  },

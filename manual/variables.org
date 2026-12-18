@@ -159,10 +159,16 @@ Where an archived subtree goes: ~file::heading~, with ~%s~ for the name of the c
 ~t~ puts the newest archived entry first in the archive file. Default: ~nil~, the newest last. Settings: Archive newest first.
 ** org-archive-save-context-info
 The properties kept on an archived entry: ~time~, ~file~, ~olpath~, ~category~, ~todo~, ~itags~. ~nil~ keeps none. Settings: Archive saves.
+** org-archive-subtree-add-inherited-tags
+~infile~ puts the tags the entry inherits from its parents on the archived heading when it is archived into the same file, ~t~ always, ~nil~ never. Default: ~infile~. Settings: Archive inherited tags.
+** org-blank-before-new-entry
+An alist; the ~heading~ entry says whether a new heading gets a blank line around it: ~auto~ (when the heading it follows has one above it), ~t~ or ~nil~. Default: ~auto~. Settings: New heading blank lines.
 ** org-capture-templates
 The templates of capture, as Emacs writes them. With none set, Emacs's own Task template files into ~.notes~ under Tasks. Settings: Capture templates.
 ** org-cycle-open-archived-trees
 ~t~ lets TAB open archived trees. Default: ~nil~. Settings: Open archived trees when cycling.
+** org-insert-heading-respect-content
+~t~ makes M-RET put a new heading after the subtree, as C-RET does. Default: ~nil~. Settings: New heading after subtree.
 ** org-refile-allow-creating-parent-nodes
 ~nil~ refuses a missing parent heading, ~confirm~ asks, ~t~ makes it. Default: ~nil~. Settings: Refile new headings.
 ** org-refile-targets
@@ -291,6 +297,10 @@ The minutes in each unit of a duration, as pairs such as ~("d" . 480)~ for an 8-
 ~t~ removes a clock that ran for no time, and its drawer when that leaves it empty, instead of keeping a 0:00 line. Default: ~nil~. Settings: Remove clocks of no time.
 ** org-log-done
 What finishing a task records: ~nil~ nothing, ~time~ a ~CLOSED:~ stamp, ~note~ the stamp and a note. Settings: When a task is done.
+** org-use-fast-todo-selection
+Whether C-c C-t asks for the keyword by its letter, as in ~#+TODO: TODO(t) | DONE(d)~, when the keywords have letters: ~auto~ (the default, also ~t~) asks, ~nil~ cycles. Settings: Fast state selection.
+** org-log-done-with-time
+~nil~ puts only the date in the ~CLOSED:~ stamp. Default: ~t~. Set in the init file.
 ** org-log-into-drawer
 The drawer for log lines, such as ~LOGBOOK~. ~nil~ puts them under the heading. Settings: Log into drawer.
 ** org-log-note-clock-out
@@ -299,18 +309,32 @@ The drawer for log lines, such as ~LOGBOOK~. ~nil~ puts them under the heading. 
 The text of each kind of log line, with ~%t~, ~%T~, ~%d~, ~%D~, ~%s~, ~%S~, ~%u~, ~%U~. Set it in the init file.
 ** org-log-redeadline
 What changing a deadline records: ~nil~, ~time~ or ~note~. Settings: When a deadline changes.
+** org-log-states-order-reversed
+~nil~ adds a new log line after the older ones in a drawer instead of before them. Default: ~t~. Set in the init file.
 ** org-log-refile
 What refiling records: ~nil~ (nothing), ~time~ (a Refiled on line) or ~note~, which also asks for a note; ~t~ and any other value ask for a note too. Settings: When refiled.
 ** org-log-repeat
 What finishing a repeating task records: ~time~, ~note~ or ~nil~. Default: ~time~. Settings: Log repeats.
 ** org-log-reschedule
 What rescheduling records: ~nil~, ~time~ or ~note~. Settings: When rescheduled.
+** org-todo-repeat-to-state
+The keyword a repeating task goes back to, such as ~"NEXT"~; a ~REPEAT_TO_STATE~ property on the heading wins. ~nil~ (the default) is the first keyword. Set in the init file.
+** org-todo-state-tags-triggers
+Tags a state adds or removes when a heading gets it, as ~(("DONE" ("wait") ("done" . t)) (todo ("open" . t)))~: a keyword (or ~""~ for none), ~done~ or ~todo~, then ~(TAG . t)~ to add and ~(TAG)~ to remove. Set in the init file.
+** org-treat-S-cursor-todo-selection-as-state-change
+~nil~ makes S-left and S-right only pick the keyword: no log line, no ~CLOSED:~ stamp. Default: ~t~. Set in the init file.
 * Tables and scripts
 Set in Settings, Appearance, or in the init file.
 ** org-pretty-entities
 ~t~ shows ~\alpha~ as α and draws scripts lowered or raised in the Outline view. Default: ~nil~. Settings: Show scripts and entities.
 ** org-pretty-entities-include-sub-superscripts
 ~nil~ keeps scripts as typed even when ~org-pretty-entities~ is on. Default: ~t~.
+** org-time-stamp-rounding-minutes
+The minutes S-up and S-down round to on a timestamp's minutes: the second number of the list, ~(0 5)~ by default. Set in the init file.
+** org-table-copy-increment
+~nil~ makes S-RET copy a number as it is instead of adding one. Default: ~t~. Set in the init file.
+** org-table-tab-jumps-over-hlines
+~nil~ makes TAB in the last field before a rule add a row there instead of jumping past the rule. Default: ~t~. Set in the init file.
 ** org-table-widget-font-size
 The font size of a table in the Outline view, 6 to 32. Empty is Auto, one pixel under the text size. Settings: Table font size.
 ** org-table-widget-max-width-fraction

@@ -44,6 +44,8 @@ ok(new RegExp(`^\\* a\\n- Note taken on ${STAMP} \\\\\\\\\\n  n$`).test(await te
 await setting({ 'view.emacsKeys': 'true' });
 await at('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* TODO a\n', 2);
 await ctrl('c'); await ctrl('t');
+ok((await page.locator('.sheet .item').allTextContents()).join('|').includes('WAIT') && (await page.locator('.sheet').textContent()).includes('No state'), 'C-c C-t lists the keywords that have letters');
+await page.keyboard.press('w');
 await page.locator('.sheet textarea').fill('why');
 await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
 const plain = async () => (await text()).replace(/\[\d{4}-\d\d-\d\d \w{3} \d\d:\d\d\]/g, '[T]');
@@ -51,6 +53,7 @@ ok((await plain()) === '#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* WAIT a\n- State
 await page.waitForSelector('.sheet', { state: 'detached' });
 await page.focus('#editor');
 await ctrl('c'); await ctrl('t');
+await page.keyboard.press('d');
 ok((await plain()).startsWith('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* DONE a\n- State "DONE"       from "WAIT"       [T]\n- State "WAIT"'), 'DONE(d!) logs the time, newest first');
 
 // The date prompt starts from the date already set: RET keeps it, ++1d counts from it
@@ -112,7 +115,7 @@ const RT = '\\[\\d{4}-\\d\\d-\\d\\d \\w{3} \\d\\d:\\d\\d\\]';
 ok(new RegExp(`^\\* B\\n\\*\\* A\\n- Refiled on ${RT}$`).test(await refileWith({ 'org-log-refile': 'time' }, '* A\n* B\n')), 'org-log-refile time adds a Refiled on line under the moved heading');
 ok(new RegExp(`^\\* B\\n\\*\\* C\\n\\*\\* A\\nSCHEDULED: <2026-12-01 Tue>\\n- Refiled on ${RT}\\nbody\\n$`).test(await refileWith({ 'org-log-refile': 'time' }, '* A\nSCHEDULED: <2026-12-01 Tue>\nbody\n* B\n** C\n')), 'the line comes after the planning line and before the body');
 ok(new RegExp(`^\\* B\\n\\*\\* TODO A\\n- Refiled on ${RT}$`).test(await refileWith({ 'org-log-refile': 'time' }, '* TODO A\n* B\n')), 'a TODO heading gets the same line');
-ok(new RegExp(`^\\* B\\n\\*\\* A\\n:LOGBOOK:\\n- Refiled on ${RT}\\n:END:$`).test(await refileWith({ 'org-log-refile': 'time', 'org-log-into-drawer': 'LOGBOOK' }, '* A\n* B\n')), 'with a log drawer the line is in it');
+ok(new RegExp(`^\\* B\\n\\*\\* A\\n:LOGBOOK:\\n- Refiled on ${RT}\\n:END:\\n$`).test(await refileWith({ 'org-log-refile': 'time', 'org-log-into-drawer': 'LOGBOOK' }, '* A\n* B\n')), 'with a log drawer the line is in it');
 ok(new RegExp(`^\\* B\\n\\*\\* A\\n- Refiled on ${RT} \\\\\\\\\\n  n$`).test(await refileWith({ 'org-log-refile': 'note' }, '* A\n* B\n', 'n')), 'org-log-refile note adds the note under the line');
 ok(!(await refileWith({}, '* A\n* B\n')).includes('Refiled'), 'without org-log-refile nothing is logged');
 
@@ -153,6 +156,7 @@ await setting({ 'view.emacsKeys': 'true' });
 await at('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* DONE a\nCLOSED: [2026-11-01 Sun 08:00]\n', 2);
 await page.evaluate(() => document.getElementById('editor').dispatchEvent(new Event('input')));
 await ctrl('c'); await ctrl('t');
+await page.keyboard.press('t');
 ok(!(await text()).includes('CLOSED'), 'leaving a done keyword that has a log mark drops CLOSED');
 
 

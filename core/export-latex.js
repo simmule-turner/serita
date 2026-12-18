@@ -13,7 +13,7 @@ const esc = (s) => s.replace(/[&%$#_{}~^\\]/g, (c) => ESC[c]);
 
 /** Code words in the print layout may break after - / . and _ so that long identifiers stay inside the margins. */
 const tt = (s, ctx) => {
-  const e = esc(s).replace(/\\\^\{\}/g, '\\textasciicircum{}');
+  const e = esc(s).replace(/\\\^\{\}/g, '\\textasciicircum{}').replace(/\$\\backslash\$/g, '\\textbackslash{}'); // in code a backslash is \textbackslash
   return `\\texttt{${ctx.print ? e.replace(/(\\_|[-/.;,:=])/g, '$1\\allowbreak{}') : e}}`;
 };
 /** Verbatim text; the print layout wraps lines that are longer than the page (fvextra's Verbatim). */
@@ -43,9 +43,10 @@ function plain(s, ctx) {
     const c = s[i];
     let m;
     if (c === '\\') {
-      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
+      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); i += m[0].length; if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += m[0]; else skipSpaces(); continue; }
       if ((m = ENV_INLINE.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0].replace(/&/g, '\\&'); else skipSpaces(); continue; }
-      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); out += '\\\\'; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; continue; }
+      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += '\\\\'; continue; } // with preserved breaks the line end gives the break
+      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); out += ENTITIES[m[1]].latex; i += m[0].length; continue; }
       if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
         const e = ENTITIES[m[1]];
         flush(); i += m[0].length;
@@ -62,6 +63,9 @@ function plain(s, ctx) {
       if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += `\\(${m[1]}\\)`; else skipSpaces();
       continue;
     }
+    if (c === '<' && (m = /^<%%\(.*?\)>/.exec(rest))) { // a diary expression is a timestamp too
+      flush(); out += `\\textit{${esc(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}}`; i += m[0].length; continue;
+    }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let tail = rest.slice(m[0].length);
       const r = /^--(<|\[)(\d{4}-[^>\]]*)(>|\])/.exec(tail);
@@ -75,7 +79,7 @@ function plain(s, ctx) {
     }
     if ((c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^']) {
       m = /^[_^]\{([^{}]*)\}/.exec(rest);
-      if (!m && o['^'] === true) m = /^[_^]([+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
+      if (!m && o['^'] === true) m = /^[_^](\*|[+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
       if (m) { flush(); out += `\\text${c === '_' ? 'subscript' : 'superscript'}{${plain(m[1], ctx)}}`; i += m[0].length; continue; }
     }
     if (o['-'] && rest.startsWith('...')) { flush(); out += '\\ldots{}'; i += 3; continue; }
@@ -86,7 +90,7 @@ function plain(s, ctx) {
       continue;
     }
     if (c === '[' && /(^|\n)[ \t]*$/.test(s.slice(0, i)) && !/^\[(?:\d*\/\d*|\d*%)\]/.test(rest)) { flush(); out += '{[}'; i++; continue; }
-    if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); i += m[0].length; continue; }
+    if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); i += m[0].length; skipSpaces(); continue; }
     if (o["'"] && c === '"') {
       const prev = i > 0 ? s[i - 1] : '';
       const next = s[i + 1] ?? '';
@@ -105,10 +109,12 @@ const imageArgs = (attr) => {
   return `[${a.width ? `width=${a.width}` : 'width=.9\\linewidth'}]`;
 };
 
-function inlineImage(path, attr) {
+const capCmd = (el, ctx, label = '') => `\\caption${el.aff.shortCaption !== undefined ? `[${inline(el.aff.shortCaption, ctx)}]` : ''}{${label}${inline(el.aff.caption, ctx)}}`;
+
+function inlineImage(path, attr, cap = '') {
   // an SVG goes in with \includesvg, which takes the name without its extension
   const svg = /\.svg$/i.test(path);
-  return `\\begin{center}\n\\${svg ? 'includesvg' : 'includegraphics'}${imageArgs(attr)}{${svg ? path.replace(/\.svg$/i, '') : path}}\n\\end{center}`;
+  return `\\begin{center}\n\\${svg ? 'includesvg' : 'includegraphics'}${imageArgs(attr)}{${svg ? path.replace(/\.svg$/i, '') : path}}${cap ? `\n${cap}` : ''}\n\\end{center}`;
 }
 
 function linkLatex(l, ctx) {
@@ -131,7 +137,7 @@ function linkLatex(l, ctx) {
   if (type === 'file') {
     let file = path.replace(/^file:/, '');
     if (file.startsWith('//')) file = `file:${file}`; else if (file.startsWith('/')) file = `file://${file}`;
-    if (desc === null && isImageUrl(file)) return inlineImage(path.replace(/^file:/, ''), ctx.attr);
+    if (desc === null && isImageUrl(file)) return inlineImage(path.replace(/^file:/, ''), ctx.attr, ctx.capCmd);
     return desc === null ? `\\url{${file}}` : `\\href{${file}}{${desc}}`;
   }
   if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`); }
@@ -201,7 +207,7 @@ function footnote(it, ctx) {
   const id = refOf(`fn:${label}`);
   if (ctx.fnShown.has(label)) return `\\textsuperscript{\\ref{${id}}}`;
   ctx.fnShown.add(label);
-  const body = def ? def.paras.map((p) => inline(p, ctx)).join('\n') : '';
+  const body = def ? def.paras.map((p) => (ctx.o.nl ? inline(`${p}\n`, ctx).replace(/\n$/, '') : inline(p, ctx))).join('\n') : '';
   return `\\footnote{${body}${(ctx.fnCount.get(label) ?? 0) > 1 ? `\\label{${id}}` : ''}}`;
 }
 
@@ -238,13 +244,13 @@ function renderTable(el, ctx) {
   const data = rows.filter((r) => r !== 'hline');
   const cookies = data.filter(isCookie);
   const body = rows.filter((r) => r === 'hline' || !isCookie(r));
-  const n = Math.max(0, ...data.map((r) => r.length));
+  const n = (data.find((r) => !isCookie(r)) ?? []).length; // the width of the first row; a longer row is not given a column of its own
   let spec = '';
   for (let j = 0; j < n; j++) {
     let letter = null;
     for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
     let fields = 0; let numbers = 0;
-    for (const r of data) { if (isCookie(r)) continue; if (r[j] === undefined) continue; const c = r[j]; fields++; if (NUMBER.test(c)) numbers++; }
+    for (const r of data) { if (isCookie(r)) continue; fields++; if (NUMBER.test(r[j] ?? '')) numbers++; }
     spec += letter ?? (fields > 0 && numbers / fields >= 0.5 ? 'r' : 'l');
   }
   if (a.align) spec = a.align;
@@ -266,13 +272,23 @@ function renderTable(el, ctx) {
     } else table = `\\begin{longtable}{${spec}}\n${body.map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`)).join('\n')}\n\\end{longtable}`;
     return table;
   }
-  table = `\\begin{${env}}{${spec}}\n${body.map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`)).join('\n')}\n\\end{${env}}`;
+  const bt = a.booktabs === 't';
+  let trows = body.map((r) => (r === 'hline' ? '\\hline' : `${cells(r)}\\\\`));
+  if (bt) {
+    // booktabs: the first rule becomes \toprule, a middle one \midrule, the last \bottomrule
+    const idx = body.map((r, i) => (r === 'hline' ? i : -1)).filter((i) => i >= 0);
+    const lead = body[0] === 'hline';
+    trows = body.map((r, i) => (r !== 'hline' ? `${cells(r)}\\\\` : i === idx[0] && lead ? '\\toprule' : i === idx[idx.length - 1] && i === body.length - 1 ? '\\bottomrule' : '\\midrule'));
+    if (!lead) trows.unshift('\\toprule');
+    if (body[body.length - 1] !== 'hline') trows.push('\\bottomrule');
+  }
+  table = `${a.font ? `${a.font}\n` : ''}\\begin{${env}}{${spec}}\n${trows.join('\n')}\n\\end{${env}}`;
   if (el.aff.caption) {
     const label = el.aff.name ? `\\label{tab:${refOf(`name:${el.aff.name}`)}}` : '';
-    return `\\begin{table}${a.placement ?? '[htbp]'}\n\\caption{${label}${inline(el.aff.caption, ctx)}}\n\\centering\n${table}\n\\end{table}`;
+    return `\\begin{table}${a.placement ?? '[htbp]'}\n${capCmd(el, ctx, label)}\n\\centering\n${table}\n\\end{table}`;
   }
   if (el.aff.name) return `\\begin{table}${a.placement ?? '[htbp]'}\n\\label{tab:${refOf(`name:${el.aff.name}`)}}\n\\centering\n${table}\n\\end{table}`;
-  return `\\begin{center}\n${table}\n\\end{center}`;
+  return a.center === 'nil' ? table : `\\begin{center}\n${table}\n\\end{center}`;
 }
 
 function renderItems(el, ctx, depth) {
@@ -309,7 +325,7 @@ function renderItems(el, ctx, depth) {
 function srcCode(lines, args, ctx, kind = 'src') {
   const code = codeLines(lines, args, ctx.codeState, kind);
   const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
-  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.text}` : l.text)).join('\n');
+  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.padded ?? l.text}` : (l.padded ?? l.text))).join('\n');
 }
 
 function verse(lines, ctx) {
@@ -344,10 +360,11 @@ function renderBlock(el, ctx, siblings, k, depth) {
   if (kind === 'export') return /^latex$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
   const opt = a.options ? a.options : '';
+  const blockEnv = a.environment ?? kind;
   const inner = sub();
   // a block with nothing in it has no contents, which Emacs writes as the word nil
-  if (inner.trim() === '' && (kind === 'quote' || kind === 'center')) return `\\begin{${kind}}${opt}\nnil\\end{${kind}}`;
-  return `\\begin{${kind}}${opt}\n${inner}\n\\end{${kind}}`;
+  if (inner.trim() === '' && (kind === 'quote' || kind === 'center')) return `\\begin{${blockEnv}}${opt}\nnil\\end{${blockEnv}}`;
+  return `\\begin{${blockEnv}}${opt}\n${inner}\n\\end{${blockEnv}}`;
 }
 
 function figure(el, ctx, l) {
@@ -372,14 +389,15 @@ function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false)
       const img = el.aff.caption ? imageOnly(text) : null;
       if (img) return figure(el, ctx, img);
       ctx.attr = el.aff.attr_latex;
+      ctx.capCmd = el.aff.caption ? capCmd(el, ctx) : undefined;
       const out = inline(ctx.o.nl ? `${text}\n` : text, ctx);
-      ctx.attr = undefined;
+      ctx.attr = undefined; ctx.capCmd = undefined;
       return ctx.o.nl ? out.replace(/\n$/, '') : out;
     }
     case 'list': return renderItems(el, ctx, depth);
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, depth);
-    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}${verbatim(el.lines.join('\n'), ctx)}` : null;
+    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}${verbatim(el.lines.join('\n'), ctx)}${!el.keep && siblings[k + 1]?.type === 'block' && ['src', 'comment'].includes(siblings[k + 1].kind) ? '\n' : ''}` : null;
     case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; const inner = renderElements(parseElements(el.lines, ctx), ctx, depth).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return '\n\\noindent\\rule{\\textwidth}{0.5pt}';
     case 'latex-env': return ctx.o.tex ? el.lines.join('\n') : null;
@@ -394,10 +412,11 @@ function renderElements(els, ctx, depth = 0) {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     const h = renderElement(el, ctx, els, k, depth);
-    if (h === null) { if (out) out += '\n'.repeat(el.postBlank); return; }
+    if (h === null) { if (out) out += (el.type === 'block' && el.kind === 'comment' ? '\n' : '') + '\n'.repeat(el.postBlank); return; }
     out += `${h}\n${'\n'.repeat(el.postBlank)}`;
   });
-  return out;
+  // definitions that end a section leave no blank line behind
+  return els.length && els[els.length - 1].type === 'fndef' ? out.replace(/\n+$/, '\n') : out;
 }
 
 // ---- The document -------------------------------------------------------------------------------------------------------------
@@ -429,7 +448,7 @@ const pdfLanguage = (l) => { const k = (l ?? 'en').trim(); return PDF_LANGUAGES[
 
 export function exportLatex(text, opts = {}) {
   text = expandDocument(text, opts);
-  const { o, ctx, pre, roots, live } = loadDocument(text, opts);
+  const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: "latex" });
   const kw = latexKeywords(text);
   ctx.print = Boolean(opts.print || o.print);
   if (ctx.print && (kw.class === 'report' || kw.class === 'book')) kw.class = 'article';
@@ -476,14 +495,15 @@ export function exportLatex(text, opts = {}) {
       const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
       out += `\\noindent${parts.map((p) => `\\textbf{${p[1]}:} \\textit{${p[2]}${p[3]}}`).join(' ')}\\\\\n`;
     }
-    return out + trimEnd(renderElements(parseElements(body, ctx), ctx)) + (body.some((l) => !isBlank(l)) ? '\n' : '');
+    const text = trimEnd(renderElements(parseElements(body, ctx), ctx));
+    return out + text + (text !== '' ? '\n' : ''); // a section that exports nothing leaves nothing
   };
   const sectioned = (h) => !h.low && h.depth <= levels.length;
   const headlineLatex = (h) => {
     const label = `\\label{sec:${h.ref}}`;
     const kids = h.archived ? [] : h.children.filter((c) => !c.dropped);
     if (sectioned(h)) {
-      const star = h.isNumbered && !/^(t|yes|true)$/i.test(h.props.UNNUMBERED ?? '') ? '' : '*';
+      const star = h.isNumbered && !h.unnumbered ? '' : '*';
       let out = `\\${levels[h.depth - 1]}${star}${(o.notInToc && o.tags && h.tags.length) || (o.f && /\[fn:/.test(h.title)) ? `[${titleOf(h, true)}]` : ''}{${titleOf(h)}}\n${label}\n${h.archived ? '' : sectionText(h)}`;
       let run = [];
       const flush = () => { if (run.length) { out += itemList(run); run = []; } };
@@ -494,7 +514,7 @@ export function exportLatex(text, opts = {}) {
     return itemList([h]);
   };
   const itemList = (list) => {
-    const env = o.num === true ? 'enumerate' : 'itemize';
+    const env = o.num === true || (typeof o.num === 'number' && list[0].depth <= o.num) ? 'enumerate' : 'itemize'; // numbered headlines make a numbered list
     let out = `\\begin{${env}}\n`;
     for (const c of list) {
       const subs = c.children.filter((x) => !x.dropped);
@@ -520,11 +540,12 @@ export function exportLatex(text, opts = {}) {
 
   const author = o.author === false ? null : (o.authorText ?? o.author) ?? opts.user ?? '';
   const stamp = opts.now ? opts.now.toISOString().slice(0, 10) : '';
-  const title = typeof o.title === 'string' ? o.title : '';
+  const title = typeof (o.raw?.title ?? o.title) === 'string' ? (o.raw?.title ?? o.title) : '';
   const sub = opts.subtree !== undefined && opts.subtree !== null ? live[0]?.title : null;
   const docTitle = sub ?? title;
   const tocDepth = o.toc === false ? 0 : o.toc === true ? null : o.toc;
-  const authorLine = o.author === false ? '' : `\\author{${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}}\n`;
+  const emailText = o.emailOn ? (o.raw?.email ?? opts.email ?? '') : '';
+  const authorLine = o.author === false ? '' : `\\author{${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}${emailText ? `\\thanks{${esc(emailText)}}` : ''}}\n`;
   const dateLine = o.date === false ? '\\date{}\n' : typeof o.date === 'string' ? `\\date{${/^[<[]\d{4}-\d\d-\d\d[^>\]]*[>\]]$/.test(o.date) ? `\\textit{${esc(o.date)}}` : esc(o.date)}}\n` : '\\date{\\today}\n';
   const classOptions = kw.options ?? '[11pt]';
   void author;
@@ -538,9 +559,9 @@ ${ctx.print ? PRINT_FONTS : kw.compiler === 'xelatex' ? '' : kw.compiler === 'lu
 \\usepackage[normalem]{ulem}
 ${(kw.compiler === 'xelatex' || kw.compiler === 'lualatex') && !ctx.print ? '' : '\\usepackage{amsmath}\n\\usepackage{amssymb}\n'}\\usepackage{capt-of}
 \\usepackage{hyperref}
-${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}${o.subtitle && sub === null ? `\\\\\\medskip\n\\large ${esc(o.subtitle)}` : ''}}
+${typeof o.num === 'number' ? `\\setcounter{secnumdepth}{${o.num}}\n` : ''}${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}${o.subtitle && sub === null ? `\\\\\\medskip\n\\large ${esc(o.subtitle)}` : ''}}
 \\hypersetup{
- pdfauthor={${esc(typeof o.author === 'string' ? o.author : opts.user ?? '')}},
+ pdfauthor={${esc(typeof (o.raw?.author ?? o.author) === 'string' ? (o.raw?.author ?? o.author) : opts.user ?? '')}},
  pdftitle={${esc(docTitle)}},
  pdfkeywords={${esc(o.keywordList ?? '')}},
  pdfsubject={${esc(o.description ?? '')}},
@@ -548,5 +569,5 @@ ${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n
  pdflang={${pdfLanguage(o.keywords.LANGUAGE)}}}
 \\begin{document}
 
-${o.title === false ? '' : '\\maketitle\n'}${tocDepth === 0 ? '' : `${typeof tocDepth === 'number' ? `\\setcounter{tocdepth}{${tocDepth}}\n` : ''}\\tableofcontents\n\n`}${bodyText}${o.creator ? `${esc(o.creatorText ?? 'Serita')}\n` : ''}\\end{document}`;
+${o.title === false || docTitle === '' ? '' : '\\maketitle\n'}${tocDepth === 0 ? '' : `${typeof tocDepth === 'number' ? `\\setcounter{tocdepth}{${tocDepth}}\n` : ''}\\tableofcontents\n\n`}${bodyText}${o.creator ? `${esc(o.creatorText ?? 'Serita')}\n` : ''}\\end{document}`;
 }

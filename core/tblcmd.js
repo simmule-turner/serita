@@ -1,7 +1,7 @@
 // The commands on a table's formulas: recalculating it and reading or changing its #+TBLFM: lines.
 // The calculation itself is core/tblfm.js; this module finds the lines and keeps the messages Org gives.
 
-import { tableAt, editTable, fieldIndex, toLisp } from './table.js';
+import { tableAt, editTable, fieldIndex, inDataField, toLisp } from './table.js';
 import { recalc, splitFormulas } from './tblfm.js';
 
 const TBLFM = /^[ \t]*#\+TBLFM:/i;
@@ -214,6 +214,7 @@ export function historyText(r) {
 
 /** The text of a table's cells in a rectangle: from the field at one corner to the field at the other, data rows only. Cells keep their spaces. */
 function rectOf(text, a, b) {
+  if (!inDataField(text, a.line, a.col) || !inDataField(text, b.line, b.col)) return null;
   const p = fieldIndex(text, a.line, a.col); const q = fieldIndex(text, b.line, b.col);
   if (!p || !q) return null;
   return { rows: [Math.min(p.row, q.row), Math.max(p.row, q.row)], cols: [Math.min(p.field, q.field), Math.max(p.field, q.field)] };

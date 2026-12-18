@@ -34,6 +34,7 @@ Folding is the same in the Outline and Text views.
 - org-metaup :: moves the subtree, list item or table row up past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one above.
 - org-metadown :: moves the subtree, list item or table row down past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one below.
 - org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
+- org-insert-todo-heading-respect-content :: ~C-S-RET~ inserts a heading with a TODO keyword after the current subtree.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
 - org-next-visible-heading :: ~C-c C-n~ moves to the next heading that is showing; past the last one it goes to the end of the buffer.
 - org-previous-visible-heading :: ~C-c C-p~ moves to the previous heading that is showing.
@@ -49,7 +50,7 @@ Folding is the same in the Outline and Text views.
 - org-copy-special :: copies the subtree, or the table cells in the selection.
 - org-paste-special :: pastes a subtree, or the table cells, at the cursor.
 - org-ctrl-c-star :: turns a line into a heading, and a heading into a line; in a table it recalculates the row.
-- org-sort :: sorts the entries below the heading, the items of the list, or the lines of the table by the column.
+- org-sort :: ~C-c ^~ sorts the entries below the heading (or in the region), the items of the list, or the lines of the table by the column. Entries sort by title (a), number (n), first time stamp (t), creation time (c), SCHEDULED (s), DEADLINE (d), priority (p), TODO state (o) or clocking time (k); a capital letter reverses and C-u makes a and A case-sensitive. An entry with no time counts as now.
 
 * Dates, states and priorities
 - org-todo :: changes the TODO keyword of the heading, with a menu of the keywords. With C-u it asks for a note about the change.
@@ -64,6 +65,8 @@ Folding is the same in the Outline and Text views.
 - org-timer-pause-or-continue :: C-c C-x , pauses the timer, or lets it go on.
 - org-timer-set-timer :: C-c C-x ; counts down from a time you type, minutes (5) or h:mm:ss (1:30:00). A heading with an Effort property uses that time and asks nothing; C-u uses org-timer-default-timer without asking, and a number prefix means that many minutes. The time left shows at the end of the mode line as <0:04:59>; the relative timer shows there too. Setting another asks before it replaces the first, and the relative timer must be stopped first. At zero the mode line clears and the heading with ": time out" shows, as a notification where the device gives them.
 - org-timer-stop :: C-c C-x _ stops the timer, either kind. A tap on <0:04:59> in the mode line does the same. A long mode line scrolls sideways.
+- org-toggle-timestamp-type :: changes the timestamp at the cursor between active and inactive.
+- org-evaluate-time-range :: C-c C-y says how long a range of two timestamps, such as ~<2026-11-26 Thu>--<2026-11-29 Sun>~, lasts.
 - org-timestamp-inactive :: inserts an inactive timestamp, in square brackets, which the agenda ignores.
 - org-priority :: sets the priority cookie of the heading.
 - org-priority-up :: raises the priority of the heading.
@@ -89,6 +92,7 @@ Folding is the same in the Outline and Text views.
 - completion-at-point :: ~M-TAB~ completes what is at the cursor: a tag after ~:~ on a heading, a keyword after ~#+~ (written as ~#+title: ~, in the case you typed), a property name inside a drawer, an entity after ~\~. A sole match is inserted; otherwise the shared prefix is, and the matches are listed to pick from.
 - complete-symbol :: the command M-TAB is bound to in an Org buffer; it does what completion-at-point does.
 - org-set-property :: sets a property of the entry.
+- org-insert-property-drawer :: adds an empty properties drawer under the heading.
 - org-delete-property :: removes a property from the entry.
 
 * Babel
@@ -149,7 +153,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-reset-checkbox-state-subtree :: clears every checkbox of the entry the cursor is in, its child headings included, and brings the ~[n/m]~ and ~[n%]~ cookies of the entry and its items up to date; boxes in source and example blocks, plain text and tables stay. Before the first heading it says Not inside a tree. With ~org-checklist~ in Org modules, marking a task DONE (repeating or not) that has ~:RESET_CHECK_BOXES: t~ does the same.
 - org-update-statistics-cookies :: C-c # counts the statistics cookie of the heading the cursor is under again; with C-u it counts every cookie of the file, a heading's TODO children first and its checkboxes when it has none. The org-hierarchical-todo-statistics and org-provide-todo-statistics settings and a COOKIE_DATA property (todo, checkbox, recursive) decide what is counted.
 - org-toggle-checkbox :: toggles the checkbox of the item, and on a heading line adds or removes one; on a ~#+TBLFM:~ line it recalculates the table.
-- org-insert-todo-heading :: inserts a list item with a checkbox, or a heading with a TODO keyword.
+- org-insert-todo-heading :: ~M-S-RET~ inserts a list item with a checkbox, or on a heading a heading with a TODO keyword (C-u C-u puts it at the end of the tree above).
 - org-ctrl-c-minus :: changes the bullet of the list among -, +, 1. and 1), or makes the line a list item.
 - org-list-repair :: renumbers an ordered list and fixes the checkbox counts of its parent.
 
@@ -318,6 +322,8 @@ Emacs's own keys, in the Text view.
 - capitalize-word :: capitalizes the word from the cursor.
 - set-mark-command :: sets the mark where the cursor is and starts the region; twice in a row it turns the region off, and a prefix argument returns to an earlier mark.
 - exchange-point-and-mark :: swaps the cursor and the mark.
+- org-clone-subtree-with-time-shift :: ~C-c C-x c~ asks how many clones to make and the date shift per clone (such as +1w; empty keeps the dates), and puts the copies after the subtree, each with its time stamps moved on one shift more than the last. A subtree with a repeater gets one clone more: the repeater stays on the last clone only. A copy of a subtree that has an ID gets a new ID.
+- org-mark-subtree :: ~C-c @~ selects the subtree of the heading at the cursor: point goes to the heading and the mark to the end of the subtree.
 - org-mark-element :: selects the paragraph, block, list item or other element at the cursor, or the whole subtree on a heading.
 - kill-region :: cuts the region.
 - kill-ring-save :: copies the region.

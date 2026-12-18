@@ -24,7 +24,7 @@ test('an existing property is changed, a new one is added at the end of the draw
 test('deleting a property; the drawer goes with the last one', () => {
   assert.equal(deleteProperty('* H\n:PROPERTIES:\n:Foo: bar\n:Baz: qux\n:END:\n', 0, 'Foo').text, '* H\n:PROPERTIES:\n:Baz: qux\n:END:\n');
   assert.equal(deleteProperty('* H\n:PROPERTIES:\n:Foo: bar\n:END:\nbody\n', 0, 'Foo').text, '* H\nbody\n');
-  assert.throws(() => deleteProperty('* H\n', 0, 'Foo'), /No such property: Foo/);
+  assert.equal(deleteProperty('* H\n', 0, 'Foo').text, '* H\n'); // Emacs does nothing for a missing property
 });
 
 test('properties are listed per heading and names collected for completion', () => {

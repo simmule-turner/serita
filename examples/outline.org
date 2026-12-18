@@ -138,3 +138,13 @@ Tap the text of an item for its sheet: Move up and Move down take the item with 
   continue on a second line
   - eggs
 Tap the item, then Edit item: its two lines open in one box and the sublist stays where it is.
+
+* New headings
+Put the cursor in the next line and press M-RET: a heading starts right below it. At the start of a heading line the new one goes above, and in the middle of a title the line breaks there and the tags stay with the first part. M-S-RET starts a TODO heading, C-RET and C-S-RET put a heading after the whole subtree, and C-u C-u M-RET at the end of the tree above. C-c @ selects the subtree the cursor is in. C-c ^ on * New headings sorts its two children by title. C-c C-x c on ** Water asks for a number of clones and a shift such as +1w.
+** Plant :garden:
+Some notes about plants.
+
+** Water
+Settings, Emacs, or the init file, can say ~(setq org-blank-before-new-entry '((heading . t) (plain-list-item . auto)))~ to always get a blank line around a new heading.
+
+M-x org-insert-property-drawer puts an empty properties drawer under the heading you are on, below its SCHEDULED line. Try it on the Plant heading above; with the drawer already there, nothing changes.

@@ -4,7 +4,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
-import { alignLines } from './table.js';
+import { alignLines, sortRows } from './table.js';
 import { recalc } from './tblfm.js';
 import { formatStamp, parseDate } from './timestamp.js';
 import { propertiesOf } from './properties.js';
@@ -12,6 +12,7 @@ import { matcher } from './sparse.js';
 import { tagsOf } from './inherit.js';
 import { isoWeek } from './datetree.js';
 import { fromMinutes } from './duration.js';
+import { columnViewBody } from './columns.js';
 
 const CLOCK = /^[ \t]*CLOCK:[ \t]*\[(\d{4})-(\d\d)-(\d\d)(?: [^\]\d]*)? (\d\d):(\d\d)\]--\[(\d{4})-(\d\d)-(\d\d)(?: [^\]\d]*)? (\d\d):(\d\d)\]/;
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -61,8 +62,7 @@ export function readBegin(line) {
   const re = /:(\S+)|"((?:[^"\\]|\\.)*)"|(\((?:[^()"]|"(?:[^"\\]|\\.)*")*\))|([^\s:"()][^\s"()]*)/g;
   let key = null;
   for (let t = re.exec(src); t; t = re.exec(src)) {
-    if (t[1] !== undefined && (key === null || params.has(key))) { key = t[1]; params.set(key, true); continue; }
-    if (t[1] !== undefined) { key = t[1]; params.set(key, true); continue; }
+    if (t[1] !== undefined) { if (params.has(t[1])) { key = null; continue; } key = t[1]; params.set(key, true); continue; } // a key given twice keeps its first value
     if (key === null) continue;
     if (params.get(key) !== true) continue;
     if (t[2] !== undefined) params.set(key, JSON.parse(`"${t[2]}"`));
@@ -151,7 +151,7 @@ function steps(unit, from, to, wstart, mstart) {
   let cur = unit === 'week' ? weekStart(from, wstart) : unit === 'month' ? monthStart(from, mstart) : unit === 'quarter' ? utc(from.getUTCFullYear(), 3 * Math.floor(from.getUTCMonth() / 3), 1) : unit === 'year' ? utc(from.getUTCFullYear(), 0, 1) : day(from);
   while (cur < to) {
     const next = unit === 'week' ? addDays(cur, 7) : unit === 'month' ? addMonths(cur, 1) : unit === 'quarter' ? addMonths(cur, 3) : unit === 'year' ? addMonths(cur, 12) : addDays(cur, 1);
-    out.push({ from: cur < from ? from : cur, to: next > to ? to : next, label: `${STEPS[unit]}${stamp(cur)}` });
+    out.push({ from: cur < from ? from : cur, to: next > to ? to : next, label: `${STEPS[unit]}${stamp(cur < from ? from : cur)}` });
     cur = next;
   }
   return out;
@@ -290,8 +290,19 @@ function table(files, range, p, ctx, w, multi) {
   return { lines: out.map((r) => (r === 'hline' ? '|-' : `| ${r.join(' | ')} |`)), formula: formulaText, grand };
 }
 
-const tableText = (t) => {
-  const aligned = alignLines(t.lines);
+/** :sort (COLUMN . ?TYPE): the rows below the total are sorted by that column the way C-c ^ would sort them. */
+const sortSpec = (v) => (Array.isArray(v) && v.length >= 3 && /^\d+$/.test(String(sym(v[0]))) && /^\?[a-zA-Z]$/.test(String(sym(v[2]))) ? { col: Number(sym(v[0])), kind: String(sym(v[2])).slice(1) } : null);
+function sortTable(lines, spec) {
+  const rules = lines.map((l, i) => (/^\|-/.test(l) ? i : -1)).filter((i) => i >= 0);
+  if (rules.length < 2 || rules[1] + 1 >= lines.length) return lines;
+  const row = lines[rules[1] + 1];
+  const bars = [...row].map((c, i) => (c === '|' ? i : -1)).filter((i) => i >= 0);
+  if (spec.col < 1 || spec.col >= bars.length) return lines;
+  return sortRows(lines.join('\n'), rules[1] + 1, bars[spec.col - 1] + 2, spec.kind).text.split('\n');
+}
+
+const tableText = (t, sort = null) => {
+  const aligned = sort ? sortTable(alignLines(t.lines), sort) : alignLines(t.lines);
   if (!t.formula) return aligned;
   // :formula is applied to the table as a #+TBLFM line would be; a formula that cannot be applied leaves the table as it is
   const lines = [...aligned, `#+TBLFM: ${t.formula}`];
@@ -348,15 +359,21 @@ export function clockTableBody(block, ctx) {
     const body = [];
     for (const st of steps(step, range.from, range.to, wstart, mstart)) {
       const t = table(files, st, p, ctx, w, multi);
-      const lines = tableText(t);
+      const lines = tableText(t, sortSpec(p.get('sort')));
       if (truthy(p.get('stepskip0')) && t.grand === 0) { body.push(''); continue; }
       body.push('', st.label, ...lines);
     }
     return collapseBlanks(body.length ? body : ['']);
   }
   const t = table(files, range, p, ctx, w, multi);
-  const header = typeof p.get('header') === 'string' ? p.get('header').replace(/\n$/, '').split('\n') : [`#+CAPTION: ${w.caption} ${when}${caption}`];
-  return [...header, ...tableText(t)];
+  const rows = tableText(t, sortSpec(p.get('sort')));
+  const head = p.get('header');
+  // a header that ends in a newline is a line of its own; without one it runs into the first row, which is then not a row of the table: its cells are left as they are
+  if (typeof head === 'string') {
+    const raw = `|${rows[0].split('|').slice(1, -1).map((c) => c.trim()).join('|')}|`;
+    return head.endsWith('\n') ? [...head.slice(0, -1).split('\n'), ...rows] : [...head.split('\n').slice(0, -1), head.split('\n').pop() + raw, ...rows.slice(1)];
+  }
+  return [`#+CAPTION: ${w.caption} ${when}${caption}`, ...rows];
 }
 
 const collapseBlanks = (lines) => lines.filter((l, i) => !(l === '' && lines[i - 1] === ''));
@@ -398,11 +415,16 @@ export function neededFiles(text) {
 export function updateBlock(text, line, ctx) {
   const b = dynamicBlocks(text).find((x) => x.line === line);
   if (!b) throw new Error('Not at a dynamic block');
-  if (b.name.toLowerCase() !== 'clocktable') throw new Error(`Symbol’s function definition is void: org-dblock-write:${b.name}`);
-  const lines = splitLines(text);
+  const kind = b.name.toLowerCase();
+  if (kind !== 'clocktable' && kind !== 'columnview') throw new Error(`Symbol’s function definition is void: org-dblock-write:${b.name}`);
+  let doc = text;
+  let bodyLines;
+  if (kind === 'columnview') ({ text: doc, body: bodyLines } = columnViewBody(text, b, { ...ctx, text, line, fileName: ctx.fileName, clockSums: clockSum(text) }));
+  else bodyLines = clockTableBody(b, { ...ctx, text, line });
+  const lines = splitLines(doc);
   const eol = lines[line].eol || '\n';
   const indent = /^[ \t]*/.exec(lines[line].text)[0];
-  const body = clockTableBody(b, { ...ctx, text, line }).map((l) => (l === '' ? l : indent + l));
+  const body = bodyLines.map((l) => (l === '' ? l : indent + l));
   const next = [...lines.slice(0, line + 1).map((l) => l.text + l.eol), ...body.map((l) => l + eol), ...lines.slice(b.end).map((l) => l.text + l.eol)];
   return { text: next.join(''), line, said: `Updating dynamic block ‘${b.name}’ at line ${line + 1}...done` };
 }
@@ -412,7 +434,7 @@ export function updateAllBlocks(text, ctx) {
   let t = text;
   let n = 0;
   for (const b of dynamicBlocks(text).reverse()) {
-    if (b.name.toLowerCase() !== 'clocktable') continue;
+    if (!['clocktable', 'columnview'].includes(b.name.toLowerCase())) continue;
     t = updateBlock(t, b.line, ctx).text;
     n++;
   }

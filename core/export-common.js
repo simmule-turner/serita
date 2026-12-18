@@ -19,11 +19,11 @@ export function exportSettings(text) {
     if (!(k in o.keywords)) o.keywords[k] = v;
     // a keyword given on several lines is its lines joined by a space
     const join = (old) => (typeof old === 'string' && old !== '' && v !== '' ? `${old} ${v}` : v);
-    if (k === 'TITLE') o.title = join(o.title);
+    if (k === 'TITLE') { o.title = join(o.title); (o.raw ??= {}).title = o.title; }
     else if (k === 'SUBTITLE') o.subtitle = join(o.subtitle);
-    else if (k === 'AUTHOR') o.author = join(o.author);
-    else if (k === 'DATE') o.date = join(o.date);
-    else if (k === 'EMAIL') o.email = join(o.email);
+    else if (k === 'AUTHOR') { o.author = join(o.author); (o.raw ??= {}).author = o.author; }
+    else if (k === 'DATE') { o.date = join(o.date); (o.raw ??= {}).date = o.date; }
+    else if (k === 'EMAIL') { o.email = join(o.email); (o.raw ??= {}).email = o.email; }
     else if (k === 'DESCRIPTION') o.description = join(o.description);
     else if (k === 'KEYWORDS') o.keywordList = join(o.keywordList);
     else if (k === 'CREATOR') o.creatorText = v;
@@ -49,12 +49,12 @@ export function exportSettings(text) {
         else if (key === 'tags' && val === 'not-in-toc') { o.tags = true; o.notInToc = true; }
         else if (key === 'tex' && val === 'verbatim') { o.tex = true; o.texVerbatim = true; }
         else if (key === 'broken-links') o.brokenLinks = val === 't' ? true : val === 'mark' ? 'mark' : false;
-        else if (key === 'num') o.num = val === 'nil' ? false : val === 't' ? true : Number(val);
-        else if (key === 'toc') o.toc = val === 'nil' ? false : val === 't' ? true : Number(val);
-        else if (key === 'H') o.H = Number(val) || 3;
+        else if (key === 'num') o.num = val === 'nil' ? false : /^\d+$/.test(val) ? Number(val) : true; // a value that is no number counts as t
+        else if (key === 'toc') o.toc = val === 'nil' ? false : /^\d+$/.test(val) ? Number(val) : true;
+        else if (key === 'H') { o.H = /^\d+$/.test(val) ? Number(val) : val === 'nil' ? 3 : 1e3; if (o.H === 1e3) o.badH = val; } // a value that is no number leaves every level a section in LaTeX; the others stop
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
         else if (key === '\\n') o.nl = on;
-        else if (['title', 'author', 'email', 'date'].includes(key)) { if (!on) o[key] = false; else if (typeof o[key] !== 'string') o[key] = null; }
+        else if (['title', 'author', 'email', 'date'].includes(key)) { if (key === 'email') o.emailOn = Boolean(on); if (!on) o[key] = false; else if (typeof o[key] !== 'string') o[key] = null; }
         else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print', '*', "'", 'stat'].includes(key)) o[key] = on;
         else if (key.startsWith('html-') || key === 'html5-fancy') o.htmlOpts[key] = on;
       }
@@ -104,7 +104,7 @@ export function parseElements(lines, st) {
     // affiliated keywords
     if ((m = KEYWORD.exec(line)) && AFFILIATED.test(m[1]) && !/^begin_/i.test(m[1])) {
       const k = m[1].toUpperCase();
-      if (k === 'CAPTION') aff.caption = m[2].replace(/^\[[^\]]*\]/, '');
+      if (k === 'CAPTION') { aff.caption = m[2].replace(/^\[[^\]]*\]/, ''); const sh = /^[ \t]*#\+[A-Za-z_]+\[([^\]]*)\]:/.exec(line); aff.shortCaption = sh ? sh[1] : undefined; }
       else if (/^(?:NAME|TBLNAME|SRCNAME|RESNAME|SOURCE|DATA|LABEL)$/.test(k)) aff.name = m[2];
       else if (k.startsWith('ATTR_')) aff[k.toLowerCase()] = [aff[k.toLowerCase()], m[2]].filter(Boolean).join(' ');
       else if (k === 'RESULTS') aff.results = true;
@@ -266,9 +266,9 @@ export function expandMacros(s, o, cur) {
       if (!ev) return text;
       try { return evalLisp(ev[1]); } catch (e) { throw new ExportError(`Macro "${name}" returned an error: ${e.message}`); }
     }
-    if (name === 'title') return o.title ?? '';
-    if (name === 'author') return o.author ?? '';
-    if (name === 'email') return o.email ?? '';
+    if (name === 'title') return o.raw?.title ?? (o.title === false ? '' : o.title) ?? ''; // the keyword's text, whether or not the option shows it
+    if (name === 'author') return o.raw?.author ?? (o.author === false ? '' : o.author) ?? ''; // the keyword's text, whether or not the option shows it
+    if (name === 'email') return o.raw?.email ?? (o.email === false ? '' : o.email) ?? ''; // the keyword's text, whether or not the option shows it
     if (name === 'date') return a[0] && /^[<[]\d{4}-\d\d-\d\d/.test(o.date ?? '') ? when(a[0], new Date(`${/\d{4}-\d\d-\d\d/.exec(o.date)[0]}T00:00:00`)) : (o.date ?? '');
     if (name === 'time') return when(a[0] ?? '%Y-%m-%d', o.now ?? new Date());
     if (name === 'modification-time') return when(a[0] ?? '%Y-%m-%d', o.modified ?? o.now ?? new Date());
@@ -316,7 +316,7 @@ export function codeLines(lines, args, st, kind = 'src') {
   const re = labelPattern(args, st.labelFormat);
   const out = lines.map((l, k) => {
     const m = re?.exec(l);
-    return { text: m ? (remove ? m[1] : `${m[1]}${m[2]}(${m[3]})`) : l, no: start === null ? null : start + k, loc: (start ?? 1) + k, label: m ? m[3] : null, removed: Boolean(m && remove) };
+    return { padded: m && !remove ? `${m[1]}${m[2]}${' '.repeat(5)}(${m[3]})` : null, text: m ? (remove ? m[1] : `${m[1]}${m[2]}(${m[3]})`) : l, no: start === null ? null : start + k, loc: (start ?? 1) + k, label: m ? m[3] : null, removed: Boolean(m && remove) };
   });
   if (start !== null && lines.length) st.last = start + lines.length - 1;
   return out;
@@ -354,7 +354,11 @@ export class ExportError extends Error {}
 export function attrsOf(line) {
   const out = {};
   if (!line) return out;
-  for (const m of line.matchAll(/:([A-Za-z-]+)[ \t]+("[^"]*"|\S+)/g)) out[m[1]] = m[2].replace(/^"|"$/g, '');
+  // each :key runs to the next :key; a value of several words stays whole
+  for (const part of line.trim().split(/[ \t]+(?=:[A-Za-z-]+(?:[ \t]|$))/)) {
+    const m = /^:([A-Za-z-]+)[ \t]+(\S[\s\S]*)$/.exec(part);
+    if (m) out[m[1]] = m[2].trim().replace(/^"([^"]*)"$/, '$1');
+  }
   return out;
 }
 export const NUMBER = /^([<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%:]*|0[xX][0-9a-fA-F]+|nan|[-+]?inf)$/i;
@@ -377,7 +381,7 @@ export function prepare(lines, o, ctx) {
   const task = (h) => h.todo && (o.tasks === false || (o.tasks === 'todo' && o.doneKw.includes(h.todo)) || (o.tasks === 'done' && !o.doneKw.includes(h.todo)) || (Array.isArray(o.tasks) && !o.tasks.includes(h.todo)));
   const drop = (h) => excluded(h) || task(h) || (o.arch === false && h.tags.includes('ARCHIVE')) || (selecting && !marked.has(h)) || (h.parent && drop(h.parent));
   heads.forEach((h) => { h.dropped = drop(h); });
-  return { pre, heads, roots };
+  return { pre: selecting ? [] : pre, heads, roots };
 }
 
 export const headlineProps = (h) => {
@@ -503,12 +507,32 @@ export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '
 }
 
 /** Reads a buffer for export: settings, the region chosen, headlines with numbers and ids, and the link targets. */
+/** A call to a Babel block that no #+NAME: names stops the export, as Emacs's does (it evaluates the call; nothing here does). */
+function checkBabelCalls(lines) {
+  const names = new Set();
+  const calls = [];
+  let block = null;
+  for (const l of lines) {
+    if (block) { if (new RegExp(`^[ \\t]*#\\+END_${block}\\b`, 'i').test(l)) block = null; continue; }
+    const b = /^[ \t]*#\+BEGIN_(src|example|export|comment)\b/i.exec(l);
+    if (b) { block = b[1]; continue; }
+    const n = /^[ \t]*#\+(?:NAME|RESNAME):[ \t]*(\S+)/i.exec(l);
+    if (n) { names.add(n[1]); continue; }
+    const c = /^[ \t]*#\+CALL:[ \t]*([^\s([]+)/i.exec(l);
+    if (c) calls.push(c[1]);
+    for (const m of l.matchAll(/(?:^|[ \t(])call_([^\s([{]+?)(?:\[[^\]]*\])?\(/g)) calls.push(m[1]);
+  }
+  for (const c of calls) if (!names.has(c)) throw new ExportError(`Unknown Babel reference: ${c}`);
+}
+
 export function loadDocument(text, opts = {}) {
   const o = exportSettings(text);
   o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, ''); o.base = opts.base ?? ''; o.readFile = opts.readFile;
   const ctx = makeContext(o, null);
   let lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
+  checkBabelCalls(lines);
+  if (o.badH !== undefined && opts.backend !== 'latex') throw new ExportError(`Wrong type argument: number-or-marker-p, ${o.badH}`);
   let region = lines;
   if (opts.subtree !== undefined && opts.subtree !== null) {
     const start = opts.subtree;
@@ -529,14 +553,18 @@ export function loadDocument(text, opts = {}) {
   // a headline's level is its stars less those the shallowest one has; numbers pad a skipped level with 0 (1.0.1)
   const minLevel = live.length ? Math.min(...live.map((h) => h.level)) : 1;
   const counters = [];
-  const walk = (list) => {
+  const walk = (list, inheritedUnnum) => {
     for (const h of list) {
       if (h.dropped) continue;
       const depth = h.level - minLevel + 1;
       h.depth = depth;
       h.props = headlineProps(h);
+      // UNNUMBERED is inherited; any value but nil switches the numbers off and "notoc" also keeps the headline out of the table of contents
+      h.unnum = h.props.UNNUMBERED ?? inheritedUnnum;
+      h.unnumbered = h.unnum !== undefined && h.unnum.toLowerCase() !== 'nil';
+      h.notoc = h.unnumbered && h.unnum.toLowerCase() === 'notoc';
       if (depth <= o.H) {
-        h.isNumbered = numbered(h, depth);
+        h.isNumbered = numbered(h, depth) && !h.unnumbered;
         if (h.isNumbered) {
           counters.length = Math.min(counters.length, depth);
           while (counters.length < depth - 1) counters.push(0);
@@ -547,7 +575,7 @@ export function loadDocument(text, opts = {}) {
       h.ref = refOf(`h:${h.index}:${h.title}`);
       h.id = h.props.CUSTOM_ID || h.ref;
       h.archived = o.arch === 'headline' && h.tags.includes('ARCHIVE');
-      walk(h.children);
+      walk(h.children, h.unnum);
     }
   };
   walk(roots);
@@ -610,7 +638,7 @@ export function expandAbbrev(it, o) {
 export function dropSpecialColumn(rows, rule) {
   const MARKS = ['', '#', '!', '*', '_', '^', '$', '/'];
   const data = rows.filter((r) => r !== rule);
-  if (!data.length || !data.every((r) => MARKS.includes(r[0] ?? ''))) return rows;
+  if (!data.length || !data.every((r) => MARKS.includes(r[0] ?? ''))) return rows.filter((r) => r === rule || r[0] !== '/'); // without a special column a row that starts with / is still left out
   const COOKIE = /^<([lrc])?(\d+)?>$/;
   const out = [];
   for (const r of rows) {

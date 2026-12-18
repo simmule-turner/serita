@@ -27,6 +27,9 @@ const VARS = {
   'org-archive-location': ['text', '"%s_archive::"'],
   'org-archive-mark-done': ['word', 'nil', [['nil', 'Off'], ['t', 'On']]],
   'org-archive-reversed-order': ['word', 'nil', BOOL],
+  'org-archive-subtree-add-inherited-tags': ['word', 'infile', [['nil', 'No'], ['t', 'Always'], ['infile', 'In same file']]],
+  'org-blank-before-new-entry': ['heading', 'auto', [['t', 'Always'], ['auto', 'Only if above has one'], ['nil', 'Never']]],
+  'org-insert-heading-respect-content': ['word', 'nil', [['t', 'Yes'], ['nil', 'No']]],
   'org-archive-save-context-info': ['symbols', "'(time file olpath category todo itags)"],
   'org-icalendar-use-scheduled': ['symbols', "'(todo-start)"],
   'org-icalendar-use-deadline': ['symbols', "'(event-if-not-todo todo-due)"],
@@ -78,6 +81,7 @@ const VARS = {
   'org-duration-format': ['format', "'((\"d\" . nil) (special . h:mm))"],
   'org-duration-units': ['raw', '\'(("min" . 1) ("h" . 60) ("d" . 1440) ("w" . 10080) ("m" . 43200) ("y" . 525960.0))'],
   'org-log-into-drawer': ['drawer', 'nil'],
+  'org-use-fast-todo-selection': ['word', 'auto', [['auto', 'When keys exist'], ['nil', 'Never']]],
   'org-log-repeat': ['word', "'time", LOG],
   'org-log-done': ['word', 'nil', LOG],
   'org-log-reschedule': ['word', 'nil', LOG],
@@ -127,7 +131,7 @@ const ROWS = {
   'diary-on': ['org-agenda-include-diary'], 'holidays-agenda': ['diary-show-holidays-flag'], 'time-grid': ['org-agenda-use-time-grid'], 'date-style': ['calendar-date-style'],
   'adapt-indent': ['org-adapt-indentation'], 'cycle-emulate': ['org-cycle-emulate-tab'], 'tab-indent': ['tab-always-indent'], 'fill-column': ['fill-column'],
   'tags-column': ['org-tags-column'], indented: ['org-startup-indented'], stars: ['org-hide-leading-stars'], markers: ['org-hide-emphasis-markers'], archive: ['org-archive-location'],
-  'archive-done': ['org-archive-mark-done'], 'archive-reversed': ['org-archive-reversed-order'], 'archive-context': ['org-archive-save-context-info'],
+  'archive-done': ['org-archive-mark-done'], 'archive-reversed': ['org-archive-reversed-order'], 'archive-itags': ['org-archive-subtree-add-inherited-tags'], 'new-blank': ['org-blank-before-new-entry'], 'new-respect': ['org-insert-heading-respect-content'], 'archive-context': ['org-archive-save-context-info'],
   'ics-scheduled': ['org-icalendar-use-scheduled'], 'ics-deadline': ['org-icalendar-use-deadline'], 'ics-todo': ['org-icalendar-include-todo'],
   'ics-body': ['org-icalendar-include-body'], 'ics-sexps': ['org-icalendar-include-sexps'], 'ics-exclude': ['org-icalendar-exclude-tags'],
   'cycle-archived': ['org-cycle-open-archived-trees'], 'inline-images': ['org-startup-with-inline-images'], 'image-width': ['org-image-actual-width'],
@@ -139,7 +143,7 @@ const ROWS = {
   'log-clock-out': ['org-log-note-clock-out'], 'clock-in-state': ['org-clock-in-switch-to-state'], 'clock-out-state': ['org-clock-out-switch-to-state'],
   'todo-dependencies': ['org-enforce-todo-dependencies'], 'todo-checkbox-dependencies': ['org-enforce-todo-checkbox-dependencies'], 'checkbox-statistics': ['org-checkbox-hierarchical-statistics'], 'todo-statistics': ['org-hierarchical-todo-statistics'], 'timer-default': ['org-timer-default-timer'], 'todo-provide': ['org-provide-todo-statistics'],
   'clock-when-done': ['org-clock-out-when-done'], 'crypt-reuse': ['epa-file-cache-passphrase-for-symmetric-encryption'], 'clock-total': ['org-clock-mode-line-total'], 'clock-display': ['org-clock-clocked-in-display'], 'clock-string-limit': ['org-clock-string-limit'], 'clock-goto-recent': ['org-clock-goto-may-find-recent-task'], 'clock-zero': ['org-clock-out-remove-zero-time-clocks'], 'clock-drawer': ['org-clock-into-drawer'],
-  duration: ['org-duration-format'], 'duration-units': ['org-duration-units'], 'log-drawer': ['org-log-into-drawer'], 'log-repeat': ['org-log-repeat'],
+  'fast-todo': ['org-use-fast-todo-selection'], duration: ['org-duration-format'], 'duration-units': ['org-duration-units'], 'log-drawer': ['org-log-into-drawer'], 'log-repeat': ['org-log-repeat'],
   'log-done': ['org-log-done'], 'log-reschedule': ['org-log-reschedule'], 'log-redeadline': ['org-log-redeadline'], 'log-refile': ['org-log-refile'],
   'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'agenda-sorting': ['org-agenda-sorting-strategy'], 'agenda-user-cmp': ['org-agenda-cmp-user-defined'], 'agenda-tags-column': ['org-agenda-tags-column'], 'habit-column': ['org-habit-graph-column'], 'habit-preceding': ['org-habit-preceding-days'], 'habit-following': ['org-habit-following-days'], 'habit-show': ['org-habit-show-habits'], 'habit-today-only': ['org-habit-show-habits-only-for-today'], 'habit-all-today': ['org-habit-show-all-today'], 'habit-green': ['org-habit-show-done-always-green'], 'habit-today-glyph': ['org-habit-today-glyph'], 'habit-done-glyph': ['org-habit-completed-glyph'], 'habit-past-days': ['org-habit-scheduled-past-days'], 'org-modules': ['org-modules'], 'modules': ['org-modules'], 'priority-highest': ['org-priority-highest'], 'priority-lowest': ['org-priority-lowest'], 'priority-default': ['org-priority-default'], 'time-grid-spec': ['org-agenda-time-grid'], 'grid-now': ['org-agenda-show-current-time-in-grid'], 'grid-now-text': ['org-agenda-current-time-string'], 'notime-late': ['org-sort-agenda-notime-is-late'], 'noeffort-high': ['org-sort-agenda-noeffort-is-high'], 'link-search': ['org-link-search-must-match-exact-headline'],
   'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'search-context': ['serita-agenda-search-context'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
@@ -176,6 +180,7 @@ function rhs(name, stored) {
     case 'int': return stored;
     case 'word': return quote(stored);
     case 'raw': return /^\(/.test(stored) ? `'${stored}` : stored;
+    case 'heading': return `'((heading . ${stored}) (plain-list-item . auto))`;
     case 'format': return `'${stored}`;
     case 'files': return `'${stored}`;
     case 'extras': return `'(${stored.split(/\s+/).filter(Boolean).map((w) => (w === 'agenda-archives' ? w : printLisp(w))).join(' ')})`;

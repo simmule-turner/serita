@@ -30,7 +30,8 @@ function plain(s, ctx) {
     if (c === '\\') {
       if (o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); out += escapeHtml(m[0]); i += m[0].length; continue; }
       if (!o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; while (s[i] === ' ') i++; continue; }
-      if (rest.startsWith('\\\\') && /^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); out += '<br />'; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; continue; }
+      if (rest.startsWith('\\\\') && /^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += '<br />'; continue; } // with preserved breaks the line end gives the break
+      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
       if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
       if (rest[1] === '-' && o['-']) { flush(); out += '&#x00ad;'; i += 2; continue; }
     }
@@ -38,7 +39,10 @@ function plain(s, ctx) {
     if (c === '$' && o.tex !== undefined && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
       flush(); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
     }
-    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); if (o.stat !== false) out += `<code>${m[0]}</code>`; i += m[0].length; continue; }
+    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); if (o.stat !== false) out += `<code>${m[0]}</code>`; i += m[0].length; if (o.stat === false) while (s[i] === ' ') i++; continue; }
+    if (c === '<' && (m = /^<%%\(.*?\)>/.exec(rest))) { // a diary expression is a timestamp too
+      flush(); out += `<span class="timestamp-wrapper"><span class="timestamp">${escapeHtml(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}</span></span>`; i += m[0].length; continue;
+    }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let stamp = m[0];
       let tail = rest.slice(m[0].length);
@@ -54,7 +58,7 @@ function plain(s, ctx) {
     }
     if ((c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^']) {
       m = /^[_^]\{([^{}]*)\}/.exec(rest);
-      if (!m && o['^'] === true) m = /^[_^]([+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
+      if (!m && o['^'] === true) m = /^[_^](\*|[+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
       if (m) { flush(); out += `<${c === '_' ? 'sub' : 'sup'}>${plain(m[1], ctx)}</${c === '_' ? 'sub' : 'sup'}>`; i += m[0].length; continue; }
     }
     if (o['-']) {
@@ -98,7 +102,7 @@ function linkHtml(l, text, ctx) {
   const path = l.path ?? '';
   // a description that opens another bracket link is shown as text, with nothing in it made a link
   const render = () => { if (!withDesc) return null; const was = ctx.inDesc; ctx.inDesc = l.desc.includes('[['); try { return inline(l.desc, ctx); } finally { ctx.inDesc = was; } };
-  const imgOf = (src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(src.replace(/^.*\//, ''))}"${/\.svg$/i.test(src) ? ' class="org-svg"' : ''} />`;
+  const imgOf = (src) => { const pa = ctx.pAttr ?? {}; return `<img src="${escapeHtml(src)}" alt="${escapeHtml(pa.alt ?? src.replace(/^.*\//, ''))}"${attrString(pa, ['alt'])}${/\.svg$/i.test(src) && !pa.class ? ' class="org-svg"' : ''} />`; };
   if (type === 'http' || type === 'https' || type === 'ftp') {
     const url = `${type}:${path}`.replace(/ /g, '%20').replace(/"/g, '%22').replace(/\[/g, '%5B').replace(/\]/g, '%5D').replace(/[{}^\\|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
     if (!withDesc && isImageUrl(path)) return imgOf(url);
@@ -176,8 +180,10 @@ export function inline(str, ctx) {
       else if (it.kind === 'footnote') {
         if (!ctx.o.f || ctx.inToc) { pos = it.end; continue; }
         const n = noteNumber(ctx, it.label, it.inline ? it.def : undefined);
-        const id = it.label ?? n;
-        out += `<sup><a id="fnr.${id}" class="footref" href="#fn.${id}" role="doc-backlink">${n}</a></sup>`;
+        const id = it.label !== undefined && it.label !== null && !/^\d+$/.test(it.label) ? it.label : n; // a numeric label gives way to the number the note got
+        const seen = ((ctx.noteRefs ??= new Map()).get(id) ?? 0); // a later reference to the same note gets a suffix of its own
+        ctx.noteRefs.set(id, seen + 1);
+        out += `<sup><a id="fnr.${id}${seen ? `.${seen}` : ''}" class="footref" href="#fn.${id}" role="doc-backlink">${n}</a></sup>`;
       }
     } else {
       const body = s.slice(it.inner[0], it.inner[1]);
@@ -206,13 +212,13 @@ function renderTable(el, ctx) {
   const data = rows.filter((r) => r !== 'hline');
   const cookies = data.filter(isCookie);
   const body = rows.filter((r) => r === 'hline' || !isCookie(r));
-  const n = Math.max(0, ...data.map((r) => r.length));
+  const n = (data.find((r) => !isCookie(r)) ?? []).length; // the width of the first row; a longer row is not given a column of its own
   const align = [];
   for (let j = 0; j < n; j++) {
     let letter = null;
     for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
     let fields = 0; let numbers = 0;
-    for (const r of data) { if (isCookie(r)) continue; if (r[j] === undefined) continue; const c = r[j]; fields++; if (NUMBER.test(c)) numbers++; }
+    for (const r of data) { if (isCookie(r)) continue; fields++; if (NUMBER.test(r[j] ?? '')) numbers++; }
     align.push(letter === 'l' ? 'left' : letter === 'r' ? 'right' : letter === 'c' ? 'center' : fields > 0 && numbers / fields >= 0.5 ? 'right' : 'left');
   }
   // groups: split at rules; a first group followed by a rule is the header
@@ -238,7 +244,8 @@ function renderTable(el, ctx) {
 function renderItems(el, ctx, depth) {
   const first = el.items[0];
   const kind = el.ordered ? 'ol' : /^\s*.+ :: /.test(first.text) || /^.+ ::$/.test(first.text) ? 'dl' : 'ul';
-  let out = `<${kind} class="org-${kind}">\n`;
+  const la = attrsOf(el.aff?.attr_html);
+  let out = `<${kind} class="${escapeHtml(la.class ? `org-${kind} ${la.class}` : `org-${kind}`)}"${attrString(la, ['class'])}>\n`;
   for (const it of el.items) {
     let text = it.text;
     let cls = ''; let box = ''; let value = '';
@@ -255,7 +262,7 @@ function renderItems(el, ctx, depth) {
     els.forEach((e, k) => {
       // the first paragraph of an item goes without <p> only when nothing but a list follows it
       const bare = e.type === 'paragraph' && k === 0 && (els.length === 1 || (els.length === 2 && els[1].type === 'list'));
-      const h = bare ? inline(e.lines.map((l) => l.trim()).join('\n'), ctx) : renderElement(e, ctx, els, k);
+      const h = bare ? inline(e.lines.map((l) => l.trim()).join('\n') + (ctx.o.nl ? '\n' : ''), ctx) : renderElement(e, ctx, els, k);
       inner += (inner && !inner.endsWith('\n') ? '\n' : '') + h + (bare ? '' : '\n' + '\n'.repeat(e.postBlank));
     });
     inner = inner.replace(/\s+$/, '');
@@ -290,10 +297,10 @@ function renderBlock(el, ctx, siblings, k) {
       out += `<div class="org-src-container">\n${cap}<pre class="src src-${lang ? escapeHtml(lang) : 'nil'}${id ? '' : ''}"${id}>${srcCode(body, args, ctx)}</pre>\n</div>`;
     }
     if (resultsEl && (exp === 'both' || exp === 'results')) { resultsEl.keep = true; }
-    return out;
+    return out === '' ? null : out;
   }
   if (kind === 'example') return `<pre class="example" id="${refOf(`ex:${body.join('\n')}`)}">\n${body.length ? srcCode(body, args, ctx, 'example') : '\n'}</pre>`;
-  if (kind === 'quote') return `<blockquote>\n${sub(body).trim() === '' ? 'nil' : sub(body)}</blockquote>`;
+  if (kind === 'quote') return `<blockquote${attrString(attrsOf(el.aff.attr_html))}>\n${sub(body).trim() === '' ? 'nil' : sub(body)}</blockquote>`;
   if (kind === 'center') return `<div class="org-center">\n${sub(body).trim() === '' ? 'nil' : sub(body)}</div>`;
   if (kind === 'verse') return `<p class="verse">\n${body.map((l) => inline(l.replace(/^[ ]+/, (sp) => '\u0001'.repeat(sp.length)), ctx).replace(/\u0001/g, NBSP) + '<br />').join('\n')}\n</p>`;
   if (kind === 'export') return /^html$/i.test(args) ? body.join('\n') : null;
@@ -317,7 +324,7 @@ function renderElement(el, ctx, siblings = [], k = 0) {
           const alt = a.alt ?? src.replace(/^.*\//, '');
           const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${attrString(a, ['alt'])}${/\.svg$/i.test(src) && !a.class ? ' class="org-svg"' : ''} />`;
           const cap = el.aff.caption ? `<p><span class="figure-number">Figure ${++ctx.counters.figure}: </span>${inline(el.aff.caption, ctx)}</p>\n` : '';
-          return `\n<div id="${refOf(`fig:${src}`)}" class="figure">\n<p>${img}\n</p>\n${cap}</div>`;
+          return `\n<div id="${refOf(`fig:${src}`)}" class="figure">\n<p>${img}${ctx.o.nl ? '<br />' : ''}\n</p>\n${cap}</div>`;
         }
       }
       ctx.pAttr = a;
@@ -328,7 +335,7 @@ function renderElement(el, ctx, siblings = [], k = 0) {
     case 'list': return renderItems(el, ctx, 0);
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k);
-    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return el.keep || !siblings[k - 1]?.aff?.results && !el.aff.results ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : (el.keep ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : null);
+    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return el.keep || !siblings[k - 1]?.aff?.results && !el.aff.results ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>${el.keep || k === siblings.length - 1 ? '' : '\n'}` : (el.keep ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : null);
     case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; const inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return '<hr />';
     case 'latex-env': return ctx.o.tex ? el.lines.join('\n') : null;
@@ -344,10 +351,11 @@ export function renderElements(els, ctx) {
     if (el.aff?.results) { if (!el.keep) return; }
     if (el.type === 'fndef') { ctx.defs.set(el.label, el); return; }
     const h = renderElement(el, ctx, els, k);
-    if (h === null) { if (out) out += '\n'.repeat(el.postBlank); return; }
+    if (h === null) { if (out) out += (el.type === 'comment' && els[k - 1]?.type === 'fixed' && !out.endsWith('\n\n') ? '\n' : '') + '\n'.repeat(el.postBlank); return; }
     out += h + '\n' + '\n'.repeat(el.postBlank);
   });
-  return out;
+  // definitions that end a section leave no blank line behind
+  return els.length && els[els.length - 1].type === 'fndef' ? out.replace(/\n+$/, '\n') : out;
 }
 
 // ---- The document -------------------------------------------------------------------------------------------------------------
@@ -460,7 +468,7 @@ export function exportHtml(text, opts = {}) {
     return `${out}</${container}>\n`;
   };
   const lowList = (list, parentTid, parentLvl) => {
-    const tag = o.num === true ? 'ol' : 'ul';
+    const tag = o.num === true || (typeof o.num === 'number' && list[0].depth <= o.num) ? 'ol' : 'ul'; // numbered headlines make a numbered list
     let out = `<${tag} class="org-${tag}">\n`;
     list.filter((x) => !x.dropped).forEach((c, k) => {
       const own = sectionHtml(c.lines, c).replace(/\s+$/, '');
@@ -474,7 +482,7 @@ export function exportHtml(text, opts = {}) {
   // table of contents
   const tocDepth = o.toc === false ? 0 : o.toc === true ? o.H : Math.min(o.toc, o.H);
   const tocList = (list, parent) => {
-    const items = list.filter((h) => !h.dropped && h.depth <= tocDepth && !h.low);
+    const items = list.filter((h) => !h.dropped && h.depth <= tocDepth && !h.low && !h.notoc);
     if (!items.length) return '';
     let out = '<ul>\n';
     for (const h of items) {
@@ -503,12 +511,12 @@ export function exportHtml(text, opts = {}) {
     if (n.inline !== undefined) return `<p class="footpara">${inline(n.inline, ctx)}</p>`;
     if (!def) return `<p class="footpara">${NBSP}</p>`;
     const els = parseElements(def.lines, ctx);
-    return els.map((e) => (e.type === 'paragraph' ? `<p class="footpara">\n${inline(e.lines.map((l) => l.trim()).join('\n'), ctx)}\n</p>` : renderElement(e, ctx, els, 0))).join('\n');
+    return els.map((e) => (e.type === 'paragraph' ? `<p class="footpara">\n${inline(e.lines.map((l) => l.trim()).join('\n') + (ctx.o.nl ? '\n' : ''), ctx)}${ctx.o.nl ? '' : '\n'}</p>` : renderElement(e, ctx, els, 0))).map((x, i) => x + (i < els.length - 1 ? '\n'.repeat(els[i].postBlank ?? 0) : '')).join('\n');
   };
   let notes = '';
   if (ctx.notes.length && o.f) {
     const defs = [];
-    for (let k = 0; k < ctx.notes.length; k++) { const n = ctx.notes[k]; const id = n.label ?? n.number; defs.push(`<div class="footdef"><sup><a id="fn.${id}" class="footnum" href="#fnr.${id}" role="doc-backlink">${n.number}</a></sup> <div class="footpara" role="doc-footnote">${defHtml(n)}</div></div>`); }
+    for (let k = 0; k < ctx.notes.length; k++) { const n = ctx.notes[k]; const id = n.label !== undefined && n.label !== null && !/^\d+$/.test(n.label) ? n.label : n.number; defs.push(`<div class="footdef"><sup><a id="fn.${id}" class="footnum" href="#fnr.${id}" role="doc-backlink">${n.number}</a></sup> <div class="footpara" role="doc-footnote">${defHtml(n)}</div></div>`); }
     notes = `<div id="footnotes">\n<h2 class="footnotes">${T('Footnotes')}: </h2>\n<div id="text-footnotes">\n\n${defs.join('\n\n')}\n\n\n</div>\n</div>`;
   }
   if (opts.subtree !== undefined && opts.subtree !== null) content = content.replace(/\n<\/p>\n(<\/div>\n<\/div>\n)$/, '</p>\n$1');
@@ -561,6 +569,7 @@ img { max-width: 100%; }
     o.author !== false && o.author !== undefined && author ? `<p class="author">${T('Author')}: ${escapeHtml(author)}</p>\n` : '',
     o.creator ? `<p class="creator">${escapeHtml(o.creatorText ?? 'Serita')}</p>\n` : '',
     stamp ? `<p class="date">${T('Created')}: ${stamp}</p>\n` : '',
+    o.htmlOpts['html-validation-link'] === true ? `<p class="validation"><a href="https://validator.w3.org/check?uri=referer">${T('Validate')}</a></p>\n` : '', // Emacs shows it by default; an exported page here does not send readers to a third party unless asked
   ].join('');
   const post = o.htmlOpts['html-postamble'] === false || postParts === '' ? '' : `<div id="postamble" class="status">\n${postParts}</div>\n`;
   const subtitle = o.subtitle ? `\n<br />\n<span class="subtitle">${escapeHtml(o.subtitle)}</span>\n` : '';

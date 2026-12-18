@@ -1,5 +1,5 @@
 #+TITLE: Refile and archive
-# CC0 1.0: public domain. C-c C-w refiles a heading to a target; C-c C-x C-a archives it into refile-archive.org_archive. With C-u, C-c C-x C-a on * Inbox archives the entries below it that are done or have no TODO word and keeps * Inbox; C-u C-c C-w only visits a target; C-u C-c C-t on a TODO heading changes it and asks for a note.
+# CC0 1.0: public domain. C-c C-w refiles a heading to a target; C-c C-x C-a archives it into refile-archive.org_archive. With C-u, C-c C-x C-a on * Inbox archives the entries below it that are done or have no TODO word and keeps * Inbox; with Settings, Emacs, Archive inherited tags, the archived heading takes the tags of its parents; C-u C-c C-w only visits a target; C-u C-c C-t on a TODO heading changes it and asks for a note.
 
 * Projects
 ** Alpha

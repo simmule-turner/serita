@@ -349,6 +349,8 @@ export function fileAnswer(path, { absolute = false, dir = '' } = {}) {
 export function applyInsert(text, plan, { link, desc = '', dir = '', keepAbsolute = false }) {
   const out = (t, end) => ({ text: t, offset: end });
   if (!link) {
+    // an emptied link keeps its description as plain text (Emacs 30.1, conformance 0.1.224)
+    if (plan.mode === 'edit' && desc.trim() !== '') { const d = desc.trim(); return out(text.slice(0, plan.from) + d + text.slice(plan.to), plan.from + d.length); }
     if (plan.mode === 'edit') return { text: text.slice(0, plan.from) + text.slice(plan.to), error: 'Empty link' };
     return { error: 'No link selected' };
   }

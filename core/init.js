@@ -56,6 +56,10 @@ const SIMPLE = {
   'org-contacts-files': ['org-contacts-files', (v) => strings(v).join(' ')],
   'org-agenda-text-search-extra-files': ['org-agenda-text-search-extra-files', (v) => { if (v === null) return ''; if (!Array.isArray(v) || v.some((s) => typeof s !== 'string' && !(isSym(s) && sym(s) === 'agenda-archives'))) throw new Error('Expected a list of strings and agenda-archives'); return v.map((s) => (typeof s === 'string' ? s : 'agenda-archives')).join(' '); }],
   'diary-file': ['diary-file', text],
+  'org-occur-case-fold-search': ['org-occur-case-fold-search', (v) => (v === null ? 'nil' : isSym(v) && v.sym === 'smart' ? 'smart' : 't')],
+  'org-archive-sibling-heading': ['org-archive-sibling-heading', text],
+  'org-columns-default-format': ['org-columns-default-format', text],
+  'org-columns-skip-archived-trees': ['org-columns-skip-archived-trees', bool],
   'org-contacts-birthday-property': ['org-contacts-birthday-property', text],
   'org-contacts-birthday-format': ['org-contacts-birthday-format', text],
   'org-agenda-include-diary': ['org-agenda-include-diary', bool],
@@ -72,9 +76,31 @@ const SIMPLE = {
   'org-archive-location': ['org-archive-location', text],
   'org-archive-mark-done': ['org-archive-mark-done', word],
   'org-archive-reversed-order': ['org-archive-reversed-order', bool],
+  'org-archive-subtree-add-inherited-tags': ['org-archive-subtree-add-inherited-tags', word],
   'org-archive-save-context-info': ['org-archive-save-context-info', (v) => { const l = symbols(v); const bad = l.find((x) => !ARCHIVE_CONTEXT.includes(x)); if (bad) throw new Error(`${bad} is not one of ${ARCHIVE_CONTEXT.join(', ')}`); return l.length ? l.join(' ') : 'nil'; }],
   'org-log-into-drawer': ['org-log-into-drawer', (v) => (typeof v === 'string' ? v : v === true ? 'LOGBOOK' : 'nil')],
   'org-log-repeat': ['org-log-repeat', word],
+  'org-use-fast-todo-selection': ['org-use-fast-todo-selection', (v) => (v === null ? 'nil' : 'auto')], // t, auto and any other value use the keys the keywords have
+  'org-property-format': ['org-property-format', (v) => { if (typeof v !== 'string') throw new Error('Expected a format string'); return v; }],
+  'org-time-stamp-rounding-minutes': ['org-time-stamp-rounding-minutes', (v) => { const n = Array.isArray(v) ? v[1] : v; if (typeof n !== 'number' || n < 1) throw new Error('Expected a list of two numbers'); return String(n); }],
+  'org-table-copy-increment': ['org-table-copy-increment', bool],
+  'org-table-tab-jumps-over-hlines': ['org-table-tab-jumps-over-hlines', bool],
+  'org-log-done-with-time': ['org-log-done-with-time', bool],
+  'org-log-states-order-reversed': ['org-log-states-order-reversed', bool],
+  'org-treat-S-cursor-todo-selection-as-state-change': ['org-treat-S-cursor-todo-selection-as-state-change', bool],
+  'org-todo-repeat-to-state': ['org-todo-repeat-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
+  // the tags a state sets: ("DONE" ("done" . t) ("wait")) is kept as JSON, [{ state, changes: [[tag, on]] }]; a keyword is a string, done and todo are symbols, "" is no keyword
+  'org-todo-state-tags-triggers': ['org-todo-state-tags-triggers', (v) => {
+    if (v === null) return 'nil';
+    if (!Array.isArray(v)) throw new Error('Expected a list of (STATE (TAG . t) ...)');
+    return JSON.stringify(v.map((e) => {
+      if (!Array.isArray(e)) throw new Error('Expected (STATE (TAG . t) ...)');
+      const [k, ...rest] = e;
+      const state = typeof k === 'string' ? k : isSym(k) ? k.sym : null;
+      if (state === null) throw new Error('Expected a keyword, done, todo or ""');
+      return { state, changes: rest.map((c) => { const pair = Array.isArray(c) ? [c[0], c.tail] : c && 'car' in c ? [c.car, c.cdr] : null; if (!pair || typeof pair[0] !== 'string') throw new Error('Expected (TAG . t) or (TAG)'); return [pair[0], pair[1] === true || isSym(pair[1], 't')]; }) };
+    }));
+  }],
   'org-log-done': ['org-log-done', word],
   'org-log-reschedule': ['org-log-reschedule', word],
   'org-support-shift-select': ['org-support-shift-select', bool],
@@ -197,6 +223,9 @@ const SIMPLE = {
   'org-footnote-define-inline': ['org-footnote-define-inline', bool],
   'org-footnote-auto-adjust': ['org-footnote-auto-adjust', bool],
   'org-refile-allow-creating-parent-nodes': ['org-refile-allow-creating-parent-nodes', word],
+  // org-blank-before-new-entry is an alist; the setting keeps what it says for headings
+  'org-blank-before-new-entry': ['org-blank-before-new-entry', (v) => { if (v === null) return 'nil'; if (!Array.isArray(v)) throw new Error('Expected an alist'); const e = v.find((x) => Array.isArray(x) && isSym(x[0], 'heading')); if (!e) return 'auto'; return word(e.tail !== undefined ? e.tail : e[1]); }],
+  'org-insert-heading-respect-content': ['org-insert-heading-respect-content', bool],
   'holiday-local-holidays': ['holiday-local-holidays', (v) => { if (v === null) return ''; if (!Array.isArray(v)) throw new Error('Expected a list of holiday forms'); return v.map(printLisp).join(' '); }],
 };
 // Variables that go together into one setting that holds them as setq forms

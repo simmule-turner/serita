@@ -4,7 +4,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
-import { refreshAbove, updateCheckboxCounts } from './outline-edit.js';
+import { refreshAbove, settleListStates, settleRange, settleSection } from './outline-edit.js';
 
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
 const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
@@ -56,6 +56,7 @@ const shiftLine = (l, d) => (d === 0 || l.text.trim() === '' ? l : { ...l, text:
  * Makes a list tidy: every item of a level takes the bullet of the first one (or `style`), numbers run on from 1 (or from a [@n] counter),
  * and what is under an item moves with its bullet. The sub-lists are put right the same way.
  */
+let keepKids = false;
 function fix(a, lines, chain, shift, style) {
   const first = info(lines[chain[0].line].text);
   const want = style ?? first.bullet;
@@ -66,7 +67,7 @@ function fix(a, lines, chain, shift, style) {
     const m = info(lines[it.line].text);
     if (ordered) n = m.counter ?? (n === null ? 1 : n + 1); // the first item starts at 1 unless it has a counter
     const bullet = ordered ? `${n}${delim}` : want;
-    const own = bullet.length - m.bullet.length;
+    const own = keepKids ? 0 : bullet.length - m.bullet.length;
     const t = lines[it.line].text;
     lines[it.line] = { ...lines[it.line], text: ' '.repeat(Math.max(0, m.indent + shift)) + bullet + t.slice(m.indent + m.bullet.length) };
     const kids = it.children;
@@ -78,20 +79,27 @@ function fix(a, lines, chain, shift, style) {
 }
 
 /** Repairs the list the item at `line` is in (all of its levels). Returns the new lines, or null when there is no item. */
-function repairLines(text, line, style) {
+function repairLines(text, line, style, settle = true, only = false) {
   const a = analyze(text);
   const lines = splitLines(text);
   const it = itemAt(a, line);
   if (!it) return null;
-  // a chosen bullet style changes the list the item is in, a sub-list alone when it is in one
-  if (style && it.parent) {
+  const done = (ls) => (settle ? splitLines(settleListStates(join(ls), line)) : ls); // the boxes of the items follow the boxes below them (conformance 0.1.213)
+  // a chosen bullet style changes the list the item is in, a sub-list alone when it is in one; the list above it is repaired too (conformance 0.1.213)
+  if ((style || only) && it.parent) {
     const chain = groups(a, lines, it.parent.children).find((g) => g.includes(it));
     fix(a, lines, chain, 0, style);
-    return lines;
+    return only ? lines : repairLines(join(lines), line, undefined, false);
   }
   const top = root(it);
   fix(a, lines, chainOf(a, lines, top), 0, style ?? null);
-  return lines;
+  return done(lines);
+}
+
+/** The bullets of the list the item is in made tidy, with what is under each item left where it is (conformance 0.1.213). */
+export function repairBullets(text, line) {
+  keepKids = true;
+  try { const lines = repairLines(text, line, undefined, false); return lines ? join(lines) : text; } finally { keepKids = false; }
 }
 
 /** org-list-repair, and what C-c C-c does on an item with no checkbox. */
@@ -119,11 +127,12 @@ export function insertItem(text, line, col, { box = false } = {}) {
   const mark = box ? '[ ] ' : '';
   const tag = own.described ? ' :: ' : '';
   let at;
+  const gap = lines[it.end]?.text.trim() === '' && chainOf(a, lines, it).some((x) => x.line >= it.end); // a blank line follows the item and more items of its list come after it: the new item is set apart the same way (conformance 0.1.214)
   const tagEnd = own.described ? lines[it.line].text.indexOf(' :: ') : -1; // the cursor in the tag of a description item is before its text
   if (line === it.line && (col <= own.textStart || (tagEnd >= 0 && col <= tagEnd))) {
     at = it.line;
     lines.splice(at, 0, { text: head + mark + tag, eol: '\n' });
-    if (tag) lines[at].text = head + mark + tag;
+    if (gap) lines.splice(at + 1, 0, { text: '', eol: '\n' });
   } else {
     const t = lines[line].text;
     const before = t.slice(0, col).replace(/[ \t]+$/, '');
@@ -131,9 +140,11 @@ export function insertItem(text, line, col, { box = false } = {}) {
     const eol = lines[line].eol;
     lines[line] = { text: before, eol: '\n' };
     at = line + 1;
+    if (after === '' && line === it.line && gap) { lines.splice(at, 0, { text: '', eol: '\n' }); at += 1; } // an item with sub-items that a blank line follows: the new item comes after a blank line (conformance 0.1.213)
     lines.splice(at, 0, { text: head + mark + tag + after, eol });
   }
   const out = repairLines(join(lines), at);
+  if (box) { const c = splitLines(settleSection(join(out), at)); out.splice(0, out.length, ...c); } // a new box counts the cookies of the section again (conformance 0.1.213)
   const t = out[at].text;
   const m = info(t);
   return { text: join(out), line: at, col: tag ? m.indent + m.bullet.length + own.space.length : m.textStart };
@@ -173,9 +184,10 @@ export function ctrlCMinus(text, line, col, { region = null, which } = {}) {
   const it = itemAt(a, line);
   if (it) {
     const own = info(splitLines(text)[it.line].text);
+    const first = info(splitLines(text)[chainOf(a, splitLines(text), it)[0].line].text); // the kind of the list is that of its first item (conformance 0.1.213)
     const kinds = kindsFor(own.indent);
-    const style = typeof which === 'number' ? kinds[((which % kinds.length) + kinds.length) % kinds.length] : nextBullet(own.bullet, which === 'previous', own.indent);
-    const lines = repairLines(text, it.line, style);
+    const style = typeof which === 'number' ? kinds[((which % kinds.length) + kinds.length) % kinds.length] : nextBullet(first.bullet, which === 'previous', own.indent);
+    const lines = repairLines(text, it.line, style, false);
     const old = splitLines(text)[line].text;
     const mine = info(old);
     const cur = info(lines[line].text);
@@ -203,6 +215,8 @@ export function toggleItem(text, line, col, { region = null } = {}) {
   }
   const lines = splitLines(text);
   const t = lines[line]?.text ?? '';
+  // a heading becomes an item with the stars replaced by a bullet (Emacs 30.1, conformance 0.1.224)
+  if (/^\*+ /.test(t)) { lines[line] = { ...lines[line], text: `- ${t.replace(/^\*+ +/, '')}` }; return { text: join(lines), line, col: Math.max(0, col - (/^\*+ +/.exec(t)[0].length - 2)) }; }
   const m = info(t);
   if (m) {
     lines[line] = { ...lines[line], text: ' '.repeat(m.indent) + t.slice(m.bulletEnd) };
@@ -246,8 +260,8 @@ export function boxCommand(text, line, col, { list, region = null }) {
     let next;
     let span;
     if (list === 16) {
-      if (m.box !== null) { next = t.slice(0, m.boxAt) + '[-]' + t.slice(m.boxAt + 3); span = [m.boxAt, m.boxAt + 3, 3]; }
-      else { const p = m.indent + m.bullet.length + m.space.length + (m.counter !== null ? t.slice(m.bulletEnd).search(/\]/) + 2 : 0); next = t.slice(0, p) + '[-] ' + t.slice(p); span = [p, p, 4]; }
+      if (m.box === null) continue; // C-u C-u leaves an item with no box alone (conformance 0.1.214)
+      next = t.slice(0, m.boxAt) + '[-]' + t.slice(m.boxAt + 3); span = [m.boxAt, m.boxAt + 3, 3];
     } else if (m.box !== null) {
       next = t.slice(0, m.boxAt) + t.slice(m.textStart); span = [m.boxAt - 1, m.textStart - 1, 0];
     } else {
@@ -257,7 +271,7 @@ export function boxCommand(text, line, col, { list, region = null }) {
     lines[n] = { ...lines[n], text: next };
     if (n === line) at = track(col, span[0], span[1], span[2]);
   }
-  return { text: updateCheckboxCounts(join(lines)), line, col: at };
+  return { text: settleSection(join(lines), line), line, col: at };
 }
 
 /**
@@ -291,7 +305,7 @@ export function toggleRadio(text, line, col, { list = null } = {}) {
   const lines2 = splitLines(next);
   const it2 = a2.items.find((x) => x.line === it.line);
   if (it2) refreshAbove(a2, lines2, it2, it.line);
-  return { text: updateCheckboxCounts(join(lines2)), line, col: at };
+  return { text: settleSection(join(lines2), line), line, col: at };
 }
 
 const TIME = /[<[](\d{4})-(\d\d)-(\d\d)(?:\s+\S+)?(?:\s+(\d\d?):(\d\d))?[^>\]]*[>\]]/;
@@ -323,10 +337,11 @@ export function sortList(text, line, key) {
   rows.sort((x, y) => (key === k ? cmp(x, y) : cmp(y, x)));
   const from = chain[0].line;
   const to = chain[chain.length - 1].end;
-  const between = lines.slice(from, to).filter((_, i) => !chain.some((c) => from + i >= c.line && from + i < c.end));
-  const next = [...lines.slice(0, from), ...rows.flatMap((r) => r.block), ...between, ...lines.slice(to)];
-  const out = repairLines(join(next), from) ?? next;
-  return { text: Array.isArray(out) ? join(out) : out, line: from, col: info(splitLines(join(next))[from].text)?.ordered ? info(lines[line].text)?.textStart ?? 0 : 0, messages: ['Sorting items...', 'Sorting items...done'] };
+  const gaps = chain.slice(1).map((c, i) => lines.slice(chain[i].end, c.line)); // the blank lines between items stay where they were (conformance 0.1.213)
+  const next = [...lines.slice(0, from), ...rows.flatMap((r, i) => (i < gaps.length ? [...r.block, ...gaps[i]] : r.block)), ...lines.slice(to)];
+  const out = repairLines(join(next), from, undefined, false, true) ?? next;
+  const sorted = settleRange(Array.isArray(out) ? join(out) : out, from, to); // the boxes of the sorted items follow the boxes below them (conformance 0.1.213)
+  return { text: sorted, line: from, col: info(splitLines(join(next))[from].text)?.ordered ? info(lines[line].text)?.textStart ?? 0 : 0, messages: ['Sorting items...', 'Sorting items...done'] };
 }
 
 /**

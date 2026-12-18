@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.77
+Column view (a #+BEGIN: columnview block) now builds a table of properties with the sums, means, checkbox counts, estimates and ages Emacs gives. Beyond that, Serita now follows Emacs on filling comments, quotes, checkbox items and source blocks, toggling an item on a heading, emptying a link, same-file archive date trees, the archive sibling heading, exact archive headings, and property and tag edge cases.
+Verified: against Emacs 30.1 on about 2,000 column view cases and 965 cases of conformance round 224.
+
 * 0.17.76
 C-c # and C-c C-c now count cookies the way Emacs does in more cases: a heading counts its TODO children unless its own COOKIE_DATA says checkbox, recursive COOKIE_DATA reaches the ancestors and the items, org-provide-todo-statistics all-headlines, nil and keyword lists count as Emacs counts them, and C-c C-c on a checkbox also renumbers the list and settles the boxes below an item. Every case of a 4638-case Emacs comparison now agrees.
 Verified: against Emacs 30.1 on every line of five documents under eight variable settings.

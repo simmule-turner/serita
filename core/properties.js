@@ -29,7 +29,16 @@ export function drawerOf(lines, h) {
 }
 
 /** A property line as Emacs writes it: the name, with its colons, padded to ten columns, then a space and the value. */
-const format = (name, value) => `${`:${name}:`.padEnd(10)} ${value}`.trimEnd();
+let formatNow = () => '%-10s %s';
+let adaptNow = () => 'nil';
+/** Where org-property-format and org-adapt-indentation are read from; the app sets them from its settings. */
+export const propertyFormatFrom = (get) => { formatNow = get; };
+export const adaptIndentationFrom = (get) => { adaptNow = get; };
+const format = (name, value) => { // org-property-format: a padded name and the value, as in "%-10s %s"
+  let n = 0;
+  return (formatNow() || '%-10s %s').replace(/%(-?)(\d*)s/g, (all, left, width) => { const v = n++ === 0 ? `:${name}:` : value; return width ? (left ? v.padEnd(+width) : v.padStart(+width)) : v; }).trimEnd();
+};
+const indentFor = (h) => (adaptNow() === 't' ? ' '.repeat(h.level + 1) : ''); // org-adapt-indentation t: the drawer sits under the heading text
 
 /** The properties in the heading's drawer, as [name, value] pairs. */
 export function propertiesOf(text, line, lines = splitLines(text)) {
@@ -58,19 +67,35 @@ export function setProperty(text, line, name, value) {
     for (let i = d.begin + 1; i < d.end; i++) {
       const m = PROPERTY.exec(lines[i].text);
       if (m && m[1].toLowerCase() === name.toLowerCase()) {
-        lines[i] = { ...lines[i], text: format(m[1], value) };
+        lines[i] = { ...lines[i], text: /^[ \t]*/.exec(lines[i].text)[0] + format(name, value) };
         return { text: join(lines), line, remap: (n) => n, drawer: null };
       }
     }
-    lines.splice(d.end, 0, { text: format(name, value), eol: '\n' });
+    lines.splice(d.end, 0, { text: (/^[ \t]*/.exec(lines[d.begin].text)[0]) + format(name, value), eol: '\n' });
     return { text: join(lines), line, remap: (n) => (n >= d.end ? n + 1 : n), drawer: null };
   }
   const last = d.at - 1;
   const endEol = lines[last].eol;
   if (endEol === '') lines[last] = { ...lines[last], eol: '\n' };
   const tail = d.at < lines.length ? '\n' : endEol;
-  lines.splice(d.at, 0, { text: ':PROPERTIES:', eol: '\n' }, { text: format(name, value), eol: '\n' }, { text: ':END:', eol: tail });
+  const ind = indentFor(h);
+  lines.splice(d.at, 0, { text: `${ind}:PROPERTIES:`, eol: '\n' }, { text: ind + format(name, value), eol: '\n' }, { text: `${ind}:END:`, eol: tail });
   return { text: join(lines), line, remap: (n) => (n >= d.at ? n + 3 : n), drawer: d.at };
+}
+
+/** org-insert-property-drawer: an empty properties drawer under the heading's planning line, unless it has one. */
+export function insertPropertyDrawer(text, line) {
+  const { h } = headOf(text, line);
+  const lines = splitLines(text);
+  const d = drawerOf(lines, h);
+  if (d.begin !== null) return { text, line, remap: (n) => n, drawer: null };
+  const last = d.at - 1;
+  const endEol = lines[last].eol;
+  if (endEol === '') lines[last] = { ...lines[last], eol: '\n' };
+  const tail = d.at < lines.length ? '\n' : endEol;
+  const ind = indentFor(h);
+  lines.splice(d.at, 0, { text: `${ind}:PROPERTIES:`, eol: '\n' }, { text: `${ind}:END:`, eol: tail });
+  return { text: join(lines), line, remap: (n) => (n >= d.at ? n + 2 : n), drawer: d.at };
 }
 
 /** Deletes a property; the drawer goes with its last one. */
@@ -80,7 +105,7 @@ export function deleteProperty(text, line, name) {
   const d = drawerOf(lines, h);
   let at = -1;
   if (d.begin !== null) for (let i = d.begin + 1; i < d.end; i++) { const m = PROPERTY.exec(lines[i].text); if (m && m[1].toLowerCase() === name.toLowerCase()) at = i; }
-  if (at < 0) throw new Error(`No such property: ${name}`);
+  if (at < 0) return { text, line, remap: (n) => n, drawer: null };
   const only = d.end - d.begin === 2;
   const from = only ? d.begin : at;
   const count = only ? 3 : 1;

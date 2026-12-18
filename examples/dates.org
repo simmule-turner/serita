@@ -1,5 +1,8 @@
 #+TITLE: Dates, repeaters and deadlines
-# CC0 1.0: public domain. Put the cursor on a timestamp and press S-up or S-down; C-c C-s and C-c C-d set a date, and C-u C-c C-s or C-u C-c C-d takes it away. C-u C-c . on a stamp asks for its time too.
+# CC0 1.0: public domain. Put the cursor on a timestamp and press S-up or S-down; C-c C-s and C-c C-d set a date, and C-u C-c C-s or C-u C-c C-d takes it away. C-u C-c . on a stamp asks for its time too. C-c C-y on the range below says how long it lasts.
+#+begin_comment
+Range: <2026-12-14 Mon 09:30>--<2026-12-14 Mon 17:00>
+#+end_comment
 
 * TODO Pay the rent
 SCHEDULED: <2026-12-01 Tue +1m>

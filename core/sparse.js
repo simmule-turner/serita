@@ -97,11 +97,13 @@ export function matcher(expr, a, { groups = null } = {}) {
  * @param {{ kind: 'regexp' | 'match' | 'todo' | 'todo-keyword', arg?: string }} how
  * @returns {{ lines: number[], ranges: { line: number, from: number, to: number }[], folds: object }}
  */
-export function sparseTree(text, a, { kind, arg = '' }) {
+export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
+  // org-occur-case-fold-search: true ignores case, false does not, 'smart ignores it when the regexp has no capital
+  const fold = caseFold === 'smart' ? !/(?:^|[^\\])[A-Z]|\[:upper:\]/.test(arg) : caseFold !== false;
   let lines;
   if (kind === 'regexp' && arg === '') throw new Error('Regexp cannot be empty');
   if (kind === 'regexp') {
-    const re = emacsRegexp(arg, true); // matching ignores case even with capitals in the regexp, as in Emacs
+    const re = emacsRegexp(arg, fold);
     const starts = [0]; for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
     const lineOf = (o) => { let n = 0; while (n + 1 < starts.length && starts[n + 1] <= o) n++; return n; };
     const keep = new Set();
@@ -120,7 +122,7 @@ export function sparseTree(text, a, { kind, arg = '' }) {
   const ranges = [];
   const rows = text.split('\n');
   if (kind === 'regexp') {
-    const re = emacsRegexp(arg, true);
+    const re = emacsRegexp(arg, fold);
     const starts = [0]; for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
     const lineOf = (o) => { let n = 0; while (n + 1 < starts.length && starts[n + 1] <= o) n++; return n; };
     for (const m of text.matchAll(re)) {
@@ -131,7 +133,20 @@ export function sparseTree(text, a, { kind, arg = '' }) {
   } else if (kind === 'todo' || kind === 'todo-keyword') {
     for (const line of lines) { const m = /^\*+ +/.exec(rows[line]); const k = a.heads.find((h) => h.line === line).todo; ranges.push({ line, from: m[0].length, to: m[0].length + k.length }); }
   }
-  return { lines, ranges, folds: sparseFolds(a.heads, lines) };
+  // a regexp reveals the whole text of the entry it matched in, as Emacs does (v0.1.224); the other kinds show the heading
+  let shown = lines;
+  if (kind === 'regexp') {
+    const set = new Set(lines);
+    for (const n of lines) {
+      let h = null;
+      for (const x of a.heads) if (x.line <= n) h = x;
+      if (!h) continue;
+      const next = a.heads.find((x) => x.line > h.line);
+      if (n > h.line) for (let i = h.line; i < (next ? next.line : rows.length); i++) set.add(i);
+    }
+    shown = [...set].sort((x, y) => x - y);
+  }
+  return { lines, ranges, folds: sparseFolds(a.heads, shown) };
 }
 
 /**

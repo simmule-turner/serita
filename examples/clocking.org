@@ -36,3 +36,24 @@ Clock in on the heading below, then press C-c C-x C-e and type +0:30 to add half
 :PROPERTIES:
 :Effort: 1:00
 :END:
+* Column view
+Put the cursor on the =#+BEGIN: columnview= line and press C-c C-c (or C-c C-x C-u) to fill the table. Cost{+} on a heading with children sums the Cost of its children, and writes it back into the heading's Cost property.
+#+COLUMNS: %25ITEM %TODO %Cost{+} %Hours{:} %Done{X%}
+** Project
+:PROPERTIES:
+:Cost: 0
+:END:
+*** TODO Design
+:PROPERTIES:
+:Cost: 12.5
+:Hours: 1:30
+:Done: [X]
+:END:
+*** TODO Build
+:PROPERTIES:
+:Cost: 20
+:Hours: 3:00
+:Done: [ ]
+:END:
+#+BEGIN: columnview :id local
+#+END:

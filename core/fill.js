@@ -13,7 +13,8 @@ function paragraphLines(rows, types, row) {
   while (r < rows.length && types[r] === 'blank') r++; // on blank lines the paragraph after them is filled
   if (r >= rows.length) return null;
   const isItem = types[r] === 'list-item';
-  if (types[r] !== 'text' && !isItem) {
+  const isComment = types[r] === 'comment-line';
+  if (types[r] !== 'text' && !isItem && !isComment) {
     return null;
   }
   let from = r;
@@ -23,6 +24,12 @@ function paragraphLines(rows, types, row) {
     const m = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ X-]\][ \t]+)?)/.exec(rows[r]);
     first = m[1];
     hang = ' '.repeat(m[1].length);
+    // a checkbox or a description term on a one-line item: the lines after the first start at the margin (Emacs 30.1, conformance 0.1.224)
+    if (/\[[ X-]\][ \t]+$/.test(m[1]) || /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+.+? ::[ \t]/.test(rows[r])) { const next = rows[r + 1]; if (r + 1 >= rows.length || types[r + 1] !== 'text' || /^\s*$/.test(next ?? '')) hang = ''; }
+  } else if (isComment) {
+    while (from > 0 && types[from - 1] === 'comment-line') from--;
+    first = /^[ \t]*#[ \t]*/.exec(rows[from])[0];
+    hang = first;
   } else {
     while (from > 0 && types[from - 1] === 'text') from--;
     // adaptive fill (Emacs 30.1, conformance 0.1.139): the first line keeps its own prefix of -, >, ; and the like, the lines after it take
@@ -33,7 +40,7 @@ function paragraphLines(rows, types, row) {
     hang = to2 - from > 1 ? ADAPTIVE.exec(rows[from + 1])[0] : first.replace(/[^ \t]/g, ' ');
   }
   let to = r + 1;
-  while (to < rows.length && types[to] === 'text' && (!isItem || /^[ \t]*/.exec(rows[to])[0].length >= hang.length)) to++;
+  while (to < rows.length && (types[to] === (isComment ? 'comment-line' : 'text')) && (!isItem || /^[ \t]*/.exec(rows[to])[0].length >= hang.length)) to++;
   return { from, to, first, hang, isItem, firstRow: isItem ? r : from };
 }
 
@@ -42,11 +49,39 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   const rows = text.split('\n');
   if (trailing) rows.pop();
   const types = plain ? rows.map((r) => (r.trim() === '' ? 'blank' : 'text')) : parseNodes(text).nodes.map((n) => n.type); // outside Org only blank lines end a paragraph
+  if (!plain) {
+    // a quote, center or special block holds paragraphs; a comment is filled with its # prefix; a properties drawer is left as it is (Emacs 30.1, conformance 0.1.224)
+    let open = null;
+    for (let i = 0; i < rows.length; i++) {
+      const b = /^[ \t]*#\+BEGIN_(\S+)/i.exec(rows[i]);
+      if (b) open = b[1].toUpperCase();
+      else if (/^[ \t]*#\+END_/i.test(rows[i])) open = null;
+      else if (open && types[i] === 'block-line' && !['SRC', 'EXAMPLE', 'EXPORT', 'COMMENT', 'VERSE'].includes(open)) types[i] = rows[i].trim() === '' ? 'blank' : 'text';
+    }
+    let prop = false;
+    for (let i = 0; i < rows.length; i++) { if (/^[ \t]*:PROPERTIES:[ \t]*$/i.test(rows[i])) prop = true; else if (/^[ \t]*:END:/i.test(rows[i])) prop = false; else if (prop) types[i] = 'drawer-line'; }
+    for (let i = 0; i < rows.length; i++) if (types[i] === 'comment') types[i] = 'comment-line';
+  }
   const starts = [];
   let at = 0;
   for (const r of rows) { starts.push(at); at += r.length + 1; }
   let row = 0;
   while (row + 1 < rows.length && starts[row + 1] <= p) row++;
+  if (!plain) {
+    // in a source block M-q indents the code under the block by org-edit-src-content-indentation (Emacs 30.1, conformance 0.1.224)
+    let b = -1;
+    for (let i = row; i >= 0; i--) { if (/^[ \t]*#\+END_SRC\b/i.test(rows[i]) && i !== row) break; if (/^[ \t]*#\+BEGIN_SRC\b/i.test(rows[i])) { b = i; break; } }
+    let e = -1;
+    if (b >= 0) for (let i = b + 1; i < rows.length; i++) if (/^[ \t]*#\+END_SRC\b/i.test(rows[i])) { e = i; break; }
+    if (b >= 0 && e > b && row <= e) {
+      const body = rows.slice(b + 1, e);
+      const margin = /^[ \t]*/.exec(rows[b])[0];
+      const common = Math.min(...body.filter((x) => x.trim()).map((x) => /^[ \t]*/.exec(x)[0].length), Infinity);
+      const out = body.map((x) => (x.trim() ? `${margin}  ${x.slice(common === Infinity ? 0 : common)}` : x));
+      const nr = [...rows.slice(0, b + 1), ...out, ...rows.slice(e)];
+      return { text: nr.join('\n') + (trailing ? '\n' : ''), pos: p };
+    }
+  }
   const par = paragraphLines(rows, types, row);
   if (!par) return { text, pos: p };
   const { from, to, first, hang, isItem } = par;

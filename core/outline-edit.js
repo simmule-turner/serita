@@ -5,7 +5,7 @@
 import { stepCode } from './priority.js';
 import { splitLines, TAGS } from './parse.js';
 import { analyze } from './outline.js';
-import { repair } from './lists.js';
+import { repair, repairBullets } from './lists.js';
 import { drawerOf } from './properties.js';
 
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
@@ -25,9 +25,16 @@ export function changeLevel(text, line, delta, subtree) {
   if (delta < 0 && targets.some((x) => x.level === 1)) throw new Error('Cannot promote to level 0');
   for (const t of targets) {
     const stars = lines[t.line].text.match(/^\*+/)[0];
-    lines[t.line] = { ...lines[t.line], text: '*'.repeat(stars.length + delta) + lines[t.line].text.slice(stars.length) };
+    lines[t.line] = { ...lines[t.line], text: retag('*'.repeat(stars.length + delta) + lines[t.line].text.slice(stars.length), tagsColumnNow()) }; // the tags stay at the tags column (conformance 0.1.214)
   }
   return { text: join(lines), line, remap: same };
+}
+
+/** The keyword a new TODO heading below the one at `line` starts with: that heading's own when it is a not-done state, else the first one (conformance 0.1.214). */
+export function newTodoKeyword(text, line) {
+  const a = analyze(text);
+  const h = [...a.heads].reverse().find((x) => x.line <= line);
+  return h?.todo && a.todo.open.includes(h.todo) ? h.todo : a.todo.open[0];
 }
 
 /**
@@ -75,25 +82,58 @@ export function insertHeadingAfter(text, line, title = '', atParentEnd = false) 
 }
 
 /**
- * Starts a heading at `pos`, at the level of the heading it is in or under (level 1 before the first heading).
- * At the start of a heading line the new heading goes above it; at the start of any other line that line becomes a heading;
- * anywhere else the line breaks at `pos` and the rest of it becomes the new heading's text.
- * @returns {{ text: string, pos: number, remap: (n: number) => number }}
+ * M-RET, C-RET, C-u M-RET, C-u C-u M-RET and the TODO forms on a heading or the text under it, as Emacs 30.1 does them (conformance 0.1.215):
+ * `arg` 4 or `respect` puts the new heading after the subtree, `arg` 16 at the end of the parent's subtree; otherwise at the start of a heading line the new heading goes above it,
+ * past the end of the heading's own words (or inside its stars or TODO keyword) right below it, and elsewhere in the title the line splits, the tags staying with the first part.
+ * `blank` is org-blank-before-new-entry for headings: 'auto' (a blank line when the heading it follows has one before it), 't' or 'nil'. `todo` is the keyword a TODO heading starts with.
+ * @returns {{ text: string, line: number, col: number, pos: number, remap: (n: number) => number }}
  */
-export function insertHeadingHere(text, pos) {
-  const lines = splitLines(text);
-  let at = 0;
-  let line = 0;
-  while (line + 1 < lines.length && at + lines[line].text.length + lines[line].eol.length <= pos) { at += lines[line].text.length + lines[line].eol.length; line++; }
+export function insertHeading(text, line, col, { arg = 0, respect = false, todo = null, blank = 'auto' } = {}) {
+  let trailing = text.endsWith('\n');
+  const L = text.split('\n');
+  if (trailing) L.pop();
+  if (trailing && line >= L.length) { L.push(''); trailing = false; } // the cursor on the empty line after the last newline: a real line
   const heads = analyze(text).heads;
-  const here = heads.find((x) => x.line === line);
-  const above = [...heads].reverse().find((x) => x.line <= line);
-  const stars = '*'.repeat((here ?? above)?.level ?? 1);
-  const col = pos - at;
-  const mark = `${stars} `;
-  if (col === 0 && here) return { text: text.slice(0, pos) + mark + '\n' + text.slice(pos), pos: pos + mark.length, remap: (n) => (n >= line ? n + 1 : n) };
-  if (col === 0) return { text: text.slice(0, pos) + mark + text.slice(pos), pos: pos + mark.length, remap: (n) => n };
-  return { text: `${text.slice(0, pos)}\n${mark}${text.slice(pos)}`, pos: pos + 1 + mark.length, remap: (n) => (n > line ? n + 1 : n) };
+  const cur = [...heads].reverse().find((x) => x.line <= line) ?? null;
+  const onHead = cur && cur.line === line;
+  const level = cur?.level ?? 1;
+  const isHead = (t) => /^\*+ /.test(t ?? '');
+  const mk = (stars, rest) => `${'*'.repeat(stars)} ${todo ? `${todo} ` : ''}${rest}`;
+  let from = 0; let to = 0; const lead = []; let rest = ''; let stars = level; let trim = false; let preamble = false;
+  const t = L[line] ?? '';
+  while (col > 0 && col < t.length && /[ \t]/.test(t[col - 1])) col--; // the line breaks before the blanks that come before the cursor
+  const sub = arg === 16 && cur?.parent ? cur.parent : cur;
+  if (arg === 16 || arg === 4 || respect) {
+    to = (arg === 16 ? sub : cur)?.end ?? (heads[0]?.line ?? L.length); from = to; trim = true;
+    if (!cur) { while (to > 0 && L[to - 1].trim() === '') to--; from = to; trim = false; preamble = true; } // before the first heading the new one goes right after the text, the blank lines staying below it
+  } else if (onHead) {
+    const body = t.replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, '');
+    const m = /^\*+ +/.exec(t);
+    const kw = cur.todo && t.startsWith(cur.todo, m[0].length) ? /^\S+\s*/.exec(t.slice(m[0].length))[0].length : 0;
+    const prefix = m[0].length + kw;
+    if (col === 0) { from = to = line; } else if (col >= body.length || col < prefix) { from = to = line + 1; } else {
+      const tags = t.slice(body.length).trim();
+      lead.push(retag(t.slice(0, col) + (tags ? ` ${tags}` : ''), tagsColumnNow()));
+      rest = t.slice(col, body.length); from = line; to = line + 1;
+    }
+  } else if (col === 0) { from = line; to = line + 1; rest = t; } else if (col >= t.length) { from = to = line + 1; } else { lead.push(t.slice(0, col)); rest = t.slice(col); from = line; to = line + 1; }
+  const ref = sub ?? heads.find((x) => x.line > line) ?? null;
+  const want = blank === 't' || (blank === 'auto' && !!ref && (ref.line === 0 ? (L[1] ?? 'x').trim() === '' && L.length > 1 : L[ref.line - 1].trim() === ''));
+  if (!want && !lead.length && isHead(L[to])) while (from > 0 && L[from - 1].trim() === '') from--; // with no blank line wanted the new heading takes the place of the blank lines above the heading it comes before
+  const head = mk(stars, rest);
+  const before = lead.length ? lead[lead.length - 1] : L[from - 1];
+  const mid = [...lead];
+  if (want && (before === undefined || before.trim() !== '')) mid.push('');
+  mid.push(head);
+  const next = L[to];
+  if (want && next !== undefined && (preamble || next.trim() !== '' && (blank === 't' || isHead(next)))) mid.push('');
+  const out = [...L.slice(0, from), ...mid, ...L.slice(to)];
+  const newLine = from + mid.indexOf(head);
+  const shift = out.length - L.length;
+  const outText = out.join('\n') + (trailing ? '\n' : '');
+  const finalText = todo ? updateAncestors(outText, newLine) : outText;
+  const offset = finalText.split('\n').slice(0, newLine).reduce((n, x) => n + x.length + 1, 0);
+  return { text: finalText, line: newLine, col: rest === '' ? head.length : head.length - rest.length, pos: offset + (rest === '' ? head.length : head.length - rest.length), remap: (n) => (n >= to ? n + shift : n) };
 }
 
 /**
@@ -117,11 +157,21 @@ export function cycleTodo(text, line, dir = 1, column = DEFAULT_TAGS_COLUMN, to 
 }
 
 /** The state C-N and C-u C-u ask for: the Nth keyword of the sequence (none past its end), or the first of the next sequence; undefined for any other argument. */
-export function todoTarget(a, todo, from) {
-  const seq = todo.sequences.find((x) => [...x.open, ...x.done].includes(from)) ?? todo.sequences[0];
-  if (a?.num > 0) { const all = [...seq.open, ...seq.done]; return a.num <= all.length ? all[a.num - 1] : null; }
-  if (a?.list === 16) return todo.sequences[(todo.sequences.indexOf(seq) + 1) % todo.sequences.length].open[0] ?? null;
+export function todoTarget(a, todo, from, set = 'next') {
+  const sq = todo.sequences;
+  if (a?.num > 0) { const all = sq.flatMap((x) => [...x.open, ...x.done]); return a.num <= all.length ? all[a.num - 1] : null; } // the Nth keyword of all of them
+  if (a?.list === 16) {
+    const at = sq.findIndex((x) => [...x.open, ...x.done].includes(from));
+    if (at < 0) return (set === 'previous' ? sq.at(-1) : sq[0]).open[0] ?? null; // with no keyword: the first set going on, the last going back
+    return sq[(at + (set === 'previous' ? sq.length - 1 : 1)) % sq.length].open[0] ?? null;
+  }
   return undefined;
+}
+
+/** The keyword S-right and S-left go to: they step through every keyword of every set, with no keyword before the first and after the last. */
+export function ringTarget(todo, from, dir) {
+  const ring = [null, ...todo.sequences.flatMap((x) => [...x.open, ...x.done])];
+  return ring[(ring.indexOf(from) + dir + ring.length) % ring.length];
 }
 
 
@@ -153,6 +203,7 @@ const oneLine = (s) => s.replace(/\s*[\r\n]+\s*/g, ' ').trim();
 export function withTags(base, tags, column) {
   const tagText = tags.length ? `:${tags.join(':')}:` : '';
   if (tagText === '') return base;
+  base = base.replace(/[ \t]+$/, '');
   const pad = column < 0 ? -column - base.length - tagText.length : column > 0 ? column - base.length : 1;
   return base + ' '.repeat(Math.max(1, pad)) + tagText;
 }
@@ -210,6 +261,10 @@ export function toggleCheckbox(text, line, { lenient = false, hierarchical = hie
   const lines = splitLines(text);
   const item = a.items.find((x) => x.line === line);
   const m = item && CHECKBOX.exec(lines[line].text);
+  if (item && !m) { // an item with no box changes nothing itself, and the list's boxes and the section's cookies are settled (conformance 0.1.214)
+    const settled = settleSection(text, line, hierarchical);
+    return { text: fix ? (repair(settled, line).text ?? settled) : settled, line, remap: same };
+  }
   if (!m) return null;
   const set = (n, patch) => { lines[n] = { ...lines[n], text: patch(lines[n].text) }; };
   const kids = item.children.filter((c) => CHECKBOX.test(lines[c.line].text));
@@ -241,21 +296,38 @@ function settleStates(lines, deepFirst) { // every item with boxes below it take
   }
 }
 
-function settleSection(text, line, hierarchical) {
+/** The boxes of the items between two lines follow the boxes below them (conformance 0.1.213). */
+export function settleRange(text, from, to) {
   const a = analyze(text);
   const lines = splitLines(text);
+  settleStates(lines, a.items.filter((x) => x.line >= from && x.line < to && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line));
+  return join(lines);
+}
+
+/** The list the item at `line` is in, with the lists after and before it that a blank line alone parts from it: every item with boxes below it takes its box from them (conformance 0.1.191, 0.1.213). */
+export function settleListStates(text, line) {
+  const lines = splitLines(text);
+  settleListLines(analyze(text), lines, line);
+  return join(lines);
+}
+
+function settleListLines(a, lines, line) {
   const me = a.items.find((x) => x.line === line);
   const tops = a.items.filter((x) => !x.parent);
   let top = me; while (top?.parent) top = top.parent;
-  if (top) {
-    const run = [top];
-    const blank = (from, to) => lines.slice(from, to).every((l) => l.text.trim() === '') && to - from <= 1;
-    for (let i = tops.indexOf(top) + 1; i < tops.length && tops[i].indent === top.indent && blank(tops[i - 1].end, tops[i].line); i++) run.push(tops[i]);
-    for (let i = tops.indexOf(top) - 1; i >= 0 && tops[i].indent === top.indent && blank(tops[i].end, tops[i + 1].line); i--) run.unshift(tops[i]);
-    const inList = (x) => { let t = x; while (t.parent) t = t.parent; return run.includes(t); };
-    const deepFirst = a.items.filter((x) => inList(x) && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line);
-    settleStates(lines, deepFirst);
-  }
+  if (!top) return;
+  const run = [top];
+  const blank = (from, to) => lines.slice(from, to).every((l) => l.text.trim() === '') && to - from <= 1;
+  for (let i = tops.indexOf(top) + 1; i < tops.length && tops[i].indent === top.indent && blank(tops[i - 1].end, tops[i].line); i++) run.push(tops[i]);
+  for (let i = tops.indexOf(top) - 1; i >= 0 && tops[i].indent === top.indent && blank(tops[i].end, tops[i + 1].line); i--) run.unshift(tops[i]);
+  const inList = (x) => { let t = x; while (t.parent) t = t.parent; return run.includes(t); };
+  settleStates(lines, a.items.filter((x) => inList(x) && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line));
+}
+
+export function settleSection(text, line, hierarchical = hierarchyNow()) {
+  const a = analyze(text);
+  const lines = splitLines(text);
+  settleListLines(a, lines, line);
   const head = a.heads.filter((x) => x.line <= line).pop();
   const from = head ? head.line : 0;
   const next = a.heads.find((x) => x.line > line);
@@ -305,23 +377,43 @@ export function indentItem(text, line, delta, withChildren) {
   let to;
   if (delta > 0) {
     const above = neighbor(a.items, lines, it, -1);
-    if (!above) throw new Error('Cannot indent the first item of a list');
+    if (!above && (!withChildren || it.parent)) throw new Error('Cannot indent the first item of a list');
+    if (!above) { // the first item with its sub-items: the whole list moves one column in (conformance 0.1.213)
+      let last = it; for (let x = neighbor(a.items, lines, last, 1); x; x = neighbor(a.items, lines, last, 1)) last = x;
+      for (let n = it.line; n < last.end; n++) if (lines[n].text.trim() !== '') lines[n] = { ...lines[n], text: tabbed(' ' + lines[n].text) };
+      return { text: tabIndents(repairBullets(join(lines), line), it.line, last.end), line, remap: same };
+    }
     to = above.indent + markerOf(lines[above.line].text).length - above.indent;
   } else {
     if (!it.parent) throw new Error('Cannot outdent a top-level item');
     to = it.parent.indent;
   }
+  if (delta < 0 && !withChildren && it.children.length) throw new Error('Cannot outdent an item without its children');
   const d = to - it.indent;
+  if (delta < 0) { // the items after it in its list become its sub-items, at the column its text starts (conformance 0.1.213)
+    const col = to + markerOf(lines[it.line].text).length - it.indent;
+    for (const sib of it.parent.children.filter((x) => x.line > it.line)) for (let n = sib.line; n < sib.end; n++) {
+      const t = lines[n].text;
+      if (t.trim() !== '') lines[n] = { ...lines[n], text: col >= sib.indent ? ' '.repeat(col - sib.indent) + t : t.slice(Math.min(sib.indent - col, indentOf(t))) };
+    }
+  }
   for (let n = it.line; n < (withChildren ? it.end : it.bodyEnd); n++) {
     const t = lines[n].text;
     if (t.trim() === '') continue;
-    lines[n] = { ...lines[n], text: d > 0 ? ' '.repeat(d) + t : t.slice(Math.min(-d, indentOf(t))) };
+    lines[n] = { ...lines[n], text: tabbed(d > 0 ? ' '.repeat(d) + t : t.slice(Math.min(-d, indentOf(t)))) };
+  }
+  if (delta > 0 && !withChildren) for (const c of it.children) for (let n = c.line; n < c.end; n++) { // the sub-items stay in their columns, and become items of the list the item joined (conformance 0.1.213)
+    const t = lines[n].text;
+    if (t.trim() !== '') lines[n] = { ...lines[n], text: ' '.repeat(Math.max(0, to - c.indent)) + t };
   }
   const fixed = repair(join(lines), line);
-  return { text: fixed.text ?? join(lines), line, remap: same };
+  return { text: tabIndents(settleSection(fixed.text ?? join(lines), line), it.line, it.end), line, remap: same }; // indenting counts the cookies of the section again (conformance 0.1.213)
 }
 
 const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
+const tabIndents = (text, from, to) => { const ls = splitLines(text); for (let n = from; n < Math.min(to, ls.length); n++) ls[n] = { ...ls[n], text: tabbed(ls[n].text) }; return join(ls); };
+/** A line whose indentation reaches eight columns gets a tab for each eight, as Emacs's indent-tabs-mode writes it (conformance 0.1.213). */
+const tabbed = (t) => { const w = /^ +/.exec(t)?.[0].length ?? 0; return w >= 8 ? '\t'.repeat(Math.floor(w / 8)) + ' '.repeat(w % 8) + t.slice(w) : t; };
 
 const ANY_COOKIE = /\[(\d*)\/(\d*)\]|\[(\d*)%\]/g;
 const fillCookies = (t, done, total, empty = 0, align = true) => (align ? (x) => retag(x, tagsColumnNow()) : (x) => x)(t.replace(ANY_COOKIE, (all, a) => (a !== undefined ? `[${done}/${total}]` : `[${total ? Math.floor((100 * done) / total) : empty}%]`))); // `empty`: the percent of nothing counted; `align` false leaves the tags where they are
@@ -536,7 +628,7 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
     const ca = analyze(join(counted));
     const lineBox = lines.map((l, n) => (n === line ? counted[n] : l));
     const me = r || !click ? null : ca.items.find((x) => x.line === line);
-    if (me) settleStates(lineBox, ca.items.filter((x) => x.line > me.line && x.line < me.end && CHECKBOX.test(lineBox[x.line].text)).sort((p, q) => q.line - p.line)); // the boxes of the items below the item follow the boxes below them (conformance 0.1.212)
+    if (me && !CHECKBOX.test(t)) settleStates(lineBox, ca.items.filter((x) => x.line > me.line && x.line < me.end && CHECKBOX.test(lineBox[x.line].text)).sort((p, q) => q.line - p.line)); // the boxes of the items below the item follow the boxes below them (conformance 0.1.212)
     for (let n = from; n < to; n++) if (n !== line && lineBox[n]) lines[n] = lineBox[n];
     counted[line] = lineBox[line];
     cookie = r && boxes === 0 && !checkbox ? hit[0] : [...counted[line].text.matchAll(ANY_COOKIE)].find((m) => m.index === hit.index)?.[0] ?? hit[0];
@@ -545,6 +637,12 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
   const placed = todoLine ?? boxLine ?? (t.slice(0, hit.index) + cookie + t.slice(hit.index + hit[0].length)); // every cookie of the line counts again (conformance 0.1.212)
   lines[line] = { ...lines[line], text: placed === t || todoLine !== null && todoNone ? placed : retag(placed, tagsColumnNow()) }; // a cookie that did not change leaves the tags where they are (conformance 0.1.210)
   return { text: join(lines), line, col: hit.index + cookie.length };
+}
+/** The statistics cookie of the heading at `line` counts again, as C-c C-c on it does (after a child has gone elsewhere); the text unchanged when it has none. */
+export function recountHeadingCookie(text, line) {
+  const t = splitLines(text)[line]?.text ?? '';
+  const m = /^\*+ /.test(t) ? [...t.matchAll(ANY_COOKIE)][0] : null;
+  return m ? updateCookieAt(text, line, m.index)?.text ?? text : text;
 }
 /**
  * C-c # (org-update-statistics-cookies) without an argument, with the cursor on `line`: on a heading line that heading's cookies; in a list, the cookies of every

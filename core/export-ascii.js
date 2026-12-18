@@ -13,6 +13,7 @@ export { ExportError };
 
 const WIDTH = 72;
 const HARD = '\n';
+const SENTENCE = '\u0001';
 
 // ---- Characters ---------------------------------------------------------------------------------------------------------------
 
@@ -54,12 +55,16 @@ function fill(text, width) {
   for (const seg of text.split(HARD)) {
     let line = '';
     let lw = 0;
-    for (const word of seg.split(/[ \t]+/).filter((w) => w !== '')) {
+    let gap = 1; // two spaces follow a sentence that ended at a line break of the source
+    for (let word of seg.split(/[ \t]+/).filter((w) => w !== '')) {
+      const ends = word.endsWith(SENTENCE);
+      if (ends) word = word.slice(0, -1);
       pieces(word).forEach((p, k) => {
         const pw = swidth(p);
-        const sp = k === 0 && line !== '' ? 1 : 0;
-        if (line !== '' && lw + sp + pw > width) { out.push(line); line = p; lw = pw; } else { line += (sp ? ' ' : '') + p; lw += sp + pw; }
+        const sp = k === 0 && line !== '' ? gap : 0;
+        if (line !== '' && lw + sp + pw > width) { out.push(line); line = p; lw = pw; } else { line += ' '.repeat(sp) + p; lw += sp + pw; }
       });
+      gap = ends ? 2 : 1;
     }
     out.push(line);
   }
@@ -90,6 +95,7 @@ function plain(s, ctx) {
       if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
       if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { out += HARD; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (s[i] === '\n') i++; continue; }
       if (rest[1] === '-' && o['-']) { out += '\\-'; i += 2; continue; }
+      if (o.e && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { out += entity(m[1], cs.name); i += m[0].length; continue; } // \_ and the spaces after it are a horizontal space
       if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
         const e = o.e ? entity(m[1], cs.name) : null;
         i += m[0].length;
@@ -236,7 +242,7 @@ function footnoteNumber(it, ctx) {
 function srcCode(lines, args, ctx, kind = 'src') {
   const code = codeLines(lines, args, ctx.codeState, kind);
   const width = Math.max(0, ...code.map((l) => (l.no === null ? 0 : String(l.no).length)));
-  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.text}` : l.text));
+  return code.map((l) => (l.no !== null ? `${String(l.no).padStart(width)}  ${l.padded ?? l.text}` : (l.padded ?? l.text)));
 }
 
 const box = (lines, cs, tabs = false) => {
@@ -261,7 +267,7 @@ function renderTable(el, ctx) {
     let letter = null;
     for (const c of cookies) { const k = COOKIE.exec(c[j] ?? ''); if (k?.[1] && !letter) letter = k[1]; }
     let fields = 0; let numbers = 0;
-    for (const r of data) { if (isCookie(r)) continue; if (r[j] === undefined) continue; const c = r[j]; fields++; if (NUMBER.test(c)) numbers++; }
+    for (const r of data) { if (isCookie(r)) continue; fields++; if (NUMBER.test(r[j] ?? '')) numbers++; }
     align.push(letter ?? (fields > 0 && numbers / fields >= 0.5 ? 'r' : 'l'));
     widths.push(Math.max(0, ...cells.filter((r) => r !== 'rule').map((r) => swidth(r[j]))));
   }
@@ -292,9 +298,10 @@ function renderItems(el, ctx, width) {
   el.items.forEach((it, idx) => {
     let text = it.text;
     let m;
-    if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { counter = Number(m[1]) - 1; text = text.slice(m[0].length); }
     const numbered = /^\d/.test(it.bullet);
-    if (numbered) counter++; else if (!m) counter = 0;
+    let counted = false; // a counter cookie sets the number of an item of an ordered list only
+    if ((m = /^\[@(\d+)\][ \t]*/.exec(text))) { if (numbered) { counter = Number(m[1]) - 1; counted = true; } text = text.slice(m[0].length); }
+    if (numbered) counter++; else if (!counted) counter = 0;
     let box = '';
     if ((m = /^\[([ X-])\][ \t]*/.exec(text))) { box = ctx.cs.name === 'utf-8' && true ? `${m[1] === 'X' ? '☑' : m[1] === '-' ? '☒' : '☐'} ` : `[${m[1]}] `; text = text.slice(m[0].length); }
     let term = null;
@@ -376,7 +383,7 @@ function renderDrawer(el, ctx, width) {
 function renderElement(el, ctx, siblings, k, width) {
   switch (el.type) {
     case 'paragraph': {
-      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).reduce((acc, l) => (acc === null ? l : acc + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
+      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).reduce((acc, l) => (acc === null ? l : acc + (/[.?!][)\]}"'”’»›]*$/.test(acc) ? SENTENCE : '') + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
       return fill(inline(text, ctx), width).map((l) => (ctx.o['-'] ? l.replace(/\\-/g, '') : l));
     }
     case 'list': return renderItems(el, ctx, width);
@@ -399,7 +406,7 @@ function renderElements(els, ctx, width) {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     const h = renderElement(el, ctx, els, k, width);
-    if (h === null) { if (out.length && el.type === 'block' && el.kind === 'comment') out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
+    if (h === null) { if (out.length && ((el.type === 'block' && el.kind === 'comment' && els[k - 1]?.type === 'paragraph') || (el.type === 'comment' && els[k - 1]?.type === 'fixed' && out[out.length - 1] !== ''))) out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
     if (el.type === 'hr' && before && isBox(before) && before.type !== 'fixed' && before.postBlank === 0) out.push('');
     out.push(...h);
     if (el.type === 'fixed') out.push('');
@@ -459,7 +466,7 @@ export function exportAscii(text, opts = {}) {
       const depth = h.level - minLevel + 1;
       const low = depth > o.H;
       const wanted = o.num === true || (typeof o.num === 'number' && depth <= o.num);
-      const numbered = wanted && !/^(t|yes|true)$/i.test(h.props?.UNNUMBERED ?? '');
+      const numbered = wanted && !h.unnumbered;
       let path = null;
       if (numbered) {
         counters.length = Math.min(counters.length, depth);
@@ -614,7 +621,13 @@ export function exportAscii(text, opts = {}) {
     const date = kw.on.date && kw.date.length ? kw.date.join(' ') : '';
     if (date) head += `\n\n${center(date)}\n`;
     head += '\n\n';
-  } else if (authors.length) head = `${authors.join('\n')}\n\n\n`;
+  } else if (authors.length) {
+    // without a title the date sits at the right of the first author line
+    const date = kw.on.date && kw.date.length ? kw.date.join(' ') : '';
+    const lines = [...authors];
+    if (date) lines[0] += spaces(Math.max(1, width - swidth(lines[0]) - swidth(date))) + date;
+    head = `${lines.join('\n')}\n\n\n`;
+  }
   let tocPart = '';
   const tocDepth = o.toc === false ? 0 : o.toc === true ? o.H : Math.min(o.toc, o.H);
   if (o.toc !== false) {
@@ -622,7 +635,7 @@ export function exportAscii(text, opts = {}) {
     const collect = (list) => {
       for (const h of list) {
         const v = numbers.get(h);
-        if (v.depth > tocDepth || v.low) continue;
+        if (v.depth > tocDepth || v.low || h.notoc) continue;
         const { head: t, tags } = quiet(() => titleLine(h, true));
         const prefix = `${v.depth > 1 ? `${'.'.repeat(3 * (v.depth - 1) - 1)} ` : ''}${v.number ? `${v.index}. ` : ''}`;
         entries.push(withTags(prefix + t, tags, width));
@@ -635,7 +648,7 @@ export function exportAscii(text, opts = {}) {
     if (!entries.length) tocPart += '\n';
   }
   let doc = head + tocPart + result;
-  if (o.creator) doc = `${doc.replace(/\n*$/, '\n')}\n\n\n${tabbed(width - 6)}${o.creatorText ?? 'Serita'}`;
+  if (o.creator) doc = `${doc.replace(/\n*$/, '\n')}\n\n\n${tabbed(width - swidth(o.creatorText ?? 'Serita'))}${o.creatorText ?? 'Serita'}`;
   return doc;
 }
 

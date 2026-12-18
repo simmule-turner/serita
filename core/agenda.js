@@ -245,7 +245,8 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
         // org-habit-show-all-today: a habit scheduled later shows on today as well
         if (hab?.allToday && base(hd).habit && todayIn && st.date > today && !done(hd)) put(today, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', late: 0 });
       } else if (m[1] === 'DEADLINE') {
-        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today)) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: 0, time: st.time });
+        // a repeating deadline that is late is listed on today as late; the repeat that falls on today is not listed again
+        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today).filter((x) => !(st.repeat && !done(hd) && todayIn && key(x) === key(today) && st.date < today))) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: 0, time: st.time });
         if (todayIn && !done(hd)) {
           const ahead = diffDays(st.date, today);
           if (ahead > 0 && warn > 0 && ahead <= (st.warn ?? warn)) put(today, { ...base(hd), ts: st.date, kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
