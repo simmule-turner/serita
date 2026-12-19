@@ -147,10 +147,10 @@ function holidaysFor(y, which, localText, zone, all) {
   return found.filter((h) => h[1]).map(([m, d, name, extra]) => ({ y, m, d, name, ...extra }));
 }
 
-/** The holidays Emacs lists for a displayed month: that month and the one before and after, in date order. */
+/** The holidays Emacs lists for a displayed month: that month and the one before and after, in date order; on one day the one found last comes first (conformance 0.1.237). */
 export function holidayList(y, m, opts) {
   const years = [y - 1, y, y + 1];
   const lo = y * 12 + m - 2, hi = y * 12 + m;
-  return years.flatMap((yy) => holidaysOf(yy, opts)).filter((h) => { const k = h.y * 12 + h.m - 1; return k >= lo && k <= hi; })
+  return years.flatMap((yy) => [...holidaysOf(yy, opts)].reverse()).filter((h) => { const k = h.y * 12 + h.m - 1; return k >= lo && k <= hi; })
     .sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d);
 }

@@ -8,7 +8,6 @@ import { sortList } from '../core/lists.js';
 import { align } from '../core/table.js';
 import { updateBlock } from '../core/clocktable.js';
 import { exportIcs } from '../core/export-ics.js';
-import { columnTable } from '../core/columnview.js';
 import { analyze } from '../core/outline.js';
 import { matcher } from '../core/sparse.js';
 import { ensureDay } from '../core/datetree.js';
@@ -46,13 +45,8 @@ const cookies = (text) => { const r = updateStatisticsAt(text, 0); return typeof
 const ics = (opts = {}) => (text) => exportIcs(text, { now: new Date(Date.UTC(2026, 10, 27, 17, 0)), ...opts }).replace(/\r\n/g, '\n');
 
 const columns = (text) => {
-  const t = columnTable(text, { fileName: 'x.org' }, 0);
-  const rows = t.rows.map((r) => [`${'  '.repeat(r.level - 1)}${r.values[0]}`, ...r.values.slice(1)]);
-  const head = t.cols.map((c) => c.title ?? c.property);
-  const width = head.map((_, i) => Math.max(head[i].length, ...rows.map((r) => String(r[i] ?? '').length)));
-  const line = (r) => `| ${r.map((c, i) => String(c ?? '').padEnd(width[i])).join(' | ')} |`;
-  const rule = `|${width.map((w) => '-'.repeat(w + 2)).join('+')}|`;
-  return `${[line(head), rule, ...rows.map(line)].join('\n')}\n`;
+  const line = text.split('\n').findIndex((l) => l.startsWith('#+BEGIN:'));
+  return updateBlock(text, line, { fileName: 'x.org', now: CLOCK_NOW }).text;
 };
 
 /** The headings a match expression finds, one title per line. */

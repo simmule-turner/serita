@@ -392,7 +392,7 @@ function mapColumns(t, fn) {
 export function moveColumn(text, line, col, dir) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
-  if (place(t.lines[line], col) !== 'in') return { ...here(text, line, col), error: NOT_FIELD };
+  if (place(t.lines[line], col) !== 'in') return { ...here(text, line, col), ...(afterRule(t, line) ? { line: line + 1 } : {}), error: NOT_FIELD };
   const idx = Math.max(0, fieldAt(t.lines[line], col));
   const { n } = columnInfo(t.rows);
   const to = idx + dir;
@@ -401,11 +401,14 @@ export function moveColumn(text, line, col, dir) {
   return goField(splice(text, t.start, t.end, layout(rows.map(readRow), t.indent).lines), line, to);
 }
 
+/** Before the first bar of a rule line, the column commands fail with the cursor on the next line of the table, as Emacs leaves it (conformance 0.1.236). */
+const afterRule = (t, line) => t.rows[line - t.start].rule && line + 1 < t.end;
+
 /** M-S-left: deletes the column. */
 export function deleteColumn(text, line, col) {
   const t = load(text, line);
   if (!t) return { ...here(text, line, col), ...NOT_IN_TABLE };
-  if (place(t.lines[line], col) === 'before') return { ...here(text, line, col), error: NOT_FIELD };
+  if (place(t.lines[line], col) === 'before') return { ...here(text, line, col), ...(afterRule(t, line) ? { line: line + 1 } : {}), error: NOT_FIELD };
   const idx = Math.min(Math.max(0, fieldAt(t.lines[line], col)), columnInfo(t.rows).n - 1); // after the last bar it is the last column
   const rows = mapColumns(t, (cells) => { cells.splice(idx, 1); return cells; });
   if (columnInfo(t.rows).n <= 1) return here(splice(text, t.start, t.end, rows.map(() => `${t.indent}||`)), line, t.indent.length + 1);

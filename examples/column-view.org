@@ -7,11 +7,15 @@ The section shows a file and the table that column view makes from it.
 * A table of efforts
 The #+COLUMNS: line says which columns to show. ITEM is the heading, TODO its keyword, and Effort{:} adds the efforts of the children as hours and minutes. A heading with children shows their total, so Build is 8:00 and Website 14:00 although neither has an Effort of its own.
 
-Try it: press C-c C-x C-c (or run org-columns). Tap a cell, then Edit, to change a value; the sheet offers the allowed values.
+The block #+BEGIN: columnview writes the table into the file. :id global takes every heading of the file.
+
+Try it: put the cursor on the #+BEGIN: line and press C-c C-c. To see the columns over the headings instead, press C-c C-x C-c (or run org-columns); tap a cell, then Edit, to change a value, and the sheet offers the allowed values.
 
 Before:
 #+begin_src org
 ,#+COLUMNS: %25ITEM %TODO %Effort{:}
+,#+BEGIN: columnview :id global
+,#+END:
 ,* TODO Website
 ,** TODO Design
 :PROPERTIES:
@@ -28,13 +32,33 @@ Before:
 :END:
 #+end_src
 
-The table:
+After:
 #+begin_src org
-| ITEM          | TODO | Effort |
-|---------------+------+--------|
-| Website       | TODO | 14:00  |
-|   Design      | TODO | 6:00   |
-|   Build       | TODO | 8:00   |
-|     Templates | TODO | 5:00   |
-|     Forms     | TODO | 3:00   |
+,#+COLUMNS: %25ITEM %TODO %Effort{:}
+,#+BEGIN: columnview :id global
+| <25>      |      |        |
+| ITEM      | TODO | Effort |
+|-----------+------+--------|
+| Website   | TODO |  14:00 |
+| Design    | TODO |   6:00 |
+| Build     | TODO |   8:00 |
+| Templates | TODO |   5:00 |
+| Forms     | TODO |   3:00 |
+,#+END:
+,* TODO Website
+,** TODO Design
+:PROPERTIES:
+:Effort: 6:00
+:END:
+,** TODO Build
+,*** TODO Templates
+:PROPERTIES:
+:Effort: 5:00
+:END:
+,*** TODO Forms
+:PROPERTIES:
+:Effort: 3:00
+:END:
 #+end_src
+
+Add :indent t to indent the item column by level, or :maxlevel 2 to stop at the second level.

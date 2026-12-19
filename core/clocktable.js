@@ -62,7 +62,7 @@ export function readBegin(line) {
   const re = /:(\S+)|"((?:[^"\\]|\\.)*)"|(\((?:[^()"]|"(?:[^"\\]|\\.)*")*\))|([^\s:"()][^\s"()]*)/g;
   let key = null;
   for (let t = re.exec(src); t; t = re.exec(src)) {
-    if (t[1] !== undefined) { if (params.has(t[1])) { key = null; continue; } key = t[1]; params.set(key, true); continue; } // a key given twice keeps its first value
+    if (t[1] !== undefined) { if (params.has(t[1]) && !/^clocktable$/i.test(m[1])) { key = null; continue; } key = t[1]; params.set(key, true); continue; } // a key given twice keeps its first value, except in a clock table, where the last one counts (conformance 0.1.236)
     if (key === null) continue;
     if (params.get(key) !== true) continue;
     if (t[2] !== undefined) params.set(key, JSON.parse(`"${t[2]}"`));
@@ -454,7 +454,8 @@ export function clockReport(text, line, ctx) {
   const a = analyze(text);
   const first = a.heads.length ? a.heads[0].line : Infinity;
   const eol = lines.find((l) => l.eol)?.eol || '\n';
-  const at = Math.min(line, Math.max(0, lines.length - 1));
+  const end = line >= lines.length && lines.length > 0 && lines[lines.length - 1].eol !== ''; // the empty line after the last newline: the block goes on it
+  const at = end ? lines.length : Math.min(line, Math.max(0, lines.length - 1));
   const cur = lines[at] ?? { text: '', eol: '' };
   const scope = at < first ? 'file' : 'subtree';
   const block = `#+BEGIN: clocktable :scope ${scope} :maxlevel 2${eol}#+END:${eol}`;
@@ -462,6 +463,7 @@ export function clockReport(text, line, ctx) {
   let t;
   let blockLine;
   if (cur.text === '' && !lines.length) { t = block; blockLine = 0; }
+  else if (end) { t = before + block; blockLine = at; }
   else if (cur.text === '') { t = before + block + lines.slice(at).map((l) => l.text + l.eol).join(''); blockLine = at; }
   else { t = before + cur.text + eol + block + cur.eol + lines.slice(at + 1).map((l) => l.text + l.eol).join(''); blockLine = at + 1; }
   return updateBlock(t, blockLine, ctx);

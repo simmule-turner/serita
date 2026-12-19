@@ -531,6 +531,8 @@ async function includeReader(b) {
       const name = storageName(b, p);
       let text = null;
       if (name) { try { text = (await app.storage.read(name))?.text ?? null; } catch { text = null; } }
+      // A sample document includes the other samples that come with the app.
+      if (text === null && !b.name && SAMPLES.some(([f]) => `${f}.org` === p)) { try { const r = await fetch(`examples/${p}`); if (r.ok) text = await r.text(); } catch { text = null; } }
       cache.set(p, text);
       dlog(`read ${p}: ${text === null ? (name ? 'not found' : 'not in the app storage') : 'found'}`);
     }));
@@ -1468,7 +1470,7 @@ function browse({ mode, suggested = '', current = null }) {
 // ---- Sample documents -----------------------------------------------------------------------------
 
 const SAMPLES = [
-  ['contents', 'Examples contents', 'Every example, linked'],
+  ['contents', 'Examples contents', 'Every example, linked'], ['guide', 'Examples guide', 'Every example in one document'],
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['alerts', 'Alerts', 'Timer, appointments, effort'], ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],

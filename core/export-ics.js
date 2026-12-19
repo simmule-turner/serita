@@ -6,7 +6,7 @@ import { exportAscii } from './export-ascii.js';
 import { expandDocument, exportSettings, prepare } from './export-common.js';
 
 export const ICS_DEFAULTS = {
-  includeTodo: null, // null, true (open tasks), 'all', 'unblocked'
+  includeTodo: null, // null, true (open tasks), 'all', 'unblocked', or a list in parentheses of the keywords to include
   useDeadline: ['event-if-not-todo', 'todo-due'],
   useScheduled: ['todo-start'],
   withTimestamps: 'active', // false, 'active' or true (inactive ones and sexps too)
@@ -223,6 +223,7 @@ export function exportIcs(text, opts = {}) {
       if (!sexpEv) r.push(catsLine);
       return r;
     };
+    const dtz = (d, allDay) => (props.TIMEZONE && !allDay ? `;TZID=${props.TIMEZONE}${dtValue(d, allDay)}` : dtValue(d, allDay)); // a TIMEZONE property names the zone of the entry's times (conformance 0.1.236)
     const alarm = (summary, allDay) => (c.alarmTime > 0 && !allDay ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(summary)}`, `TRIGGER:-P0DT${Math.floor(c.alarmTime / 60)}H${c.alarmTime % 60}M0S`, 'END:VALARM'] : []);
 
     const planned = (stampText, prefix, uid) => {
@@ -230,9 +231,10 @@ export function exportIcs(text, opts = {}) {
       if (!a) return;
       const ev = stampEvent({ from: stampText });
       const sum = `${prefix}${summaryOf()}`;
-      add('BEGIN:VEVENT', `DTSTAMP:${stamp}`, `UID:${uid}-${uuid}`, `DTSTART${dtValue(ev.start, ev.allDay)}`, `DTEND${dtValue(ev.end, ev.allDay)}`, ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), ...common(sum), ...alarm(sum, ev.allDay), 'END:VEVENT');
+      add('BEGIN:VEVENT', `DTSTAMP:${stamp}`, `UID:${uid}-${uuid}`, `DTSTART${dtz(ev.start, ev.allDay)}`, `DTEND${dtz(ev.end, ev.allDay)}`, ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), ...common(sum), ...alarm(sum, ev.allDay), 'END:VEVENT');
     };
-    const wants = c.includeTodo === 'all' ? isTodo : c.includeTodo === 'unblocked' ? isTodo && !blocked(h) : c.includeTodo ? isTodo && !isDone : false;
+    const kws = typeof c.includeTodo === 'string' && c.includeTodo.startsWith('(') ? c.includeTodo.slice(1, -1).trim().split(/\s+/) : null; // a list of keywords: the entries in those states
+    const wants = kws ? kws.includes(h.todo) : c.includeTodo === 'all' ? isTodo : c.includeTodo === 'unblocked' ? isTodo && !blocked(h) : c.includeTodo ? isTodo && !isDone : false;
     const use = (list, key) => list.includes(key);
     const evFor = (list) => (use(list, 'event-if-todo') && isTodo) || (use(list, 'event-if-todo-not-done') && isTodo && !isDone) || (use(list, 'event-if-not-todo') && !isTodo);
     if (deadline && !(wants && use(c.useDeadline, 'todo-due')) && evFor(c.useDeadline)) planned(deadline, 'DL: ', 'DL');
@@ -245,15 +247,15 @@ export function exportIcs(text, opts = {}) {
         const ev = stampEvent(item, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())));
         if (!ev) return;
         const sum = summaryOf();
-        add('BEGIN:VEVENT', `DTSTAMP:${stamp}`, `UID:TS${n + 1}-${uuid}`, `DTSTART${dtValue(ev.start, ev.allDay)}`, ...(ev.end ? [`DTEND${dtValue(ev.end, ev.allDay)}`] : []), ...(ev.exdate ? [`EXDATE${dtValue(ev.start, ev.allDay)}`] : []), ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), ...common(sum, ev.sexp), ...alarm(sum, ev.allDay), 'END:VEVENT');
+        add('BEGIN:VEVENT', `DTSTAMP:${stamp}`, `UID:TS${n + 1}-${uuid}`, `DTSTART${dtz(ev.start, ev.allDay)}`, ...(ev.end ? [`DTEND${dtz(ev.end, ev.allDay)}`] : []), ...(ev.exdate ? [`EXDATE${dtValue(ev.start, ev.allDay)}`] : []), ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), ...common(sum, ev.sexp), ...alarm(sum, ev.allDay), 'END:VEVENT');
       });
     }
 
     // the task
     if (wants) {
       const r = ['BEGIN:VTODO', `UID:TODO-${uuid}`, `DTSTAMP:${stamp}`];
-      if (scheduled && use(c.useScheduled, 'todo-start')) { const ev = stampEvent({ from: scheduled }); r.push(`DTSTART${dtValue(ev.start, ev.allDay)}`); }
-      if (deadline && use(c.useDeadline, 'todo-due')) { const ev = stampEvent({ from: deadline }); r.push(`DUE${dtValue(ev.start, ev.allDay)}`); }
+      if (scheduled && use(c.useScheduled, 'todo-start')) { const ev = stampEvent({ from: scheduled }); r.push(`DTSTART${dtz(ev.start, ev.allDay)}`); }
+      if (deadline && use(c.useDeadline, 'todo-due')) { const ev = stampEvent({ from: deadline }); r.push(`DUE${dtz(ev.start, ev.allDay)}`); }
       r.push(...common(summaryOf()));
       const pri = h.priority ? 1 + 4 * (h.priority.toUpperCase().charCodeAt(0) - 65) : 5;
       r.push('SEQUENCE:1', `PRIORITY:${pri}`, `STATUS:${isDone ? 'COMPLETED' : 'NEEDS-ACTION'}`, 'END:VTODO');

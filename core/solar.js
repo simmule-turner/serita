@@ -14,8 +14,8 @@ const MEAN = [ // JDE0 polynomials in Y = (year - 2000) / 1000 for March equinox
   [2451810.21715, 365242.01767, -0.11575, 0.00337, 0.00078],
   [2451900.05952, 365242.74049, -0.06223, -0.00823, 0.00032],
 ];
-/** Seconds taken off to agree with the minutes Emacs 30.1 listed for 2026 to 2028 (conformance v0.1.26), whose own time-scale correction differs slightly. */
-const CALIBRATION = 32;
+/** Seconds taken off to agree with the minutes Emacs 30.1 listed for 2024 to 2028 (conformance v0.1.26 and v0.1.237; 30 is the one value that gives all fifteen minutes seen), whose own time-scale correction differs slightly. */
+const CALIBRATION = 30;
 const rad = (d) => (d * Math.PI) / 180;
 
 /** The instant (a Date) of the season's start for a year: which is 0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice. */
