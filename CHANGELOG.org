@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.85
+Alerts follow Emacs: a countdown that ends runs ~org-timer-done-hook~ and then shows "Heading: time out", a clocked task that reaches its Effort alerts once, and appointments (off until ~(appt-activate 1)~ or Settings, Alerts) show 12 minutes ahead; ~appt-disp-window-function~ and ~org-show-notification-handler~ replace the display, ~ignore~ omits it, and the init file can use ~add-hook~, ~beep~ and ~notifications-notify~. Heading commands in the Outline view act on the tinted heading, not the text cursor. GitHub files over 1 MB open and save, an empty repository and slash branch names work. See examples/alerts.org.
+Verified: alerts, GitHub and Outline heading checks in unit and browser tests; alarms are not tried on a device.
+
 * 0.17.84
 In the Android app the countdown timer now sets a system alarm when it starts, so a notification with an alarm sound and vibration arrives at zero even with the app closed or the screen off; before, it could only appear once you came back to the app. Pausing, continuing and stopping the timer move or cancel the alarm, and Android 13 and newer need no Alarms & reminders switch.
 Verified: native contract and timer browser checks (the Android code is not built here).

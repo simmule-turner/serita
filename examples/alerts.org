@@ -1,0 +1,110 @@
+#+TITLE: Alerts
+# CC0 1.0: public domain. What happens when a countdown timer ends, an appointment is near, or a clocked task reaches its Effort, and how to change it from the init file.
+
+* How it works
+Each alert has a default and an Emacs hook or variable that replaces it. Put the Lisp below in your init file (Settings, Emacs, Init file).
+- Timer ends :: ~org-timer-done-hook~ runs its functions, then ~org-show-notification-handler~ gets the text "Heading: time out".
+- Appointment is near :: ~appt-disp-window-function~ gets the minutes, the date and the text.
+- Clock reaches its Effort :: ~org-show-notification-handler~ gets "Task ‘Heading’ should be finished by now. (0:30)".
+The default shows the text in the echo area and as a notification. A function you set replaces it; ~ignore~ omits it. In the Android app the system alarm is still set unless the function is ~ignore~.
+
+* Countdown timer
+Try it: put the cursor on the heading below and press C-c C-x ; (it uses the Effort, so it asks nothing).
+** TODO Boil the eggs
+:PROPERTIES:
+:Effort: 0:01
+:END:
+
+** Several functions on the hook
+~add-hook~ puts a function first; with t it goes last. ~remove-hook~ takes one out.
+#+begin_src emacs-lisp
+(defun alert-note-time ()
+  (message "Timer ended at %s" (format-time-string "%H:%M")))
+
+(defun alert-three-beeps ()
+  (dotimes (_ 3) (beep)))
+
+(add-hook 'org-timer-done-hook #'alert-note-time)
+(add-hook 'org-timer-done-hook #'alert-three-beeps t)
+;; (remove-hook 'org-timer-done-hook #'alert-three-beeps)
+#+end_src
+
+** Your own notification
+The handler gets the text. ~notifications-notify~ takes :title and :body.
+#+begin_src emacs-lisp
+(defun alert-handler (text)
+  (message "%s" text)
+  (notifications-notify :title "Serita" :body text))
+
+(setq org-show-notification-handler #'alert-handler)
+#+end_src
+
+** Beep twice when a timer or an Effort alert comes
+#+begin_src emacs-lisp
+(setq org-clock-sound t)
+#+end_src
+
+* Appointments
+Appointment alerts are off until you turn them on (Settings, Alerts, Appointments, or the init file). They cover today's timed entries of the agenda files: SCHEDULED, DEADLINE and plain timestamps, not done tasks and not repeaters. To try them, make the dates below today's date.
+** TODO [#A] Dentist :health:
+SCHEDULED: <2026-12-19 Sat 09:30>
+** Standup :quiet:
+<2026-12-19 Sat 09:45>
+** Train to the airport
+:PROPERTIES:
+:APPT_WARNTIME: 30
+:END:
+SCHEDULED: <2026-12-19 Sat 14:00>
+
+** Turn them on and warn 15 minutes ahead
+#+begin_src emacs-lisp
+(appt-activate 1)
+(setq appt-message-warning-time 15)
+(setq appt-display-interval 5)
+#+end_src
+The APPT_WARNTIME property of a heading overrides the warning time for that entry. ~appt-display-interval~ is how many minutes pass before the same appointment shows again (3).
+
+** Skip the quiet ones, notify the others
+The function gets one appointment as three strings, several as three lists.
+#+begin_src emacs-lisp
+(defun alert-appt (minutes date text)
+  (if (listp text)
+      (cl-mapc (lambda (m d x) (alert-appt m d x)) minutes date text)
+    (unless (string-match-p ":quiet:" text)
+      (message "In %s minutes: %s" minutes text)
+      (notifications-notify :title (format "In %s minutes" minutes)
+                            :body (string-trim (replace-regexp-in-string ":[a-z:]+:$" "" text))))))
+
+(setq appt-disp-window-function #'alert-appt)
+#+end_src
+
+** No beep, or no display
+#+begin_src emacs-lisp
+(setq appt-audible nil)           ; no beep
+;; (setq appt-display-format nil) ; show nothing
+;; (setq appt-disp-window-function #'ignore) ; omit the default display and the Android alarm
+#+end_src
+
+* Clock effort
+Clock in on the heading below with C-c C-x C-i. When the time clocked on it (its children included) reaches the Effort the alert comes, once.
+** TODO Write the report
+:PROPERTIES:
+:Effort: 0:02
+:END:
+
+** One handler for the timer and the Effort
+#+begin_src emacs-lisp
+(defun alert-handler-2 (text)
+  (cond ((string-match-p "should be finished by now" text)
+         (beep) (beep)
+         (notifications-notify :title "Effort reached" :body text))
+        (t (notifications-notify :title "Timer" :body text))))
+
+(setq org-show-notification-handler #'alert-handler-2)
+#+end_src
+
+** Clock hooks
+#+begin_src emacs-lisp
+(add-hook 'org-clock-in-hook (lambda () (message "Clock started")))
+(add-hook 'org-clock-out-hook (lambda () (message "Clock stopped")))
+#+end_src

@@ -84,19 +84,29 @@ export function createGithubProvider({
     const r = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, etag ? { 'If-None-Match': etag } : {});
     if (r.status === 304) return { notModified: true };
     if (r.status === 404) return null;
-    if (r.status !== 200) throw fail(r);
-    if (Array.isArray(r.json) || r.json.type !== 'file') throw new GithubError(0, `${path} is not a file`);
-    if (r.json.encoding !== 'base64') throw new GithubError(0, `${path} is larger than 1 MB, which is not supported yet`);
+    // From 1 to 100 MB the contents API serves only the raw and the object media types: the sha comes from the object, the text from the raw bytes.
+    const tooLarge = r.status === 403 && r.json?.errors?.some?.((e) => e.code === 'too_large');
+    if (r.status !== 200 && !tooLarge) throw fail(r);
+    if (!tooLarge && (Array.isArray(r.json) || r.json.type !== 'file')) throw new GithubError(0, `${path} is not a file`);
+    if (tooLarge || r.json.encoding !== 'base64') {
+      const o = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, { Accept: 'application/vnd.github.object+json' });
+      if (o.status === 404) return null;
+      if (o.status !== 200) throw fail(o);
+      if (Array.isArray(o.json?.entries) || o.json?.type !== 'file') throw new GithubError(0, `${path} is not a file`);
+      const blob = await getBytes(path, ref);
+      if (blob === null) return null;
+      return { text: new TextDecoder().decode(await blob.arrayBuffer()), version: o.json.sha };
+    }
     return { text: base64ToUtf8(r.json.content), version: r.json.sha, ...(r.etag ? { etag: r.etag } : {}) };
   }
 
   /** The bytes of a file as a Blob (any size the API serves raw), or null when it does not exist. A provider without byte reads has no such call. */
-  async function getBytes(path) {
+  async function getBytes(path, ref = branch) {
     const token = await getToken();
     if (!token) throw new CapabilityUnavailable('storage', 'the github provider has no access token');
     let res;
     try {
-      res = await fetch(`${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`, {
+      res = await fetch(`${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, {
         headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': API_VERSION },
       });
     } catch (e) { throw new NetworkUnavailable(e); }
@@ -111,6 +121,7 @@ export function createGithubProvider({
   /** The commits of the branch that touched `path`, newest first, a page of `limit` at a time: [{ sha, subject, date }]. */
   async function commits(path, { limit = 30, page = 1 } = {}) {
     const r = await call('GET', `${repoUrl}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${limit}&page=${page}`);
+    if (r.status === 409) return []; // an empty repository has no commits
     if (r.status !== 200) throw fail(r);
     return r.json.map((c) => ({ sha: c.sha, subject: String(c.commit?.message ?? '').split('\n')[0], date: c.commit?.committer?.date ?? c.commit?.author?.date ?? null }));
   }
@@ -123,10 +134,32 @@ export function createGithubProvider({
     return f ? { added: f.additions, removed: f.deletions } : null;
   }
 
+  /**
+   * The commit a branch or tag names, as its full id: null when there is none, undefined when the repository is empty. A branch name may hold slashes (feature/x), so a name is looked up as the
+   * reference heads/NAME or tags/NAME, whose path the API reads whole; an annotated tag is followed to its commit.
+   */
+  async function refCommit(name, kinds = ['heads', 'tags']) {
+    for (const kind of kinds) {
+      const r = await call('GET', `${repoUrl}/git/ref/${kind}/${encodePath(name)}`);
+      if (r.status === 404) continue;
+      if (r.status === 409) return undefined; // an empty repository has no references
+      if (r.status !== 200) throw fail(r);
+      let o = r.json.object;
+      if (o.type === 'tag') {
+        const t = await call('GET', `${repoUrl}/git/tags/${o.sha}`);
+        if (t.status !== 200) throw fail(t);
+        o = t.json.object;
+      }
+      return o.sha;
+    }
+    return null;
+  }
+
   /** The commit a branch, tag or commit id names, as its full id; null when there is none. */
   async function commitOf(ref) {
+    if (!/^[0-9a-f]{7,40}$/i.test(ref)) return (await refCommit(ref)) ?? null;
     const r = await call('GET', `${repoUrl}/commits/${encodeURIComponent(ref)}`);
-    if (r.status === 404 || r.status === 422) return null;
+    if (r.status === 404 || r.status === 409 || r.status === 422) return null;
     if (r.status !== 200) throw fail(r);
     return r.json.sha;
   }
@@ -169,7 +202,11 @@ export function createGithubProvider({
     },
 
     async entries(pathPrefix = '') {
-      const r = await call('GET', `${repoUrl}/git/trees/${encodePath(branch)}?recursive=1`);
+      const head = await refCommit(branch, ['heads']);
+      if (head === undefined) return []; // an empty repository lists nothing
+      if (head === null) throw new GithubError(404, `the branch ${branch} was not found`);
+      const r = await call('GET', `${repoUrl}/git/trees/${head}?recursive=1`);
+      if (r.status === 409) return [];
       if (r.status !== 200) throw fail(r);
       if (r.json.truncated) throw new GithubError(0, 'the repository is too large to list in one request');
       return r.json.tree

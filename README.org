@@ -120,7 +120,7 @@ Settings, Emacs, Emacs keys, turns on these keys in the Text view:
 To type C-c or C-x without a keyboard, use God-mode; a keyboard's own C-c and C-x still copy and cut.
 
 ** God-mode
-God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) stands in for a keyboard. A card lists the keys that can come next, as which-key does, and a tap on it sends the key (Settings, Emacs, Keys and editing, Card of next keys turns it off). The g button has a colored border while god-mode is on, and the echo area shows the keys typed so far. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; a line that wraps is tinted over all its rows; in the Outline view the current row is tinted instead (a heading, a line of text, a list item or a table row). C-n, C-p and the Up and Down arrows step through the rows on screen, skipping folded ones, and a command acts on the current heading without asking. On a heading, Right unfolds one level (folded, children, subtree) and Left folds one level; Return opens the same sheet as tapping it. A table is outlined as a whole: Up and Down move by row, Left and Right by column, the current cell is highlighted, and Return opens it; going past the first or last row leaves the table. The g button shows wherever a buffer is on screen.
+God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) stands in for a keyboard. A card lists the keys that can come next, as which-key does, and a tap on it sends the key (Settings, Emacs, Keys and editing, Card of next keys turns it off). The g button has a colored border while god-mode is on, and the echo area shows the keys typed so far. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; a line that wraps is tinted over all its rows; in the Outline view the current row is tinted instead (a heading, a line of text, a list item or a table row). A command for a heading, such as the timer, a TODO state or a COMMENT, acts on the tinted heading (the one above it for a line of text); without god-mode it asks which heading. C-n, C-p and the Up and Down arrows step through the rows on screen, skipping folded ones, and a command acts on the current heading without asking. On a heading, Right unfolds one level (folded, children, subtree) and Left folds one level; Return opens the same sheet as tapping it. A table is outlined as a whole: Up and Down move by row, Left and Right by column, the current cell is highlighted, and Return opens it; going past the first or last row leaves the table. The g button shows wherever a buffer is on screen.
 
 - a plain key :: is Control: ~t~ is C-t, ~c t~ is C-c C-t, ~c c~ is C-c C-c. After a prefix, punctuation stays as typed: ~c .~ is C-c .
 - g :: puts Meta on the next key: ~g x~ is M-x, ~g Up~ is M-up. ~G~ is Control and Meta: ~G n~ is C-M-n.
@@ -481,6 +481,22 @@ A template with only a key and a description is a group: its key opens the templ
 
 Escapes: ~%^{Prompt|default}~ or ~%^{Prompt|a|b|c}~ asks, ~%\1~ repeats an answer, ~%<%Y-%m-%d>~, ~%U~, ~%T~, ~%t~, ~%u~, ~%a~, ~%n~ (your name, ~user-full-name~) (a link to the heading you were on), ~%i~ (the selected text), ~%^T~, ~%^t~, ~%^U~ and ~%^u~ (ask for a date) and ~%?~ (where the caret starts). With no templates set, Emacs's own Task template files into ~.notes~ under Tasks.
 
+** Alerts
+A countdown timer that ends, an appointment that is near and a clocked task that has used its Effort each show an alert: the text in the echo area and a notification (in the browser where it is allowed, and with a beep or vibration where the device has one). The Android app also sets a system alarm, which sounds with the app closed and shows the default text; your own functions run only while the app is open. Set the function to ~ignore~ to leave the alarm out.
+
+Appointment alerts are off until Settings, Alerts, Appointments is on or the init file has ~(appt-activate 1)~. They cover today's timed entries of the agenda files, ~appt-message-warning-time~ minutes ahead (12; a heading's ~APPT_WARNTIME~ property changes it for that entry).
+
+Set a function in the init file to change what happens: ~org-timer-done-hook~ for the timer, ~appt-disp-window-function~ for an appointment, ~org-show-notification-handler~ for the timer's and the clock's text. A function replaces the default; ~ignore~ omits it. ~org-clock-sound~ beeps twice for the timer and the Effort alert. ~beep~ and ~notifications-notify~ (with ~:title~ and ~:body~) work in these functions.
+
+Example:
+#+begin_src emacs-lisp
+(add-hook 'org-timer-done-hook (lambda () (message "Timer ended")))
+(setq appt-disp-window-function
+      (lambda (minutes date text)
+        (notifications-notify :title "Appointment" :body text)))
+#+end_src
+~examples/alerts.org~ has a complete set.
+
 ** Init file
 Settings, Emacs, Init file names a Lisp file, such as ~github:org/init.el~, that runs at startup and when you choose Reload init file in the palette.
 
@@ -531,7 +547,7 @@ Example: C-h k, then C-c C-s, shows that the key runs org-schedule.
 C-x C-q toggles read-only for the buffer (the command read-only-mode). The mode line shows ~%%~ for a read-only buffer, ~%*~ when it has unsaved changes, and ~--~ or ~**~ when it can be edited. A change in a read-only buffer says so and does nothing. A file whose first line is ~# -*- buffer-read-only: t; -*-~ opens read-only, as does one with ~buffer-read-only: t~ in a ~# Local Variables:~ block at its end. The setting belongs to the session.
 
 ** Examples
-The ~examples~ folder holds a file for each area: outline, dates, clocking, capture, refile and archive, a weekly review, a project with clocking, find and replace, tables, source blocks (Babel), links and footnotes, attachments, export, slides, the Info reader, a diary, contacts with birthdays, a read-only file, and ~config.org~, which lists every setting with an example. The first time the app opens it offers them as sample documents, and File, Sample documents lists them later. One opens as a new tab and is saved only if you save it; follow the line at its top.
+The ~examples~ folder holds a file for each area: outline, dates, clocking, capture, refile and archive, a weekly review, a project with clocking, find and replace, tables, source blocks (Babel), links and footnotes, attachments, export, slides, the Info reader, a diary, contacts with birthdays, a read-only file, alerts, and ~config.org~, which lists every setting with an example. The first time the app opens it offers them as sample documents, and File, Sample documents lists them later. One opens as a new tab and is saved only if you save it; follow the line at its top.
 
 ** Log settings
 C-c C-z adds a note to the entry: a line ~- Note taken on [time]~ with your text under it, newest first, after the planning line and properties (inside the log drawer when one is set). The settings file's ~org-log-done~ is ~time~ or ~note~: finishing a task then adds ~CLOSED:~ and, for ~note~, a ~CLOSING NOTE~ line; leaving the done state takes ~CLOSED:~ away.

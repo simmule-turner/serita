@@ -102,7 +102,9 @@ test('github: list returns files only, filtered and sorted; a truncated tree is 
   for (const n of ['b/2.org', 'a.org', 'b/1.org']) await p.write(n, '');
   assert.deepEqual(await p.list('b/'), ['b/1.org', 'b/2.org']);
   assert.deepEqual(await p.list(), ['a.org', 'b/1.org', 'b/2.org']);
-  await assert.rejects(make({ truncated: true }).p.list(), /too large/);
+  const t = make({ truncated: true });
+  await t.p.write('a.org', '');
+  await assert.rejects(t.p.list(), /too large/);
 });
 
 test('github: remove deletes, ignores a missing file, and retries once after a race', async () => {
@@ -125,10 +127,69 @@ test('github: remove deletes, ignores a missing file, and retries once after a r
   assert.equal(raced.fake.files.has('b.org'), false);
 });
 
-test('github: a file the contents API will not inline is a clear error', async () => {
-  const p = createGithubProvider({ owner: 'me', repo: 'org', branch: 'main', getToken: async () => 'tok',
-    fetch: async () => ({ status: 200, json: async () => ({ type: 'file', encoding: 'none', content: '', sha: 's' }) }) });
-  await assert.rejects(p.read('big.org'), /larger than 1 MB/);
+const big = (n) => `${'* Heading with some text in it\n'.repeat(Math.ceil((n * 1024 * 1024) / 30))}ünï\n`; // n MB of text, a multi-byte line at the end
+
+for (const largeAs of ['none', 'too_large']) {
+  test(`github: a file over 1 MB is read and written back (the contents API answers ${largeAs})`, async () => {
+    const { p, fake } = make({ largeAs });
+    const text = big(3);
+    assert.ok(text.length > 3 * 1024 * 1024);
+    fake.setRaw('big.org', text);
+    const r = await p.read('big.org');
+    assert.equal(r.text.length, text.length);
+    assert.equal(r.text.endsWith('ünï\n'), true);
+    assert.equal(r.version, fake.files.get('big.org').sha);
+    assert.ok(fake.calls.some((c) => /raw/.test(c.headers?.Accept ?? '')), 'the text came as raw bytes');
+    const w = await p.write('big.org', `${text}* One more\n`, { baseVersion: r.version });
+    assert.equal(w.ok, true);
+    assert.equal((await p.read('big.org')).text.endsWith('* One more\n'), true);
+    const stale = await p.write('big.org', 'x', { baseVersion: r.version });
+    assert.equal(stale.ok, false);
+    assert.equal(stale.conflict.theirs.endsWith('* One more\n'), true);
+  });
+}
+
+test('github: a file of 1 MB or less is read in one request', async () => {
+  const { p, fake } = make();
+  fake.setRaw('a.org', '* a\n');
+  await p.read('a.org');
+  assert.equal(fake.calls.length, 1);
+});
+
+test('github: an empty repository reads, lists and has no history, and the first write fills it', async () => {
+  const { p, fake } = make({ empty: true });
+  assert.equal(await p.read('a.org'), null);
+  assert.deepEqual(await p.list(), []);
+  assert.deepEqual(await p.entries(''), []);
+  assert.deepEqual(await p.commits('a.org'), []);
+  assert.equal(await p.commitOf('main'), null);
+  assert.equal(await p.commitOf('abcdef1'), null);
+  assert.equal((await p.write('a.org', '* a\n')).ok, true);
+  assert.deepEqual(await p.list(), ['a.org']);
+  assert.equal((await p.read('a.org')).text, '* a\n');
+  assert.equal(fake.history.length, 1);
+});
+
+test('github: a branch name with slashes works for reading, writing, listing, history and refs', async () => {
+  const { p, fake } = make({ branch: 'feature/x/y' }, { branch: 'feature/x/y' });
+  assert.equal((await p.write('a.org', '* a\n')).ok, true);
+  const r = await p.read('a.org');
+  assert.equal(r.text, '* a\n');
+  assert.deepEqual(await p.list(), ['a.org']);
+  assert.equal((await p.commits('a.org')).length, 1);
+  assert.equal(await p.commitOf('feature/x/y'), fake.history[0].sha);
+  assert.equal(await p.commitOf('no/such'), null);
+  assert.equal((await p.write('a.org', '* b\n', { baseVersion: r.version })).ok, true);
+  assert.ok(fake.calls.every((c) => !/git\/trees\/feature/.test(c.path)), 'the tree is asked for by commit, not by a name with slashes');
+  assert.ok(fake.calls.filter((c) => c.method === 'PUT').every((c) => c.body.branch === 'feature/x/y'));
+  assert.match(fake.calls.find((c) => /git\/ref/.test(c.path)).path, /\/git\/ref\/heads\/feature\/x\/y$/);
+});
+
+test('github: a branch that does not exist is said so', async () => {
+  const { fake } = make();
+  fake.setRaw('a.org', '');
+  const q = createGithubProvider({ owner: 'me', repo: 'org', branch: 'gone', getToken: async () => 'tok', fetch: fake.fetch });
+  await assert.rejects(q.list(), (e) => e instanceof GithubError && e.status === 404 && /branch gone was not found/.test(e.message));
 });
 
 runContract('github via the browser interface', () => {

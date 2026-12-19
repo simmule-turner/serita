@@ -159,6 +159,9 @@ const SIMPLE = {
   'org-checkbox-hierarchical-statistics': ['org-checkbox-hierarchical-statistics', bool],
   'org-hierarchical-todo-statistics': ['org-hierarchical-todo-statistics', bool],
   'org-timer-default-timer': ['org-timer-default-timer', text],
+  'appt-active': ['appt-active', bool],
+  'appt-audible': ['appt-audible', bool],
+  'org-clock-sound': ['org-clock-sound', (v) => (v === null || v === true ? word(v) : 'nil')], // a sound file cannot be played here, so a name turns the sound off
   'org-provide-todo-statistics': ['org-provide-todo-statistics', (v) => (Array.isArray(v) ? strings(v).join(' ') : word(v))],
   'epa-file-cache-passphrase-for-symmetric-encryption': ['epa-file-cache-passphrase-for-symmetric-encryption', bool],
   'org-clock-mode-line-total': ['org-clock-mode-line-total', word],
@@ -264,12 +267,18 @@ const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-2
 // Definition forms whose arguments are names and bodies, not values to evaluate; they are reported as not supported
 const DEFINERS = new Set(['transient-define-prefix', 'transient-define-suffix', 'transient-define-infix', 'use-package', 'define-minor-mode', 'define-derived-mode', 'cl-defun', 'cl-defmacro', 'defmacro', 'defadvice', 'advice-add']);
 
+/** The hooks and the variables that hold a function which Serita's alerts call. */
+export const ALERT_HOOKS = new Set(['org-timer-done-hook', 'org-timer-set-hook', 'org-timer-stop-hook', 'org-clock-in-hook', 'org-clock-out-hook']);
+export const ALERT_VARS = new Set(['appt-disp-window-function', 'appt-delete-window-function', 'appt-display-format', 'appt-display-interval', 'org-show-notification-handler']);
+
 export async function loadInit({ file, read, trusted, now }) {
   const lisp = makeLisp([], now ? { now } : {});
   const report = [];
   const files = [];
   const touched = new Set();
   const defuns = new Map();
+  const userVars = new Set(); // variables the init file defines for its own functions: the alerts run them again
+  const alertForms = []; // the hook and handler forms the alerts run again
   let menuForm = null; // the last easy-menu-define
   const loading = [];
 
@@ -297,9 +306,12 @@ export async function loadInit({ file, read, trusted, now }) {
         const head = Array.isArray(form) ? sym(form[0]) : null;
         if (head === 'defun') defuns.set(sym(form[1]), src.slice(start, end));
         else if (head === 'easy-menu-define') menuForm = src.slice(start, end);
-        else if (head === 'setq' || head === 'setq-default') for (let i = 1; i < form.length; i += 2) touched.add(sym(form[i]));
+        else if (head === 'add-hook' || head === 'remove-hook') { if (ALERT_HOOKS.has(sym(lisp.evaluate(form[1])))) alertForms.push(src.slice(start, end)); }
+        else if (head === 'appt-activate') touched.add('appt-active');
+        else if (head === 'setq' || head === 'setq-default') { for (let i = 1; i < form.length; i += 2) { touched.add(sym(form[i])); if (ALERT_VARS.has(sym(form[i]))) alertForms.push(src.slice(start, end)); } }
         else if (head === 'add-to-list') touched.add(sym(lisp.evaluate(form[1])));
-        else if (head === 'defvar' && form.length > 2) touched.add(sym(form[1]));
+        else if (head === 'defvar' && form.length > 2) { touched.add(sym(form[1])); userVars.add(sym(form[1])); alertForms.push(src.slice(start, end)); }
+        else if (head === 'defconst') alertForms.push(src.slice(start, end));
       } catch (e) {
         const m = e.message ?? String(e);
         report.push({ kind: 'error', file: name, line, message: /^void-function /.test(m) ? `Not supported: ${m.slice('void-function '.length)}` : m });
@@ -329,10 +341,11 @@ export async function loadInit({ file, read, trusted, now }) {
       else if (HOLIDAYS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) === null) kinds.delete(HOLIDAYS[n]); }
       else if (HOLIDAY_FLAGS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) !== null) flags.add(HOLIDAY_FLAGS[n]); }
       else if (n === 'org-capture-templates' || n === 'org-agenda-custom-commands') { /* below, with the functions */ }
+      else if (ALERT_VARS.has(n)) { /* run again with the hooks, in alerts */ }
       else {
         const g = Object.keys(GROUPS).find((k) => GROUPS[k].includes(n));
         if (g) (groupSeen[g] ??= []).push(n);
-        else keep(n);
+        else if (!userVars.has(n)) keep(n);
       }
     } catch (e) { problem(n, e); }
   }
@@ -355,7 +368,7 @@ export async function loadInit({ file, read, trusted, now }) {
       settings['org-agenda-custom-commands'] = t;
     } catch (e) { problem('org-agenda-custom-commands', e); }
   }
-  return { settings, files, report, functions };
+  return { settings, files, report, functions, alerts: [...new Set(alertForms)].join('\n') };
 }
 
 const valueText = (v) => (Array.isArray(v) || isSym(v) ? `'${printLisp(v)}` : printLisp(v));

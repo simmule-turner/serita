@@ -49,7 +49,7 @@ const regexpQuote = (s) => s.replace(/[[*.\\?+^$]/g, (c) => `\\${c}`);
 /** The local date and time as a Date whose UTC fields hold them. */
 const localNow = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds())); };
 
-export function makeLisp(forms, { now = localNow, files = new Map(), onMessage = () => {} } = {}) {
+export function makeLisp(forms, { now = localNow, files = new Map(), onMessage = () => {}, onBeep = () => {}, onNotify = () => {} } = {}) {
   const defs = new Map();
   let visiting = null; // the file find-file opened
   for (const f of forms) if (Array.isArray(f) && sym(f[0]) === 'defun') defs.set(sym(f[1]), { params: f[2].map(sym), body: f.slice(3) });
@@ -264,6 +264,26 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   Object.assign(FUNCS, {
     princ: (x) => { out(show(x, false)); return x; }, prin1: (x) => { out(show(x, true)); return x; }, print: (x) => { out(`\n${show(x, true)}\n`); return x; }, terpri: () => { out('\n'); return true; },
     message: (f, ...a) => { if (f === null) return null; const t = lisp.format(f, a); onMessage(t); return t; },
+    beep: () => { onBeep(); return null; },
+    'appt-activate': (n = 1) => { globals.set('appt-active', num(n) > 0 ? true : null); return null; },
+    // notifications-notify takes the keywords :title and :body; the others are ignored, as the notification the device shows has nothing else to set
+    'notifications-notify': (...a) => { const o = {}; for (let i = 0; i + 1 < a.length; i += 2) if (isSym(a[i]) && sym(a[i]).startsWith(':')) o[sym(a[i]).slice(1)] = a[i + 1]; onNotify({ title: typeof o.title === 'string' ? o.title : '', body: typeof o.body === 'string' ? o.body : '' }); return 1; },
+    // a hook variable holds a list of functions; add-hook puts a new one first, or last with a true APPEND, and skips one that is there already
+    'add-hook': (hook, fn, append = null) => {
+      const n = sym(hook); const old = globals.get(n); const list = old === undefined || old === null ? [] : Array.isArray(old) && !(old.lambda) ? old : [old];
+      if (!list.some((f) => eq(f, fn) || show(f, true) === show(fn, true))) globals.set(n, truthy(append) ? [...list, fn] : [fn, ...list]);
+      else if (!globals.has(n)) globals.set(n, list);
+      return null;
+    },
+    'remove-hook': (hook, fn) => {
+      const n = sym(hook); const old = globals.get(n); if (old === undefined || old === null) return null;
+      const list = Array.isArray(old) && !(old.lambda) ? old : [old];
+      const rest = list.filter((f) => !(eq(f, fn) || show(f, true) === show(fn, true)));
+      globals.set(n, rest.length ? rest : null);
+      return null;
+    },
+    'run-hooks': (...hooks) => { for (const h of hooks) runHook(sym(h), []); return null; },
+    'run-hook-with-args': (hook, ...args) => { runHook(sym(hook), args); return null; },
     'error-message-string': (e) => (Array.isArray(e) ? errorMessage({ cond: sym(e[0]), data: e.slice(1) }) : show(e, true)),
     boundp: (x) => { const n = sym(x); return n === 'nil' || n === 't' || globals.has(n) || specials.has(n); }, fboundp: (x) => { const n = sym(x); return !!(FUNCS[n] || defs.has(n) || SPECIAL[n]); },
     eval: (form, lexical) => ev(form, Array.isArray(lexical) ? { vars: new Map(lexical.filter((x) => x instanceof Pair).map((x) => [sym(x.car), x.cdr])), up: null } : null), read: (t) => readFirst(str(t)).value, 'read-from-string': (t, start = 0) => { const r = readFirst(str(t).slice(start ?? 0)); return cons(r.value, r.end + (start ?? 0)); },
@@ -274,6 +294,11 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   delete FUNCS['org-babel-ref'];
   for (const [k, v] of Object.entries(CONSTANTS)) globals.set(k, v);
   const lisp = { format };
+  const runHook = (name, args) => {
+    const v = globals.get(name);
+    if (v === undefined || v === null) return;
+    for (const f of Array.isArray(v) && !v.lambda ? [...v] : [v]) callFn(f, args);
+  };
 
   const evalBody = (forms, env) => { let r = null; for (const f of forms) r = ev(f, env); return r; };
   const lookup = (name, env) => { for (let e = env; e; e = e.up) if (e.vars.has(name)) return e; return null; };
@@ -498,6 +523,10 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     bufferText: () => buf.text,
     /** The value of a global variable, or undefined when nothing has set it. */
     get: (name) => globals.get(name),
+    /** Calls a function value (a symbol, a lambda or a defun's name) with arguments; throws what the function throws. */
+    funcall(fn, args = []) { steps = 0; depth = 0; return guard(() => callFn(fn, args)); },
+    /** Runs the functions of a hook variable in order, each with ARGS. */
+    runHook(name, args = []) { steps = 0; depth = 0; return guard(() => runHook(name, args)); },
     /** Runs the function NAME (no arguments) in a buffer; returns the new text and where point is, 1-based. */
     call(name, text, pt = 1) {
       if (!defs.has(name)) bad(`void-function ${name}`);

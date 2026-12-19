@@ -2,7 +2,9 @@
 // documentation. It is a test aid, not a copy of GitHub: where the documentation is silent
 // (which status a stale sha gets) the options below let tests try each possibility.
 
-export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false } = {}) {
+// `branch` is the branch the repository has, `empty` makes it a repository with no commit (the Git database endpoints answer 409, the contents endpoint 404 and a first
+// write creates the branch), and `largeAs` is what the contents endpoint does for a file over 1 MB ('none' answers 200 with encoding none, 'too_large' answers 403).
+export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false, branch = 'main', empty = false, largeAs = 'none' } = {}) {
   const files = new Map(); // path -> { text, sha }
   const history = []; // commits, oldest first: { sha, path, text, subject }
   const commit = (path, text, subject) => history.push({ sha: (history.length + 1).toString(16).padStart(40, '0'), path, text, subject, date: new Date(Date.UTC(2026, 10, 1 + history.length, 12)).toISOString() });
@@ -10,7 +12,8 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
   const textAt = (path, sha) => { for (let i = history.findLastIndex((c) => c.sha === sha); i >= 0; i--) if (history[i].path === path) return history[i].text; return null; };
   const calls = [];
   let n = 0;
-  const reply = (status, json) => ({ status, json: async () => json });
+  const reply = (status, json, raw) => ({ status, json: async () => json, headers: { get: () => null }, blob: async () => new Blob([raw ?? '']) });
+  const MB = 1024 * 1024;
   const b64 = (t) => Buffer.from(t, 'utf8').toString('base64').replace(/(.{60})/g, '$1\n');
 
   const fetch = async (url, init = {}) => {
@@ -20,16 +23,24 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     calls.push({ method, path: u.pathname, search: u.search, body, headers: init.headers });
     if (init.headers?.Authorization !== `Bearer ${token}`) return reply(401, { message: 'Bad credentials' });
 
-    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(contents|git\/trees|commits)(?:\/(.*))?)?$/.exec(u.pathname);
+    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(contents|git\/trees|git\/ref|git\/tags|commits)(?:\/(.*))?)?$/.exec(u.pathname);
     if (!m) return reply(404, { message: 'Not Found' });
     if (!m[3]) return reply(200, { name: m[2] });
+    if (m[3] === 'git/ref') {
+      const [kind, ...name] = decodeURIComponent(m[4]).split('/');
+      if (empty && !history.length) return reply(409, { message: 'Git Repository is empty.' });
+      if (kind === 'heads' && name.join('/') === branch) return reply(200, { object: { type: 'commit', sha: history.at(-1).sha } });
+      if (kind === 'tags' && tags.has(name.join('/'))) return reply(200, { object: { type: 'commit', sha: tags.get(name.join('/')) } });
+      return reply(404, { message: 'Not Found' });
+    }
+    if (empty && !history.length && (m[3] === 'commits' || m[3] === 'git/trees')) return reply(409, { message: 'Git Repository is empty.' });
     if (m[3] === 'commits') {
       if (m[4] === undefined) {
         const only = u.searchParams.get('path');
         return reply(200, history.filter((c) => !only || c.path === only).reverse().slice((Number(u.searchParams.get('page') ?? 1) - 1) * Number(u.searchParams.get('per_page') ?? 30)).slice(0, Number(u.searchParams.get('per_page') ?? 30)).map((c) => ({ sha: c.sha, commit: { message: c.subject, committer: { date: c.date } } })));
       }
       const ref = decodeURIComponent(m[4]);
-      const sha = ref === 'main' ? history.at(-1)?.sha : tags.get(ref) ?? history.find((c) => c.sha === ref)?.sha;
+      const sha = ref === branch ? history.at(-1)?.sha : tags.get(ref) ?? history.find((c) => c.sha === ref)?.sha;
       if (!sha) return reply(422, { message: 'No commit found for the ref' });
       const at = history.findIndex((c) => c.sha === sha);
       const before = history.slice(0, at).findLast((c) => c.path === history[at].path)?.text ?? '';
@@ -50,11 +61,18 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
 
     const cur = files.get(rest);
     const at = u.searchParams.get('ref');
-    if (method === 'GET' && at && at !== 'main') {
+    if (method === 'GET' && at && at !== branch) {
       const sha = tags.get(at) ?? history.find((c) => c.sha === at)?.sha;
       if (!sha) return reply(404, { message: 'No commit found for the specified ref' });
       const old = textAt(rest, sha);
       return old === null ? reply(404, { message: 'Not Found' }) : reply(200, { type: 'file', encoding: 'base64', size: old.length, path: rest, sha: `at-${sha.slice(-4)}`, content: b64(old) });
+    }
+    if (method === 'GET' && cur && cur.text.length > MB) {
+      const accept = init.headers?.Accept ?? '';
+      if (/raw/.test(accept)) return reply(200, null, cur.text);
+      if (/object/.test(accept)) return reply(200, { type: 'file', encoding: 'none', size: cur.text.length, path: rest, sha: cur.sha, content: '' });
+      return largeAs === 'too_large' ? reply(403, { message: 'This API returns blobs up to 1 MB in size. The requested blob is too large to fetch via the API.', errors: [{ resource: 'Blob', field: 'data', code: 'too_large' }] })
+        : reply(200, { type: 'file', encoding: 'none', size: cur.text.length, path: rest, sha: cur.sha, content: '' });
     }
     if (method === 'GET') {
       return cur ? reply(200, { type: 'file', encoding: 'base64', size: cur.text.length, path: rest, sha: cur.sha, content: b64(cur.text) })

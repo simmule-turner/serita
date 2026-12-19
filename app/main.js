@@ -83,6 +83,7 @@ import { userCompare, resetUserCompare } from '../core/sortfn.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
+import { createAlerts, apptEntries, effortLeft, effortText } from '../core/alerts.js';
 import { rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
 import { createBabel } from './ui/babel.js';
@@ -355,6 +356,9 @@ document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('#messa
 let audio = null;
 function beep() {
   if (!beepOn()) return;
+  tone();
+}
+function tone() {
   try {
     audio ??= new AudioContext();
     const osc = audio.createOscillator();
@@ -1464,7 +1468,7 @@ function browse({ mode, suggested = '', current = null }) {
 
 const SAMPLES = [
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
-  ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
+  ['alerts', 'Alerts', 'Timer, appointments, effort'], ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
   ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['crypt', 'Encrypted entries', 'org-encrypt-entry, .gpg files'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
 ];
@@ -2014,6 +2018,10 @@ const EMACS_ROWS = [
   ['Keys and editing', 'crypt-reuse', 'Reuse the passphrase', () => yesNo(setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't'), 'encrypt decrypt password crypt gpg cache'],
   ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
   ['Tasks and logging', 'checkbox-statistics', 'Cookies count direct checkboxes only', () => yesNo(setting('org-checkbox-hierarchical-statistics') !== 'nil'), 'checkbox statistics cookie count hierarchical nested'],
+  ['Alerts', 'alert-appt', 'Appointments', () => yesNo(setting('appt-active') === 't'), 'appointment reminders appt activate notification'],
+  ['Alerts', 'alert-clock-sound', 'Clock sound', () => (setting('org-clock-sound') === 't' ? 'Beep' : 'Off'), 'org-clock-sound timer effort beep sound'],
+  ['Alerts', 'alert-sound', 'Sound', () => (setting('appt-audible') === 'nil' ? 'Off' : 'Beep'), 'appt-audible appointment beep sound'],
+  ['Alerts', 'alert-warning', 'Warning minutes', () => setting('appt-message-warning-time') || '12', 'appt-message-warning-time appointment minutes before'],
   ['Tasks and logging', 'timer-default', 'Default countdown time', () => setting('org-timer-default-timer') || '0', 'timer countdown default minutes set timer'],
   ['Tasks and logging', 'todo-statistics', 'Cookies count direct subtasks only', () => yesNo(setting('org-hierarchical-todo-statistics') !== 'nil'), 'todo statistics cookie count hierarchical nested subtasks'],
   ['Tasks and logging', 'todo-provide', 'Task cookies count', () => ({ nil: 'Off', 'all-headlines': 'All headings', t: 'Tasks' })[setting('org-provide-todo-statistics') || 't'] ?? setting('org-provide-todo-statistics'), 'todo statistics cookie provide count headings keywords state change'],
@@ -2108,7 +2116,7 @@ const EMACS_ROWS = [
 const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-blank-before-new-entry', 'new-respect': 'org-insert-heading-respect-content', 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', 'archive-itags': 'org-archive-subtree-add-inherited-tags', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'log-drawer': 'org-log-into-drawer',
-  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
@@ -4921,6 +4929,7 @@ async function stopClock(c, now) {
     }
   }
   session.apply(c.buffer.id, { text });
+  alertsNow().hook('org-clock-out-hook', 'clock');
   return `${switched ? switched + '. ' : ''}Clock stopped at ${r.stopped} after ${fromMinutes((now.getTime() - c.start.getTime()) / 60000, durationFormat())}${r.removed ? ' => LINE REMOVED' : ''}`;
 }
 
@@ -4988,6 +4997,8 @@ async function clockInHere(hd = enclosingHead(), back = false) {
   const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
   if (r) {
     rememberClock(b.id, hd.title);
+    alertsNow().hook('org-clock-in-hook', 'clock');
+    askNotifyPermission();
     message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - ${CLOCK_TOTAL[setting('org-clock-mode-line-total') || 'auto'] ?? ''}${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
   }
 }
@@ -5384,7 +5395,7 @@ const COMMANDS = {
   'decrypt-entries': () => cryptEntries(false),
   'capture': () => capture(),
   // In the Outline view there is no cursor, so Refile from the palette is for the argument forms; a heading is refiled from its own menu
-  'refile': () => refileHere(false, viewMode() === 'outline' ? null : undefined),
+  'refile': () => refileHere(false, viewMode() === 'outline' && !sheetFocus ? null : undefined),
   'refile-copy': () => refileHere(true),
   'refile-cache-clear': () => { refileCache.clear(); message('Refile cache has been cleared'); },
   'archive-subtree': () => archiveHere(),
@@ -6631,6 +6642,7 @@ function timerModeText() {
 function armTimerAlarm() {
   if (!app.capabilities().notify?.available) return;
   const { end, title } = countdownTimer;
+  if (alertsNow().silent('timer')) return;
   app.notify.schedule({ id: 'serita-timer', at: new Date(end), title: 'Timer done', alarm: true, ...(title ? { body: `${title}: time out` } : {}) }).catch(failure);
 }
 const disarmTimerAlarm = () => { if (app.capabilities().notify?.available) app.notify.cancel('serita-timer').catch(failure); };
@@ -6640,10 +6652,106 @@ function expireCountdown() {
   if (countdownTimer === null || !T.countdownDone(countdownTimer, Date.now())) return;
   const { title } = countdownTimer;
   countdownTimer = null;
-  const said = title ? `${title}: time out` : 'Timer done'; // Emacs: the heading line, then ": time out" (conformance 0.1.203)
-  message(said);
+  alertsNow().timerDone(title);
   renderModeLine();
 }
+
+// ---- Alerts: the timer ending, appointments and a clocked task reaching its Effort (core/alerts.js) -----------------------------------
+
+const ALERT_SETTINGS = ['appt-active', 'appt-audible', 'appt-message-warning-time', 'org-clock-sound'];
+let alertsMemo = null;
+/** The alerts for the current init file and settings; built again when either changes. */
+function alertsNow() {
+  const s = settingsNow();
+  const scheduled = !!app.capabilities().notify?.available;
+  const key = JSON.stringify([initResult.functions, initResult.alerts, scheduled, ALERT_SETTINGS.map((k) => s[k])]);
+  if (alertsMemo?.key !== key) alertsMemo = { key, alerts: createAlerts({ functions: initResult.functions ?? '', alerts: initResult.alerts ?? '', settings: s, scheduled, onMessage: (t, bad) => message(t, bad), onBeep: alertBeep, onNotify: alertNotify, onVibrate: () => navigator.vibrate?.([200, 100, 200]) }) };
+  return alertsMemo.alerts;
+}
+// An alert's tones follow one another, 0.25 s apart; they sound whatever the setting for error tones says.
+let nextTone = 0;
+function alertBeep() {
+  const at = Math.max(performance.now(), nextTone);
+  nextTone = at + 250;
+  setTimeout(tone, at - performance.now());
+}
+let alertSeq = 0;
+/** A notification: the device's where the app can set one, else the browser's where it is allowed (the beep and the vibration are the other half). */
+function alertNotify({ title, body }) {
+  if (app.capabilities().notify?.available) { app.notify.schedule({ id: `serita-alert-${alertSeq++ % 16}`, at: new Date(Date.now() + 300), title, body }).catch(failure); return; }
+  if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.ready.then((r) => r.showNotification(title, { body }));
+}
+/** The browser asks once, on a tap, whether it may show notifications. */
+function askNotifyPermission() {
+  if (!app.capabilities().notify?.available && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+document.addEventListener('pointerdown', () => { if (alertsNow().apptActive()) askNotifyPermission(); }, { once: true });
+
+// Appointments: today's timed entries of the agenda files, shown when they are within appt-message-warning-time. Off until (appt-activate 1) or the Settings row.
+let apptDue = [];
+let apptDay = '';
+const apptShown = new Map();
+const apptAlarmIds = () => JSON.parse(localStorage.getItem('serita.apptIds') ?? '[]');
+async function refreshAppts() {
+  const a = alertsNow();
+  const native = !!app.capabilities().notify?.available;
+  if (!a.apptActive()) { apptDue = []; if (native) { for (const id of apptAlarmIds()) app.notify.cancel(id).catch(failure); localStorage.removeItem('serita.apptIds'); } return; }
+  const files = await agendaSources();
+  const today = todayDate();
+  const day = today.toISOString().slice(0, 10);
+  if (day !== apptDay) { apptDay = day; apptShown.clear(); }
+  const view = agenda(files, { start: today, span: 'day', today, now: localClock(), timeGrid: false });
+  const warnOf = (e) => { const v = e.file >= 0 ? propertiesOf(files[e.file].text, e.line).find(([k]) => k.toUpperCase() === 'APPT_WARNTIME')?.[1] : undefined; return v === undefined ? null : Number.parseInt(v, 10) || 0; };
+  apptDue = apptEntries(view.days[0]?.entries ?? [], warnOf);
+  if (!native) return;
+  const ids = [];
+  if (!a.silent('appt')) {
+    const n = new Date();
+    apptDue.forEach((d, i) => {
+      const at = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 0, d.at - (d.warn ?? a.warnMinutes()));
+      if (at.getTime() <= Date.now()) return;
+      ids.push(`serita-appt-${i}`);
+      app.notify.schedule({ id: ids.at(-1), at, title: 'Appointment', body: d.text }).catch(failure);
+    });
+  }
+  for (const id of apptAlarmIds()) if (!ids.includes(id)) app.notify.cancel(id).catch(failure);
+  localStorage.setItem('serita.apptIds', JSON.stringify(ids));
+}
+let apptTimer = 0;
+session.subscribe(() => { clearTimeout(apptTimer); apptTimer = setTimeout(() => refreshAppts().catch((e) => console.error(e)), 4000); });
+setInterval(() => refreshAppts().catch((e) => console.error(e)), 300000);
+config.onChange(() => { clearTimeout(apptTimer); apptTimer = setTimeout(() => refreshAppts().catch((e) => console.error(e)), 1000); }); // the agenda files, the init file and the Alerts rows
+setTimeout(() => refreshAppts().catch((e) => console.error(e)), 3000);
+setInterval(() => {
+  const a = alertsNow();
+  if (!a.apptActive() || !apptDue.length) return;
+  const n = new Date();
+  a.apptCheck(apptDue, n.getHours() * 60 + n.getMinutes(), todayDate(), apptShown);
+}, 20000);
+
+// The Effort of the task being clocked: the alert comes when the time clocked on it (its children too) reaches the Effort, once for each clock and Effort.
+let effortAlert = null; // { key, due, timer }
+const effortFired = new Set(JSON.parse(localStorage.getItem('serita.effortFired') ?? '[]')); // kept, so a clock that is over its Effort when the app starts does not alert again
+function syncEffortAlert() {
+  const c = runningClock();
+  const effort = c ? propertiesOf(c.buffer.text, c.headLine).find(([k]) => k.toUpperCase() === 'EFFORT')?.[1]?.trim() ?? '' : '';
+  const key = c && effort ? `${c.buffer.id}:${c.clockLine}:${effort}` : null;
+  const left = key ? effortLeft(effort, clockMinutes(c.buffer.text, c.headLine, localNow(), 'all')) : null;
+  if (key === null || left === null || effortFired.has(key)) { clearEffortAlert(); return; }
+  const due = Date.now() + left * 60000;
+  if (effortAlert?.key === key && Math.abs(effortAlert.due - due) < 5000) return;
+  clearEffortAlert();
+  const fire = () => { effortFired.add(key); localStorage.setItem('serita.effortFired', JSON.stringify([...effortFired].slice(-50))); clearEffortAlert(); alertsNow().effortReached(c.title, effort); };
+  effortAlert = { key, due, timer: setTimeout(fire, Math.max(0, due - Date.now())) };
+  if (app.capabilities().notify?.available && !alertsNow().silent('effort') && left > 0) app.notify.schedule({ id: 'serita-effort', at: new Date(due), title: 'Effort reached', body: effortText(c.title, effort) }).catch(failure);
+}
+function clearEffortAlert() {
+  if (effortAlert) clearTimeout(effortAlert.timer);
+  if (effortAlert && app.capabilities().notify?.available) app.notify.cancel('serita-effort').catch(failure);
+  effortAlert = null;
+}
+let effortSync = 0;
+session.subscribe(() => { clearTimeout(effortSync); effortSync = setTimeout(syncEffortAlert, 300); });
 
 // The timer in the mode line counts each second; the text is changed in place so a scrolled mode line stays where it is.
 setInterval(() => {
@@ -6778,6 +6886,7 @@ function timerStop() {
   relativeTimer = null;
   if (countdownTimer !== null) disarmTimerAlarm();
   countdownTimer = null;
+  alertsNow().hook('org-timer-stop-hook', 'timer');
   message('Timer stopped');
   renderModeLine();
 }
@@ -6805,6 +6914,8 @@ async function timerSet() {
   if (countdownTimer !== null && !(await ask('Replace timer', 'Replace current timer?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) { message('No timer set'); return; }
   countdownTimer = T.countdown(Date.now(), secs, hd ? text.split('\n')[hd.line].replace(/^\*+[ \t]+/, '') : '');
   armTimerAlarm();
+  alertsNow().hook('org-timer-set-hook', 'timer');
+  askNotifyPermission();
   renderModeLine();
 }
 
@@ -7212,11 +7323,16 @@ async function pickHeading() {
 }
 const HEADING_NAMES = ['org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
   'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-insert-todo-heading-respect-content', 'org-mark-subtree', 'org-clone-subtree-with-time-shift', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in', 'org-encrypt-entry', 'org-decrypt-entry',
+  'org-timer-set-timer', 'org-toggle-comment', 'org-reset-checkbox-state-subtree', 'org-insert-property-drawer', 'org-force-cycle-archived',
   'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
   'org-attach', 'org-attach-attach', 'org-attach-new', 'org-attach-url', 'org-attach-open', 'org-attach-buffer', 'org-attach-reveal-in-emacs', 'org-attach-delete-one', 'org-attach-delete-all', 'org-attach-set-directory', 'org-attach-unset-directory', 'org-attach-sync'];
 const ITEM_NAMES = ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-ctrl-c-star', 'org-sort', 'org-list-repair', 'org-insert-todo-heading'];
 const byName = (names) => new Set(PALETTE.filter((e) => names.includes(e.name)).map((e) => e.command));
 const HEADING_COMMANDS = byName(HEADING_NAMES);
+/** These use the heading that is current in god-mode when there is one; without it they do what they did (a buffer-wide command does not ask which heading). */
+const HEADING_IF_CURRENT = byName(['org-update-statistics-cookies', 'org-columns', 'org-export-dispatch', 'org-capture', 'org-clock-report', 'org-cut-special', 'org-copy-special']);
+/** These work on the line that is current in god-mode (a dynamic block is a line of text, not a heading). */
+const ROW_IF_CURRENT = byName(['org-dblock-update', 'org-update-all-dblocks']);
 const ITEM_COMMANDS = byName(ITEM_NAMES);
 /** The list item a command from the Commands list acts on in the Outline view, chosen from the outline. */
 async function pickItem() {
@@ -7458,6 +7574,14 @@ async function runCommandNow(command) {
     const line = godControl.head() !== null ? outlineTarget.headingAbove(godControl.head()) : await pickHeading();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
+    return;
+  }
+  if (viewMode() === 'outline' && HEADING_IF_CURRENT.has(command) && godControl.head() !== null) {
+    await withFocus({ line: outlineTarget.headingAbove(godControl.head()) }, () => invoke(command));
+    return;
+  }
+  if (viewMode() === 'outline' && ROW_IF_CURRENT.has(command) && godControl.head() !== null) {
+    await withFocus({ line: godControl.head(), col: 0 }, () => invoke(command));
     return;
   }
   if (viewMode() === 'outline' && ITEM_COMMANDS.has(command)) {

@@ -8,7 +8,7 @@ Settings, Emacs shows each variable as the ~setq~ an init file would hold, so a 
 * Agenda and calendar
 Settings, Emacs, Agenda and calendar.
 ** appt-message-warning-time
-Minutes before a timed event that its alarm rings in the calendar Settings, Syncing fills. Default: ~12~. Set in the init file; it has no Settings row.
+Minutes before a timed event that an appointment alert comes, and that its alarm rings in the calendar Settings, Syncing fills. Default: ~12~. Settings: Alerts, Warning minutes. A heading's ~APPT_WARNTIME~ property overrides it for that entry.
 ** calendar-date-style
 How dates are written and read in the Calendar, the diary and prompts: ~american~ (Nov 5, 2026), ~european~ (5 Nov 2026) or ~iso~ (2026-11-05). Default: ~american~. Settings: Date style.
 ** calendar-holidays
@@ -115,6 +115,24 @@ The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar rea
 Tags a heading's children do not inherit, as a list. Default: none. Settings: Tags that are not inherited.
 ** org-use-tag-inheritance
 ~t~ lets a heading inherit the tags of its parents, ~nil~ turns inheritance off, a regexp limits it to the tags that match. Default: ~t~. Settings: Tag inheritance.
+* Alerts
+Settings, Emacs, Alerts. The hooks and handlers below are set in the init file; examples/alerts.org has a working example of each.
+** appt-active
+~(appt-activate 1)~ turns appointment alerts on, ~(appt-activate -1)~ off. Default: off. Settings: Appointments.
+** appt-audible
+~t~ (the default) beeps when an appointment is shown. Settings: Sound.
+** appt-disp-window-function
+A function of three strings, the minutes, the date and the text of an appointment (lists of each when several come at once), that shows it. ~ignore~ shows nothing. Default: the text in the echo area and as a notification. Init file only.
+** appt-display-format
+~window~ (the default) calls ~appt-disp-window-function~; ~echo~ shows the text in the echo area; ~nil~ shows nothing. Init file only.
+** appt-display-interval
+Minutes between two showings of the same appointment. Default: ~3~. Init file only.
+** org-clock-sound
+~t~ beeps twice when a timer ends or a clocked task reaches its Effort. Default: ~nil~. Settings: Clock sound. A sound file name turns it off.
+** org-show-notification-handler
+A function of one string that shows the alert of a timer that ended (~Heading: time out~) or of a clock that reached its Effort (~Task ‘Heading’ should be finished by now. (0:30)~). ~ignore~ shows nothing. Default: the text in the echo area and as a notification. Init file only.
+** org-timer-done-hook
+Functions called with no arguments when a countdown ends, before the alert. ~add-hook~ puts one first, with t last; ~remove-hook~ takes one out. ~org-timer-set-hook~ and ~org-timer-stop-hook~ run when a countdown is set or stopped, ~org-clock-in-hook~ and ~org-clock-out-hook~ around a clock. Init file only.
 * Babel
 Settings, Emacs, Babel.
 ** org-confirm-babel-evaluate

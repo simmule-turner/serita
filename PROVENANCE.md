@@ -618,6 +618,14 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.85 (alerts, Outline heading commands and GitHub edge cases)
+
+- Original code, from the answers of the Emacs 30.1 oracle (conformance rounds 233 to 235; answers only, no Emacs or Org source read): `core/alerts.js` (the timer, appointment and Effort alerts and their hooks), the hook, `beep` and `notifications-notify` functions in `core/elisp.js`, the alert forms the init file passes on in `core/init.js`, and the Alerts rows in `core/setting-lisp.js`.
+- Original code, from the project's own design and the public GitHub REST documentation (repository contents, git references and git trees): the large-file read, the empty repository and the slash branch names in `app/storage/github.js`.
+- Original code, from the project's own design: the alerts runtime, the Alerts rows and the heading-command routing in the Outline view in `app/main.js`, and `sw.js` (the asset list and version).
+- Original tests: `test/alerts.test.js`, `test/outline-heading-commands.test.js`, `test/browser/alerts.mjs`, `test/browser/godheadings.mjs`; changes to `test/examples.test.js`, `test/github.test.js`, `test/fake-github.js` and `test/browser/commands.mjs`.
+- Original documentation and example: `examples/alerts.org`, `README.org`, `manual/variables.org`, `ROADMAP.org`.
+
 ### 0.17.84 (timer alarm in the Android app)
 
 - Original code, from the project's own design and the public Android documentation of `AlarmManager`, `NotificationChannel` and the `USE_EXACT_ALARM` permission: the timer alarm in `app/main.js`, the `alarm` field in `app/interface/native.js` and `app/interface/contract.js`, and the Timer channel and permissions in `shells/android/app/src/main/java/org/serita/shell/Notifier.kt`, `Bridge.kt` and `AndroidManifest.xml`.

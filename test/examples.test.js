@@ -11,6 +11,8 @@ import { openClock } from '../core/clock.js';
 import { isEffort } from '../core/effort.js';
 import { propertiesOf } from '../core/properties.js';
 import { SETTING_KEYS } from '../app/ui/config.js';
+import { createAlerts, apptEntries } from '../core/alerts.js';
+import { readForms } from '../core/lisp-read.js';
 
 const dir = new URL('../examples/', import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith('.org')).sort();
@@ -99,4 +101,36 @@ test('every example is offered under Sample documents and cached for offline use
   const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const f of files) { const id = f.replace(/\.org$/, ''); assert.ok(main.includes(`['${id}',`), `${id} is in the sample list`); assert.ok(sw.includes(`'examples/${f}'`), `${id} is cached`); }
+});
+
+test('alerts.org: its Lisp runs, its hooks and handlers do what it says, and its appointments are found', () => {
+  const text = read('alerts.org');
+  const blocks = [...text.matchAll(/#\+begin_src emacs-lisp\n([\s\S]*?)#\+end_src/g)].map((m) => m[1]);
+  assert.ok(blocks.length >= 8);
+  const src = blocks.join('\n');
+  const forms = readForms(src, { spans: true });
+  const isDefun = (f) => Array.isArray(f.form) && f.form[0]?.sym === 'defun';
+  const functions = forms.filter(isDefun).map((f) => src.slice(f.start, f.end)).join('\n\n');
+  const rest = forms.filter((f) => !isDefun(f)).map((f) => src.slice(f.start, f.end)).join('\n');
+  const log = [];
+  const a = createAlerts({ functions, alerts: rest, settings: {}, onMessage: (t) => log.push(`msg:${t}`), onBeep: () => log.push('beep'), onNotify: (n) => log.push(`note:${n.title}|${n.body}`) });
+  assert.deepEqual(a.errors, []);
+  assert.equal(a.apptActive(), true);
+  assert.equal(a.warnMinutes(), 15);
+  const v = agenda([{ category: 'alerts', text }], { start: date('2026-12-19'), span: 'day', today: date('2026-12-19'), timeGrid: false });
+  const due = apptEntries(v.days[0].entries);
+  assert.deepEqual(due.map((d) => d.text.slice(0, 5)), ['09:30', '09:45', '14:00']);
+  assert.ok(due[0].text.startsWith('09:30 TODO [#A] Dentist') && due[0].text.endsWith(':health:'));
+  a.apptCheck(due, 9 * 60 + 20, date('2026-12-19'));
+  assert.ok(log.some((l) => l.startsWith('note:In 10 minutes|09:30 TODO [#A] Dentist')), log.join(' / '));
+  log.length = 0;
+  a.apptCheck(due, 9 * 60 + 40, date('2026-12-19'));
+  assert.ok(!log.some((l) => /^note:/.test(l)), 'the quiet entry sends no notification');
+  log.length = 0;
+  a.timerDone('Boil the eggs');
+  assert.ok(log.some((l) => l.startsWith('note:Timer|Boil the eggs: time out')));
+  log.length = 0;
+  a.effortReached('Write the report', '0:02');
+  assert.equal(log.filter((l) => l === 'beep').length, 4); // org-clock-sound t, then the handler's own two
+  assert.ok(log.some((l) => l.startsWith('note:Effort reached|Task ‘Write the report’ should be finished by now. (0:02)')));
 });
