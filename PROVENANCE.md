@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.92 (Guide sample file list)
+
+- Original code: the file list in `sw.js`.
+- Original tests: `test/sw-examples.test.js`.
+
 ### 0.17.91 (Guide sample, Emacs matches from rounds 236 and 237)
 
 - Original code, from the project's own design and from oracle answers only: the sample list and include reader in `app/main.js`, `core/clocktable.js`, `core/export-ics.js`, `core/table.js`, `core/holidays.js`, `core/solar.js`.

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.92
+Examples guide now opens from Sample documents. It was missing from the list of files the app keeps, so 0.17.91 could not load it ("Could not load guide.org"); a test now checks that every example is on that list.
+Verified: sample-guide browser test and the new examples list test.
+
 * 0.17.91
 Guide.org now prints from Sample documents: it is in the list as Examples guide, and a sample reads the other samples it includes, so export no longer stops on a missing file. The column view example shows the dynamic block, as Emacs writes it. Matched to Emacs in conformance rounds 236 and 237: repeated :block in a clock table, a clock report on the last empty line, time zones and keyword lists in the calendar export, column commands on a table rule line, the order of holidays on one day, and equinox and solstice times.
 Verified: sample, export, examples and related unit tests.
