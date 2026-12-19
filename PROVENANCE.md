@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.88 (large GitHub files read through the blob endpoint)
+
+- Original code, from the project's own design: the large-file read and the size check in `app/storage/github.js`.
+- Original tests: changes to `test/github.test.js` and the `git/blobs` endpoint and `blobShort` option of `test/fake-github.js`.
+
 ### 0.17.87 (GitHub debug log)
 
 - Original code, from the project's own design: the `log` option of `app/storage/github.js`, `app/storage/cached.js` and `app/ui/providers.js`, and the GitHub kind of the debug log in `app/main.js`.

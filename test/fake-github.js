@@ -4,7 +4,7 @@
 
 // `branch` is the branch the repository has, `empty` makes it a repository with no commit (the Git database endpoints answer 409, the contents endpoint 404 and a first
 // write creates the branch), and `largeAs` is what the contents endpoint does for a file over 1 MB ('none' answers 200 with encoding none, 'too_large' answers 403).
-export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false, branch = 'main', empty = false, largeAs = 'none' } = {}) {
+export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false, branch = 'main', empty = false, largeAs = 'none', blobShort = false } = {}) {
   const files = new Map(); // path -> { text, sha }
   const history = []; // commits, oldest first: { sha, path, text, subject }
   const commit = (path, text, subject) => history.push({ sha: (history.length + 1).toString(16).padStart(40, '0'), path, text, subject, date: new Date(Date.UTC(2026, 10, 1 + history.length, 12)).toISOString() });
@@ -23,9 +23,15 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     calls.push({ method, path: u.pathname, search: u.search, body, headers: init.headers });
     if (init.headers?.Authorization !== `Bearer ${token}`) return reply(401, { message: 'Bad credentials' });
 
-    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(contents|git\/trees|git\/ref|git\/tags|commits)(?:\/(.*))?)?$/.exec(u.pathname);
+    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(contents|git\/trees|git\/ref|git\/tags|git\/blobs|commits)(?:\/(.*))?)?$/.exec(u.pathname);
     if (!m) return reply(404, { message: 'Not Found' });
     if (!m[3]) return reply(200, { name: m[2] });
+    if (m[3] === 'git/blobs') {
+      const f = [...files.values()].find((x) => x.sha === decodeURIComponent(m[4]));
+      if (!f) return reply(404, { message: 'Not Found' });
+      const bytes = Buffer.from(f.text, 'utf8');
+      return reply(200, { sha: f.sha, size: bytes.length, encoding: 'base64', content: (blobShort ? bytes.subarray(0, 955) : bytes).toString('base64').replace(/(.{60})/g, '$1\n') });
+    }
     if (m[3] === 'git/ref') {
       const [kind, ...name] = decodeURIComponent(m[4]).split('/');
       if (empty && !history.length) return reply(409, { message: 'Git Repository is empty.' });
@@ -70,9 +76,9 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     if (method === 'GET' && cur && cur.text.length > MB) {
       const accept = init.headers?.Accept ?? '';
       if (/raw/.test(accept)) return reply(200, null, cur.text);
-      if (/object/.test(accept)) return reply(200, { type: 'file', encoding: 'none', size: cur.text.length, path: rest, sha: cur.sha, content: '' });
+      if (/object/.test(accept)) return reply(200, { type: 'file', encoding: 'none', size: Buffer.byteLength(cur.text), path: rest, sha: cur.sha, content: '' });
       return largeAs === 'too_large' ? reply(403, { message: 'This API returns blobs up to 1 MB in size. The requested blob is too large to fetch via the API.', errors: [{ resource: 'Blob', field: 'data', code: 'too_large' }] })
-        : reply(200, { type: 'file', encoding: 'none', size: cur.text.length, path: rest, sha: cur.sha, content: '' });
+        : reply(200, { type: 'file', encoding: 'none', size: Buffer.byteLength(cur.text), path: rest, sha: cur.sha, content: '' });
     }
     if (method === 'GET') {
       return cur ? reply(200, { type: 'file', encoding: 'base64', size: cur.text.length, path: rest, sha: cur.sha, content: b64(cur.text) })

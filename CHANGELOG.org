@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.88
+A file over 1 MB on GitHub now opens complete on Android. The app used to read it through a raw request that Android cut short (955 bytes of 2.5 MB), then showed the fragment as the whole file. Large files now come through GitHub's blob endpoint, and a read that is shorter than the size GitHub reports is an error, so a cut-off copy is never shown or saved over your file.
+Verified: GitHub and cached provider tests.
+
 * 0.17.87
 The debug log has a GitHub kind: with Record debug log on, it keeps each GitHub request and read with its status, the kind and size of the file, how a file over 1 MB was fetched, and whether the saved copy or the server answered, never the token. It is there to find why a 2.5 MB file opens on iOS but not on Android.
 Verified: GitHub and cached provider tests and the Debugging browser check.

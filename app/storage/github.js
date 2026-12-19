@@ -87,18 +87,26 @@ export function createGithubProvider({
     const r = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, etag ? { 'If-None-Match': etag } : {});
     if (r.status === 304) return { notModified: true };
     if (r.status === 404) return null;
-    // From 1 to 100 MB the contents API serves only the raw and the object media types: the sha comes from the object, the text from the raw bytes.
+    // From 1 to 100 MB the contents API sends no text (encoding none, or 403 too_large): the file's sha and size say which blob to read, and the Git Data API gives
+    // the blob as base64 up to 100 MB. The size is checked, so a short answer is an error and never a file that looks complete.
     const tooLarge = r.status === 403 && r.json?.errors?.some?.((e) => e.code === 'too_large');
     if (r.status !== 200 && !tooLarge) throw fail(r);
     if (!tooLarge && (Array.isArray(r.json) || r.json.type !== 'file')) throw new GithubError(0, `${path} is not a file`);
     if (tooLarge || r.json.encoding !== 'base64') {
-      const o = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, { Accept: 'application/vnd.github.object+json' });
-      if (o.status === 404) return null;
-      if (o.status !== 200) throw fail(o);
-      if (Array.isArray(o.json?.entries) || o.json?.type !== 'file') throw new GithubError(0, `${path} is not a file`);
-      const blob = await getBytes(path, ref);
-      if (blob === null) return null;
-      return { text: new TextDecoder().decode(await blob.arrayBuffer()), version: o.json.sha };
+      let o = r;
+      if (tooLarge) {
+        o = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, undefined, { Accept: 'application/vnd.github.object+json' });
+        if (o.status === 404) return null;
+        if (o.status !== 200) throw fail(o);
+        if (Array.isArray(o.json?.entries) || o.json?.type !== 'file') throw new GithubError(0, `${path} is not a file`);
+      }
+      const b = await call('GET', `${repoUrl}/git/blobs/${encodeURIComponent(o.json.sha)}`);
+      if (b.status !== 200) throw fail(b);
+      if (b.json.encoding !== 'base64') throw new GithubError(0, `${path} came as ${b.json.encoding}, not base64`);
+      const bytes = Uint8Array.from(atob(b.json.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+      if (bytes.length !== o.json.size) throw new GithubError(0, `${path} came short: ${bytes.length} of ${o.json.size} bytes`);
+      log(`blob ${path} ${bytes.length} bytes`);
+      return { text: new TextDecoder().decode(bytes), version: o.json.sha };
     }
     return { text: base64ToUtf8(r.json.content), version: r.json.sha, ...(r.etag ? { etag: r.etag } : {}) };
   }

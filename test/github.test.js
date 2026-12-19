@@ -139,7 +139,7 @@ for (const largeAs of ['none', 'too_large']) {
     assert.equal(r.text.length, text.length);
     assert.equal(r.text.endsWith('ünï\n'), true);
     assert.equal(r.version, fake.files.get('big.org').sha);
-    assert.ok(fake.calls.some((c) => /raw/.test(c.headers?.Accept ?? '')), 'the text came as raw bytes');
+    assert.ok(fake.calls.some((c) => /git\/blobs\//.test(c.path)), 'the text came from the blob');
     const w = await p.write('big.org', `${text}* One more\n`, { baseVersion: r.version });
     assert.equal(w.ok, true);
     assert.equal((await p.read('big.org')).text.endsWith('* One more\n'), true);
@@ -238,8 +238,13 @@ test('github: the debug log gets a line for each request and for the large-file 
   await p.read('big.org');
   const all = lines.join('\n');
   assert.match(all, /GET \/contents\/big\.org -> 200 type=file encoding=none size=\d+ content=0/);
-  assert.match(all, /accept=application\/vnd\.github\.object\+json/);
-  assert.match(all, /raw big\.org -> 200/);
-  assert.match(all, /raw big\.org body 2097152 bytes/);
+  assert.match(all, /GET \/git\/blobs\/\w+ -> 200/);
+  assert.match(all, /blob big\.org 2097152 bytes/);
   assert.ok(!all.includes('tok'), 'the token is not logged');
+});
+
+test('github: a blob that comes short is an error, never a file that looks complete', async () => {
+  const { p, fake } = make({ blobShort: true });
+  fake.setRaw('big.org', big(2));
+  await assert.rejects(p.read('big.org'), (e) => e instanceof GithubError && /came short: 955 of \d+ bytes/.test(e.message));
 });
