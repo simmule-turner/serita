@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.90
+The Menu is now titled Main Menu, with an x, and its Help, Debug and Cancel buttons share one row; Debug is the name everywhere, including Settings. In the File sheet, the Recents and Cache lists use real check boxes, so it is clear what you are about to remove or clear.
+Verified: menu, file cache, settings and info browser tests.
+
 * 0.17.89
 The examples folder is now a friendly set: a contents file with links, a Before and After pair for each feature (TODO states, cookies, clock tables, column view, match queries, date trees, iCalendar, archiving, editing, vCards, holidays, plots) and a guide that includes them all, so you can see what a command does before you try it. The Menu has Help (this README, read-only) and Debugging buttons. The File sheet has Recents and Cache: pick recent names to remove, or pick saved GitHub and WebDAV copies to clear, with a confirmation that names unsent changes. Checked against Emacs 30.1: the demote example now uses M-S-right.
 Verified: examples, archive, cache and browser tests.

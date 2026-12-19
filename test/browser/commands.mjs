@@ -114,9 +114,9 @@ ok(await mini().isVisible(), 'a letter typed after M-g is the key chord M-g g');
 await page.keyboard.press('Escape');
 
 // The debug log shows what the keyboard sends
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); await btn(/Record debug log/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debug/).click(); await btn(/Record debug log/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await at('x\n', 1); await page.keyboard.press('Control+e');
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debugging/).click(); 
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debug/).click(); 
 const logged = await page.locator('.debuglogtext').textContent();
 ok(logged.includes('keydown') && logged.includes('chord C-e run end-of-line'), 'the debug log lists key events and the chord they became');
 ok(await btn('Copy').count() === 1 && await btn('Clear').count() === 1, 'the log can be copied and cleared');
@@ -129,7 +129,7 @@ await btn('‹ Settings').click(); await btn('Dismiss').click();
 // Settings: one search over every setting, the Emacs sections, new rows, Appearance and Debugging
 await page.click('#btn-menu'); await btn('Settings').click();
 const top = await sheet.textContent();
-ok(['GitHub', 'WebDAV', 'Emacs', 'Appearance', 'Debugging', 'Settings file'].every((n) => top.includes(n)) && !top.includes('Key event log') && !top.includes('Tool row') && !top.includes('Restore open files'), 'Settings lists GitHub, WebDAV, Emacs, Appearance, Debugging and the settings file; the rest moved into them');
+ok(['GitHub', 'WebDAV', 'Emacs', 'Appearance', 'Debug', 'Settings file'].every((n) => top.includes(n)) && !top.includes('Key event log') && !top.includes('Tool row') && !top.includes('Restore open files'), 'Settings lists GitHub, WebDAV, Emacs, Appearance, Debugging and the settings file; the rest moved into them');
 ok((await sheet.getByRole('searchbox', { name: 'Search settings' }).count()) === 1, 'Settings has a search field');
 const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fill(q);
 await btn(/\d+ settings/).click();
@@ -140,7 +140,7 @@ const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
 await find('org-log');
-ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debugging/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
+ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debug/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
 ok((await sheet.locator('.item:visible').count()) === 25 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
 await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 5, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
@@ -164,7 +164,7 @@ const ap = await sheet.textContent();
 ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cells', 'Table width', 'Stripe table rows'].every((n) => ap.includes(n)), 'Appearance has the tool rows and the table settings');
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
-await btn(/^Debugging/).click();
+await btn(/^Debug/).click();
 ok((await btn(/Record debug log/).count()) === 1 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await sheet.getByLabel('Show').locator('option').allTextContents()).join() === 'All,Layers,Keys,Export,Sync,GitHub' && (await sheet.getByLabel('Last lines').locator('option').count()) === 4, 'Debugging has one debug log with drop-downs for the kind and the number of lines');
 ok((await sheet.locator('.debuglogtext').boundingBox()).height >= 120 && (await btn('Copy').isVisible()) && (await btn('Copy').boundingBox()).y + 44 <= 740, 'the log is a scrolling area of its own and Copy stays on screen');
 ok((await sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');

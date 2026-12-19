@@ -125,7 +125,7 @@ await page.getByRole('button', { name: 'Close *Help*' }).click();
 
 // Help on a setting's sheet
 await page.click('#btn-menu'); await page.locator('.sheet .item', { hasText: 'Settings' }).click();
-ok((await top().locator('.list > .item .meta').count()) > 0 && (await top().locator('.list > .item span:first-child').allInnerTexts()).slice(0, 5).join('|') === 'Appearance|Debugging|Emacs|GitHub|WebDAV', 'Settings lists its sections in alphabetical order');
+ok((await top().locator('.list > .item .meta').count()) > 0 && (await top().locator('.list > .item span:first-child').allInnerTexts()).slice(0, 5).join('|') === 'Appearance|Debug|Emacs|GitHub|WebDAV', 'Settings lists its sections in alphabetical order');
 await top().locator('.item', { hasText: 'Emacs' }).first().click();
 const labels = await top().locator('.item span:first-child').allInnerTexts();
 ok(labels.length > 10, 'the Emacs settings list');

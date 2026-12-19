@@ -189,7 +189,7 @@ await page.waitForFunction(() => /Ada Lovelace/.test(document.querySelector('#ed
 ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf opens a new buffer with the contact');
 
 // The debug log under Settings, Debugging: it records nothing until it is turned on
-await page.click('#btn-menu'); await b('Settings').click(); await sheet.getByRole('button', { name: /^Debugging/ }).click();
+await page.click('#btn-menu'); await b('Settings').click(); await sheet.getByRole('button', { name: /^Debug/ }).click();
 ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('Off'), 'the debug log is off at first');
 await sheet.getByRole('button', { name: /Record debug log/ }).click();
 ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('On'), 'Record debug log turns it on');
@@ -207,7 +207,7 @@ await page.keyboard.press('Escape');
 await sheet.waitFor({ state: 'detached' });
 await page.click('#btn-menu');
 await b('Settings').click();
-await sheet.getByRole('button', { name: /^Debugging/ }).click();
+await sheet.getByRole('button', { name: /^Debug/ }).click();
 const elogText = await sheet.locator('pre[aria-label="Debug log"]').innerText();
 ok(/failed after .*Nowhere.*line 2/.test(elogText), 'the debug log names the link that stopped the export and its line');
 await page.keyboard.press('Escape');

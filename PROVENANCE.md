@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.90 (Main Menu, Debug, check boxes)
+
+- Original code, from the project's own design: the Main Menu title and the button row with Cancel in `app/main.js`, the Debug name, the check box rows of Recents and Cache, and the check box styles in `app.css`.
+- Original tests: changes to `test/browser/menuhelp.mjs`, `test/browser/filecache.mjs`, `test/browser/info.mjs`, `test/browser/commands.mjs`, `test/browser/export.mjs` and `test/browser/layercheck.mjs`.
+- Original documentation: `README.org`.
+
 ### 0.17.89 (examples that show their results, Recents and Cache)
 
 - Original tests, from the project's own design: `test/example-runs.js` (what Serita writes for the Before text of each example section) and `test/examples-results.test.js` (each After text, the contents links and the guide), and the change to `test/examples.test.js`.

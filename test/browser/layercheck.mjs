@@ -14,7 +14,7 @@ await page.waitForTimeout(300);
 const sheet = page.locator('.sheet');
 await page.click('#btn-menu');
 await sheet.getByRole('button', { name: 'Settings', exact: true }).click();
-await sheet.getByRole('button', { name: /^Debugging/ }).click();
+await sheet.getByRole('button', { name: /^Debug/ }).click();
 await sheet.getByRole('button', { name: 'Check layers', exact: true }).click();
 const log = await sheet.locator('.debuglogtext').innerText();
 ok(/layer check: version/.test(log) && /rows in the text 60, rows in the layer 60/.test(log), 'the report names the version and the row counts');

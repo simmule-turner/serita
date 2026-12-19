@@ -419,7 +419,7 @@ function panel(build, { keep = null } = {}) {
 }
 
 /** A list of choices. Items are { label, value, meta? }. */
-function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null } = {}) {
+function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false } = {}) {
   return panel((sheet, close) => {
     // A key typed that an item names (item.key) picks it, as in Emacs's capture menu. From a keyboard it is a key press; on the screen keyboard
     // the letter goes to a hidden field that takes the focus from the editor, so an open keyboard stays open and nothing is typed into the text.
@@ -442,8 +442,8 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
       subtitle ? h('p', {}, subtitle) : null,
       h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
         ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null]))))),
-      buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label))) : null,
-      cancel ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
+      buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), cancelInRow ? h('button', { onclick: () => close(undefined) }, 'Cancel') : null) : null,
+      cancel && !(buttons && cancelInRow) ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
     );
     if (keyed && keyboardOpen) {
       const sink = h('input', { class: 'keysink', 'aria-label': 'Key', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
@@ -538,7 +538,7 @@ async function includeReader(b) {
   return (p) => cache.get(p) ?? undefined;
 }
 
-/** What the app did, for Settings, Debugging: the newest 300 lines of each kind (export, key, sync), kept across restarts, and only added to while Record debug log is on. */
+/** What the app did, for Settings, Debug: the newest 300 lines of each kind (export, key, sync), kept across restarts, and only added to while Record debug log is on. */
 const debugLines = JSON.parse(localStorage.getItem('serita.debugLog') ?? '[]');
 let debugSaving = null;
 const saveDebugLog = () => { clearTimeout(debugSaving); debugSaving = setTimeout(() => localStorage.setItem('serita.debugLog', JSON.stringify(debugLines)), 400); };
@@ -1926,7 +1926,7 @@ async function settings() {
     const what = await panel((sheet, close) => {
       const normal = h('div', { class: 'list' },
         h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), h('span', { class: 'meta' }, `${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
-        h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debugging'), h('span', { class: 'meta' }, '›')),
+        h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debug'), h('span', { class: 'meta' }, '›')),
         h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
         h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), h('span', { class: 'meta' }, `${summary('github')} ›`)),
         h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), h('span', { class: 'meta' }, `${summary('webdav')} ›`)),
@@ -2161,7 +2161,7 @@ function settingsIndex() {
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('tools') ? 'Tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
   return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), look('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'grid size org-table-widget-font-size'), look('Table row spacing', `${tableRowSpacing()}px`, 'grid padding org-table-widget-row-spacing'), ...appearanceRows,
-    { where: 'Debugging', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging() },
+    { where: 'Debug', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging() },
     { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => { await exportDialog(); return 'closed'; } },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
 }
@@ -2463,8 +2463,8 @@ async function openNamed(name) {
 
 const recentLabel = (name) => `${parseName(name).path} (${STORAGE_LABEL[parseName(name).provider]})`;
 
-/** One row of a list with check boxes: [x] or [ ] before the label. */
-const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', onclick: toggle }, h('span', {}, `${on ? '[x]' : '[ ]'} ${label}`), meta ? h('span', { class: 'meta' }, meta) : null);
+/** One row of a list with a check box before the label. */
+const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''), label), meta ? h('span', { class: 'meta' }, meta) : null);
 
 /** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the File sheet. */
 function recentsPanel() {
@@ -2622,13 +2622,13 @@ function settingHelp(title) {
 
 /** The Menu button: Commands and Settings; Capture is C-c c or the Commands palette. */
 async function builtinMenu() {
-  const what = await choose(null, [
+  const what = await choose('Main Menu', [
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
     { label: 'Export', value: 'export' },
     { label: 'Import', value: 'import' },
     { label: 'Settings', value: 'settings' },
-    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debugging', value: 'debugging' }] });
+    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debug', value: 'debugging' }], cancelInRow: true });
   if (what === 'restart') restart();
   else if (what === 'commands') await commandPalette();
   else if (what === 'export') await exportDispatch();
@@ -8038,7 +8038,7 @@ editor.addEventListener('keydown', (e) => {
 // What the keyboard sends the editor, for finding out why a key does not do what it should: a kind of line in the debug log.
 function klog(...parts) { dlog(parts.join(' '), 'key'); }
 
-/** Settings, Debugging: the debug log, off until turned on; Show picks the kind of line. */
+/** Settings, Debug: the debug log, off until turned on; Show picks the kind of line. */
 let debugShow = 'all';
 let debugCount = 100;
 
@@ -8093,7 +8093,7 @@ async function debugging(back = 'Settings') {
       close_ = close;
       const log = h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)');
       requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
-      put(sheet, h('h2', {}, 'Debugging'),
+      put(sheet, h('h2', {}, 'Debug'),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record debug log'), h('span', { class: 'meta' }, debugLogOn() ? 'On' : 'Off'))),
         h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
