@@ -24,7 +24,7 @@ const isDirty = (rec) => rec !== undefined && (rec.local !== undefined || rec.de
 /**
  * @param {{ remote: import('./local.js').Provider, cache: import('./local.js').Kv, isOnline?: () => boolean }} opts
  */
-export function createCachedProvider({ remote, cache, isOnline = () => true }) {
+export function createCachedProvider({ remote, cache, isOnline = () => true, log = () => {} }) {
   const attempt = (fn) => {
     if (!isOnline()) throw new NetworkUnavailable();
     return fn();
@@ -37,16 +37,19 @@ export function createCachedProvider({ remote, cache, isOnline = () => true }) {
     async read(path, { cached = false } = {}) {
       const rec = await cache.get(path);
       if (rec?.deleted) return null;
+      log(`read ${path}: saved copy ${rec ? `${rec.local !== undefined ? 'with unsaved changes' : rec.base ? 'of the server file' : 'without text'}` : 'none'}${cached ? ', answered from it if there is one' : ''}`);
       if (rec?.local !== undefined) return { text: rec.local, version: rec.token };
       if (cached && rec?.base) return { text: rec.base.text, version: rec.base.version };
       try {
         const known = rec?.base?.etag ?? rec?.base?.version;
         const r = await attempt(() => remote.read(path, known ? { etag: known } : undefined));
-        if (r?.notModified) return { text: rec.base.text, version: rec.base.version };
+        if (r?.notModified) { log(`read ${path}: not modified, saved copy used`); return { text: rec.base.text, version: rec.base.version }; }
+        log(`read ${path}: ${r ? `${r.text.length} characters from the server` : 'not on the server'}`);
         if (r) await put(path, { base: r, seq: rec?.seq ?? 0 });
         else if (rec) await drop(path);
         return r;
       } catch (e) {
+        log(`read ${path}: failed, ${e?.name}: ${e?.message}`);
         if (unreachable(e) && rec?.base) return { text: rec.base.text, version: rec.base.version };
         throw e;
       }

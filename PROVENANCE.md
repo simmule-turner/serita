@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.87 (GitHub debug log)
+
+- Original code, from the project's own design: the `log` option of `app/storage/github.js`, `app/storage/cached.js` and `app/ui/providers.js`, and the GitHub kind of the debug log in `app/main.js`.
+- Original tests: changes to `test/github.test.js` and `test/browser/commands.mjs`.
+- Original documentation: `README.org`.
+
 ### 0.17.86 (Settings rows that keep their values)
 
 - Original code, from the project's own design: the list of settings the app keeps in `app/ui/config.js`.

@@ -15,7 +15,7 @@ const slug = (s) => s.replace(/[^A-Za-z0-9._-]+/g, '_');
  * @param {{ config: ReturnType<import('./config.js').createConfig>, indexedDB: IDBFactory, env: any, isOnline: () => boolean }} opts
  * @returns {Promise<{ providers: Record<string, any>, rebuild: () => Promise<void> }>}
  */
-export async function createProviders({ config, indexedDB, env, isOnline }) {
+export async function createProviders({ config, indexedDB, env, isOnline, log = () => {} }) {
   const providers = {
     local: createLocalProvider(await openIdbKv({ indexedDB, name: 'serita-local' })),
     device: createDeviceProvider({ kv: await openIdbKv({ indexedDB, name: 'serita-device' }), env }),
@@ -28,10 +28,10 @@ export async function createProviders({ config, indexedDB, env, isOnline }) {
       const branch = s['github.branch'] || 'main';
       const remote = createGithubProvider({
         owner: s['github.owner'], repo: s['github.repo'], branch,
-        getToken: async () => config.secrets()['github.token'],
+        getToken: async () => config.secrets()['github.token'], log,
       });
       const cache = await openIdbKv({ indexedDB, name: `serita-cache-github-${slug(`${s['github.owner']}-${s['github.repo']}-${branch}`)}` });
-      providers.github = createCachedProvider({ remote, cache, isOnline });
+      providers.github = createCachedProvider({ remote, cache, isOnline, log });
     }
     if (config.webdavReady()) {
       const remote = createWebdavProvider({

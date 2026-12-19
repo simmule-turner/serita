@@ -230,3 +230,16 @@ test('github: commits carry their dates and pages, and a commit says how many li
   assert.deepEqual((await p.commits('a.org', { limit: 1, page: 2 })).map((c) => c.sha), [log[1].sha]);
   assert.ok(fake.calls.some((c) => c.search.includes('per_page=1') && c.search.includes('page=2')));
 });
+
+test('github: the debug log gets a line for each request and for the large-file steps, and never the token', async () => {
+  const lines = [];
+  const { p, fake } = make({}, { log: (t) => lines.push(t) });
+  fake.setRaw('big.org', 'x'.repeat(2 * 1024 * 1024));
+  await p.read('big.org');
+  const all = lines.join('\n');
+  assert.match(all, /GET \/contents\/big\.org -> 200 type=file encoding=none size=\d+ content=0/);
+  assert.match(all, /accept=application\/vnd\.github\.object\+json/);
+  assert.match(all, /raw big\.org -> 200/);
+  assert.match(all, /raw big\.org body 2097152 bytes/);
+  assert.ok(!all.includes('tok'), 'the token is not logged');
+});

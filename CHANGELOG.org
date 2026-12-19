@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.87
+The debug log has a GitHub kind: with Record debug log on, it keeps each GitHub request and read with its status, the kind and size of the file, how a file over 1 MB was fetched, and whether the saved copy or the server answered, never the token. It is there to find why a 2.5 MB file opens on iOS but not on Android.
+Verified: GitHub and cached provider tests and the Debugging browser check.
+
 * 0.17.86
 Settings rows now keep what you save: Alerts (Appointments, Clock sound, Sound) and twelve older rows (Fill column, Tag inheritance, Tags not inherited, Archive reversed, Archive inherited tags, Adapt indentation, Cycle emulate, Tab indent, Duration format, Fast todo, New-heading blank line, Insert heading respect content) said "saved" but stored nothing, because their names were missing from the list of settings the app keeps. A test now checks every row against that list.
 Verified: settings, examples, alerts, clocktable and commands checks.

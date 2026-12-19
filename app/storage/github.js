@@ -44,6 +44,7 @@ const defaultMessage = (path, kind) => `${kind === 'create' ? 'Create' : kind ==
  *   getToken: () => Promise<string | null | undefined>,
  *   fetch?: typeof fetch, baseUrl?: string,
  *   message?: (path: string, kind: 'create' | 'update' | 'delete') => string,
+ *   log?: (text: string) => void, a line for the debug log (never the token)
  * }} opts
  * @returns {import('./local.js').Provider}
  */
@@ -52,6 +53,7 @@ export function createGithubProvider({
   fetch = fetchWithin(),
   baseUrl = 'https://api.github.com',
   message = defaultMessage,
+  log = () => {},
 }) {
   const repoUrl = `${baseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const contentsUrl = (path) => `${repoUrl}/contents/${encodePath(path)}`;
@@ -72,9 +74,10 @@ export function createGithubProvider({
         },
         body: body ? JSON.stringify(body) : undefined,
       });
-    } catch (e) { throw new NetworkUnavailable(e); }
+    } catch (e) { log(`${method} ${new URL(url).pathname.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')} failed to send: ${e?.name}: ${e?.message}`); throw new NetworkUnavailable(e); }
     let json = null;
     try { json = await res.json(); } catch { /* no body */ }
+    log(`${method} ${new URL(url).pathname.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')} ${extra.Accept ? `accept=${extra.Accept} ` : ''}-> ${res.status}${json && !Array.isArray(json) ? ` type=${json.type} encoding=${json.encoding} size=${json.size} content=${typeof json.content === 'string' ? json.content.length : '-'}` : ''}`);
     return { status: res.status, json, etag: res.headers?.get?.('ETag') ?? undefined };
   }
   const fail = (r) => new GithubError(r.status, r.json?.message ?? 'request failed');
@@ -109,10 +112,14 @@ export function createGithubProvider({
       res = await fetch(`${contentsUrl(path)}?ref=${encodeURIComponent(ref)}`, {
         headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': API_VERSION },
       });
-    } catch (e) { throw new NetworkUnavailable(e); }
+    } catch (e) { log(`raw ${path} failed to send: ${e?.name}: ${e?.message}`); throw new NetworkUnavailable(e); }
+    log(`raw ${path} -> ${res.status} redirected=${res.redirected} type=${res.type}`);
     if (res.status === 404) return null;
     if (res.status !== 200) throw new GithubError(res.status, 'request failed');
-    return res.blob();
+    let blob;
+    try { blob = await res.blob(); } catch (e) { log(`raw ${path} body failed: ${e?.name}: ${e?.message}`); throw new NetworkUnavailable(e); }
+    log(`raw ${path} body ${blob.size} bytes`);
+    return blob;
   }
 
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });

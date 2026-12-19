@@ -167,7 +167,7 @@ function put(sheet, ...kids) {
 }
 
 const config = createConfig(localStorage);
-const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine });
+const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine, log: (t) => dlog(t, 'github') });
 const bridge = await connectBridge(window);
 const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
 app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
@@ -7989,7 +7989,7 @@ function layerCheck() {
 }
 
 async function debugging() {
-  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync']];
+  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub']];
   const COUNTS = [25, 50, 100, 300];
   const shown = () => [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)];
   const pick = (label, options, value, act) => {
