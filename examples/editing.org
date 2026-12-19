@@ -1,0 +1,127 @@
+#+TITLE: Editing headings, lists and tables
+# CC0 1.0: public domain.
+
+A cookbook for the edits you make all day: change a heading's level, move it, tick a box, sort a list, tidy a table.
+Each section shows the text before the key and after it. In every Before the cursor is on the third line, or on the first line where the section says so.
+
+* Promote a heading
+The heading moves one level up and keeps its place in the text, so the headings after it become its children.
+
+Try it: put the cursor on the third line and press M-left.
+
+Before:
+#+begin_src org
+,* A
+,** B
+,** C
+,** D
+#+end_src
+
+After:
+#+begin_src org
+,* A
+,** B
+,* C
+,** D
+#+end_src
+
+* Demote a heading
+The heading and everything under it move one level down.
+
+Try it: put the cursor on the third line and press M-S-right. (M-right alone moves only the heading and leaves its children where they are.)
+
+Before:
+#+begin_src org
+,* A
+,** B
+,** C
+,*** C1
+#+end_src
+
+After:
+#+begin_src org
+,* A
+,** B
+,*** C
+,**** C1
+#+end_src
+
+* Move a subtree up
+A heading changes places with the one above it, with all of its children.
+
+Try it: put the cursor on the third line and press M-up.
+
+Before:
+#+begin_src org
+,* A
+,** B
+,* C
+,** C1
+,* D
+#+end_src
+
+After:
+#+begin_src org
+,* C
+,** C1
+,* A
+,** B
+,* D
+#+end_src
+
+* Tick a checkbox
+On a line with a checkbox, C-c C-c ticks it, or clears it when it is already ticked.
+
+Try it: put the cursor on the first line and press C-c C-c.
+
+Before:
+#+begin_src org
+- [ ] a
+- [X] b
+#+end_src
+
+After:
+#+begin_src org
+- [X] a
+- [X] b
+#+end_src
+
+* Sort a list
+Sorting puts the items of a list in order. The key a sorts alphabetically; other keys sort by number, by time or with a function.
+
+Try it: put the cursor in the list and press C-c ^, then a.
+
+Before:
+#+begin_src org
+- pear
+- apple
+- fig
+#+end_src
+
+After:
+#+begin_src org
+- apple
+- fig
+- pear
+#+end_src
+
+* Align a table
+TAB moves to the next field and tidies the table: columns line up to the widest cell and numbers sit to the right.
+
+Try it: put the cursor in the table and press TAB.
+
+Before:
+#+begin_src org
+| Item | Qty |
+|-+-|
+| Coffee | 2 |
+| Tea | 10 |
+#+end_src
+
+After:
+#+begin_src org
+| Item   | Qty |
+|--------+-----|
+| Coffee |   2 |
+| Tea    |  10 |
+#+end_src

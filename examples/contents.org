@@ -1,0 +1,93 @@
+#+TITLE: Serita examples
+# CC0 1.0: public domain.
+
+Each file shows one part of Serita with text to try. Open one from Menu, Sample documents, change it, and press the keys named in it. A sample opens as a new tab and is saved only if you save it.
+
+Where a section shows a Before and an After, the After is what Serita writes for that Before, and a test in the project checks it. The other files are working documents: agenda files, a capture target, a settings file.
+
+A link in this list opens the example. =guide.org= puts every example into one reference document: save it next to the examples and export it (C-c C-e).
+
+* Getting started
+Move around a file, follow links and find text.
+
+| File                                            | Title                              | What it shows                                               |
+|-------------------------------------------------+------------------------------------+-------------------------------------------------------------|
+| [[file:outline.org][outline.org]]               | Outline and folding                | Fold and unfold headings with TAB and S-TAB.                |
+| [[file:editing.org][editing.org]]               | Editing headings, lists and tables | Promote, demote, move, tick, sort and align.                |
+| [[file:links.org][links.org]]                   | Links, footnotes and emphasis      | Follow, insert and store links; footnotes; bold and italic. |
+| [[file:search-replace.org][search-replace.org]] | Find and replace                   | Search with C-s and replace with M-%.                       |
+| [[file:info.org][info.org]]                     | Info reader                        | Read the manuals with C-h i.                                |
+| [[file:god-mode.org][god-mode.org]]             | God-mode                           | Type commands without holding Control.                      |
+| [[file:read-only.org][read-only.org]]           | Read-only buffer                   | Protect a file from edits with C-x C-q.                     |
+
+* Tasks and dates
+States, dates, progress and logging.
+
+| File                                      | Title                              | What it shows                                                    |
+|-------------------------------------------+------------------------------------+------------------------------------------------------------------|
+| [[file:todo-states.org][todo-states.org]] | What a change of TODO state writes | What C-c C-t writes: repeats, closing time, notes.               |
+| [[file:dates.org][dates.org]]             | Dates, repeaters and deadlines     | Schedule, deadline and repeating dates.                          |
+| [[file:cookies.org][cookies.org]]         | Checkboxes and progress cookies    | [2/4] and [50%] counts on headings and lists.                    |
+| [[file:logging.org][logging.org]]         | Logging                            | Log state changes and notes into a drawer.                       |
+| [[file:habits.org][habits.org]]           | Habits                             | The habit graph in the agenda.                                   |
+| [[file:alerts.org][alerts.org]]           | Alerts                             | Timers, appointments and effort alerts, with your own functions. |
+
+* Time
+Clock in and out, and report the time.
+
+| File                                        | Title                   | What it shows                                       |
+|---------------------------------------------+-------------------------+-----------------------------------------------------|
+| [[file:clocking.org][clocking.org]]         | Clocking and effort     | Clock in and out, and compare time with effort.     |
+| [[file:project.org][project.org]]           | A project with clocking | A small project with tasks and clocks.              |
+| [[file:clock-tables.org][clock-tables.org]] | Clock tables            | Add up clocked time in a table.                     |
+| [[file:column-view.org][column-view.org]]   | Column view             | Headings as rows, properties as columns, with sums. |
+
+* Agenda, search and contacts
+See what is due and who to call.
+
+| File                                                | Title                  | What it shows                               |
+|-----------------------------------------------------+------------------------+---------------------------------------------|
+| [[file:weekly-review.org][weekly-review.org]]       | Weekly review          | An agenda for one week.                     |
+| [[file:match-queries.org][match-queries.org]]       | Match queries          | Find headings by tag, property and keyword. |
+| [[file:diary.org][diary.org]]                       | Diary entries          | Dates and Lisp entries in the diary.        |
+| [[file:holidays.org][holidays.org]]                 | Holidays               | Which holidays a month shows.               |
+| [[file:contacts.org][contacts.org]]                 | Contacts and birthdays | Contacts with a BIRTHDAY property.          |
+| [[file:vcards.org][vcards.org]]                     | Contacts as vCards     | Contacts as vCard text, flat and tree.      |
+| [[file:agenda-birthdays.org][agenda-birthdays.org]] | Agenda with birthdays  | Birthdays in the agenda.                    |
+
+* Capture and filing
+Get notes in, move them, keep files.
+
+| File                                                | Title                      | What it shows                                           |
+|-----------------------------------------------------+----------------------------+---------------------------------------------------------|
+| [[file:capture.org][capture.org]]                   | Capture                    | Templates and a target file.                            |
+| [[file:capture-datetree.org][capture-datetree.org]] | Capturing into a date tree | Year, month and day headings made for you.              |
+| [[file:refile-archive.org][refile-archive.org]]     | Refile and archive         | Move a heading to another place or to an archive.       |
+| [[file:archiving.org][archiving.org]]               | What archiving writes      | What C-c C-x C-a leaves in the file and in the archive. |
+| [[file:attachments.org][attachments.org]]           | Attachments                | Attach files to a heading and link to them.             |
+
+* Tables and code
+Calculate in a table; run code in a file.
+
+| File                            | Title                 | What it shows                           |
+|---------------------------------+-----------------------+-----------------------------------------|
+| [[file:tables.org][tables.org]] | Tables                | Align, sort, edit and calculate.        |
+| [[file:plots.org][plots.org]]   | Plotting a table      | Lines, bars, heat maps and axis labels. |
+| [[file:babel.org][babel.org]]   | Source blocks (Babel) | Run a block, pass variables, tangle.    |
+
+* Export and share
+Turn a file into something else.
+
+| File                                  | Title                   | What it shows                    |
+|---------------------------------------+-------------------------+----------------------------------|
+| [[file:export.org][export.org]]       | Export                  | HTML, LaTeX and plain text.      |
+| [[file:slides.org][slides.org]]       | HTML slides             | One deck from one file.          |
+| [[file:icalendar.org][icalendar.org]] | Exporting to a calendar | Dates as a calendar file (.ics). |
+
+* Settings and security
+Make Serita behave the way you want.
+
+| File                            | Title                 | What it shows                                     |
+|---------------------------------+-----------------------+---------------------------------------------------|
+| [[file:config.org][config.org]] | Example configuration | Every setting, with what it does and its default. |
+| [[file:crypt.org][crypt.org]]   | Encrypted entries     | Encrypt one heading, or a whole file.             |

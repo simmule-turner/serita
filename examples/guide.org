@@ -1,0 +1,145 @@
+#+TITLE: The Serita guide
+#+SUBTITLE: Every example in one document
+#+OPTIONS: toc:2 num:nil broken-links:t
+# CC0 1.0: public domain.
+
+This guide puts every example file into one document, so the whole set can be read, searched and exported together (C-c C-e). Each part below is the example itself, included from its file with =#+INCLUDE=; change an example and the next export shows the change.
+
+The examples have to be in the same folder as this file. In the sample list they are separate documents; the guide is for a folder you keep them in.
+
+* Getting started
+Move around a file, follow links and find text.
+
+** Outline and folding
+#+INCLUDE: "outline.org" :lines "3-" :minlevel 3
+
+** Editing headings, lists and tables
+#+INCLUDE: "editing.org" :lines "3-" :minlevel 3
+
+** Links, footnotes and emphasis
+#+INCLUDE: "links.org" :lines "3-" :minlevel 3
+
+** Find and replace
+#+INCLUDE: "search-replace.org" :lines "3-" :minlevel 3
+
+** Info reader
+#+INCLUDE: "info.org" :lines "3-" :minlevel 3
+
+** God-mode
+#+INCLUDE: "god-mode.org" :lines "3-" :minlevel 3
+
+** Read-only buffer
+#+INCLUDE: "read-only.org" :lines "3-" :minlevel 3
+
+* Tasks and dates
+States, dates, progress and logging.
+
+** What a change of TODO state writes
+#+INCLUDE: "todo-states.org" :lines "3-" :minlevel 3
+
+** Dates, repeaters and deadlines
+#+INCLUDE: "dates.org" :lines "3-" :minlevel 3
+
+** Checkboxes and progress cookies
+#+INCLUDE: "cookies.org" :lines "3-" :minlevel 3
+
+** Logging
+#+INCLUDE: "logging.org" :lines "3-" :minlevel 3
+
+** Habits
+#+INCLUDE: "habits.org" :lines "3-" :minlevel 3
+
+** Alerts
+#+INCLUDE: "alerts.org" :lines "3-" :minlevel 3
+
+* Time
+Clock in and out, and report the time.
+
+** Clocking and effort
+#+INCLUDE: "clocking.org" :lines "3-" :minlevel 3
+
+** A project with clocking
+#+INCLUDE: "project.org" :lines "3-" :minlevel 3
+
+** Clock tables
+#+INCLUDE: "clock-tables.org" :lines "3-" :minlevel 3
+
+** Column view
+#+INCLUDE: "column-view.org" :lines "3-" :minlevel 3
+
+* Agenda, search and contacts
+See what is due and who to call.
+
+** Weekly review
+#+INCLUDE: "weekly-review.org" :lines "3-" :minlevel 3
+
+** Match queries
+#+INCLUDE: "match-queries.org" :lines "3-" :minlevel 3
+
+** Diary entries
+#+INCLUDE: "diary.org" :lines "3-" :minlevel 3
+
+** Holidays
+#+INCLUDE: "holidays.org" :lines "3-" :minlevel 3
+
+** Contacts and birthdays
+#+INCLUDE: "contacts.org" :lines "3-" :minlevel 3
+
+** Contacts as vCards
+#+INCLUDE: "vcards.org" :lines "3-" :minlevel 3
+
+** Agenda with birthdays
+#+INCLUDE: "agenda-birthdays.org" :lines "3-" :minlevel 3
+
+* Capture and filing
+Get notes in, move them, keep files.
+
+** Capture
+#+INCLUDE: "capture.org" :lines "3-" :minlevel 3
+
+** Capturing into a date tree
+#+INCLUDE: "capture-datetree.org" :lines "3-" :minlevel 3
+
+** Refile and archive
+#+INCLUDE: "refile-archive.org" :lines "3-" :minlevel 3
+
+** What archiving writes
+#+INCLUDE: "archiving.org" :lines "3-" :minlevel 3
+
+** Attachments
+#+INCLUDE: "attachments.org" :lines "3-" :minlevel 3
+
+* Tables and code
+Calculate in a table; run code in a file.
+
+** Tables
+#+INCLUDE: "tables.org" :lines "3-" :minlevel 3
+
+** Plotting a table
+#+INCLUDE: "plots.org" :lines "3-" :minlevel 3
+
+** Source blocks (Babel)
+#+INCLUDE: "babel.org" :lines "3-" :minlevel 3
+
+* Export and share
+Turn a file into something else.
+
+** Export
+The file, as it is written:
+#+INCLUDE: "export.org" :lines "3-" src org
+
+** HTML slides
+The file, as it is written:
+#+INCLUDE: "slides.org" :lines "3-" src org
+
+** Exporting to a calendar
+#+INCLUDE: "icalendar.org" :lines "3-" :minlevel 3
+
+* Settings and security
+Make Serita behave the way you want.
+
+** Example configuration
+#+INCLUDE: "config.org" :lines "3-" :minlevel 3
+
+** Encrypted entries
+#+INCLUDE: "crypt.org" :lines "3-" :minlevel 3

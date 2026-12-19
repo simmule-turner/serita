@@ -1,0 +1,67 @@
+#+TITLE: Capturing into a date tree
+# CC0 1.0: public domain.
+
+A date tree files each entry under year, month and day headings that capture makes for you, in order, when they are missing.
+Each section shows a file before and after the headings for Friday 2026-11-27 are made.
+
+* A day
+A day heading is made inside its month, which is inside its year.
+
+Try it: make a template whose target is (file+datetree "journal.org"), then press C-c c and its key.
+
+Before:
+#+begin_src org
+,* 2026
+,** 2026-10 October
+,*** 2026-10-30 Friday
+#+end_src
+
+After:
+#+begin_src org
+,* 2026
+,** 2026-10 October
+,*** 2026-10-30 Friday
+,** 2026-11 November
+,*** 2026-11-27 Friday
+#+end_src
+
+* Headings that exist are reused
+When the year and month are already there, only the day is added, below the days that are already in the month.
+
+Try it: capture again on another day of the same month.
+
+Before:
+#+begin_src org
+,* 2026
+,** 2026-11 November
+,*** 2026-11-26 Thursday
+#+end_src
+
+After:
+#+begin_src org
+,* 2026
+,** 2026-11 November
+,*** 2026-11-26 Thursday
+,*** 2026-11-27 Friday
+#+end_src
+
+* A week tree
+With :tree-type week (or the file+weektree target) the days sit below ISO week headings.
+
+Try it: use the target (file+weektree "journal.org").
+
+Before:
+#+begin_src org
+,* 2026
+,** 2026-W43
+,*** 2026-10-23 Friday
+#+end_src
+
+After:
+#+begin_src org
+,* 2026
+,** 2026-W43
+,*** 2026-10-23 Friday
+,** 2026-W48
+,*** 2026-11-27 Friday
+#+end_src

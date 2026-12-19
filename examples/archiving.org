@@ -1,0 +1,56 @@
+#+TITLE: What archiving writes
+# CC0 1.0: public domain.
+
+Archiving moves a finished heading out of the way without losing it: the heading goes to an archive file, with a note of where it came from.
+The file below is the one used in both sections, and the archive file is refile-archive.org_archive. The date in the archive is Monday 2026-11-23 09:00.
+
+The file:
+#+begin_src org
+,* Projects
+,** Alpha
+,* Inbox
+,** DONE Call the plumber :home:
+CLOSED: [2026-11-20 Fri 09:00]
+Some details.
+,*** Find the number
+,** TODO Buy stamps
+#+end_src
+
+* What the archive file holds
+The heading and everything under it are added to the archive file. Its properties record the time, the file, the path of headings above it, the category and the state it had. A new archive file also gets a first line saying which file it belongs to.
+
+Try it: put the cursor on "Call the plumber" and press C-c C-x C-a.
+
+The archive file:
+#+begin_src org
+#    -*- mode: org -*-
+
+
+Archived entries from file refile-archive.org
+
+
+,* DONE Call the plumber                                                :home:
+CLOSED: [2026-11-20 Fri 09:00]
+:PROPERTIES:
+:ARCHIVE_TIME: 2026-11-23 Mon 09:00
+:ARCHIVE_FILE: refile-archive.org
+:ARCHIVE_OLPATH: Inbox
+:ARCHIVE_CATEGORY: refile-archive
+:ARCHIVE_TODO: DONE
+:END:
+Some details.
+,** Find the number
+#+end_src
+
+* What stays in the file
+The heading is gone from the original, and the headings around it stay where they were.
+
+Try it: look at the file after the same C-c C-x C-a.
+
+The file after archiving:
+#+begin_src org
+,* Projects
+,** Alpha
+,* Inbox
+,** TODO Buy stamps
+#+end_src

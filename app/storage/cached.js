@@ -124,6 +124,22 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
       }
     },
 
+    /** The saved copies: path, size, and whether changes are waiting to be sent. */
+    async saved() {
+      const out = [];
+      for (const path of (await cache.keys()).sort()) {
+        const rec = await cache.get(path);
+        const t = rec?.local ?? rec?.base?.text;
+        out.push({ path, size: typeof t === 'string' ? byteLength(t) : null, unsent: isDirty(rec) });
+      }
+      return out;
+    },
+
+    /** Drops the saved copies of these paths, and with them anything still waiting to be sent for them. The server is not touched. */
+    async forget(paths) {
+      for (const path of paths) await drop(path);
+    },
+
     /** What is waiting to be sent. */
     async pending() {
       const out = [];

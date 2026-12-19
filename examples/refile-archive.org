@@ -1,6 +1,9 @@
 #+TITLE: Refile and archive
 # CC0 1.0: public domain. C-c C-w refiles a heading to a target; C-c C-x C-a archives it into refile-archive.org_archive. With C-u, C-c C-x C-a on * Inbox archives the entries below it that are done or have no TODO word and keeps * Inbox; with Settings, Emacs, Archive inherited tags, the archived heading takes the tags of its parents; C-u C-c C-w only visits a target; C-u C-c C-t on a TODO heading changes it and asks for a note.
 
+Two ways to clear a heading out of the way. Refile (C-c C-w) moves it under another heading. Archive (C-c C-x C-a) moves it into refile-archive.org_archive and keeps a note of where it came from.
+Try it: put the cursor on the first heading under Inbox, press C-c C-w and choose a target such as Alpha. Then press C-c C-x C-a to archive it. archiving.org shows what the archive file receives.
+
 * Projects
 ** Alpha
 * Inbox

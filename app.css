@@ -489,3 +489,5 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .rev2 .rmsg { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .revrow .radd { color: #2e7d32; } .revrow .rdel { color: var(--danger); }
 :root[data-theme="dark"] .revrow .radd { color: #7bc67e; }
+
+.sheet p.warn { color: var(--danger); }

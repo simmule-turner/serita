@@ -1,0 +1,55 @@
+#+TITLE: Plotting a table
+# CC0 1.0: public domain.
+
+A table of numbers can be drawn as a chart. Put a #+PLOT: line above the table to say how, then plot the table.
+Try it with each table below: put the cursor in it and press C-c " g. The chart opens in a sheet; Save image keeps it as SVG. In the Outline view, tap a cell and choose Plot.
+
+* A line chart
+Column 1 is the horizontal axis, and each other column is a line. with:lines draws the points joined, and title: names the chart.
+
+Try it: put the cursor in the table and press C-c " g.
+
+#+PLOT: title:"Sales" ind:1 deps:(2 3) with:lines
+| Month | Coffee | Tea |
+|-------+--------+-----|
+| Jan   |     12 |   8 |
+| Feb   |     15 |   9 |
+| Mar   |     11 |  14 |
+| Apr   |     18 |  13 |
+
+* Bars
+with:boxes draws a bar for each row. deps:(2) says to draw only the second column.
+
+Try it: put the cursor in the table and press C-c " g.
+
+#+PLOT: title:"Coffee per month" ind:1 deps:(2) with:boxes
+| Month | Coffee |
+|-------+--------|
+| Jan   |     12 |
+| Feb   |     15 |
+| Mar   |     11 |
+| Apr   |     18 |
+
+* A heat map
+type:grid shades each number of the table, from the lowest to the highest.
+
+Try it: put the cursor in the table and press C-c " g.
+
+#+PLOT: title:"Visits" type:grid
+| 1 | 4 | 9 |
+| 3 | 8 | 2 |
+| 7 | 5 | 6 |
+
+* Axis labels and ranges
+set: options go to the chart: a label for each axis, a range, and a grid.
+
+Try it: put the cursor in the table and press C-c " g.
+
+#+PLOT: title:"Temperature" ind:1 deps:(2) with:linespoints set:"xlabel 'Hour'" set:"ylabel 'Degrees'" set:"grid"
+| Hour | Degrees |
+|------+---------|
+|    6 |      11 |
+|    9 |      15 |
+|   12 |      21 |
+|   15 |      23 |
+|   18 |      17 |

@@ -419,7 +419,7 @@ function panel(build, { keep = null } = {}) {
 }
 
 /** A list of choices. Items are { label, value, meta? }. */
-function choose(title, items, { cancel = true, subtitle = null, back = null } = {}) {
+function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null } = {}) {
   return panel((sheet, close) => {
     // A key typed that an item names (item.key) picks it, as in Emacs's capture menu. From a keyboard it is a key press; on the screen keyboard
     // the letter goes to a hidden field that takes the focus from the editor, so an open keyboard stays open and nothing is typed into the text.
@@ -442,6 +442,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null } = 
       subtitle ? h('p', {}, subtitle) : null,
       h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
         ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null]))))),
+      buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label))) : null,
       cancel ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
     );
     if (keyed && keyboardOpen) {
@@ -1467,10 +1468,14 @@ function browse({ mode, suggested = '', current = null }) {
 // ---- Sample documents -----------------------------------------------------------------------------
 
 const SAMPLES = [
+  ['contents', 'Examples contents', 'Every example, linked'],
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['alerts', 'Alerts', 'Timer, appointments, effort'], ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
   ['diary', 'Diary entries', 'Dates and sexps'], ['read-only', 'Read-only buffer', 'buffer-read-only, C-x C-q'], ['attachments', 'Attachments', 'C-c C-a, attachment: links'], ['contacts', 'Contacts and birthdays', 'BIRTHDAY property'], ['crypt', 'Encrypted entries', 'org-encrypt-entry, .gpg files'], ['agenda-birthdays', 'Agenda with birthdays', 'org-contacts-anniversaries'], ['links', 'Links, footnotes and emphasis', 'C-c C-o, C-c C-l, C-c C-x f'], ['logging', 'Logging and notes', 'STARTUP log words, headings'], ['tables', 'Tables', 'Align, sort, edit'], ['babel', 'Source blocks (Babel)', 'C-c C-c, :var, :results, tangle'], ['config', 'Settings example', 'Every setting'], ['export', 'Export', 'HTML, LaTeX, plain text'], ['slides', 'HTML slides', 'One deck from one file'], ['info', 'Info reader', 'C-h i, manuals'], ['god-mode', 'God-mode', 'Esc, c t, g x'],
+  ['todo-states', 'TODO state changes', 'What C-c C-t writes'], ['cookies', 'Progress cookies', '[2/4], [50%]'], ['clock-tables', 'Clock tables', 'Time in a table'], ['column-view', 'Column view', 'C-c C-x C-c'],
+  ['match-queries', 'Match queries', 'C-c / m'], ['capture-datetree', 'Capture into a date tree', 'Year, month, day'], ['icalendar', 'Calendar export', 'Dates as .ics'], ['archiving', 'What archiving writes', 'C-c C-x C-a'],
+  ['editing', 'Editing cookbook', 'Headings, lists, tables'], ['vcards', 'Contacts as vCards', 'Export, flat and tree'], ['holidays', 'Holidays', 'A month of holidays'], ['plots', 'Plotting a table', 'C-c " g'],
 ];
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -2458,6 +2463,77 @@ async function openNamed(name) {
 
 const recentLabel = (name) => `${parseName(name).path} (${STORAGE_LABEL[parseName(name).provider]})`;
 
+/** One row of a list with check boxes: [x] or [ ] before the label. */
+const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', onclick: toggle }, h('span', {}, `${on ? '[x]' : '[ ]'} ${label}`), meta ? h('span', { class: 'meta' }, meta) : null);
+
+/** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the File sheet. */
+function recentsPanel() {
+  const chosen = new Set();
+  return panel((sheet, close) => {
+    const draw = () => {
+      const names = recent.list();
+      for (const n of [...chosen]) if (!names.includes(n)) chosen.delete(n);
+      put(sheet, h('h2', {}, 'Recents'),
+        names.length ? h('div', { class: 'list' }, names.map((n) => pickRow(chosen.has(n), recentLabel(n), '', () => { if (chosen.has(n)) chosen.delete(n); else chosen.add(n); draw(); })))
+          : h('p', {}, 'No recently opened files.'),
+        h('p', { class: 'meta' }, `${chosen.size} selected. Removing only takes names off this list; the files stay where they are.`),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
+          h('button', { onclick: () => { if (chosen.size === names.length) chosen.clear(); else for (const n of names) chosen.add(n); draw(); } }, 'Select all'),
+          h('button', { onclick: () => { for (const n of chosen) recent.remove(n); close('back'); } }, 'Remove')));
+    };
+    draw();
+  });
+}
+
+/** The saved copies of GitHub and WebDAV files on this device. */
+async function savedCopies() {
+  const out = [];
+  for (const p of ['github', 'webdav']) {
+    if (!providers[p]?.saved) continue;
+    try { for (const c of await providers[p].saved()) out.push({ ...c, provider: p, name: formatName(p, c.path) }); } catch { /* a cache that cannot be read lists nothing */ }
+  }
+  return out;
+}
+
+/** Cache: pick saved copies to clear. Resolves 'back' to return to the File sheet. */
+async function cachePanel() {
+  for (;;) {
+    const copies = await savedCopies();
+    const kept = new Set(offlineFiles());
+    const chosen = new Set();
+    const r = await panel((sheet, close) => {
+      const draw = () => {
+        const bytes = copies.filter((c) => chosen.has(c.name)).reduce((n, c) => n + (c.size ?? 0), 0);
+        put(sheet, h('h2', {}, 'Cache'),
+          copies.length ? h('div', { class: 'list' }, copies.map((c) => pickRow(chosen.has(c.name), `${c.name.replace(/^[a-z]+:/, '')}${c.unsent ? ' (unsent changes)' : ''}${kept.has(c.name) ? ' (kept offline)' : ''}`,
+            `${STORAGE_LABEL[c.provider]}${c.size === null ? '' : `, ${formatSize(c.size)}`}`,
+            () => { if (chosen.has(c.name)) chosen.delete(c.name); else chosen.add(c.name); draw(); })))
+            : h('p', {}, 'No saved copies on this device.'),
+          h('p', { class: 'meta' }, `${chosen.size} selected${chosen.size ? `, ${formatSize(bytes)}` : ''}. Device files keep no copies.`),
+          h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
+            h('button', { onclick: () => { const safe = copies.filter((c) => !c.unsent); if (safe.every((c) => chosen.has(c.name))) chosen.clear(); else for (const c of safe) chosen.add(c.name); draw(); } }, 'Select all'),
+            h('button', { onclick: () => { if (chosen.size) close([...chosen]); } }, 'Clear')));
+      };
+      draw();
+    });
+    if (!Array.isArray(r)) return r;
+    const picked = copies.filter((c) => r.includes(c.name));
+    const unsent = picked.filter((c) => c.unsent);
+    const off = picked.filter((c) => kept.has(c.name));
+    const bytes = picked.reduce((n, c) => n + (c.size ?? 0), 0);
+    const ok = await panel((sheet, close) => put(sheet, h('h2', {}, 'Clear saved copies'),
+      h('p', {}, `Remove ${picked.length} saved ${picked.length === 1 ? 'copy' : 'copies'} (${formatSize(bytes)}) from this device? The files stay in GitHub and WebDAV and open again with a connection.`),
+      ...off.map((c) => h('p', { class: 'meta' }, `${c.name.replace(/^[a-z]+:/, '')} is kept offline and will not open without a connection until you fetch it again.`)),
+      ...unsent.map((c) => h('p', { class: 'warn' }, `${c.name.replace(/^[a-z]+:/, '')} has changes that were not sent to the server; they are lost.`)),
+      h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Cache'), h('button', { onclick: () => close('clear') }, 'Clear'))));
+    if (ok === 'back') continue;
+    if (ok !== 'clear') return undefined;
+    for (const p of ['github', 'webdav']) await providers[p]?.forget?.(picked.filter((c) => c.provider === p).map((c) => c.path));
+    message(`Cleared ${picked.length} saved ${picked.length === 1 ? 'copy' : 'copies'}`);
+    return 'back';
+  }
+}
+
 async function filesMenu() {
   const what = await panel((sheet, close) => {
     const row = (label, value, dim) => h('button', { class: `item${dim ? ' dim' : ''}`, onclick: () => close(value) }, h('span', {}, label));
@@ -2482,12 +2558,14 @@ async function filesMenu() {
             onclick: () => { if (!held) close({ recent: n }); },
           }, h('span', {}, recentLabel(n)), h('span', { class: 'meta' }, n === current ? 'current' : open.has(n) ? 'open' : ''));
         })) : null,
-        h('div', { class: 'row' }, names.length ? h('button', { onclick: () => { recent.clear(); draw(); } }, 'Clear recents') : null,
+        h('div', { class: 'row' }, h('button', { onclick: () => close('recents') }, 'Recents'), h('button', { onclick: () => close('cache') }, 'Cache'),
           h('button', { onclick: () => close(undefined) }, 'Cancel')));
     };
     draw();
   });
   if (what === undefined) return;
+  if (what === 'recents') { if ((await recentsPanel()) === 'back') await filesMenu(); return; }
+  if (what === 'cache') { if ((await cachePanel()) === 'back') await filesMenu(); return; }
   if (what.recent) await openNamed(what.recent);
   else if (what === 'new') session.newScratch();
   else if (what === 'samples') await openSamples();
@@ -2550,13 +2628,26 @@ async function builtinMenu() {
     { label: 'Export', value: 'export' },
     { label: 'Import', value: 'import' },
     { label: 'Settings', value: 'settings' },
-    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean));
+    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debugging', value: 'debugging' }] });
   if (what === 'restart') restart();
   else if (what === 'commands') await commandPalette();
   else if (what === 'export') await exportDispatch();
   else if (what === 'import') await importData();
   else if (what === 'settings') await settings();
   else if (what === 'info') await openInfo();
+  else if (what === 'help') await openHelp();
+  else if (what === 'debugging') { if ((await debugging('Menu')) === 'back') await builtinMenu(); }
+}
+
+/** The Help button of the Menu: README.org in a read-only tab, or that tab when it is already open. */
+async function openHelp() {
+  const open = session.state().buffers.find((b) => b.kind === null && b.title === 'README.org' && b.readOnly);
+  if (open) { session.select(open.id); return; }
+  try {
+    const r = await fetch('README.org');
+    if (!r.ok) throw new Error('Could not load README.org');
+    session.setReadOnly(session.newScratch('README.org', await r.text()), true);
+  } catch (e) { failure(e); }
 }
 
 // ---- The extra menu (an easy-menu-define form in the init file) ---------------------------------------------------------------
@@ -7988,7 +8079,7 @@ function layerCheck() {
   layerReport = out;
 }
 
-async function debugging() {
+async function debugging(back = 'Settings') {
   const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub']];
   const COUNTS = [25, 50, 100, 300];
   const shown = () => [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)];
@@ -8008,9 +8099,10 @@ async function debugging() {
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
         h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Settings')));
+        h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)));
     }, { keep: 'debugging' });
     if (act === undefined) return;
+    if (act === 'back') return 'back';
     if (act === 'toggle') config.update({ settings: { 'view.debugLog': String(!debugLogOn()) } });
     else if (act.startsWith('show-')) debugShow = act.slice(5);
     else if (act.startsWith('count-')) debugCount = Number(act.slice(6));

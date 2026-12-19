@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.89
+The examples folder is now a friendly set: a contents file with links, a Before and After pair for each feature (TODO states, cookies, clock tables, column view, match queries, date trees, iCalendar, archiving, editing, vCards, holidays, plots) and a guide that includes them all, so you can see what a command does before you try it. The Menu has Help (this README, read-only) and Debugging buttons. The File sheet has Recents and Cache: pick recent names to remove, or pick saved GitHub and WebDAV copies to clear, with a confirmation that names unsent changes. Checked against Emacs 30.1: the demote example now uses M-S-right.
+Verified: examples, archive, cache and browser tests.
+
 * 0.17.88
 A file over 1 MB on GitHub now opens complete on Android. The app used to read it through a raw request that Android cut short (955 bytes of 2.5 MB), then showed the fragment as the whole file. Large files now come through GitHub's blob endpoint, and a read that is shorter than the size GitHub reports is an error, so a cut-off copy is never shown or saved over your file.
 Verified: GitHub and cached provider tests.

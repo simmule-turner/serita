@@ -1,5 +1,6 @@
 #+TITLE: Serita
 #+SUBTITLE: Reads and writes Org files
+#+STARTUP: overview
 
 Serita is an Org-mode app for phones, tablets, Chromebooks and desktop browsers. It is MIT licensed and written from scratch.
 
@@ -7,6 +8,8 @@ Serita is an Org-mode app for phones, tablets, Chromebooks and desktop browsers.
 Open the app in a browser and install it from the browser's menu; it then starts offline.
 
 The toolbar has Files and Save at the left, Find in the middle, and View and Menu at the right. Each file is a tab; the × closes it. Saving is manual.
+
+Menu lists Commands, Export, Import, Settings and Info. Help, at the bottom, opens this README in a read-only tab; Debugging opens the debug log directly, and its Back button returns to the Menu.
 
 ** Files
 - New :: opens a ~*scratch*~ buffer.
@@ -19,6 +22,8 @@ The toolbar has Files and Save at the left, Find in the middle, and View and Men
 - Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs, amber with a warning sign, says ~Newest in GitHub~ and stays until you tap a button, with Diffs (shows what Update would change in a ~*Diff*~ buffer), Update (loads it, and Undo takes it back) and Keep (hides the line until the copy changes again). If you saved over a newer copy, the line offers Diffs, Update and Overwrite; Merge replaces Update when the two copies' changes do not overlap. A file removed from the store offers Recreate and Keep; those two cases are red, and the line turns green after Update.
 - Undo after a restart :: each tab keeps its undo and redo history (the last 100 steps, up to 200 KB) when the app closes, as long as the text is unchanged since; encrypted files keep none.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
+- Recents :: in the File sheet, tick names and Remove to take them off the Recently opened list; the files stay where they are.
+- Cache :: in the File sheet, lists the copies of GitHub and WebDAV files saved on this device. Tick some and Clear, then confirm. The files stay on the server and open again with a connection. A copy with changes not yet sent says so, and Select all leaves it out; clearing it loses those changes.
 
 ** Views
 View switches between Outline and Text; both show the same document and the same folding.
@@ -547,7 +552,7 @@ Example: C-h k, then C-c C-s, shows that the key runs org-schedule.
 C-x C-q toggles read-only for the buffer (the command read-only-mode). The mode line shows ~%%~ for a read-only buffer, ~%*~ when it has unsaved changes, and ~--~ or ~**~ when it can be edited. A change in a read-only buffer says so and does nothing. A file whose first line is ~# -*- buffer-read-only: t; -*-~ opens read-only, as does one with ~buffer-read-only: t~ in a ~# Local Variables:~ block at its end. The setting belongs to the session.
 
 ** Examples
-The ~examples~ folder holds a file for each area: outline, dates, clocking, capture, refile and archive, a weekly review, a project with clocking, find and replace, tables, source blocks (Babel), links and footnotes, attachments, export, slides, the Info reader, a diary, contacts with birthdays, a read-only file, alerts, and ~config.org~, which lists every setting with an example. The first time the app opens it offers them as sample documents, and File, Sample documents lists them later. One opens as a new tab and is saved only if you save it; follow the line at its top.
+The ~examples~ folder holds a file for each area, and ~contents.org~ there lists them all with a link to each. Where a file shows a Before and an After (TODO states, progress cookies, clock tables, column view, match queries, date trees, calendar export), the After is what Serita writes for that Before. ~config.org~ lists every setting with an example. ~guide.org~ includes every example with ~#+INCLUDE~, so a folder that holds them exports as one guide with a table of contents. The first time the app opens it offers them as sample documents, and File, Sample documents lists them later. One opens as a new tab and is saved only if you save it; follow the line at its top.
 
 ** Log settings
 C-c C-z adds a note to the entry: a line ~- Note taken on [time]~ with your text under it, newest first, after the planning line and properties (inside the log drawer when one is set). The settings file's ~org-log-done~ is ~time~ or ~note~: finishing a task then adds ~CLOSED:~ and, for ~note~, a ~CLOSING NOTE~ line; leaving the done state takes ~CLOSED:~ away.
@@ -587,7 +592,7 @@ The server must allow cross-origin requests, including ~PUT~, ~DELETE~ and ~PROP
 Example: ~export.org~ (Syncing the agenda to a calendar).
 
 ** Debugging
-Settings, Debugging, Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), each request Syncing sent with what the server answered, and each GitHub request and read (the status, the kind and size of a file, never the token) and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export, Sync or GitHub, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on. Check layers measures the open file's text area and the layer that draws its links and highlights (sizes, fonts, and the first row where they stop lining up) and shows the result in the log area; Copy copies it. It runs only when you press it and stores nothing.
+Menu, Debugging (or Settings, Debugging), Record debug log, keeps what the app did while it is on: what the keyboard sends and which key chord Serita made of it, what an export did (such as the link that stopped it), each request Syncing sent with what the server answered, and each GitHub request and read (the status, the kind and size of a file, never the token) and, for a refused object, what was sent. Turn it on, do the thing that fails, then open Debugging again; the log keeps the newest 300 lines of each kind, also after a restart. Show picks All, Keys, Export, Sync or GitHub, Last lines picks how many to show, Copy copies what is shown and Clear empties the log. It is off, and collects nothing, until you turn it on. Check layers measures the open file's text area and the layer that draws its links and highlights (sizes, fonts, and the first row where they stop lining up) and shows the result in the log area; Copy copies it. It runs only when you press it and stores nothing.
 
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.

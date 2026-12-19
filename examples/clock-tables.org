@@ -1,0 +1,123 @@
+#+TITLE: Clock tables
+# CC0 1.0: public domain.
+
+A clock table adds up the time you clocked and shows it as a table inside the file.
+Each section shows a file with its clocks and an empty table block, and the same file after the block is updated. The After texts were made with the clock at Friday 2026-11-27 17:00.
+
+* The default table
+The block lists every heading that has time, with its total, indented by level.
+
+Try it: put the cursor on the #+BEGIN: line and press C-c C-c.
+
+Before:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+,* Garden
+CLOCK: [2026-11-04 Wed 08:00]--[2026-11-04 Wed 08:45] =>  0:45
+
+,#+BEGIN: clocktable :maxlevel 2
+,#+END:
+#+end_src
+
+After:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+,* Garden
+CLOCK: [2026-11-04 Wed 08:00]--[2026-11-04 Wed 08:45] =>  0:45
+
+,#+BEGIN: clocktable :maxlevel 2
+,#+CAPTION: Clock summary at [2026-11-27 Fri 17:00]
+| Headline     |   Time |      |
+|--------------+--------+------|
+| *Total time* | *5:30* |      |
+|--------------+--------+------|
+| Website      |   4:45 |      |
+| \_  Design   |        | 3:30 |
+| \_  Build    |        | 1:15 |
+| Garden       |   0:45 |      |
+,#+END:
+#+end_src
+
+* Only the top level
+:maxlevel 1 keeps only the top headings; their time includes everything below them.
+
+Try it: change :maxlevel to 1 and press C-c C-c again.
+
+Before:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+,* Garden
+CLOCK: [2026-11-04 Wed 08:00]--[2026-11-04 Wed 08:45] =>  0:45
+
+,#+BEGIN: clocktable :maxlevel 1
+,#+END:
+#+end_src
+
+After:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+,* Garden
+CLOCK: [2026-11-04 Wed 08:00]--[2026-11-04 Wed 08:45] =>  0:45
+
+,#+BEGIN: clocktable :maxlevel 1
+,#+CAPTION: Clock summary at [2026-11-27 Fri 17:00]
+| Headline     |   Time |
+|--------------+--------|
+| *Total time* | *5:30* |
+|--------------+--------|
+| Website      |   4:45 |
+| Garden       |   0:45 |
+,#+END:
+#+end_src
+
+* One day
+:block takes a day, a month or a year, and counts only the clocks inside it. Here only the clocks of 2 November remain.
+
+Try it: add :block 2026-11-02 to the block line and press C-c C-c.
+
+Before:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+
+,#+BEGIN: clocktable :maxlevel 2 :block 2026-11-02
+,#+END:
+#+end_src
+
+After:
+#+begin_src org
+,* Website
+,** Design
+CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 12:30] =>  3:30
+,** Build
+CLOCK: [2026-11-03 Tue 09:00]--[2026-11-03 Tue 10:15] =>  1:15
+
+,#+BEGIN: clocktable :maxlevel 2 :block 2026-11-02
+,#+CAPTION: Clock summary at [2026-11-27 Fri 17:00], for Monday, November 02, 2026.
+| Headline     | Time   |      |
+|--------------+--------+------|
+| *Total time* | *3:30* |      |
+|--------------+--------+------|
+| Website      | 3:30   |      |
+| \_  Design   |        | 3:30 |
+,#+END:
+#+end_src

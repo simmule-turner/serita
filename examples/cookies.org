@@ -1,0 +1,97 @@
+#+TITLE: Checkboxes and progress cookies
+# CC0 1.0: public domain.
+
+A cookie such as [/] or [%] on a heading or a list item shows how much of what is below it is done.
+Each section shows the text before the cookie is counted and after.
+
+* Counting items
+[/] becomes done/total, counting the checkboxes below the heading. Items marked [X] are done.
+
+Try it: put the cursor on the heading and press C-c # (or C-c C-c on the cookie).
+
+Before:
+#+begin_src org
+,* Packing [/]
+- [X] passport
+- [ ] charger
+- [X] tickets
+- [ ] umbrella
+#+end_src
+
+After:
+#+begin_src org
+,* Packing [2/4]
+- [X] passport
+- [ ] charger
+- [X] tickets
+- [ ] umbrella
+#+end_src
+
+* Counting as a percentage
+[%] shows the share that is done, as a whole number.
+
+Try it: put the cursor on the heading and press C-c #.
+
+Before:
+#+begin_src org
+,* Packing [%]
+- [X] passport
+- [ ] charger
+- [X] tickets
+- [ ] umbrella
+#+end_src
+
+After:
+#+begin_src org
+,* Packing [50%]
+- [X] passport
+- [ ] charger
+- [X] tickets
+- [ ] umbrella
+#+end_src
+
+* Nested lists
+An item can carry a cookie of its own, which counts the items under it.
+
+Try it: put the cursor on the first line and press C-c #.
+
+Before:
+#+begin_src org
+,* Moving [/]
+- [ ] Kitchen [/]
+  - [X] plates
+  - [ ] cups
+- [ ] Bedroom [/]
+  - [ ] bed
+#+end_src
+
+After:
+#+begin_src org
+,* Moving [0/2]
+- [ ] Kitchen [1/2]
+  - [X] plates
+  - [ ] cups
+- [ ] Bedroom [0/1]
+  - [ ] bed
+#+end_src
+
+* Counting headings
+On a heading, [/] counts the child headings that have a TODO keyword; DONE ones are finished.
+
+Try it: put the cursor on the parent heading and press C-c #. Setting a child's state counts the parent again by itself.
+
+Before:
+#+begin_src org
+,* Trip [/]
+,** DONE Book the flight
+,** DONE Book the hotel
+,** TODO Book the train
+#+end_src
+
+After:
+#+begin_src org
+,* Trip [2/3]
+,** DONE Book the flight
+,** DONE Book the hotel
+,** TODO Book the train
+#+end_src

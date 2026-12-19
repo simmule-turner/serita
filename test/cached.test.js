@@ -290,3 +290,20 @@ test('cached: history reads go to the remote and are an error offline, never ans
   await assert.rejects(async () => p.commits('a.org'), NetworkUnavailable);
   await assert.rejects(async () => p.commitOf('main'), NetworkUnavailable);
 });
+
+test('saved lists the copies with their size and unsent state, and forget drops them without touching the server', async () => {
+  const { p, inner, state } = setup();
+  await inner.write('a.org', 'alpha', {});
+  await inner.write('b.org', 'beta!', {});
+  await p.read('a.org'); await p.read('b.org');
+  state.offline = true;
+  await p.write('b.org', 'beta changed', { baseVersion: (await p.read('b.org')).version });
+  assert.deepEqual(await p.saved(), [{ path: 'a.org', size: 5, unsent: false }, { path: 'b.org', size: 12, unsent: true }]);
+  await p.forget(['a.org']);
+  assert.deepEqual((await p.saved()).map((c) => c.path), ['b.org']);
+  state.offline = false;
+  assert.equal((await inner.read('a.org')).text, 'alpha');
+  await p.forget(['b.org']);
+  assert.deepEqual(await p.saved(), []);
+  assert.equal((await inner.read('b.org')).text, 'beta!');
+});

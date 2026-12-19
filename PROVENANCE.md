@@ -618,6 +618,16 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.89 (examples that show their results, Recents and Cache)
+
+- Original tests, from the project's own design: `test/example-runs.js` (what Serita writes for the Before text of each example section) and `test/examples-results.test.js` (each After text, the contents links and the guide), and the change to `test/examples.test.js`.
+- Original documentation, written from the project's own code and README (no Emacs or Org source read; the files' After texts are Serita's output): `examples/contents.org` (contents with links), `examples/guide.org` (every example by `#+INCLUDE`), `examples/todo-states.org`, `examples/cookies.org`, `examples/clock-tables.org`, `examples/column-view.org`, `examples/match-queries.org`, `examples/capture-datetree.org`, `examples/icalendar.org`, `examples/archiving.org`, `examples/editing.org`, `examples/vcards.org`, `examples/holidays.org` and `examples/plots.org`, and the introductions added to `examples/refile-archive.org`, `examples/habits.org`, `examples/agenda-birthdays.org` and `examples/search-replace.org`. The structure of the examples (a plain rule, a Try it line, Before and After) follows the example set the project owner supplied as a level-setting reference; none of its text is reused.
+- Original code: the sample list in `app/main.js` and the cached list in `sw.js` name the new examples.
+- Original code and test: the Help and Debugging buttons of the Menu in `app/main.js` (an extra button row in the choice sheet, a Back label for Debugging, and Help opening `README.org` read-only), `README.org` in the cached list in `sw.js`, and `test/browser/menuhelp.mjs`.
+- Original code, from the project's own design: the saved-copy list and forget in `app/storage/cached.js`, the Recents and Cache panels of the File sheet in `app/main.js`, and the `.warn` style in `app.css`; the new-archive-file mode line in `core/refile.js`, from conformance round 0.1.237 (data only).
+- Original tests: `test/browser/filecache.mjs`, the saved and forget test in `test/cached.test.js`, and changes to `test/refile.test.js` and `test/subtree-oracle-215.test.js`.
+- Original documentation: the Recents and Cache entries in `README.org`.
+
 ### 0.17.88 (large GitHub files read through the blob endpoint)
 
 - Original code, from the project's own design: the large-file read and the size check in `app/storage/github.js`.

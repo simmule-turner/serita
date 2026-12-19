@@ -3,7 +3,7 @@
 Planned work only. Phase order is in SPEC.md section 12.
 
 * Phase 1: Foundations (in progress)
-- GitHub: files over 1 MB, branch names containing a slash and an empty repository are built from GitHub's documentation and a fake; try them once against a real repository (a file of 2 MB, a branch such as feature/x, a new empty repository with a first save).
+- GitHub: an empty repository is built from GitHub's documentation and a fake; try it once against a real repository (a new empty repository with a first save).
 - Merge for very large, very different files (it asks the user to pick a side today).
 
 * Phase 9: Native shells

@@ -1,0 +1,63 @@
+#+TITLE: Contacts as vCards
+# CC0 1.0: public domain.
+
+A vCard file (.vcf) carries contacts to other apps. Export turns the contacts in an Org file into vCards, in the layout org-vcard reads.
+Each section shows contacts before and the vCard text after. A flat contact is one heading with its properties; a tree contact has a heading for its name and one below it for each field.
+
+* A contact in the flat layout
+The heading is the name, and the properties are the fields. The birthday is written as BDAY.
+
+Try it: press C-c C-e, choose vCard, choose the flat layout and export.
+
+Before:
+#+begin_src org
+,* Jane Doe
+:PROPERTIES:
+:EMAIL: jane@example.com
+:BIRTHDAY: 1990-11-23
+:END:
+#+end_src
+
+After:
+#+begin_src org
+BEGIN:VCARD
+VERSION:3.0
+FN:Jane Doe
+N:Doe;Jane;;;
+EMAIL:jane@example.com
+BDAY:1990-11-23
+END:VCARD
+#+end_src
+
+* A contact in the tree layout
+The heading holds the name and has FIELDTYPE name. Each heading below it is a field: its title is the value and FIELDTYPE says what it is, such as birthday or email-work.
+
+Try it: choose the tree layout in the Export sheet.
+
+Before:
+#+begin_src org
+,* Ada Lovelace
+:PROPERTIES:
+:KIND: individual
+:FIELDTYPE: name
+:END:
+,** 1815-12-10
+:PROPERTIES:
+:FIELDTYPE: birthday
+:END:
+,** ada@analytical-labs.example.org
+:PROPERTIES:
+:FIELDTYPE: email-work
+:END:
+#+end_src
+
+After:
+#+begin_src org
+BEGIN:VCARD
+VERSION:3.0
+FN:Ada Lovelace
+N:Lovelace;Ada;;;
+BDAY:1815-12-10
+EMAIL;TYPE=work:ada@analytical-labs.example.org
+END:VCARD
+#+end_src

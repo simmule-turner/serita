@@ -100,7 +100,8 @@ test('the birthday examples work together', () => {
 test('every example is offered under Sample documents and cached for offline use', () => {
   const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const f of files) { const id = f.replace(/\.org$/, ''); assert.ok(main.includes(`['${id}',`), `${id} is in the sample list`); assert.ok(sw.includes(`'examples/${f}'`), `${id} is cached`); }
+  // guide.org includes the other examples by name, so it works from a folder that holds them and is not a sample
+  for (const f of files.filter((x) => x !== 'guide.org')) { const id = f.replace(/\.org$/, ''); assert.ok(main.includes(`['${id}',`), `${id} is in the sample list`); assert.ok(sw.includes(`'examples/${f}'`), `${id} is cached`); }
 });
 
 test('alerts.org: its Lisp runs, its hooks and handlers do what it says, and its appointments are found', () => {

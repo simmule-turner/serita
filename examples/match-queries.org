@@ -1,0 +1,92 @@
+#+TITLE: Match queries
+# CC0 1.0: public domain.
+
+A match query finds the headings that have certain tags, properties or keywords.
+Every section below runs a query on the same small file and lists what it finds.
+Try it: press C-c / m, type the query and press Enter. The headings that match stay visible and the rest fold away.
+
+The file:
+#+begin_src org
+,#+TODO: TODO NEXT | DONE
+,* TODO Buy milk :home:shop:
+,* NEXT Mow the lawn :home:
+:PROPERTIES:
+:Effort: 1:00
+:END:
+,* TODO Write the report :work:
+:PROPERTIES:
+:Effort: 3:00
+:END:
+,* NEXT Call the plumber :home:work:
+:PROPERTIES:
+:Effort: 1:00
+:END:
+#+end_src
+
+* One tag
+A tag alone finds the headings that carry it.
+
+Try it: the query is home.
+
+Finds:
+#+begin_src org
+,* TODO Buy milk :home:shop:
+,* NEXT Mow the lawn :home:
+,* NEXT Call the plumber :home:work:
+#+end_src
+
+* Both tags
+Join tags with + when a heading must have both.
+
+Try it: the query is home+shop.
+
+Finds:
+#+begin_src org
+,* TODO Buy milk :home:shop:
+#+end_src
+
+* Either tag
+| means or.
+
+Try it: the query is home|work.
+
+Finds:
+#+begin_src org
+,* TODO Buy milk :home:shop:
+,* NEXT Mow the lawn :home:
+,* TODO Write the report :work:
+,* NEXT Call the plumber :home:work:
+#+end_src
+
+* A tag without another
+- means not: home but not shop.
+
+Try it: the query is home-shop.
+
+Finds:
+#+begin_src org
+,* NEXT Mow the lawn :home:
+,* NEXT Call the plumber :home:work:
+#+end_src
+
+* A property
+A property is compared with a value in quotes. Effort="1:00" finds the headings whose Effort is exactly that.
+
+Try it: the query is Effort="1:00".
+
+Finds:
+#+begin_src org
+,* NEXT Mow the lawn :home:
+,* NEXT Call the plumber :home:work:
+#+end_src
+
+* A keyword
+Everything after a slash is a TODO keyword. /NEXT finds the headings in the NEXT state, whatever their tags.
+
+Try it: the query is /NEXT.
+
+Finds:
+#+begin_src org
+,* NEXT Mow the lawn :home:
+,* NEXT Call the plumber :home:work:
+#+end_src

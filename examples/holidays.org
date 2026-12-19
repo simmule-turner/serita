@@ -1,0 +1,37 @@
+#+TITLE: Holidays
+# CC0 1.0: public domain.
+
+The agenda and the calendar show holidays next to your own entries. Settings, Emacs, Holidays chooses which kinds to show.
+Each section names a month and lists the holidays Serita shows for it.
+
+* A month with the general and Christian holidays
+With the General and Christian categories on, a month lists both kinds.
+
+Try it: open View, Calendar and go to the month, or open View, Agenda for a day in it.
+
+The month:
+#+begin_src org
+2027-03
+#+end_src
+
+The holidays:
+#+begin_src org
+2027-03-17 St. Patrick's Day
+2027-03-26 Good Friday
+2027-03-28 Easter Sunday
+#+end_src
+
+* General holidays only
+With only General on, the Christian days are left out.
+
+Try it: turn Christian off in Settings, Emacs, Holidays and look at the same month.
+
+The month:
+#+begin_src org
+2027-03
+#+end_src
+
+The holidays:
+#+begin_src org
+2027-03-17 St. Patrick's Day
+#+end_src

@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.88';
+const VERSION = '0.17.89';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -143,6 +143,20 @@ const FILES = [
   'examples/refile-archive.org',
   'examples/search-replace.org',
   'examples/habits.org',
+  'examples/contents.org',
+  'README.org',
+  'examples/todo-states.org',
+  'examples/cookies.org',
+  'examples/clock-tables.org',
+  'examples/column-view.org',
+  'examples/match-queries.org',
+  'examples/capture-datetree.org',
+  'examples/icalendar.org',
+  'examples/archiving.org',
+  'examples/editing.org',
+  'examples/vcards.org',
+  'examples/holidays.org',
+  'examples/plots.org',
   'examples/weekly-review.org',
   'core/body.js',
   'core/calendar.js',

@@ -1,0 +1,125 @@
+#+TITLE: What a change of TODO state writes
+# CC0 1.0: public domain.
+
+Setting a TODO state does more than change one word: it can close the task, move a repeating date on, and log what happened.
+Each section shows a heading before and after it is set to DONE. The After texts were made with the clock at Sunday 2026-10-11 16:30; in the app the stamps carry the time you press the key.
+
+* A repeating task
+A task with a repeater is not finished for good. Setting it DONE moves its date forward by the repeater, records when you did it in LAST_REPEAT, logs the change and puts the state back to TODO.
+
+Try it: put the cursor on the heading and press C-c C-t once: TODO becomes DONE.
+
+Before:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-05 Mon +1w>
+#+end_src
+
+After:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-12 Mon +1w>
+:PROPERTIES:
+:LAST_REPEAT: [2026-10-11 Sun 16:30]
+:END:
+- State "DONE"       from "TODO"       [2026-10-11 Sun 16:30]
+#+end_src
+
+* A repeater that catches up
+A repeater written ++ keeps adding its interval until the date is after today, so a task you are weeks behind on lands on the next future date, not the next missed one. A repeater written + adds the interval once, even when the result is still in the past.
+
+Try it: put the cursor on the heading and press C-c C-t once: TODO becomes DONE.
+
+Before:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-09-07 Mon ++1w>
+#+end_src
+
+After:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-12 Mon ++1w>
+:PROPERTIES:
+:LAST_REPEAT: [2026-10-11 Sun 16:30]
+:END:
+- State "DONE"       from "TODO"       [2026-10-11 Sun 16:30]
+#+end_src
+
+* A repeater from today
+A repeater written .+ counts from today, not from the old date: the task comes back one interval after the day you finished it.
+
+Try it: put the cursor on the heading and press C-c C-t once: TODO becomes DONE.
+
+Before:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-05 Mon .+1w>
+#+end_src
+
+After:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-18 Sun .+1w>
+:PROPERTIES:
+:LAST_REPEAT: [2026-10-11 Sun 16:30]
+:END:
+- State "DONE"       from "TODO"       [2026-10-11 Sun 16:30]
+#+end_src
+
+* Closing time
+With org-log-done set to time, a task that is set DONE gets a CLOSED line with the time. Put (setq org-log-done 'time) in the init file, or #+STARTUP: logdone in the file.
+
+Try it: add one of those, then press C-c C-t on the heading once.
+
+Before:
+#+begin_src org
+,* TODO Send the report
+#+end_src
+
+After, with org-log-done set to time:
+#+begin_src org
+,* DONE Send the report
+CLOSED: [2026-10-11 Sun 16:30]
+#+end_src
+
+* A note when done
+With org-log-done set to note, setting DONE asks for a note and files it under the heading. Use (setq org-log-done 'note) or #+STARTUP: lognotedone.
+
+Try it: press C-c C-t on the heading once and type the note (here: Sent to Ada).
+
+Before:
+#+begin_src org
+,* TODO Send the report
+#+end_src
+
+After, with org-log-done set to note:
+#+begin_src org
+,* DONE Send the report
+CLOSED: [2026-10-11 Sun 16:30]
+- CLOSING NOTE [2026-10-11 Sun 16:30] \\
+  Sent to Ada
+#+end_src
+
+* Repeats in a drawer
+The log line of a repeating task can go into a LOGBOOK drawer, which keeps the heading itself short. Use (setq org-log-into-drawer t) or #+STARTUP: logdrawer.
+
+Try it: add one of those, then set the task DONE.
+
+Before:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-05 Mon +1w>
+#+end_src
+
+After, with the log in a drawer:
+#+begin_src org
+,* TODO Water the plants
+SCHEDULED: <2026-10-12 Mon +1w>
+:PROPERTIES:
+:LAST_REPEAT: [2026-10-11 Sun 16:30]
+:END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-10-11 Sun 16:30]
+:END:
+#+end_src

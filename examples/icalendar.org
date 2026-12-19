@@ -1,0 +1,70 @@
+#+TITLE: Exporting to a calendar
+# CC0 1.0: public domain.
+
+Export turns the dates in an Org file into a calendar file (.ics) that other calendar apps can read.
+Each section shows a file and the calendar text it makes.
+
+* An appointment
+A heading with a timestamp becomes an event, with its time.
+
+Try it: press C-c C-e, choose iCalendar and export.
+
+Before:
+#+begin_src org
+,* Dentist
+<2026-12-19 Sat 10:00>
+#+end_src
+
+After:
+#+begin_src org
+BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-CALNAME:org
+PRODID:-//Serita//Org mode//EN
+X-WR-TIMEZONE:UTC
+X-WR-CALDESC:
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTAMP:20261127T170000Z
+UID:TS1-f275f9cf-9533-499e-a77a-38ce80747a90
+DTSTART:20261219T100000
+DTEND:20261219T120000
+SUMMARY:Dentist
+DESCRIPTION:<2026-12-19 Sat 10:00>
+CATEGORIES:org
+END:VEVENT
+END:VCALENDAR
+#+end_src
+
+* A task with a deadline
+A TODO heading with a DEADLINE becomes a task (VTODO) that is due on that date.
+
+Try it: choose iCalendar in the Export sheet; the Tasks choice there decides whether tasks are written.
+
+Before:
+#+begin_src org
+,* TODO File the taxes
+DEADLINE: <2026-12-31 Thu>
+#+end_src
+
+After:
+#+begin_src org
+BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-CALNAME:org
+PRODID:-//Serita//Org mode//EN
+X-WR-TIMEZONE:UTC
+X-WR-CALDESC:
+CALSCALE:GREGORIAN
+BEGIN:VTODO
+UID:TODO-1bf8c1d8-a3f5-466c-a56b-167d86e57684
+DTSTAMP:20261127T170000Z
+DUE;VALUE=DATE:20261231
+SUMMARY:File the taxes
+CATEGORIES:org
+SEQUENCE:1
+PRIORITY:5
+STATUS:NEEDS-ACTION
+END:VTODO
+END:VCALENDAR
+#+end_src

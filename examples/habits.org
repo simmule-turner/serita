@@ -2,6 +2,11 @@
 # CC0 1.0: public domain. Turn on org-habit in Settings, Emacs, Org modules (or (setq org-modules '(org-habit))), then open View, Agenda, Day. Each habit shows a graph of its last days: * is a day it was done, ! is today.
 #+CATEGORY: habits
 
+A habit is a repeating task with :STYLE: habit. The agenda draws a strip of its last days next to it, so you can see whether you are keeping up.
+- Stretch repeats a day after you finish it (.+1d) and may wait at most three days (/3d).
+- Call a friend repeats a week after you finish it (.+1w).
+Try it: turn on org-habit as the first line says, open View, Agenda, Day, and look at the strip beside each habit.
+
 * TODO Stretch
 SCHEDULED: <2026-11-26 Thu .+1d/3d>
 :PROPERTIES:

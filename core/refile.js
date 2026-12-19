@@ -179,6 +179,7 @@ export const refileMessage = (target, file, copy) => `Refile${copy ? ' (and keep
 
 // ---- Archive ----------------------------------------------------------------------------------------------------------------
 
+const MODE_LINE = '#    -*- mode: org -*-\n\n';
 const ARCHIVE_HEADER = (file) => `\nArchived entries from file ${file}\n`;
 
 /** The archive location split as org-archive-location is: { file, heading }. "%s" is the file's name; no file means the same file. */
@@ -261,7 +262,8 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
   if (!head) throw new Error('Not at a heading');
   const path = []; for (let x = head.parent; x; x = x.parent) path.unshift(x.title);
   const sameFile = loc.file === null;
-  let dest = sameFile ? text : archiveText ?? ARCHIVE_HEADER(fileName);
+  // a new archive file whose name does not end in .org opens in Fundamental mode, so Emacs starts it with a mode line (conformance 0.1.237; the 0.1.215 answers came from a harness whose new files opened in Org mode)
+  let dest = sameFile ? text : archiveText ?? `${/\.org$/.test(loc.file) ? '' : MODE_LINE}${ARCHIVE_HEADER(fileName)}`;
   const fresh = !sameFile && archiveText === null;
   let dayLine = -1;
   if (loc.datetree) { const r = ensureDay(dest, now, {}); dest = r.text; dayLine = r.line; } else if (fresh) dest += '\n\n';

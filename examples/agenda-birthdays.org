@@ -1,5 +1,8 @@
 #+TITLE: Agenda with birthdays
 # CC0 1.0: public domain. Add this file to Agenda files and name the contacts example in Contacts files; the line below shows each birthday on its day.
 
+A birthday shows in the agenda on its day. This file holds only the line that asks for them; the people are in contacts.org.
+Try it: add this file to Agenda files and contacts.org to Contacts files, then open View, Agenda, Day on 2026-11-23. The agenda lists Birthday: Jane Doe (36th) and Birthday: John Smith (0th) for that day.
+
 * Birthdays
 %%(org-contacts-anniversaries)
