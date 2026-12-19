@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rowLisp, lispRow, hasLisp, rowVariables, rowChips } from '../core/setting-lisp.js';
+import { rowLisp, lispRow, hasLisp, rowVariables, rowChips, rowKeys } from '../core/setting-lisp.js';
 import { settingKey } from '../core/init.js';
 
 const ROWS = ['modules', 'crypt-reuse', 'priority-highest', 'priority-lowest', 'priority-default', 'time-grid-spec', 'grid-now', 'grid-now-text', 'notime-late', 'noeffort-high', 'contact-photos', 'search-context', 'search-extra', 'agenda-sorting', 'agenda-tags-column', 'birthday-format', 'agenda-user-cmp', 'habit-column', 'habit-preceding', 'habit-following', 'habit-show', 'habit-today-only', 'habit-all-today', 'habit-green', 'habit-today-glyph', 'habit-done-glyph', 'habit-past-days', 'agenda-files', 'contacts-files', 'diary-file', 'birthday-property', 'diary-on', 'holidays-agenda', 'time-grid', 'date-style', 'tags-column', 'indented', 'stars', 'archive', 'archive-done', 'archive-reversed', 'archive-context', 'ics-scheduled', 'ics-deadline', 'ics-todo', 'ics-body', 'ics-sexps', 'ics-exclude', 'cycle-archived', 'inline-images', 'image-width', 'remote-images', 'tag-inherit', 'tag-inherit-exclude', 'attach-folder', 'attach-method', 'attach-new', 'attach-tag', 'attach-relative', 'attach-inherit', 'attach-link', 'attach-archive', 'attach-expert', 'attach-layouts', 'log-clock-out', 'clock-in-state', 'clock-out-state', 'clock-when-done', 'clock-zero', 'clock-drawer', 'duration', 'duration-units', 'log-drawer', 'log-repeat', 'log-done', 'log-reschedule', 'log-redeadline', 'log-refile', 'shift-select', 'link-abbrev', 'link-search', 'link-keep', 'link-id', 'fn-label', 'fn-section', 'fn-inline', 'fn-adjust', 'refile-new', 'holidays-local', 'html-head', 'refile', 'agenda-prefix', 'capture-templates', 'holidays'];
@@ -53,4 +53,15 @@ test('a row of choices offers them as chips; a row of free text offers none', ()
   assert.deepEqual(rowChips('indented'), [['t', 'On'], ['nil', 'Off']]);
   assert.equal(rowChips('log-done').length, 3);
   assert.equal(rowChips('diary-file'), null);
+});
+
+test('every key a Settings row stores is one the app keeps, so Save is never dropped', async () => {
+  const { SETTING_KEYS } = await import('../app/ui/config.js');
+  const { readFileSync } = await import('node:fs');
+  const main = readFileSync(new URL('../app/main.js', import.meta.url), 'utf8');
+  const rows = [...main.matchAll(/^  \['[^'\n]+', '([a-z0-9-]+)', '[^'\n]+', \(\) =>/gm)].map((m) => m[1]).filter((r) => hasLisp(r));
+  assert.ok(rows.length > 100, `${rows.length} rows`);
+  const missing = [];
+  for (const row of rows) for (const key of rowKeys(row, settingKey)) if (!SETTING_KEYS.includes(key)) missing.push(`${row}: ${key}`);
+  assert.deepEqual(missing, []);
 });

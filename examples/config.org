@@ -85,6 +85,10 @@ org-hierarchical-todo-statistics is nil to make a heading cookie such as =[/]= c
 
 org-timer-default-timer is the time the countdown timer (C-c C-x ;) suggests, such as ="5"= or ="0:10:00"=; it is ="0"= by default, which suggests nothing.
 
+appt-active is t to turn appointment alerts on (the init file does it with =(appt-activate 1)=); it is off by default. appt-audible is nil to stop the beep when an appointment shows (t by default). appt-message-warning-time is how many minutes ahead it shows (12). org-clock-sound is t to beep twice when a timer ends or a clocked task reaches its Effort; it is nil by default. examples/alerts.org has the hooks and handlers.
+
+fill-column is the width M-q wraps a paragraph to (70). org-blank-before-new-entry is t, nil or auto (the default) to say whether a new heading gets a blank line before it. org-insert-heading-respect-content is t to put a new heading after the body of the current one (nil by default). org-use-fast-todo-selection is auto (the default) to pick a keyword with its key when the keywords have keys, or nil to cycle. org-archive-subtree-add-inherited-tags is infile (the default), t or nil. org-adapt-indentation is nil (the default), t or headline-data. org-cycle-emulate-tab is t (the default), nil or whitestart.
+
 org-support-shift-select is t to let S-left and S-right select text where Org has no use for them; it is off by default, as in Emacs, and they then say so in the echo area.
 ** Links and footnotes
 org-html-head is what goes into the head of every HTML export: HTML on one line, or the name of a file next to the document, such as print-head.html.
