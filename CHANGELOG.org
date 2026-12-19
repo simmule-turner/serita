@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.84
+In the Android app the countdown timer now sets a system alarm when it starts, so a notification with an alarm sound and vibration arrives at zero even with the app closed or the screen off; before, it could only appear once you came back to the app. Pausing, continuing and stopping the timer move or cancel the alarm, and Android 13 and newer need no Alarms & reminders switch.
+Verified: native contract and timer browser checks (the Android code is not built here).
+
 * 0.17.83
 C-u C-x v = now lets you tap the two commits to compare: each row shows its date and time, the lines it changed, its age and its message, and the older list marks the newest commit; "Other revision" still takes a branch, tag or id by name. The diff-buffer-with-file question now keeps its answer on the prompt's line instead of a tall box, and turning god-mode on no longer lowers a keyboard that is already up.
 Verified: vc-diff picker, minibuffer and god-mode browser checks.

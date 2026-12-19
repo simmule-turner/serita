@@ -64,7 +64,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "fs.writeBytes" -> storage.writeBytes(a.getString("path"), a.getString("base64")).toString()
         "fs.entries" -> storage.entries(a.optString("prefix"), a.optBoolean("shallow")).toString()
         "fs.remove" -> { storage.remove(a.getString("path")); "null" }
-        "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null); "null" }
+        "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null, a.optBoolean("alarm")); "null" }
         "notify.cancel" -> { notifier.cancel(a.getString("id")); "null" }
         "intents.take" -> take().toString()
         "links.open" -> { openLink(a.getString("url")); "null" }

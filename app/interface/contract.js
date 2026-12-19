@@ -26,7 +26,7 @@
  * @property {() => Record<string, Capability>} capabilities
  * @property {Storage} storage
  * @property {{ now: () => Date, timeZone: () => string }} clock
- * @property {{ schedule: (n: { id: string, at: Date, title: string, body?: string }) => Promise<void>,
+ * @property {{ schedule: (n: { id: string, at: Date, title: string, body?: string, alarm?: boolean }) => Promise<void>,
  *             cancel: (id: string) => Promise<void> }} notify
  * @property {{ open: (url: string) => Promise<void> }} links
  * @property {{ read: () => Promise<string>, write: (text: string) => Promise<void> }} clipboard

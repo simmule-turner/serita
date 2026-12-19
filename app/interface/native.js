@@ -59,7 +59,7 @@ export function createNativeInterface({ providers, bridge, env = globalThis, now
       ...Object.fromEntries(['notify', 'links', 'clipboard', 'files'].map((c) => [c, has(c) ? { available: true } : { available: false, reason: caps[c]?.reason ?? 'the app on this device does not provide it' }])),
     }),
     notify: {
-      async schedule({ id, at, title, body }) { need('notify'); await call('notify.schedule', { id, at: at.getTime(), title, ...(body !== undefined ? { body } : {}) }); },
+      async schedule({ id, at, title, body, alarm }) { need('notify'); await call('notify.schedule', { id, at: at.getTime(), title, ...(body !== undefined ? { body } : {}), ...(alarm ? { alarm: true } : {}) }); },
       async cancel(id) { need('notify'); await call('notify.cancel', { id }); },
     },
     /** What other apps hand to the shell since the last take: [{kind: 'open', path}, {kind: 'share', text}]; onArrive runs when something new comes. */

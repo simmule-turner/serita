@@ -27,4 +27,4 @@ The name is the web version it bundles plus the shell's own version, for example
 ## Settings the phone needs
 
 - Notifications: allow when asked.
-- Reminders: Settings > Apps > Serita > Alarms & reminders (Android 12 and newer). Until it is on, the app reports reminders as unavailable and says why.
+- Reminders and the countdown timer: allow notifications for the app (Android 13 and newer asks at the first start). On Android 12 only, also turn on Settings > Apps > Serita > Alarms & reminders; newer versions allow the timer's alarm without it. The timer notification sounds like an alarm (the "Timer" channel under the app's notification settings). Until it is on, the app reports reminders as unavailable and says why.

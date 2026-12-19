@@ -577,7 +577,7 @@ Settings, Debugging, Record debug log, keeps what the app did while it is on: wh
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.
 
 ** Android app
-The Android app is the same Serita with real folders and files, reminders that arrive while it is closed, and links that open other apps. Under Files, Open, Change, Device files opens the phone's file picker; a file you pick opens and saves in place. The first tangle of such a file asks for a folder.
+The Android app is the same Serita with real folders and files, reminders and timer alarms that arrive while it is closed, and links that open other apps. Under Files, Open, Change, Device files opens the phone's file picker; a file you pick opens and saves in place. The first tangle of such a file asks for a folder.
 
 Open with Serita: tap an Org or text file in a file manager, a mail attachment or a cloud app and choose Serita; it opens as a tab and saves back to that file.
 

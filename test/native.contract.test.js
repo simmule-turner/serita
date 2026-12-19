@@ -45,6 +45,12 @@ test('native: a reminder is scheduled once per id and can be cancelled', async (
   assert.equal(shell.log.notifications.size, 0);
 });
 
+test('native: a timer alarm is passed on as an alarm', async () => {
+  const { i, shell } = await make();
+  await i.notify.schedule({ id: 'serita-timer', at: new Date(9000), title: 'Timer done', alarm: true });
+  assert.deepEqual(shell.log.notifications.get('serita-timer'), { at: 9000, title: 'Timer done', body: undefined, alarm: true });
+});
+
 test('native: links, clipboard and the pickers go to the shell', async () => {
   const { i, shell } = await make();
   await i.links.open('mailto:a@example.org');

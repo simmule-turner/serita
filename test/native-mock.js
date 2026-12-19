@@ -107,7 +107,7 @@ export function createMockShell(opts = {}) {
       w.map.delete(w.key);
       return null;
     },
-    'notify.schedule': ({ id, at, title, body }) => { log.notifications.set(id, { at, title, body }); return null; },
+    'notify.schedule': ({ id, at, title, body, alarm }) => { log.notifications.set(id, { at, title, body, ...(alarm ? { alarm } : {}) }); return null; },
     'notify.cancel': ({ id }) => { log.notifications.delete(id); return null; },
     'intents.take': () => incoming.splice(0),
     'links.open': ({ url }) => { log.links.push(url); return null; },

@@ -6627,14 +6627,21 @@ function timerModeText() {
   return '';
 }
 
-/** Ends a countdown that has run out: clears it, says so, and where the device can show one sends a notification. */
+/** Where the device can deliver one, a countdown that is running has an alarm set for its end, so it sounds with the app in the background. */
+function armTimerAlarm() {
+  if (!app.capabilities().notify?.available) return;
+  const { end, title } = countdownTimer;
+  app.notify.schedule({ id: 'serita-timer', at: new Date(end), title: 'Timer done', alarm: true, ...(title ? { body: `${title}: time out` } : {}) }).catch(failure);
+}
+const disarmTimerAlarm = () => { if (app.capabilities().notify?.available) app.notify.cancel('serita-timer').catch(failure); };
+
+/** Ends a countdown that has run out: clears it and says so (the alarm set when it started shows the notification). */
 function expireCountdown() {
   if (countdownTimer === null || !T.countdownDone(countdownTimer, Date.now())) return;
   const { title } = countdownTimer;
   countdownTimer = null;
   const said = title ? `${title}: time out` : 'Timer done'; // Emacs: the heading line, then ": time out" (conformance 0.1.203)
   message(said);
-  if (app.capabilities().notify?.available) app.notify.schedule({ id: 'serita-timer', at: new Date(), title: 'Timer done', ...(title ? { body: said } : {}) }).catch(failure);
   renderModeLine();
 }
 
@@ -6756,6 +6763,7 @@ function timerPause() {
   const now = Date.now();
   if (countdownTimer !== null) {
     countdownTimer = T.pauseOrContinueCountdown(countdownTimer, now);
+    if (countdownTimer.left === null) armTimerAlarm(); else disarmTimerAlarm();
     message(`${countdownTimer.left === null ? 'Timer continues at' : 'Timer paused at'} ${T.format(T.countdownSeconds(countdownTimer, now))}`);
     return;
   }
@@ -6768,6 +6776,7 @@ function timerPause() {
 function timerStop() {
   if (relativeTimer === null && countdownTimer === null) { message('No timer running', true); return; }
   relativeTimer = null;
+  if (countdownTimer !== null) disarmTimerAlarm();
   countdownTimer = null;
   message('Timer stopped');
   renderModeLine();
@@ -6795,6 +6804,7 @@ async function timerSet() {
   // the time is asked first and the replacing second, as Emacs does (conformance 0.1.203)
   if (countdownTimer !== null && !(await ask('Replace timer', 'Replace current timer?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) { message('No timer set'); return; }
   countdownTimer = T.countdown(Date.now(), secs, hd ? text.split('\n')[hd.line].replace(/^\*+[ \t]+/, '') : '');
+  armTimerAlarm();
   renderModeLine();
 }
 

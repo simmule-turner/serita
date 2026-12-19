@@ -25,18 +25,18 @@ class Notifier(private val context: Context) {
         return null
     }
 
-    private fun intentFor(id: String, title: String, body: String?): PendingIntent =
+    private fun intentFor(id: String, title: String, body: String?, alarm: Boolean = false): PendingIntent =
         PendingIntent.getBroadcast(
             context, id.hashCode(),
-            Intent(context, AlarmReceiver::class.java).setAction("org.serita.REMINDER:$id").putExtra("id", id).putExtra("title", title).putExtra("body", body),
+            Intent(context, AlarmReceiver::class.java).setAction("org.serita.REMINDER:$id").putExtra("id", id).putExtra("title", title).putExtra("body", body).putExtra("alarm", alarm),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    fun schedule(id: String, at: Long, title: String, body: String?) {
+    fun schedule(id: String, at: Long, title: String, body: String?, alarm: Boolean = false) {
         problem()?.let { throw BridgeError("unavailable", it, "notify") }
-        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intentFor(id, title, body))
+        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intentFor(id, title, body, alarm))
         val all = JSONObject(prefs.getString("all", "{}") ?: "{}")
-        all.put(id, JSONObject().put("at", at).put("title", title).put("body", body ?: JSONObject.NULL))
+        all.put(id, JSONObject().put("at", at).put("title", title).put("body", body ?: JSONObject.NULL).put("alarm", alarm))
         prefs.edit().putString("all", all.toString()).apply()
     }
 
@@ -58,7 +58,7 @@ class Notifier(private val context: Context) {
         for (id in all.keys().asSequence().toList()) {
             val r = all.getJSONObject(id)
             if (r.getLong("at") <= now || problem() != null) { forget(id); continue }
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.getLong("at"), intentFor(id, r.getString("title"), if (r.isNull("body")) null else r.getString("body")))
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.getLong("at"), intentFor(id, r.getString("title"), if (r.isNull("body")) null else r.getString("body"), r.optBoolean("alarm")))
         }
     }
 }
@@ -66,9 +66,18 @@ class Notifier(private val context: Context) {
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel("reminders", "Reminders", NotificationManager.IMPORTANCE_HIGH))
+        val alarm = intent.getBooleanExtra("alarm", false)
+        val channel = if (alarm) "timer" else "reminders"
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel("reminders", "Reminders", NotificationManager.IMPORTANCE_HIGH))
+            // The timer sounds like an alarm (it plays even when the notification volume is low) and vibrates.
+            manager.createNotificationChannel(NotificationChannel("timer", "Timer", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true)
+            })
+        }
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(context, "reminders")
+        val n = Notification.Builder(context, channel)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(intent.getStringExtra("title"))
             .setContentText(intent.getStringExtra("body"))
