@@ -7,7 +7,7 @@ import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine, unescapeLink } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, resolveAttachments } from './export-common.js';
 
 export { ExportError };
 
@@ -80,9 +80,9 @@ const trimBlank = (lines) => { const l = [...lines]; while (l.length && l[l.leng
 
 // ---- Objects ------------------------------------------------------------------------------------------------------------------
 
-function plain(s, ctx) {
+function plain(s, ctx, literal = false) {
   const o = ctx.o;
-  const cs = ctx.cs;
+  const cs = literal ? { ...ctx.cs, special: false } : ctx.cs;
   let out = '';
   let i = 0;
   const skipSpaces = () => { if (/[ \n]$/.test(out) || out === '') while (s[i] === ' ') i++; };
@@ -114,7 +114,7 @@ function plain(s, ctx) {
       const tail = rest.slice(m[0].length);
       const r = /^--(<|\[)(\d{4}-[^>\]]*)(>|\])/.exec(tail);
       const range = r && r[1] === m[1] ? r[0] : null;
-      out += m[0] + (range ?? '');
+      out += m[0] + (range === null ? '' : cs.special && o['-'] ? `–${range.slice(2)}` : range); // a range of timestamps takes an en dash where the charset has special strings (conformance 0.1.239)
       i += m[0].length + (range ? range.length : 0);
       continue;
     }
@@ -174,12 +174,13 @@ function linkText(it, s, ctx) {
     if (!target && type === 'id' && ctx.byIdFold.has(path.toLowerCase()) && ctx.o.inputFile) return desc === null ? ctx.o.inputFile : `${desc} (${ctx.o.inputFile})`;
     if (!target) return brokenLink(ctx, path);
     if (desc === null) return target.text;
+    if (ctx.linksInline) return `[${desc}] (${target.note})`;
     ctx.refs.push({ desc, text: target.note });
     return `[${desc}]`;
   }
   if (desc === null) return `<${raw}>`;
   if (type === 'doi' || type === 'info') return `[${desc}]`; // protocols Org exports itself are not listed after the section
-  if (ctx.inNote) return `[${desc}] (<${raw}>)`;
+  if (ctx.inNote || ctx.linksInline) return `[${desc}] (<${raw}>)`;
   ctx.refs.push({ desc, text: `<${raw}>` });
   return `[${desc}]`;
 }
@@ -210,7 +211,7 @@ function inline(str, ctx) {
       }
     } else {
       const body = s.slice(it.inner[0], it.inner[1]);
-      if (it.kind === 'verbatim' || it.kind === 'code') out += `\`${plain(body, ctx)}'`;
+      if (it.kind === 'verbatim' || it.kind === 'code') out += `\`${plain(body, ctx, true)}'`;
       else {
         const inner = inline(body, ctx);
         out += it.kind === 'bold' ? `*${inner}*` : it.kind === 'italic' ? `/${inner}/` : it.kind === 'underline' ? `_${inner}_` : `+${inner}+`;
@@ -406,7 +407,7 @@ function renderElements(els, ctx, width) {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     const h = renderElement(el, ctx, els, k, width);
-    if (h === null) { if (out.length && ((el.type === 'block' && el.kind === 'comment' && els[k - 1]?.type === 'paragraph') || (el.type === 'comment' && els[k - 1]?.type === 'fixed' && out[out.length - 1] !== ''))) out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
+    if (h === null) { if (out.length && (((el.type === 'comment' || (el.type === 'block' && el.kind === 'comment')) && els[k - 1]?.type === 'paragraph') || (el.type === 'comment' && els[k - 1]?.type === 'fixed' && out[out.length - 1] !== ''))) out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
     if (el.type === 'hr' && before && isBox(before) && before.type !== 'fixed' && before.postBlank === 0) out.push('');
     out.push(...h);
     if (el.type === 'fixed') out.push('');
@@ -435,13 +436,13 @@ function titleKeywords(text) {
   return k;
 }
 
-/** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, email?: string, now?: Date, charset?: string, width?: number }} [opts] */
+/** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, email?: string, now?: Date, charset?: string, width?: number, linksToNotes?: boolean }} [opts] */
 export function exportAscii(text, opts = {}) {
-  text = expandDocument(text, opts);
+  text = resolveAttachments(expandDocument(text, opts));
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   const cs = { name: CHARSETS[opts.charset] ? opts.charset : 'ascii', ...CHARSETS[CHARSETS[opts.charset] ? opts.charset : 'ascii'] };
   const width = opts.width ?? WIDTH;
-  ctx.cs = cs; ctx.width = width; ctx.lang = titleKeywords(text).language; ctx.refs = []; ctx.fnList = []; ctx.fnNumbers = new Map(); ctx.defs = new Map(); ctx.named = new Map(); ctx.itemPad = undefined; ctx.inNote = false;
+  ctx.linksInline = opts.linksToNotes === false; ctx.cs = cs; ctx.width = width; ctx.lang = titleKeywords(text).language; ctx.refs = []; ctx.fnList = []; ctx.fnNumbers = new Map(); ctx.defs = new Map(); ctx.named = new Map(); ctx.itemPad = undefined; ctx.inNote = false;
   const chunks = [pre, ...live.map((h) => h.lines)];
   const counts = { table: 0, listing: 0, figure: 0 };
   for (const lns of chunks) {

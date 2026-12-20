@@ -4,8 +4,12 @@
 
 Attachments need this file on GitHub or WebDAV. Put the cursor on the heading below and press C-c C-a; in the Outline view tap the heading, then Attach.
 
-* Meeting notes
-Press C-c C-a, then a, and pick a file. The heading gets an ID, the ATTACH tag and a folder under data/. Then link to the file from the text:
+* Meeting notes :ATTACH:
+:PROPERTIES:
+:ID: 5f0c2b7e-8a41-4d36-9b1e-3c7a2d4e6f10
+:DIR: data/meeting-notes
+:END:
+This heading already has its folder, data/meeting-notes (the DIR property), with agenda.pdf and whiteboard.jpg in it. Press C-c C-a to list them or a to attach more. A new heading gets an ID, the ATTACH tag and a folder under data/ by itself. Link to a file from the text:
 
 [[attachment:agenda.pdf]]
 

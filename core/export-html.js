@@ -5,7 +5,7 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 
@@ -387,7 +387,7 @@ function headLines(text, key) {
 }
 
 export function exportHtml(text, opts = {}) {
-  text = expandDocument(text, opts);
+  text = resolveAttachments(expandDocument(text, opts));
   const { o, ctx, pre, roots, live } = loadDocument(text, opts);
   // a named table, listing or figure with a caption is linked by its number
   {

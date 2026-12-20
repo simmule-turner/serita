@@ -55,9 +55,9 @@ export function tableAt(text, line) {
 }
 
 /** The 0-based index of the field the column is in; -1 before the first bar. A bar belongs to the field on its left. */
-function fieldAt(s, col) {
+function fieldAt(s, col, plusDivides = true) {
   let n = 0;
-  const rule = /^\s*\|[-+]*\|?\s*$/.test(s); // on a rule the + signs divide the columns too
+  const rule = plusDivides && /^\s*\|[-+]*\|?\s*$/.test(s); // on a rule the + signs divide the columns too
   for (let i = 0; i < Math.min(col, s.length); i++) if (s[i] === '|' || (rule && s[i] === '+')) n++;
   return n - 1;
 }
@@ -171,13 +171,16 @@ export function align(text, line, col) {
   const rowIdx = line - t.start;
   const { lines, starts } = layout(t.rows, t.indent);
   const next = splice(text, t.start, t.end, lines);
-  const seps = (str) => [...str].flatMap((ch, k) => (ch === '|' || ch === '+' ? [k] : []));
-  const f = fieldAt(old, col);
+  const seps = (str) => [...str].flatMap((ch, k) => (ch === '|' ? [k] : []));
+  const f = fieldAt(old, col, false); // C-c C-c counts only the bars, even on a rule (conformance 0.1.238)
   let c;
   if (f < 0) c = Math.min(col, t.indent.length);
   else if (t.rows[rowIdx].rule) { const b = seps(lines[rowIdx]); c = f + 1 < b.length ? b[f] + 1 : lines[rowIdx].length; }
   else if (f >= (t.rows[rowIdx].cells.length || 1) && col > old.lastIndexOf('|')) c = lines[rowIdx].length;
-  else c = starts[rowIdx][Math.min(f, starts[rowIdx].length - 1)] ?? lines[rowIdx].length;
+  else { // the cursor goes just after the bar and the space that follows it, whatever the padding of a right-aligned field
+    const bars = [...lines[rowIdx]].flatMap((ch, k) => (ch === '|' ? [k] : []));
+    c = Math.min((bars[Math.min(f, bars.length - 1)] ?? 0) + 2, lines[rowIdx].length);
+  }
   return here(next, line, c);
 }
 

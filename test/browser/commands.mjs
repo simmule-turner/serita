@@ -720,6 +720,12 @@ ok((await text()) === '* A\n* B\n* A\n', 'org-paste-subtree at the end of the bu
 const FT = '| 1 | 2 |   |\n| 3 | 4 |   |\n#+TBLFM: $3=$1+$2\n';
 await at(FT, 3); await ctrl('c'); await ctrl('c');
 ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'C-c C-c on a #+TBLFM: line recalculates the table');
+await at(FT, 1); await ctrl('c'); await ctrl('c');
+ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'C-c C-c at the start of a table recalculates it');
+await at('| a | b |\n|-+-|\n| 1 | 2 |\n', 1); await ctrl('c'); await ctrl('c');
+ok((await text()) === '| a | b |\n|-+-|\n| 1 | 2 |\n', 'C-c C-c at the start of a table with no formula does nothing');
+await at('| a | b |\n|-+-|\n| 1 | 2 |\n', 2); await ctrl('c'); await ctrl('c');
+ok((await text()) === '| a | b |\n|---+---|\n| 1 | 2 |\n', 'C-c C-c elsewhere in a table aligns it');
 await at(FT, 1); await ctrl('c'); await plain('*');
 ok((await text()) === '| 1 | 2 | 3 |\n| 3 | 4 |   |\n#+TBLFM: $3=$1+$2\n', 'C-c * recalculates only the current row');
 await at2('| 1 | 2 |\n', 1, 2); await ctrl('c'); await plain('=');

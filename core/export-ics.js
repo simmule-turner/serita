@@ -9,7 +9,7 @@ export const ICS_DEFAULTS = {
   includeTodo: null, // null, true (open tasks), 'all', 'unblocked', or a list in parentheses of the keywords to include
   useDeadline: ['event-if-not-todo', 'todo-due'],
   useScheduled: ['todo-start'],
-  withTimestamps: 'active', // false, 'active' or true (inactive ones and sexps too)
+  withTimestamps: 'active', // false, 'active', 'inactive' (only those) or true (both, and sexps)
   categories: ['local-tags', 'category'], // also 'all-tags' and 'todo-state'
   alarmTime: 0, // minutes before a timed event; 0 means none
   includeBody: true, // false, true or a number of characters
@@ -91,7 +91,7 @@ function stampEvent(item, today) {
     if (name === 'diary-anniversary') {
       const [y, m, d] = ymdOf(a[0], a[1], a[2]);
       const start = new Date(Date.UTC(y + 1, m - 1, d));
-      return { start, end: addDays(start, 1), allDay: true, rrule: `FREQ=YEARLY;INTERVAL=1;BYMONTH=${m};BYMONTHDAY=${d}`, sexp: true };
+      return { start, end: addDays(start, 1), allDay: true, rrule: `FREQ=YEARLY;INTERVAL=1;BYMONTH=${m};BYMONTHDAY=${String(d).padStart(2, '0')}`, sexp: true };
     }
     if (name === 'diary-cyclic') {
       const [y, m, d] = ymdOf(a[1], a[2], a[3]);
@@ -131,7 +131,7 @@ function stampsOf(lines, withTimestamps, includeSexps = true) {
     for (const m of l.matchAll(re)) {
       if (m[1] !== undefined) { if (withTimestamps === true && includeSexps) out.push({ sexp: `%%(${m[1]})` }); continue; }
       const active = m[2] === '<';
-      if (!active && withTimestamps !== true) continue;
+      if (withTimestamps === 'inactive' ? active : !active && withTimestamps !== true) continue; // 'inactive takes only the inactive ones (conformance 0.1.239)
       out.push({ from: m[3], to: m[6] });
     }
   }
@@ -140,7 +140,14 @@ function stampsOf(lines, withTimestamps, includeSexps = true) {
 
 /** The text of Org lines as the ASCII exporter prints it, without a trailing newline. */
 /** Plain text for a title or a body; `head` carries the document's #+TITLE, #+MACRO and similar lines, so {{{macros}}} in it expand as in the whole document. */
-const asText = (lines, width, head) => exportAscii([...head, ...lines].join('\n'), { body: true, width }).replace(/\n+$/, '').replace(/[ \t]+$/gm, '');
+const asText = (lines, width, head, title = 'X') => {
+  // links to a heading or a target need the entry's own section, which is numbered 1; its title and the indent are taken off again (conformance 0.1.240)
+  const wrap = lines.some((l) => /<<|\[\[[*#]|\[\[[^\]:]*\]/.test(l));
+  const src = ['#+OPTIONS: f:nil', ...head, ...(wrap ? [`* ${title}`] : []), ...lines].join('\n'); // footnotes are left out
+  let out = exportAscii(src, { body: true, width, charset: 'utf-8', linksToNotes: false });
+  if (wrap) out = out.split('\n').slice(3).map((l) => l.replace(/^ {2}/, '')).join('\n');
+  return out.replace(/\n+$/, '').replace(/[ \t]+$/gm, '');
+};
 /** Day names in the text come from the date, as the exporter prints timestamps. */
 const fixDays = (s) => s.replace(/([<[])(\d{4})-(\d\d)-(\d\d)(?:(\s)[^\s\d>\]]+)?/g, (all, o, y, m, d, sep) => `${o}${y}-${m}-${d}${sep ?? ' '}${dayName(+y, +m, +d)}`);
 
@@ -207,11 +214,11 @@ export function exportIcs(text, opts = {}) {
     }
     const catsLine = `CATEGORIES:${cats.join(',')}`;
 
-    const summaryOf = () => props.SUMMARY ?? asText([h.title], 100000, head).split('\n')[0].replace(/(<[^>]+>|\[\d{4}-[^\]]+\]) /g, '$1  ');
+    const summaryOf = () => props.SUMMARY ?? asText([h.title], 100000, head).split('\n')[0].replace(/(<\d{4}-[^>]+>|\[\d{4}-[^\]]+\]) /g, '$1  ');
     const body = (() => {
       if (props.DESCRIPTION !== undefined) return props.DESCRIPTION;
       if (c.includeBody === false || c.includeBody === 0) return '';
-      let t = lines.length ? fixDays(asText(lines, 70, head)) : '';
+      let t = lines.length ? fixDays(asText(lines, 70, head, h.title)) : '';
       if (typeof c.includeBody === 'number') t = t.slice(0, c.includeBody);
       return t;
     })();
@@ -233,7 +240,7 @@ export function exportIcs(text, opts = {}) {
       const sum = `${prefix}${summaryOf()}`;
       add('BEGIN:VEVENT', `DTSTAMP:${stamp}`, `UID:${uid}-${uuid}`, `DTSTART${dtz(ev.start, ev.allDay)}`, `DTEND${dtz(ev.end, ev.allDay)}`, ...(ev.rrule ? [`RRULE:${ev.rrule}`] : []), ...common(sum), ...alarm(sum, ev.allDay), 'END:VEVENT');
     };
-    const kws = typeof c.includeTodo === 'string' && c.includeTodo.startsWith('(') ? c.includeTodo.slice(1, -1).trim().split(/\s+/) : null; // a list of keywords: the entries in those states
+    const kws = typeof c.includeTodo === 'string' && /^'?\(/.test(c.includeTodo) ? [...c.includeTodo.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]) : null; // a list of keywords in double quotes: the entries in those states; a bare symbol names none (conformance 0.1.238)
     const wants = kws ? kws.includes(h.todo) : c.includeTodo === 'all' ? isTodo : c.includeTodo === 'unblocked' ? isTodo && !blocked(h) : c.includeTodo ? isTodo && !isDone : false;
     const use = (list, key) => list.includes(key);
     const evFor = (list) => (use(list, 'event-if-todo') && isTodo) || (use(list, 'event-if-todo-not-done') && isTodo && !isDone) || (use(list, 'event-if-not-todo') && !isTodo);
@@ -254,8 +261,15 @@ export function exportIcs(text, opts = {}) {
     // the task
     if (wants) {
       const r = ['BEGIN:VTODO', `UID:TODO-${uuid}`, `DTSTAMP:${stamp}`];
-      if (scheduled && use(c.useScheduled, 'todo-start')) { const ev = stampEvent({ from: scheduled }); r.push(`DTSTART${dtz(ev.start, ev.allDay)}`); }
-      if (deadline && use(c.useDeadline, 'todo-due')) { const ev = stampEvent({ from: deadline }); r.push(`DUE${dtz(ev.start, ev.allDay)}`); }
+      let rrule = null;
+      if (scheduled && use(c.useScheduled, 'todo-start')) { const ev = stampEvent({ from: scheduled }); r.push(`DTSTART${dtz(ev.start, ev.allDay)}`); rrule = ev.rrule ?? null; }
+      if (deadline && use(c.useDeadline, 'todo-due')) {
+        const ev = stampEvent({ from: deadline });
+        // a repeating deadline with no start begins 14 days (the deadline warning) before the due date (conformance 0.1.239)
+        if (ev.rrule && !r.some((l) => l.startsWith('DTSTART'))) r.push(`DTSTART${dtz(addDays(ev.start, -14), ev.allDay)}`);
+        r.push(`DUE${dtz(ev.start, ev.allDay)}`); rrule ??= ev.rrule ?? null;
+      }
+      if (rrule) r.push(`RRULE:${rrule}`);
       r.push(...common(summaryOf()));
       const pri = h.priority ? 1 + 4 * (h.priority.toUpperCase().charCodeAt(0) - 65) : 5;
       r.push('SEQUENCE:1', `PRIORITY:${pri}`, `STATUS:${isDone ? 'COMPLETED' : 'NEEDS-ACTION'}`, 'END:VTODO');

@@ -71,6 +71,11 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Fill: a one-line checkbox or description item hangs by the bullet, as conformance 0.1.225, 0.1.226 and 0.1.227 show; the 0.1.224 answers for the same text show no hang and are left out of the tests.
 - Properties: a TODO property changes the keyword, a drawer before the first heading, special properties, and the allowed-values stepping (X_ALL, S-C-right and S-C-left wrap around; a value not in the list goes to the first for next and to the last for previous) are not in Serita; the column view edit sheet will use the allowed values.
 
+* Later: round 238 differences (Emacs 30.1)
+- Attachment links: Emacs writes the absolute ~file://~ path of the attachment folder in exports; Serita writes the folder as written (a heading's own ~:DIR:~, or the document's folder), since it cannot know the absolute path. Folders named by ~:ID:~ are not resolved yet.
+- Time zones: Emacs applies the current US daylight rule to every year in the solar listing, so equinoxes before 2007 in New York read an hour apart from Serita's, which uses the zone's own history.
+- vCards: org-vcard writes ~N:~ empty, orders properties by hash, adds ~CHARSET~ parameters and imports 2.1 and 4.0 cards as 3.0; Serita keeps its own layout (SPEC, Contacts).
+
 * Later: security review (December 2026)
 Read in the code, not tested against an attacker; no Android or iOS device was used.
 - Cleartext: WebDAV, CalDAV and CardDAV addresses must be https (http only to localhost, 127.0.0.1 or [::1]); Save refuses anything else and the code refuses to send a password to one.

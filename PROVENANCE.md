@@ -618,6 +618,12 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.93 (Emacs matches from rounds 238 to 240, complete examples)
+
+- Original code, from the project's own design and from oracle answers only: `core/refile.js`, `core/capture.js`, `core/solar.js`, `core/table.js`, `core/export-common.js`, `core/export-ascii.js`, `core/export-ics.js`, `core/export-html.js`, `core/export-latex.js`, `core/export-slides.js` and the sample picture reader in `app/main.js`.
+- Original tests: `test/oracle-238.test.js`, `test/sw-examples.test.js`, `test/browser/sample-image.mjs`, `test/browser/sample-guide.mjs`, and the C-c C-c checks in `test/browser/commands.mjs`; `test/fixtures/emacs-export-ics.json` carries updated oracle answers.
+- Original example files: `examples/diagrams/overview.png`, `examples/data/meeting-notes/agenda.pdf` and `examples/data/meeting-notes/whiteboard.jpg` (drawn and written for this project), with changes to `examples/attachments.org`, `examples/links.org` and `examples/capture.org`.
+
 ### 0.17.92 (Guide sample file list)
 
 - Original code: the file list in `sw.js`.

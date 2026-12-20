@@ -4,7 +4,7 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments } from './export-common.js';
 
 export { ExportError };
 
@@ -447,7 +447,7 @@ const PDF_LANGUAGES = { en: 'English', 'en-gb': 'English', ar: 'Arabic', ca: 'Ca
 const pdfLanguage = (l) => { const k = (l ?? 'en').trim(); return PDF_LANGUAGES[k] ?? (k === '' ? 'English' : k.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase())); };
 
 export function exportLatex(text, opts = {}) {
-  text = expandDocument(text, opts);
+  text = resolveAttachments(expandDocument(text, opts));
   const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: "latex" });
   const kw = latexKeywords(text);
   ctx.print = Boolean(opts.print || o.print);

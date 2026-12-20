@@ -39,7 +39,8 @@ test('org-icalendar-include-todo as a list of keywords takes the entries in thos
   const text = '* TODO File the taxes\nDEADLINE: <2026-12-31 Thu>\n';
   const none = exportIcs(text, { now: NOW, includeTodo: '(todo-start)' });
   assert.ok(!none.includes('VTODO'));
-  assert.ok(exportIcs(text, { now: NOW, includeTodo: '(TODO NEXT)' }).includes('BEGIN:VTODO'));
+  assert.ok(exportIcs(text, { now: NOW, includeTodo: '("TODO" "NEXT")' }).includes('BEGIN:VTODO'));
+  assert.ok(!exportIcs(text, { now: NOW, includeTodo: '(TODO NEXT)' }).includes('BEGIN:VTODO')); // bare symbols are not keywords (0.1.238)
 });
 
 test('the column commands fail on a rule line with the cursor on the next line (0.1.236)', () => {

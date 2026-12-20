@@ -64,7 +64,7 @@ function template(t) {
     else if (k === ':clock-in') opts.clockIn = rest[i + 1] === true;
     else if (k === ':clock-keep') opts.clockKeep = rest[i + 1] === true;
     else if (k === ':clock-resume') opts.clockResume = rest[i + 1] === true;
-    else if (k === ':tree-type') { const v = name(unquote(rest[i + 1])); if (v !== 'week' && v !== 'month') throw new Error(`Template ${key}: :tree-type ${v} is not supported`); if (spec.kind === 'datetree') { spec.week = v === 'week'; spec.month = v === 'month'; } }
+    else if (k === ':tree-type') { const v = name(unquote(rest[i + 1])); if (v !== 'week' && v !== 'month' && v !== 'day') throw new Error(`Template ${key}: :tree-type ${v} is not supported`); if (spec.kind === 'datetree') { spec.week = v === 'week'; spec.month = v === 'month'; } }
     else if (k === ':time-prompt') opts.timePrompt = rest[i + 1] === true;
     else if (k === ':prepare-finalize') { opts.prepare = name(unquote(rest[i + 1])); if (!opts.prepare) throw new Error(`Template ${key}: :prepare-finalize needs the name of a function`); }
     else throw new Error(`Template ${key}: the option ${k} is not supported yet`);

@@ -187,7 +187,7 @@ export function parseElements(lines, st) {
     const para = [];
     while (i < lines.length && !isBlank(lines[i])) {
       const l = lines[i];
-      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
+      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*#( |$)/.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
       para.push(l); i++;
     }
     push({ type: 'paragraph', lines: para });
@@ -451,6 +451,32 @@ export function resolveFrom(base, path) {
   const parts = base.split('/').slice(0, -1);
   for (const seg of path.split('/')) { if (seg === '..') parts.pop(); else if (seg !== '.' && seg !== '') parts.push(seg); }
   return parts.join('/');
+}
+
+/**
+ * attachment: links as file: links. A heading's own DIR property names the folder of its attachments (a folder is not inherited by
+ * the headings below, as in Emacs); without one the file is named beside the document. Emacs writes the full path of the folder, which
+ * Serita cannot know, so the link keeps the folder as written.
+ */
+export function resolveAttachments(text) {
+  if (!/\[\[attachment:/.test(text)) return text;
+  const lines = text.split('\n');
+  let dir = '';
+  let block = null;
+  const heads = [];
+  lines.forEach((l, i) => { if (/^\*+ /.test(l)) heads.push(i); });
+  const dirOf = (from) => {
+    const end = heads.find((h) => h > from) ?? lines.length;
+    for (let i = from + 1; i < end; i++) { const m = /^[ \t]*:DIR:[ \t]+(\S.*?)[ \t]*$/i.exec(lines[i]); if (m) return m[1]; if (/^[ \t]*:END:/i.test(lines[i])) break; }
+    return '';
+  };
+  return lines.map((l, i) => {
+    if (/^\*+ /.test(l)) { dir = dirOf(i); return l; }
+    if (block) { if (new RegExp(`^[ \\t]*#\\+END_${block}\\b`, 'i').test(l)) block = null; return l; }
+    const b = /^[ \t]*#\+BEGIN_(\S+)/i.exec(l);
+    if (b) { if (/^(src|example|export|comment)$/i.test(b[1])) block = b[1]; return l; }
+    return l.replace(/\[\[attachment:([^\]]+)\]/g, (all, name) => `[[file:${dir ? `${dir.replace(/\/+$/, '')}/` : ''}${name}]`);
+  }).join('\n');
 }
 
 export function expandDocument(text, opts = {}, depth = 0, base = opts.base ?? '') {

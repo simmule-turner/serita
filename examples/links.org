@@ -8,9 +8,8 @@ Put the cursor on a link and press C-c C-o (palette: Open link). A tap does it i
 - Text in this file, such as a target: [[some target]]
 - The web: [[https://orgmode.org][The Org site]] or a bare https://orgmode.org
 - Mail, news and chat: [[mailto:someone@example.org][Write to someone]], [[news:comp.emacs][comp.emacs]] and [[irc:irc.libera.chat/#org-mode][#org-mode]]; in the Android app each opens the phone's own app for it (C-c C-o)
-- A file in the same folder: [[file:tables.org][the tables example]]
-- A line: [[file:links.org::5][line 5 of this file]]
-- A regexp, which shows the matching lines: [[file:links.org::/target/][lines with "target"]]
+- A file beside this one: [[file:diagrams/overview.png][the overview picture]]
+- A line, or a regexp that shows the matching lines: write :: and the line or /regexp/ after the file name, as in =[[file:links.org::5]]= or =[[file:links.org::/target/]]=
 With the cursor elsewhere on a line or in an entry, C-c C-o takes the link there, or lists them when there are several.
 
 A target for the link above: <<some target>>
@@ -30,7 +29,7 @@ Settings, Emacs, Footnote labels (~org-footnote-auto-label~) can ask for each la
 C-u C-c C-x f asks for s (sort), r (renumber), n (normalize) or d (delete); the second note [fn:2] exists already.
 
 * Making links
-- C-c C-l inserts a link at the cursor: it asks for the link (a URL, file:name, *Heading, #custom-id or text) and a description. On a link it edits it. With text selected, the text is the description.
+- C-c C-l inserts a link at the cursor: it asks for the link (a URL, =file:name=, *Heading, #custom-id or text) and a description. On a link it edits it. With text selected, the text is the description.
 - C-u C-c C-l asks for a file; C-u C-u C-c C-l writes its full path.
 - C-c l on a heading stores a link to it; the next C-c C-l offers it.
 

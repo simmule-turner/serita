@@ -287,7 +287,12 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
       level = hl + 1;
       at = at + 1;
     } else { level = h.level + 1; at = reverse ? h.bodyEnd : h.end; }
-  } else if (reverse && !day) at = da.heads[0]?.line ?? dlines.length;
+  } else if (reverse && !day) {
+    at = da.heads[0]?.line ?? dlines.length;
+    // the entry takes the place of all but one of the blank lines before the first entry (conformance 0.1.238)
+    let b = at; while (b > 0 && dlines[b - 1].text.trim() === '') b--;
+    if (at - b > 1 && da.heads.length) { dlines.splice(b + 1, at - b - 1); at = b + 1; }
+  }
   const sameHeadEnd = sameFile ? head : null;
   const { sub, rest: cutRest } = cut(text, line, level, column);
   // Emacs recounts the cookie of the parent of the heading the cursor lands on, the one that followed the entry (conformance 0.1.215)
@@ -302,14 +307,10 @@ export function archiveSubtree(text, line, { fileName, category, location, now, 
     // org-archive-subtree-add-inherited-tags: t always, infile only for an archive in the same file (conformance 0.1.215)
     if (itags.length && (inheritTags === true || inheritTags === 't' || (inheritTags === 'infile' && sameFile))) t = setTags(t, 0, [...head.tags, ...itags.filter((x) => !head.tags.includes(x))], column).text;
     const stamp = formatStamp(now, { time: true, active: false }).slice(1, -1);
-    const has = (k) => contextInfo.includes(k);
-    if (has('time')) t = setProperty(t, 0, 'ARCHIVE_TIME', stamp).text;
-    if (has('file')) t = setProperty(t, 0, 'ARCHIVE_FILE', fileName).text;
-    if (has('olpath') && path.length) t = setProperty(t, 0, 'ARCHIVE_OLPATH', path.join('/')).text;
-    if (has('category')) t = setProperty(t, 0, 'ARCHIVE_CATEGORY', own).text;
-    if (has('todo') && before.todo) t = setProperty(t, 0, 'ARCHIVE_TODO', before.todo).text;
-    if (has('itags') && itags.length) t = setProperty(t, 0, 'ARCHIVE_ITAGS', itags.join(' ')).text;
-    if (has('ltags') && head.tags.length) t = setProperty(t, 0, 'ARCHIVE_LTAGS', head.tags.join(' ')).text; // the entry's own tags (conformance 0.1.224)
+    // the properties go in the order of org-archive-save-context-info (conformance 0.1.238)
+    const values = { time: stamp, file: fileName, olpath: path.length ? path.join('/') : '', category: own, todo: before.todo ?? '', itags: itags.join(' '), ltags: head.tags.join(' ') /* the entry's own tags (conformance 0.1.224) */ };
+    const names = { time: 'ARCHIVE_TIME', file: 'ARCHIVE_FILE', olpath: 'ARCHIVE_OLPATH', category: 'ARCHIVE_CATEGORY', todo: 'ARCHIVE_TODO', itags: 'ARCHIVE_ITAGS', ltags: 'ARCHIVE_LTAGS' };
+    for (const k of contextInfo) if (names[k] && values[k] !== '') t = setProperty(t, 0, names[k], values[k]).text;
     return t;
   })();
   if (sameFile) {

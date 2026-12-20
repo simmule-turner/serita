@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.93
+Matched to Emacs in conformance rounds 238 to 240. iCalendar descriptions are written as Emacs writes them: typographic dashes, bullets, inline link addresses, no footnotes, links to the entry's own heading, and repeating tasks keep their repeat rule. Archive properties follow the order you chose, C-c C-c in a table puts the cursor where Emacs does and recalculates from the first column, equinox and solstice times agree to the minute, and attachment links in exports use the heading's folder. The examples guide now includes a picture, a PDF and a photo.
+Verified: related unit tests, the full unit run and the C-c C-c browser checks.
+
 * 0.17.92
 Examples guide now opens from Sample documents. It was missing from the list of files the app keeps, so 0.17.91 could not load it ("Could not load guide.org"); a test now checks that every example is on that list.
 Verified: sample-guide browser test and the new examples list test.

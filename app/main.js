@@ -5696,6 +5696,11 @@ const COMMANDS = {
     if (clockShown) { clockShown = null; paintOverlay(); } // C-c C-c removes the clock display
     if (viewMode() === 'text' && /^[ \t]*#\+TBLFM:/i.test(currentBuffer().text.split('\n')[lineAt(cur.proj, editor.selectionStart)] ?? '') && formulaHere()) { recalculateCommand(); return; }
     if (viewMode() === 'text' && !inTable() && babelUI.ctrlCC()) return;
+    if (viewMode() === 'text' && inTable()) {
+      // at the very start of a table's first line the table is not entered: the formulas run when there are any, and nothing else happens (conformance 0.1.238)
+      const h = tableHere();
+      if (h.col === 0 && table.tableAt(currentBuffer().text, h.line)?.start === h.line) { if (formulaHere()) recalculateAt(h.line, 0, 'whole'); return; }
+    }
     if (inTable()) {
       // a field that starts with = is evaluated; any other field only aligns the table
       const here = tableHere();
@@ -7366,7 +7371,13 @@ $('outline').addEventListener('pointerup', (e) => {
 });
 $('outline').addEventListener('pointercancel', () => { swipe = null; });
 
-const images = createImages({ readBytes: (n) => app.storage.readBytes(n), changed: () => render(), report: (t) => message(t) });
+/** The pictures that come with the sample documents (examples/diagrams/), for a sample opened in a new tab. */
+const sampleImage = async (n) => {
+  if (!/^local:diagrams\/[\w.-]+$/.test(n)) return null;
+  const r = await fetch(`examples/${n.slice('local:'.length)}`);
+  return r.ok ? r.blob() : null;
+};
+const images = createImages({ readBytes: async (n) => (await app.storage.readBytes(n)) ?? (await sampleImage(n)), changed: () => render(), report: (t) => message(t) });
 let textLines = { text: null, lines: [] };
 /** What a tap on a list item of the Outline view opens (its checkbox toggles from the box itself). */
 async function itemSheet(line) {

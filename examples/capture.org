@@ -7,7 +7,7 @@
 * Inbox
 In the Android app, share text or a link from another app to Serita; a template such as (setq org-capture-templates '(("s" "Shared" entry (file "capture.org") "* %i%?"))) files it here as a heading.
 * Web
-To save a web page from your phone, share it to Serita in the browser and use a template such as (setq org-capture-templates '(("w" "Web page" entry (file+headline "capture.org" "Web") "* TODO Read %i\n  Added %U\n  %?"))): tap w, add a note and Save; the page's link is %i.
+To save a web page from your phone, share it to Serita in the browser and use a template such as =(setq org-capture-templates '(("w" "Web page" entry (file+headline "capture.org" "Web") "* TODO Read %i\n  Added %U\n  %?")))=: tap w, add a note and Save; the page's link is %i.
 * Journal
 * Log
 | Date | Item |

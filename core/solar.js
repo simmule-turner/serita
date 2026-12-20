@@ -16,6 +16,9 @@ const MEAN = [ // JDE0 polynomials in Y = (year - 2000) / 1000 for March equinox
 ];
 /** Seconds taken off to agree with the minutes Emacs 30.1 listed for 2024 to 2028 (conformance v0.1.26 and v0.1.237; 30 is the one value that gives all fifteen minutes seen), whose own time-scale correction differs slightly. */
 const CALIBRATION = 30;
+/** Seconds added to bring the instants to the minutes Emacs 30.1 listed for 2000 to 2060 in three zones (conformance v0.1.238), linear between the decades and held beyond the ends. */
+const DRIFT = [16.7, 6.6, 5.4, -5.3, -12.2, -19.3, -14.5];
+const drift = (year) => { const u = Math.min(Math.max((year - 2000) / 10, 0), DRIFT.length - 1), i = Math.min(Math.floor(u), DRIFT.length - 2); return DRIFT[i] + (u - i) * (DRIFT[i + 1] - DRIFT[i]); };
 const rad = (d) => (d * Math.PI) / 180;
 
 /** The instant (a Date) of the season's start for a year: which is 0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice. */
@@ -26,7 +29,7 @@ export function season(year, which) {
   const S = TERMS.reduce((s, [a, b, c]) => s + a * Math.cos(rad(b + c * T)), 0);
   const jde = jde0 + (0.00001 * S) / dl;
   const dt = deltaT(year + (which * 3 + 2.5) / 12);
-  return new Date((jde - 2440587.5) * 86400000 - (dt + CALIBRATION) * 1000);
+  return new Date((jde - 2440587.5) * 86400000 - (dt + CALIBRATION - drift(year + (which * 3 + 2.5) / 12)) * 1000);
 }
 
 /** ΔT in seconds (Espenak and Meeus polynomial expressions, 2005 to 2050 and a plain extension beyond). */
