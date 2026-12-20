@@ -157,6 +157,8 @@ function put(sheet, ...kids) {
   // The buttons at the bottom stay put; only what is above them scrolls. A row holding just Cancel is left out: the x says the same.
   let row = all[all.length - 1]?.classList?.contains('row') ? all.pop() : null;
   if (row && row.children.length === 1 && row.textContent === 'Cancel' && head) row = null;
+  // Cancel, when a row has it beside other buttons, is always the first one (the left)
+  if (row) { const c = [...row.children].find((x) => x.textContent === 'Cancel'); if (c && row.firstChild !== c) row.prepend(c); }
   // A setting's sheet has [‹ Emacs][Reset][Help][Save]: Help opens the Info entry for the setting
   if (row && head && [...row.children].some((b) => b.textContent === '‹ Emacs') && row.children.length >= 2) {
     const title = head.firstChild.textContent;
@@ -2381,8 +2383,8 @@ const custom0 = () => (['monospace', 'sans-serif', 'serif', 'system'].includes(f
 /** The menu's Import: a calendar or contacts file becomes a new buffer of Org text. Returns true when a buffer was made. */
 async function importData() {
   for (;;) {
-    const kind = await choose('Import', [{ label: 'iCalendar (.ics)', value: 'ics' }, { label: 'vCard (.vcf)', value: 'vcf' }], { back: '‹ Menu' });
-    if (!kind || kind === BACK) return false;
+    const kind = await choose('Import', [{ label: 'iCalendar (.ics)', value: 'ics' }, { label: 'vCard (.vcf)', value: 'vcf' }]);
+    if (!kind) return false;
     let style = 'tree';
     if (kind === 'vcf') {
       const l = await choose('Contact layout', CONTACT_LAYOUTS.map(([value, label]) => ({ label, value })), { back: '‹ Import' });
@@ -2589,7 +2591,7 @@ $('src-save').addEventListener('click', () => COMMANDS['edit-special']());
 $('src-abort').addEventListener('click', () => COMMANDS['src-edit-abort']());
 $('btn-find').addEventListener('click', () => startFind());
 $('btn-view').addEventListener('click', async () => {
-  const what = await choose(null, [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
+  const what = await choose('View', [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
   if (what === 'agenda') await agendaScreen();
   else if (what === 'calendar') await calendarScreen();
   else if (what === 'contacts') await contactsScreen();

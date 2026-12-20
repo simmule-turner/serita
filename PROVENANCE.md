@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.94 (Sheet consistency, print style, iCalendar bodies)
+
+- Original code: the sheet title, Import and Cancel order in `app/main.js`, the print style in `core/export-html.js`, and the body, footnote, link and comment handling in `core/export-ics.js`, `core/export-ascii.js` and `core/export-common.js`.
+- Original tests: `test/browser/sheet-consistency.mjs`, `test/oracle-238.test.js`; `test/fixtures/emacs-export-ics.json` carries updated oracle answers.
+
 ### 0.17.93 (Emacs matches from rounds 238 to 240, complete examples)
 
 - Original code, from the project's own design and from oracle answers only: `core/refile.js`, `core/capture.js`, `core/solar.js`, `core/table.js`, `core/export-common.js`, `core/export-ascii.js`, `core/export-ics.js`, `core/export-html.js`, `core/export-latex.js`, `core/export-slides.js` and the sample picture reader in `app/main.js`.

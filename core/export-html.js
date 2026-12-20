@@ -370,6 +370,7 @@ html { font-size: 70% }
 #text-table-of-contents a::after { content: target-counter(attr(href url), page); margin-left: auto; padding-left: 1em }
 #text-table-of-contents ul { list-style: none }
 #table-of-contents { break-after: page }
+pre { white-space: pre-wrap; overflow: visible }
 </style>`;
 
 /** The #+HTML_HEAD and #+HTML_HEAD_EXTRA lines of a buffer, each kept as written; lines inside a block (an example that shows them) are text, not keywords. */

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.94
+Sheets are consistent: View now has a title and an x, Import is just its title, the two choices and an x (its Menu button went nowhere), and Cancel is always the leftmost button of a row. Printing with page numbers no longer leaves blank pages where a long code block falls, as in the guide's Export section. iCalendar bodies and tasks follow Emacs more closely.
+Verified: sheet-consistency, views, sheets and commands browser tests; the full unit run.
+
 * 0.17.93
 Matched to Emacs in conformance rounds 238 to 240. iCalendar descriptions are written as Emacs writes them: typographic dashes, bullets, inline link addresses, no footnotes, links to the entry's own heading, and repeating tasks keep their repeat rule. Archive properties follow the order you chose, C-c C-c in a table puts the cursor where Emacs does and recalculates from the first column, equinox and solstice times agree to the minute, and attachment links in exports use the heading's folder. The examples guide now includes a picture, a PDF and a photo.
 Verified: related unit tests, the full unit run and the C-c C-c browser checks.
