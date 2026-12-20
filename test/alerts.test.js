@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAlerts, apptEntries, apptText, effortText, effortLeft, dateText } from '../core/alerts.js';
+import { apptTimes, createAlerts, apptEntries, apptText, effortText, effortLeft, dateText } from '../core/alerts.js';
 import { loadInit } from '../core/init.js';
 
 const probe = (opts = {}) => {
@@ -189,4 +189,12 @@ test('appt-display-interval comes from the init file or the Settings row, as a w
     assert.equal(a.apptCheck(item, again - 1, D, shown), false, `${interval}: not before the interval`);
     assert.equal(a.apptCheck(item, again, D, shown), true, `${interval}: again after the interval`);
   }
+});
+
+test('an appointment is scheduled at its warning time, then every interval until its time', () => {
+  assert.deepEqual(apptTimes(1044, 12, 3), [1032, 1035, 1038, 1041, 1044]);
+  assert.deepEqual(apptTimes(1044, 12, 5), [1032, 1037, 1042]);
+  assert.deepEqual(apptTimes(1044, 0, 3), [1044]);
+  assert.equal(createAlerts({ settings: { 'appt-display-interval': '5' } }).displayInterval(), 5);
+  assert.equal(createAlerts({}).displayInterval(), 3);
 });

@@ -618,6 +618,11 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.98 (Repeating appointment notifications)
+
+- Original code, from the project's own design and the public documentation of `appt-display-interval`: `apptTimes` and `displayInterval` in `core/alerts.js`, `refreshAppts` in `app/main.js`.
+- Original tests: `test/browser/apptrepeat.mjs`; additions to `test/alerts.test.js`; the alphabetical-order check in `test/browser/alerts.mjs`.
+
 ### 0.17.97 (LaTeX packages, Repeat interval)
 
 - Original code, from the project's own design and the public documentation of `org-latex-packages-alist`, `with-eval-after-load` and `appt-display-interval`: `core/export-latex.js`, `core/init.js`, `core/elisp.js`, `core/alerts.js`, `core/setting-lisp.js`, `app/ui/config.js`, `app/main.js`.

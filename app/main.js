@@ -83,7 +83,7 @@ import { userCompare, resetUserCompare } from '../core/sortfn.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
-import { createAlerts, apptEntries, effortLeft, effortText } from '../core/alerts.js';
+import { createAlerts, apptEntries, apptTimes, effortLeft, effortText } from '../core/alerts.js';
 import { rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
 import { createBabel } from './ui/babel.js';
@@ -6835,10 +6835,12 @@ async function refreshAppts() {
   if (!a.silent('appt')) {
     const n = new Date();
     apptDue.forEach((d, i) => {
-      const at = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 0, d.at - (d.warn ?? a.warnMinutes()));
-      if (at.getTime() <= Date.now()) return;
-      ids.push(`serita-appt-${i}`);
-      app.notify.schedule({ id: ids.at(-1), at, title: 'Appointment', body: d.text }).catch(failure);
+      apptTimes(d.at, d.warn ?? a.warnMinutes(), a.displayInterval()).forEach((minute, k) => {
+        const at = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 0, minute);
+        if (at.getTime() <= Date.now()) return;
+        ids.push(`serita-appt-${i}-${k}`);
+        app.notify.schedule({ id: ids.at(-1), at, title: 'Appointment', body: d.text }).catch(failure);
+      });
     });
   }
   for (const id of apptAlarmIds()) if (!ids.includes(id)) app.notify.cancel(id).catch(failure);

@@ -81,7 +81,7 @@ ok(/Dentist\s+:health:$/.test(hit) && hit.includes(`${p2(soon.getHours())}:${p2(
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
 const rows = await sheet.locator('.item').allTextContents();
 const at = rows.findIndex((r) => /^Appointments/.test(r));
-ok(at >= 0 && /^Clock sound/.test(rows[at + 1]) && /^Sound/.test(rows[at + 2]) && /^Warning minutes/.test(rows[at + 3]), 'Settings, Emacs has the Alerts rows in alphabetical order');
+ok(at >= 0 && /^Clock sound/.test(rows[at + 1]) && /^Repeat interval/.test(rows[at + 2]) && /^Sound/.test(rows[at + 3]) && /^Warning minutes/.test(rows[at + 4]), 'Settings, Emacs has the Alerts rows in alphabetical order');
 ok(/init file/.test(rows[at]), 'Appointments shows that the init file turned it on');
 // the rows keep what they are given: a row the init file does not set is saved, shown and read back (Sound, Clock sound and Warning minutes)
 await sheet.locator('.item', { hasText: /^Sound/ }).click();

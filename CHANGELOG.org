@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.98
+Appointment reminders on the phone now repeat. Serita scheduled a single system notification at the warning time, so the Repeat interval (appt-display-interval, default 3) never reached the notification tray; it now schedules one at the warning time and every interval after, up to the appointment, as Emacs does.
+Verified: the alerts unit test (apptTimes), the alerts, alertinterval and apptrepeat browser tests; the full unit run.
+
 * 0.17.97
 LaTeX export takes org-latex-packages-alist, so (add-to-list 'org-latex-packages-alist '("document" "ragged2e" t)) in the init file, or Settings, Emacs, LaTeX packages, gives ragged-right text; with-eval-after-load and featurep now work as in Emacs for the features Serita has. Settings, Emacs, Alerts has a Repeat interval row for appt-display-interval, and (setq appt-active t) is documented as what (appt-activate 1) does here. The README follows a day of use.
 Verified: the latex-packages and alerts unit tests; the latexpackages and alertinterval browser tests; the full unit run.

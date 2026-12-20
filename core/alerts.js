@@ -30,6 +30,13 @@ export function apptText(e) {
  * The appointments of a day from the agenda's entries: today's timed SCHEDULED, DEADLINE and plain active timestamps (a range counts at its start), not done, not repeated.
  * @returns {{ at: number, text: string, key: string }[]} at is the minute of the day
  */
+/** The minutes of the day an appointment shows at: its warning time ahead, then every appt-display-interval minutes until the appointment itself, as appt-check does. */
+export function apptTimes(at, warn, interval) {
+  const out = [];
+  for (let m = at - warn; m <= at; m += interval) out.push(m);
+  return out;
+}
+
 export function apptEntries(entries, warnOf = () => null) {
   const out = [];
   for (const e of entries) {
@@ -83,6 +90,8 @@ export function createAlerts({ functions = '', alerts = '', settings = {}, sched
   return {
     errors,
     /** appt-message-warning-time, in minutes. */
+    /** appt-display-interval, in minutes. */
+    displayInterval: () => { const n = get('appt-display-interval', 3); return typeof n === 'number' && n > 0 ? n : 3; },
     warnMinutes: () => { const n = get('appt-message-warning-time', 12); return typeof n === 'number' && n >= 0 ? n : 12; },
     /** Whether appointment alerts are on: after (appt-activate 1) or the Settings row. */
     apptActive: () => get('appt-active', null) !== null && get('appt-active', null) !== false,
@@ -108,7 +117,7 @@ export function createAlerts({ functions = '', alerts = '', settings = {}, sched
     /** appt-check: shows the appointments that are within the warning time and not shown lately; returns whether any was. `due` is [{ at, text, key }], `minute` the minute of the day, `date` the day. */
     apptCheck(due, minute, date, shown = new Map()) {
       const warn = this.warnMinutes();
-      const interval = (() => { const n = get('appt-display-interval', 3); return typeof n === 'number' && n > 0 ? n : 3; })();
+      const interval = this.displayInterval();
       const now = [];
       for (const d of due) {
         const ahead = d.at - minute;
