@@ -91,6 +91,18 @@ A double quote inside the head is written ~\"~. The ~pre~ rule at the end lets a
 
 The same head is in the examples folder as ~print-head.html~. To use it as a file, save it with that name in the same folder as a document you have saved, and type ~print-head.html~ in HTML head. A sample tab has no folder, so there the line above is the way.
 
+** Ragged-right text in LaTeX
+LaTeX sets paragraphs justified. To set them ragged-right, add the ~ragged2e~ package to every LaTeX export with this form in your init file (Settings, Emacs, Init file), or give the entries in Settings, Emacs, LaTeX packages:
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'ox-latex
+  (add-to-list 'org-latex-packages-alist '("document" "ragged2e" t)))
+#+end_src
+
+The same with ~setq~, which replaces any earlier entries: ~(setq org-latex-packages-alist '(("document" "ragged2e" t)))~.
+
+The line in the exported file is ~\usepackage[document]{ragged2e}~, after the default packages and before any ~#+LATEX_HEADER~ line. For one document only, put ~#+LATEX_HEADER: \usepackage[document]{ragged2e}~ at its top instead.
+
 ** Pictures
 An exported page or LaTeX file names each picture by the path in its link, so the picture must be at that path beside the exported file. A link ~[[file:diagrams/overview.png]]~ needs a ~diagrams~ folder with ~overview.png~ in it next to the ~.html~ or ~.tex~ file. Copy the folder, keeping its name; LaTeX stops with "Unable to load picture" when it is missing. The examples folder has ~diagrams/overview.png~ and ~data/meeting-notes/whiteboard.jpg~ for this.
 

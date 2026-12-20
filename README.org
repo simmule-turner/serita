@@ -384,7 +384,7 @@ Example: ~contacts.org~.
 ** Alerts
 A countdown timer that ends, an appointment that is near and a clocked task that has used its Effort each show an alert: the text in the echo area and a notification (in the browser where it is allowed, and with a beep or vibration where the device has one). The Android app also sets a system alarm, which sounds with the app closed and shows the default text; your own functions run only while the app is open. Set the function to ~ignore~ to leave the alarm out.
 
-Appointment alerts are off until Settings, Alerts, Appointments is on or the init file has ~(appt-activate 1)~. They cover today's timed entries of the agenda files, ~appt-message-warning-time~ minutes ahead (12; a heading's ~APPT_WARNTIME~ property changes it for that entry).
+Appointment alerts are off until Settings, Alerts, Appointments is on or the init file has ~(appt-activate 1)~ or ~(setq appt-active t)~; Repeat interval is ~appt-display-interval~, the minutes before an appointment shows again (3). They cover today's timed entries of the agenda files, ~appt-message-warning-time~ minutes ahead (12; a heading's ~APPT_WARNTIME~ property changes it for that entry).
 
 Set a function in the init file to change what happens: ~org-timer-done-hook~ for the timer, ~appt-disp-window-function~ for an appointment, ~org-show-notification-handler~ for the timer's and the clock's text. A function replaces the default; ~ignore~ omits it. ~org-clock-sound~ beeps twice for the timer and the Effort alert. ~beep~ and ~notifications-notify~ (with ~:title~ and ~:body~) work in these functions.
 
@@ -449,6 +449,8 @@ An unresolved link stops the export and names the link and its line; ~#+OPTIONS:
 ~#+HTML_HEAD:~ and ~#+HTML_HEAD_EXTRA:~ put their lines into the head of the HTML page. Settings, Emacs, HTML head (~org-html-head~) sets the head of every export: a form such as ~(setq org-html-head "<style>...</style>")~ with ~\"~ for each inner quote, or the name of a file kept next to the document, such as ~print-head.html~ (a sample document has no folder, so use the form there); a ~#+HTML_HEAD:~ line replaces it.
 
 Page numbers for printing (on the Export sheet, or ~#+OPTIONS: print:t~) adds paged.js and a page style, so a browser's Print to PDF numbers the pages and the table of contents shows each page number. For LaTeX, Print layout (or ~print:t~) writes a file for ~xelatex~ with 1 inch margins, the article class, DejaVu fonts, tables whose columns wrap, wrapped code and code words that break at ~-~, ~/~ and ~_~.
+
+LaTeX packages for every export go in ~org-latex-packages-alist~ (Settings, Emacs, LaTeX packages, or the init file): ~(add-to-list 'org-latex-packages-alist '("document" "ragged2e" t))~ sets the text ragged-right; ~with-eval-after-load~ around it works as in Emacs.
 
 Pictures: an exported page or LaTeX file names each picture by the path in its link (~[[file:diagrams/map.png]]~), so keep the picture at that path beside the exported file; LaTeX stops with Unable to load picture when it is missing. ~export.org~ has a head for printing as a ~(setq org-html-head "<style>...</style>")~ line for the init file; the same style is in the examples folder as ~print-head.html~, a file to keep beside a saved document and name in HTML head.
 

@@ -173,3 +173,20 @@ test('the init file passes its hooks, handlers and variables on, and its setting
   assert.equal(a.warnMinutes(), 20);
   assert.equal(log.filter((l) => l === 'beep').length, 2);
 });
+
+test('appt-display-interval comes from the init file or the Settings row, as a whole number of minutes', async () => {
+  const { loadInit } = await import('../core/init.js');
+  const r = await loadInit({ file: 'init.el', read: async () => '(setq appt-display-interval 5)', trusted: async () => true });
+  assert.deepEqual(r.report, []);
+  assert.equal(r.settings['appt-display-interval'], '5');
+  assert.match((await loadInit({ file: 'init.el', read: async () => '(setq appt-display-interval 0)', trusted: async () => true })).report[0].message, /Expected/);
+  const D = new Date(2026, 0, 1);
+  const item = [{ at: 108, text: 'x', key: 'k' }];
+  for (const [interval, again] of [[3, 103], [7, 107]]) {
+    const a = createAlerts({ settings: { 'appt-display-interval': String(interval) } });
+    const shown = new Map();
+    assert.equal(a.apptCheck(item, 100, D, shown), true);
+    assert.equal(a.apptCheck(item, again - 1, D, shown), false, `${interval}: not before the interval`);
+    assert.equal(a.apptCheck(item, again, D, shown), true, `${interval}: again after the interval`);
+  }
+});

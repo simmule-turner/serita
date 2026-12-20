@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.97
+LaTeX export takes org-latex-packages-alist, so (add-to-list 'org-latex-packages-alist '("document" "ragged2e" t)) in the init file, or Settings, Emacs, LaTeX packages, gives ragged-right text; with-eval-after-load and featurep now work as in Emacs for the features Serita has. Settings, Emacs, Alerts has a Repeat interval row for appt-display-interval, and (setq appt-active t) is documented as what (appt-activate 1) does here. The README follows a day of use.
+Verified: the latex-packages and alerts unit tests; the latexpackages and alertinterval browser tests; the full unit run.
+
 * 0.17.96
 The export example now shows the print head as a single setq line that works from any tab, a sample included: it loads paged.js and the page style, so Print to PDF numbers the pages and the table of contents shows each page number, and long code blocks no longer leave blank pages. print-head.html in the examples folder holds the same head for use as a file beside a saved document, and the README says so.
 Verified: the examples, manual and service-worker unit tests; the line loaded through the init-file loader.

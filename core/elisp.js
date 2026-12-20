@@ -458,7 +458,10 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   SPECIAL['setq-default'] = SPECIAL.setq;
   // easy-menu-define SYMBOL MAPS DOC MENU: the menu is kept as data; it is not attached to a keymap
   // Features the app implements load silently; any other feature is reported as not supported
-  const FEATURES = new Set(['org', 'org-capture', 'org-agenda', 'org-clock', 'org-table', 'org-element', 'ol', 'cl-lib', 'subr-x', 'seq', 'easymenu']);
+  const FEATURES = new Set(['org', 'org-capture', 'org-agenda', 'org-clock', 'org-table', 'org-element', 'ol', 'ox', 'ox-html', 'ox-latex', 'ox-ascii', 'ox-icalendar', 'cl-lib', 'subr-x', 'seq', 'easymenu']);
+  // Every feature Serita has is already loaded, so the body runs at once; for a feature it does not have, as in Emacs, it never runs
+  SPECIAL['with-eval-after-load'] = (a, env) => (FEATURES.has(sym(ev(a[0], env))) ? evalBody(a.slice(1), env) : null);
+  FUNCS.featurep = (f) => (FEATURES.has(sym(f)) ? true : null);
   SPECIAL.require = (a, env) => { const f = sym(ev(a[0], env)); if (!FEATURES.has(f)) throw new Error(`void-function ${f === 'transient' ? 'require transient' : `require ${f}`}`); return ev(a[0], env); };
   SPECIAL['easy-menu-define'] = (a, env) => { const n = sym(a[0]); globals.set(n, ev(a[3], env)); return a[0]; };
 

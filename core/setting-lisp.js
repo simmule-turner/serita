@@ -77,6 +77,7 @@ const VARS = {
   'appt-active': ['word', 'nil', BOOL],
   'appt-audible': ['word', 't', BOOL],
   'appt-message-warning-time': ['int', '12'],
+  'appt-display-interval': ['int', '3'],
   'org-clock-sound': ['word', 'nil', [['t', 'Beep'], ['nil', 'Off']]],
   'org-provide-todo-statistics': ['word', 't', [['t', 'Tasks'], ["'all-headlines", 'All headings'], ['nil', 'Off']]],
   'epa-file-cache-passphrase-for-symmetric-encryption': ['word', 'nil', BOOL],
@@ -127,6 +128,7 @@ const VARS = {
   'org-refile-allow-creating-parent-nodes': ['word', 'nil', [['nil', 'Not allowed'], ["'confirm", 'Ask'], ['t', 'Allowed']]],
   'holiday-local-holidays': ['forms', 'nil'],
   'org-html-head': ['text', '""'],
+  'org-latex-packages-alist': ['forms', 'nil'],
 };
 
 /** The rows of Settings, Emacs, and the variables each sets; a row with no entry here has no Lisp form. */
@@ -152,7 +154,7 @@ const ROWS = {
   'shift-select': ['org-support-shift-select'], 'link-abbrev': ['org-link-abbrev-alist'], 'agenda-sorting': ['org-agenda-sorting-strategy'], 'agenda-user-cmp': ['org-agenda-cmp-user-defined'], 'agenda-tags-column': ['org-agenda-tags-column'], 'habit-column': ['org-habit-graph-column'], 'habit-preceding': ['org-habit-preceding-days'], 'habit-following': ['org-habit-following-days'], 'habit-show': ['org-habit-show-habits'], 'habit-today-only': ['org-habit-show-habits-only-for-today'], 'habit-all-today': ['org-habit-show-all-today'], 'habit-green': ['org-habit-show-done-always-green'], 'habit-today-glyph': ['org-habit-today-glyph'], 'habit-done-glyph': ['org-habit-completed-glyph'], 'habit-past-days': ['org-habit-scheduled-past-days'], 'org-modules': ['org-modules'], 'modules': ['org-modules'], 'priority-highest': ['org-priority-highest'], 'priority-lowest': ['org-priority-lowest'], 'priority-default': ['org-priority-default'], 'time-grid-spec': ['org-agenda-time-grid'], 'grid-now': ['org-agenda-show-current-time-in-grid'], 'grid-now-text': ['org-agenda-current-time-string'], 'notime-late': ['org-sort-agenda-notime-is-late'], 'noeffort-high': ['org-sort-agenda-noeffort-is-high'], 'link-search': ['org-link-search-must-match-exact-headline'],
   'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'search-context': ['serita-agenda-search-context'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
   'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
-  'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'],
+  'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'], 'latex-packages': ['org-latex-packages-alist'],
   // Rows whose setting holds several setq forms as text
   refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],

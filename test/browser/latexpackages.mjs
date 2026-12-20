@@ -1,0 +1,24 @@
+// Settings, Emacs, LaTeX packages holds the entries of org-latex-packages-alist, and the LaTeX export uses them.
+import { start } from './harness.mjs';
+const { base, browser, close } = await start();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('FAIL: page error', e.message));
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+const ok = (c, m) => console.log(c ? `ok: ${m}` : `FAIL: ${m}`);
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'org-latex-packages-alist': '("document" "ragged2e" t)' })));
+await page.reload(); await page.waitForSelector('.tab.current');
+const s = page.locator('.sheet'); const b = (n) => s.last().getByRole('button', { name: n, exact: true });
+await page.click('#btn-files'); await b('Sample documents').click();
+await s.last().locator('.item', { hasText: 'export.org' }).click(); await page.waitForTimeout(500);
+await page.click('#btn-menu'); await b('Export').click();
+await s.last().getByRole('button', { name: /Format/ }).click(); await b('LaTeX').click();
+await b('Export').click(); await page.waitForTimeout(1500);
+const out = await s.last().innerText();
+ok(out.includes('\\usepackage[document]{ragged2e}'), 'the LaTeX export has the ragged2e package');
+await page.keyboard.press('Escape');
+await page.click('#btn-menu'); await b('Settings').click();
+await s.last().getByPlaceholder(/Search/i).fill('ragged'); await page.waitForTimeout(300);
+ok(await s.last().getByText('LaTeX packages').count() > 0, 'Settings finds LaTeX packages by ragged');
+await s.last().getByText('LaTeX packages').first().click(); await page.waitForTimeout(400);
+ok((await s.last().innerText() + await s.last().locator('textarea, input').evaluateAll((e) => e.map((x) => x.value).join(' '))).includes('ragged2e'), 'its row opens an editor with the entries');
+await close();

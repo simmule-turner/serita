@@ -63,6 +63,7 @@ export function createAlerts({ functions = '', alerts = '', settings = {}, sched
   const run = (text) => { for (const f of readForms(text)) lisp.evaluate(f); };
   const num = (k) => (settings[k] !== undefined && settings[k] !== '' && Number.isFinite(Number(settings[k])) ? settings[k] : null);
   if (num('appt-message-warning-time') !== null) run(`(setq appt-message-warning-time ${num('appt-message-warning-time')})`);
+  if (num('appt-display-interval') !== null) run(`(setq appt-display-interval ${num('appt-display-interval')})`);
   if (settings['appt-active'] === 't') run('(setq appt-active t)');
   if (settings['appt-audible'] === 'nil') run('(setq appt-audible nil)');
   if (settings['org-clock-sound'] === 't') run('(setq org-clock-sound t)');

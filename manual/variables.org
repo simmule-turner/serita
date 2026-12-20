@@ -126,7 +126,7 @@ A function of three strings, the minutes, the date and the text of an appointmen
 ** appt-display-format
 ~window~ (the default) calls ~appt-disp-window-function~; ~echo~ shows the text in the echo area; ~nil~ shows nothing. Init file only.
 ** appt-display-interval
-Minutes between two showings of the same appointment. Default: ~3~. Init file only.
+Minutes between two showings of the same appointment. Default: ~3~. Settings: Repeat interval.
 ** org-clock-sound
 ~t~ beeps twice when a timer ends or a clocked task reaches its Effort. Default: ~nil~. Settings: Clock sound. A sound file name turns it off.
 ** org-show-notification-handler
@@ -201,6 +201,8 @@ Where refile can send a subtree: files with ~:maxlevel~, ~:level~, ~:tag~, ~:tod
 Settings, Emacs, Export.
 ** org-html-head
 HTML for the head of every HTML export, on one line, or the name of a file that holds it. A ~#+HTML_HEAD:~ line in a document replaces it. Default: none. Settings: HTML head.
+** org-latex-packages-alist
+Packages added to every LaTeX export, after the default packages and before any ~#+LATEX_HEADER:~ line. A cell is ~("options" "package" snippet-flag compilers)~, written ~\usepackage[options]{package}~, and left out when a compilers list does not name the compiler; a string is inserted as it is. ~(add-to-list 'org-latex-packages-alist '("document" "ragged2e" t))~ sets the text ragged-right. Default: none. Settings: LaTeX packages.
 * iCalendar
 Settings, Emacs, iCalendar. They apply to the iCalendar export of a buffer and of the agenda files.
 ** org-icalendar-exclude-tags

@@ -62,7 +62,7 @@ SCHEDULED: <2026-12-19 Sat 14:00>
 (setq appt-message-warning-time 15)
 (setq appt-display-interval 5)
 #+end_src
-The APPT_WARNTIME property of a heading overrides the warning time for that entry. ~appt-display-interval~ is how many minutes pass before the same appointment shows again (3).
+The APPT_WARNTIME property of a heading overrides the warning time for that entry. ~appt-display-interval~ is how many minutes pass before the same appointment shows again (3); Settings, Emacs, Alerts, Repeat interval sets it too. ~(setq appt-active t)~, which is Settings, Alerts, Appointments, does what ~(appt-activate 1)~ does.
 
 ** Skip the quiet ones, notify the others
 The function gets one appointment as three strings, several as three lists.

@@ -159,6 +159,7 @@ const SIMPLE = {
   'org-checkbox-hierarchical-statistics': ['org-checkbox-hierarchical-statistics', bool],
   'org-hierarchical-todo-statistics': ['org-hierarchical-todo-statistics', bool],
   'org-timer-default-timer': ['org-timer-default-timer', text],
+  'appt-display-interval': ['appt-display-interval', (v) => { if (!Number.isInteger(v) || v < 1) throw new Error('Expected a whole number of minutes, 1 or more'); return String(v); }],
   'appt-active': ['appt-active', bool],
   'appt-audible': ['appt-audible', bool],
   'org-clock-sound': ['org-clock-sound', (v) => (v === null || v === true ? word(v) : 'nil')], // a sound file cannot be played here, so a name turns the sound off
@@ -180,6 +181,13 @@ const SIMPLE = {
   'org-clock-into-drawer': ['org-clock-into-drawer', (v) => (typeof v === 'string' ? v : Number.isInteger(v) ? String(v) : v === null ? 'nil' : ''), ],
   'org-duration-format': ['org-duration-format', (v) => printLisp(v)],
   'org-html-head': ['org-html-head', text],
+  // (("options" "package" snippet-flag compilers) "text inserted as it is" ...) held as the entries' text
+  'org-latex-packages-alist': ['org-latex-packages-alist', (v) => {
+    if (v === null) return '';
+    if (!Array.isArray(v)) throw new Error('Expected a list of ("options" "package") entries or strings');
+    for (const e of v) if (typeof e !== 'string' && !(Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && (e.length < 4 || e[3] === null || Array.isArray(e[3])))) throw new Error('Expected ("options" "package" snippet-flag compilers) or a string');
+    return v.map(printLisp).join(' ');
+  }],
   'org-duration-units': ['org-duration-units', (v) => printLisp(v)],
   // ((done . "CLOSING NOTE %t") (state . "State %-12s from %-12S %t") ...) held as JSON; a kind that is left out keeps its Emacs heading
   'org-log-note-headings': ['org-log-note-headings', (v) => {
@@ -303,7 +311,9 @@ export async function loadInit({ file, read, trusted, now }) {
         }
         if (Array.isArray(form) && DEFINERS.has(sym(form[0]))) throw new Error(`void-function ${sym(form[0])}`);
         lisp.evaluate(form);
+        const note = (form) => {
         const head = Array.isArray(form) ? sym(form[0]) : null;
+        if (head === 'with-eval-after-load') { if (lisp.evaluate([{ sym: 'featurep' }, form[1]])) for (const f of form.slice(2)) note(f); return; }
         if (head === 'defun') defuns.set(sym(form[1]), src.slice(start, end));
         else if (head === 'easy-menu-define') menuForm = src.slice(start, end);
         else if (head === 'add-hook' || head === 'remove-hook') { if (ALERT_HOOKS.has(sym(lisp.evaluate(form[1])))) alertForms.push(src.slice(start, end)); }
@@ -312,6 +322,8 @@ export async function loadInit({ file, read, trusted, now }) {
         else if (head === 'add-to-list') touched.add(sym(lisp.evaluate(form[1])));
         else if (head === 'defvar' && form.length > 2) { touched.add(sym(form[1])); userVars.add(sym(form[1])); alertForms.push(src.slice(start, end)); }
         else if (head === 'defconst') alertForms.push(src.slice(start, end));
+        };
+        note(form);
       } catch (e) {
         const m = e.message ?? String(e);
         report.push({ kind: 'error', file: name, line, message: /^void-function /.test(m) ? `Not supported: ${m.slice('void-function '.length)}` : m });

@@ -2,6 +2,7 @@
 // exportLatex(text, options) returns the LaTeX for one buffer; `body: true` leaves out the document preamble and \end{document}.
 
 import { ENTITIES } from './entities.js';
+import { readForms } from './lisp-read.js';
 import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments } from './export-common.js';
@@ -437,6 +438,16 @@ function latexKeywords(text) {
 }
 
 // The print layout: page margins, a font with the arrows and symbols, wrapped code, breakable URLs (compile with xelatex or lualatex).
+/** The lines org-latex-packages-alist adds after the default packages: a string as it is, a cell as \\usepackage[options]{package}, left out when its compilers list does not name the compiler. */
+function packageLines(text, compiler) {
+  let out = '';
+  for (const e of readForms(text ?? '')) {
+    if (typeof e === 'string') out += `${e}\n`;
+    else if (Array.isArray(e)) { if (Array.isArray(e[3]) && !e[3].includes(compiler)) continue; out += `\\usepackage${e[0] === '' ? '' : `[${e[0]}]`}{${e[1]}}\n`; }
+  }
+  return out;
+}
+
 const PRINT_FONTS = '\\usepackage[margin=1in]{geometry}\n\\usepackage{fontspec}\n\\setmainfont{DejaVu Serif}\n\\setsansfont{DejaVu Sans}\n\\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]\n';
 const PRINT_SETUP = '\\usepackage{array}\n\\usepackage{xurl}\n\\usepackage{fvextra}\n\\fvset{breaklines=true,breakanywhere=true,fontsize=\\small}\n\\setlength{\\emergencystretch}{3em}\n';
 
@@ -559,7 +570,7 @@ ${ctx.print ? PRINT_FONTS : kw.compiler === 'xelatex' ? '' : kw.compiler === 'lu
 \\usepackage[normalem]{ulem}
 ${(kw.compiler === 'xelatex' || kw.compiler === 'lualatex') && !ctx.print ? '' : '\\usepackage{amsmath}\n\\usepackage{amssymb}\n'}\\usepackage{capt-of}
 \\usepackage{hyperref}
-${typeof o.num === 'number' ? `\\setcounter{secnumdepth}{${o.num}}\n` : ''}${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}${o.subtitle && sub === null ? `\\\\\\medskip\n\\large ${esc(o.subtitle)}` : ''}}
+${packageLines(opts.packages, kw.compiler)}${typeof o.num === 'number' ? `\\setcounter{secnumdepth}{${o.num}}\n` : ''}${ctx.print ? PRINT_SETUP : ''}${[...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('')}${authorLine}${dateLine}\\title{${esc(docTitle)}${o.subtitle && sub === null ? `\\\\\\medskip\n\\large ${esc(o.subtitle)}` : ''}}
 \\hypersetup{
  pdfauthor={${esc(typeof (o.raw?.author ?? o.author) === 'string' ? (o.raw?.author ?? o.author) : opts.user ?? '')}},
  pdftitle={${esc(docTitle)}},
