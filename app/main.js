@@ -1472,7 +1472,7 @@ function browse({ mode, suggested = '', current = null }) {
 // ---- Sample documents -----------------------------------------------------------------------------
 
 const SAMPLES = [
-  ['contents', 'Examples contents', 'Every example, linked'], ['guide', 'Examples guide', 'Every example in one document'],
+  ['contents', 'Examples contents', 'Every example, linked'], ['guide', 'Examples guide', 'All examples here'],
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['alerts', 'Alerts', 'Timer, appointments, effort'], ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
@@ -1482,12 +1482,18 @@ const SAMPLES = [
   ['editing', 'Editing cookbook', 'Headings, lists, tables'], ['vcards', 'Contacts as vCards', 'Export, flat and tree'], ['holidays', 'Holidays', 'A month of holidays'], ['plots', 'Plotting a table', 'C-c " g'],
 ];
 
+/** The catalog (contents, guide) first, then the other examples by file name. */
+function sampleOrder() {
+  const first = ['contents', 'guide'];
+  return [...first.map((f) => SAMPLES.find(([n]) => n === f)), ...SAMPLES.filter(([n]) => !first.includes(n)).sort((a, b) => (`${a[0]}.org` < `${b[0]}.org` ? -1 : 1))];
+}
+
 /** The list of examples. Returns the chosen file, or undefined. */
 function askSample() {
   return panel((sheet, close) => {
     put(sheet, h('h2', {}, 'Sample documents'),
       h('p', {}, 'Open one to try Serita. It opens as a new tab and is saved only if you save it.'),
-      h('div', { class: 'list' }, SAMPLES.map(([file, label, hint]) => h('button', { class: 'item', onclick: () => close(file) }, h('span', {}, label), h('span', { class: 'meta' }, `${hint} ›`)))),
+      h('div', { class: 'list' }, sampleOrder().map(([file, label, hint], i) => h('button', { class: i === 2 ? 'item sample-first' : 'item', onclick: () => close(file) }, h('span', {}, `${file}.org`), h('span', { class: 'meta' }, `${i < 2 ? hint : label} ›`)))),
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Start empty')));
   });
 }
@@ -1969,7 +1975,7 @@ async function settings() {
     else if (what === 'syncing') await syncingSheet();
     else if (what === 'emacs-settings') await emacsSettings();
     else if (what === 'appearance') await appearance();
-    else if (what === 'debugging') await debugging();
+    else if (what === 'debugging') await debugging('Settings');
     else if (what === 'export') { await exportDialog(); return; }
     else { $('import-file').click(); return; }
   }
@@ -2165,7 +2171,7 @@ function settingsIndex() {
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('tools') ? 'Tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
   return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), look('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'grid size org-table-widget-font-size'), look('Table row spacing', `${tableRowSpacing()}px`, 'grid padding org-table-widget-row-spacing'), ...appearanceRows,
-    { where: 'Debug', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging() },
+    { where: 'Debug', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging('Settings') },
     { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => { await exportDialog(); return 'closed'; } },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
 }
@@ -2640,7 +2646,7 @@ async function builtinMenu() {
   else if (what === 'settings') await settings();
   else if (what === 'info') await openInfo();
   else if (what === 'help') await openHelp();
-  else if (what === 'debugging') { if ((await debugging('Menu')) === 'back') await builtinMenu(); }
+  else if (what === 'debugging') await debugging();
 }
 
 /** The Help button of the Menu: README.org in a read-only tab, or that tab when it is already open. */
@@ -3898,14 +3904,33 @@ async function completeAtPoint() {
 /** C-c C-n, C-c C-p, C-c C-f, C-c C-b and C-c C-u: moves the cursor to another heading. */
 function headingMotion(how, dir = 1) {
   if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
-  const { line } = kindAtCursor();
-  const heads = cur.a.heads;
   try {
-    if (how === 'visible') {
-      const r = visibleHeading(heads, hiddenLines(cur.a.foldables, currentBuffer().folds), line, dir);
-      if (r.edge) goTo(r.edge === 'end' ? editor.value.length : 0); else placeCursor(r.line);
-    } else if (how === 'same') { const to = sameLevelHeading(heads, line, dir); placeCursor(to ?? line); } else placeCursor(upHeading(heads, line));
+    const r = headingTarget(how, dir, kindAtCursor().line);
+    if (r.edge) goTo(r.edge === 'end' ? editor.value.length : 0); else placeCursor(r.line);
   } catch (e) { failure(e); }
+}
+
+/** Where a heading motion goes from a line: { line }, or { edge } at the top or bottom of the buffer. */
+function headingTarget(how, dir, line) {
+  const heads = cur.a.heads;
+  if (how === 'visible') return visibleHeading(heads, hiddenLines(cur.a.foldables, currentBuffer().folds), line, dir);
+  if (how === 'same') return { line: sameLevelHeading(heads, line, dir) ?? line };
+  return { line: upHeading(heads, line) };
+}
+
+/** What the heading and element keys do in the Outline view's god-mode: the row to go to, { edge } at an end of the buffer, or { error }. */
+function outlineMotion(command, line) {
+  const text = currentBuffer().text;
+  try {
+    if (command === 'next-visible-heading') return headingTarget('visible', 1, line);
+    if (command === 'previous-visible-heading') return headingTarget('visible', -1, line);
+    if (command === 'forward-heading-same-level') return headingTarget('same', 1, line);
+    if (command === 'backward-heading-same-level') return headingTarget('same', -1, line);
+    if (command === 'up-heading') return headingTarget('up', 1, line);
+    const r = (command === 'forward-element' ? forwardElement : backwardElement)(text, lineOffset(text, line));
+    if (r.error) return { error: r.error };
+    return { line: text.slice(0, r.pos).split('\n').length - 1 };
+  } catch (e) { return { error: e.message }; }
 }
 
 /** Org's message when a command needs a heading and the cursor is above the first one. */
@@ -8094,7 +8119,7 @@ function layerCheck() {
   layerReport = out;
 }
 
-async function debugging(back = 'Settings') {
+async function debugging(back) {
   const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub']];
   const COUNTS = [25, 50, 100, 300];
   const shown = () => [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)];
@@ -8114,7 +8139,7 @@ async function debugging(back = 'Settings') {
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
         h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
-        h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)));
+        back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'back') return 'back';
@@ -8190,7 +8215,7 @@ const commandLabel = (command) => PALETTE.find((e) => e.command === command)?.la
 const godInput = $('godinput');
 const textTarget = createTextTarget({ keys: TEXT_KEYS, keymap, editor, mirror: $('mirror'), tint: $('godline'), h, focusPoint, focusEditor, pressKey, runChord, invoke, inTable,
   active: () => viewMode() === 'text' && !currentBuffer()?.kind });
-const outlineTarget = createOutlineTarget({ onPaint: () => godControl.refresh(), tableField: (text, line, c) => table.fieldIndex(text, line, c)?.field ?? null, keys: TEXT_KEYS, keymap, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
+const outlineTarget = createOutlineTarget({ onPaint: () => godControl.refresh(), tableField: (text, line, c) => table.fieldIndex(text, line, c)?.field ?? null, keys: TEXT_KEYS, keymap, motion: outlineMotion, root: $('outline'), analysis: () => cur.a, buffer: currentBuffer, setFolds: (id, folds) => session.setFolds(id, folds),
   stepFold, openArchived: () => openArchived(), message: (...a) => message(...a), beep: () => beep(), runCommand: (c) => runCommand(c),
   active: () => viewMode() === 'outline' && !currentBuffer()?.kind });
 const infoTargets = {};

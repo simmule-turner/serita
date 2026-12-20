@@ -618,6 +618,16 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.96 (Print head example)
+
+- Original documentation and examples: the printing section of `examples/export.org`, `examples/print-head.html` (CC0, written for this project) and the Export paragraph of `README.org`.
+
+### 0.17.95 (God-mode keys, Sample documents list, README)
+
+- Original code, from the project's own design: the C-g key and its outline blocks in `app/ui/godmode.js` and `app.css`, the row motion keys in `app/ui/godtargets.js` and `app/main.js`, the Sample documents order and the Debug sheet in `app/main.js`.
+- Original tests: `test/browser/godquit.mjs`, `test/browser/godbuffer.mjs`, `test/browser/godmotion.mjs`; changes to `test/browser/sample-guide.mjs`, `test/browser/godmode.mjs`, `test/browser/menuhelp.mjs`, `test/browser/commands.mjs` and `test/browser/info.mjs`.
+- Original documentation and examples: `README.org`, the printing section of `examples/export.org` and `examples/print-head.html` (CC0, written for this project).
+
 ### 0.17.94 (Sheet consistency, print style, iCalendar bodies)
 
 - Original code: the sheet title, Import and Cancel order in `app/main.js`, the print style in `core/export-html.js`, and the body, footnote, link and comment handling in `core/export-ics.js`, `core/export-ascii.js` and `core/export-common.js`.

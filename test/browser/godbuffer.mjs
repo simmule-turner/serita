@@ -1,0 +1,23 @@
+// In god-mode, M-< and M-> go to the top and the bottom of the buffer, in the Text view and in the Outline view.
+import { start } from './harness.mjs';
+const { base, browser, close } = await start();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('FAIL: page error', e.message));
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.emacsKeys': 'true' }))); await page.reload(); await page.waitForSelector('.tab.current');
+const ok = (c, m) => console.log(c ? `ok: ${m}` : `FAIL: ${m}`);
+await page.click('#btn-files'); await page.getByRole('button', { name: 'Sample documents', exact: true }).click();
+await page.locator('.item', { hasText: 'outline.org' }).click(); await page.waitForTimeout(500);
+const pos = () => page.evaluate(() => { const e = document.querySelector('#editor'); return [e.selectionStart, e.value.length]; });
+await page.locator('#editor').focus(); await page.keyboard.press('Control+Home');
+await page.click('#godbtn'); const pad = page.locator('#godpad'); await pad.waitFor();
+const meta = (k) => pad.locator('button', { hasText: /^g$/ }).click().then(() => page.keyboard.press(k)).then(() => page.waitForTimeout(300));
+await meta('>'); const [end, len] = await pos(); ok(end === len, 'Text view: M-> goes to the end');
+await meta('<'); ok((await pos())[0] === 0, 'Text view: M-< goes to the start');
+await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('btn-view').click());
+await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click(); await page.click('#godbtn'); await page.waitForTimeout(400);
+const cur = () => page.evaluate(() => document.querySelector('.godcur')?.dataset.line);
+const lines = await page.evaluate(() => [...document.querySelectorAll('.ol-head, .ol-line:not(.blank)')].map((r) => r.dataset.line));
+await meta('>'); ok(await cur() === lines[lines.length - 1], 'Outline view: M-> goes to the last row');
+await meta('<'); ok(await cur() === lines[0], 'Outline view: M-< goes to the first row');
+await close();

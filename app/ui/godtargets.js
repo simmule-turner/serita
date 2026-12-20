@@ -60,13 +60,43 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
  * on screen, so folded text is skipped; in a table Left and Right step along the row; on a heading they fold and unfold by a level. Return does what a
  * tap on the row does.
  */
-export function createOutlineTarget({ onPaint, tableField, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
+const ROW_MOTION = new Set(['beginning-of-buffer', 'end-of-buffer', 'scroll-up', 'scroll-down', 'next-visible-heading', 'previous-visible-heading', 'forward-heading-same-level', 'backward-heading-same-level', 'up-heading', 'forward-element', 'backward-element']);
+
+export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
   let head = null;
   let col = 0;
   let on = false;
   const stops = () => [...root.querySelectorAll('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]')];
   const cells = (tr) => [...tr.querySelectorAll('td:not(.num) .cell')];
   const here = () => stops().find((e) => Number(e.dataset.line) === head);
+  /** Goes to the visible row at or after a line (before it, going back), or says why not. */
+  const goToLine = (line, dir) => {
+    const all = stops();
+    const next = dir > 0 ? all.find((e) => Number(e.dataset.line) >= line) ?? all[all.length - 1] : [...all].reverse().find((e) => Number(e.dataset.line) <= line) ?? all[0];
+    if (next) { head = Number(next.dataset.line); target.paint(true); }
+  };
+  /** The keys that move point by buffer, page, heading or element; the row tinted is point. */
+  function rowMotion(command) {
+    const all = stops();
+    if (!all.length) return;
+    const i = Math.max(0, all.findIndex((e) => Number(e.dataset.line) === head));
+    if (command === 'beginning-of-buffer' || command === 'end-of-buffer') { goToLine(command === 'end-of-buffer' ? Infinity : -1, command === 'end-of-buffer' ? 1 : -1); return; }
+    if (command === 'scroll-up' || command === 'scroll-down') {
+      const dir = command === 'scroll-up' ? 1 : -1;
+      const box = root.getBoundingClientRect();
+      const shown = all.filter((e) => { const b = e.getBoundingClientRect(); return b.bottom > box.top && b.top < box.bottom; }).length;
+      const n = Math.max(1, shown - 2);
+      if ((dir > 0 && i === all.length - 1) || (dir < 0 && i === 0)) { message(dir > 0 ? 'End of buffer' : 'Beginning of buffer', true); beep(); return; }
+      head = Number(all[Math.max(0, Math.min(all.length - 1, i + dir * n))].dataset.line);
+      target.paint(true);
+      return;
+    }
+    const dir = /^(previous|backward|up)/.test(command) ? -1 : 1;
+    const r = motion(command, head ?? Number(all[0].dataset.line));
+    if (r.error) { message(r.error === 'end-of-buffer' ? 'End of buffer' : r.error === 'beginning-of-buffer' ? 'Beginning of buffer' : r.error, true); beep(); return; }
+    if (r.edge) { goToLine(r.edge === 'end' ? Infinity : -1, r.edge === 'end' ? 1 : -1); return; }
+    goToLine(r.line, command === 'up-heading' ? -1 : dir);
+  }
   const target = {
     id: 'outline', keys,
     pending: () => keymap.pending(),
@@ -129,6 +159,7 @@ export function createOutlineTarget({ onPaint, tableField, keys, keymap, root, a
       }
       const r = keymap.press(chord);
       if (r.kind === 'run' && (r.command === 'next-line' || r.command === 'previous-line')) { target.arrow(r.command === 'next-line' ? '<down>' : '<up>'); keymap.reset(); }
+      else if (r.kind === 'run' && ROW_MOTION.has(r.command)) { keymap.reset(); rowMotion(r.command); }
       else if (r.kind === 'run') { message(''); await runCommand(r.command); if (document.getElementById('message').classList.contains('error')) beep(); }
       else if (r.kind === 'prefix') message(r.echo);
       else { message(r.echo ?? `${chord} is undefined`, true); beep(); }

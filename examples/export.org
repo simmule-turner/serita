@@ -78,3 +78,19 @@ Try [[gh:org/x][an abbreviation]], then export with #+OPTIONS: d:t stat:nil ':t 
 * Syncing the agenda to a calendar
 Settings, Syncing sends what the Agenda shows, from Days back to Days ahead, to a CalDAV calendar, and your contacts files to a CardDAV address book. Set the two addresses (for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/), tick Use WebDAV credentials or enter a user name and password, and press Sync. The agenda's own settings (diary, holidays, birthdays) decide what is sent, and the Emacs, iCalendar settings include body and exclude tags apply to each event.
 <2026-12-14 Mon 09:30-10:30> Dentist; this line becomes one event the next time Sync runs.
+
+* Printing and pictures
+** A head for printing
+Put this line in your init file (Settings, Emacs, Init file), or paste it into Settings, Emacs, HTML head. Every HTML export then loads paged.js and a page style, so Print to PDF in a browser numbers the pages and the table of contents shows each page number. It works from any tab, this sample included, and needs a connection when you print:
+
+#+begin_src emacs-lisp
+(setq org-html-head "<script src=\"https://unpkg.com/pagedjs@0.4.3/dist/paged.polyfill.min.js\"></script><style>#text-table-of-contents li { break-inside: auto; page-break-inside: auto } @page { size: Letter; margin: 0.6in; @bottom-center { content: counter(page) \" / \" counter(pages); font-size: 9pt } } html { font-size: 70% } #text-table-of-contents a { display: flex; border-bottom: 1px dotted #999; margin-top: 2px; text-decoration: none; color: inherit } #text-table-of-contents a::after { content: target-counter(attr(href url), page); margin-left: auto; padding-left: 1em } #text-table-of-contents ul { list-style: none } #table-of-contents { break-after: page } pre { white-space: pre-wrap; overflow: visible; }</style>")
+#+end_src
+
+A double quote inside the head is written ~\"~. The ~pre~ rule at the end lets a long block of code run across pages; without it a printed page can come out blank. Page numbers for printing on the Export sheet writes the same head without any setting.
+
+The same head is in the examples folder as ~print-head.html~. To use it as a file, save it with that name in the same folder as a document you have saved, and type ~print-head.html~ in HTML head. A sample tab has no folder, so there the line above is the way.
+
+** Pictures
+An exported page or LaTeX file names each picture by the path in its link, so the picture must be at that path beside the exported file. A link ~[[file:diagrams/overview.png]]~ needs a ~diagrams~ folder with ~overview.png~ in it next to the ~.html~ or ~.tex~ file. Copy the folder, keeping its name; LaTeX stops with "Unable to load picture" when it is missing. The examples folder has ~diagrams/overview.png~ and ~data/meeting-notes/whiteboard.jpg~ for this.
+

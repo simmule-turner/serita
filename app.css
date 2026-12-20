@@ -365,6 +365,8 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godpad .gd { background: #121212; border-radius: 13px; }
 #godpad .gb.ext { left: 172px; top: 0; width: 56px; height: 52px; }
 #godpad .gd.ext { left: 175px; top: 3px; width: 50px; height: 46px; }
+#godpad .gb.ext.left { left: 76px; top: 0; width: 56px; height: 52px; }
+#godpad .gd.ext.left { left: 79px; top: 3px; width: 50px; height: 46px; }
 #godpad [hidden] { display: none; }
 #godpad .gd.arm { left: 128px; top: 3px; width: 48px; height: 140px; }
 #godpad .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }
@@ -494,3 +496,5 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet .cbl { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sheet .cb { flex: none; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
 .sheet .cb.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+.sheet .item.sample-first { border-top: 6px solid var(--bar); }

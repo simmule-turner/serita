@@ -33,12 +33,14 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
   keys[0].classList.add('w32'); keys[1].classList.add('w33'); keys[4].classList.add('w32'); keys[5].classList.add('w32');
   // c` (edit the field): one tap for the C-c ` that takes several on a phone; the pad shows it only while the cursor is in a table
   const edit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Edit field', title: 'Edit field (C-c `)', hidden: true, onpointerdown: noFocus, onmousedown: noFocus, onclick: () => editField?.() }, 'c`'), 180, 6);
+  // C-g (quit) sits left of the up arrow, in a block of its own that mirrors the one of c` on the right
+  const quit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Quit (C-g)', title: 'Quit (C-g)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => send('C-g') }, 'C-g'), 82, 6);
   const extBlue = h('span', { class: 'gb ext', hidden: true });
   const extDark = h('span', { class: 'gd ext', hidden: true });
   grip.style.left = '10px'; grip.style.top = '52px';
   pad.replaceChildren(
-    extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
-    grip, up, edit, ...keys, down);
+    h('span', { class: 'gb ext left' }), extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd ext left' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
+    grip, quit, up, edit, ...keys, down);
   // The pad stays inside what can be seen: with the keyboard open the visible part is shorter, and the pad rests above the keyboard without losing the place the person gave it.
   const bounds = () => { const vv = window.visualViewport; return { w: window.innerWidth, h: vv ? vv.height + vv.offsetTop : window.innerHeight }; };
   const clamp = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));

@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.96
+The export example now shows the print head as a single setq line that works from any tab, a sample included: it loads paged.js and the page style, so Print to PDF numbers the pages and the table of contents shows each page number, and long code blocks no longer leave blank pages. print-head.html in the examples folder holds the same head for use as a file beside a saved document, and the README says so.
+Verified: the examples, manual and service-worker unit tests; the line loaded through the init-file loader.
+
+* 0.17.95
+God-mode gets a C-g key beside the up arrow, and in the Outline view M-<, M->, C-v, M-v, the C-c heading keys and M-{ M-} now move the tinted row as they move the cursor in the Text view. Sample documents lists the file names, the two catalog files first and the rest alphabetically. Debug from the Menu has an x instead of a back button. The README follows a day of use, with a Getting started, grouped Emacs keys, Security and Platforms sections, and the printing head file and picture folders are explained and shipped.
+Verified: godquit, godbuffer, godmotion, godmode, sample-guide, menuhelp, info, commands and export browser tests; the full unit run.
+
 * 0.17.94
 Sheets are consistent: View now has a title and an x, Import is just its title, the two choices and an x (its Menu button went nowhere), and Cancel is always the leftmost button of a row. Printing with page numbers no longer leaves blank pages where a long code block falls, as in the guide's Export section. iCalendar bodies and tasks follow Emacs more closely.
 Verified: sheet-consistency, views, sheets and commands browser tests; the full unit run.

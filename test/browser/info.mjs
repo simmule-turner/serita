@@ -31,7 +31,7 @@ ok((await info.locator('.itrail').innerText()).includes('Up: Top'), 'the node sh
 await info.getByRole('button', { name: /^Up:/ }).click();
 ok(await title() === '(serita) Top', 'Up goes to the parent');
 ok(await info.getByRole('button', { name: /^Next:/ }).count() === 0, 'Top has no Next');
-await info.locator('.imenu .item', { hasText: 'Files' }).first().click();
+await info.locator('.imenu .item', { hasText: /^Files/ }).first().click();
 await info.getByRole('button', { name: /^Next:/ }).click();
 ok((await title()).includes('Views'), 'Next goes to the next node at the same level');
 await info.getByRole('button', { name: /^Prev:/ }).click();

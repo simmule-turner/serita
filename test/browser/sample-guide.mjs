@@ -6,7 +6,12 @@ const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('PAGEERR', e
 await p.goto(`${base}/`); await p.waitForSelector('.tab.current');
 const s = p.locator('.sheet'); const b = (n) => s.last().getByRole('button', { name: n, exact: true });
 await p.click('#btn-files'); await b('Sample documents').click();
-await s.last().locator('.item', { hasText: 'Examples guide' }).click();
+const names = await s.last().locator('.item > span:first-child').allInnerTexts();
+const rest = names.slice(2);
+console.log(names[0] === 'contents.org' && names[1] === 'guide.org' && names.length === 39 && rest.every((n, i) => !i || rest[i - 1] < n) ? 'ok: the catalog first, then file names in order' : `FAIL: ${names.length} ${rest.find((n, i) => i && rest[i - 1] >= n)}`);
+const one = await s.last().locator('.item').evaluateAll((els) => els.every((e) => e.querySelector('.meta').scrollHeight <= e.querySelector('.meta').clientHeight + 1 && e.getBoundingClientRect().height < 60));
+console.log(one ? 'ok: every row is one line' : 'FAIL: a row wraps');
+await s.last().locator('.item', { hasText: 'guide.org' }).click();
 await p.waitForTimeout(800);
 
 await p.click('#btn-menu'); await b('Export').click();

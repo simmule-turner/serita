@@ -49,7 +49,7 @@ await page.evaluate(() => { const st = JSON.parse(localStorage.getItem('serita.s
 await page.reload(); await page.waitForSelector('.tab.current');
 await set('* Task\nbody\n* Other\n', 2);
 await page.click('#godbtn');
-await page.locator('#godpad button', { hasText: 'g' }).click();
+await page.locator('#godpad button', { hasText: /^g$/ }).click();
 ok(await visible('#godcard') && (await page.locator('#godcard').textContent()).includes('M-<up>'), 'g on the pad shows the Meta keys');
 await page.locator('#godpad button[aria-label="Down"]').click();
 ok((await value()).startsWith('* TODO Task') || (await value()).startsWith('* Other'), 'a pad arrow after g sends M-down');
