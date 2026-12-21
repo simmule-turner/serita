@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.99
+In the Outline view, a command picked from Menu, Commands (or Export) now acts on the row god-mode had selected instead of asking which heading or item. Opening the Menu ends god-mode, which had cleared the selection first, so Set a countdown timer and every other heading, item and table command asked again.
+Verified: the godheld browser test; the god-mode, commands, export and menu tests; the full unit run.
+
 * 0.17.98
 Appointment reminders on the phone now repeat. Serita scheduled a single system notification at the warning time, so the Repeat interval (appt-display-interval, default 3) never reached the notification tray; it now schedules one at the warning time and every interval after, up to the appointment, as Emacs does.
 Verified: the alerts unit test (apptTimes), the alerts, alertinterval and apptrepeat browser tests; the full unit run.

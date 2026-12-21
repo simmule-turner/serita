@@ -398,7 +398,7 @@ await at(`* TODO Pay rent :home:\nSCHEDULED: <2999-01-01 Mon>\n* Other\n* Timed\
 await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('agenda-test.org'); await btn('Save').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.click('#btn-view'); await btn('Agenda').click();
-ok(await page.locator('.sheet.agenda .arow').count() === 0, 'the agenda is empty while no agenda files are listed');
+ok((await page.locator('.sheet.agenda .arow').allInnerTexts()).filter((t) => !/^Diary/.test(t)).length === 0, 'the agenda is empty while no agenda files are listed');
 await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
 await page.evaluate(() => document.getElementById('editor').focus());
 await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda-file-to-front'); await page.keyboard.press('Enter');

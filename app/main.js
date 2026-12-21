@@ -2634,6 +2634,7 @@ function settingHelp(title) {
 
 /** The Menu button: Commands and Settings; Capture is C-c c or the Commands palette. */
 async function builtinMenu() {
+  const held = holdGod();
   const what = await choose('Main Menu', [
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
@@ -2642,8 +2643,8 @@ async function builtinMenu() {
     { label: 'Settings', value: 'settings' },
     { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debug', value: 'debugging' }], cancelInRow: true });
   if (what === 'restart') restart();
-  else if (what === 'commands') await commandPalette();
-  else if (what === 'export') await exportDispatch();
+  else if (what === 'commands') await commandPalette(held);
+  else if (what === 'export') await (held?.head != null ? withFocus({ line: outlineTarget.headingAbove(held.head) }, () => exportDispatch()) : exportDispatch());
   else if (what === 'import') await importData();
   else if (what === 'settings') await settings();
   else if (what === 'info') await openInfo();
@@ -7641,7 +7642,7 @@ async function aproposAll() {
   else { message('[No match]', true); beep(); }
 }
 
-async function commandPalette() {
+async function commandPalette(held = holdGod()) {
   const text = viewMode() === 'text';
   const entries = text ? PALETTE : PALETTE.filter((e) => e.outline);
   const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name));
@@ -7680,8 +7681,15 @@ async function commandPalette() {
     if (!entry) { argState = NO_ARG; return; }
     if (entry.help) { argState = NO_ARG; await openInfo({ help: entry.help.name }); return; }
   }
-  await runCommand(entry.command);
+  godHeld = held;
+  try { await runCommand(entry.command); } finally { godHeld = null; }
 }
+
+/** What god-mode has selected now. A sheet that opens takes the keys and so ends god-mode, but the row it had selected still belongs to the command picked from the Menu's Commands list. */
+const holdGod = () => (viewMode() === 'outline' ? { head: godControl.head(), cell: outlineTarget.cell() } : null);
+/** What god-mode had selected when the Commands list opened, while a command picked from it runs; null otherwise. */
+let godHeld = null;
+const godHead = () => (godHeld ? godHeld.head : godControl.head());
 
 /** Runs a command by name; in the Outline view a command that needs a heading or an item asks which. */
 /** The commands that act on a table when the cursor, or the tinted cell of the Outline view, is in one. */
@@ -7697,30 +7705,30 @@ async function runCommand(command) {
 
 async function runCommandNow(command) {
   goal = null;
-  const tint = viewMode() === 'outline' ? outlineTarget.cell() : null;
+  const tint = viewMode() === 'outline' ? (godHeld ? godHeld.cell : outlineTarget.cell()) : null;
   if (tint && (TABLE_AWARE.has(command) || command.startsWith('table-'))) {
     // god-mode on a cell of a table: the command acts on that cell, as at the cursor in the Text view, and the tint follows where it leaves the cursor
     const focus = { line: tint.line, col: table.cellCol(currentBuffer().text, tint.line, tint.j) };
     await withFocus(focus, () => invoke(command));
-    if (focus.moved) outlineTarget.moveTo(focus.moved.line, focus.moved.col);
+    if (focus.moved && !godHeld) outlineTarget.moveTo(focus.moved.line, focus.moved.col);
     return;
   }
   if (viewMode() === 'outline' && HEADING_COMMANDS.has(command)) {
-    const line = godControl.head() !== null ? outlineTarget.headingAbove(godControl.head()) : await pickHeading();
+    const line = godHead() !== null ? outlineTarget.headingAbove(godHead()) : await pickHeading();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
     return;
   }
-  if (viewMode() === 'outline' && HEADING_IF_CURRENT.has(command) && godControl.head() !== null) {
-    await withFocus({ line: outlineTarget.headingAbove(godControl.head()) }, () => invoke(command));
+  if (viewMode() === 'outline' && HEADING_IF_CURRENT.has(command) && godHead() !== null) {
+    await withFocus({ line: outlineTarget.headingAbove(godHead()) }, () => invoke(command));
     return;
   }
-  if (viewMode() === 'outline' && ROW_IF_CURRENT.has(command) && godControl.head() !== null) {
-    await withFocus({ line: godControl.head(), col: 0 }, () => invoke(command));
+  if (viewMode() === 'outline' && ROW_IF_CURRENT.has(command) && godHead() !== null) {
+    await withFocus({ line: godHead(), col: 0 }, () => invoke(command));
     return;
   }
   if (viewMode() === 'outline' && ITEM_COMMANDS.has(command)) {
-    const line = godControl.head() !== null && $('outline').querySelector(`.ol-line[data-line="${godControl.head()}"]`) ? godControl.head() : await pickItem();
+    const line = godHead() !== null && $('outline').querySelector(`.ol-line[data-line="${godHead()}"]`) ? godHead() : await pickItem();
     if (line === undefined) return;
     await withFocus({ line }, () => invoke(command));
     return;
