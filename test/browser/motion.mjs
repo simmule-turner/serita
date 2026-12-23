@@ -7,6 +7,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}motion: ${m}`); if
 const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'org-startup-truncated': 'nil' })); }); // these checks start with long lines wrapped
 await page.addInitScript(() => {
   window.__beeps = 0;
   const Real = window.AudioContext;

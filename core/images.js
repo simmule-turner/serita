@@ -1,6 +1,7 @@
 // Inline images (org-startup-with-inline-images, org-image-actual-width, org-display-remote-inline-images): which links are images, where their files are, and how wide to draw them.
 
 import { lastText } from './memo.js';
+import { settingsText } from './setupfile.js';
 import { scanLine } from './links.js';
 import { parseName, formatName } from './names.js';
 
@@ -9,7 +10,8 @@ const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm|pbm|pgm|ppm|avif|ic
 export const isImagePath = (path) => IMAGE.test(path.replace(/[?#].*$/s, ''));
 
 /** What #+STARTUP says: true for inlineimages, false for noinlineimages, null when it says nothing (the last one wins). */
-export const startupImages = lastText(function startupImages(text) {
+export const startupImages = (text) => imagesIn(settingsText(text));
+const imagesIn = lastText(function imagesIn(text) {
   let on = null;
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'inlineimages') on = true; else if (w === 'noinlineimages') on = false; }

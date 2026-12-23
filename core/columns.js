@@ -3,6 +3,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
+import { fileCategory as fileCategoryOf, firstSetting } from './setupfile.js';
 import { propertiesOf } from './properties.js';
 import { matcher } from './sparse.js';
 import { alignLines } from './table.js';
@@ -223,7 +224,7 @@ function propsOf(text, line, lines) {
 function entries(text, ctx) {
   const a = analyze(text);
   const lines = splitLines(text);
-  const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(text)?.[1] ?? baseName(ctx.fileName);
+  const fileCategory = fileCategoryOf(text) ?? baseName(ctx.fileName);
   const clock = ctx.clockSums ?? null;
   const out = new Map();
   for (const h of a.heads) {
@@ -295,8 +296,7 @@ function formatFor(text, lines, a, scope, ctx) {
     const p = propsOf(text, x.line, lines).find(([n]) => n.toUpperCase() === 'COLUMNS');
     if (p) return p[1];
   }
-  const kw = /^[ \t]*#\+COLUMNS:[ \t]*(.*?)[ \t]*$/im.exec(text);
-  return kw ? kw[1] : (ctx.defaultFormat ?? '%25ITEM %TODO %3PRIORITY %TAGS');
+  return firstSetting(text, 'COLUMNS') ?? (ctx.defaultFormat ?? '%25ITEM %TODO %3PRIORITY %TAGS');
 }
 
 /**

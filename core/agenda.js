@@ -9,6 +9,7 @@ import { sortItems, usesDefault, keysFor } from './agenda-sort.js';
 import { DEFAULT_GRID, DEFAULT_NOW } from './timegrid.js';
 import { HABIT_DEFAULTS, parseHabit, habitGraph, habitAdjust, withGraph } from './habit.js';
 import { analyze } from './outline.js';
+import { fileCategory as fileCategoryOf } from './setupfile.js';
 import { splitLines } from './parse.js';
 import { propertiesOf } from './properties.js';
 import { matcher } from './sparse.js';
@@ -101,7 +102,7 @@ function headings(files, archived = false, skip = null, want = () => true) {
     const a = analyze(f.text);
     const lines = splitLines(f.text);
     // A :CATEGORY: property on the heading or an ancestor wins over the file's #+CATEGORY: line, which wins over its name.
-    const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(f.text)?.[1] ?? f.category;
+    const fileCategory = fileCategoryOf(f.text) ?? f.category;
     const categoryOf = (h) => { for (let x = h; x; x = x.parent) { const p = propertiesOf(f.text, x.line, lines).find(([n]) => n.toUpperCase() === 'CATEGORY'); if (p) return p[1]; } return fileCategory; };
     for (const h of a.heads) {
       // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view, except when `archived` (org-agenda-archives-mode) asks for them.

@@ -16,6 +16,7 @@ import { gitDiff, revisionTime } from '../core/gitdiff.js';
 import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
+import { fileTruncates } from '../core/filevars.js';
 import { analyze, contents, cycle, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, startupFolds, startupIndent, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { sortEntries } from '../core/sort-entries.js';
@@ -41,6 +42,7 @@ import { createOutlineDrag } from './ui/outline-drag.js';
 import { armoredOf, cryptHeadings, isEncrypted, plainOf, withDecrypted, withEncrypted, withoutDecrypted } from '../core/crypt.js';
 import { PgpError, decryptToText, encryptSymmetric } from '../core/openpgp.js';
 import { withCrypt } from './storage/crypt.js';
+import { fileCategory, filePriorities, loadSetups, withSetups } from '../core/setupfile.js';
 import { DEFAULT_FORMATS, parseAgendaSettings, phoneCells, phoneColumns } from '../core/prefix.js';
 import { parseExtraMenu } from '../core/extra-menu.js';
 import { cutSubtree, subtreeAt, pasteSubtree } from '../core/subtree.js';
@@ -176,7 +178,11 @@ const { providers, rebuild } = await createProviders({ config, indexedDB, env: w
 const bridge = await connectBridge(window);
 const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
 app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
-const session = createSession({ app, openArchived: () => openArchived() });
+app.storage = withSetups(app.storage, { report: (what) => setupProblem(what), updated: () => render() }); // a file comes with the #+SETUPFILE: files it names
+/** What Emacs says about a setup file it cannot read: once for each, until the settings are read again (C-c C-c on a #+ line). */
+const setupSaid = new Set();
+function setupProblem(what) { if (!setupSaid.has(what)) { setupSaid.add(what); message(what, true); } }
+const session = createSession({ app, openArchived: () => openArchived(), alignTables: () => setting('org-startup-align-all-tables') === 't' });
 const recent = createRecent(localStorage);
 
 const editor = $('editor');
@@ -218,7 +224,7 @@ const remoteImages = () => ['download', 'cache'].includes(setting('org-display-r
 const prettyEntities = () => setting('org-pretty-entities') === 't';
 const hideMarkers = () => setting('org-hide-emphasis-markers') === 't';
 const hideStars = () => setting('org-hide-leading-stars') === 't';
-const wrapCells = () => setting('org-table-widget-wrap-columns') === 't';
+const wrapCells = () => setting('org-table-widget-wrap-columns') !== 'nil'; // on, as in the org-table-widget package
 /** C-c } and C-c { are on for this session only, as Emacs's are for the buffer. */
 let tableNumbers = false;
 let formulaDebug = false;
@@ -338,7 +344,14 @@ const logMode = (name) => { const v = startupOf(name) ?? setting(name); if (['or
 const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-log-done'); return !v || v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; }; // as Emacs: any other value than note records the time
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
-const wrapOn = () => setting('view.wrap') !== 'false';
+/** Whether long lines wrap in the Text view, buffer by buffer as in Emacs: the person's toggle, else the file's truncate-lines variable, else org-startup-truncated for an Org buffer; other modes wrap. */
+const wrapOn = () => {
+  const b = session.state().buffers.find((x) => x.id === shownId);
+  if (!b) return true;
+  const cuts = fileTruncates(b.text);
+  return b.wrap ?? (cuts === undefined ? b.mode !== 'org' || setting('org-startup-truncated') === 'nil' : !cuts);
+};
+const wrapLisp = () => setting('org-startup-truncated') !== 't'; // the text boxes of the Settings screens
 const TEXT_SIZES = { min: 6, max: 32, normal: 16 };
 const fontSize = () => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Number(setting('view.fontSize')) || TEXT_SIZES.normal));
 
@@ -2210,10 +2223,12 @@ const EMACS_ROWS = [
   ['Keys and editing', 'cycle-emulate', 'TAB in text', () => ({ t: 'Indent', nil: 'Cycle', whitestart: 'Indent in blanks' }[tabSetting('org-cycle-emulate-tab', 't')] ?? 'Indent'), 'org-cycle-emulate-tab tab fold cycle'],
   ['Keys and editing', 'tab-indent', 'TAB indents', () => ({ nil: 'TAB character', complete: 'Indent, then complete' }[tabSetting('tab-always-indent', 't')] ?? 'Indent'), 'tab-always-indent insert tab character'],
   ['Keys and editing', 'fill-column', 'Fill column', () => String(fillColumn()), 'M-q wrap paragraph width'],
+  ['Startup', 'align-tables', 'Align tables', () => yesNo(setting('org-startup-align-all-tables') === 't'), 'table columns line up align startup'],
   ['Startup', 'inline-images', 'Show inline images', () => yesNo(setting('org-startup-with-inline-images') === 't'), 'picture image png jpg'],
   ['Startup', 'image-width', 'Image width', () => setting('org-image-actual-width') || 'Fit to screen', 'picture size attr_org'],
   ['Startup', 'remote-images', 'Fetch remote images', () => (remoteImages() ? 'On' : 'Off'), 'http https download'],
   ['Startup', 'restore', 'Restore open files on start', () => yesNo(restoreOn()), 'session reopen'],
+  ['Startup', 'truncated', 'Truncate long lines', () => yesNo(setting('org-startup-truncated') !== 'nil'), 'wrap long lines cut line wrapping'],
   ['Startup', 'init-file', 'Init file', () => initName() || 'None', 'init.el elisp lisp']]
   .sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2])); // by section, then by label
 
@@ -2222,7 +2237,7 @@ const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-bla
   'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
   'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
-  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
+  'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'align-tables': 'org-startup-align-all-tables', truncated: 'org-startup-truncated', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -2309,7 +2324,7 @@ async function lispScreen(row) {
   let error = '';
   for (;;) {
     const out = await panel((sheet, close) => {
-      const box = h('textarea', { class: 'lisp', wrap: wrapOn() ? 'soft' : 'off', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      const box = h('textarea', { class: 'lisp', wrap: wrapLisp() ? 'soft' : 'off', rows: '12', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
       box.value = indentLisp(text); box.readOnly = locked; // shown indented as Emacs Lisp is, with spaces only
       const form = (lisp) => `(setq ${rowVariables(row)[0]} ${lisp})`;
       const chipRow = chips ? h('div', { class: 'chips' }, ...chips.map(([lisp, name]) => h('button', { class: box.value === form(lisp) ? 'chip on' : 'chip', onclick: (e) => { box.value = form(lisp); for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
@@ -2340,7 +2355,7 @@ async function plainScreen(row) {
   let error = '';
   for (;;) {
     const out = await panel((sheet, close) => {
-      const box = h('textarea', { class: 'lisp', wrap: wrapOn() ? 'soft' : 'off', rows: '2', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
+      const box = h('textarea', { class: 'lisp', wrap: wrapLisp() ? 'soft' : 'off', rows: '2', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': label });
       box.value = text;
       const chipRow = kind === 'bool' ? h('div', { class: 'chips' }, ...[['true', 'On'], ['false', 'Off']].map(([v, name]) => h('button', { class: box.value === `${key}: ${v}` ? 'chip on' : 'chip', onclick: (e) => { box.value = `${key}: ${v}`; for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
       put(sheet, h('h2', {}, label), error ? h('p', { class: 'error' }, error) : null, chipRow, box,
@@ -2405,7 +2420,7 @@ async function colorsDialog(mode) {
 async function appearanceRow(what) {
   if (what === 'tools-text') config.update({ settings: { 'view.toolRowText': String(!toolRowOn('text')) } });
   else if (what === 'tools-outline') config.update({ settings: { 'view.toolRowOutline': String(!toolRowOn('outline')) } });
-  else if (what === 'table-wrap') config.update({ settings: { 'org-table-widget-wrap-columns': wrapCells() ? '' : 't' } });
+  else if (what === 'table-wrap') config.update({ settings: { 'org-table-widget-wrap-columns': wrapCells() ? 'nil' : 't' } });
   else if (what === 'table-zebra') config.update({ settings: { 'org-table-widget-zebra-stripe': zebraRows() ? '' : 't' } });
   else if (what === 'table-width') await tableWidthDialog();
   else if (what === 'colors-light' || what === 'colors-dark') await colorsDialog(what.slice(7));
@@ -2984,7 +2999,8 @@ const sortingStrategy = () => {
 /** The priority range from the settings, in force for the agenda and for stepping a priority. */
 function applyPriorityRange() {
   const code = (name) => { try { return parseCode(setting(name) || ''); } catch { return null; } };
-  configurePriority({ highest: code('org-priority-highest'), lowest: code('org-priority-lowest'), def: code('org-priority-default') });
+  const own = filePriorities(currentBuffer()?.text ?? '')?.map((w) => parseCode(w)); // #+PRIORITIES: of the file wins
+  configurePriority(own ? { highest: own[0], lowest: own[1], def: own[2] } : { highest: code('org-priority-highest'), lowest: code('org-priority-lowest'), def: code('org-priority-default') });
 }
 /** The agenda's time grid options from the settings. */
 /** The Org modules turned on (org-modules). */
@@ -3148,7 +3164,7 @@ async function archiveHere(hd = enclosingHead()) {
     if (b.name === null && loc.slice(0, loc.indexOf('::')).includes('%s')) { message('No file associated to buffer', true); return; }
     const file = loc.slice(0, loc.indexOf('::')).replace('%s', cname);
     const ab = file && file !== cname ? await (async () => { const x = session.state().buffers.find((y) => y.name === file); if (x) return x; const o = await openFile(file); return o.ok ? session.state().buffers.find((y) => y.id === o.id) : null; })() : null;
-    const category = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(b.text)?.[1] ?? cname.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
+    const category = fileCategory(b.text) ?? cname.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
     // C-u: the finished entries below the heading, not the heading itself
     const r = await (a?.list === 4 ? archiveFinished : archiveSubtree)(b.text, hd.line, { confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true, fileName: cname, category, location: loc, now: localNow(), archiveText: ab?.text ?? null, column: tagsColumn(), markDone: archiveMarkDone(), contextInfo: archiveContext(), reverse: archiveReversed(), inheritTags: archiveInheritedTags() });
     session.apply(b.id, { text: r.text });
@@ -5401,6 +5417,16 @@ function moveWords(dir) {
 let lastDefunMark = null;
 const argN = () => (arg === null ? null : arg.num ?? arg.list);
 const ARG_KEYS = /^(universal-argument|negative-argument|argument-\d)$/;
+/** Reads the setup files of the current buffer again and applies its #+ settings: C-c C-c on a #+ line, and M-x org-mode. */
+async function refreshSetup() {
+  const b = currentBuffer();
+  setupSaid.clear();
+  const { missing } = await loadSetups(b.name, b.text, async (n) => (await app.storage.read(n))?.text ?? null);
+  session.realign(b.id);
+  render();
+  if (missing.length) message(missing[0], true); else message('Local setup has been refreshed');
+}
+
 /** M-x org-mode, text-mode, fundamental-mode, emacs-lisp-mode: the buffer keeps its text and undo history. */
 function setMajorMode(mode) {
   const b = currentBuffer();
@@ -5408,6 +5434,7 @@ function setMajorMode(mode) {
   if (b.readOnly) { message(`Buffer is read-only: #<buffer ${b.title}>`, true); beep(); return; }
   leaveHere();
   session.setMode(b.id, mode);
+  if (mode === 'org') refreshSetup();
 }
 
 function invoke(name) {
@@ -5860,6 +5887,7 @@ const COMMANDS = {
     const counted = updateCookieAt(currentBuffer().text, line, col, { click: true });
     if (counted) { runEdit(() => counted); return; }
     if (/^\*+[ \t]/.test(row)) { COMMANDS['set-tags'](); return; }
+    if (/^[ \t]*#\+[^\s:]+:/.test(row)) { refreshSetup(); return; }
     if (!inItem()) { message('\u2018C-c C-c\u2019 can do nothing useful here', true); return; }
     if (arg?.list === 4 || arg?.list === 16) { listEdit((t, l, c) => lists.boxCommand(t, l, c, { list: arg.list, dashMissing: true })); return; }
     const r = runEdit((t) => toggleCheckbox(t, kindAtCursor().line, { fix: true }));
@@ -6817,7 +6845,7 @@ function renderTools(mode) {
     tool('↶', 'Undo', () => COMMANDS.undo()),
     tool('↷', 'Redo', () => COMMANDS.redo()),
     text ? tool('#', 'Line numbers', () => config.update({ settings: { 'view.lineNumbers': String(!lineNumbers()) } }), lineNumbers()) : null,
-    text ? tool('⏎', 'Wrap lines', () => config.update({ settings: { 'view.wrap': String(!wrapOn()) } }), wrapOn()) : null,
+    text ? tool('⏎', 'Wrap lines', () => { const wrap = !wrapOn(); session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`); }, wrapOn()) : null,
     tool('A−', 'Smaller text', () => setTextSize(-1)),
     tool('A+', 'Larger text', () => setTextSize(1)),
     text ? tool('Line', 'Lines and text', linesMenu) : null,
@@ -8608,7 +8636,7 @@ const problemsOf = (r) => r.report.filter((x) => x.kind !== 'kept');
 const reportLine = (x) => (x.kind === 'kept' ? x.message : `${pathOf(x.file)}${x.line ? `, line ${x.line}` : ''}: ${x.message}`);
 
 /** Settings an init file gives only the value they start with; the tool row changes them afterwards, as the toggle commands do in Emacs. */
-const STARTUP_ONLY = ['view.lineNumbers', 'view.wrap'];
+const STARTUP_ONLY = ['view.lineNumbers'];
 
 function setInit(r) {
   const startup = Object.fromEntries(STARTUP_ONLY.filter((k) => k in r.settings).map((k) => [k, r.settings[k]]));

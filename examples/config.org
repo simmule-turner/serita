@@ -16,7 +16,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - sync.calendar, sync.contacts, sync.webdav, sync.username :: Settings, Syncing: the CalDAV calendar address, the CardDAV address book address, ~false~ to use a login of its own instead of the WebDAV one, and that login's user name.
 - view.mode :: Text or Outline.
 - view.emacsKeys :: Emacs keys in the Text view (on).
-- view.lineNumbers, view.wrap :: line numbers and wrapping in the Text view.
+- view.lineNumbers :: line numbers in the Text view.
 - view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
 - org-table-widget-font-size, org-table-widget-row-spacing :: the font size (6 to 32; empty is Auto, one pixel under the text size) and the row spacing (0 to 16) of a table in the Outline view; Settings, Appearance shows a sample of each.
 - view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
@@ -75,9 +75,44 @@ With these files on the list, C-' or C-, (org-cycle-agenda-files) visits the nex
 %s_archive::
 #+end_src
 ** Logging
-Settings, Emacs, Tasks and logging sets these too. org-log-done, org-log-refile, org-log-reschedule and org-log-redeadline are nil, time or note (a note asks for text and adds it under the log line); org-log-into-drawer is a drawer name such as LOGBOOK; org-log-repeat is on unless set to nil, or note to ask for a note too. org-log-note-clock-out is t to ask for a note when a clock stops. org-clock-into-drawer is t, nil, a drawer name or a number (a heading's CLOCK_INTO_DRAWER property says it for one heading), org-clock-out-remove-zero-time-clocks is t to drop clocks of no time, org-clock-in-switch-to-state and org-clock-out-switch-to-state are TODO keywords such as STARTED and DONE, org-clock-out-when-done, epa-file-cache-passphrase-for-symmetric-encryption (t keeps the passphrase you typed for the next encrypted entry or file; nil, the default, asks every time), org-clock-mode-line-total, org-clock-clocked-in-display, org-clock-string-limit, org-clock-goto-may-find-recent-task is nil to keep a clock running when its task is done, and org-duration-units is a list of pairs such as ("d" . 480) for an 8-hour day. In the init file, =(setq org-log-note-headings '((done . "CLOSED on %t") (note . "Note, %d")))= changes the headings of log lines; %t is the time, %d the date, %s and %S the new and old values. A file can also say =#+STARTUP: lognotedone nologdrawer= (see examples/logging.org).
+Settings, Emacs, Tasks and logging sets these too.
+|------------------------+--------------------------------------|
+| Variable               | Values                               |
+|------------------------+--------------------------------------|
+| org-log-done           | nil, time, note                      |
+| org-log-refile         | nil, time, note                      |
+| org-log-reschedule     | nil, time, note                      |
+| org-log-redeadline     | nil, time, note                      |
+| org-log-repeat         | time (the default), note, nil        |
+| org-log-into-drawer    | a drawer name, such as LOGBOOK       |
+| org-log-note-clock-out | t asks for a note when a clock stops |
+|------------------------+--------------------------------------|
 
-org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies are t to stop a task from being finished while a subtask or a checkbox is open: with =* TODO Trip= over =** TODO Book hotel=, C-c C-t on Trip says =TODO state change from TODO to DONE blocked (by "TODO Book hotel")=. =:ORDERED: t= on the parent makes each child wait for the ones before it, and =:NOBLOCKING: t= lets one heading through. Both are off by default, as in Emacs, and neither stops the Agenda's bulk State change.
+With note, Serita asks for text and adds it under the log line.
+
+Clocks:
+|---------------------------------------+----------------------------------------------|
+| Variable                              | Values                                       |
+|---------------------------------------+----------------------------------------------|
+| org-clock-into-drawer                 | t, nil, a drawer name, a number              |
+| org-clock-out-remove-zero-time-clocks | t drops clocks of no time                    |
+| org-clock-in-switch-to-state          | a keyword, such as STARTED                   |
+| org-clock-out-switch-to-state         | a keyword, such as DONE                      |
+| org-clock-out-when-done               | nil keeps the clock running                  |
+| org-clock-goto-may-find-recent-task   | t finds the last task                        |
+| org-clock-mode-line-total             | which time the mode line adds up             |
+| org-clock-clocked-in-display          | where the clock shows                        |
+| org-clock-string-limit                | the longest clock text                       |
+| org-duration-units                    | pairs, such as ("d" . 480) for an 8-hour day |
+|---------------------------------------+----------------------------------------------|
+
+A heading's CLOCK_INTO_DRAWER property sets the drawer for that heading. epa-file-cache-passphrase-for-symmetric-encryption set to t keeps the passphrase you typed for the next encrypted entry or file; nil, the default, asks every time.
+
+=(setq org-log-note-headings '((done . "CLOSED on %t") (note . "Note, %d")))= in the init file changes the text of log lines: %t is the time, %d the date, %s and %S the new and old values. A file can also say =#+STARTUP: lognotedone nologdrawer= (see examples/logging.org).
+
+org-enforce-todo-dependencies and org-enforce-todo-checkbox-dependencies set to t stop a task from being finished while a subtask or a checkbox is open. With =* TODO Trip= over =** TODO Book hotel=, C-c C-t on Trip says =TODO state change from TODO to DONE blocked (by "TODO Book hotel")=.
+
+=:ORDERED: t= on the parent makes each child wait for the ones before it, and =:NOBLOCKING: t= lets one heading through. Both settings are off by default, and neither stops the Agenda's bulk State change.
 
 org-checkbox-hierarchical-statistics is nil to make a cookie such as =[/]= count every checkbox below its item, not only the direct ones; it is t by default.
 
@@ -85,27 +120,27 @@ org-hierarchical-todo-statistics is nil to make a heading cookie such as =[/]= c
 
 org-timer-default-timer is the time the countdown timer (C-c C-x ;) suggests, such as ="5"= or ="0:10:00"=; it is ="0"= by default, which suggests nothing.
 
-|-
-| Setting | What it does |
-|-
-| appt-active | t to turn appointment alerts on (the init file does it with =(appt-activate 1)=); it is off by default |
-| appt-audible | nil to stop the beep when an appointment shows (t by default) |
-| appt-message-warning-time | how many minutes ahead it shows (12) |
-| appt-display-interval | how many minutes pass before the same appointment shows again (3) |
-| org-clock-sound | t to beep twice when a timer ends or a clocked task reaches its Effort; it is nil by default. examples/alerts.org has the hooks and handlers. |
-|-
+|---------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------|
+| Setting                   | What it does                                                                                                                                  |
+|---------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------|
+| appt-active               | t to turn appointment alerts on (the init file does it with =(appt-activate 1)=); it is off by default                                        |
+| appt-audible              | nil to stop the beep when an appointment shows (t by default)                                                                                 |
+| appt-message-warning-time | how many minutes ahead it shows (12)                                                                                                          |
+| appt-display-interval     | how many minutes pass before the same appointment shows again (3)                                                                             |
+| org-clock-sound           | t to beep twice when a timer ends or a clocked task reaches its Effort; it is nil by default. examples/alerts.org has the hooks and handlers. |
+|---------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------|
 
-|-
-| Setting | What it does |
-|-
-| fill-column | the width M-q wraps a paragraph to (70) |
-| org-blank-before-new-entry | t, nil or auto (the default) to say whether a new heading gets a blank line before it |
-| org-insert-heading-respect-content | t to put a new heading after the body of the current one (nil by default) |
-| org-use-fast-todo-selection | auto (the default) to pick a keyword with its key when the keywords have keys, or nil to cycle |
-| org-archive-subtree-add-inherited-tags | infile (the default), t or nil |
-| org-adapt-indentation | nil (the default), t or headline-data |
-| org-cycle-emulate-tab | t (the default), nil or whitestart. |
-|-
+|----------------------------------------+------------------------------------------------------------------------------------------------|
+| Setting                                | What it does                                                                                   |
+|----------------------------------------+------------------------------------------------------------------------------------------------|
+| fill-column                            | the width M-q wraps a paragraph to (70)                                                        |
+| org-blank-before-new-entry             | t, nil or auto (the default) to say whether a new heading gets a blank line before it          |
+| org-insert-heading-respect-content     | t to put a new heading after the body of the current one (nil by default)                      |
+| org-use-fast-todo-selection            | auto (the default) to pick a keyword with its key when the keywords have keys, or nil to cycle |
+| org-archive-subtree-add-inherited-tags | infile (the default), t or nil                                                                 |
+| org-adapt-indentation                  | nil (the default), t or headline-data                                                          |
+| org-cycle-emulate-tab                  | t (the default), nil or whitestart.                                                            |
+|----------------------------------------+------------------------------------------------------------------------------------------------|
 
 org-support-shift-select is t to let S-left and S-right select text where Org has no use for them; it is off by default, as in Emacs, and they then say so in the echo area.
 ** Links and footnotes
@@ -114,15 +149,26 @@ org-html-head is what goes into the head of every HTML export: HTML on one line,
 org-latex-packages-alist adds packages to every LaTeX export, after the default ones and before #+LATEX_HEADER: ~(add-to-list 'org-latex-packages-alist '("document" "ragged2e" t))~ gives ragged-right text. A cell is ("options" "package" snippet-flag compilers); a string is inserted as it is.
 
 org-agenda-sorting-strategy orders the lines of each view; try ~(setq org-agenda-sorting-strategy '((agenda category-up time-up) (todo alpha-up) (tags priority-down) (search alpha-up)))~ in Settings, Emacs, Agenda sorting, then open the agenda and the TODO list. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in -up or -down, and category-keep.
-|-
-| Setting | What it does |
-|-
-| org-link-abbrev-alist | a list of (name . replacement) pairs; %s stands for the rest of the link: ~(setq org-link-abbrev-alist '(("gh" . "https://github.com/%s")))~ |
+|-------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Setting                                   | What it does                                                                                                                                                                                                          |
+|-------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| org-link-abbrev-alist                     | a list of (name . replacement) pairs; %s stands for the rest of the link: ~(setq org-link-abbrev-alist '(("gh" . "https://github.com/%s")))~                                                                          |
 | org-link-search-must-match-exact-headline | query-to-create (offer to make the heading), t or nil; org-link-keep-stored-after-insertion keeps a stored link after C-c C-l uses it; org-id-link-to-org-use-id is nil, t (add an :ID: when missing) or use-existing |
-| org-footnote-auto-label | t, confirm or nil; org-footnote-section is the heading for definitions (nil for none); org-footnote-define-inline and org-footnote-auto-adjust are t or nil. |
-|-
+| org-footnote-auto-label                   | t, confirm or nil; org-footnote-section is the heading for definitions (nil for none); org-footnote-define-inline and org-footnote-auto-adjust are t or nil.                                                          |
+|-------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 ** iCalendar
-org-icalendar-use-scheduled and org-icalendar-use-deadline are lists of event-if-todo, event-if-todo-not-done, event-if-not-todo and todo-start (todo-due for deadlines): ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due))~. org-icalendar-include-todo is nil, t, all or unblocked and decides which TODO headings become tasks. org-icalendar-include-body is t, nil or a number of characters, org-icalendar-include-sexps is t or nil, and org-icalendar-exclude-tags is a list such as ~(setq org-icalendar-exclude-tags '("private"))~. Use Export, Format, iCalendar or iCalendar, agenda files with them.
+|-----------------------------+--------------------------------------------|
+| Variable                    | Values                                     |
+|-----------------------------+--------------------------------------------|
+| org-icalendar-use-scheduled | a list of the words below, with todo-start |
+| org-icalendar-use-deadline  | the same, with todo-due                    |
+| org-icalendar-include-todo  | nil, t, all, unblocked                     |
+| org-icalendar-include-body  | t, nil, a number of characters             |
+| org-icalendar-include-sexps | t, nil                                     |
+| org-icalendar-exclude-tags  | a list of tags                             |
+|-----------------------------+--------------------------------------------|
+
+The words are event-if-todo, event-if-todo-not-done and event-if-not-todo. For example: ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due) org-icalendar-exclude-tags '("private"))~. Then use Export, Format, iCalendar or iCalendar, agenda files.
 ** Archive and refile options
 org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info lists the properties kept on an archived entry; org-refile-allow-creating-parent-nodes is nil, confirm or t; org-agenda-use-time-grid is on unless set to nil.
 ** Stars and indentation
@@ -132,13 +178,18 @@ org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or
 org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (nil keeps them closed, as in Emacs).
 org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
 org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
-|-
-| Setting | What it does |
-|-
-| org-hide-emphasis-markers | t to draw bold, italic, underlined and code text without its * / _ = ~ markers in the Outline view |
-| org-hide-leading-stars | t to show only the last star of a heading, and org-startup-indented is t to open files with org-indent-mode on |
-| display-line-numbers-mode | t to start with line numbers in the Text view, and org-startup-truncated is nil to start with long lines wrapped; the tool row changes both afterwards. A file can decide for itself with #+STARTUP: indent or #+STARTUP: noindent. |
-|-
+|------------------------------+------------------------------------------------|
+| Setting                      | What it does                                   |
+|------------------------------+------------------------------------------------|
+| org-hide-emphasis-markers    | t hides the markers of bold, code and the rest |
+| org-hide-leading-stars       | t shows only a heading's last star             |
+| org-startup-indented         | t opens files with org-indent-mode on          |
+| display-line-numbers-mode    | t starts with line numbers in the Text view    |
+| org-startup-truncated        | nil starts with long lines wrapped             |
+| org-startup-align-all-tables | t aligns every table as a file opens           |
+|------------------------------+------------------------------------------------|
+The hiding of emphasis markers is for the Outline view. The tool row changes line numbers and wrapping afterwards. A file can decide for itself with #+STARTUP: indent or noindent, and align or noalign.
+
 org-duration-format is h:mm (the default) or h:mm:ss; a list such as ((special . h:mm)) or (days hours minutes) is set in Settings, Emacs, Duration format. org-use-tag-inheritance is t, nil or a regexp, and org-tags-exclude-from-inheritance is a list of tags, for example (setq org-tags-exclude-from-inheritance '("crypt")). org-archive-reversed-order t puts the newest archived entry first.
 ** Babel
 org-confirm-babel-evaluate is t to ask before a source block runs (the default) or nil to run it without asking; a block with :eval query always asks (see examples/babel.org).
@@ -154,7 +205,23 @@ tab-always-indent is t to indent the line on TAB (the default), nil to insert a 
 (setq tab-always-indent 'complete)
 #+ti
 ** Attachments
-org-attach-id-dir is the folder for attachment folders named from IDs (data/ by default). org-attach-id-to-path-function-list is the layouts tried in order: '(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format), or add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-…. org-attach-method is cp or mv, org-attach-preferred-new-method is id, dir, ask or nil, org-attach-auto-tag is "ATTACH" or nil, org-attach-use-inheritance is t, nil or selective, org-attach-dir-relative t stores DIR relative to the file, org-attach-store-link-p is nil, t, file or attached (the default) and stores a link for C-c C-l, org-attach-archive-delete is nil, t or query, and org-attach-expert t shows a prompt instead of the menu. attach.warnMb and attach.maxMb are the sizes in megabytes (20 and 95) above which a file asks first or is refused.
+|---------------------------------+--------------------------------------|
+| Variable                        | Values                               |
+|---------------------------------+--------------------------------------|
+| org-attach-id-dir               | the folder; data/ by default         |
+| org-attach-method               | cp, mv                               |
+| org-attach-preferred-new-method | id, dir, ask, nil                    |
+| org-attach-auto-tag             | "ATTACH", nil                        |
+| org-attach-use-inheritance      | t, nil, selective                    |
+| org-attach-dir-relative         | t stores DIR relative to the file    |
+| org-attach-store-link-p         | attached (the default), file, t, nil |
+| org-attach-archive-delete       | nil, t, query                        |
+| org-attach-expert               | t shows a prompt instead of the menu |
+| attach.warnMb                   | asks above this size, 20             |
+| attach.maxMb                    | refuses above this size, 95          |
+|---------------------------------+--------------------------------------|
+
+org-attach-id-to-path-function-list holds the folder layouts, tried in order: '(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format). Add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-….
 (setq org-attach-id-dir "data/" org-attach-method 'cp org-attach-auto-tag "ATTACH")
 ** Tables
 org-table-widget-wrap-columns is t to wrap long cells in the Outline view's table grid, org-table-widget-max-width-fraction is the share of the screen a table may use (0.3 to 1), and org-table-widget-zebra-stripe, serita-extra-menu is t to shade every other row.
@@ -162,7 +229,17 @@ org-table-widget-wrap-columns is t to wrap long cells in the Outline view's tabl
 org-agenda-include-diary is t or nil, diary-file names the diary (any storage name), and calendar-date-style is american, european or iso.
 
 ** Contacts
-org-agenda-text-search-extra-files lists files that Search in the agenda reads as well as the agenda files, and the word agenda-archives adds the archive file of each agenda file, for example ~(setq org-agenda-text-search-extra-files '("notes.org" agenda-archives))~. org-contacts-files lists the contacts files (any storage names, separated by spaces), and org-contacts-birthday-property names the property that holds a birthday (BIRTHDAY by default); org-contacts-birthday-format sets the agenda line, for example ~(setq org-contacts-birthday-format "%l turns %Y")~.
+|------------------------------------+-----------------------------------------|
+| Variable                           | Values                                  |
+|------------------------------------+-----------------------------------------|
+| org-contacts-files                 | the contacts files, separated by spaces |
+| org-contacts-birthday-property     | the birthday's property, BIRTHDAY       |
+| org-contacts-birthday-format       | the agenda line, such as "%l turns %Y"  |
+| org-agenda-text-search-extra-files | more files for the agenda's Search      |
+|------------------------------------+-----------------------------------------|
+
+In the last one, the word agenda-archives adds the archive file of each agenda file: ~(setq org-agenda-text-search-extra-files '("notes.org" agenda-archives))~.
+
 serita-offline-files lists the files kept offline (storage names, separated by spaces); Keep files offline in the Commands palette sets it and fetches them.
 
 ** Holidays
@@ -172,7 +249,17 @@ Settings, Emacs, Agenda line format takes org-agenda-prefix-format and org-agend
 : (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))
 The phone rows show the same fields, each as wide as its longest value on screen.
 ** Init file
-Settings, Emacs, Init file names a Lisp file that is run at startup and by Reload init file in the Commands palette. It sets the Emacs settings above with setq, adds capture templates with add-to-list (the newest goes first, as in Emacs), defines functions with defun, and loads other files with load; a name without a storage prefix is beside the file that loads it. What the file sets wins: that row in Settings, Emacs says Init file and cannot be changed there. A file runs only after you have read it and said Run; a changed file asks again. A form that fails is listed with its file and line and the rest still runs; a setting Serita does not use yet is kept and listed.
+Settings, Emacs, Init file names a Lisp file that runs at startup and when you run Reload init file.
+|-------------+-----------------------------------------------|
+| Write       | To                                            |
+|-------------+-----------------------------------------------|
+| setq        | set a setting                                 |
+| add-to-list | add a capture template; the newest goes first |
+| defun       | define a function                             |
+| load        | run another file                              |
+|-------------+-----------------------------------------------|
+
+A name without a storage prefix is beside the file that loads it. What the file sets shows as Init file in Settings, Emacs and cannot be changed there. Serita shows you the file and asks Run or Skip, and asks again when it changes. A form that fails is listed with its file and line, and the rest still runs. A setting Serita does not use yet is kept and listed.
 #+begin_src emacs-lisp
 ; github:org/init.el
 (setq org-agenda-files '("github:home.org" "github:journal.org")
@@ -213,10 +300,23 @@ With the key ~user-defined-up~ in the strategy, org-agenda-cmp-user-defined orde
 
 org-modules lists the modules that are on; add org-habit with ~(setq org-modules '(org-habit))~ and an entry with ~:STYLE: habit~ sorts by habit-up and habit-down. serita-agenda-search-context set to t lists the body lines that matched under each entry of the agenda search. serita-contact-photos set to nil stops a contact's photo from being drawn.
 
-|-
-| Setting | What it does |
-|-
-| org-archive-sibling-heading | names the heading C-c C-x A (org-archive-to-archive-sibling) files entries under: ~(setq org-archive-sibling-heading "Done stuff")~ makes a "Done stuff" heading tagged ARCHIVE instead of "Archive" |
-| org-occur-case-fold-search | t, nil or smart: ~(setq org-occur-case-fold-search 'smart)~ makes C-c / r match case only when the regexp has a capital letter |
-| org-columns-default-format | the format of a column view without a COLUMNS property: ~(setq org-columns-default-format "%25ITEM %TODO %3PRIORITY %TAGS")~, and org-columns-skip-archived-trees t leaves archived trees out of it. org-agenda-custom-commands, org-agenda-block-separator and org-agenda-compact-blocks set the Custom agenda command: see weekly-review.org for a command and its blocks; ~(setq org-agenda-block-separator ?-)~ draws the line between blocks with -, and nil draws none. |
-|-
+|-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Setting                     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| org-archive-sibling-heading | names the heading C-c C-x A (org-archive-to-archive-sibling) files entries under: (setq org-archive-sibling-heading "Done stuff") makes a "Done stuff" heading tagged ARCHIVE instead of "Archive"                                                                                                                                                                                                                                                                        |
+| org-occur-case-fold-search  | t, nil or smart: (setq org-occur-case-fold-search 'smart) makes C-c / r match case only when the regexp has a capital letter                                                                                                                                                                                                                                                                                                                                              |
+| org-columns-default-format  | the format of a column view without a COLUMNS property: (setq org-columns-default-format "%25ITEM %TODO %3PRIORITY %TAGS"), and org-columns-skip-archived-trees t leaves archived trees out of it. org-agenda-custom-commands, org-agenda-block-separator and org-agenda-compact-blocks set the Custom agenda command: see weekly-review.org for a command and its blocks; (setq org-agenda-block-separator ?-) draws the line between blocks with -, and nil draws none. |
+|-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+* Settings shared by several files
+Save these lines as setup.org:
+: #+TODO: ASK WAIT | GOT
+: #+FILETAGS: :shop:
+: #+PRIORITIES: 1 5 3
+: #+LINK: gh https://github.com/%s
+: #+STARTUP: align
+
+Then start a file beside it with this line, and it has all of them:
+: #+SETUPFILE: setup.org
+
+C-c C-t now goes from ASK to WAIT to GOT. Change setup.org, save it, and press C-c C-c on the #+SETUPFILE line to use the new settings.

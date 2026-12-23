@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.103
+Files that share settings can keep them in one place: ~#+SETUPFILE:~ now counts while you edit, not only on export, and ~#+PRIORITIES~, ~#+LINK~ and ~#+CONSTANTS~ work in the file too. Long lines follow Emacs: an Org file cuts them so tables keep their shape, and ⏎ changes only the current tab. Table cells wrap in the Outline view, ~#+STARTUP: align~ lines up tables as a file opens, and links in code count as typed. The README and examples are shorter and use tables.
+Verified: against Emacs 30.1 (conformance 0.1.242 and 0.1.243), with the unit and browser tests of the changed areas.
+
 * 0.17.102
 Save as keeps the keyboard and the name being typed when a folder listing arrives; before, the whole sheet was drawn again and the typing could be lost. The rows with a check box (Syncing, Recents, Cache) are one height everywhere, and on a short screen or with the keyboard open they no longer shrink until they cannot be tapped. A long file name in Recents or Cache ends in an ellipsis.
 Verified: every browser test in the CI list and the unit run in the three CI time zones.

@@ -5,14 +5,17 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
+import { scanEmphasis } from './emphasis.js';
+import { settingsText } from './setupfile.js';
 export { sortFunctions } from './sortfn.js';
 
-/** Display columns of a string: East Asian wide characters and emoji take two, combining marks none. */
+/** Display columns of a string: East Asian wide characters and emoji take two, combining marks none, a zero width space one, as Emacs counts them. */
 export function stringWidth(s) {
   let w = 0;
   for (const ch of s) {
     const c = ch.codePointAt(0);
-    if ((c >= 0x300 && c <= 0x36f) || c === 0xad || (c >= 0x200b && c <= 0x200f) || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x20d0 && c <= 0x20ff)) continue;
+    if (c === 9) { w += 8 - (w % 8); continue; } // a tab runs to the next multiple of 8 columns
+    if ((c >= 0x300 && c <= 0x36f) || c === 0xad || (c >= 0x200c && c <= 0x200f) || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x20d0 && c <= 0x20ff)) continue;
     const wide = (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf && c !== 0x303f) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff)
       || (c >= 0xfe30 && c <= 0xfe6f) || (c >= 0xff00 && c <= 0xff60) || (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1f64f) || (c >= 0x1f680 && c <= 0x1f6ff)
       || (c >= 0x1f900 && c <= 0x1f9ff) || (c >= 0x20000 && c <= 0x3fffd);
@@ -23,7 +26,16 @@ export function stringWidth(s) {
 
 /** org-table-number-regexp: what makes a field a number when a column is aligned. */
 /** The width of a field as Org lays it out: a link counts as the text shown for it, [[target][description]] as description. */
-const cellWidth = (c) => stringWidth(c.includes('[[') ? c.replace(/\[\[(?:[^\][]|\\.)*\]\[([\s\S]+?)\]\]/g, '$1').replace(/\[\[((?:[^\][]|\\.)*)\]\]/g, '$1').replace(/\u200b/g, 'x') : c);
+const LINK = /\[\[((?:[^\][\\]|\\.)+)\](?:\[([\s\S]+?)\])?\]/g;
+function cellWidth(c) {
+  if (!c.includes('[[')) return stringWidth(c);
+  const links = [...c.matchAll(LINK)].map((m) => ({ start: m.index, end: m.index + m[0].length, shown: m[2] ?? m[1] }));
+  // a link inside ~code~ or =verbatim= text is no link and counts as typed (conformance 0.1.242)
+  const literal = scanEmphasis(c).filter((x) => (x.kind === 'code' || x.kind === 'verbatim') && !links.some((l) => x.start > l.start && x.start < l.end));
+  let out = '', at = 0;
+  for (const l of links) { if (literal.some((x) => l.start > x.start && l.start < x.end)) continue; out += c.slice(at, l.start) + l.shown; at = l.end; }
+  return stringWidth(out + c.slice(at));
+}
 const NUMBER = /^([<>]?[-+^.0-9]*[0-9][-+^.0-9eEdDx()%:]*|0[xX][0-9a-fA-F]+|nan|[-+]?inf)$/i;
 /** org-table-number-fraction: the share of numbers that right-aligns a column. */
 const NUMBER_FRACTION = 0.5;
@@ -37,15 +49,26 @@ function readRow(s) {
   const indent = /^[ \t]*/.exec(s)[0];
   if (isRuleLine(s)) return { indent, rule: true, raw: [], cells: [] };
   let body = s.slice(indent.length + 1).replace(/[ \t]+$/, '');
+  if (body === '') return { indent, rule: false, raw: [], cells: [] }; // a bar alone holds no field
   if (body.endsWith('|')) body = body.slice(0, -1);
   const raw = body.split('|');
   return { indent, rule: false, raw, cells: raw.map((c) => c.trim()) };
 }
 
-/** The lines [start, end) of the table that line `line` is in, or null. Lines inside blocks are not table lines. */
+/** Whether line i holds part of a table. Quote, center and special blocks hold tables like any text; in the literal blocks a bar is just a character. */
+const LITERAL_BLOCK = new Set(['comment', 'example', 'export', 'src', 'verse']);
+function isTableLine(nodes, i) {
+  const n = nodes[i];
+  if (n?.type === 'table-row' || n?.type === 'table-rule') return true;
+  if (n?.type !== 'block-line' || !isRowLine(n.line.text)) return false;
+  while (nodes[i].type === 'block-line') i--;
+  return !LITERAL_BLOCK.has(nodes[i].name.toLowerCase());
+}
+
+/** The lines [start, end) of the table that line `line` is in, or null. */
 export function tableAt(text, line) {
   const { nodes } = analyze(text);
-  const is = (i) => nodes[i]?.type === 'table-row' || nodes[i]?.type === 'table-rule';
+  const is = (i) => isTableLine(nodes, i);
   if (!is(line)) return null;
   let start = line;
   let end = line + 1;
@@ -116,7 +139,7 @@ function pad(c, w, a) {
 /** The aligned lines of a table, and where each cell's text starts in them. */
 function layout(rows, indent) {
   const { n, width, align } = columnInfo(rows);
-  if (n === 0) return { lines: rows.map(() => `${indent}||`), starts: rows.map(() => []), n };
+  if (n === 0) return { lines: rows.map((r) => (r.rule ? `${indent}|---|` : `${indent}||`)), starts: rows.map(() => []), n };
   const starts = [];
   const lines = rows.map((r) => {
     if (r.rule) { starts.push([]); return `${indent}|${width.map((w) => '-'.repeat(w + 2)).join('+')}|`; }
@@ -170,7 +193,8 @@ export function align(text, line, col) {
   const old = t.lines[line];
   const rowIdx = line - t.start;
   const { lines, starts } = layout(t.rows, t.indent);
-  const next = splice(text, t.start, t.end, lines);
+  let next = splice(text, t.start, t.end, lines);
+  if (lines[lines.length - 1] !== t.lines[t.end - 1] && t.end === t.lines.length && !text.endsWith('\n')) next += '\n'; // a last row that aligning changes gets the line end the file lacked (conformance 0.1.242)
   const seps = (str) => [...str].flatMap((ch, k) => (ch === '|' ? [k] : []));
   const f = fieldAt(old, col, false); // C-c C-c counts only the bars, even on a rule (conformance 0.1.238)
   let c;
@@ -182,6 +206,24 @@ export function align(text, line, col) {
     c = Math.min((bars[Math.min(f, bars.length - 1)] ?? 0) + 2, lines[rowIdx].length);
   }
   return here(next, line, c);
+}
+
+/** What #+STARTUP says about aligning tables when a file opens: true for align, false for noalign, null when it says nothing (the last one wins). */
+export function startupAlign(text) {
+  let on = null;
+  for (const m of settingsText(text).matchAll(/^#\+STARTUP:[ \t]*(.*)$/gim)) {
+    for (const w of m[1].trim().toLowerCase().split(/\s+/)) { if (w === 'align') on = true; else if (w === 'noalign') on = false; }
+  }
+  return on;
+}
+
+/** The text with every table aligned, as org-startup-align-all-tables does on opening a file. */
+export function alignAll(text) {
+  const { nodes } = analyze(text);
+  const is = (i) => isTableLine(nodes, i);
+  let out = text;
+  for (let i = 0; i < nodes.length; i++) if (is(i) && !is(i - 1)) out = align(out, i, 0).text; // aligning keeps the number of lines
+  return out;
 }
 
 const emptyRow = (n) => `|${' |'.repeat(Math.max(n, 1))}`;

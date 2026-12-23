@@ -10,7 +10,9 @@
 import { canonicalName } from '../../core/names.js';
 import { chooseMode } from '../../core/modes.js';
 import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
+import { alignAll, startupAlign } from '../../core/table.js';
 import { fileReadOnly } from '../../core/filevars.js';
+import { currentFile, ownText } from '../../core/setupfile.js';
 
 export const SCRATCH = '*scratch*';
 
@@ -28,7 +30,7 @@ export class ReadOnlyError extends Error {}
 /** How recently a device file must have been created to count as the one the save dialog just made. */
 const NEW_FILE_MS = 10000;
 
-export function createSession({ app, openArchived = () => false }) {
+export function createSession({ app, openArchived = () => false, alignTables = () => false }) {
   /** @type {Buffer[]} */
   let buffers = [];
   let current = null;
@@ -38,6 +40,8 @@ export function createSession({ app, openArchived = () => false }) {
   let recent = [];
   const changed = () => {
     if (current !== null) recent = [current, ...recent.filter((x) => x !== current)];
+    for (const b of buffers) ownText(b.name, b.text);
+    currentFile(buffers.find((b) => b.id === current)?.name ?? null);
     for (const cb of listeners) cb();
   };
   const find = (id) => {
@@ -52,6 +56,9 @@ export function createSession({ app, openArchived = () => false }) {
     return b;
   };
   const replace = (id, patch) => { buffers = buffers.map((b) => (b.id === id ? { ...b, ...patch } : b)); };
+
+  /** The text an Org buffer starts with: its tables aligned when #+STARTUP: align or org-startup-align-all-tables asks for it, as Emacs does on opening, on reverting and on M-x org-mode. */
+  const startText = (text, mode) => (mode === 'org' && (startupAlign(text) ?? alignTables()) ? alignAll(text) : text);
 
   const scratchTitle = (id) => {
     const n = buffers.filter((b) => b.name === null).length;
@@ -120,7 +127,7 @@ export function createSession({ app, openArchived = () => false }) {
       return {
         current,
         buffers: buffers.map((b) => ({
-          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode,
+          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode, wrap: b.wrap,
           title: b.name === null ? b.title : baseName(b.name),
           kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
@@ -146,6 +153,8 @@ export function createSession({ app, openArchived = () => false }) {
       if (!r) return { ok: false, reason: 'missing' };
       const id = nextId++;
       buffers = [...buffers, { id, name, text: r.text, saved: r.text, version: r.version, folds: chooseMode(name, r.text) === 'org' ? startupFolds(r.text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, r.text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+      const text = startText(r.text, find(id).mode); // aligning is an edit like any other: Undo takes it back and the tab shows a change to save
+      if (text !== r.text) replace(id, { text, undo: [r.text] });
       current = id;
       changed();
       return { ok: true, id, opened: true };
@@ -210,7 +219,7 @@ export function createSession({ app, openArchived = () => false }) {
       return {
         current: at < 0 ? 0 : at,
         buffers: kept.map((b) => ({
-          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode,
+          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode, wrap: b.wrap,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
           ...(b.undo.length || b.redo.length ? { history: { of: hashOf(b.text), undo: packList(b.text, b.undo), redo: packList(b.text, b.redo) } } : {}),
         })),
@@ -230,14 +239,14 @@ export function createSession({ app, openArchived = () => false }) {
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', wrap: e.wrap, ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), wrap: e.wrap, folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -259,7 +268,19 @@ export function createSession({ app, openArchived = () => false }) {
     setReadOnly(id, value) { find(id); replace(id, { readOnly: value }); changed(); return value; },
 
     /** M-x org-mode, text-mode and the like: the text and the undo history stay; folds only make sense in Org. */
-    setMode(id, mode) { find(id); replace(id, { mode, folds: mode === 'org' ? startupFolds(find(id).text, { openArchived: openArchived() }) : {} }); changed(); },
+    setMode(id, mode) {
+      const b = find(id);
+      const text = startText(b.text, mode);
+      if (text !== b.text) replace(id, record(b, retext(b, text), false));
+      replace(id, { mode, wrap: undefined, folds: mode === 'org' ? startupFolds(text, { openArchived: openArchived() }) : {} });
+      changed();
+    },
+
+    /** Aligns the tables again when the settings of the file ask for it (C-c C-c on a #+ line). */
+    realign(id) { const b = find(id); const text = startText(b.text, b.mode); if (text !== b.text) { replace(id, record(b, retext(b, text), false)); changed(); } },
+
+    /** Whether long lines wrap in this buffer: the person's choice, kept while the tab is open. */
+    setWrap(id, value) { find(id); replace(id, { wrap: value }); changed(); },
 
     setFolds(id, folds) { find(id); replace(id, { folds }); changed(); },
 
@@ -328,7 +349,7 @@ export function createSession({ app, openArchived = () => false }) {
       if (!b || b.text !== b.saved) return;
       const r = await app.storage.read(name);
       if (!r) return;
-      replace(b.id, { ...retext(b, r.text), saved: r.text, version: r.version });
+      replace(b.id, { ...retext(b, startText(r.text, b.mode)), saved: r.text, version: r.version });
       changed();
     },
 
@@ -361,7 +382,7 @@ export function createSession({ app, openArchived = () => false }) {
       const b = writable(id);
       const r = await app.storage.read(b.name);
       if (!r) return false;
-      replace(id, { ...record(b, retext(b, text ?? r.text), false), saved: r.text, version: r.version, seen: undefined });
+      replace(id, { ...record(b, retext(b, text ?? startText(r.text, b.mode)), false), saved: r.text, version: r.version, seen: undefined });
       changed();
       return true;
     },

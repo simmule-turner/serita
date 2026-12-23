@@ -49,8 +49,25 @@ C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C
 | 2 |   |   |
 #+TBLFM: $2=$1*2 :: $3=$2+1
 
+* Align tables when a file opens
+This table is typed without spaces. Put the cursor in it and press C-c C-c to line it up:
+|Item|Qty|
+|-
+|Tent|2|
+|Sleeping bag|4|
+
+To do that for every table as a file opens, put #+STARTUP: align in its first lines, or turn on Settings, Emacs, Align tables: ~(setq org-startup-align-all-tables t)~. Undo takes it back.
+
+In the Text view a wide table runs past the edge of the screen, and ⏎ on the tool row wraps it. To open one file wrapped, make this its first line:
+: # -*- truncate-lines: nil; -*-
+
 * Add or change a formula
-C-c = asks for a column formula such as $3=$1+$2. C-u C-c = asks for a field formula for the cell you are in. Leave the answer empty to remove it. C-c ' opens every formula of the table in one sheet: change a line, delete it to remove the formula, or add a line such as ~$4 = $3*2~, then Save and recalculate with C-u C-c C-c. In the Outline view: tap a cell, Formulas, then Add or tap a formula to edit it.
+- C-c = :: asks for a column formula such as $3=$1+$2; an empty answer removes it.
+- C-u C-c = :: asks for a formula for the field you are in.
+- C-c ' :: opens every formula of the table in one sheet. Change or delete a line, or add one such as ~$4 = $3*2~, then Save and recalculate with C-u C-c C-c.
+
+In the Outline view tap a cell, Formulas, then Add, or tap a formula to edit it.
+
 | x | y |
 |---+---|
 | 4 |   |
@@ -65,14 +82,25 @@ C-c = asks for a column formula such as $3=$1+$2. C-u C-c = asks for a field for
 #+TBLFM: $2=$1;T
 
 * Which cell is this? And a quick sum
-C-c ? shows the row and column of the cell, such as @2$1. C-c } toggles row and column numbers on the tables in the Outline view (the numbers you use in formulas, like @2$1). C-c { toggles formula debugging; the message says whether it is on. With it on, C-c * on a row shows the steps for each field (the formula, the fields substituted, the result) and asks Continue or Stop. C-c + sums the numbers in the column and puts the result in the kill ring so C-y pastes it.
+- C-c ? :: shows the row and column of the cell, such as @2$1.
+- C-c } :: shows row and column numbers on the tables in the Outline view.
+- C-c { :: turns formula debugging on or off. With it on, C-c * on a row shows the steps for each field and asks Continue or Stop.
+- C-c + :: sums the column and puts the result in the kill ring, so C-y pastes it.
+
 | n |
 |---|
 | 3 |
 | 4 |
 
 * Names for columns and fields
-A row whose first field is ! names the columns below it, so $qty and $price stand for those columns. Rows marked # are the ones recalculated. A _ row names the fields below it and a ^ row the fields above it. ;E makes an empty field nan, so a total with a missing price shows nan instead of a wrong number.
+The first field of a row gives names or marks:
+
+- ! :: names the columns, so $qty and $price stand for them.
+- _ and ^ :: name the fields below and above.
+- # :: marks a row to recalculate.
+
+;E makes an empty field nan, so a total with a missing price shows nan instead of a wrong number.
+
 | ! | qty | price | total |
 |---+-----+-------+-------|
 | # |   2 |    10 |       |

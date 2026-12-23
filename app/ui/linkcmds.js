@@ -3,6 +3,7 @@
 // `ctx` is what main.js lends: the current buffer, the cursor, prompts, and visiting files.
 
 import * as L from '../../core/links.js';
+import { fileLinks } from '../../core/setupfile.js';
 import { linkCandidates } from '../../core/linkcomplete.js';
 import * as F from '../../core/footnote.js';
 import { emphasize, MARKERS } from '../../core/emphasize.js';
@@ -31,7 +32,7 @@ export function createLinkCommands(ctx) {
   const text = () => ctx.buffer().text;
   const here = () => lineCol(text(), ctx.offset());
   const settings = () => ({
-    alist: abbrevAlist(ctx.setting('org-link-abbrev-alist')),
+    alist: [...fileLinks(text()), ...abbrevAlist(ctx.setting('org-link-abbrev-alist'))], // #+LINK: lines of the file come first
     mustMatch: { t: true, nil: false }[ctx.setting('org-link-search-must-match-exact-headline')] ?? 'query-to-create',
     keep: ctx.setting('org-link-keep-stored-after-insertion') === 't',
     useId: ctx.setting('org-id-link-to-org-use-id') || 'nil',

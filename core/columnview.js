@@ -2,6 +2,7 @@
 // Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.221, 0.1.224); no Emacs or Org source was read.
 
 import { analyze } from './outline.js';
+import { settingsText } from './setupfile.js';
 import { propertiesOf, setProperty } from './properties.js';
 import { columnViewBody } from './columns.js';
 import { cycleTodo, setPriority, setTags, setTitle } from './outline-edit.js';
@@ -34,7 +35,7 @@ export function allowedValues(text, line, property) {
     const p = propertiesOf(text, x.line).find(([n]) => n.toUpperCase() === `${key}_ALL`);
     if (p) return words(p[1]);
   }
-  const kw = [...text.matchAll(/^[ \t]*#\+PROPERTY:[ \t]+(\S+)[ \t]+(.*?)[ \t]*$/gim)].reverse().find((m) => m[1].toUpperCase() === `${key}_ALL`);
+  const kw = [...settingsText(text).matchAll(/^[ \t]*#\+PROPERTY:[ \t]+(\S+)[ \t]+(.*?)[ \t]*$/gim)].reverse().find((m) => m[1].toUpperCase() === `${key}_ALL`);
   return kw ? words(kw[2]) : [];
 }
 

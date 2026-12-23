@@ -2,7 +2,9 @@
 // and a `Local Variables:` block in the last 3000 characters. Only the variables Serita acts on are returned.
 // Written from the Emacs manual's description of file variables; no code from Emacs.
 
-const VARIABLES = new Set(['buffer-read-only']);
+import { lastText } from './memo.js';
+
+const VARIABLES = new Set(['buffer-read-only', 'truncate-lines']);
 
 /** `t` and `nil` as Lisp values; anything else is left out. */
 const lisp = (v) => (v === 't' ? true : v === 'nil' ? false : undefined);
@@ -32,7 +34,7 @@ function pairsOfBlock(text) {
   return out;
 }
 
-/** @returns {{ 'buffer-read-only'?: boolean }} the variables the file sets; the block comes after the first line, so it wins */
+/** @returns {{ 'buffer-read-only'?: boolean, 'truncate-lines'?: boolean }} the variables the file sets; the block comes after the first line, so it wins */
 export function fileVariables(text) {
   const lines = text.split('\n', 2);
   const first = lines[0].startsWith('#!') ? lines[1] ?? '' : lines[0];
@@ -47,3 +49,6 @@ export function fileVariables(text) {
 
 /** Whether the file asks to be opened read-only. */
 export const fileReadOnly = (text) => fileVariables(text)['buffer-read-only'] === true;
+
+/** Whether the file itself says how its long lines are drawn: true cuts them, false wraps them, undefined when it says nothing. */
+export const fileTruncates = lastText(function fileTruncates(text) { return fileVariables(text)['truncate-lines']; });

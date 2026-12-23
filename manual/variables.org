@@ -225,10 +225,12 @@ Settings, Emacs, Keys and editing.
 The optional Org libraries that are on, as a list of names. Default: ~(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)~. Settings: Org modules; or in the init file, for example ~(setq org-modules '(org-habit ol-doi))~. Add ~org-habit~ for habit graphs in the agenda: an entry with ~:STYLE: habit~ sorts by the ~habit-up~ and ~habit-down~ keys. ~ol-doi~ makes a ~doi:~ link open doi.org, and ~ol-irc~ an ~irc:~ link open. A link of another library (~ol-info~, ~ol-gnus~, ~ol-rmail~, ~ol-mhe~, ~ol-bbdb~, ~ol-w3m~, ~ol-eww~, ~ol-bibtex~, ~ol-docview~) stays in the file as written and is exported as Org exports it. Add ~org-tempo~ and TAB expands a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~, ~<q~ a quote block, likewise ~<e~, ~<v~, ~<c~, ~<C~, ~<a~, ~<h~, ~<l~ and ~<E~, and ~<A~, ~<H~, ~<L~, ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line. Add ~org-checklist~ and marking a task DONE with ~:RESET_CHECK_BOXES: t~ on the entry itself, repeating or not, clears every checkbox in it and in its child headings, and updates its cookies. Entry encryption (org-crypt) and ID links (org-id) are part of Serita and need no entry here.
 ** org-hide-leading-stars
 ~t~ hides all stars of a heading but the last. Default: ~nil~. Settings: Hide leading stars.
+** org-startup-align-all-tables
+~t~ aligns every table of a file when it is opened. ~#+STARTUP: align~ or ~noalign~ decides for one file. Taking a newer copy from storage and M-x org-mode align again. The change can be undone, and Save keeps it. Default: ~nil~. Settings: Align tables.
 ** org-startup-indented
 ~t~ shows deeper headings indented when a file is opened. Default: ~nil~. Settings: Indent files on open.
 ** org-startup-truncated
-~t~ (the default in Emacs) cuts long lines at the screen edge; ~nil~ wraps them. Serita wraps by default, as a phone screen needs, and the Wrap lines button in the Text view toolbar toggles it. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
+~t~ (the default) cuts the long lines of an Org file at the screen edge, so tables keep their shape; ~nil~ wraps them. Files in other modes wrap. A file can choose for itself with a ~truncate-lines~ file variable, and the Wrap lines button in the Text view toolbar toggles the current tab. Settings: Truncate long lines. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
 ** fill-column
 The width M-q wraps paragraphs to. Default: 70. Settings: Fill column.
 ** org-adapt-indentation
@@ -362,7 +364,7 @@ The share of the screen a table in the Outline view may use, from 0.3 to 1. Sett
 ** org-table-widget-row-spacing
 The space in pixels above and below the text in each row of a table in the Outline view, 0 to 16. Default: 0. Settings: Table row spacing.
 ** org-table-widget-wrap-columns
-~t~ wraps long cells in the Outline view so rows grow taller. Settings: Wrap table cells.
+~t~ (the default) wraps long cells in the Outline view so rows grow taller; ~nil~ lets a wide table scroll sideways. Settings: Wrap table cells.
 ** org-table-widget-zebra-stripe
 ~t~ shades every other row of a table in the Outline view. Settings: Stripe table rows.
 ** org-use-sub-superscripts

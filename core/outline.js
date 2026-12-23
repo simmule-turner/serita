@@ -4,6 +4,7 @@
 // Every view (Outline, Text) reads this one model; none keeps folding of its own.
 
 import { lastText } from './memo.js';
+import { settingsText } from './setupfile.js';
 import { parseNodes, DEFAULT_TODO } from './parse.js';
 
 /**
@@ -16,7 +17,7 @@ export function todoOptions(text) {
   const sequences = [];
   const marks = {};
   const keys = {};
-  for (const m of text.matchAll(/^[ \t]*#\+(?:SEQ_TODO|TYP_TODO|TODO):[ \t]*(.*)$/gim)) {
+  for (const m of settingsText(text).matchAll(/^[ \t]*#\+(?:SEQ_TODO|TYP_TODO|TODO):[ \t]*(.*)$/gim)) {
     const words = m[1].trim().split(/\s+/).filter(Boolean);
     const bar = words.indexOf('|');
     const clean = (w) => w.replace(/\(.*\)$/, '');
@@ -47,9 +48,10 @@ export function todoOptions(text) {
  */
 export function analyze(text) {
   const hit = analyzed.get(text);
-  if (hit) { analyzed.delete(text); analyzed.set(text, hit); return hit; } // the most recently used stay
+  if (hit && hit.settings === settingsText(text)) { analyzed.delete(text); analyzed.set(text, hit); return hit; } // the most recently used stay
   const last = [...analyzed.values()].pop();
   const r = analyzeText(text, last?.parsed);
+  r.settings = settingsText(text); // a setup file read again changes what the same text means
   analyzed.set(text, r);
   if (analyzed.size > 8) analyzed.delete(analyzed.keys().next().value);
   return r;
@@ -75,7 +77,7 @@ function analyzeText(text, before) {
   });
   for (const h of stack) h.end = nodes.length;
   for (const h of heads) h.bodyEnd = h.children.length ? h.children[0].line : h.end;
-  const fileTags = [...text.matchAll(/^#\+FILETAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].split(/[:\s]+/).filter(Boolean));
+  const fileTags = [...settingsText(text).matchAll(/^#\+FILETAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].split(/[:\s]+/).filter(Boolean));
   if (fileTags.length) for (const h of heads) h.fileTags = fileTags;
   const items = listItems(nodes);
   const drawers = drawersOf(nodes);
@@ -284,7 +286,7 @@ export function startupFolds(text, { openArchived = false, drawers: foldDrawers 
   const { heads, drawers } = analyze(text);
   const done = (f) => (openArchived ? f : foldArchived(heads, f));
   const closed = Object.fromEntries((foldDrawers ? drawers : []).map((d) => [d.line, 'all']));
-  for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
+  for (const m of settingsText(text).matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) {
       if (w === 'overview') return done({ ...closed, ...overview(heads) });
       if (w === 'content') return done({ ...closed, ...contents(heads) });
@@ -297,7 +299,8 @@ export function startupFolds(text, { openArchived = false, drawers: foldDrawers 
 }
 
 /** What #+STARTUP says about indentation: true for indent, false for noindent, null when it says nothing (the last one wins). */
-export const startupIndent = lastText(function startupIndent(text) {
+export const startupIndent = (text) => indentIn(settingsText(text));
+const indentIn = lastText(function indentIn(text) {
   let on = null;
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'indent') on = true; else if (w === 'noindent') on = false; }
@@ -310,7 +313,8 @@ export const startupIndent = lastText(function startupIndent(text) {
  * org-log-redeadline and org-log-refile, and 'LOGBOOK' or null for org-log-into-drawer. A variable that STARTUP does not mention is left out;
  * where several words name the same variable the last one wins.
  */
-export const startupLog = lastText(function startupLog(text) {
+export const startupLog = (text) => logIn(settingsText(text));
+const logIn = lastText(function logIn(text) {
   const out = {};
   const forms = { done: 'org-log-done', repeat: 'org-log-repeat', reschedule: 'org-log-reschedule', redeadline: 'org-log-redeadline', refile: 'org-log-refile' };
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {

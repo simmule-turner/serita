@@ -3,6 +3,7 @@
 // In an expression, $N @N @-N @<  @> @I.. $name stand for fields and a..b for a range; the expression itself goes to core/calc.js.
 
 import { editTable, tableAt, tableView } from './table.js';
+import { fileConstants } from './setupfile.js';
 import { evalLisp } from './tblisp.js';
 import { DEFAULTS, evaluate, fixed, inputText, fromNumber, parseNumber, text as calcText, toNumber } from './calc.js';
 
@@ -430,7 +431,7 @@ export function recalc(text, line, opts = {}) {
     const formulas = splitFormulas(lines[line]).map(parseFormula).filter(Boolean);
     let failed = null;
     const out = editTable(text, t.start, (grid) => {
-      const m = model(grid, opts.constants);
+      const m = model(grid, opts.constants ?? fileConstants(text));
       m.text = text;
       const dup = formulas.find((f, i) => formulas.findIndex((g) => g.lhs === f.lhs) !== i);
       if (dup) throw new Failure('user-error', `Double definition \`${dup.lhs}=' in TBLFM line, please fix by hand`);

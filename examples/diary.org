@@ -28,7 +28,19 @@ Monday Standup
 %%(diary-islamic-date)
 %%(diary-bahai-date)
 %%(diary-chinese-date)
-Each shows the date in that calendar on every day. %%(diary-hebrew-rosh-hodesh) marks Rosh Hodesh, its eve and the Sabbath that announces it. %%(diary-hebrew-omer) counts the forty-nine days of the omer, %%(diary-hebrew-parasha) names the Sabbath's reading (for Israel and the diaspora where they differ), and %%(diary-hebrew-sabbath-candles) shows the candle lighting on Fridays, eighteen minutes before sunset at the place set in Settings → Calendar. %%(diary-hebrew-birthday 1 1 2000) Dana's Hebrew birthday shows as "Dana (%d)'s 26th Hebrew birthday" and takes the date of birth in the usual calendar; %%(diary-hebrew-yahrzeit 5 3 2020) Yahrzeit shows "Yahrzeit of …: 1st anniversary" on the day, and with "(evening)" the evening before.
+Each shows the date in that calendar on every day. More for the Hebrew calendar:
+|----------------------------------+-------------------------------------|
+| Sexp                             | Shows                               |
+|----------------------------------+-------------------------------------|
+| (diary-hebrew-rosh-hodesh)       | the new month, its eve and Sabbath  |
+| (diary-hebrew-omer)              | the 49 days of the omer             |
+| (diary-hebrew-parasha)           | the Sabbath's reading               |
+| (diary-hebrew-sabbath-candles)   | candle lighting on Fridays          |
+| (diary-hebrew-birthday 1 1 2000) | a birthday, by its usual date       |
+| (diary-hebrew-yahrzeit 5 3 2020) | a yahrzeit, also the evening before |
+|----------------------------------+-------------------------------------|
+
+Write each after %%, with its text: (diary-hebrew-birthday 1 1 2000) followed by Dana's Hebrew birthday shows as "Dana (%d)'s 26th Hebrew birthday". The reading is named for Israel and the diaspora where they differ. Candle lighting is eighteen minutes before sunset, at the place set in Settings → Calendar.
 * Birthdays from your contacts
 %%(org-contacts-anniversaries)
 * Sunrise and sunset
@@ -37,14 +49,37 @@ Set calendar-latitude and calendar-longitude in the init file (for example =(set
 
 * Weather
 %%(org-weather)
-Today's agenda shows the current conditions and the day's forecast from Open-Meteo, for the place set above. In the init file, =(setq org-weather-format "%icon %desc %tcur%tu (%tmin-%tmax)")= shapes the line; %desc, %icon and %main describe the weather, %tmorn %tday %teve %tnight give the day's temperatures, %tcur %tmin %tmax %tamin %tamax the current, low, high and "feels like" ones, %h %p %s the humidity, pressure and wind, and %a the age of the data, each with its unit as %tu %hu %pu %su %au. org-weather-refresh-interval is the hours between refreshes (nil for never), org-weather-temperature-unit is celsius or fahrenheit, and org-weather-speed-unit is mph, km/h, m/s or knots. In the command palette, org-weather-refresh fetches it now; a refresh that fails keeps the last forecast.
+Today's agenda shows the current conditions and the day's forecast from Open-Meteo, for the place set above. In the init file, =(setq org-weather-format "%icon %desc %tcur%tu (%tmin-%tmax)")= shapes the line:
+|----------------------------+-----------------------------|
+| Fields                     | Show                        |
+|----------------------------+-----------------------------|
+| %desc %icon %main          | the weather                 |
+| %tcur %tmin %tmax          | temperature now, low, high  |
+| %tamin %tamax              | "feels like" low and high   |
+| %tmorn %tday %teve %tnight | temperature through the day |
+| %h %p %s                   | humidity, pressure, wind    |
+| %a                         | the age of the data         |
+| %tu %hu %pu %su %au        | their units                 |
+|----------------------------+-----------------------------|
+
+|------------------------------+-----------------------|
+| Variable                     | Values                |
+|------------------------------+-----------------------|
+| org-weather-refresh-interval | hours; nil for never  |
+| org-weather-temperature-unit | celsius, fahrenheit   |
+| org-weather-speed-unit       | mph, km/h, m/s, knots |
+|------------------------------+-----------------------|
+
+In the command palette, org-weather-refresh fetches it now; a refresh that fails keeps the last forecast.
 
 * Sunrise and sunset commands
 In the command palette, sunrise-sunset says today's times. With C-u it asks for a date and starts the message with it (Sun, Jun 21, 2026: Sunrise 6:00am (EDT), ...). calendar-sunrise-sunset-month lists the month the Calendar shows, one line a day. In the Calendar, S says the times of the chosen day. They use calendar-latitude and calendar-longitude from the init file.
 
 * Sun times today only, in your own format
 %%(when (equal date (calendar-current-date)) (let ((l (solar-sunrise-sunset date))) (format "Sun times: 🌅 %s | 🌇 %s | ⌛ %s" (apply 'solar-time-string (car l)) (apply 'solar-time-string (cadr l)) (nth 2 l))))
-The test (equal date (calendar-current-date)) is true only on the current day; with (defun today-p () (equal date (calendar-current-date))) in the init file, %%(when (today-p) (org-weather)) shows the weather line on today's entry. Functions defined with defun in the init file can be called from diary sexps, and date is the date being checked. To show the length as 9h56 instead of 9:56, wrap it: (string-replace ":" "h" (nth 2 l)). A time such as 07:05 anywhere in a diary line is taken as the entry's time, so the form '(24-hours "h" minutes) keeps the sunrise in the text. Add =(setq calendar-time-display-form '(24-hours ":" minutes))= to the init file for 24-hour times without the zone.
+The test (equal date (calendar-current-date)) is true only on the current day. To reuse it, put (defun today-p () (equal date (calendar-current-date))) in the init file: %%(when (today-p) (org-weather)) then shows the weather on today's entry only. Diary sexps can call any function the init file defines, and date is the date being checked.
+
+A time such as 07:05 in a diary line is taken as the entry's time, so the form '(24-hours "h" minutes) keeps the sunrise in the text. To show the length as 9h56 instead of 9:56, wrap it: (string-replace ":" "h" (nth 2 l)). For 24-hour times without the zone, add =(setq calendar-time-display-form '(24-hours ":" minutes))= to the init file.
 
 * Sexp timestamps in an Org file
 ** Pay rent <%%(diary-date t 1 t)>

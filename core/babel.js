@@ -4,6 +4,7 @@
 // Written from the Org manual and from behavior observed in Emacs 30.1 / Org 9.7.11; no Emacs source was read.
 
 import { indentLisp, indentOf } from './lisp-indent.js';
+import { settingsText } from './setupfile.js';
 import { readForms, sym } from './lisp-read.js';
 import { show, cons, errorMessage, Pair } from './lisp-lib.js';
 import { Flo, norm } from './lisp-num.js';
@@ -153,7 +154,7 @@ function inherited(text, line, lang) {
     const n = name.toLowerCase();
     if (n === 'header-args' || n === `header-args:${lang}`) pairs.push(...splitArgs(value.replace(/^/, ' ').trimStart()));
   };
-  for (const l of lines) { const m = /^#\+property:[ \t]+(\S+)[ \t]*(.*)$/i.exec(l); if (m) take(m[1], m[2]); }
+  for (const l of settingsText(text).split('\n')) { const m = /^#\+property:[ \t]+(\S+)[ \t]*(.*)$/i.exec(l); if (m) take(m[1], m[2]); }
   // the headings above the line, outermost first, each with its drawer
   const chain = [];
   let level = Infinity;

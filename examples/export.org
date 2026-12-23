@@ -76,7 +76,13 @@ Export, Format, HTML, then Page numbers for printing: On, and open the file in a
 Try [[gh:org/x][an abbreviation]], then export with #+OPTIONS: d:t stat:nil ':t to see drawers, no cookies and curly quotes.
 
 * Syncing the agenda to a calendar
-Settings, Syncing sends what the Agenda shows, from Days back to Days ahead, to a CalDAV calendar, and your contacts files to a CardDAV address book. Set the two addresses (for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/), tick Use WebDAV credentials or enter a user name and password, and press Sync. The agenda's own settings (diary, holidays, birthdays) decide what is sent, and the Emacs, iCalendar settings include body and exclude tags apply to each event.
+Settings, Syncing sends what the Agenda shows, from Days back to Days ahead, to a CalDAV calendar, and your contacts files to a CardDAV address book.
+
+1. Set the two addresses, for example https://dav.example.com/radicale/me/calendar/ and .../me/contacts/.
+2. Tick Use WebDAV credentials, or enter a user name and password.
+3. Press Sync.
+
+The agenda's own settings (diary, holidays, birthdays) decide what is sent, and the iCalendar settings Include text and Excluded tags apply to each event.
 <2026-12-14 Mon 09:30-10:30> Dentist; this line becomes one event the next time Sync runs.
 
 * Printing and pictures
@@ -90,6 +96,19 @@ Put this line in your init file (Settings, Emacs, Init file), or paste it into S
 A double quote inside the head is written ~\"~. The ~pre~ rule at the end lets a long block of code run across pages; without it a printed page can come out blank. Page numbers for printing on the Export sheet writes the same head without any setting.
 
 The same head is in the examples folder as ~print-head.html~. To use it as a file, save it with that name in the same folder as a document you have saved, and type ~print-head.html~ in HTML head. A sample tab has no folder, so there the line above is the way.
+
+** Paragraph spacing in LaTeX
+LaTeX indents the first line of a paragraph and leaves no gap. For a gap, add the ~parskip~ package in your init file (Settings, Emacs, Init file), or put the entry in Settings, Emacs, LaTeX packages:
+
+#+begin_src emacs-lisp
+(add-to-list 'org-latex-packages-alist '("" "parskip" t))
+#+end_src
+
+For a gap of your own size, use ~("skip=12pt" "parskip" t)~. For one document only, put ~#+LATEX_HEADER: \usepackage{parskip}~ at its top. ~ragged2e~, below, takes the indent away, so use the two together:
+
+#+begin_src emacs-lisp
+(setq org-latex-packages-alist '(("document" "ragged2e" t) ("" "parskip" t)))
+#+end_src
 
 ** Ragged-right text in LaTeX
 LaTeX sets paragraphs justified. To set them ragged-right, add the ~ragged2e~ package to every LaTeX export with this form in your init file (Settings, Emacs, Init file), or give the entries in Settings, Emacs, LaTeX packages:

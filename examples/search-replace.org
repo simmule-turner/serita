@@ -11,4 +11,38 @@ Try it:
 - [ ] Press C-M-s and type [0-9]+-[0-9]+-[0-9]+ to find both dates.
 
 * Agenda search and Save some buffers
-To see what you changed at any time, run M-x diff-buffer-with-file (or Diff buffer with file in the command list), answer with Enter for this tab: the *Diff* tab shows this file against what was last saved. For a file in your GitHub repository, C-x v = shows the saved file against the branch's latest commit in a *vc-diff* tab, and C-u C-x v = lets you tap two commits from the file's history (by date and time), or name a branch, tag or commit id. Agenda, Search lists the headings that match the words you type; tap one and the cursor is on its heading text. Edit this file without saving, then Files, Save some buffers, and answer d (the question is in the minibuffer; y saves, n skips, ! saves all, . saves this one and stops, q stops, C-r views the tab read-only, C-h lists the keys): a read-only *Diff* tab shows your changes against the file, and the question stays while you scroll it. In that tab n and p (or TAB) go to the next and previous hunk, N and P to the next and previous file, k removes the hunk at point (the whole file when it is the file's only hunk) and K the whole file, both onto the kill ring, and q closes it (Settings, Emacs keys must be on).
+Agenda, Search lists the headings that match the words you type; tap one and the cursor is on its heading text.
+
+Three ways to see what changed, each in a read-only tab:
+|----------------------------------+---------------------------------------|
+| Run                              | Compares                              |
+|----------------------------------+---------------------------------------|
+| M-x diff-buffer-with-file, Enter | this tab with its saved file          |
+| C-x v =                          | the saved file with the latest commit |
+| C-u C-x v =                      | two commits you tap or name           |
+|----------------------------------+---------------------------------------|
+
+The last two are for a file in your GitHub repository; you can name a branch, tag or commit id.
+
+Now edit this file without saving, then Files, Save some buffers:
+|--------+-----------------------------|
+| Answer | Does                        |
+|--------+-----------------------------|
+| y, n   | saves this tab, or skips it |
+| !      | saves all the rest          |
+| .      | saves this one and stops    |
+| d      | shows the changes           |
+| C-r    | views the tab read-only     |
+| q      | stops                       |
+| C-h    | lists the keys              |
+|--------+-----------------------------|
+
+Answer d: a *Diff* tab opens, and the question stays while you scroll it. With Emacs keys on:
+|-----------+---------------------------------------|
+| In *Diff* | Does                                  |
+|-----------+---------------------------------------|
+| n, p      | next or previous hunk                 |
+| N, P      | next or previous file                 |
+| k, K      | removes the hunk, or the file's hunks |
+| q         | closes it                             |
+|-----------+---------------------------------------|

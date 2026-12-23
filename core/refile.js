@@ -3,6 +3,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
+import { firstSetting } from './setupfile.js';
 import { readForms, isSym } from './lisp-read.js';
 import { emacsRegexp } from './regexp.js';
 import { propertiesOf, setProperty } from './properties.js';
@@ -202,8 +203,7 @@ export function archiveLocationOf(text, line, fallback) {
     const p = propertiesOf(text, x.line).find(([n]) => n.toUpperCase() === 'ARCHIVE');
     if (p) { if (p[1].trim() === '') throw new Error('Invalid archive location: ""'); return p[1].trim(); }
   }
-  const kw = /^#\+ARCHIVE:[ \t]*(\S.*?)[ \t]*$/im.exec(text);
-  return kw ? kw[1] : fallback;
+  return firstSetting(text, 'ARCHIVE') ?? fallback;
 }
 
 /** The heading an archive location names is the line itself, stars and tags included: `** Archive` is not `* Archive` (Emacs 30.1, conformance 0.1.224). */

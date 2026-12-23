@@ -1,0 +1,44 @@
+// #+SETUPFILE: in the app: a file opens with the TODO words, tags and folding of its setup file, C-c C-c on a #+ line reads it again, and a missing one is named.
+import { start, godKeys } from './harness.mjs';
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}setupfile: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
+page.setDefaultTimeout(10000);
+page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+const { ctrl } = godKeys(page);
+const cc = async (k) => { await ctrl('c'); await ctrl(k); await page.waitForTimeout(400); };
+const s = page.locator('.sheet'); const b = (name) => s.last().getByRole('button', { name, exact: true });
+const message = () => page.locator('#message').textContent();
+const value = () => page.inputValue('#editor');
+const saveAs = async (name, text) => {
+  await page.click('#btn-files'); await b('New').click(); await page.fill('#editor', text);
+  await page.click('#btn-files'); await b('Save as').click(); await s.last().getByLabel('File name').fill(name); await b('Save').click();
+  await page.waitForFunction((n) => document.getElementById('message').textContent.includes(n), name);
+};
+const shut = async () => { await page.locator('.tab.current button').last().click(); await page.waitForTimeout(200); };
+const open = async (name) => { await page.click('#btn-files'); await b('Open').click(); await s.last().getByRole('button', { name: new RegExp(`^${name}`) }).click(); await page.waitForTimeout(400); };
+const at = (t) => page.evaluate((x) => { const e = document.getElementById('editor'); e.focus(); const p = e.value.indexOf(x); e.setSelectionRange(p, p); }, t);
+const keys = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); } await page.waitForTimeout(300); };
+
+await saveAs('setup.org', '#+TODO: ASK WAIT | GOT\n#+FILETAGS: :shop:\n#+STARTUP: align\n#+PRIORITIES: 1 5 3\n'); await shut();
+await saveAs('list.org', '#+SETUPFILE: setup.org\n* ASK milk\n|a|b|\n|ccc|d|\n'); await shut();
+await open('list.org');
+ok((await value()).includes('| a   | b |'), 'STARTUP: align of the setup file lines the table up');
+await at('* ASK'); await cc('t');
+ok(/^\* WAIT milk/m.test(await value()), 'C-c C-t goes to the next word of the setup file');
+await keys('Shift+ArrowUp');
+ok((await value()).includes('* WAIT [#5] milk'), 'S-up uses its priorities');
+await page.click('#btn-files'); await b('Save').click(); await page.waitForTimeout(300);
+await open('setup.org'); await page.fill('#editor', '#+TODO: ONE TWO | THREE\n'); await page.click('#btn-files'); await b('Save').click(); await page.waitForTimeout(300); await shut();
+await page.locator('.tab', { hasText: 'list.org' }).locator('span, button').first().click(); await page.waitForTimeout(300);
+await at('#+SETUPFILE'); await cc('c');
+ok((await message()) === 'Local setup has been refreshed', `C-c C-c on the line reads it again (${await message()})`);
+await page.fill('#editor', '#+SETUPFILE: setup.org\n* ONE milk\n'); await at('* ONE'); await cc('t');
+ok(/^\* TWO milk/m.test(await value()), 'and its new words count');
+await page.fill('#editor', '#+SETUPFILE: gone.org\n* ONE milk\n'); await at('#+SETUPFILE'); await cc('c');
+ok((await message()) === 'Unable to read file "gone.org"', `a setup file that is not there is named (${await message()})`);
+await close();
+process.exit(failed ? 1 : 0);

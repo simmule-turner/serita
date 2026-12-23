@@ -2,9 +2,22 @@
 
 Planned work only. Phase order is in SPEC.md section 12.
 
-* Phase 1: Foundations (in progress)
+* Phase 1: Foundations
 - GitHub: an empty repository is built from GitHub's documentation and a fake; try it once against a real repository (a new empty repository with a first save).
 - Merge for very large, very different files (it asks the user to pick a side today).
+
+* Next: agenda settings and log mode
+- Agenda variables that change what Emacs lists and that Serita does not have yet (conformance 0.1.219): the skip-if-done family (scheduled, deadline, timestamp), skip-scheduled-if-deadline-is-shown, skip-deadline-prewarning-if-scheduled, org-scheduled-delay-days, show-future-repeats, prefer-last-repeat, entry-types, include-deadlines, deadline-warning-days, show-all-dates, timegrid-use-ampm, time-leading-zero, a custom time grid, max-entries, max-todos, max-tags, max-effort, remove-tags, hide-tags-regexp, todo-keyword-format, prefix-format variants, start-on-weekday, the todo-ignore family, skip-archived-trees and sorting by time.
+- Agenda log mode (l in the agenda, ~org-agenda-start-with-log-mode~ and its items) needs a probe.
+
+* Next: speed keys
+- ~org-use-speed-commands~: single keys at the start of a heading (n, p, t and the others), in the guide's Miscellaneous chapter. Needs a probe.
+
+* Next: properties
+- ~org-use-property-inheritance~, a property drawer before the first heading, ~#+PROPERTY: NAME+~ lines that add to a value, TODO set as a property, and allowed values (X_ALL) stepped with S-C-right and S-C-left. The answers of rounds 224 and 225 are in hand for part of it.
+
+* Next: agenda keys
+- The Agenda's single-key commands other than f, b and . (each is a touch control today); they need a current row in the agenda panel. The table of every Guide key is test/guide-keys.test.js.
 
 * Phase 9: Native shells
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
@@ -14,15 +27,12 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: screen and views
 - Emacs keys beyond the heading and movement commands: macro step-edit (C-x C-k SPC), the questions C-x q asks while a macro runs, and repeating C-x C-k C-n, C-x C-k C-p and C-x C-k C-l without the prefix.
-- Org Compact Guide keys not built, each for a reason: the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.
 - Large files in the Text view: a 50,000-line file takes about 0.9 s an edit, about half of it the browser's own text-area layout. The Outline view opens and redraws in about 1.3 s because the browser skips the off-screen blocks.
 - Sparse tree by property (C-c / p): Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs.
 - Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.
 - C-M-h in Org with a count of 0 or a negative count (C-u 0, C-u -1, C-u -2): the answers of conformance 0.1.154 and 0.1.157 are in hand. A count of 1 or more and a repeated C-M-h are done. For C-u -1, marking the previous element when point is at the start of one fits 381 of 422 answers; the rest (lists with sub-items, headings) follow no rule found yet, and C-u 0 and C-u -2 have no fit.
 - What Emacs does with the folds a search opened when the search is accepted (this build leaves them open and closes them on cancel).
-
-* Later: tables
 
 * Later: encryption
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
@@ -31,7 +41,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Table sort (C-c ^ f) with a function that closes over variables of an enclosing let: the prompt evaluates it again on every call (the agenda's user-defined key keeps it).
 - Agenda files: a file that cannot be read (batch Emacs crashes, so the wording is unknown).
 - Bulk Schedule and Deadline: the prompt wording and the final message are guesses (Emacs's bulk date prompt does not run in batch mode), and C-u there removing the dates.
-- Agenda: agenda files other than the open ones, filters by saved views, bulk actions that need a prompt Emacs shows (function), the order of items of equal priority beyond what was recorded.
+- Agenda: filters by saved views, bulk actions that need a prompt Emacs shows (function), the order of items of equal priority beyond what was recorded.
 
 
 * Enhancements
@@ -48,11 +58,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Link types that need other programs (info, gnus, rmail, mhe, bbdb, w3m, eww, bibtex, docview): they are kept and exported, and opening one says it is not supported.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 
-* Later: agenda settings
-- Agenda variables that change what Emacs lists and that Serita does not have yet (conformance 0.1.219): the skip-if-done family (scheduled, deadline, timestamp), skip-scheduled-if-deadline-is-shown, skip-deadline-prewarning-if-scheduled, org-scheduled-delay-days, show-future-repeats, prefer-last-repeat, entry-types, include-deadlines, deadline-warning-days, show-all-dates, timegrid-use-ampm, time-leading-zero, a custom time grid, max-entries, max-todos, max-tags, max-effort, remove-tags, hide-tags-regexp, todo-keyword-format, prefix-format variants, start-on-weekday, the todo-ignore family, skip-archived-trees and sorting by time.
-- Agenda log mode (org-agenda-start-with-log-mode and its items), block agendas (separator, compact blocks, overriding header) and the habit settings are not probed yet.
-- The oracle's results are in the round 219 files; a comparer needs each setting mapped to an agenda option.
-
 * Later: export settings
 - Export variables that change what Emacs writes and that Serita does not have yet (conformance 0.1.220, 147 probes): ASCII (charset, text width, margins, bullets, underline, headline spacing, footnotes section, table lines), HTML (doctype, container element, divs, head and meta tags, checkbox type, table tags and attributes, id and class prefixes, footnote format, postamble and preamble formats, inline images, LaTeX fragments, indent, wrap of source lines), LaTeX (classes, default packages, hyperref template, listings backend, caption position, table environment and booktabs, image size, title and TOC commands, headline format).
 - ~#+ATTR_HTML: :textarea t~ on a source block is not supported; one probe gave ~<textarea cols="80" rows="1">~ for one line, which does not show how the size is chosen.
@@ -64,32 +69,19 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~, and settings other than the seven listed in the manual are not supported (they are an error, never ignored).
 
 * Later: round 224 differences (Emacs 30.1)
-- Properties: setting TODO as a property changes the keyword in Emacs; a property drawer before the first heading (file level) is not supported; org-use-property-inheritance, inheritance with a plus-suffixed name (Z+), #+PROPERTY keywords that accumulate with M+, and allowed values (X_ALL with S-C-right) are not in Serita.
 - Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.
 - Sparse trees: org-show-context-detail variants (local, lineage, tree, canonical), org-reveal, narrowing, /DONE with the todo-only form, and an empty match with the todo-only form.
-- Link insert: an inactive region is not used by Emacs in batch; nothing to do.
 
 * Later: round 225 differences (Emacs 30.1)
 - Archive: an entry archived with a new heading of level 2 or more at the end of a file whose last entry it is takes the new heading as a child in Emacs, so the whole entry goes; Serita keeps both. org-archive--compute-location (the inherit "selective" lookup of ARCHIVE) is not a command.
 - Fill: a one-line checkbox or description item hangs by the bullet, as conformance 0.1.225, 0.1.226 and 0.1.227 show; the 0.1.224 answers for the same text show no hang and are left out of the tests.
-- Properties: a TODO property changes the keyword, a drawer before the first heading, special properties, and the allowed-values stepping (X_ALL, S-C-right and S-C-left wrap around; a value not in the list goes to the first for next and to the last for previous) are not in Serita; the column view edit sheet will use the allowed values.
 
 * Later: round 238 differences (Emacs 30.1)
 - Attachment links: Emacs writes the absolute ~file://~ path of the attachment folder in exports; Serita writes the folder as written (a heading's own ~:DIR:~, or the document's folder), since it cannot know the absolute path. Folders named by ~:ID:~ are not resolved yet.
 - Time zones: Emacs applies the current US daylight rule to every year in the solar listing, so equinoxes before 2007 in New York read an hour apart from Serita's, which uses the zone's own history.
 - vCards: org-vcard writes ~N:~ empty, orders properties by hash, adds ~CHARSET~ parameters and imports 2.1 and 4.0 cards as 3.0; Serita keeps its own layout (SPEC, Contacts).
 
-* Later: security review (December 2026)
-Read in the code, not tested against an attacker; no Android or iOS device was used.
-- Cleartext: WebDAV, CalDAV and CardDAV addresses must be https (http only to localhost, 127.0.0.1 or [::1]); Save refuses anything else and the code refuses to send a password to one.
-- Content-Security-Policy: img-src and connect-src allow http: as well as https: (needed for a server on the LAN); style-src allows inline styles (the app sets styles from script). Scripts are limited to the app and one hashed inline script.
-- Secrets: tokens and passwords sit in the browser's local storage on the device, as Settings says; the settings file export includes them and can be sealed with a passphrase (PBKDF2-SHA-256, AES-GCM).
-- HTML export writes link addresses as written, as Org does, so a ~javascript:~ link would be kept in the exported file. The preview is a sandboxed frame without scripts unless the export asks for them.
-- Init files run only when their name and SHA-256 hash are trusted; the Lisp is read by Serita's own interpreter and no code is evaluated with eval or Function. The one use of innerHTML is the plot drawing, whose labels are escaped and whose colors are fixed.
-
-* Later: accessibility review (December 2026)
-Read in the code and in headless Chrome; no screen reader (TalkBack, VoiceOver) was available.
-- Pinch zoom is off (maximum-scale=1, user-scalable=no) because Serita is a fixed-form app; text size is changed in Settings, View (A- and A+ in the toolbar).
-- A sheet is a dialog named by its heading, closes with Escape and returns focus to the field that had it; the page behind it is not inert and focus is not held inside the sheet, so Tab from a keyboard can reach the page behind it.
-- Colors: the main text and muted text pairs were not measured against 4.5:1 for every theme.
-- Swipes in the agenda (sideways for earlier and later) have the Earlier and Later buttons as alternatives; every control is a button of at least 40 px.
+* Phase 10: Hardening
+- A sheet should hold the keyboard focus: Tab can reach the page behind it today.
+- Measure the main and muted text colors against 4.5:1 in every theme.
+- Try the app with a screen reader (TalkBack, VoiceOver).

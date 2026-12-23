@@ -283,10 +283,13 @@ await view('Text');
 
 // Wrapping long cells in the grid
 await page.fill('#editor', '* T\n| Item | Notes |\n|---+---|\n| Tea | Loose leaf from the market on Saturday morning before it opens |\n');
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Wrap table cells/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await view('Outline');
 const hgt = await page.locator('.ol-table td button.cell', { hasText: 'Loose' }).evaluate((e) => e.getBoundingClientRect().height);
-ok(hgt > 40 && (await page.locator('.ol-table.wrap').count()) === 1, 'with Wrap table cells on, a long cell grows taller');
+ok(hgt > 40 && (await page.locator('.ol-table.wrap').count()) === 1, 'a long cell wraps by default and grows taller');
+await view('Text');
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Wrap table cells/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await view('Outline');
+ok((await page.locator('.ol-table.wrap').count()) === 0, 'Wrap table cells off keeps it on one line');
 // The date sheet of a task that already has a date: Today is today, and Set keeps the date that was typed
 await view('Text');
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-23 Mon 10:30>\n');

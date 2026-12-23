@@ -33,7 +33,7 @@ emacs-org is a clean-room, permissively licensed Org-mode app for phones, tablet
 1. Every capability in the Compact Guide, chapter by chapter, works the way the guide describes it.
 2. One codebase runs as an installable PWA and inside native Android and iOS shells, offline first.
 3. Several modes over one document model: a touch-first Outline mode, a plain Text mode, and an Emacs-keys mode (section 6).
-4. Babel runs Emacs Lisp and JavaScript source blocks.
+4. Babel runs Emacs Lisp and Calc source blocks.
 5. An Info reader is the help system, and the help is written in Org.
 6. The app ships its own Org documentation and runnable examples.
 7. Every line of code is original or under a lenient license (section 3).
@@ -90,19 +90,19 @@ The scope is the guide's chapters. Each row is a work package: implement every c
 | Visibility cycling | Global and local cycling, startup visibility, drawers | none |
 | Motion | Heading, sibling, parent and level navigation | none |
 | Structure editing | Insert, kill, copy, yank, refile subtrees, sort, clone | none |
-| Sparse trees | Match tags, properties, TODO states, dates, regexps | C-c / r (regexp, case ignored), t (unfinished TODO), T (keyword), C-c C-c clears highlights; C-c / m (tags with + - & |, inherited; TODO after /; LEVEL and Property="value" comparisons); C-c / p and date matches not yet. A sparse tree replaces the folds; the first TAB after it folds the heading. Lines held open are fold value 'show' |
+| Sparse trees | Match tags, properties, TODO states, dates, regexps | C-c / r (regexp, case ignored), t (unfinished TODO), T (keyword), C-c C-c clears highlights; C-c / m (tags with + - & |, inherited; TODO after /; LEVEL and Property="value" comparisons); C-c / p and the date matches C-c / d, b, a and D. A sparse tree replaces the folds; the first TAB after it folds the heading. Lines held open are fold value 'show' |
 | Plain lists | Bullets, numbers, descriptions, checkboxes, reordering, renumbering | none |
 | Tables | Editing, alignment, rows and columns, formulas, sorting, import and export | formula engine |
 | Hyperlinks | Internal, external and file links, targets, abbreviations, following | native: OS link types, file completion |
 | TODO items | Keywords, sequences, states, logging, priorities, subtasks, checkboxes | none |
 | Tags | Inheritance, groups, fast selection, searching | none |
 | Properties | Drawers, special properties, column view, property search | none |
-| Dates and times | Timestamps, ranges, repeaters, deadlines, scheduling, clocking, effort | native: reminders. Built: C-c C-s, C-c C-d, C-c ., C-c !, S-up and S-down on a timestamp, repeaters on DONE (planning line only). Date prompt reads ISO, month names, +n[dwmy], today, tomorrow, yesterday and a time (14:30, 2pm, a range 10:00-11:30); Emacs reads more. Agenda: View, Agenda; Day, Week and Month; TODO list, tags and search views; layout and ordering recorded from Emacs, time grid not built |
+| Dates and times | Timestamps, ranges, repeaters, deadlines, scheduling, clocking, effort | native: reminders. Built: C-c C-s, C-c C-d, C-c ., C-c !, S-up and S-down on a timestamp, repeaters on DONE. Date prompt reads ISO, month names, +n[dwmy], today, tomorrow, yesterday and a time (14:30, 2pm, a range 10:00-11:30). Agenda: View, Agenda; Day, Week and Month; TODO list, tags and search views; layout, ordering and time grid recorded from Emacs |
 | Capture, refile, archive | Templates and their escapes, refile targets, archive locations | none |
 | Agenda views | Files, dispatcher, daily and weekly agenda, global TODO list, tag and property match, text search, custom views, commands, marks and bulk actions, filters | native: reminders |
 | Markup | Emphasis, paragraphs, tables, lists, blocks, footnotes, entities, LaTeX fragments | none |
 | Exporting | HTML, then Slides (Beamer-like), then ASCII; iCalendar and vCard (13.6); options, include files, export settings | native: save to disk |
-| Working with source code | Blocks, header arguments, results, evaluation, tangling, noweb, Lisp and JavaScript | native: tangle to disk |
+| Working with source code | Blocks, header arguments, results, evaluation, tangling, noweb, Emacs Lisp and Calc | native: tangle to disk |
 | Miscellaneous | Completion, edit-special, speed keys, in-buffer settings, link-handling | none |
 
 **Definition of done for a chapter**
@@ -135,13 +135,11 @@ All modes edit one document model. Switching modes never reparses or reformats t
 - Any new layout or control is mocked up and approved before it is built.
 - Accessibility: every control reachable by keyboard and screen reader, text scales with the system setting, contrast meets WCAG AA.
 
-## 7. Babel: Lisp and JavaScript
+## 7. Babel: Emacs Lisp and Calc
 
-Source blocks follow the guide's Working with Source Code chapter. Two languages run in the app: `emacs-lisp` and `js` (`javascript` is an alias). Other languages are edited and exported but not evaluated.
+Source blocks follow the guide's Working with Source Code chapter. Two languages run in the app: `emacs-lisp` (`elisp` is an alias) and `calc`. Other languages are edited and exported but not evaluated.
 
 **Header arguments** as the guide lists them, at block, heading (property) and file level: `:var`, `:results` (value, output, table, list, raw, verbatim, replace, append, silent), `:exports`, `:tangle`, `:noweb`, `:session`, `:cache`, `:dir`, `:eval`. Named blocks and `#+CALL:` pass values between blocks.
-
-**JavaScript.** Each evaluation runs in a Web Worker with no DOM, no network and no storage, a time limit (default 10 seconds, a setting) and a memory cap by termination. `:var` values arrive as JavaScript values; tables become arrays of arrays. The value of the last expression is the result in value mode; `console.log` output is the result in output mode. A `:session` keeps one worker alive across blocks.
 
 **Emacs Lisp.** A small interpreter written from the language's public semantics, not from Emacs. It is used for `emacs-lisp` blocks, table formulas that use `'(...)`, and settings in `#+STARTUP` and file-local variables.
 
@@ -173,7 +171,7 @@ The help system is an Info reader. It reads the app's own manuals, which are wri
 
 1. The emacs-org manual, organized like the Compact Guide chapter by chapter (the "Org Compact Guide" style: short paragraphs, a command with a one-line description, one example).
 2. A keys reference generated from the key map, so it cannot drift from the app.
-3. A short Lisp and JavaScript Babel reference.
+3. A short Babel reference.
 4. The Info reader's own manual.
 
 All manual text is original (section 3).
@@ -184,7 +182,7 @@ Documentation is a deliverable of every feature, written in Org as the work proc
 
 - `README.org`: succinct and user-facing, in the Compact Guide style. No implementation details, no version history.
 - `manual/*.org`: the Info manuals (section 8), one file per chapter.
-- `examples/*.org`: a runnable example per chapter and a few whole-workflow files (a weekly review, a project with clocking, a literate Babel notebook in Lisp and JavaScript, a table with formulas, an export sample). Opening the app for the first time offers them as sample documents.
+- `examples/*.org`: a runnable example per chapter and a few whole-workflow files (a weekly review, a project with clocking, a literate Babel notebook in Emacs Lisp, a table with formulas, an export sample). Opening the app for the first time offers them as sample documents.
 - `CHANGELOG.org`: one paragraph per release saying what changed for the user and why, plus an optional one-line "Verified". No test counts or process notes.
 - `ROADMAP.org`: only planned work; leftovers from reviews go under a matching section; items we would never do are removed.
 - `SPEC.org`: this specification, kept current as decisions are made.
@@ -250,11 +248,13 @@ Phases run in this order. A phase is done when its gate holds, and each phase en
 3. **Info reader and manuals.** Org-to-Info build, the reader with its keys and search, context help, and the first manuals. From here every chapter ships with its manual page. *Gate: every command so far is documented and reachable from help.*
 4. **Dates, capture and agenda.** Timestamps, repeaters, deadlines, scheduling, clocking, effort, capture, refile, archive, agenda views, marks and filters. *Gate: the example weekly-review file works end to end.*
 5. **Tables, links and markup.** Table editing and formulas, hyperlinks, emphasis, blocks, footnotes, entities. *Gate: table formulas pass the guide's examples.*
-6. **Babel.** Header arguments and results, JavaScript in workers, the Lisp interpreter, noweb, tangle planning. *Gate: the literate example notebook runs in both languages.*
+6. **Babel.** Header arguments and results, the Lisp interpreter, noweb, tangle planning. *Gate: the literate example notebook runs.*
 7. **Export.** In this order: HTML, Slides, ASCII; then iCalendar and vCard export, and iCalendar and vCard import (13.6); options and include files. *Gate: the export sample file produces every format.*
 8. **Emacs-keys mode.** The guide's bindings, prefix keys, universal argument, minibuffer, Agenda keys, edit-special, completion. *Gate: every key in the guide is bound or listed with a reason.*
 9. **Native shells.** Android first, iOS next: folders and files, notifications, link handlers, tangle to disk. *Gate: the shell passes the same interface contract tests as the browser implementation.*
 10. **Hardening.** Accessibility audit, large-document performance, security review, final documentation pass. *Gate: no open item in the roadmap that the guide requires.*
+
+Status on 2026-12-23: phases 1 to 8 are built; Android (phase 9) is built and iOS waits on a Mac and an Apple developer account; phase 10 is under way. What is left in the built phases is in ROADMAP.org.
 
 ## 13. Capabilities required by the author's configuration
 
@@ -313,13 +313,13 @@ The capture target and prepare functions in Appendix A run against the target do
 
 ### 13.5 Calendar, holidays, diary, contacts, weather, plots, images
 
-- **Holidays.** Categories general, christian, solar, and local are built; hebrew, islamic, bahai and oriental are planned. Each category is switched on or off by the `calendar-holidays` setting, and `diary-show-holidays-flag` (shown as "Holidays in the agenda") decides whether holidays appear as Diary lines in the agenda, apart from the diary setting (a deviation from Emacs, which shows them only with the diary on). `holiday-local-holidays` is a list of forms: `holiday-fixed`, `holiday-float` and `holiday-sexp`. Holidays always show in the calendar view. Rules are computed offline. Solar entries (equinoxes, solstices and U.S. daylight saving) use the device's time zone, with times calibrated to Emacs 30.1's minutes; zones outside the United States and the zone names there wait on conformance results.
+- **Holidays.** Categories general, christian, hebrew, islamic, bahai, oriental, solar and local are built. Each category is switched on or off by the `calendar-holidays` setting, and `diary-show-holidays-flag` (shown as "Holidays in the agenda") decides whether holidays appear as Diary lines in the agenda, apart from the diary setting (a deviation from Emacs, which shows them only with the diary on). `holiday-local-holidays` is a list of forms: `holiday-fixed`, `holiday-float` and `holiday-sexp`. Holidays always show in the calendar view. Rules are computed offline. Solar entries (equinoxes, solstices and U.S. daylight saving) use the device's time zone, with times calibrated to Emacs 30.1's minutes; zones outside the United States and the zone names there wait on conformance results.
 - **Diary.** `diary-file` names a file, in any provider; its entries appear in the agenda when `org-agenda-include-diary` is on and in the calendar. Entry rules follow Emacs's diary parser:
   - An entry starts at column 0 with a date, in the date style (American, European or ISO), or with `%%(sexp)`. Any following line that starts with a space or a tab continues that entry; a blank line or an unindented line ends it, and an unindented line that is neither a date nor a sexp is ignored (a comment).
   - A `&` at column 0 before a date or sexp is a non-marking entry: it shows in the agenda and diary listings but the calendar does not mark its day.
   - A date alone on its line with events indented beneath it shows only the indented lines.
   - A sexp may span indented lines in a diary file. In an Org file a sexp is one line, and the indented lines beneath it are ordinary Org text, not diary continuation.
-  - The sexp family built: `diary-date`, `-block`, `-cyclic`, `-anniversary`, `-float`, `-day-of-year`, `-remind`, with `and`, `or`, `not`, `if`, comparisons and the calendar-extract functions. The calendar-specific expressions for the Hebrew, Islamic, Bahá'í and Chinese calendars are planned.
+  - The sexp family built: `diary-date`, `-block`, `-cyclic`, `-anniversary`, `-float`, `-day-of-year`, `-remind`, with `and`, `or`, `not`, `if`, comparisons and the calendar-extract functions. The expressions for the Hebrew, Islamic, Bahá'í and Chinese calendars are built.
   - A `%%(sexp)` line in an Org agenda file also shows on its day, under the file's category, without a time or label.
 - **Calendar and agenda display.** The calendar marks a day with up to three small squares under the number, in a row reserved in every cell so the layout does not change: green for a birthday (an `org-contacts-anniversaries` entry), yellow for a holiday, blue for anything else (non-marking entries add none). Agenda rows are two spaces, the category or file name cut to eight characters, a fixed time column, then the text; the plain-text agenda keeps Emacs's layout. Deviation from Emacs: the squares and the narrower, fixed columns are the app's own.
 - **Contacts.** Contacts files are named by `org-contacts-files`. Two layouts are read: the **flat** layout, where a heading is a person and `:BIRTHDAY:` (or the property named by `org-contacts-birthday-property`) sits in its property drawer, and org-vcard's **tree** layout, where the contact heading has `:FIELDTYPE: name` and a descendant heading with `:FIELDTYPE: birthday` holds the date as its title. A birthday is `YYYY-MM-DD`, an Org timestamp, or `MM-DD`; nothing else is read as a date. `%%(org-contacts-anniversaries)` in the diary or in an agenda file shows `Birthday: Name (36th)` on the day (`0th` when the date has no year). The property name must match exactly, as in org-contacts.
@@ -369,7 +369,9 @@ Every open item had an answer by 2026-11-21.
 | Decision | Answer |
 | --- | --- |
 | Lisp functions beyond sections 7 and 13.4 | Add only what the guide, an example or the author's configuration requires |
-| Publishing, column view, the full Org manual | Out until the guide's chapters are done; revisit after phase 10 |
+| Publishing, the full Org manual | Out until the guide's chapters are done; revisit after phase 10 |
+| Column view | Built (the dynamic block and org-columns) |
+| JavaScript source blocks | Dropped 2026-12-03: Babel runs Emacs Lisp and Calc only |
 | Sync beyond local files and GitHub | WebDAV is in the first release, specified and built beside the GitHub provider |
 | Diary entry forms | The full diary sexp set, not only date-first lines and anniversaries |
 | Calendar algorithms | Published astronomical and calendrical algorithms, cited in the provenance log, never Emacs's calendar library |

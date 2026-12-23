@@ -4,6 +4,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
+import { fileCategory as fileCategoryOf } from './setupfile.js';
 import { alignLines, sortRows } from './table.js';
 import { recalc } from './tblfm.js';
 import { formatStamp, parseDate } from './timestamp.js';
@@ -191,7 +192,7 @@ function entriesOf(file, range, p, scopeHeads) {
     sub = new Map();
     for (const h of a.heads) { let m = 0; for (const [line, v] of own) if (line >= h.line && line < h.end) m += v; if (m > 0) sub.set(h.line, m); }
   }
-  const fileCategory = /^#\+CATEGORY:[ \t]*(\S.*?)[ \t]*$/im.exec(text)?.[1] ?? baseName(name);
+  const fileCategory = fileCategoryOf(text) ?? baseName(name);
   const propsWanted = strList(p.get('properties'));
   const propText = (h, prop) => {
     if (prop.toUpperCase() === 'ITEM') return h.title;

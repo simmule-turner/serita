@@ -64,7 +64,10 @@ Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to th
 ** Second child
 *** Grandchild
 ** Third child
-C-x n s narrows to the subtree the cursor is in (the mode line says Narrow) and C-x n w shows everything again. C-c ; toggles COMMENT on a heading. C-c C-, wraps the selected lines in a block of the type you pick. M-TAB completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
+- C-x n s, C-x n w :: narrow to the subtree the cursor is in, and show everything again.
+- C-c ; :: toggles COMMENT on a heading.
+- C-c C-, :: wraps the selected lines in a block of the type you pick.
+- M-TAB :: completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
 
 * Editing keys
 Turn on Emacs keys, then put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.
@@ -113,7 +116,9 @@ M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: 
 Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.
 
 * Narrowing and finding in the Outline view
-C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. The >< button at the right of the tool row does the same: swipe this heading from left to right to mark it, tap ><, and only this subtree shows; <> widens. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+C-x n s shows only this subtree, and C-x n w brings the rest back; the mode line says Narrow meanwhile. By touch, swipe this heading from left to right to mark it and tap >< on the tool row; <> widens.
+
+Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
 * Marking a heading
 - [ ] Swipe a heading from left to right: a tinted bar marks it and stays. Swipe it again to clear the mark, or swipe another heading to move it. The mark is the row god-mode moves, and what >< and Menu, Commands act on.
 * Moving headings by dragging
@@ -142,7 +147,15 @@ Tap the text of an item for its sheet: Move up and Move down take the item with 
 Tap the item, then Edit item: its two lines open in one box and the sublist stays where it is.
 
 * New headings
-Put the cursor in the next line and press M-RET: a heading starts right below it. At the start of a heading line the new one goes above, and in the middle of a title the line breaks there and the tags stay with the first part. M-S-RET starts a TODO heading, C-RET and C-S-RET put a heading after the whole subtree, and C-u C-u M-RET at the end of the tree above. C-c @ selects the subtree the cursor is in. C-c ^ on * New headings sorts its two children by title. C-c C-x c on ** Water asks for a number of clones and a shift such as +1w.
+Put the cursor in the next line and press M-RET: a heading starts right below it.
+
+- M-RET :: at the start of a heading, the new one goes above; in the middle of a title, the line breaks there and the tags stay with the first part.
+- M-S-RET :: starts a TODO heading.
+- C-RET, C-S-RET :: put a heading, or a TODO heading, after the whole subtree.
+- C-u C-u M-RET :: puts one at the end of the tree above.
+- C-c @ :: selects the subtree the cursor is in.
+- C-c ^ :: on New headings, sorts its two children by title.
+- C-c C-x c :: on Water, asks for a number of clones and a shift such as +1w.
 ** Plant :garden:
 Some notes about plants.
 
