@@ -1,5 +1,17 @@
 #+TITLE: Changelog
 
+* 0.17.102
+Save as keeps the keyboard and the name being typed when a folder listing arrives; before, the whole sheet was drawn again and the typing could be lost. The rows with a check box (Syncing, Recents, Cache) are one height everywhere, and on a short screen or with the keyboard open they no longer shrink until they cannot be tapped. A long file name in Recents or Cache ends in an ellipsis.
+Verified: every browser test in the CI list and the unit run in the three CI time zones.
+
+* 0.17.101
+The calendar now syncs again when a new day starts while the app is open or resumed, so yesterday's weather and sun lines are cleared. Agenda and Calendar have a title line with the x, and an x closes every sheet under it, not just the top one. A sheet with an x no longer shows Cancel, buttons that would open or act on an empty list are dimmed, the Syncing tick rows are one height, and the Commands digit row fades at the edge when it scrolls. A new crawler taps every sheet to find such gaps.
+Verified: the syncing, sheet-consistency and related browser tests; the full unit run.
+
+* 0.17.100
+Folding or unfolding a heading no longer moves it on the screen. A tool-row button, ><, narrows to a subtree and, while narrowed, <> widens. A swipe left to right marks a heading in the Outline view; the mark is the one god-mode row, and the button and commands use it instead of asking. A changed or clashing file now offers Merge, which lists each difference with a box to include or leave out, in place of options that lose information. Offline start also needed the new file in the cache.
+Verified: the foldhold, godmark, narrowtoggle, changedbar and app browser tests; the full unit run.
+
 * 0.17.99
 In the Outline view, a command picked from Menu, Commands (or Export) now acts on the row god-mode had selected instead of asking which heading or item. Opening the Menu ends god-mode, which had cleared the selection first, so Set a countdown timer and every other heading, item and table command asked again.
 Verified: the godheld browser test; the god-mode, commands, export and menu tests; the full unit run.

@@ -120,8 +120,8 @@ export function createGodControl({ els, store, targets, current, label, settings
     screen,
     paint,
     refresh,
-    /** The line the Outline view's god-mode cursor is on, or null when god-mode is off or the view has none. */
-    head: () => (god.state().on ? current().head() : null),
+    /** The line the Outline view's marker is on (god-mode's row, or the row a swipe marked), or null. */
+    head: () => current().head(),
     /** What the router needs to ask and to hand over. */
     routing: {
       active: () => god.state().on,

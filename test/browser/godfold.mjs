@@ -51,7 +51,7 @@ ok((await page.locator('#outline').textContent()).includes('three'), `C-c \` edi
 ok(await page.locator('#outline .godcell').count() === 1, 'god-mode is still on after Save, with the tint on the cell');
 await page.keyboard.press('c'); await page.keyboard.press('`');
 await page.waitForSelector('.sheet textarea, .sheet input');
-await page.locator('.sheet').last().getByRole('button', { name: 'Cancel', exact: true }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 await page.waitForTimeout(300);
 ok(await page.locator('#outline .godcell').count() === 1, 'god-mode is still on after Cancel');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);

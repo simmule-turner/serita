@@ -8,7 +8,6 @@
 //   undo, redo  earlier and later texts; typing within a second joins one step, other edits are steps of their own
 
 import { canonicalName } from '../../core/names.js';
-import { merge3, resolve } from '../storage/conflict.js';
 import { chooseMode } from '../../core/modes.js';
 import { analyze, diff, remapFolds, startupFolds, validFolds } from '../../core/outline.js';
 import { fileReadOnly } from '../../core/filevars.js';
@@ -366,10 +365,6 @@ export function createSession({ app, openArchived = () => false }) {
       changed();
       return true;
     },
-
-    /** Three-way merge of a conflict: { clean, text } or the segments to choose from. */
-    merge(conflict) { return merge3(conflict.base, conflict.mine, conflict.theirs ?? ''); },
-    resolve,
   };
 
   async function write(b, name, baseVersion) {

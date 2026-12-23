@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession, ReadOnlyError, SCRATCH } from '../app/ui/session.js';
 import { createMemoryInterface } from '../app/interface/memory.js';
+import { differences, defaultPick, compose } from '../app/storage/conflict.js';
 
 const make = () => { const app = createMemoryInterface(); return { app, s: createSession({ app }) }; };
 const titles = (s) => s.state().buffers.map((b) => b.title);
@@ -74,9 +75,8 @@ test('a changed server copy gives a conflict with base, mine and theirs; settle 
   assert.equal(r.status, 'conflict');
   const c = r.conflict;
   assert.deepEqual([c.base, c.mine, c.theirs], ['a\nb\nc\n', 'A\nb\nc\n', 'a\nb\nC\n']);
-  const m = s.merge(c);
-  assert.equal(m.clean, true);
-  s.settle(c, m.text);
+  const segs = differences(c.base, c.mine, c.theirs);
+  s.settle(c, compose(segs, (i, ch) => defaultPick(ch)));
   assert.equal(s.state().buffers[0].dirty, true);
   assert.deepEqual(await s.save(id), { status: 'saved' });
   assert.equal((await app.storage.read('local:a.org')).text, 'A\nb\nC\n');

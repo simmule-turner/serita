@@ -9,6 +9,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Phase 9: Native shells
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
 
+* Later: iOS reminders
+- Reminders on an iPhone arrived only while the PWA was open and in front (tested 2026-12-23). A web page cannot schedule a notification for a closed app without a push server; the Swift shell (Phase 9) can.
+
 * Later: screen and views
 - Emacs keys beyond the heading and movement commands: macro step-edit (C-x C-k SPC), the questions C-x q asks while a macro runs, and repeating C-x C-k C-n, C-x C-k C-p and C-x C-k C-l without the prefix.
 - Org Compact Guide keys not built, each for a reason: the Agenda buffer's single-key commands other than f, b and . (each is a touch control on the agenda panel; they need a hardware-key focus model for the panel). The table of every Guide key is test/guide-keys.test.js.

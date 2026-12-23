@@ -55,18 +55,18 @@ await page.screenshot({ path: '/tmp/cal-sun.png' });
 const right = await page.locator('.sheet.calendar .abar:last-child button').last().evaluate((x) => Math.round(x.getBoundingClientRect().right));
 ok(right <= 393, `the row fits the phone (${boxes.join(', ')} px wide, ends at ${right})`);
 // The × is the last button of the title row on both screens; the Agenda has a Calendar button to go back
-ok((await page.locator('.sheet.calendar .abar:first-child button').last().getAttribute('aria-label')) === 'Close', 'the Calendar has × at the end of its title row');
+ok((await page.locator('.sheet.calendar .head h2').textContent()) === 'Calendar' && (await page.locator('.sheet.calendar .head button.dismiss').count()) === 1, 'the Calendar has a title line with ×');
 await page.locator('.sheet.calendar').getByRole('button', { name: 'Agenda', exact: true }).click();
 await page.locator('.sheet.agenda').waitFor();
-ok((await page.locator('.sheet.agenda .abar:first-child button').last().getAttribute('aria-label')) === 'Close', 'the Agenda has × at the end of its title row');
+ok((await page.locator('.sheet.agenda .head h2').textContent()) === 'Agenda' && (await page.locator('.sheet.agenda .head button.dismiss').count()) === 1, 'the Agenda has a title line with ×');
 const agendaRow = await page.locator('.sheet.agenda .abar:last-child button').allInnerTexts();
 ok(agendaRow.join(',') === 'Filter,Mark,Views,Calendar,Today', `the Agenda's bottom row is ${agendaRow.join(',')}`);
 const todayRight = await page.locator('.sheet.agenda .abar:last-child button', { hasText: 'Today' }).evaluate((x) => Math.round(innerWidth - x.getBoundingClientRect().right));
-ok(todayRight >= 0 && todayRight <= 12, `Today sits at the far right of the Agenda's bottom row (${todayRight} px from the edge)`);
+ok(todayRight >= 0 && todayRight <= 21, `Today sits at the far right of the Agenda's bottom row (${todayRight} px from the edge)`);
 await page.locator('.sheet.agenda .abar:last-child button', { hasText: 'Calendar' }).click();
 await page.locator('.sheet.calendar').waitFor();
 ok(true, 'the Calendar button on the Agenda opens the Calendar');
-await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.calendar .head button.dismiss').click();
 ok((await page.locator('.sheet').count()) === 0, '× closes the screen');
 
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);

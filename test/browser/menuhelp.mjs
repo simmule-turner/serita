@@ -1,4 +1,4 @@
-// Menu: the Help and Debug buttons share a row above Cancel. Help opens README.org in a read-only tab (once); Debug has an x and no back button.
+// Menu: the Help and Debug buttons share a row. Help opens README.org in a read-only tab (once); Debug has an x and no back button.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -16,8 +16,7 @@ const btn = (n) => sheet.last().getByRole('button', { name: n, exact: typeof n =
 await page.click('#btn-menu');
 const help = await btn('Help').boundingBox();
 const dbg = await btn('Debug').boundingBox();
-const cancel = await btn('Cancel').boundingBox();
-ok(Math.abs(help.y - dbg.y) < 2 && Math.abs(dbg.y - cancel.y) < 2 && cancel.x < help.x && help.x < dbg.x && Math.abs(help.width - dbg.width) < 2 && Math.abs(dbg.width - cancel.width) < 2, 'Cancel, Help and Debug are one row of equal buttons');
+ok(Math.abs(help.y - dbg.y) < 2 && help.x < dbg.x && Math.abs(help.width - dbg.width) < 2 && await btn('Cancel').count() === 0, 'Help and Debug are one row of equal buttons, with no Cancel beside the x');
 ok(await sheet.last().locator('h2', { hasText: 'Main Menu' }).count() === 1 && await sheet.last().locator('.dismiss').count() === 1, 'the sheet is titled Main Menu and has an x');
 for (const name of ['Commands', 'Export', 'Import', 'Settings', 'Info']) ok(await btn(name).count() === 1 || await btn(new RegExp(`^${name}`)).count() === 1, `${name} is still a row`);
 

@@ -32,7 +32,7 @@ A file lives in app storage, in GitHub, on a WebDAV server or on your device, an
 - Save some buffers :: asks in the minibuffer about each unsaved tab, in the Text and the Outline view: ~y~ saves, ~n~ skips, ~!~ saves this and the rest, ~.~ saves this one and stops, ~q~ (or ~C-g~) stops, ~C-r~ views the tab read-only and ~C-h~ lists the keys; each key is also a button. ~d~ shows the tab against its file in a read-only ~*Diff*~ tab, which you can scroll and search while the question is up (Diff mode: ~n~, TAB and ~M-n~ go to the next hunk and ~p~ and ~M-p~ to the previous, ~N~ and ~P~ (or ~M-N~, ~M-P~) to the next and previous file, ~k~ removes the hunk at point (the whole file when it is the file's only hunk) and ~K~ the whole file, both onto the kill ring, ~q~ closes it; ~M-x diff-mode~ and files ending in .diff or .patch use it too); when the questions end you are back on the tab you started from.
 - Diff buffer with file :: ~M-x diff-buffer-with-file~ asks for a buffer (empty is this one) and shows it against its saved file in the read-only ~*Diff*~ tab.
 - Diff against GitHub :: ~C-x v =~ shows a GitHub file against the latest commit of its branch in the ~*vc-diff*~ tab, as git prints it. ~C-u C-x v =~ lets you tap an older and a newer commit from the file's history, with its date and time (or name a branch, tag or commit id).
-- Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs, amber with a warning sign, says ~Newest in GitHub~ and stays until you tap a button, with Diffs (shows what Update would change in a ~*Diff*~ buffer), Update (loads it, and Undo takes it back) and Keep (hides the line until the copy changes again). If you saved over a newer copy, the line offers Diffs, Update and Overwrite; Merge replaces Update when the two copies' changes do not overlap. A file removed from the store offers Recreate and Keep; those two cases are red, and the line turns green after Update.
+- Changed files :: a file is never reloaded behind your back. When the copy in GitHub or WebDAV is newer than the one you have, one line under the tabs, amber with a warning sign, says ~Newest in GitHub~ and stays until you tap a button: Diffs shows what differs in a ~*Diff*~ buffer, and Merge settles it. Merge lists every difference between your copy and the newer one, each with a box for the side or sides that can go in: tick what goes into the result and untick what is left out (in a conflict both can be ticked, mine first). All mine and All theirs tick for the whole copies, and Apply makes the result the buffer; Undo takes it back. If you saved over a newer copy the line says ~Not saved~, and Merge settles it the same way before you save again. A file removed from the store offers Recreate and Keep; those two cases are red, and the line turns green after Merge.
 - Undo after a restart :: each tab keeps its undo and redo history (the last 100 steps, up to 200 KB) when the app closes, as long as the text is unchanged since; encrypted files keep none.
 - Keep files offline :: in the Commands palette, lists your GitHub and WebDAV Org files; turn one On and Fetch now saves it, so it opens, and the agenda reads it, without a connection. Requests give up after 8 seconds.
 - Recents :: in the File sheet, tick names and Remove to take them off the Recently opened list; the files stay where they are.
@@ -99,21 +99,34 @@ Example: ~tables.org~.
 A ~#+TBLFM:~ line directly under a table holds its formulas, separated by ~::~. ~$3=$1+$2~ fills column 3 below the first rule; ~@5$3=vsum(@I..@II)~ sets one field. C-c C-c on the ~#+TBLFM:~ line recalculates the table. Example: ~| 2 | 3 |  |~ with ~#+TBLFM: $3=$1*$2~ gives 6. The examples file ~tables.org~ has more.
 
 References in a formula:
-- ~$N~ :: column N; ~$name~ a column or field named in a ~!~, ~_~ or ~^~ row.
-- ~@N~ :: row N; ~@<~ and ~@>~ are the first and last rows, ~@I~ a horizontal line.
-- ~a..b~ :: a range, such as ~@2$1..@5$1~.
-- ~remote(name,@1$2)~ :: a field or range of the table named by a ~#+NAME:~ line above it.
-- Lisp :: a formula that starts with a quote and an opening parenthesis is Lisp.
+|-
+| Write | For |
+|-
+| ~$N~ | column N |
+| ~$name~ | a column or field named in a ~!~, ~_~ or ~^~ row |
+| ~@N~ | row N |
+| ~@<~, ~@>~ | the first and last rows |
+| ~@I~ | a horizontal line |
+| ~a..b~ | a range, such as ~@2$1..@5$1~ |
+| ~remote(name,@1$2)~ | a field or range of the table named by a ~#+NAME:~ line above it |
+| a quote and an opening parenthesis | the formula is Lisp |
+|-
 
 Functions (Calc's names):
-- Arithmetic :: ~+ - * / ^ %~, ~mod(a,n)~ and the comparisons ~< > <= >= == !=~ with ~&&~ and ~||~; ~if(test,then,else)~; ~a mod n~ is a modulo form.
-- Rounding :: ~abs~, ~floor~, ~ceil~, ~round~ and ~trunc~.
-- Powers and logarithms :: ~sqrt~, ~exp~, ~ln~ and ~log10~.
-- Angles :: ~sin~, ~cos~, ~tan~, ~atan~, ~deg~ and ~rad~; ~;D~ and ~;R~ choose degrees or radians.
-- Lists of fields :: ~vsum~, ~vprod~, ~vcount~, ~vlen~, ~vmax~, ~vmin~, ~vmean~ and ~vmedian~ of a range or vector; ~max(a,b)~ and ~min(a,b)~ of values.
-- Dates :: ~date(...)~ and ~now()~.
-- Units :: ~usimplify~, ~uconv~ and ~utemp~, described below.
-- Lisp :: in such a formula: arithmetic (~+ - * / % mod abs max min 1+ 1- expt sqrt~), rounding (~floor ceiling truncate round float~, with an optional divisor), comparisons, ~if when unless cond and or not let let* progn setq lambda~, ~list car cdr nth apply funcall mapcar~, strings (~concat upcase downcase capitalize substring length string-trim string= string-prefix-p equal format string-to-number number-to-string~) and times (~date-to-time time-add time-subtract time-less-p float-time format-time-string time-to-days days-between~). A field arrives as a string; ~;N~ makes it a number (an empty or non-numeric one is 0), ~;L~ passes its text as written, and a range arrives as separate values. With a ~%~ format, such as ~;%.1f~, the fields stay strings and the result is formatted as a number.
+|-
+| Group | Functions |
+|-
+| Arithmetic | ~+ - * / ^ %~, ~mod(a,n)~, ~if(test,then,else)~ |
+| Comparison | ~< > <= >= == !=~; ~&&~ is and, two vertical bars are or |
+| Rounding | ~abs~, ~floor~, ~ceil~, ~round~, ~trunc~ |
+| Powers, logs | ~sqrt~, ~exp~, ~ln~, ~log10~ |
+| Angles | ~sin~, ~cos~, ~tan~, ~atan~, ~deg~, ~rad~ (~;D~ or ~;R~ picks degrees or radians) |
+| Fields | ~vsum~, ~vprod~, ~vcount~, ~vlen~, ~vmax~, ~vmin~, ~vmean~, ~vmedian~ of a range; ~max(a,b)~, ~min(a,b)~ |
+| Dates | ~date(...)~, ~now()~ |
+| Units | ~usimplify~, ~uconv~, ~utemp~ (below) |
+|-
+
+In a Lisp formula: arithmetic (~+ - * / % mod abs max min 1+ 1- expt sqrt~), rounding (~floor ceiling truncate round float~, with an optional divisor), comparisons, ~if when unless cond and or not let let* progn setq lambda~, ~list car cdr nth apply funcall mapcar~, strings (~concat upcase downcase capitalize substring length string-trim string= string-prefix-p equal format string-to-number number-to-string~) and times (~date-to-time time-add time-subtract time-less-p float-time format-time-string time-to-days days-between~). A field arrives as a string; ~;N~ makes it a number (an empty or non-numeric one is 0), ~;L~ passes its text as written, and a range arrives as separate values. With a ~%~ format, such as ~;%.1f~, the fields stay strings and the result is formatted as a number.
 
 Flags follow a semicolon: ~;%.2f~ formats, ~;N~ reads text as 0, ~;T~ and ~;t~ show times, ~;D~ and ~;R~ choose degrees or radians, ~;F~ keeps fractions, ~;E~ makes an empty field ~nan~, so the result is ~nan~.
 
@@ -124,13 +137,20 @@ Numbers: a name Calc does not know stays as it is and is simplified like Calc do
 Units are names: ~5 m + 3 m~ is ~8 m~, and ~usimplify(1 km + 200 m)~ gives ~1.2 km~. ~uconv(2.5 km, ft)~ converts (8202.0997 ft; a third argument such as ~t~ drops the unit; units that do not match give base units). Like ~u c~ in Calc it converts a temperature as a difference, so ~uconv(100 degC, degF)~ is 180 degF; ~utemp(100 degC, degF)~ gives the reading, 212 degF. Distance, weight, volume, speed, pressure, energy, power and time units are known (Calc's names: km, mi, ft, kg, lb, oz, L, gal, mph, atm, psi, kWh, hr...). ~expr => x~ shows the formula and its value, such as ~1+2 => 3~ in the field.
 
 Keys:
-- C-c * :: recalculates the row; C-u C-c * the table; C-u C-u C-c * until nothing changes.
-- C-c = :: sets the column's formula; C-u C-c = the field's; an empty answer removes it.
-- C-c ' :: edits all of the table's formulas in one sheet, one ~$3 = $1+$2~ per line.
-- C-c } :: shows row numbers, and on each horizontal line its number and the column numbers, on the tables of the Outline view.
-- C-c { :: turns formula debugging on or off: while it is on, each field a recalculation sets first shows how its formula was read and calculated, and you Continue or Stop. Both start off in each session.
-- C-c + :: sums the column.
-- ~org-table-recalculate-buffer-tables~ :: recalculates every table once; ~org-table-iterate-buffer-tables~ repeats that until the file stops changing (at most 10 times).
+|-
+| Key | Does |
+|-
+| C-c * | recalculates the row; C-u the table; C-u C-u until nothing changes |
+| C-c = | sets the column's formula; C-u the field's; an empty answer removes it |
+| C-c ' | edits all formulas in one sheet, one ~$3 = $1+$2~ per line |
+| C-c } | shows row and column numbers on the Outline view's tables |
+| C-c { | formula debugging on or off (see below) |
+| C-c + | sums the column |
+| org-table-recalculate-buffer-tables | recalculates every table once |
+| org-table-iterate-buffer-tables | repeats that until the file stops changing (at most 10 times) |
+|-
+
+With debugging on, each field a recalculation sets first shows how its formula was read and calculated, and you Continue or Stop. Row numbers and debugging both start off in each session.
 
 Plot: C-c " g plots the table: the chart opens in a sheet, and Save image keeps it as SVG. Options go on a ~#+PLOT:~ line above the table, such as ~title:"Sales" ind:1 deps:(2 3) with:lines~; ~with~ is lines, points, linespoints, boxes, histograms, impulses, steps, dots or filledcurves; ~type:grid~ draws the table's numbers as a heat map and ~type:3d~ as a surface you drag to turn; and ~set:~ takes xlabel, ylabel, xrange, yrange, grid and key off. In the Outline view tap a cell, then Plot, Recalculate or Formulas.
 
@@ -168,7 +188,7 @@ Files go in ~data/8d/e8ca1c-…/~ next to the file, named from the heading's ~ID
 Example: put the cursor on a heading, press C-c C-a, then ~a~, and pick a photo; type ~[[attachment:photo.jpg]]~ in the entry.
 
 ** Narrowing
-C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~.
+C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~. The ~><~ button on the tool row does the same by touch, and ~<>~ widens.
 
 Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
 
@@ -309,19 +329,56 @@ Agenda search lists the headings that match; a tap opens the file with the curso
 Custom agenda (in the Commands palette, ~org-agenda~) runs one of the commands in ~org-agenda-custom-commands~ from the init file: tap its key and its blocks show one after another, each under its header, with the block separator between them. A block is ~agenda~, ~todo~, ~alltodo~, ~tags~, ~tags-todo~, ~search~ or ~stuck~ (the projects ~org-stuck-projects~ describes that have no next action), with ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~, ~org-agenda-use-time-grid~ or ~org-agenda-skip-function~ (as ~'(org-agenda-skip-entry-if ...)~ or ~'(org-agenda-skip-subtree-if ...)~ with todo, nottodo, scheduled, notscheduled, deadline, notdeadline, timestamp, nottimestamp, regexp or notregexp) if you want; ~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs. Marking and Filter act on the entries of all the blocks.
 
 ** Agenda
-View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else; tap a day to list its entries, and Agenda opens that day in the agenda. Settings, Emacs, Diary file names a file of diary entries (any storage name) and Diary in the agenda shows them with the category Diary, in the calendar too.
+View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else. Tap a day to list its entries; Agenda opens that day in the agenda.
 
-An entry starts at the left edge with a date (~Nov 5, 2026~, ~11/5/2026~, ~Nov 5~ every year, ~*/15~ the 15th of every month, ~Monday~ every week) or a ~%%(sexp)~ such as ~%%(diary-anniversary 11 20 1990) Anna (%d)~, ~diary-block~, ~diary-float~, ~diary-cyclic~, ~diary-date~, ~diary-remind~ ~diary-hebrew-date~, ~diary-islamic-date~, ~diary-bahai-date~, ~diary-chinese-date~ (each shows the date in that calendar), ~diary-hebrew-rosh-hodesh~, ~diary-hebrew-omer~, ~diary-hebrew-parasha~, ~diary-hebrew-sabbath-candles~ (with a place set), ~diary-hebrew-birthday~, ~diary-hebrew-yahrzeit~, ~diary-chinese-anniversary~ or an expression using ~date~. Date style chooses American, European or ISO dates.
+Settings, Emacs, Diary names a file of diary entries (any storage name), and Diary in the agenda shows them with the category Diary, in the calendar too. Date style chooses American, European or ISO dates. An entry starts at the left edge with a date:
 
-In the agenda, Views, Only this file limits the agenda, the TODO list, tags and search to the file you are in, as ~<~ does in Emacs, even when that file is not on the agenda files list; a tag "name only" in the title bar says so, and a tap on it (or Views, All agenda files) brings every file back. Settings, Emacs, Search shows body lines (~serita-agenda-search-context~) lists, under each match of the search, the body lines that matched with the matched words marked; the matches and their order are the same, and it is off, as in Emacs.
+|-
+| Write | Meaning |
+|-
+| ~Nov 5, 2026~, ~11/5/2026~ | that day |
+| ~Nov 5~ | every year |
+| ~*/15~ | the 15th of every month |
+| ~Monday~ | every week |
+| ~%%(sexp)~ | a diary sexp, as below |
+|-
 
-A line that starts with a space or a tab continues the entry above it, so a note can run over several lines (the agenda joins them with a semicolon). A date alone on its line with indented events beneath it shows one agenda line for each. A time in the text, such as ~10:00am~ or ~2pm-3:30pm~, becomes the line's time.
+A sexp is one of ~diary-anniversary~ (~%%(diary-anniversary 11 20 1990) Anna (%d)~), ~diary-block~, ~diary-float~, ~diary-cyclic~, ~diary-date~, ~diary-remind~, ~diary-hebrew-date~, ~diary-islamic-date~, ~diary-bahai-date~ and ~diary-chinese-date~ (each shows the date in that calendar), ~diary-hebrew-rosh-hodesh~, ~diary-hebrew-omer~, ~diary-hebrew-parasha~, ~diary-hebrew-sabbath-candles~ (with a place set), ~diary-hebrew-birthday~, ~diary-hebrew-yahrzeit~ and ~diary-chinese-anniversary~, or an expression using ~date~. In an Org file a sexp is a single line; in the diary file it may run over indented lines.
 
-An ~&~ before a date or a sexp keeps the entry in the agenda but leaves its day unmarked in the calendar. A sexp may run over indented lines in the diary file; in an Org file it is a single line.
+|-
+| In an entry | Effect |
+|-
+| a line starting with a space or tab | continues the entry above (the agenda joins them with a semicolon) |
+| a date alone, with indented events under it | one agenda line for each |
+| a time such as ~10:00am~ or ~2pm-3:30pm~ | becomes the line's time |
+| ~&~ before a date or sexp | keeps it in the agenda, leaves its day unmarked in the calendar |
+|-
 
 Birthdays and holidays show in the agenda too; see Contacts and Holidays.
 
-View, then Agenda, lists what is scheduled, due or dated in the open files, by Day, Week, 2 weeks, Month or Year; the arrows, a swipe left or right, or f and b move through time, and a tap on a row goes to that heading. Overdue tasks show again on today ("Sched. 3x:" is three days late), deadlines show "In 3 d." as they near, and repeating tasks appear on each of their dates after today (before it, only the date written). A ~--2d~ after a scheduled date delays it, a ~-3d~ after a deadline warns that many days ahead, and ~<a>--<b>~ shows on every day between, as (1/3):, (2/3):. Views switches to the TODO list, a tags view (a match such as ~work+urgent~) or a search for words (a plain phrase, or ~+rent -{^\*}~ with ~+~, ~-~ and ~{regexp}~; a leading ~*~ looks in headings only) or the stuck projects (level 2 headings with no TODO, NEXT or NEXTACTION below them; ~org-stuck-projects~ in the init file changes what a project is). On a day with timed entries a time grid (8:00, 10:00 and so on, with a line for now on today) shows the free hours; Settings, Emacs, Agenda time grid turns it off.
+View, then Agenda, lists what is scheduled, due or dated in the open files, by Day, Week, 2 weeks, Month or Year. Tap a row to go to its heading.
+
+|-
+| To | Use |
+|-
+| move through time | the arrows, a swipe left or right, or f and b |
+| switch the list | Views: the TODO list, a tags view (a match such as ~work+urgent~), a search or stuck projects |
+| limit it to the file you are in | Views, Only this file (as ~<~ does in Emacs, even for a file not on the agenda list); a "name only" tag in the title bar says so, and a tap on it, or Views, All agenda files, brings every file back |
+|-
+
+|-
+| The agenda shows | As |
+|-
+| an overdue task | again on today: "Sched. 3x:" is three days late |
+| a near deadline | "In 3 d." |
+| a repeating task | on each of its dates after today (before it, only the date written) |
+| ~--2d~ after a scheduled date | delays it |
+| ~-3d~ after a deadline | warns that many days ahead |
+| ~<a>--<b>~ | every day between, as (1/3):, (2/3): |
+| a day with timed entries | a time grid (8:00, 10:00 and so on, with a line for now on today) of the free hours; Settings, Emacs, Agenda time grid turns it off |
+|-
+
+A search takes a plain phrase or ~+rent -{^\*}~ with ~+~, ~-~ and ~{regexp}~; a leading ~*~ looks in headings only. Stuck projects are level 2 headings with no TODO, NEXT or NEXTACTION below them; ~org-stuck-projects~ in the init file changes what a project is. Settings, Emacs, Search shows body lines (~serita-agenda-search-context~) lists under each match the body lines that matched, with the matched words marked; the matches and their order are the same, and it is off, as in Emacs.
 
 Settings, Emacs, Agenda sorting sets org-agenda-sorting-strategy, which orders the lines of each view: ~(setq org-agenda-sorting-strategy '((agenda time-up category-up priority-down) (todo alpha-up)))~ puts the day's lines by time, then category, then priority, and the TODO list by headline. Lines the keys leave tied stay in file order. No time sorts late and No effort sorts high (org-sort-agenda-notime-is-late, org-sort-agenda-noeffort-is-high) set where an entry with none goes; Highest, Lowest and Default priority set the range (letters such as ~?E~, or numbers), the priority an entry with none counts as when sorting, and what S-up and S-down step through; Time grid layout sets org-agenda-time-grid (the hours, the strings, and daily, weekly, today, require-timed, remove-match) with Current time in grid and Current time text; with org-habit in Org modules the habit-up and habit-down keys put the habits first or last. The keys user-defined-up and user-defined-down call the function in User-defined sort function with the text of two lines (a name or a lambda; init-file defuns work): a negative result puts the first line first, a positive one the second, nil keeps the order.
 
@@ -563,12 +620,21 @@ Keys for the tabs, and for the larger Emacs tools: rectangles, keyboard macros a
 ** God-mode
 God-mode reaches Org's keys without a held Ctrl or Alt. Press Esc (or tap the floating g button; it raises the keyboard too) to turn it on, and Esc again to turn it off. A floating pad (keyboard, Tab, arrows, S for Shift and g for Meta; drag it by its grip) stands in for a keyboard. A card lists the keys that can come next, as which-key does, and a tap on it sends the key (Settings, Emacs, Keys and editing, Card of next keys turns it off). The g button has a colored border while god-mode is on, and the echo area shows the keys typed so far. It works in the Text and Outline views, and a panel, Find or M-x turns it off. The line at the cursor is tinted; a line that wraps is tinted over all its rows; in the Outline view the current row is tinted instead (a heading, a line of text, a list item or a table row). A command for a heading, such as the timer, a TODO state or a COMMENT, acts on the tinted heading (the one above it for a line of text); without god-mode it asks which heading. C-n, C-p and the Up and Down arrows step through the rows on screen, skipping folded ones, and a command acts on the current heading without asking. On a heading, Right unfolds one level (folded, children, subtree) and Left folds one level; Return opens the same sheet as tapping it. A table is outlined as a whole: Up and Down move by row, Left and Right by column, the current cell is highlighted, and Return opens it; going past the first or last row leaves the table. The g button shows wherever a buffer is on screen.
 
-- a plain key :: is Control: ~t~ is C-t, ~c t~ is C-c C-t, ~c c~ is C-c C-c. After a prefix, punctuation stays as typed: ~c .~ is C-c .
-- g :: puts Meta on the next key: ~g x~ is M-x, ~g Up~ is M-up. ~G~ is Control and Meta: ~G n~ is C-M-n.
-- SPC :: switches literal mode on and off, so ~c SPC a a~ is C-c a a and ~x SPC n s~ is C-x n s.
-- arrows, Tab, Return :: are never controlled; ~S~ then Tab is S-Tab.
-- ~/~ and ~f~ :: ~/~ is undo; ~f /~ is redo.
-- Esc :: cancels a half-typed sequence, or turns god-mode off.
+|-
+| Type | Gives |
+|-
+| t | C-t |
+| c t | C-c C-t |
+| c c | C-c C-c |
+| c . | C-c . (after a prefix, punctuation stays as typed) |
+| g x | M-x |
+| g Up | M-up |
+| G n | C-M-n (Control and Meta) |
+| SPC | literal mode on or off: c SPC a a is C-c a a |
+| arrows, Tab, Return | never controlled: S then Tab is S-Tab |
+| / | undo; f / is redo |
+| Esc | cancels a half-typed key, or leaves god-mode |
+|-
 
 In the Info and Help tabs the g button and the pad work too, and the keys are Info's. One row of the node is tinted: ~n~ and ~p~ (and Down and Up) move it, Right does what Return does on it (follows its link), and Left goes back in the history. ~SPC ]~ is the next node and ~SPC [~ the previous one.
 
@@ -587,7 +653,7 @@ C-u multiplies the argument of the next command by four, and C-0 to C-9 or C-- g
 - C-u C-c , :: shows the priority as a number.
 
 ** Tool row
-Under the tabs, one row of buttons: undo, redo, line numbers, wrap, smaller text, larger text, and Line. Settings, Appearance turns the row on or off for each view. In the Outline view the row keeps undo, redo and the two size buttons. Line opens Lines and text: go to a line, select all, copy all, duplicate, delete (to the kill ring), move, indent and outdent the line. Typing within a second is one undo step; each structure edit is its own.
+Under the tabs, one row of buttons: undo, redo, line numbers, wrap, smaller text, larger text, Line, and ~><~. ~><~ narrows to a subtree and, while narrowed, shows as ~<>~ and widens: in the Text view it narrows to the heading the cursor is in, in the Outline view to the marked heading (see Swipe) or, without a mark, to one you pick from a list. Settings, Appearance turns the row on or off for each view. In the Outline view the row keeps undo, redo, the two size buttons and the narrow button. Line opens Lines and text: go to a line, select all, copy all, duplicate, delete (to the kill ring), move, indent and outdent the line. Typing within a second is one undo step; each structure edit is its own.
 
 ** Mode line
 The mode line shows the state (~--~, ~**~, ~%%~, ~%*~), the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l when the first line sets ~lexical-binding~). A file on GitHub is written ~G:notes.org~, on WebDAV ~W:notes.org~, and on the device ~D:notes.org~; files in app storage have no prefix. The same letters work when you type a file name: ~g:notes.org~ is ~github:notes.org~.
@@ -607,7 +673,7 @@ Open files, the current tab, folds, the view and unsaved edits come back when yo
 The arrow at the bottom left of the text goes back to where you came from: a place you left by tapping a tab, a row of the agenda, Go to line, a search, or M-< and M->. After an agenda row it returns to the agenda. Hold it to see where it would go. C-x C-SPC does the same.
 
 ** Swipe
-Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB.
+Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB. Swipe it from left to right to mark it: a tinted bar stays on the heading until you swipe it again, or swipe another heading to move the mark. The mark is the row god-mode moves, and the heading that ~><~ and the commands in Menu, Commands use; it follows edits and goes when its heading is deleted.
 
 ** Minibuffer
 A message in the echo area stays until the next command or a tap on its line; an error does too. In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
@@ -646,7 +712,7 @@ Settings, Syncing mirrors your agenda files into a calendar (CalDAV) and your co
 
 It is one way: the server follows your files, and edits made in a calendar app are overwritten, so give it a calendar of its own. What goes in is what the Agenda shows over a window of days back and days ahead (30 and 183 unless you change them): scheduled, deadline and timestamp entries, repeats, the diary, holidays, birthdays and today's weather and sun lines, so the agenda's own settings decide what is synced. Completed items and the overdue and warning entries are left out.
 
-Each event has the heading's title, time, tags, ~:LOCATION:~ and body (the ~org-icalendar-include-body~ and ~org-icalendar-exclude-tags~ settings apply), and a timed event rings ~appt-message-warning-time~ minutes before (12; set it in the init file). Contacts go in as one vCard each. If the server refuses an item, the others still go in; the sheet names the refused ones and the next sync tries them again. An event older than the window leaves the calendar. Only objects the app made (named ~serita-…~) are replaced or deleted.
+Each event has the heading's title, time, tags, ~:LOCATION:~ and body (the ~org-icalendar-include-body~ and ~org-icalendar-exclude-tags~ settings apply), and a timed event rings ~appt-message-warning-time~ minutes before (12; set it in the init file). Contacts go in as one vCard each. If the server refuses an item, the others still go in; the sheet names the refused ones and the next sync tries them again. An event older than the window leaves the calendar. The calendar syncs at launch, when a new forecast arrives, and when a new day starts while the app is open or resumed, so yesterday's weather and sun lines are cleared. Only objects the app made (named ~serita-…~) are replaced or deleted.
 
 It syncs at launch, and the calendar again when a new weather forecast arrives; Sync does it now, and Rebuild deletes the app's objects and sends them all again; tick Calendar, Contacts or both to choose what they act on. After a refused password, automatic syncing waits until you save the settings or press Sync.
 
@@ -668,10 +734,14 @@ With Emacs keys on, C-h i opens it and Info's keys work: n, p and u move among t
 
 In the Commands list, Help, then a tap on a command shows its entry; a setting's sheet has Help too. An entry opens in the ~*Help*~ tab, which has Back, Forward, Search and Info buttons, so you can read several entries and return to the earlier ones.
 
-- C-h f :: asks for a command and shows its entry.
-- C-h v :: asks for a variable, with its value beside each name, and shows its entry with the value and who set it. Type part of a name or words of what it does, such as ~european~.
-- C-h k :: waits for a key and shows the command it runs; type a key as C-c C-s and press RET to describe it without pressing it.
-- C-h a :: searches commands, keys and variables for the words you type.
+|-
+| Key | Shows |
+|-
+| C-h f | a command's entry |
+| C-h v | a variable's entry, its value and who set it; type part of a name or words of what it does, such as ~european~ |
+| C-h k | the command a key runs; type C-c C-s and RET to describe it without pressing it |
+| C-h a | commands, keys and variables that match words you type |
+|-
 
 Example: C-h k, then C-c C-s, shows that the key runs org-schedule.
 

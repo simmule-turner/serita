@@ -130,6 +130,8 @@ import { radioLineSet, radioNames, radioBreaks } from '../core/links.js';
 import { readForms } from '../core/lisp-read.js';
 import { createGodControl } from './ui/godcontrol.js';
 import { createKeyRouter } from './ui/keyrouter.js';
+import { remapLine } from '../core/linemap.js';
+import { differences, compose, defaultPick } from './storage/conflict.js';
 import { createTextTarget, createOutlineTarget, createInfoTarget } from './ui/godtargets.js';
 import { followViewport } from './ui/viewport.js';
 import { askVersion, watchUpdates } from './ui/update.js';
@@ -156,8 +158,8 @@ function put(sheet, ...kids) {
   if (head) all = all.slice(1);
   // The buttons at the bottom stay put; only what is above them scrolls. A row holding just Cancel is left out: the x says the same.
   let row = all[all.length - 1]?.classList?.contains('row') ? all.pop() : null;
-  if (row && row.children.length === 1 && row.textContent === 'Cancel' && head) row = null;
-  // Cancel, when a row has it beside other buttons, is always the first one (the left)
+  // A sheet with an x needs no Cancel: the x says the same. Without an x, Cancel, when a row has it beside other buttons, is always the first one (the left).
+  if (row && head) { for (const c of [...row.children].filter((x) => x.textContent === 'Cancel')) c.remove(); if (!row.children.length) row = null; }
   if (row) { const c = [...row.children].find((x) => x.textContent === 'Cancel'); if (c && row.firstChild !== c) row.prepend(c); }
   // A setting's sheet has [‹ Emacs][Reset][Help][Save]: Help opens the Info entry for the setting
   if (row && head && [...row.children].some((b) => b.textContent === '‹ Emacs') && row.children.length >= 2) {
@@ -165,6 +167,7 @@ function put(sheet, ...kids) {
     row.insertBefore(h('button', { onclick: () => settingHelp(title) }, 'Help'), row.lastElementChild);
   }
   sheet.replaceChildren(...[head, h('div', { class: 'body' }, ...all), row].filter(Boolean));
+  if (head) sheet.setAttribute('aria-label', head.firstChild.textContent.trim()); // a sheet drawn again later (a listing that arrived) keeps its own name
   for (const b of sheet.querySelectorAll('button')) if (b.textContent === 'Cancel') b.classList.add('cancel');
 }
 
@@ -405,7 +408,16 @@ function panel(build, { keep = null } = {}) {
       if (before?.isConnected && /^(INPUT|TEXTAREA)$/.test(before.tagName) && (!document.activeElement || document.activeElement === document.body)) before.focus({ preventScroll: true });
       resolve(value);
     }
-    sheet.dismiss = () => { dismissed = true; close(undefined); };
+    // The x ends the whole chain: the sheets under this one close too, down to an agenda or calendar, which a sheet opened from it does not end.
+    sheet.dismiss = () => {
+      dismissed = true;
+      const open = [...$('layer').querySelectorAll('.sheet')];
+      const below = [];
+      for (let i = open.indexOf(sheet) - 1; i >= 0 && !open[i].matches('.agenda, .calendar'); i--) below.push(open[i]);
+      close(undefined);
+      for (const b of below) b.closeSheet?.();
+    };
+    sheet.closeSheet = () => close(undefined);
     scrim.addEventListener('click', () => close(undefined));
     // Pressing a button in a panel leaves focus where it was, so an open keyboard and the cursor stay as they are.
     const keepFocus = (e) => { if (e.target.closest('button')) e.preventDefault(); };
@@ -415,7 +427,7 @@ function panel(build, { keep = null } = {}) {
     $('layer').append(scrim, sheet);
     build(sheet, close);
     // a dialog is named by its heading, so a screen reader says what opened
-    sheet.setAttribute('aria-label', sheet.querySelector('h1, h2, h3')?.textContent.trim() || 'Options');
+    sheet.setAttribute('aria-label', sheet.querySelector('h1, h2, h3, .atext')?.textContent.trim() || 'Options');
     if (keep && scrolls[keep]) { const body = sheet.querySelector('.body'); if (body) body.scrollTop = scrolls[keep]; }
   });
 }
@@ -737,6 +749,28 @@ let tabsShown = '';
 const staleBars = new Map();
 const keptVersion = new Map();
 
+/** What the last drawing showed, to tell that only the folds changed since. */
+let foldWatch = null;
+/** The marked row of each buffer that is not in front (its line). */
+const rowMarks = new Map();
+/**
+ * A fold or an unfold shortens the page. Near the end the browser then moves the page up and the heading with it, so the room that is missing is added
+ * below the text (and dropped when the view scrolls clear of it, or another buffer or view is shown): the heading stays where it was and the rows below it move.
+ */
+function holdScroll(el, top) {
+  const pad = parseFloat(el.style.getPropertyValue('--fold-pad')) || 0;
+  const lost = top - el.scrollTop; // how far the browser moved the page up
+  if (lost <= 0.01) return;
+  el.style.setProperty('--fold-pad', `${pad + Math.ceil(lost) + 1}px`);
+  el.scrollTop = top;
+}
+for (const el of [scroller, $('outline')]) {
+  el.addEventListener('scroll', () => {
+    const pad = parseFloat(el.style.getPropertyValue('--fold-pad')) || 0;
+    if (pad > 0 && el.scrollTop + el.clientHeight <= el.scrollHeight - pad) el.style.removeProperty('--fold-pad');
+  }, { passive: true });
+}
+
 function render() {
   Object.assign(scriptDisplay, { markers: hideMarkers(), entities: prettyEntities(), scripts: prettyEntities() && !['', 'nil'].includes(setting('org-pretty-entities-include-sub-superscripts')), braces: setting('org-use-sub-superscripts') === '{}' || setting('org-use-sub-superscripts') === 'nil' });
   const s = session.state();
@@ -748,6 +782,15 @@ function render() {
   if (tabKey !== tabsShown) { tabsShown = tabKey; $('tabs').querySelector('.tab.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   const shown = s.buffers.find((x) => x.id === s.current);
   const mode = viewMode();
+  const scrolling = mode === 'outline' ? $('outline') : scroller;
+  const foldsNow = shown ? JSON.stringify(shown.folds) : '';
+  const foldOnly = foldWatch !== null && shown && foldWatch.id === shown.id && foldWatch.mode === mode && foldWatch.text === shown.text && foldWatch.folds !== foldsNow;
+  const heldTop = scrolling.scrollTop;
+  if (!foldOnly && (foldWatch === null || !shown || foldWatch.id !== shown.id || foldWatch.mode !== mode)) { scroller.style.removeProperty('--fold-pad'); $('outline').style.removeProperty('--fold-pad'); }
+  // The marked row of the Outline view belongs to its buffer and follows the edits of the text.
+  if (foldWatch !== null && shown && foldWatch.id === shown.id && foldWatch.text !== shown.text) { const was = foldWatch.text; outlineTarget.remap((l) => remapLine(was, shown.text, l)); }
+  else if (foldWatch !== null && foldWatch.id !== shown?.id) { rowMarks.set(foldWatch.id, outlineTarget.mark()); outlineTarget.setMark(shown ? rowMarks.get(shown.id) ?? null : null); }
+  foldWatch = shown ? { id: shown.id, mode, text: shown.text, folds: foldsNow } : null;
   const before = cur && cur.id === s.current && editor.value === cur.proj.value
     ? { start: toFull(cur.proj, editor.selectionStart), end: toFull(cur.proj, editor.selectionEnd) } : null;
   if (shownId !== null && shownId !== s.current) previousId = shownId;
@@ -799,6 +842,7 @@ function render() {
   paintOutlineHit();
   godControl.paint();
   renderModeLine();
+  if (foldOnly) holdScroll(scrolling, heldTop);
 }
 
 // An edit of the shown text becomes an edit of the real text; a change touching a "..." opens that fold first.
@@ -1306,46 +1350,76 @@ async function saveSomeBuffers() {
 
 /**
  * Asks how to settle a clash between your copy and the server's.
- * Returns 'mine', 'theirs', { merged: text }, or undefined to decide later.
- * @param {{ name: string, theirsGone: boolean, mineGone: boolean, offline: boolean, merge: () => any }} o
+ * Returns 'mine', 'theirs', { merged: text }, or undefined to decide later. Merge opens the sheet where every difference is settled.
+ * @param {{ name: string, theirsGone: boolean, mineGone: boolean, offline: boolean, texts: { base: string, mine: string, theirs: string } }} o
  */
-function askClash({ name, theirsGone, mineGone, offline, merge: mergeFn }) {
-  return panel((sheet, close) => {
-    const first = () => {
+async function askClash({ name, theirsGone, mineGone, offline, texts }) {
+  for (;;) {
+    const r = await panel((sheet, close) => {
       put(sheet,
         h('h2', {}, `${name.replace(/^.*[/:]/, '')} changed on the server`),
         h('p', {}, theirsGone ? 'The file was deleted on the server since you opened it.'
           : mineGone ? 'You deleted this file while offline, but it changed on the server.'
             : offline ? 'Someone saved a newer copy while you were offline.' : 'Someone saved a newer copy since you opened it.'),
         h('div', { class: 'row' },
-          theirsGone || mineGone ? null : h('button', { onclick: () => merge() }, 'Merge'),
+          theirsGone || mineGone ? null : h('button', { onclick: () => close('merge') }, 'Merge'),
           mineGone ? null : h('button', { onclick: () => close('mine') }, 'Keep mine'),
           theirsGone ? null : h('button', { onclick: () => close('theirs') }, 'Use theirs'),
           h('button', { onclick: () => close(undefined) }, 'Cancel')));
+    });
+    if (r !== 'merge') return r;
+    const merged = await mergeTexts(name, texts);
+    if (merged !== undefined) return { merged };
+  }
+}
+
+/** The merge of three texts: the sheet where each difference is settled, or the text itself when nothing differs. Undefined when the sheet is closed. */
+async function mergeTexts(name, { base, mine, theirs }) {
+  const segments = differences(base ?? '', mine, theirs);
+  if (!segments.some((x) => x.type === 'change')) return mine;
+  return mergeSheet(name, segments);
+}
+
+/**
+ * The merge sheet: every difference with a box for each side. A ticked side is in the result and an unticked one is left out (in a conflict both can be
+ * ticked, and the result has mine first; with neither the text before both stays). All mine and All theirs tick for the two whole texts.
+ * Resolves with the merged text, or undefined when the sheet is closed.
+ */
+function mergeSheet(name, segments) {
+  const changes = segments.filter((x) => x.type === 'change');
+  const picks = changes.map(defaultPick);
+  return panel((sheet, close) => {
+    const boxes = [];
+    const sync = () => { for (const { el, i, side } of boxes) { const on = picks[i][side]; el.classList.toggle('on', on); el.textContent = on ? '✓' : ''; el.setAttribute('aria-checked', String(on)); el.closest('.mside').classList.toggle('off', !on); } };
+    const show = (lines) => (lines.length ? lines.join('').replace(/\n$/, '') : '(nothing)');
+    const side = (i, which, label, lines) => {
+      const el = h('button', { class: 'mbox', role: 'checkbox', 'aria-label': `Include ${label.toLowerCase()}` });
+      boxes.push({ el, i, side: which });
+      // the whole row is the target: the box inside it is only where the state shows
+      return h('div', { class: 'mside pick', onclick: () => { picks[i][which] = !picks[i][which]; sync(); } }, h('span', { class: 'ml' }, label), h('pre', {}, show(lines)), el);
     };
-    const merge = () => {
-      const m = mergeFn();
-      if (m.clean) { close({ merged: m.text }); return; }
-      const picks = [];
-      const rows = m.segments.filter((x) => x.type === 'conflict').map((x, i) => {
-        picks[i] = 'mine';
-        const sel = h('select', { onchange: () => { picks[i] = sel.value; } },
-          h('option', { value: 'mine' }, 'Keep mine'), h('option', { value: 'theirs' }, 'Use theirs'), h('option', { value: 'both' }, 'Keep both'));
-        return h('div', { class: 'list' }, h('label', {}, `Conflict ${i + 1}: mine`), h('pre', {}, x.mine.join('')),
-          h('label', {}, 'theirs'), h('pre', {}, x.theirs.join('')), sel);
-      });
-      put(sheet, h('h2', {}, 'Settle the clashes'), ...rows,
-        h('div', { class: 'row' }, h('button', { onclick: () => first() }, 'Back'),
-          h('button', { class: 'primary', onclick: () => close({ merged: session.resolve(m.segments, (i) => picks[i]) }) }, 'Apply')));
-    };
-    first();
-  });
+    let n = 0;
+    const kinds = { conflict: 'Conflict: both changed it', theirs: 'Theirs only', mine: 'Mine only' };
+    const items = segments.map((x) => {
+      if (x.type === 'text') return h('p', { class: 'mctx' }, `${x.lines.length} ${x.lines.length === 1 ? 'line' : 'lines'} the same`);
+      const i = n++;
+      return h('div', { class: 'mcard' }, h('div', { class: 'mhead' }, h('span', {}, `${i + 1} · ${kinds[x.kind]}`), h('span', {}, `line ${x.line}`)),
+        x.kind === 'theirs' && x.base.length ? h('div', { class: 'mside was' }, h('span', { class: 'ml' }, 'Was'), h('pre', {}, show(x.base))) : null,
+        x.kind === 'mine' && x.base.length ? h('div', { class: 'mside was' }, h('span', { class: 'ml' }, 'Was'), h('pre', {}, show(x.base))) : null,
+        x.kind !== 'theirs' ? side(i, 'mine', 'Mine', x.mine) : null, x.kind !== 'mine' ? side(i, 'theirs', 'Theirs', x.theirs) : null);
+    });
+    const all = (mine) => () => { changes.forEach((c, i) => { picks[i] = mine ? { mine: true, theirs: false } : { mine: false, theirs: true }; }); sync(); };
+    put(sheet, h('h2', {}, `Merge ${name.replace(/^.*[/:]/, '')}`),
+      h('p', { class: 'mnote' }, `${changes.length} ${changes.length === 1 ? 'difference' : 'differences'}. Ticked text is in the result; unticked is left out.`), ...items,
+      h('div', { class: 'row' }, h('button', { onclick: all(true) }, 'All mine'), h('button', { onclick: all(false) }, 'All theirs'),
+        h('button', { class: 'primary', onclick: () => close(compose(segments, (i) => picks[i])) }, 'Apply')));
+    sync();
+  }, { keep: 'merge' });
 }
 
 /** A save met a newer stored copy: the banner under the tabs asks what to do; nothing is written or loaded until a button is pressed. */
 async function conflict(c) {
-  const merged = c.theirs === null ? null : session.merge(c);
-  staleBars.set(c.id, { kind: 'save', conflict: c, merge: merged?.clean ? merged.text : null });
+  staleBars.set(c.id, { kind: 'save', conflict: c });
   renderChangeBar();
   return false;
 }
@@ -1365,7 +1439,7 @@ async function settleQueued(p, clash) {
   const name = `${p}:${clash.path}`;
   const choice = await askClash({
     name, theirsGone: clash.theirs === null, mineGone: clash.mine === null, offline: true,
-    merge: () => session.merge({ base: clash.base ?? '', mine: clash.mine, theirs: clash.theirs }),
+    texts: { base: clash.base ?? '', mine: clash.mine, theirs: clash.theirs },
   });
   if (choice === undefined) return false;
   if (choice === 'theirs') await providers[p].discard(clash.path);
@@ -1412,6 +1486,9 @@ function browse({ mode, suggested = '', current = null }) {
     const nameInput = mode === 'saveas' ? h('input', { value: suggested, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'File name', oninput: () => update() }) : null;
     const ok = h('button', { class: 'primary' });
     const exists = h('p', { class: 'tag', hidden: '' });
+    // The parts a listing changes are filled in place: the name field stays on the page, so a listing that arrives while a name is typed keeps the keyboard and the text.
+    const storage = h('span'), where = h('div', { class: 'path' }), problem = h('p', { class: 'tag', hidden: '' }), entries = h('div', { class: 'list' });
+    let drawnFor = null;
     // Typing only updates the notice and the button; drawing the sheet again would take the keyboard away.
     function update() {
       const typed = nameInput?.value.trim() ?? '';
@@ -1440,20 +1517,30 @@ function browse({ mode, suggested = '', current = null }) {
       provider = p; dir = ''; load();
     }
     function draw() {
+      storage.textContent = `Storage: ${providerLabel(provider)}`;
+      where.textContent = `${provider}:${dir}`;
+      problem.hidden = !loadError;
+      problem.textContent = loadError ?? '';
+      entries.replaceChildren(...[
+        dir ? h('button', { class: 'item', onclick: () => { dir = parentDir(dir); load(); } }, h('span', {}, 'Up'), h('span', { class: 'meta' }, '..')) : null,
+        ...listing.folders.map((f) => h('button', { class: 'item', onclick: () => { dir += `${f}/`; load(); } }, h('span', {}, `${f}/`), h('span', { class: 'meta' }, 'folder'))),
+        ...listing.files.map((f) => h('button', { class: 'item', onclick: () => {
+          if (mode === 'open') close(`${provider}:${dir}${f.name}`);
+          else { nameInput.value = f.name; draw(); }
+        } }, h('span', {}, f.name), h('span', { class: 'meta' }, formatSize(f.size))))].filter(Boolean));
+      const kind = provider === 'device' ? 'device' : 'listed';
+      if (drawnFor !== kind) { drawnFor = kind; layout(); }
+      update();
+    }
+    function layout() {
       put(sheet, 
         h('h2', {}, mode === 'open' ? 'Open' : 'Save as'),
-        h('div', { class: 'list' }, h('button', { class: 'item', onclick: change }, h('span', {}, `Storage: ${providerLabel(provider)}`), h('span', { class: 'meta' }, 'Change'))),
+        h('div', { class: 'list' }, h('button', { class: 'item', onclick: change }, storage, h('span', { class: 'meta' }, 'Change'))),
         provider === 'device' ? (mode === 'open'
           ? h('div', { class: 'list' }, h('button', { class: 'item', onclick: async () => { try { const path = await providers.device.pickOpen(); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); } } }, h('span', {}, 'Choose a file…'), h('span', { class: 'meta' }, 'dialog')))
-          : h('p', {}, 'A file dialog opens when you tap Save.')) : h('div', { class: 'path' }, `${provider}:${dir}`),
-        loadError ? h('p', { class: 'tag' }, loadError) : null,
-        h('div', { class: 'list' },
-          dir ? h('button', { class: 'item', onclick: () => { dir = parentDir(dir); load(); } }, h('span', {}, 'Up'), h('span', { class: 'meta' }, '..')) : null,
-          listing.folders.map((f) => h('button', { class: 'item', onclick: () => { dir += `${f}/`; load(); } }, h('span', {}, `${f}/`), h('span', { class: 'meta' }, 'folder'))),
-          listing.files.map((f) => h('button', { class: 'item', onclick: () => {
-            if (mode === 'open') close(`${provider}:${dir}${f.name}`);
-            else { nameInput.value = f.name; draw(); }
-          } }, h('span', {}, f.name), h('span', { class: 'meta' }, formatSize(f.size))))),
+          : h('p', {}, 'A file dialog opens when you tap Save.')) : where,
+        problem,
+        entries,
         nameInput,
         exists,
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'),
@@ -1463,7 +1550,6 @@ function browse({ mode, suggested = '', current = null }) {
             if (provider !== 'device') { close(`${provider}:${dir}${typed}`); return; }
             try { const path = await providers.device.pickSave(typed); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); }
           } }) : null));
-      update();
     }
     load();
   });
@@ -1847,11 +1933,13 @@ function syncSummary() {
 }
 
 let syncRunning = false;
-/** Syncs without asking, only at launch (both) and when a new forecast arrives (the calendar). A refused login stops it until the settings change. */
+let calendarDay = null; // the day the calendar was last offered to the server: what is shown for "today" (weather, sun, a today-p diary line) is that day's
+/** Syncs without asking: at launch (both), when a new forecast arrives, and when the day changes while the app stays open or is resumed (the calendar). A refused login stops it until the settings change. */
 async function syncSoon(only = null) {
   const s = syncing.settings();
   if (syncRunning || syncing.stopped() || (!s.calendar && !s.contacts)) return;
   syncRunning = true;
+  if (only !== 'contacts') calendarDay = todayDate().getTime();
   try {
     const r = await syncing.sync({ only });
     const bad = Object.values(r).find((x) => x?.error);
@@ -1883,7 +1971,7 @@ async function syncingSheet() {
   };
   await panel((sheet, close) => {
     const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass));
-    const box = h('button', { class: 'item check', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
+    const box = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
       box.replaceChildren(h('span', {}, useWebdav ? '☑' : '☐'), h('span', {}, 'Use WebDAV credentials'));
@@ -2476,7 +2564,7 @@ async function openNamed(name) {
 const recentLabel = (name) => `${parseName(name).path} (${STORAGE_LABEL[parseName(name).provider]})`;
 
 /** One row of a list with a check box before the label. */
-const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''), label), meta ? h('span', { class: 'meta' }, meta) : null);
+const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''), h('span', { class: 'cbname' }, label)), meta ? h('span', { class: 'meta' }, meta) : null);
 
 /** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the File sheet. */
 function recentsPanel() {
@@ -2490,8 +2578,8 @@ function recentsPanel() {
           : h('p', {}, 'No recently opened files.'),
         h('p', { class: 'meta' }, `${chosen.size} selected. Removing only takes names off this list; the files stay where they are.`),
         h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
-          h('button', { onclick: () => { if (chosen.size === names.length) chosen.clear(); else for (const n of names) chosen.add(n); draw(); } }, 'Select all'),
-          h('button', { onclick: () => { for (const n of chosen) recent.remove(n); close('back'); } }, 'Remove')));
+          h('button', { disabled: !names.length, onclick: () => { if (chosen.size === names.length) chosen.clear(); else for (const n of names) chosen.add(n); draw(); } }, 'Select all'),
+          h('button', { disabled: !chosen.size, onclick: () => { for (const n of chosen) recent.remove(n); close('back'); } }, 'Remove')));
     };
     draw();
   });
@@ -2523,8 +2611,8 @@ async function cachePanel() {
             : h('p', {}, 'No saved copies on this device.'),
           h('p', { class: 'meta' }, `${chosen.size} selected${chosen.size ? `, ${formatSize(bytes)}` : ''}. Device files keep no copies.`),
           h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
-            h('button', { onclick: () => { const safe = copies.filter((c) => !c.unsent); if (safe.every((c) => chosen.has(c.name))) chosen.clear(); else for (const c of safe) chosen.add(c.name); draw(); } }, 'Select all'),
-            h('button', { onclick: () => { if (chosen.size) close([...chosen]); } }, 'Clear')));
+            h('button', { disabled: !copies.some((c) => !c.unsent), onclick: () => { const safe = copies.filter((c) => !c.unsent); if (safe.every((c) => chosen.has(c.name))) chosen.clear(); else for (const c of safe) chosen.add(c.name); draw(); } }, 'Select all'),
+            h('button', { disabled: !chosen.size, onclick: () => { if (chosen.size) close([...chosen]); } }, 'Clear')));
       };
       draw();
     });
@@ -2547,8 +2635,9 @@ async function cachePanel() {
 }
 
 async function filesMenu() {
+  const hasCopies = (await savedCopies()).length > 0;
   const what = await panel((sheet, close) => {
-    const row = (label, value, dim) => h('button', { class: `item${dim ? ' dim' : ''}`, onclick: () => close(value) }, h('span', {}, label));
+    const row = (label, value, dim) => h('button', { class: `item${dim ? ' dim' : ''}`, disabled: !!dim, onclick: () => close(value) }, h('span', {}, label));
     const draw = () => {
       const s = session.state();
       const current = s.buffers.find((x) => x.id === s.current)?.name;
@@ -2570,7 +2659,7 @@ async function filesMenu() {
             onclick: () => { if (!held) close({ recent: n }); },
           }, h('span', {}, recentLabel(n)), h('span', { class: 'meta' }, n === current ? 'current' : open.has(n) ? 'open' : ''));
         })) : null,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('recents') }, 'Recents'), h('button', { onclick: () => close('cache') }, 'Cache'),
+        h('div', { class: 'row' }, h('button', { disabled: !names.length, onclick: () => close('recents') }, 'Recents'), h('button', { disabled: !hasCopies, onclick: () => close('cache') }, 'Cache'),
           h('button', { onclick: () => close(undefined) }, 'Cancel')));
     };
     draw();
@@ -3389,8 +3478,8 @@ async function agendaScreen(loaded = null) {
         ? view.blocks.flatMap((bl) => [...(bl.header ? [h('div', { class: 'aday', role: 'heading', 'aria-level': '3' }, bl.header)] : []), ...(bl.view.days ? daysBody(bl.view.days, colsFor('agenda', bl.view.days.flatMap((d) => d.entries))) : listBody(bl.view.entries, colsFor(formatOf(bl.kind), bl.view.entries)))])
         : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
-      put(sheet,
-        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null, h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+      put(sheet, h('h2', {}, 'Agenda'),
+        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null),
         Object.assign(h('div', { class: 'abody' }, ...body), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
@@ -3490,8 +3579,8 @@ async function calendarScreen() {
         ...phoneRow(cols, e),
         h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
         e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null);
-      put(sheet,
-        h('div', { class: 'abar' }, h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('div', { class: 'atitlebar' }, `${MONTH_NAMES[m - 1]} ${y}`), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' })), h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+      put(sheet, h('h2', {}, 'Calendar'),
+        h('div', { class: 'abar' }, h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('div', { class: 'atitlebar' }, `${MONTH_NAMES[m - 1]} ${y}`), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))),
         Object.assign(h('div', { class: 'abody' },
           h('div', { class: 'cal' }, ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)), ...monthGrid(y, m).map(cell)),
           h('div', { class: 'aday' }, calendarState.day),
@@ -3546,7 +3635,7 @@ async function contactsScreen(query) {
         h('p', { class: 'aempty' }, all.length ? `${found.length} of ${all.length} ${all.length === 1 ? 'contact' : 'contacts'}` : 'No contacts in these files'));
       };
       search.addEventListener('input', draw);
-      put(sheet, h('div', { class: 'abar' }, h('div', { class: 'atitlebar' }, 'Contacts'), h('button', { onclick: () => close({ add: true }) }, '+ New'), h('button', { 'aria-label': 'Close', onclick: () => close(undefined) }, '×')),
+      put(sheet, h('h2', {}, 'Contacts'), h('div', { class: 'abar' }, h('button', { onclick: () => close({ add: true }) }, '+ New')),
         h('div', { class: 'abar' }, search), list);
       draw();
     });
@@ -3877,6 +3966,22 @@ function narrowToSubtree() {
   if (!hd) { beforeFirstHeadline(); return; }
   narrowed.set(currentBuffer().id, hd.line);
   render();
+}
+
+/**
+ * The tool row's button: widens when the buffer is narrowed, otherwise narrows to a subtree. In the Text view that is the subtree the cursor is in;
+ * in the Outline view the marked row's, and without a mark the heading is asked for, as for the other commands.
+ */
+async function toggleNarrow() {
+  const b = currentBuffer();
+  if (narrowed.has(b.id)) { widen(); return; }
+  if (viewMode() !== 'outline') { narrowToSubtree(); return; }
+  const at = godControl.head();
+  const line = at !== null ? outlineTarget.headingAbove(at) : await pickHeading();
+  if (line === undefined) return;
+  if (line === null) { beforeFirstHeadline(); return; }
+  await withFocus({ line }, () => narrowToSubtree());
+  message(`Narrowed to ${cur.a.heads.find((x) => x.line === line)?.title ?? 'the subtree'}`);
 }
 
 /** C-x n w: shows the whole buffer again. */
@@ -6716,6 +6821,7 @@ function renderTools(mode) {
     tool('A−', 'Smaller text', () => setTextSize(-1)),
     tool('A+', 'Larger text', () => setTextSize(1)),
     text ? tool('Line', 'Lines and text', linesMenu) : null,
+    currentBuffer()?.mode === 'org' ? tool(narrowed.has(currentBuffer().id) ? '<>' : '><', narrowed.has(currentBuffer().id) ? 'Widen' : 'Narrow', () => toggleNarrow(), narrowed.has(currentBuffer().id)) : null,
   ]));
 }
 
@@ -7676,6 +7782,9 @@ async function commandPalette(held = holdGod()) {
       redraw();
       const helpBtn = h('button', { class: 'helpbtn', onclick: () => { helping = !helping; helpBtn.classList.toggle('on', helping); said.textContent = helping ? 'Tap a command for its help.' : ''; if (!helping) redraw(); } }, 'Help');
       put(sheet, h('h2', {}, 'Commands'), said, input, list, h('div', { class: 'row prefix' }, helpBtn, cu, h('div', { class: 'digits' }, ...Object.values(digits))));
+      const strip = sheet.querySelector('.digits');
+      const fade = () => strip.classList.toggle('more', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
+      strip.addEventListener('scroll', fade); fade();
       input.focus();
     });
     if (!entry) { argState = NO_ARG; return; }
@@ -8150,7 +8259,7 @@ async function debugging(back) {
         h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { disabled: !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;
@@ -8339,16 +8448,32 @@ async function showChanges(id) {
   session.openDiff(diffBufferText(b.name, b.title, from, to, currentTimeString(), temp));
 }
 
-async function updateFromStore(id) {
+/** Takes the stored copy, or `text` (a merge of it with the buffer), as the buffer. */
+async function updateFromStore(id, text) {
   const b = session.state().buffers.find((x) => x.id === id);
-  const bar = staleBars.get(id);
   const before = b.text;
-  const ok = await session.update(id, bar?.merge ?? undefined);
+  const ok = await session.update(id, text);
   if (!ok) { message(`${b.title} is no longer in storage`, true); staleBars.set(id, { kind: 'gone' }); renderChangeBar(); return; }
-  const mine = { kind: 'updated', before, verb: bar?.merge ? 'Merged with' : 'Updated from' };
+  if (text === before) { staleBars.delete(id); renderChangeBar(); message('Merged: the text stays as it was'); return; }
+  const mine = { kind: 'updated', before, verb: text === undefined ? 'Updated from' : 'Merged with' };
   staleBars.set(id, mine);
   setTimeout(() => { if (staleBars.get(id) === mine) { staleBars.delete(id); renderChangeBar(); } }, 30000);
   renderChangeBar();
+}
+
+/** The banner's Merge: every difference between this buffer and the newer stored copy is settled in a sheet, then the result is the buffer. */
+async function mergeFromBar(id) {
+  const b = session.state().buffers.find((x) => x.id === id);
+  const bar = staleBars.get(id);
+  let texts;
+  if (bar?.kind === 'save') texts = { base: bar.conflict.base ?? '', mine: bar.conflict.mine, theirs: bar.conflict.theirs ?? '' };
+  else {
+    const t = await session.theirs(id);
+    if (!t) { message(`${b.title} is no longer in storage`, true); return; }
+    texts = { base: b.saved, mine: b.text, theirs: t.text };
+  }
+  const merged = await mergeTexts(b.name ?? b.title, texts);
+  if (merged !== undefined) await updateFromStore(id, merged);
 }
 
 function keepMine(id) {
@@ -8378,11 +8503,11 @@ function renderChangeBar() {
   const text = bar.kind === 'updated' ? `${bar.verb} ${where}` : gone ? `Removed from ${where}` : bar.kind === 'save' ? `Not saved: newest in ${where}` : `Newest in ${where}`;
   const buttons = bar.kind === 'updated' ? [btn('Undo', () => { stepHistory('undo'); staleBars.delete(id); renderChangeBar(); }), btn('Diffs', () => showChanges(id))]
     : gone ? [bar.kind === 'save' ? btn('Recreate', () => overwriteStore(id)) : null, btn('Keep', () => keepMine(id))]
-    : [btn('Diffs', () => showChanges(id)), btn(bar.merge ? 'Merge' : 'Update', () => updateFromStore(id)), bar.kind === 'save' ? btn('Overwrite', () => overwriteStore(id)) : btn('Keep', () => keepMine(id))];
+    : [btn('Diffs', () => showChanges(id)), btn('Merge', () => mergeFromBar(id))];
   // Quiet green after an update; amber while a newer copy waits; red when the file is gone or a save was refused. The bar stays until a button is tapped, and the button that settles it is solid white.
   el.className = bar.kind === 'updated' ? 'done' : bar.kind === 'save' || gone ? 'alert' : 'newer';
   el.hidden = false;
-  const main = bar.kind === 'updated' ? null : gone ? (bar.kind === 'save' ? 'Recreate' : 'Keep') : bar.kind === 'save' ? 'Overwrite' : bar.merge ? 'Merge' : 'Update';
+  const main = bar.kind === 'updated' ? null : gone ? (bar.kind === 'save' ? 'Recreate' : 'Keep') : 'Merge';
   const kids = buttons.filter(Boolean);
   for (const k of kids) if (k.textContent === main) k.classList.add('main');
   el.replaceChildren(h('span', { class: 'i', 'aria-hidden': 'true' }, bar.kind === 'updated' ? '✓' : '⚠'), h('span', { class: 't' }, text), ...kids);
@@ -8545,6 +8670,10 @@ async function startSession() {
   }
   restoring = false;
   syncSoon().catch(failure);
+  // A day later the calendar's "today" items are another day's: sync again when the app is resumed or left open past midnight, so the old ones are cleared.
+  const dayChanged = () => calendarDay !== null && todayDate().getTime() !== calendarDay;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && dayChanged()) syncSoon('calendar').catch(failure); });
+  setInterval(() => { if (!document.hidden && dayChanged()) syncSoon('calendar').catch(failure); }, 60000);
   saveSession();
   // The files were opened from their saved copies; storage is looked at now, without holding anything up.
   for (const b of session.state().buffers) if (b.name) checkChanged(b.id);

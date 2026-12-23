@@ -113,7 +113,9 @@ M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: 
 Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.
 
 * Narrowing and finding in the Outline view
-C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+C-x n s (org-narrow-to-subtree) shows only this subtree, and C-x n w (widen) brings the rest back; the mode line says Narrow meanwhile. The >< button at the right of the tool row does the same: swipe this heading from left to right to mark it, tap ><, and only this subtree shows; <> widens. Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+* Marking a heading
+- [ ] Swipe a heading from left to right: a tinted bar marks it and stays. Swipe it again to clear the mark, or swipe another heading to move it. The mark is the row god-mode moves, and what >< and Menu, Commands act on.
 * Moving headings by dragging
 - [ ] In the Outline view, drag a heading by the grip ⠿ at its right: the blue line snaps between headings, moving sideways steps through the levels that fit, and the tag names the result. Switch the chip to Heading only to leave its children behind; Escape cancels
 

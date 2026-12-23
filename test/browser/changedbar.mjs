@@ -1,4 +1,4 @@
-// A file that changed in storage: a one-line banner under the tabs (Diffs, Update, Keep) and nothing loads by itself; Update is one undo step, in headless Chrome.
+// A file that changed in storage: a one-line banner under the tabs (Diffs, Merge) and nothing loads by itself; the merge sheet settles each difference and is one undo step, in headless Chrome.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -29,54 +29,76 @@ await page.bringToFront();
 await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 await bar.waitFor({ state: 'visible', timeout: 5000 });
 ok((await bar.locator('.t').textContent()).startsWith('Newest in'), 'a changed file shows the banner');
-ok((await bar.locator('button').allTextContents()).join('|') === 'Diffs|Update|Keep', 'the banner has Diffs, Update and Keep');
+ok((await bar.locator('button').allTextContents()).join('|') === 'Diffs|Merge', 'the banner has Diffs and Merge, and nothing that loses text');
 ok(!(await value()).includes('from the other tab'), 'the text is not loaded by itself');
 const paint = () => bar.evaluate((e) => ({ bg: getComputedStyle(e).backgroundColor, fg: getComputedStyle(e).color, icon: e.querySelector('.i')?.textContent, weight: getComputedStyle(e.querySelector('.t')).fontWeight, cls: e.className }));
 const amber = await paint();
 ok(amber.cls === 'newer' && amber.bg === 'rgb(148, 89, 11)' && amber.icon === '⚠' && amber.fg === 'rgb(255, 255, 255)', `a newer copy shows an amber bar with a warning icon (${JSON.stringify(amber)})`);
 ok(amber.weight === '400', 'the text is regular weight');
-ok(await bar.locator('button.main').textContent() === 'Update', 'Update is the solid button');
+ok(await bar.locator('button.main').textContent() === 'Merge', 'Merge is the solid button');
 await page.waitForTimeout(1500);
 ok(await bar.isVisible(), 'the bar stays until a button is tapped');
 ok((await bar.boundingBox()).height < 50, 'the banner is one line');
-await bar.getByRole('button', { name: 'Update' }).click();
+await bar.getByRole('button', { name: 'Merge' }).click();
+await page.locator('.sheet').last().locator('.mcard').first().waitFor();
+ok((await page.locator('.sheet').last().locator('h2').textContent()).startsWith('Merge a.org') && (await page.locator('.sheet').last().locator('.mcard').count()) === 1, 'Merge lists the one difference');
+ok((await page.locator('.sheet').last().locator('.mcard').textContent()).includes('Theirs only'), 'it was changed on the other side only');
+ok((await page.locator('.sheet').last().locator('.mbox.on').count()) === 1, 'their change starts ticked');
+await btn('Apply').click();
 await page.waitForFunction(() => document.getElementById('editor').value.includes('from the other tab'));
-ok((await paint()).cls === 'done' && (await paint()).icon === '✓', 'after Update the bar is green with a check');
-ok((await bar.locator('.t').textContent()).startsWith('Updated from') && (await bar.locator('button').allTextContents()).join('|') === 'Undo|Diffs', 'Update loads the copy and offers Undo');
+ok((await paint()).cls === 'done' && (await paint()).icon === '✓', 'after Apply the bar is green with a check');
+ok((await bar.locator('.t').textContent()).startsWith('Merged with') && (await bar.locator('button').allTextContents()).join('|') === 'Undo|Diffs', 'Merge loads the result and offers Undo');
 await bar.getByRole('button', { name: 'Undo' }).click();
-ok(!(await value()).includes('from the other tab'), 'Undo takes the update back');
+ok(!(await value()).includes('from the other tab'), 'Undo takes the merge back');
 ok(await bar.isHidden(), 'the banner goes away after Undo');
 
-// Keep: the same stored copy is not offered again
+// Leaving their change out: the text stays, and the same stored copy is not offered again
 await other.bringToFront(); await other.fill('#editor', '* One\nline\nsecond change\n'); await other.click('#btn-save');
 await other.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.bringToFront();
 await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 await bar.waitFor({ state: 'visible', timeout: 5000 });
-await bar.getByRole('button', { name: 'Keep' }).click();
-ok(await bar.isHidden(), 'Keep hides the banner');
+await bar.getByRole('button', { name: 'Merge' }).click();
+await page.locator('.sheet').last().locator('.mcard').first().waitFor();
+const had = await value();
+await btn('All mine').click();
+ok(await page.locator('.sheet').last().locator('.mside', { hasText: 'second change' }).evaluate((e) => !e.querySelector('.mbox').classList.contains('on')), 'All mine leaves their change out');
+await btn('Apply').click();
+await bar.waitFor({ state: 'hidden', timeout: 5000 });
+ok((await value()) === had, 'the text stays as it was');
+ok(await bar.isHidden(), 'the banner goes away');
 await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 await page.waitForTimeout(500);
 ok(await bar.isHidden(), 'the kept copy is not offered again');
 
-// Save with a newer stored copy: the banner offers Overwrite and nothing is written until it is pressed
+// Save with a newer stored copy: the banner offers Merge and nothing is written until the merge is saved
 await other.bringToFront(); await other.fill('#editor', '* One\nline\nthird change\n'); await other.click('#btn-save');
 await other.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.bringToFront();
 await page.fill('#editor', '* One\nmine\n');
 await page.click('#btn-save');
-await bar.getByRole('button', { name: 'Overwrite' }).waitFor({ timeout: 5000 });
-ok((await bar.locator('button').allTextContents()).join('|').match(/^Diffs\|(Update|Merge)\|Overwrite$/) !== null, 'a stale save shows Diffs, Update or Merge, and Overwrite');
+await bar.getByRole('button', { name: 'Merge' }).waitFor({ timeout: 5000 });
+ok((await bar.locator('button').allTextContents()).join('|') === 'Diffs|Merge', 'a stale save shows Diffs and Merge');
 const red = await paint();
 ok(red.cls === 'alert' && red.bg === 'rgb(163, 45, 45)' && (await bar.locator('.t').textContent()).startsWith('Not saved: newest in'), `a refused save shows a red bar (${JSON.stringify(red)})`);
-ok(await bar.locator('button.main').textContent() === 'Overwrite', 'Overwrite is the solid button');
+ok(await bar.locator('button.main').textContent() === 'Merge', 'Merge is the solid button');
 await bar.getByRole('button', { name: 'Diffs' }).click();
 await page.waitForTimeout(300);
 ok((await page.locator('.tab.current').textContent()).includes('*Diff*'), 'Diffs opens the changes');
 await page.locator('.tab', { hasText: 'a.org' }).locator('button.title').click();
-await bar.getByRole('button', { name: 'Overwrite' }).click();
+await bar.getByRole('button', { name: 'Merge' }).click();
+await page.locator('.sheet').last().locator('.mcard').first().waitFor();
+ok((await page.locator('.sheet').last().locator('.mcard').textContent()).includes('Conflict'), 'both sides changed the same place: a conflict');
+ok((await page.locator('.sheet').last().locator('.mbox.on').count()) === 1, 'a conflict starts with mine ticked');
+await page.locator('.sheet').last().locator('.mside.pick').nth(1).click();
+ok((await page.locator('.sheet').last().locator('.mbox.on').count()) === 2, 'both sides can be ticked');
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+await btn('Apply').click();
+await page.waitForFunction(() => document.getElementById('editor').value.includes('third change'));
+ok((await value()).includes('mine') && (await value()).includes('third change'), 'the result has both sides');
+await page.click('#btn-save');
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
-ok(await bar.isHidden(), 'Overwrite saves and the banner goes away');
+ok(true, 'the merged text saves');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await close();
 if (failed) process.exit(1);

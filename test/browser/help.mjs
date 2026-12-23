@@ -89,7 +89,7 @@ ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) 
 await page.locator('.sheet').getByRole('button', { name: 'Meta', exact: true }).click();
 await page.keyboard.insertText('x');
 ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) === 'C-c M-x ', 'Outline: Meta then x types M-x');
-await page.locator('.sheet').getByRole('button', { name: 'Cancel', exact: true }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 await outlinePalette('apropos-command');
 await page.keyboard.type('schedule');
 ok(await page.locator('.sheet .choice').count() > 0, 'Outline: apropos lists matches');

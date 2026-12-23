@@ -40,7 +40,7 @@ ok((await page.locator('.tab').count()) === 2, 'Open switches to the already ope
 await page.click('#btn-files');
 ok((await sheet.textContent()).includes('notes.org (App storage)') && (await sheet.textContent()).includes('open'), 'the File sheet lists recent files with their storage and whether they are open');
 ok((await page.locator('.sheet .recent').count()) === 1, 'the recent list is its own scrolling area');
-await btn('Cancel').click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 
 await page.evaluate(() => document.getElementById('editor').setSelectionRange(0, 0));
 await page.click('#btn-find');
@@ -117,7 +117,7 @@ await p2.fill('#editor', 'base\n');
 await p2.click('#btn-files'); await b2('Save as').click();
 await sheet2.getByRole('button', { name: /Storage/ }).click();
 await sheet2.getByRole('button', { name: /WebDAV/ }).click();
-await sheet2.getByLabel('File name').fill('q.org');
+await sheet2.locator('.path', { hasText: 'webdav:' }).waitFor(); await sheet2.getByLabel('File name').fill('q.org');
 await b2('Save').click();
 await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote webdav:q.org'));
 ok(dav.files.get('q.org')?.text === 'base\n', 'a save online reaches the WebDAV server');
@@ -136,6 +136,23 @@ await b2('Keep mine').click();
 await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Settled'));
 ok(dav.files.get('q.org')?.text === 'mine\n', 'Keep mine sends the offline copy to the server');
 ok(!(await p2.locator('#modeline').textContent()).includes('to send'), 'the waiting marker goes away');
+
+// Merge settles a clash by choosing each difference.
+await ctx2.setOffline(true);
+await p2.fill('#editor', 'mine\nmore\n');
+await p2.click('#btn-save');
+await p2.waitForFunction(() => document.getElementById('message').textContent.includes('offline'));
+dav.setRaw('q.org', 'mine\ntheirs\n');
+await ctx2.setOffline(false);
+await sheet2.getByText('Saves that could not be sent').waitFor();
+await sheet2.getByRole('button', { name: /q\.org/ }).click();
+ok(await b2('Merge').count() === 1 && await b2('Overwrite').count() === 0, 'the clash offers Merge and no longer a choice that loses information');
+await b2('Merge').click();
+await sheet2.getByText('Ticked text is in the result').waitFor();
+await sheet2.locator('.mbox').nth(1).click();
+await b2('Apply').click();
+await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Settled'));
+ok(dav.files.get('q.org')?.text === 'mine\nmore\ntheirs\n', 'Merge with both sides ticked saves the result with both');
 
 
 // Device files in a browser without the file picker: the sheet says so instead of doing nothing.

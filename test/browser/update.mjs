@@ -25,7 +25,7 @@ const sheet = page.locator('.sheet');
 
 await page.click('#btn-menu');
 ok(!(await sheet.textContent()).includes('Restart to update'), 'no Restart entry while the app is current');
-await sheet.getByRole('button', { name: 'Cancel' }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 
 for (const f of ['sw.js', 'app/version.js']) await writeFile(f, (await readFile(f, 'utf8')).replace(`'${now}'`, `'${next}'`));
 await page.evaluate(() => window.__serita.look());
@@ -35,7 +35,7 @@ ok((await page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).end
 
 await page.click('#btn-menu');
 ok((await sheet.textContent()).includes(`${now} to ${next}`), 'Menu offers Restart to update with both versions');
-await sheet.getByRole('button', { name: 'Cancel' }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
 const t = await sheet.textContent();
 ok(t.includes(`Versions (latest/installed)${next}/${now}`), 'Settings shows the latest and the installed version');

@@ -27,7 +27,7 @@ await markTwo(); await btn('TODO state').click(); await btn('DONE').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));
 const t = await page.evaluate(() => document.getElementById('editor').value);
 ok(/\* DONE One\nCLOSED: \[[^\]]+\]\n- State "DONE"\s+from "TODO"/.test(t) && /\* DONE Two\nCLOSED: \[[^\]]+\]\n- State "DONE"\s+from "TODO"/.test(t), `both entries get CLOSED and the State line (${JSON.stringify(t.slice(0, 200))})`);
-await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.agenda .head button.dismiss').click();
 await page.fill('#editor', '#+TODO: TODO NEXT | DONE\n* TODO One\nSCHEDULED: <2026-03-02 Mon +1d>\n* TODO Two\n');
 await markTwo(); await btn('TODO state').click(); await btn('DONE').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 2 entries'));

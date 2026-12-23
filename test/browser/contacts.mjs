@@ -58,7 +58,7 @@ await page.fill('.cfind', 'eve'); await rows().first().click(); await btn('Delet
 await page.waitForTimeout(300);
 await page.fill('.cfind', '');
 ok(await rows().count() === 3, 'a deleted contact leaves the list');
-await page.locator('.sheet.agenda button[aria-label="Close"]').click();
+await page.locator('.sheet.agenda .head button.dismiss').click();
 const body = await text();
 ok(/:PHONE: 555 0199/.test(body) && !/Eve Adams/.test(body), 'the buffer holds the edit and not the deleted contact');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);

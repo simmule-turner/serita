@@ -41,4 +41,4 @@ A radio link may be split over a line, as in broken
   name here: the break and indentation count as the space.
 
 * A file changed elsewhere
-When the copy of an open GitHub or WebDAV file is newer, one line under the tabs says Newest in GitHub with Diffs, Update and Keep; nothing is loaded until you tap Update, and Undo takes it back.
+When the copy of an open GitHub or WebDAV file is newer, one line under the tabs says Newest in GitHub with Diffs and Merge; nothing is loaded until you tap Merge, tick what goes into the result and Apply, and Undo takes it back.

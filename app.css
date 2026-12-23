@@ -19,7 +19,7 @@ input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line)
 .tab button { border: 0; border-radius: 0; background: transparent; min-height: 44px; padding: 0 12px; color: inherit; }
 .tab .title { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; }
 main { flex: 1; min-height: 0; display: flex; position: relative; background: var(--bg); }
-#scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; }
+#scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; overflow-anchor: none; position: relative; padding-bottom: var(--fold-pad, 0px); }
 #scroller:has(#editor[hidden]) { display: none; }
 #stack { position: relative; min-height: 100%; display: grid; }
 main.nowrap #stack { width: max-content; min-width: 100%; }
@@ -54,11 +54,13 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 16px; text-align: left; }
 .sheet .item:last-child { border-bottom: 0; }
 .sheet .item.dim { color: var(--muted); }
+.sheet button:disabled { color: var(--muted); opacity: 0.5; }
 .sheet p.argsaid { flex: none; font-size: 12px; }
 .sheet .row.prefix { align-items: stretch; }
 .sheet .row.prefix > button.cu, .sheet .row.prefix > button.helpbtn { flex: 0 0 80px; }
 .sheet .row.prefix > .digits { flex: 1 1 0; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .sheet .row.prefix > .digits::-webkit-scrollbar { display: none; }
+.sheet .row.prefix > .digits.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); } /* more to the right: the edge fades */
 .sheet .row.prefix > .digits > button { flex: none; min-width: 44px; }
 .sheet .row.prefix button.on { border-color: var(--accent); color: var(--accent); background: var(--bar); }
 .sheet button.cancel { border-color: var(--accent); }
@@ -97,7 +99,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #hl mark.region { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .sheet .recent { max-height: 310px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
 .sheet .recent .item.current { background: var(--bar); }
-#outline { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 0 20px; }
+#outline { flex: 1; min-width: 0; overflow-y: auto; overflow-anchor: none; padding: 6px 0 calc(20px + var(--fold-pad, 0px)); }
 #infopane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 #infopane .infoview { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #infopane[hidden], #outline[hidden], #editor[hidden], #tools[hidden], #back[hidden], #extra[hidden], #backnote[hidden] { display: none; }
@@ -129,7 +131,7 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .ol-line .dots { color: var(--muted); }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
-#tools button.tool { min-height: 38px; min-width: 38px; padding: 0 8px; font-size: 16px; }
+#tools button.tool { min-height: 38px; min-width: 38px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
 #tools button[aria-label="Lines and text"] { flex: 1; font-size: 16px; }
 #tools button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 main.nums #editor, main.nums #hl, main.nums #mirror { padding-left: 4em; }
@@ -339,7 +341,8 @@ sup.em-script { top: -0.3em; }
 .sheet .item.check { justify-content: flex-start; gap: 8px; }
 .sheet .syncstatus { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet .row.rebuild { align-items: center; }
-.sheet .item.check.sync { gap: 8px; padding-top: 2px; padding-bottom: 2px; min-height: 0; }
+/* every row with a check box is one height, on every sheet */
+.sheet .item[role=checkbox] { padding-top: 2px; padding-bottom: 2px; min-height: 27px; flex: none; }
 .sheet .item.check.sync .kind { flex: none; }
 .sheet .row.rebuild { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sheet .login { display: flex; gap: 8px; }
@@ -378,7 +381,7 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 /* God-mode shows where you are: the line of the cursor in the Text view, the current heading in the Outline view. */
 #godline { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 4px solid var(--accent); }
 #godline[hidden] { display: none; }
-.ol-head.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+.ol-head.godcur, .ol-head.marked { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 #outline mark.find { background: var(--hit); color: inherit; border-radius: 2px; }
 
 /* The Diff buffer: faces of Emacs's diff-mode (the colors are Serita's own) */
@@ -408,9 +411,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .drop-chip .drop-mode button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 /* God-mode in the Outline view: the current row, and in a table the whole table with the current cell */
-.ol-line.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+.ol-line.godcur, .ol-line.marked { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 .ol-table.godtable { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ol-table tr.godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: none; }
+.ol-table tr.godcur, .ol-table tr.marked { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: none; }
 .info .godcur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); } /* the current row of an Info or Help tab in god-mode */
 .ol-table td.godcell { background: color-mix(in srgb, var(--accent) 38%, transparent); }
 
@@ -495,6 +498,25 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet p.warn { color: var(--danger); }
 .sheet .cbl { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sheet .cb { flex: none; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--muted); border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+.sheet .cbname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet .cb.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
 .sheet .item.sample-first { border-top: 6px solid var(--bar); }
+
+/* The merge sheet: each difference is a card with a box for the side or sides that can go into the result. */
+.sheet .mnote { flex: none; }
+.sheet .mctx { text-align: center; font-size: 12px; margin: 0; }
+.sheet .mcard { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+.sheet .mhead { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--bar); color: var(--muted); font-size: 12px; }
+.sheet .mside { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-top: 1px solid var(--line); }
+.sheet .mside pre { flex: 1 1 0; min-width: 0; border: 0; padding: 0; max-height: 10em; }
+.sheet .mside .ml { flex: 0 0 52px; font-size: 12px; color: var(--muted); padding-top: 2px; }
+.sheet .mside.off pre { opacity: 0.5; }
+.sheet .mside.was pre { color: var(--muted); }
+.sheet button.mbox { flex: 0 0 32px; width: 32px; min-width: 32px; min-height: 32px; height: 32px; padding: 0; justify-content: center; font-size: 18px; border: 2px solid var(--muted); border-radius: 6px; }
+.sheet button.mbox.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.sheet .mside.pick { cursor: pointer; }
+.sheet.agenda > .head { padding: 0 20px; margin-bottom: 12px; } /* the agenda has no side padding of its own; the title line and the button bars line up with the Calendar's */
+#layer .sheet.agenda .abar { margin: 0 20px; padding: 6px 0; } /* the bars start where the title does, as the Calendar's do inside its own padding */
+#layer .sheet.calendar .abar { padding: 6px 0; }
+#layer .sheet.agenda .abar button { padding: 0 8px; }

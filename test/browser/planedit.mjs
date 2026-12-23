@@ -86,7 +86,7 @@ ok(/\| 1 \| 2 \| 3 \|/.test(await value()), `and it recalculates (${JSON.stringi
 await page.locator('#outline .ol-line', { hasText: '#+TBLFM' }).first().click();
 await btn('Edit entry').click();
 ok(/Edit entry/.test(await sheet.locator('h2').textContent()), 'every such line still has Edit entry');
-await sheet.getByRole('button', { name: 'Cancel', exact: true }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 await reset('* A\n#+BEGIN: clocktable :scope file\n#+END:\n');
 await page.locator('#outline .ol-line', { hasText: '#+BEGIN: clocktable' }).first().click();
 ok(/Dynamic block/.test(await sheet.locator('h2').textContent()) && (await btn('Update block').count()) === 1, 'a dynamic block line offers Update block');

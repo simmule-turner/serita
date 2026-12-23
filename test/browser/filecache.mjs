@@ -16,8 +16,8 @@ const btn = (n) => sheet.last().getByRole('button', { name: n, exact: true });
 const row = (t) => sheet.last().locator('.item', { hasText: t });
 
 await page.click('#btn-files');
-const r = await btn('Recents').boundingBox(); const c = await btn('Cache').boundingBox(); const x = await btn('Cancel').boundingBox();
-ok(Math.abs(r.y - c.y) < 2 && Math.abs(c.y - x.y) < 2 && Math.abs(r.width - c.width) < 2 && Math.abs(c.width - x.width) < 2, 'Recents, Cache and Cancel are one row of equal buttons');
+const r = await btn('Recents').boundingBox(); const c = await btn('Cache').boundingBox();
+ok(Math.abs(r.y - c.y) < 2 && Math.abs(r.width - c.width) < 2 && await btn('Cancel').count() === 0, 'Recents and Cache are one row of equal buttons, with no Cancel beside the x');
 ok(await btn('Clear recents').count() === 0, 'the old Clear recents button is gone');
 
 await btn('Recents').click();
@@ -36,19 +36,20 @@ ok((await page.evaluate(() => localStorage.getItem('serita.recent'))) === JSON.s
 
 await btn('Recents').click(); await btn('‹ File').click();
 ok(await sheet.last().locator('h2', { hasText: 'File' }).count() === 1, '‹ File goes back without changing anything');
-await btn('Cache').click();
-ok(await sheet.last().locator('h2', { hasText: 'Cache' }).count() === 1 && /No saved copies/.test(await sheet.last().textContent()), 'Cache with no server lists nothing');
+ok(await btn('Cache').isDisabled(), 'Cache is dimmed when no copies are saved');
 await sheet.last().locator('.dismiss').click();
 ok(await sheet.count() === 0, 'the x closes the whole chain');
 
 // Saved copies: a fake WebDAV server answers for dav.test.
 const { createFakeWebdav } = await import('../fake-webdav.js');
 const dav = createFakeWebdav();
+let slow = 0; // ms each answer waits
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 800 } });
 await ctx2.route('https://dav.test/**', async (route) => {
   const req = route.request();
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'etag' };
   if (req.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
+  if (slow) await new Promise((r) => setTimeout(r, slow));
   const r = await dav.fetch(req.url(), { method: req.method(), headers: await req.allHeaders(), body: req.postData() ?? undefined });
   const etag = r.headers.get('etag');
   await route.fulfill({ status: r.status, headers: { ...cors, ...(etag ? { etag } : {}), 'content-type': 'application/xml' }, body: await r.text() });
@@ -65,8 +66,13 @@ await b2('Save').click(); await b2('Dismiss').click();
 for (const [name, text] of [['q.org', 'base\n'], ['r.org', 'second\n']]) {
   await p2.fill('#editor', text);
   await p2.click('#btn-files'); await b2('Save as').click();
-  await s2.last().getByRole('button', { name: /Storage/ }).click(); await s2.last().getByRole('button', { name: /WebDAV/ }).click();
-  await s2.last().getByLabel('File name').fill(name); await b2('Save').click();
+  await s2.last().getByRole('button', { name: /Storage/ }).click(); slow = 700; await s2.last().getByRole('button', { name: /WebDAV/ }).click();
+  // the name is typed while the listing is still on its way: the field keeps the keyboard and the text when it arrives
+  await s2.last().getByLabel('File name').fill(''); await s2.last().getByLabel('File name').focus(); await p2.keyboard.type(name.slice(0, 2));
+  const early = await s2.last().locator('.path', { hasText: 'webdav:' }).count() === 0;
+  await s2.last().locator('.path', { hasText: 'webdav:' }).waitFor(); await p2.keyboard.type(name.slice(2)); slow = 0;
+  if (name === 'q.org') ok(early && await s2.last().getByLabel('File name').inputValue() === name && await s2.last().getByLabel('File name').evaluate((e) => e === document.activeElement), `a listing that arrives while the name is typed leaves the field alone`);
+  await b2('Save').click();
   await p2.waitForFunction((n) => document.getElementById('message').textContent.startsWith(`Wrote webdav:${n}`), name);
 }
 await p2.click('#btn-files'); await b2('Cache').click();
@@ -89,9 +95,9 @@ await b2('Cache').click();
 await s2.last().locator('h2', { hasText: 'Cache' }).waitFor();
 ok(await s2.last().locator('.item', { hasText: 'q.org' }).count() === 0 && await s2.last().locator('.item', { hasText: 'r.org' }).count() === 1, 'only the other copy is left');
 await b2('Select all').click();
-ok(await s2.last().locator('.item', { has: page.locator('.cb.on') }).count() === 1, 'Select all picks the copies without unsent changes');
+ok(await s2.last().locator('.item', { has: p2.locator('.cb.on') }).count() === 1, 'Select all picks the copies without unsent changes');
 await b2('Select all').click();
-await b2('‹ File').click(); await b2('Cancel').click();
+await b2('‹ File').click(); await s2.last().locator('button.dismiss').click();
 await ctx2.setOffline(true);
 await p2.fill('#editor', 'changed offline\n');
 await p2.click('#btn-save');
@@ -99,8 +105,7 @@ await p2.waitForFunction(() => document.getElementById('message').textContent.in
 await p2.click('#btn-files'); await b2('Cache').click();
 await s2.last().locator('h2', { hasText: 'Cache' }).waitFor();
 ok(/unsent changes/.test(await s2.last().textContent()), 'a copy with changes waiting to be sent says so');
-await b2('Select all').click();
-ok(await s2.last().locator('.item', { has: page.locator('.cb.on') }).count() === 0, 'Select all leaves it unchecked');
+ok(await b2('Select all').isDisabled(), 'Select all is dimmed when every copy has unsent changes');
 await s2.last().locator('.item', { hasText: 'unsent changes' }).click();
 await b2('Clear').click();
 ok(/not sent to the server; they are lost/.test(await s2.last().textContent()), 'the confirmation names the unsent changes');

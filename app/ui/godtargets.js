@@ -64,6 +64,9 @@ const ROW_MOTION = new Set(['beginning-of-buffer', 'end-of-buffer', 'scroll-up',
 
 export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap, root, analysis, buffer, setFolds, stepFold, openArchived, message, beep, runCommand, active }) {
   let head = null;
+  /** The row was chosen (by a key that moved it, or a swipe), not just the first row god-mode starts on: only a chosen row stays marked when god-mode is off. */
+  let chosen = false;
+  const choose = (line) => { head = line; chosen = true; };
   let col = 0;
   let on = false;
   const stops = () => [...root.querySelectorAll('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]')];
@@ -73,7 +76,7 @@ export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap,
   const goToLine = (line, dir) => {
     const all = stops();
     const next = dir > 0 ? all.find((e) => Number(e.dataset.line) >= line) ?? all[all.length - 1] : [...all].reverse().find((e) => Number(e.dataset.line) <= line) ?? all[0];
-    if (next) { head = Number(next.dataset.line); target.paint(true); }
+    if (next) { choose(Number(next.dataset.line)); target.paint(true); }
   };
   /** The keys that move point by buffer, page, heading or element; the row tinted is point. */
   function rowMotion(command) {
@@ -87,7 +90,7 @@ export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap,
       const shown = all.filter((e) => { const b = e.getBoundingClientRect(); return b.bottom > box.top && b.top < box.bottom; }).length;
       const n = Math.max(1, shown - 2);
       if ((dir > 0 && i === all.length - 1) || (dir < 0 && i === 0)) { message(dir > 0 ? 'End of buffer' : 'Beginning of buffer', true); beep(); return; }
-      head = Number(all[Math.max(0, Math.min(all.length - 1, i + dir * n))].dataset.line);
+      choose(Number(all[Math.max(0, Math.min(all.length - 1, i + dir * n))].dataset.line));
       target.paint(true);
       return;
     }
@@ -106,18 +109,30 @@ export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap,
     cell() { const r = on && active() ? here() : null; return r?.tagName === 'TR' ? { line: head, j: col } : null; },
     /** Puts the tint on the field at a column of a line of the text, where a table command left the cursor. */
     moveTo(line, textCol) {
-      head = line;
+      choose(line);
       const f = tableField(buffer().text, line, textCol);
       if (f !== null) col = f;
       target.paint(true);
     },
+    /** The marked row's line, or null (a row god-mode started on without a key or a swipe choosing it is not marked). */
+    mark: () => (chosen ? head : null),
+    /** Sets the marked row, as when a buffer comes back to the front. */
+    setMark(line) { head = line; chosen = line !== null; },
+    /** Follows the marker through an edit of the text: `fn` gives the line it moves to, or null when its place is gone. */
+    remap(fn) { if (head === null) return; head = fn(head); if (head === null) chosen = false; },
     /** The heading at or above a line: what the heading commands act on when the current row is not a heading. */
     headingAbove: (line) => [...analysis().heads].reverse().find((x) => x.line <= line)?.line ?? null,
     enter() {},
     paint(now, scroll = true) {
       on = now;
-      for (const e of root.querySelectorAll('.godcur, .godtable, .godcell')) e.classList.remove('godcur', 'godtable', 'godcell');
-      if (!on || !active()) return;
+      for (const e of root.querySelectorAll('.godcur, .godtable, .godcell, .marked')) e.classList.remove('godcur', 'godtable', 'godcell', 'marked');
+      if (!active()) return;
+      if (!on) {
+        // Without god-mode the row that was chosen stays marked, the same single marker; the first row god-mode started on does not.
+        if (!chosen) head = null;
+        here()?.classList.add('marked');
+        return;
+      }
       const all = stops();
       const row = all.find((e) => Number(e.dataset.line) === head) ?? all[0];
       head = row ? Number(row.dataset.line) : null;
@@ -137,7 +152,7 @@ export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap,
         const all = stops();
         const i = all.findIndex((e) => Number(e.dataset.line) === head);
         const next = all[Math.max(0, Math.min(all.length - 1, (i < 0 ? 0 : i) + (chord === '<up>' ? -1 : 1)))];
-        if (next) { head = Number(next.dataset.line); target.paint(true); }
+        if (next) { choose(Number(next.dataset.line)); target.paint(true); }
         return;
       }
       const dir = chord === '<left>' ? -1 : 1;
@@ -168,18 +183,30 @@ export function createOutlineTarget({ motion, onPaint, tableField, keys, keymap,
   // A mostly sideways swipe (at least 60 px) on a row makes it current, as a click puts point in Emacs; a tap or a scroll up or down does not. The swipe from
   // right to left also folds a heading (the view does that); the capture phase runs first, so the tint is on the row before the view redraws.
   let touch = null;
+  let swiped = false; // the click a mouse sends after a swipe does not open the row
+  root.addEventListener('click', (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
   root.addEventListener('pointerdown', (e) => {
-    const row = on && active() ? e.target.closest?.('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]') : null;
+    const row = active() ? e.target.closest?.(on ? '.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]' : '.ol-head') : null;
     touch = row && row.dataset.line !== undefined ? { row, cell: e.target.closest?.('td:not(.num)'), x: e.clientX, y: e.clientY } : null;
   }, true);
   root.addEventListener('pointercancel', () => { touch = null; }, true);
   root.addEventListener('pointerup', (e) => {
     const t = touch;
     touch = null;
-    if (!t || !on || !active()) return;
+    if (!t || !active()) return;
     const dx = e.clientX - t.x;
     if (Math.abs(dx) < 60 || Math.abs(dx) <= 1.5 * Math.abs(e.clientY - t.y)) return;
-    head = Number(t.row.dataset.line);
+    const line = Number(t.row.dataset.line);
+    if (!on) {
+      // Without god-mode only a swipe to the right on a heading counts: it marks the heading, moves the mark there, or clears it when it is on it already.
+      if (dx < 0) return;
+      if (chosen && head === line) { head = null; chosen = false; } else choose(line);
+      target.paint(false);
+      swiped = true; setTimeout(() => { swiped = false; }, 60);
+      return;
+    }
+    choose(line);
+    swiped = true; setTimeout(() => { swiped = false; }, 60);
     if (t.row.tagName === 'TR' && t.cell) col = Math.max(0, cells(t.row).findIndex((c) => c.closest('td') === t.cell));
     target.paint(true, false);
   }, true);

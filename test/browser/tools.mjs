@@ -15,7 +15,7 @@ const tool = (name) => page.locator('#tools').getByRole('button', { name });
 const value = () => page.locator('#editor').inputValue();
 const msg = () => page.locator('#message').textContent();
 
-ok((await page.locator('#tools button').count()) === 7, 'the row has seven buttons in the Text view');
+ok((await page.locator('#tools button').count()) === 8, 'the row has eight buttons in the Text view');
 await page.fill('#editor', 'one\ntwo\nthree\n');
 await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(5, 5); });
 
@@ -77,7 +77,7 @@ await page.click('#btn-view'); await btn('Outline').click();
 ok(await page.locator('#tools').isHidden(), 'the Outline view has no tool row until it is turned on');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Outline view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 ok(!(await page.locator('#tools').textContent()).includes('null'), 'no stray text in the Outline row');
-ok((await page.locator('#tools button').count()) === 4, 'the Outline view keeps Undo, Redo and the two size buttons');
+ok((await page.locator('#tools button').count()) === 5, 'the Outline view keeps Undo, Redo, the two size buttons and Narrow');
 
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();

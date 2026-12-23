@@ -188,7 +188,7 @@ await at('x\n', 1);
 await page.click('#btn-menu'); await btn(/Commands/).click(); await page.keyboard.type('org-capture'); await page.keyboard.press('Enter');
 await page.keyboard.insertText('t');
 ok((await sheet.locator('textarea').inputValue()).startsWith('* TODO ') && (await text()) === 'x\n', 'a key typed on the screen keyboard picks the capture template and is not typed into the text');
-await btn('Cancel').click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 
 // Movement and search scroll the text to the cursor
 const long = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n') + '\nneedle\n';
@@ -399,7 +399,7 @@ await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByL
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.click('#btn-view'); await btn('Agenda').click();
 ok((await page.locator('.sheet.agenda .arow').allInnerTexts()).filter((t) => !/^Diary/.test(t)).length === 0, 'the agenda is empty while no agenda files are listed');
-await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.agenda .head button.dismiss').click();
 await page.evaluate(() => document.getElementById('editor').focus());
 await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda-file-to-front'); await page.keyboard.press('Enter');
 ok((await page.locator('#message').textContent()).includes('File added to front of agenda file list'), 'C-c [ lists the current file');
@@ -429,7 +429,7 @@ await page.keyboard.type('+home'); await page.keyboard.press('Enter');
 ok(await page.locator('.sheet.agenda .arow').count() === 1, 'Filter by +home keeps the entry with that tag');
 await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click();
 ok(await page.locator('.sheet.agenda').count() === 1, 'the Filter sheet opens over the agenda');
-await page.locator('.sheet button.dismiss').click();
+await page.locator('.sheet button.dismiss').last().click();
 ok(await page.locator('.sheet.agenda').count() === 1, 'closing the Filter sheet leaves the agenda as it was');
 // Top headline: keep the entries under one top-level heading, then hide them
 await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await btn(/^Top headline/).click();
@@ -448,14 +448,14 @@ await page.locator('.sheet.agenda .arow').first().click();
 ok((await page.locator('.sheet.agenda .arow.marked').count()) === 1 && (await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 1' }).count()) === 1, 'Mark turns a tap into a mark and counts them');
 await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 1' }).click();
 ok(await page.locator('.sheet.agenda').count() === 1 && await page.locator('.sheet', { hasText: 'TODO state' }).count() >= 1, 'the action sheet opens over the agenda');
-await page.locator('.sheet button.dismiss').click();
+await page.locator('.sheet button.dismiss').last().click();
 ok(await page.locator('.sheet.agenda .arow.marked').count() === 1, 'closing the action sheet leaves the agenda and its marks as they were');
 await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 1' }).click(); await btn('Priority').click(); await btn('A').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.includes('Acted on 1 entries'));
 await page.locator('.sheet.agenda .abar button', { hasText: /^Filter/ }).click(); await btn('Clear all filters').click();
 ok((await page.locator('.sheet.agenda .arow').first().textContent()).includes('[#A]'), 'the bulk action set the priority of the marked entry');
 await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click(); await btn('Agenda').click();
-await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.agenda .head button.dismiss').click();
 // The calendar: a month, a dot under today (it has an entry), the entries of the tapped day
 await page.click('#btn-view'); await btn(/^Calendar/).click();
 const monthName = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][nowDate.getMonth()];
@@ -473,7 +473,7 @@ await page.locator('.sheet.calendar .arow', { hasText: 'Timed' }).first().click(
 ok((await page.locator('#editor').inputValue()).includes('Timed'), 'tapping an entry opens its heading');
 await page.click('#back');
 ok(await page.locator('.sheet.calendar').count() === 1, 'Back returns to the calendar');
-await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.calendar .head button.dismiss').click();
 await page.click('#btn-view'); await btn('Agenda').click();
 {
   const head = async () => (await page.locator('.sheet.agenda .abody .aday').first().textContent());
@@ -501,7 +501,7 @@ await page.click('#btn-view'); await btn('Agenda').click();
 }
 await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
 ok(await page.locator('.sheet.agenda').count() === 1 && await page.locator('.sheet', { hasText: 'TODO list' }).count() >= 1, 'the Views sheet opens over the agenda, which stays on screen');
-await page.locator('.sheet button.dismiss').click();
+await page.locator('.sheet button.dismiss').last().click();
 ok(await page.locator('.sheet.agenda').count() === 1, 'the x on the Views sheet leaves the agenda on screen');
 await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
 await page.keyboard.press('Escape');
@@ -513,7 +513,7 @@ await page.locator('.sheet.agenda .arow', { hasText: 'Pay rent' }).click();
 ok(await page.locator('.sheet.agenda').count() === 0 && (await sel()).startsWith('0-'), 'tapping a row closes the agenda and goes to the heading');
 await page.locator('#back').click();
 ok(await page.locator('.sheet.agenda').count() === 1, 'Back after an agenda jump returns to the agenda');
-await page.locator('.sheet.agenda .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.agenda .head button.dismiss').click();
 
 // Regexp search (C-M-s, M-r)
 await at('Meeting foo2 notes foo9\n', 1);
@@ -632,7 +632,7 @@ await sheet.getByLabel('Dismiss').click();
 await page.click('#btn-view'); await btn(/^Calendar/).click();
 await page.locator('.sheet.calendar .arow', { hasText: 'Every day' }).waitFor({ timeout: 3000 }).catch(() => {});
 ok((await page.locator('.sheet.calendar .arow').allTextContents()).some((t) => t.includes('Diary') && t.includes('Every day')), 'the calendar lists the diary entry of the day with the category Diary');
-await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.calendar .head button.dismiss').click();
 // Settings: the holiday categories and whether holidays show in the agenda
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();
 ok((await btn(/^Holidays General/).textContent()).includes('General +6'), 'all seven holiday categories are on by default');
@@ -648,7 +648,7 @@ await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^25$/ }).clic
 ok((await page.locator('.sheet.calendar .arow.holiday').allTextContents()).some((t) => t.includes('Christmas')), 'the calendar lists Christmas on December 25');
 await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^5$/ }).click();
 ok((await page.locator('.sheet.calendar .arow.holiday').allTextContents()).some((t) => t.includes('Hanukkah')), 'the calendar lists Hanukkah on December 5, 2026');
-await page.locator('.sheet.calendar .abar button[aria-label="Close"]').click();
+await page.locator('.sheet.calendar .head button.dismiss').click();
 
 // Settings, Emacs: every row is the Lisp an init file would hold, in a text box
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click();

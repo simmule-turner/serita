@@ -54,7 +54,7 @@ await page.evaluate(() => window.__send({ kind: 'share', text: 'buy milk' }));
 await page.getByRole('button', { name: /Shared/ }).click();
 await page.locator('.sheet textarea').waitFor();
 ok((await page.locator('.sheet textarea').inputValue()).startsWith('* buy milk'), 'shared text is %i in the capture');
-await page.getByRole('button', { name: 'Cancel' }).click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 
 // tangle: the file has no folder beside it, so the shell is asked for one, once
 await page.click('#btn-menu');

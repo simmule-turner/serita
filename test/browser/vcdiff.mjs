@@ -12,6 +12,7 @@ await context.route('https://api.github.com/**', async (route) => {
   const u = new URL(route.request().url());
   const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
   if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+  if (u.pathname === '/repos/me/org/git/ref/heads/main') return json(200, { object: { type: 'commit', sha: history.at(-1).sha } });
   if (u.pathname.includes('/git/trees')) return json(200, { truncated: false, tree: [{ path: 'a.org', type: 'blob', sha: 'blob03', size: 20 }] });
   const m = /^\/repos\/me\/org\/(contents|commits)(?:\/(.*))?$/.exec(u.pathname);
   if (!m) return json(404, { message: 'Not Found' });

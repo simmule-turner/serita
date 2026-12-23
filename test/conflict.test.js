@@ -76,3 +76,52 @@ test('merge: far-apart edits in a long file merge', () => {
   assert.equal(r.clean, true);
   assert.ok(r.text.includes('mine\n') && r.text.includes('theirs\n'));
 });
+
+import { differences, compose, defaultPick } from '../app/storage/conflict.js';
+
+test('differences: each place the texts differ is listed with who changed it', () => {
+  const base = L('a', 'b', 'c', 'd', 'e');
+  const d = differences(base, L('A', 'b', 'c', 'd', 'e'), L('a', 'b', 'c', 'd', 'E'));
+  const ch = d.filter((x) => x.type === 'change');
+  assert.deepEqual(ch.map((x) => x.kind), ['mine', 'theirs']);
+  assert.equal(ch[0].line, 1);
+  assert.equal(ch[1].line, 5);
+  assert.equal(d.find((x) => x.type === 'text').lines.length, 3);
+});
+
+test('differences: a place both sides changed differently is a conflict; the same change on both sides is not listed', () => {
+  const base = L('a', 'b', 'c');
+  const d = differences(base, L('a', 'X', 'C'), L('a', 'Y', 'C'));
+  assert.deepEqual(d.filter((x) => x.type === 'change').map((x) => x.kind), ['conflict']);
+  assert.equal(differences(base, L('a', 'Z', 'c'), L('a', 'Z', 'c')).filter((x) => x.type === 'change').length, 0);
+});
+
+test('compose: every change can be included or left out', () => {
+  const base = L('a', 'b', 'c', 'd', 'e');
+  const mine = L('A', 'b', 'c', 'd', 'e');
+  const theirs = L('a', 'b', 'c', 'd', 'E');
+  const d = differences(base, mine, theirs);
+  assert.equal(compose(d, (i, c) => defaultPick(c)), L('A', 'b', 'c', 'd', 'E'));
+  assert.equal(compose(d, () => ({ mine: false, theirs: false })), base);
+  assert.equal(compose(d, () => ({ mine: true, theirs: false })), mine);
+  assert.equal(compose(d, (i, c) => ({ mine: c.kind === 'theirs', theirs: true })), L('a', 'b', 'c', 'd', 'E'));
+});
+
+test('compose: a conflict takes mine, theirs, both or neither', () => {
+  const base = L('a', 'b', 'c');
+  const d = differences(base, L('a', 'X', 'c'), L('a', 'Y', 'c'));
+  const pick = (p) => compose(d, () => p);
+  assert.equal(pick({ mine: true, theirs: false }), L('a', 'X', 'c'));
+  assert.equal(pick({ mine: false, theirs: true }), L('a', 'Y', 'c'));
+  assert.equal(pick({ mine: true, theirs: true }), L('a', 'X', 'Y', 'c'));
+  assert.equal(pick({ mine: false, theirs: false }), base);
+});
+
+test('compose: all mine is my text and all theirs is theirs, whatever was changed', () => {
+  const base = L('1', '2', '3', '4', '5', '6');
+  const mine = L('1', 'm2', '3', 'mm', '5', '6');
+  const theirs = L('1', 't2', '3', '4', 't5', '6');
+  const d = differences(base, mine, theirs);
+  assert.equal(compose(d, () => ({ mine: true, theirs: false })), mine);
+  assert.equal(compose(d, () => ({ mine: false, theirs: true })), theirs);
+});

@@ -46,7 +46,7 @@ await page.locator('.ol-head .title').first().click();
 await btn('Edit title').click();
 await btn('Insert footnote').click();
 ok((await field().inputValue()).includes('[fn:3]'), 'a later footnote takes the next number of the file');
-await btn('Cancel').click();
+await page.locator('.sheet').last().locator('button.dismiss').click();
 const after = await page.evaluate(() => document.getElementById('editor').value);
 ok(!after.includes('[fn:3]'), 'cancelling the popup adds no reference and no definition');
 // Edit entry has the same three buttons; the note screen has the timer and the timestamp only

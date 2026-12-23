@@ -57,9 +57,9 @@ await swipe(100, 300);
 ok((await day()) === d0, 'a swipe right moves it back');
 
 // With god-mode on in the Outline view, what a finger touches becomes the current row, so the tint is not left on the first row.
-await page.locator('.sheet .abar button[aria-label="Close"]').click();
+await page.locator('.sheet .head button.dismiss').click();
 await page.evaluate(() => { const e = document.getElementById('editor'); e.value = '* One\nbody one\n* Two\nbody two\n** Child\n* Three\nbody three\n* Four\n'; e.dispatchEvent(new Event('input')); });
-await page.evaluate(() => document.getElementById('btn-view').click());
+await page.click('#btn-view');
 const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
 if (await view.count()) await view.first().click();
 await page.click('#godbtn');
