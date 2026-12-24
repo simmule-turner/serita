@@ -2,6 +2,7 @@
 // Written from the behavior Org 9.7.11's ox-icalendar showed in Emacs 30.1 (conformance rounds 103 and 105); no code from it.
 // Where it differs on purpose: the PRODID names Serita; UID and DTSTAMP are stable and come from the heading and the export time; sexp entries other
 // than diary-anniversary, diary-cyclic and diary-block are not exported.
+import { calendarStyle } from './diary.js';
 import { exportAscii } from './export-ascii.js';
 import { expandDocument, exportSettings, prepare } from './export-common.js';
 
@@ -81,7 +82,7 @@ function scannable(lines) {
 
 const SEXP_ARGS = (s) => (/\(([^)]*)\)/.exec(s)?.[1] ?? '').trim().split(/\s+/).slice(1);
 /** The dates of a diary sexp in either calendar style: [year, month, day] from three numbers. */
-const ymdOf = (a, b, c) => (a > 31 ? [a, b, c] : [c, a, b]);
+const ymdOf = (a, b, c) => (a > 31 ? [a, b, c] : calendarStyle.of() === 'european' ? [c, b, a] : [c, a, b]);
 
 /** The events of one timestamp item: { start, end, allDay, rrule } or null. */
 function stampEvent(item, today) {

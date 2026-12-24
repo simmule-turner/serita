@@ -7,8 +7,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Merge for very large, very different files (it asks the user to pick a side today).
 
 * Later: agenda
-- The keys < and > at a heading (limit the agenda to a subtree), and the source block speed keys f, c, o, i, I, a, j, g, r, l, z, x and h, say that they are not available.
-- Agenda keys Emacs has and the agenda here has not: SPC, F, o, E, H, M, A, i, ~, the restriction to a subtree, and dragging lines with M-up and M-down.
+- Source block speed keys that need sessions (l, z), the library of blocks (i) or keys typed into the edit buffer (x).
+- Compare with Emacs: the wording of E, ~, i and C-c C-x <, and the moon's times.
 
 * Phase 9: Native shells
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
@@ -50,13 +50,12 @@ Planned work only. Phase order is in SPEC.md section 12.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 
 * Later: export settings
-- Inline tasks (org-inlinetask): the exports of conformance 0.1.245 show a framed box in LaTeX, a ~div~ in HTML and a ruled box in ASCII; Serita exports them as deep headings.
 - Export variables that hold a function (headline, drawer and inline task formats, a row tag or a class that is a function), ~org-html-meta-tags~, ~org-html-mathjax-options~, ~org-latex-inputenc-alist~ and the inline image rules.
 - With ~e:nil f:nil~ after a bare ~:nil~ in one OPTIONS line, Emacs still converted entities in HTML and LaTeX; Serita follows each option on its own, which matches the single-option probes.
 - ASCII: a paragraph line that starts with ~*~ keeps its star in Serita; Emacs drops it. Table rule width for ragged tables and the line width with ~\n:t~ differ by a character or two.
 
 * Later: block agendas
-- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~, ~org-agenda-files~ and the settings of the clock report are not supported in a block (they are an error, never ignored).
+- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~ are not supported in a block (they are an error, never ignored).
 
 * Later: round 224 differences (Emacs 30.1)
 - Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.
@@ -72,6 +71,4 @@ Planned work only. Phase order is in SPEC.md section 12.
 - vCards: org-vcard writes ~N:~ empty, orders properties by hash, adds ~CHARSET~ parameters and imports 2.1 and 4.0 cards as 3.0; Serita keeps its own layout (SPEC, Contacts).
 
 * Phase 10: Hardening
-- A sheet should hold the keyboard focus: Tab can reach the page behind it today.
-- Measure the main and muted text colors against 4.5:1 in every theme.
 - Try the app with a screen reader (TalkBack, VoiceOver).

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.105
+The agenda can show an entry in its file in a pane (SPC, F, o), show entry text, take another view below, move lines, and keep to a subtree or a number of entries. Views stays short with Show and Limit groups. Holidays, moon phases and new diary entries are commands, and more source block keys work. Inline tasks export as boxes. Tab stays inside a sheet, for keyboards and screen readers. Dates in diary sexps follow Date style, and Help opens the right setting when two share a label. GitHub now runs every browser test.
+Verified: inline tasks against Emacs 30.1 (conformance 0.1.245); the unit and browser tests of the changed areas.
+
 * 0.17.104
 Settings, Emacs now has the agenda and export variables, so an init file shapes both as it does in Emacs, and custom agenda blocks can have their own. The agenda gains log mode, a clock report, more keys, and times written in headings; blocked tasks are dimmed when dependencies are on. Exports leave out CLOCK lines, which were printed as text. Speed keys and property inheritance work. Undo, redo, narrow and widen are drawn icons, since the characters looked wrong on iOS, and Agenda and Calendar buttons are evenly spaced.
 Verified: against Emacs 30.1 (conformance 0.1.244 to 0.1.246), with the unit and browser tests of the changed areas.

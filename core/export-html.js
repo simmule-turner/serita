@@ -391,6 +391,7 @@ function renderElement(el, ctx, siblings = [], k = 0) {
       return `<p${attrString(a)}>\n${body}${ctx.o.nl ? '' : '\n'}</p>`;
     }
     case 'list': return renderItems(el, ctx, 0);
+    case 'inlinetask': { const inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); return `<div class="inlinetask">\n<b>${ctx.titleHtml(el.head)}</b><br />\n${inner ? `${inner}\n` : ''}</div>`; }
     // an open clock ends in nil: org-html-clock prints its missing duration (conformance 0.1.246)
     case 'clock': return !ctx.o.c ? null : `<p>\n<span class="timestamp-wrapper">\n<span class="timestamp-kwd">CLOCK:</span> <span class="timestamp">${el.duration ? `${escapeHtml(el.stamp)} </span> <span class="timestamp">(${el.duration})</span>` : `${escapeHtml(el.stamp)}</span>nil`}\n</span>\n</p>`;
     case 'table': return renderTable(el, ctx);
@@ -508,7 +509,7 @@ export function exportHtml(text, opts = {}) {
     return renderElements(els, ctx);
   };
 
-  const titleHtml = (h, toc = false) => {
+  const titleHtml = (h, toc = false, plain = false) => {
     ctx.cur = h;
     const todo = h.todo && o.todo ? `<span class="${o.doneKw.includes(h.todo) ? 'done' : 'todo'} ${escapeHtml((toc ? '' : o.v['org-html-todo-kwd-class-prefix']) + h.todo)}">${escapeHtml(h.todo)}</span> ` : '';
     const pri = h.priority && o.pri ? `<span class="priority">[${escapeHtml(h.priority)}]</span> ` : '';
@@ -517,9 +518,10 @@ export function exportHtml(text, opts = {}) {
     const title = inline(toc && h.props?.ALT_TITLE ? h.props.ALT_TITLE : h.title, ctx);
     ctx.inToc = false;
     const all = `${todo}${pri}${title}${tags}`;
-    return !toc && o.v['org-html-self-link-headlines'] ? `<a href="#${h.id}">${all}</a>` : all;
+    return !toc && !plain && o.v['org-html-self-link-headlines'] ? `<a href="#${h.id}">${all}</a>` : all;
   };
 
+  ctx.titleHtml = (h) => { const cur = ctx.cur; const t = titleHtml(h, false, true); ctx.cur = cur; return t; };
   const topContainer = (o.keywords.HTML_CONTAINER ?? '').trim() || o.v['org-html-container-element'];
   const fancy = isFancy(o);
   const lang = (o.keywords.LANGUAGE ?? 'en').trim();

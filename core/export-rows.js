@@ -7,6 +7,7 @@ export const EXPORT_ROWS = Object.freeze([
   ['Export: ASCII', 'First-line indentation', 'org-ascii-indented-line-width', '0', null, 'paragraph indent'],
   ['Export: ASCII', 'Heading spacing', 'org-ascii-headline-spacing', '\'(1 . 2)', null, 'blank lines'],
   ['Export: ASCII', 'Heading underlines', 'org-ascii-underline', '\'((ascii ?= ?~ ?-) (latin1 ?= ?~ ?-) (utf-8 ?═ ?─ ?╌))', null, 'characters rule title'],
+  ['Export: ASCII', 'Inline task width', 'org-ascii-inlinetask-width', '30', null, 'columns box'],
   ['Export: ASCII', 'Left margin', 'org-ascii-global-margin', '0', null, 'global indent'],
   ['Export: ASCII', 'Links', 'org-ascii-links-to-notes', 't', [['t', 'Listed after text'], ['nil', 'In the text']], 'notes url'],
   ['Export: ASCII', 'List margin', 'org-ascii-list-margin', '0', null, 'indent items'],

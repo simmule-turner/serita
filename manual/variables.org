@@ -181,6 +181,12 @@ t leaves every entry with a date out of the TODO list. Default nil. Settings: Ig
 t applies the three settings above to a tags search of TODO entries too. Default nil. Settings: Same in tag searches. In the init file: ~(setq org-agenda-tags-todo-honor-ignore-options t)~.
 ** org-agenda-start-with-log-mode
 t opens the agenda in log mode, which adds what was closed and clocked each day; ~only~ shows nothing else, ~clockcheck~ only the clocks, and a list picks from ~closed~, ~clock~ and ~state~. Default nil. Settings: Log mode. In the init file: ~(setq org-agenda-start-with-log-mode t)~.
+** org-agenda-start-with-entry-text-mode
+t opens the agenda with the first lines of each entry's text under it, as E does. Default nil. Settings: Entry text. In the init file: ~(setq org-agenda-start-with-entry-text-mode t)~.
+** org-agenda-start-with-follow-mode
+t opens the agenda with a pane under it that shows the highlighted entry in its file, as F does. Default nil. Settings: Follow. In the init file: ~(setq org-agenda-start-with-follow-mode t)~.
+** org-agenda-entry-text-maxlines
+How many lines of an entry's text show. Default 5. Settings: Entry text lines. In the init file: ~(setq org-agenda-entry-text-maxlines 3)~.
 ** org-agenda-log-mode-items
 What log mode adds: a list of ~closed~, ~clock~ and ~state~ (changes of TODO state). Default ~(closed clock)~. Settings: Log items. In the init file: ~(setq org-agenda-log-mode-items '(closed clock state))~.
 ** org-agenda-log-mode-add-notes
@@ -329,6 +335,8 @@ The characters under headings, by level, one list for each character set. Defaul
 Columns before every line. Default: ~0~. Settings: Left margin. In the init file: ~(setq org-ascii-global-margin 3)~.
 ** org-ascii-links-to-notes
 nil writes the address of a link in the text instead of listing it after the section. Values: ~t~, ~nil~. Default: ~t~. Settings: Links. In the init file: ~(setq org-ascii-links-to-notes nil)~.
+** org-ascii-inlinetask-width
+Width of the box around an inline task. Default: ~30~. Settings: Inline task width. In the init file: ~(setq org-ascii-inlinetask-width 40)~.
 ** org-ascii-list-margin
 Columns before the items of a list. Default: ~0~. Settings: List margin. In the init file: ~(setq org-ascii-list-margin 3)~.
 ** org-ascii-paragraph-spacing
@@ -586,7 +594,7 @@ Settings, Emacs, Keys and editing.
 ** org-hide-emphasis-markers
 ~t~ hides the markers of bold, italic, underline, code and verbatim text in the Outline view. Default: ~nil~. Settings: Hide emphasis markers.
 ** org-modules
-The optional Org libraries that are on, as a list of names. Default: ~(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)~. Settings: Org modules; or in the init file, for example ~(setq org-modules '(org-habit ol-doi))~. Add ~org-habit~ for habit graphs in the agenda: an entry with ~:STYLE: habit~ sorts by the ~habit-up~ and ~habit-down~ keys. ~ol-doi~ makes a ~doi:~ link open doi.org, and ~ol-irc~ an ~irc:~ link open. A link of another library (~ol-info~, ~ol-gnus~, ~ol-rmail~, ~ol-mhe~, ~ol-bbdb~, ~ol-w3m~, ~ol-eww~, ~ol-bibtex~, ~ol-docview~) stays in the file as written and is exported as Org exports it. Add ~org-tempo~ and TAB expands a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~, ~<q~ a quote block, likewise ~<e~, ~<v~, ~<c~, ~<C~, ~<a~, ~<h~, ~<l~ and ~<E~, and ~<A~, ~<H~, ~<L~, ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line. Add ~org-checklist~ and marking a task DONE with ~:RESET_CHECK_BOXES: t~ on the entry itself, repeating or not, clears every checkbox in it and in its child headings, and updates its cookies. Entry encryption (org-crypt) and ID links (org-id) are part of Serita and need no entry here.
+The optional Org libraries that are on, as a list of names. Default: ~(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)~. Settings: Org modules; or in the init file, for example ~(setq org-modules '(org-habit ol-doi))~. Add ~org-habit~ for habit graphs in the agenda: an entry with ~:STYLE: habit~ sorts by the ~habit-up~ and ~habit-down~ keys. ~ol-doi~ makes a ~doi:~ link open doi.org, and ~ol-irc~ an ~irc:~ link open. A link of another library (~ol-info~, ~ol-gnus~, ~ol-rmail~, ~ol-mhe~, ~ol-bbdb~, ~ol-w3m~, ~ol-eww~, ~ol-bibtex~, ~ol-docview~) stays in the file as written and is exported as Org exports it. Add ~org-tempo~ and TAB expands a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~, ~<q~ a quote block, likewise ~<e~, ~<v~, ~<c~, ~<C~, ~<a~, ~<h~, ~<l~ and ~<E~, and ~<A~, ~<H~, ~<L~, ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line. Add ~org-checklist~ and marking a task DONE with ~:RESET_CHECK_BOXES: t~ on the entry itself, repeating or not, clears every checkbox in it and in its child headings, and updates its cookies. Entry encryption (org-crypt) and ID links (org-id) are part of Serita and need no entry here. Add ~org-inlinetask~ to have headings of fifteen or more stars exported as boxed tasks.
 ** org-hide-leading-stars
 ~t~ hides all stars of a heading but the last. Default: ~nil~. Settings: Hide leading stars.
 ** org-startup-align-all-tables

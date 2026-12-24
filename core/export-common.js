@@ -105,6 +105,10 @@ function keptStamps(text, mode = true) {
   return text.trimStart().replace(STAMPS, (all, s) => ((mode === 'active' && /^<\d/.test(s)) || (mode === 'inactive' && s[0] === '[') ? all : ''));
 }
 
+/** Whether a line starts an inline task: fifteen stars or more (org-inlinetask-min-level) with org-inlinetask among org-modules. */
+const isInlineTask = (line, o) => !!o?.v?.inlineTasks && /^\*{15,}[ \t]/.test(line);
+const TASK_END = /^\*{15,}[ \t]+END[ \t]*$/;
+
 /** Parses lines into elements: { type, ..., postBlank, aff }. */
 export function parseElements(lines, st) {
   const out = [];
@@ -115,6 +119,16 @@ export function parseElements(lines, st) {
     const line = lines[i];
     if (isBlank(line)) { if (out.length) out[out.length - 1].postBlank++; i++; continue; }
     let m;
+    if (isInlineTask(line, st.o)) { // its text goes up to a line of stars with END; without one the task is its one line
+      let j = i + 1;
+      while (j < lines.length && !/^\*+[ \t]/.test(lines[j])) j++;
+      const closed = TASK_END.test(lines[j] ?? '');
+      if (!TASK_END.test(line)) {
+        const head = parseHeadlines([line], { ...st.o, v: { ...st.o.v, inlineTasks: false } }).heads[0];
+        if (!head.comment && !head.tags.some((t) => st.o.excludeTags.includes(t))) push({ type: 'inlinetask', head, lines: closed ? lines.slice(i + 1, j) : [] });
+      }
+      i = closed ? j + 1 : i + 1; continue;
+    }
     // affiliated keywords
     if ((m = KEYWORD.exec(line)) && AFFILIATED.test(m[1]) && !/^begin_/i.test(m[1])) {
       const k = m[1].toUpperCase();
@@ -219,7 +233,7 @@ export function parseHeadlines(lines, o) {
   let cur = null;
   const todoSet = [...o.todoKw, ...o.doneKw];
   for (const line of lines) {
-    const m = HEADING.exec(line);
+    const m = isInlineTask(line, o) ? null : HEADING.exec(line);
     if (m) {
       let rest = m[2];
       const level = m[1].length;

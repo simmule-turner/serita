@@ -294,6 +294,7 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-ascii-underline '((ascii ?- ?-))
       org-ascii-global-margin 3
       org-ascii-links-to-notes nil
+      org-ascii-inlinetask-width 40
       org-ascii-list-margin 3
       org-ascii-paragraph-spacing 1
       org-ascii-quote-margin 8
@@ -464,6 +465,9 @@ Each line sets one thing; keep the ones you want. The README says what each does
       org-agenda-todo-ignore-with-date t
       org-agenda-tags-todo-honor-ignore-options t
       org-agenda-start-with-log-mode t
+      org-agenda-start-with-entry-text-mode t
+      org-agenda-start-with-follow-mode t
+      org-agenda-entry-text-maxlines 3
       org-agenda-log-mode-items '(closed clock state)
       org-agenda-log-mode-add-notes nil
       org-agenda-start-with-clockreport-mode t

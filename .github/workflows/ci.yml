@@ -20,46 +20,17 @@ jobs:
       - if: ${{ !cancelled() }}
         run: npm test
         env: { TZ: Pacific/Auckland }
+  # Every browser test, in six parts at a time; test/browser/all.mjs finds the tests, so a new one runs without a change here.
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4, 5, 6] }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: npm install -g playwright
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/run.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/app.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/update.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/views.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/keyboard.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/tools.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/appearance.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/motion.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/commands.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/sun.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/weather.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/scripts.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/images.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/export.mjs
-      - if: ${{ !cancelled() }}
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/layers.mjs
-      - if: ${{ !cancelled() }}
-        name: Browser test, files and text from other apps
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/incoming.mjs
-      - if: ${{ !cancelled() }}
-        name: Browser test, Check layers
-        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/layercheck.mjs
+      - name: Browser tests, part ${{ matrix.part }} of 6
+        run: PLAYWRIGHT="$(npm root -g)/playwright" CHROME="$(which google-chrome)" node test/browser/all.mjs --part ${{ matrix.part }}/6

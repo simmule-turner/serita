@@ -20,10 +20,11 @@ export const AGENDA_KEYS = Object.freeze({
   'C-/': 'undo', 'C-_': 'undo',
   m: 'mark', 'M-m': 'mark-toggle', u: 'unmark', U: 'unmark-all', '*': 'mark-all', 'M-*': 'mark-toggle-all', '%': 'mark-regexp', B: 'bulk',
   '/': 'filter', '\\': 'filter-tag', _: 'filter-effort', '=': 'filter-regexp', '<': 'filter-category', '^': 'filter-top', '|': 'filter-clear',
+  'M-<up>': 'drag-up', 'M-<down>': 'drag-down', '~': 'limit', 'C-c C-x <': 'restrict', 'C-c C-x >': 'unrestrict', A: 'append',
   f: 'later-dates', b: 'earlier-dates', '.': 'today', j: 'goto-date', d: 'span:day', w: 'span:week', y: 'span:year',
   'v d': 'span:day', 'v w': 'span:week', 'v t': 'span:fortnight', 'v m': 'span:month', 'v y': 'span:year', 'v SPC': 'span:reset', 'v q': 'nothing',
   l: 'log', 'v l': 'log', 'v L': 'log-all', 'v c': 'clock-check', R: 'report', 'v R': 'report', D: 'diary', 'v D': 'diary', G: 'grid', 'v G': 'grid', '[': 'inactive', 'v [': 'inactive', '!': 'deadlines',
-  'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh', s: 'save', 'C-x C-s': 'save', c: 'calendar', S: 'sun', k: 'capture', q: 'quit', Q: 'quit', x: 'quit',
+  'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh', s: 'save', 'C-x C-s': 'save', E: 'entry-text', 'v E': 'entry-text', SPC: 'peek', DEL: 'peek-back', F: 'follow', 'v F': 'follow', o: 'peek-close', c: 'calendar', S: 'sun', M: 'moon', H: 'holidays', i: 'diary-entry', k: 'capture', q: 'quit', Q: 'quit', x: 'quit',
 });
 
 const fieldsOf = (h) => ({ line: h.line, todo: h.todo, priority: h.priority, tags: h.tags, itags: tagsOf(h) });

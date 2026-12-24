@@ -150,6 +150,13 @@ A block, a table or an image can ask for more. In HTML, ~:textarea t~ puts code 
 
 Then export this file as text, HTML and LaTeX and compare with the exports before. ~config.org~ has a line for every one.
 
+** Inline tasks
+With ~(setq org-modules '(org-inlinetask))~ the task below is a box in the export and not a heading:
+*************** TODO Check the figures :work:
+The totals changed in May.
+*************** END
+The text goes on after it.
+
 ** Pictures
 An exported page or LaTeX file names each picture by the path in its link, so the picture must be at that path beside the exported file. A link ~[[file:diagrams/overview.png]]~ needs a ~diagrams~ folder with ~overview.png~ in it next to the ~.html~ or ~.tex~ file. Copy the folder, keeping its name; LaTeX stops with "Unable to load picture" when it is missing. The examples folder has ~diagrams/overview.png~ and ~data/meeting-notes/whiteboard.jpg~ for this.
 

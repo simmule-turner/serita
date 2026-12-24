@@ -942,3 +942,53 @@ export async function prepareExport(text, ctx, skip = () => false, origin = []) 
   }
   return lines.join('\n');
 }
+
+/** The header arguments the Org manual lists. */
+export const HEADER_ARGS = [':cache', ':cmdline', ':colnames', ':comments', ':dir', ':epilogue', ':eval', ':exports', ':file', ':file-desc', ':file-ext', ':file-mode', ':hlines', ':lexical', ':mkdirp', ':no-expand', ':noweb', ':noweb-ref', ':noweb-sep', ':output-dir', ':padline', ':post', ':prologue', ':results', ':rownames', ':sep', ':session', ':shebang', ':tangle', ':tangle-mode', ':var', ':wrap'];
+
+/** How many letters have to change, come or go to turn one word into the other. */
+function distance(a, b) {
+  let row = [...b, ''].map((_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row.at(-1);
+}
+
+/** org-babel-check-src-block: the header arguments of the block at `line` that look like a misspelling: [[written, meant] ...]. */
+export function suspectArgs(text, line) {
+  const b = blockAt(text, line);
+  if (!b) fail('No source block at point');
+  const written = [...b.headers, b.args].flatMap((s) => splitArgs(s)).map(([k]) => k);
+  return written.filter((k) => !HEADER_ARGS.includes(k)).map((k) => [k, HEADER_ARGS.find((x) => distance(k, x) <= (k.length > 6 ? 2 : 1))]).filter(([, x]) => x);
+}
+
+/** org-babel-sha1-hash: the hash a block's :cache would have. */
+export async function blockHash(text, line, ctx) {
+  const b = blockAt(text, line);
+  if (!b) fail('No source block at point');
+  const params = headerArgs(text, b);
+  const probe = await variables(text, params, { ...ctx, confirm: false }, [], 0);
+  return sha1(cacheInput(params, probe.vars, await noweb(text, b.body, params, { ...ctx, confirm: false }, 'eval', 0)));
+}
+
+/** The result under the block at `line` as its lines, or null when it has none. */
+export function resultOf(text, line) {
+  const b = blockAt(text, line);
+  if (!b) fail('No source block at point');
+  const lines = text.split('\n');
+  const r = resultsAfter(lines, b.end, b.name);
+  return r ? strip(lines.slice(r.at + 1, r.to), b.indent).filter((l) => !/^[ \t]*:(?:results|end):[ \t]*$/i.test(l)).map((l) => l.replace(/^[ \t]*: ?/, '')) : null;
+}
+
+/** org-babel-insert-header-arg: the text with ` :arg value` at the end of the block's first line. */
+export function withHeaderArg(text, line, arg, value) {
+  const b = blockAt(text, line);
+  if (!b) fail('No source block at point');
+  return text.split('\n').map((l, i) => (i === b.begin ? `${l.trimEnd()} ${arg}${value ? ` ${value}` : ''}` : l)).join('\n');
+}
+
+/** The lines of the results that have a name: [[name, line] ...]. */
+export const namedResults = (text) => text.split('\n').map((l, i) => [/^[ \t]*#\+results(?:\[[0-9a-f]+\])?:[ \t]*(\S.*?)[ \t]*$/i.exec(l)?.[1], i]).filter(([n]) => n);

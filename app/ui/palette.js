@@ -3,7 +3,8 @@ import { TEXT_KEYS } from './keys.js';
 
 // Every command has a plain label, its Emacs name and (below) the key it is on. `outline` marks the ones that make sense with no cursor.
 export const PALETTE = [
-  ['calendar', 'calendar', 'Calendar', true],
+  ['calendar', 'calendar', 'Calendar', true], ['list-holidays', 'list-holidays', 'List the holidays', true], ['lunar-phases', 'lunar-phases', 'Phases of the moon', true], ['agenda-diary-entry', 'org-agenda-diary-entry', 'Add a diary entry', true],
+  ['agenda-set-restriction-lock', 'org-agenda-set-restriction-lock', 'Limit the agenda to the subtree', true], ['agenda-remove-restriction-lock', 'org-agenda-remove-restriction-lock', 'Lift the limit of the agenda', true],
   ['sunrise-sunset', 'sunrise-sunset', 'Show sunrise and sunset', true],
   ['org-weather-refresh', 'org-weather-refresh', 'Refresh the weather', true], ['sunrise-sunset-month', 'calendar-sunrise-sunset-month', 'Show sunrise and sunset for the month', true],
   ['unsent-saves', 'unsent-saves', 'Send queued saves', true],
@@ -15,6 +16,7 @@ export const PALETTE = [
   ['babel-execute-src-block', 'org-babel-execute-src-block', 'Run the source block'], ['babel-execute-buffer', 'org-babel-execute-buffer', 'Run every source block'], ['babel-execute-subtree', 'org-babel-execute-subtree', 'Run the source blocks of the subtree'],
   ['babel-tangle', 'org-babel-tangle', 'Tangle the source blocks to files'], ['babel-detangle', 'org-babel-detangle', 'Put the code of a tangled file back into its source blocks'], ['babel-remove-result', 'org-babel-remove-result-one-or-many', 'Remove the results of the block (with a prefix, of every block)'],
   ['babel-expand-src-block', 'org-babel-expand-src-block', 'Show the code the block would run'], ['babel-demarcate-block', 'org-babel-demarcate-block', 'Split the block, or make a new one'],
+  ['babel-goto-named-src-block', 'org-babel-goto-named-src-block', 'Go to a source block by name'], ['babel-goto-named-result', 'org-babel-goto-named-result', 'Go to a result by name'], ['babel-check-src-block', 'org-babel-check-src-block', 'Check the header arguments of the block'], ['babel-open-src-block-result', 'org-babel-open-src-block-result', 'Open the result of the block'], ['babel-view-src-block-info', 'org-babel-view-src-block-info', 'Show how the block runs'], ['babel-sha1-hash', 'org-babel-sha1-hash', 'Show the hash of the block'], ['babel-insert-header-arg', 'org-babel-insert-header-arg', 'Add a header argument'], ['babel-tangle-file', 'org-babel-tangle-file', 'Tangle a file by name'], ['babel-describe-bindings', 'org-babel-describe-bindings', 'List the keys of a source block'],
   ['attach', 'org-attach', 'Attachments', true], ['attach-file', 'org-attach-attach', 'Attach a file', true], ['attach-new', 'org-attach-new', 'New attachment text file', true], ['attach-url', 'org-attach-url', 'Attach from a URL', true],
   ['attach-open', 'org-attach-open', 'Open an attachment', true], ['attach-buffer', 'org-attach-buffer', 'Open an attachment as a buffer', true], ['attach-folder', 'org-attach-reveal-in-emacs', 'Attachment folder', true],
   ['attach-delete-one', 'org-attach-delete-one', 'Delete an attachment', true], ['attach-delete-all', 'org-attach-delete-all', 'Delete all attachments', true],

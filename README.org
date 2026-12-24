@@ -899,7 +899,7 @@ Settings, Emacs, Diary names a file of diary entries (any storage name), and Dia
 | diary-hebrew-sabbath-candles                 | candle lighting, with a place set   |
 |----------------------------------------------+-------------------------------------|
 
-For example, ~%%(diary-anniversary 11 20 1990) Anna (%d)~. A sexp can also be your own expression using ~date~. It is a single line in an Org file; in the diary file it may run over indented lines.
+For example, ~%%(diary-anniversary 11 20 1990) Anna (%d)~. Date style sets the order of the month, day and year here too: ~11 20 1990~, ~20 11 1990~ or ~1990 11 20~. A sexp can also be your own expression using ~date~. It is a single line in an Org file; in the diary file it may run over indented lines.
 
 |--------------------------------------+-----------------------------------------|
 | In an entry                          | Effect                                  |
@@ -919,7 +919,7 @@ View, then Agenda, lists what is scheduled, due or dated in the open files, by D
 |--------------------+-----------------------------------------------|
 | move through time  | the arrows, a swipe left or right, or f and b |
 | switch the list    | Views: TODO, tags, search, stuck projects     |
-| see only this file | Views, Only this file                         |
+| see only this file | Views, Limit, Only this file                  |
 |--------------------+-----------------------------------------------|
 
 |-------------------------------+-------------------------------------------------|
@@ -971,7 +971,7 @@ Filter keeps some of the rows:
 
 An entry with no effort stays only for ~>~. The filters show in the title, and Clear all filters removes them.
 
-Views, Archived entries, adds headings tagged ARCHIVE (Archived trees) and the archive files as well (Trees and archive files). ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads.
+Views, Show, Archived entries, adds headings tagged ARCHIVE (Archived trees) and the archive files as well (Trees and archive files). ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads.
 
 Mark turns a tap into a mark, and All and None mark every row or none. Act on N then works on all the marked entries:
 |---------------------------+-------------------------------------------|
@@ -1028,16 +1028,19 @@ Which entries show:
 |--------------------------------------------------+------------------------------+-------------------------------------|
 
 How it opens:
-|--------------------------------+-----------------------+-----------------------|
-| Variable                       | Example               | Effect                |
-|--------------------------------+-----------------------+-----------------------|
-| org-agenda-span                | 'day                  | opens at a day        |
-| org-agenda-start-day           | "+1d"                 | opens tomorrow        |
-| org-agenda-start-on-weekday    | 0                     | weeks start on Sunday |
-| org-agenda-start-with-log-mode | t                     | opens in log mode     |
-| org-agenda-log-mode-items      | '(closed clock state) | state changes too     |
-| org-agenda-log-mode-add-notes  | nil                   | no notes in log mode  |
-|--------------------------------+-----------------------+-----------------------|
+|---------------------------------------+-----------------------+-----------------------|
+| Variable                              | Example               | Effect                |
+|---------------------------------------+-----------------------+-----------------------|
+| org-agenda-span                       | 'day                  | opens at a day        |
+| org-agenda-start-day                  | "+1d"                 | opens tomorrow        |
+| org-agenda-start-on-weekday           | 0                     | weeks start on Sunday |
+| org-agenda-start-with-log-mode        | t                     | opens in log mode     |
+| org-agenda-log-mode-items             | '(closed clock state) | state changes too     |
+| org-agenda-log-mode-add-notes         | nil                   | no notes in log mode  |
+| org-agenda-start-with-entry-text-mode | t                     | entry text shows      |
+| org-agenda-start-with-follow-mode     | t                     | the entry's pane open |
+| org-agenda-entry-text-maxlines        | 3                     | at most 3 lines of it |
+|---------------------------------------+-----------------------+-----------------------|
 
 How a line reads:
 |------------------------------------------+---------------------------------+-----------------------------|
@@ -1073,35 +1076,46 @@ The TODO list and tags searches:
 | org-agenda-todo-ignore-timestamp          | 'future   | none with a later timestamp |
 |-------------------------------------------+-----------+-----------------------------|
 
-Log mode adds what you did to the days: when a task was closed, when a clock ran and for how long, and changes of state. The clock report adds up the clocks of the days shown. Views turns both on and off.
+Log mode adds what you did to the days: when a task was closed, when a clock ran and for how long, and changes of state. The clock report adds up the clocks of the days shown. Views, Show turns both on and off, and entry text and Follow too; Views, Limit keeps to one file, a subtree or a number of entries. With Follow on, a tap shows an entry in a pane and a second tap goes to it.
 
 ** Agenda keys
 With a keyboard, n highlights the first entry, and the keys below act on the highlighted one. A changed entry stays where it is until r.
-|---------------------+----------------------------------------------------------------|
-| Key                 | Does                                                           |
-|---------------------+----------------------------------------------------------------|
-| n p                 | next and previous entry                                        |
-| C-c C-n, C-c C-p    | next and previous day                                          |
-| RET                 | goes to the entry                                              |
-| t , + -             | TODO state; priority; raise or lower it                        |
-| : T                 | sets the tags; shows them                                      |
-| e z                 | effort; note                                                   |
-| S-right, S-left     | moves the date a day; C-u by an hour                           |
-| > C-c C-s C-c C-d   | asks for the date; schedule; deadline                          |
-| I O X J             | clock in, out, cancel, go to it                                |
-| a $ C-k C-c C-w     | archive (asking), archive, delete, refile                      |
-| m u U * %           | mark, unmark, unmark all, mark all, mark by regexp             |
-| B                   | acts on the marked entries                                     |
-| / \ _ = < ^ \vert{} | filter: ask, tag, effort, regexp, category, top heading; clear |
-| f b . j             | later, earlier, today, a date                                  |
-| d w y               | day, week, year; v t and v m for two weeks and a month         |
-| l R                 | log mode; clock report                                         |
-| D G [ !             | diary, time grid, inactive timestamps, deadlines               |
-| r g                 | makes the agenda again                                         |
-| s c k q             | save, calendar, capture, close                                 |
-|---------------------+----------------------------------------------------------------|
+|----------------------+----------------------------------------------------------------|
+| Key                  | Does                                                           |
+|----------------------+----------------------------------------------------------------|
+| n p                  | next and previous entry                                        |
+| C-c C-n, C-c C-p     | next and previous day                                          |
+| RET                  | goes to the entry                                              |
+| t , + -              | TODO state; priority; raise or lower it                        |
+| : T                  | sets the tags; shows them                                      |
+| e z                  | effort; note                                                   |
+| S-right, S-left      | moves the date a day; C-u by an hour                           |
+| > C-c C-s C-c C-d    | asks for the date; schedule; deadline                          |
+| I O X J              | clock in, out, cancel, go to it                                |
+| a $ C-k C-c C-w      | archive (asking), archive, delete, refile                      |
+| m u U * %            | mark, unmark, unmark all, mark all, mark by regexp             |
+| B                    | acts on the marked entries                                     |
+| / \ _ = < ^ \vert{}  | filter: ask, tag, effort, regexp, category, top heading; clear |
+| f b . j              | later, earlier, today, a date                                  |
+| d w y                | day, week, year; v t and v m for two weeks and a month         |
+| l R                  | log mode; clock report                                         |
+| D G [ !              | diary, time grid, inactive timestamps, deadlines               |
+| r g                  | makes the agenda again                                         |
+| s c k q              | save, calendar, capture, close                                 |
+| E                    | the first lines of each entry; 3 E for three lines             |
+| SPC, DEL             | shows the entry in a pane, then scrolls it; scrolls back      |
+| F o                  | keeps the pane on the highlighted entry; closes it            |
+| ~                    | at most so many entries, or minutes of effort; C-u ~ for all   |
+| M-up, M-down         | moves the line until the next r                                |
+| A                    | adds another view below                                        |
+| C-c C-x <, C-c C-x > | only this subtree; all files again                             |
+| H M S                | holidays, phases of the moon, sunrise and sunset               |
+| i                    | adds a diary entry for the day                                 |
+|----------------------+----------------------------------------------------------------|
 
 A number before a key repeats it: 3 f goes three days on, and 2 r in the TODO list shows its second keyword only.
+
+C-c C-x < in a file limits the agenda to the subtree at the cursor before you open it. The holidays, the moon and a diary entry are commands too: list-holidays, lunar-phases and org-agenda-diary-entry.
 
 ** Agenda line format
 Settings, Emacs, Agenda line format takes ~org-agenda-prefix-format~ and ~org-agenda-category-icon-alist~ as ~init.el~ writes them.
@@ -1275,7 +1289,11 @@ Example:
 ~examples/alerts.org~ has a complete set.
 
 ** Org modules
-Org modules (Settings, Emacs, Org modules, ~org-modules~) lists the optional libraries that are on, for example ~(setq org-modules '(org-habit ol-doi))~.
+Org modules (Settings, Emacs, Org modules, ~org-modules~) lists the optional libraries that are on, for example ~(setq org-modules '(org-habit ol-doi))~. With ~org-inlinetask~ in it, a line of fifteen or more stars is a small task in the middle of a text, and exports put it in a box:
+: *************** TODO Check the figures
+: The text of the task.
+: *************** END
+
 
 - org-habit :: turns on the habit graphs (see Habits).
 - org-tempo :: makes TAB expand a template key at the start of a line in the Text view (the keys are below).
@@ -1303,16 +1321,23 @@ Example: ~outline.org~ (Weekly chores).
 Emacs Lisp (~emacs-lisp~ or ~elisp~) and ~calc~ source blocks run in the Text view, and the value goes under the block as ~#+RESULTS:~.
 |--------------------+---------------------------------------|
 | Key                | Does                                  |
-|--------------------+---------------------------------------|
-| C-c C-c, C-c C-v e | runs the block                        |
-| C-c C-v b          | runs every block                      |
-| C-c C-v s          | runs the blocks of the subtree        |
-| C-c C-v k          | removes the results; C-u, all of them |
-| C-c C-v v          | shows the code as it would run        |
-| C-c C-v d          | splits the block, or makes a new one  |
-| C-c C-v t          | tangles: writes the code to a file    |
-| C-c '              | edits the block in its own buffer     |
-|--------------------+---------------------------------------|
+|--------------------+-----------------------------------------|
+| C-c C-c, C-c C-v e | runs the block                          |
+| C-c C-v b          | runs every block                        |
+| C-c C-v s          | runs the blocks of the subtree          |
+| C-c C-v k          | removes the results; C-u, all of them   |
+| C-c C-v v          | shows the code as it would run          |
+| C-c C-v d          | splits the block, or makes a new one    |
+| C-c C-v t          | tangles: writes the code to a file      |
+| C-c '              | edits the block in its own buffer       |
+| C-c C-v g, r       | goes to a block, or a result, by name   |
+| C-c C-v o          | opens the result in a buffer of its own |
+| C-c C-v c          | looks for a misspelled header argument  |
+| C-c C-v I, a       | shows how the block runs; its hash      |
+| C-c C-v j          | adds a header argument                  |
+| C-c C-v f          | tangles a file by name                  |
+| C-c C-v h          | lists these keys                        |
+|--------------------+-----------------------------------------|
 
 A block asks before it runs. Settings, Emacs, Babel, Ask before running code turns the question off; a block with ~:eval query~ still asks, and one with ~:eval no~ never runs.
 
@@ -1547,6 +1572,7 @@ ASCII:
 | org-ascii-global-margin       | 3                | 3 columns before every line       |
 | org-ascii-links-to-notes      | nil              | addresses stay in the text        |
 | org-ascii-list-margin         | 3                | lists start 3 columns in          |
+| org-ascii-inlinetask-width    | 40               | boxes of 40 columns               |
 | org-ascii-paragraph-spacing   | 1                | one blank line between paragraphs |
 | org-ascii-quote-margin        | 8                | quotes start 8 columns in         |
 | org-ascii-inner-margin        | 4                | text starts 4 columns in          |

@@ -106,6 +106,15 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-babel-remove-result-one-or-many :: removes the results of the block at the cursor; with a prefix argument, of every block.
 - org-babel-expand-src-block :: shows the code the block at the cursor would run, in a buffer of its own.
 - org-babel-demarcate-block :: splits the block at the cursor in two, or makes a new block (around the selected lines, if any).
+- org-babel-goto-named-src-block :: goes to the source block of a name you type.
+- org-babel-goto-named-result :: goes to the results of the block of a name you type.
+- org-babel-check-src-block :: says whether a header argument of the block at the cursor looks misspelled.
+- org-babel-open-src-block-result :: shows the result of the block at the cursor in a buffer of its own, and runs the block first when it has none.
+- org-babel-view-src-block-info :: shows the language, the name and the header arguments of the block at the cursor.
+- org-babel-sha1-hash :: shows the hash that ~:cache yes~ compares.
+- org-babel-insert-header-arg :: asks for a header argument and its value, and adds them to the first line of the block.
+- org-babel-tangle-file :: tangles a file you name, without opening it.
+- org-babel-describe-bindings :: lists the keys a source block takes as speed keys, to pick one.
 - org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
 - org-babel-detangle :: in a tangled file written with :comments link, puts the code between the link comments back into the source blocks they name. Palette only.
 - org-edit-special :: opens the source block at the cursor in an edit buffer, and in that buffer puts the code back; in a table it edits the formulas.
@@ -162,6 +171,11 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 * Agenda and calendar
 - org-agenda-list :: shows the agenda of the week, with scheduled items, deadlines and timestamps.
 - org-agenda :: in the Commands palette (Custom agenda); asks for one of the commands of ~org-agenda-custom-commands~ by its key and shows its blocks (agenda, todo, alltodo, tags, tags-todo, search and stuck) in one view, each under its header. ~org-agenda-block-separator~, ~org-agenda-compact-blocks~, ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~, ~org-agenda-use-time-grid~ and ~org-agenda-skip-function~ are read, and so are the variables of the Agenda entries, Agenda line, Agenda opening and Agenda TODO list settings, ~org-agenda-prefix-format~, ~org-agenda-sorting-strategy~, ~org-agenda-tags-column~, ~org-agenda-time-grid~, ~org-agenda-current-time-string~ and ~org-agenda-show-current-time-in-grid~. ~org-agenda-files~ gives a block its own files. ~org-agenda-start-with-log-mode~, ~org-agenda-start-with-clockreport-mode~ and ~org-agenda-tags-column~ count in the settings of the command and not in those of one block, as in Emacs. A setting of a block wins over the same one of the command. The skip function is ~'(org-agenda-skip-entry-if CONDITION...)~ or ~'(org-agenda-skip-subtree-if CONDITION...)~; a condition is ~todo~ (alone it skips nothing; with ~'todo~, ~'done~, ~'any~ or a list of keywords, which Emacs reads only when it is the last condition and the only todo or nottodo), ~nottodo~, ~scheduled~, ~notscheduled~, ~deadline~, ~notdeadline~, ~timestamp~, ~nottimestamp~, ~regexp~ or ~notregexp~ with a string. It is asked about each entry the block would list; the subtree form looks at the whole subtree and a skipped subtree hides everything below it. A stuck block lists the projects ~org-stuck-projects~ describes, a list of a match, the TODO keywords and tags that keep a project moving, and a regexp that does the same (default ~("+LEVEL=2/-DONE" ("TODO" "NEXT" "NEXTACTION") nil "")~); a project is stuck when nothing in its subtree, its own heading included, holds one of them. A keyword counts as the text it is at the start of a heading, with case, and ~"*"~ stands for every open state. The tags are those a heading carries itself. A skip function does not act on a stuck block, and an ~org-stuck-projects~ with no keywords, tags or regexp is an error. In the agenda, Views, Stuck projects lists them without a custom command (Emacs's ~#~).
+- org-agenda-set-restriction-lock :: limits the agenda to the subtree at the cursor; with a prefix argument, to this file.
+- org-agenda-remove-restriction-lock :: lets the agenda cover all agenda files again.
+- org-agenda-diary-entry :: asks what kind of entry to make (this day, every week, month or year, an anniversary, up to another day, every few days) and adds it at the end of the diary file.
+- list-holidays :: lists the holidays of three months.
+- lunar-phases :: lists the phases of the moon of three months, in the time of the device.
 - org-todo-list :: shows every unfinished entry of the agenda files.
 - org-tags-view :: shows the entries whose tags or properties match a query.
 - org-search-view :: shows the entries whose text matches the words you type.

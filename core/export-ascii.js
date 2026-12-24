@@ -424,6 +424,19 @@ function renderElement(el, ctx, siblings, k, width) {
       return fill(text, width, hang).map((l, n) => (n && hang ? spaces(hang) + l : l)).map(own).map(spaced);
     }
     case 'list': { const margin = ctx.itemPad === undefined ? ctx.o.v['org-ascii-list-margin'] : 0; return indentLines(renderItems(el, ctx, width - margin), margin); } // only the outermost list takes the margin
+    case 'inlinetask': {
+      const h = el.head;
+      const w = Math.min(ctx.o.v['org-ascii-inlinetask-width'], width);
+      const title = `${h.todo && ctx.o.todo ? `${h.todo} ` : ''}${h.priority && ctx.o.pri ? `(${h.priority}) ` : ''}${inline(h.title, ctx)}`;
+      const tags = ctx.o.tags && h.tags.length ? `:${h.tags.join(':')}:` : '';
+      const head = fill(title, w - (tags ? tags.length + 1 : 0));
+      if (tags) head[0] = head[0].padEnd(w - tags.length) + tags;
+      const inner = renderElements(parseElements(el.lines, ctx), ctx, w);
+      while (inner.at(-1) === '') inner.pop();
+      const utf = ctx.cs.name === 'utf-8';
+      const rule = (utf ? '━' : '_').repeat(w);
+      return indentLines([rule, '', ...head, ...(inner.length ? [(utf ? '─' : '-').repeat(w), ...inner] : []), rule], width - w);
+    }
     case 'clock': return !ctx.o.c ? null : [`CLOCK: ${el.stamp}${el.duration ? `  =>  ${el.duration}` : ''}`];
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, width);

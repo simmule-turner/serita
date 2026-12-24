@@ -157,6 +157,7 @@ export const EXPORT_VARS = Object.freeze({
   'org-ascii-indented-line-width': { dflt: 0, read: (v) => (v === null ? 0 : count(0).read(v)) },
   'org-ascii-inner-margin': count(2),
   'org-ascii-links-to-notes': on,
+  'org-ascii-inlinetask-width': count(30),
   'org-ascii-list-margin': count(0),
   'org-ascii-quote-margin': count(6),
   'org-ascii-text-width': { dflt: 72, read: (v) => (Number.isInteger(v) && v >= 20 ? v : fail('a number of columns, 20 or more')) },
@@ -171,6 +172,7 @@ export const readExportVar = (name, value) => EXPORT_VARS[name].read(plain(value
 export function exportVars(get = () => null) {
   const out = {};
   for (const [name, { dflt }] of Object.entries(EXPORT_VARS)) { const t = get(name); out[name] = t === undefined || t === null || t === '' ? dflt : readExportVar(name, readForms(t, { integers: true })[0]); }
+  out.inlineTasks = /(?:^|[\s(])org-inlinetask(?=[\s)]|$)/.test(get('org-modules') ?? ''); // the module has to be on, as in Emacs
   return out;
 }
 export const DEFAULT_EXPORT_VARS = Object.freeze(exportVars());

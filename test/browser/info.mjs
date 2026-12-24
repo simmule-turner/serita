@@ -129,7 +129,7 @@ ok((await top().locator('.list > .item .meta').count()) > 0 && (await top().loca
 await top().locator('.item', { hasText: 'Emacs' }).first().click();
 const labels = await top().locator('.item span:first-child').allInnerTexts();
 ok(labels.length > 10, 'the Emacs settings list');
-await top().locator('.item', { hasText: 'Image width' }).click();
+await top().locator('.item', { hasText: /Image width\s*Fit to screen/ }).click();
 ok((await top().locator('.row button').allInnerTexts()).join('|') === '‹ Emacs|Reset|Help|Save', 'a setting sheet has [‹ Emacs][Reset][Help][Save]');
 await top().getByRole('button', { name: 'Help', exact: true }).click();
 await info.waitFor();

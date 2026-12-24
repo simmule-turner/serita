@@ -1,0 +1,25 @@
+{
+ "text": "* Head\nBefore.\n*************** TODO [#A] Inline task :a:\nBody of the task.\n*************** END\nAfter.\n*************** DONE One line task\nEnd.\n",
+ "cases": [
+  {
+   "set": "",
+   "backend": "latex",
+   "text": "\\section{Head}\n\\label{sec:ID1}\nBefore.\n\\begin{center}\n\\fbox{\n\\begin{minipage}[c]{.6\\linewidth}\n\\textbf{\\textsf{\\textsc{TODO}}} Inline task\\hfill{}\\textsc{:a:}\n\n\\rule[.8em]{\\linewidth}{2pt}\n\nBody of the task.\n\\end{minipage}\n}\n\\end{center}\nAfter.\n\\begin{center}\n\\fbox{\n\\begin{minipage}[c]{.6\\linewidth}\n\\textbf{\\textsf{\\textsc{DONE}}} One line task\n\n\\end{minipage}\n}\n\\end{center}\nEnd."
+  },
+  {
+   "set": "",
+   "backend": "html",
+   "text": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#ID1\">1. Head</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-ID1\" class=\"outline-2\">\n<h2 id=\"ID1\"><span class=\"section-number-2\">1.</span> Head</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\nBefore.\n</p>\n<div class=\"inlinetask\">\n<b><span class=\"todo TODO\">TODO</span> Inline task&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"a\">a</span></span></b><br />\n<p>\nBody of the task.\n</p>\n</div>\n<p>\nAfter.\n</p>\n<div class=\"inlinetask\">\n<b><span class=\"done DONE\">DONE</span> One line task</b><br />\n</div>\n<p>\nEnd.\n</p>\n</div>\n</div>"
+  },
+  {
+   "set": "",
+   "backend": "ascii",
+   "text": "1 Head\n======\n\n  Before.\n                                          ______________________________\n\n                                          TODO Inline task           :a:\n                                          ------------------------------\n                                          Body of the task.\n                                          ______________________________\n  After.\n                                          ______________________________\n\n                                          DONE One line task\n                                          ______________________________\n  End."
+  },
+  {
+   "set": "(org-ascii-inlinetask-width 40)",
+   "backend": "ascii",
+   "text": "1 Head\n======\n\n  Before.\n                                ________________________________________\n\n                                TODO Inline task                     :a:\n                                ----------------------------------------\n                                Body of the task.\n                                ________________________________________\n  After.\n                                ________________________________________\n\n                                DONE One line task\n                                ________________________________________\n  End."
+  }
+ ]
+}

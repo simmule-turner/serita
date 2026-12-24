@@ -550,6 +550,12 @@ function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false)
       return ctx.o.nl ? out.replace(/\n$/, '') : out;
     }
     case 'list': return renderItems(el, ctx, depth);
+    case 'inlinetask': {
+      const h = el.head;
+      const inner = renderElements(parseElements(el.lines, ctx), ctx, depth).replace(/\n+$/, '');
+      const title = `${h.todo && ctx.o.todo ? `\\textbf{\\textsf{\\textsc{${h.todo}}}} ` : ''}${h.priority && ctx.o.pri ? `\\framebox{\\#${h.priority}} ` : ''}${inline(h.title, ctx)}${ctx.o.tags && h.tags.length ? `\\hfill{}\\textsc{:${h.tags.join(':')}:}` : ''}`;
+      return `\\begin{center}\n\\fbox{\n\\begin{minipage}[c]{.6\\linewidth}\n${title}\n\n${inner ? `\\rule[.8em]{\\linewidth}{2pt}\n\n${inner}\n` : ''}\\end{minipage}\n}\n\\end{center}`;
+    }
     case 'clock': return !ctx.o.c ? null : `\\noindent\\textbf{CLOCK:} \\textit{${el.stamp}${el.duration ? `  (${el.duration})` : ''}}\\\\`;
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, depth);

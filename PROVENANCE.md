@@ -618,6 +618,16 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.105 (Agenda keys, source block keys, inline tasks, keyboard focus, browser tests on GitHub)
+
+- Original code, from the descriptions in the Org and Emacs manuals: `core/agenda-extra.js`, `core/agenda-keys.js`, `core/agenda-rules.js`, `core/agenda-rows.js`, `core/agenda.js`, `core/speedkeys.js`, the source block commands in `core/babel.js` and `app/ui/babel.js`, their use in `app/main.js`, `app/ui/keys.js` and `app/ui/palette.js`; the order of a date in diary sexps in `core/diary.js` and `core/export-ics.js`; the precache entries in `sw.js`.
+- Original code, from Jean Meeus, Astronomical Algorithms, chapter 49: `core/moon.js`, with the terms shared from `core/astro.js`; checked against the published times of the US Naval Observatory.
+- Original code, from the answers of the Emacs 30.1 oracle (conformance 0.1.245): inline tasks in `core/export-common.js`, `core/export-html.js`, `core/export-latex.js`, `core/export-ascii.js`, `core/export-vars.js` and `core/export-rows.js`.
+- Original code, from the project's own design: the focus of a sheet in `app/main.js` and `app.css`; `tools/contrast.mjs`, from the formula of WCAG 2.1.
+- Original tests: `test/agenda-extra.test.js`, `test/contrast.test.js`, `test/ci.test.js`, `test/export-inlinetask.test.js` with `test/fixtures/inlinetask-245.json`, `test/browser/a11y.mjs`, `test/browser/agendaextra.mjs` and `test/browser/all.mjs`; changes to `test/browser/agendakeys.mjs`, `test/browser/archives.mjs`, `test/browser/restricted.mjs`, `test/browser/crawl.mjs`, `test/browser/exportvars.mjs`, `test/browser/godhead.mjs`, `test/browser/info.mjs` and `test/browser/setupfile.mjs`; the workflow `.github/workflows/ci.yml`.
+- The version in `package.json`, `sw.js` and `app/version.js`; `CHANGELOG.org` and `PROVENANCE.md`.
+- Original documentation and examples: `README.org`, `ROADMAP.org`, `manual/keys.org`, `manual/variables.org`, `examples/config.org`, `examples/weekly-review.org`, `examples/babel.org` and `examples/export.org`; `core/manuals.js` is built from the manual.
+
 ### 0.17.104 (Agenda settings, log mode, clock report, agenda keys, speed keys, properties, export settings)
 
 - Original code, from the answers of the Emacs 30.1 oracle (conformance 0.1.244) and the Org manual's descriptions: `core/agenda-rules.js`, `core/agenda-log.js`, `core/agenda-keys.js`, the clock report in `core/clocktable.js`, `core/property-get.js` and `core/speedkeys.js`, and their use in `core/agenda.js`, `core/blocks.js`, `core/prefix.js`, `core/properties.js`, `core/sparse.js`, `core/columnview.js`, `core/elisp.js`, `core/init.js`, `app/main.js` and `app/ui/config.js`; the precache entries in `sw.js`.

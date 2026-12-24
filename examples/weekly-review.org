@@ -18,13 +18,27 @@ CLOSED: [2026-11-20 Fri 16:00]
 At the end of the week: what went well, what to change.
 
 * Try the agenda views
-Open the agenda, then Views, Only this file: the agenda, the TODO list, tags and search then cover just this file, and the tag "weekly-review.org only" in the title bar lifts it. In Settings, Emacs, turn on Search shows body lines and search for ~invoice~: the lines of the body that match appear under each entry.
+Open the agenda, then Views, Limit, Only this file: the agenda, the TODO list, tags and search then cover just this file, and the tag "weekly-review.org only" in the title bar lifts it. In Settings, Emacs, turn on Search shows body lines and search for ~invoice~: the lines of the body that match appear under each entry.
 In the agenda, Mark some entries, then Act on N:
 
 - Scatter :: schedules each on a random day within the days you give.
 - Schedule :: gives them all one date; ~++1w~ moves each entry's own date a week later.
 - Archive to sibling :: moves each under an Archive heading beside it.
 - Refile :: moves them all under one heading you choose.
+* The agenda's other keys
+Put the cursor on Plan the week and press C-c C-x <, then C-c a a: only that task shows. C-c C-x > lifts the limit. In the agenda:
+|--------+-------------------------------------------------|
+| Key    | Try                                             |
+|--------+-------------------------------------------------|
+| E      | shows the text under each entry; E hides it     |
+| ~ e    | asks how many entries to show; type 2           |
+| F      | a pane shows each entry in its file; o closes it |
+| A t    | adds the TODO list below the agenda             |
+| M-down | moves the line down until you press r           |
+| H, M   | the holidays, and the phases of the moon        |
+| i w    | adds a weekly diary entry (needs a diary file)  |
+|--------+-------------------------------------------------|
+
 * Filter the agenda by top headline
 Open the agenda's TODO list, press Filter, then Top headline, pick "Try the agenda views" and Show only entries under it: the rows of the other top-level headings go away, children included. Pick Hide entries under it for the opposite, and pick the same one again to remove the filter.
 

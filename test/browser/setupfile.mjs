@@ -30,7 +30,7 @@ ok((await value()).includes('| a   | b |'), 'STARTUP: align of the setup file li
 await at('* ASK'); await cc('t');
 ok(/^\* WAIT milk/m.test(await value()), 'C-c C-t goes to the next word of the setup file');
 await keys('Shift+ArrowUp');
-ok((await value()).includes('* WAIT [#5] milk'), 'S-up uses its priorities');
+ok((await value()).includes('* WAIT [#3] milk'), 'S-up starts at the default of its priorities');
 await page.click('#btn-files'); await b('Save').click(); await page.waitForTimeout(300);
 await open('setup.org'); await page.fill('#editor', '#+TODO: ONE TWO | THREE\n'); await page.click('#btn-files'); await b('Save').click(); await page.waitForTimeout(300); await shut();
 await page.locator('.tab', { hasText: 'list.org' }).locator('span, button').first().click(); await page.waitForTimeout(300);

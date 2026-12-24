@@ -27,14 +27,14 @@ const rows = async () => (await page.locator('.sheet.agenda .arow').allInnerText
 await views(); await sheet.getByRole('button', { name: 'TODO list', exact: true }).click(); await page.waitForTimeout(400);
 let r = await rows();
 ok(/Live item/.test(r) && !/Old item|Filed item/.test(r), 'archived entries are left out by default');
-await views(); await btn('Archived entries').click(); await btn('Archived trees').click(); await page.waitForTimeout(400);
+await views(); await page.locator('.sheet').last().getByRole('button', { name: /^Show/ }).click(); await btn('Archived entries').click(); await btn('Archived trees').click(); await page.locator('.sheet').last().getByRole('button', { name: 'Dismiss', exact: true }).click(); await page.waitForTimeout(400);
 r = await rows();
 ok(/Live item/.test(r) && /Old item/.test(r) && !/Filed item/.test(r), 'Archived trees adds the ARCHIVE tree');
 ok((await page.locator('#message').textContent()).includes('Trees with :ARCHIVE: tag are included'), 'the message says what is included');
-await views(); await btn('Archived entries').click(); await btn('Trees and archive files').click(); await page.waitForTimeout(500);
+await views(); await page.locator('.sheet').last().getByRole('button', { name: /^Show/ }).click(); await btn('Archived entries').click(); await btn('Trees and archive files').click(); await page.locator('.sheet').last().getByRole('button', { name: 'Dismiss', exact: true }).click(); await page.waitForTimeout(500);
 r = await rows();
 ok(/Filed item/.test(r) && /Old item/.test(r), 'Trees and archive files adds the archive file');
-await views(); await btn('Archived entries').click(); await btn('None').click(); await page.waitForTimeout(400);
+await views(); await page.locator('.sheet').last().getByRole('button', { name: /^Show/ }).click(); await btn('Archived entries').click(); await btn('None').click(); await page.locator('.sheet').last().getByRole('button', { name: 'Dismiss', exact: true }).click(); await page.waitForTimeout(400);
 r = await rows();
 ok(!/Old item|Filed item/.test(r), 'None leaves them out again');
 await views(); await sheet.getByRole('button', { name: 'Search', exact: true }).click();

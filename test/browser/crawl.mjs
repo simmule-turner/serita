@@ -138,6 +138,8 @@ async function replay(path) {
   return session.page;
 }
 
+// Buttons that rightly leave the screen as it is: the view, day or month that already shows, and a choice that opens the browser's own file picker.
+const still = (title, label) => (title === 'Agenda' && ['Week', 'Today'].includes(label)) || (title === 'Calendar' && ['Today', String(new Date().getDate())].includes(label)) || (title === 'Import' && /\.ics\)$/.test(label));
 const t0 = Date.now();
 while (queue.length) {
   const path = queue.shift();
@@ -153,7 +155,7 @@ while (queue.length) {
   for (const e of page.errors) note('ERROR', where, e.slice(0, 200));
   const after = await world(page), sheet = await topSheet(page);
   const last = path[path.length - 1];
-  if (before === after && !last.root) { const k = `${sheetBefore?.title}|${last.label}`; if (!dead.has(k)) { dead.add(k); note('DEAD', where, `"${last.label}" in "${sheetBefore?.title}" changed nothing`); } }
+  if (before === after && !last.root && !still(sheetBefore?.title, last.label)) { const k = `${sheetBefore?.title}|${last.label}`; if (!dead.has(k)) { dead.add(k); note('DEAD', where, `"${last.label}" in "${sheetBefore?.title}" changed nothing`); } }
   if (!sheet) continue;
   const sig = `${sheet.title}|${sheet.labels.join(',')}`;
   if (seen.has(sig)) continue;

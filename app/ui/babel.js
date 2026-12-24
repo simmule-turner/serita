@@ -103,9 +103,64 @@ export function createBabel(d) {
     if (r.message) message(r.message);
   }
 
+  const here = () => { const b = currentBuffer(); const { line } = where(b.text); if (!babel.blockAt(b.text, line)) throw new Error('No source block at point'); return { b, line }; };
+  const guarded = (f) => async () => { try { await f(); } catch (e) { failure(e); } };
+  const pickName = (title, prompt, names) => d.askText({ prompt, title, ok: 'Go', complete: (v) => names.filter((n) => n.startsWith(v)).map((x) => ({ label: x, value: x, hint: x })) });
+
+  /** C-c C-v g and C-c C-v r: the cursor goes to the block, or the result, of a name. */
+  const gotoBlock = guarded(async () => {
+    const all = babel.blocks(currentBuffer().text).filter((b) => b.name);
+    const name = await pickName('Go to a source block', 'Source block name:', all.map((b) => b.name));
+    if (!name) return;
+    const to = all.find((b) => b.name === name);
+    if (!to) throw new Error(`Source block ‘${name}’ not found in this buffer`);
+    d.placeLine(to.begin);
+  });
+  const gotoResult = guarded(async () => {
+    const all = babel.namedResults(currentBuffer().text);
+    const name = await pickName('Go to a result', 'Source block name:', all.map(([n]) => n));
+    if (!name) return;
+    const to = all.find(([n]) => n === name);
+    if (!to) throw new Error(`Result ‘${name}’ not found in this buffer`);
+    d.placeLine(to[1]);
+  });
+  /** C-c C-v c: whether a header argument looks misspelled. */
+  const checkBlock = guarded(() => {
+    const { b, line } = here();
+    const odd = babel.suspectArgs(b.text, line);
+    if (odd.length) throw new Error(odd.map(([k, x]) => `Supplied header "${k}" is suspiciously close to "${x}"`).join('; '));
+    message('No suspicious header arguments found.');
+  });
+  /** C-c C-v o: the result of the block in a buffer of its own; a block without one runs first. */
+  const openResult = guarded(async () => {
+    const { b, line } = here();
+    if (babel.resultOf(b.text, line) === null) await guard(b, () => babel.executeBlock(b.text, line, ctx()));
+    const got = babel.resultOf(currentBuffer().text, line);
+    if (got === null) throw new Error('The block has no result');
+    session.select(session.newScratch('*Org Babel Results*', `${got.join('\n')}\n`));
+  });
+  /** C-c C-v I: the language, name and header arguments the block runs with. */
+  const viewInfo = guarded(async () => {
+    const { b, line } = here();
+    const block = babel.blockAt(b.text, line);
+    const args = [...babel.headerArgs(b.text, block)].filter(([, v]) => v !== undefined && v !== null && v !== '').sort(([x], [y]) => (x < y ? -1 : 1));
+    await d.showText('Source block', `Lang: ${block.lang}\n${block.name ? `Name: ${block.name}\n` : ''}Header arguments:\n${args.map(([k, v]) => `  ${k.padEnd(12)}${v instanceof Map ? [...v.values()].join(' ') : v}`).join('\n')}`);
+  });
+  /** C-c C-v a: the hash :cache would write. */
+  const showHash = guarded(async () => { const { b, line } = here(); message(await babel.blockHash(b.text, line, ctx())); });
+  /** C-c C-v j: asks for a header argument and its value, and adds them to the block's first line. */
+  const insertHeaderArg = guarded(async () => {
+    const { b, line } = here();
+    const typed = await pickName('Header argument', 'Header argument:', babel.HEADER_ARGS);
+    if (!typed) return;
+    const arg = typed.startsWith(':') ? typed : `:${typed}`;
+    const value = await d.askText({ prompt: `Value of ${arg}:`, title: 'Header argument', ok: 'Insert' });
+    if (value === undefined || value === null) return;
+    session.apply(b.id, { text: babel.withHeaderArg(b.text, line, arg, value.trim()) });
+  });
+
   /** C-c C-v t: writes the :tangle files beside this one. */
-  async function tangle() {
-    const b = currentBuffer();
+  async function tangle(b = currentBuffer()) {
     try {
       const files = await babel.tangle(b.text, d.baseName(b), ctx());
       if (!files.length) { message('No code blocks to tangle'); return; }
@@ -116,6 +171,18 @@ export function createBabel(d) {
       message(files.length === 1 ? `Tangled 1 file: ${files[0][0]}` : `Tangled ${files.length} files`);
     } catch (e) { failure(e); }
   }
+
+  /** C-c C-v f: tangles a file by name, without opening it. */
+  const tangleFile = guarded(async () => {
+    const from = currentBuffer();
+    const typed = await d.askText({ prompt: 'File to tangle:', title: 'Tangle a file', ok: 'Tangle', value: from?.name ?? '' });
+    if (!typed) return;
+    const name = d.fullName(typed);
+    const open = session.state().buffers.find((x) => x.name === name);
+    const text = open ? open.text : (await d.read(name))?.text;
+    if (text === undefined || text === null) throw new Error(`${typed} does not exist`);
+    await tangle({ name, title: typed, text });
+  });
 
   /** org-babel-detangle: the code in the link comments of this (tangled) buffer goes back into the source file's blocks. */
   async function detangle() {
@@ -227,5 +294,5 @@ export function createBabel(d) {
     return babel.prepareExport(text, ctx(), skip, origin);
   }
 
-  return { ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, detangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
+  return { gotoBlock, gotoResult, checkBlock, openResult, viewInfo, showHash, insertHeaderArg, tangleFile, ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, detangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
 }

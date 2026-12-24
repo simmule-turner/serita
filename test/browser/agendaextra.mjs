@@ -1,0 +1,143 @@
+// The agenda's less common keys and the source block keys in headless Chrome.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}agendaextra: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 800 } })).newPage();
+const errors = [];
+page.setDefaultTimeout(6000);
+page.on('pageerror', (e) => errors.push(e.message));
+await page.clock.setFixedTime(new Date('2026-12-24T09:00:00'));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const top = () => page.locator('.sheet').last();
+const btn = (n) => top().getByRole('button', { name: n, exact: true });
+const saveAs = async (name, text) => {
+  await page.click('#btn-files'); await btn('New').click(); await page.waitForTimeout(200);
+  await page.fill('#editor', text); await page.waitForTimeout(500);
+  await page.click('#btn-files'); await btn('Save as').click(); await top().getByLabel('File name').fill(name); await btn('Save').click();
+  await page.waitForFunction((n) => document.getElementById('message').textContent.includes(n), name);
+};
+await saveAs('diary', 'Dec 24 Yearly thing\n');
+await saveAs('x.org', '* Area\n** TODO One\nSCHEDULED: <2026-12-24 Thu>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nFirst line\nSecond line\n** TODO Two\nSCHEDULED: <2026-12-24 Thu>\n* TODO Three\nSCHEDULED: <2026-12-24 Thu>\n');
+await page.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}');
+  Object.assign(s, { 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("x.org")', 'org-agenda-span': "'day", 'diary-file': 'diary', 'org-agenda-include-diary': 't', 'org-use-speed-commands': 't' });
+  localStorage.setItem('serita.settings', JSON.stringify(s));
+});
+await page.reload(); await page.waitForSelector('.tab.current');
+const message = () => page.locator('#message').textContent();
+const answer = async (t) => { await page.keyboard.type(t); await page.keyboard.press('Enter'); await page.waitForTimeout(500); };
+const press = async (...keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(150); } };
+await page.click('#btn-view'); await top().getByRole('button', { name: /^Agenda/ }).click();
+const a = page.locator('.sheet.agenda');
+await a.waitFor({ timeout: 4000 }).catch(async () => { console.log(errors, await message(), await page.locator('#layer').innerText()); process.exit(1); });
+const titles = () => a.locator('.arow .atitle').allTextContents();
+const mine = async () => (await titles()).filter((t) => /TODO/.test(t));
+const first = await mine();
+ok(first.length === 3, `three tasks today ${first}`);
+
+await press('n');
+const at = () => a.locator('.arow.current .atitle').textContent();
+const to = async (t) => { await press('n', 'p', 'p', 'p', 'p'); for (let i = 0; i < 12 && !(await a.locator('.arow.current').count() && await at() === t); i++) await press('n'); };
+await to('TODO One');
+await press('E');
+ok(/First line\s*Second line/.test(await a.innerText()) && !/Effort/.test(await a.innerText()), 'E shows the text of an entry without its drawer');
+await press('1', 'E');
+ok(!/Second line/.test(await a.innerText()), 'a number is the most lines');
+await press('0', 'E');
+ok(!/First line/.test(await a.innerText()), 'and 0 turns it off');
+
+await press('Alt+ArrowDown');
+const moved = await mine();
+ok(moved.join() !== first.join() && await at() === 'TODO One', `M-down moves the line, and it stays current ${moved}`);
+await press('r');
+ok((await mine()).join() === first.join(), 'r puts the lines in order again');
+
+await to('TODO One');
+const shown = async () => (await a.locator('.apeek').isVisible() ? a.locator('.apeek pre').textContent() : null);
+await press('Space');
+ok(/^\*\* TODO One\nSCHEDULED[\s\S]*Second line$/.test(await shown()) && /x\.org/.test(await a.locator('.apeek').innerText()), `SPC shows the entry in its file ${await shown()}`);
+await press('n');
+ok(/TODO One/.test(await shown()), 'and it stays while the row moves');
+await press('F');
+ok(/TODO Two/.test(await shown()), 'F shows the highlighted entry');
+await press('p');
+ok(/TODO One/.test(await shown()), 'and follows the row');
+await a.locator('.arow', { hasText: 'TODO Three' }).click();
+ok(/TODO Three/.test(await shown()) && await at() === 'TODO Three', 'with F on, a tap shows the entry');
+await page.screenshot({ path: process.env.SHOT ?? '/dev/null', type: 'png' }).catch(() => {});
+await press('o');
+ok(await shown() === null, 'o closes the pane');
+await press('n');
+ok(await shown() === null, 'and ends Follow');
+await to('TODO One');
+await press('Control+c', 'Control+x', '<');
+ok((await mine()).join() === 'TODO One' && /One only/.test(await a.innerText()), `C-c C-x < limits the agenda to the subtree (${await message()}) ${await titles()} ${await a.locator('.atitlebar').innerText()}`);
+await press('Control+c', 'Control+x', '>');
+ok((await mine()).length === 3, 'C-c C-x > lifts the limit');
+
+await press('~', 't'); await answer('1');
+ok((await mine()).length === 1, '~ limits how many entries show');
+await press('Control+u', '~');
+ok((await mine()).length === 3, 'C-u ~ takes the limits away');
+
+await press('H');
+ok(/Dec 25, 2026: Christmas/.test(await top().locator('textarea').inputValue()), 'H lists the holidays');
+await btn('Close').click();
+await press('M');
+ok(/Full Moon/.test(await top().locator('textarea').inputValue()), 'M lists the phases of the moon');
+await btn('Close').click();
+
+await press('i', 'w'); await answer('Weekly thing');
+ok((await titles()).some((t) => /Weekly thing/.test(t)), `i adds a diary entry, and the agenda shows it ${await titles()} ${await message()}`);
+
+const views = async (...names) => { await a.getByRole('button', { name: 'Views', exact: true }).click(); for (const n of names) { await top().getByRole('button', { name: n }).click(); await page.waitForTimeout(150); } };
+await views();
+ok(await top().locator('.item').count() === 8, `Views has eight rows ${await top().locator('.item').count()}`);
+await btn('Dismiss').click();
+await views(/^Show/, /^Follow/, /^Entry text/);
+ok(/Follow\s*On/.test(await top().innerText()), 'Show stays open and says what is on');
+await btn('‹ Views').click();
+ok(/Entry text, Follow/.test(await top().innerText()), 'Views names what Show has on');
+await btn('Dismiss').click(); await page.waitForTimeout(300);
+ok(/First line/.test(await a.innerText()), 'the changes count when the sheet closes');
+await a.locator('.arow', { hasText: 'TODO Two' }).click();
+ok(/TODO Two/.test(await shown()), 'Follow from Views shows the entry tapped');
+await views(/^Show/, /^Follow/, /^Entry text/); await btn('Dismiss').click(); await page.waitForTimeout(300);
+ok(await shown() === null, 'and off again closes the pane');
+await to('TODO One');
+await views(/^Limit/, 'Only the highlighted subtree'); await page.waitForTimeout(200);
+ok((await mine()).join() === 'TODO One', 'Limit takes the highlighted subtree');
+await views(/^Limit/, 'All agenda files'); await page.waitForTimeout(200);
+ok((await mine()).length === 3, 'and gives all the files back');
+await views(/^Limit/, /^Show at most/, 'TODO entries'); await answer('2');
+ok(/Show at most\s*2 TODO entries/.test(await top().innerText()), 'Limit shows the number');
+await btn('Dismiss').click(); await page.waitForTimeout(300);
+ok((await mine()).length === 2, 'a limit from Views counts');
+await press('Control+u', '~');
+await views('Add a view below', 'TODO list'); await page.waitForTimeout(300);
+ok(/Global list of TODO/.test(await a.innerText()) && (await mine()).length === 6, 'Add a view below adds the TODO list');
+await press('q');
+
+// a source block
+await page.click('#btn-files'); await btn('New').click(); await page.waitForTimeout(200);
+await page.fill('#editor', '#+name: sum\n#+begin_src emacs-lisp :reslts value\n(+ 1 2)\n#+end_src\n\n#+RESULTS: sum\n: 3\n');
+await page.waitForTimeout(400);
+const goto = (line) => page.evaluate((n) => { const e = document.getElementById('editor'); const p = e.value.split('\n').slice(0, n).join('\n').length + (n ? 1 : 0); e.focus(); e.setSelectionRange(p, p); }, line);
+await goto(1); await press('c');
+ok(/":reslts" is suspiciously close to ":results"/.test(await message()), `c finds a misspelled header argument (${await message()})`);
+await goto(1); await press('a');
+ok(/^[0-9a-f]{40}$/.test((await message()).trim()), 'a shows the hash');
+await goto(1); await press('h');
+ok(/Go to a source block by name/.test(await top().innerText()), 'h lists the keys');
+await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+await goto(1); await press('I');
+ok(/Lang: emacs-lisp\nName: sum/.test(await top().locator('textarea').inputValue()), 'I shows how the block runs');
+await btn('Close').click();
+await goto(1); await press('o'); await page.waitForTimeout(300);
+ok(await page.locator('#editor').inputValue() === '3\n', 'o opens the result');
+ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
+await close();
+process.exit(failed ? 1 : 0);

@@ -135,6 +135,11 @@ export function defineFunctions(text) {
   }
 }
 
+/** Where calendar-date-style comes from; it also orders the month, day and year in diary-date, diary-anniversary, diary-block and diary-cyclic, as the Emacs manual says. */
+export const calendarStyle = { of: () => 'american' };
+let styleNow = null; // the style of the diary being read, when it is given
+const ORDER = { american: [0, 1, 2], european: [1, 0, 2], iso: [1, 2, 0] };
+
 export function ev(form, date, env = new Map()) {
   if (isSym(form) && env.has(form.sym)) return env.get(form.sym);
   if (form === null || form === true || typeof form === 'number' || typeof form === 'string') return form;
@@ -151,6 +156,7 @@ export function ev(form, date, env = new Map()) {
   const val = (i) => ev(args[i], date, env);
   const progn = (forms, scope = env) => { let r = null; for (const f of forms) r = ev(f, date, scope); return r; };
   const [mo, d, y] = date;
+  const dated = (at) => ORDER[styleNow ?? calendarStyle.of()].map((k) => val(at + k)); // month, day and year from three arguments
   const wild = (a, v) => a === true || a === null && false || (Array.isArray(a) ? a.includes(v) : a === v);
   switch (name) {
     case 'and': { let r = true; for (const a of args) { r = ev(a, date, env); if (!truthy(r)) return null; } return r; }
@@ -170,12 +176,13 @@ export function ev(form, date, env = new Map()) {
     case 'calendar-extract-day': return val(0)[1];
     case 'calendar-extract-year': return val(0)[2];
     case 'calendar-day-of-week': { const [m, dd, yy] = val(0); return dowOfDate(yy, m, dd); }
-    case 'diary-date': return wild(val(0), mo) && wild(val(1), d) && wild(val(2), y) ? true : null;
-    case 'diary-block': { const t = absDay(y, mo, d); return t >= absDay(val(2), val(0), val(1)) && t <= absDay(val(5), val(3), val(4)) ? true : null; }
-    case 'diary-cyclic': { const n = val(0); const diff = absDay(y, mo, d) - absDay(val(3), val(1), val(2)); return diff >= 0 && diff % n === 0 ? true : null; }
+    case 'diary-date': { const [m1, d1, y1] = dated(0); return wild(m1, mo) && wild(d1, d) && wild(y1, y) ? true : null; }
+    case 'diary-block': { const t = absDay(y, mo, d); const [[m1, d1, y1], [m2, d2, y2]] = [dated(0), dated(3)]; return t >= absDay(y1, m1, d1) && t <= absDay(y2, m2, d2) ? true : null; }
+    case 'diary-cyclic': { const n = val(0); const [m1, d1, y1] = dated(1); const diff = absDay(y, mo, d) - absDay(y1, m1, d1); return diff >= 0 && diff % n === 0 ? true : null; }
     case 'diary-anniversary': {
-      if (val(0) !== mo || val(1) !== d) return null;
-      const years = y - val(2);
+      const [m1, d1, y1] = dated(0);
+      if (m1 !== mo || d1 !== d) return null;
+      const years = y - y1;
       return years < 0 ? null : { anniversary: years };
     }
     case 'diary-float': {
@@ -284,7 +291,12 @@ const tidy = (text, m) => `${text.slice(0, m.index)}${text.slice(m.index + m[0].
  * forms and then the file; text is what the entry says.
  * @returns {{ y: number, m: number, d: number, text: string, line: number }[]}
  */
-export function diaryEntries(text, start, days, { style = 'american', sexpOnly = false } = {}) {
+export function diaryEntries(text, start, days, { style = calendarStyle.of(), sexpOnly = false } = {}) {
+  const was = styleNow;
+  styleNow = style;
+  try { return entriesOf(text, start, days, style, sexpOnly); } finally { styleNow = was; }
+}
+function entriesOf(text, start, days, style, sexpOnly) {
   const entries = parseDiary(text, style).filter((e) => !sexpOnly || e.sexp !== null);
   const out = [];
   const t0 = absDay(start.y, start.m, start.d);

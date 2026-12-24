@@ -111,7 +111,7 @@ function headings(files, archived = false, skip = null, want = () => true, rules
       // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view, except when `archived` (org-agenda-archives-mode) asks for them.
       let skipped = false;
       for (let x = h; x; x = x.parent) if ((x.comment && !comments) || (!archived && (x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')))) skipped = true;
-      if (skipped || h.line < skipUntil) continue;
+      if (skipped || h.line < skipUntil || (f.within && (h.line < f.within.from || h.line >= f.within.to))) continue; // org-agenda-set-restriction-lock
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
       const hd = { file: fi, category: categoryOf(h), line: h.line, h: h.comment ? Object.assign(Object.create(h), { title: `COMMENT ${h.title}`.trimEnd() }) : h, a, own, text: f.text, lines, order: out.length };
@@ -432,6 +432,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
   files.forEach((f, i) => {
     if (!f.text.includes('%%(')) return;
     for (const e of diaryEntries(f.text, { y: from.getUTCFullYear(), m: from.getUTCMonth() + 1, d: from.getUTCDate() }, days, { sexpOnly: true })) {
+      if (f.within && (e.line < f.within.from || e.line >= f.within.to)) continue;
       for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: i, line: e.line, category: f.category, todo: null, priority: null, title: l.text, tags: [], itags: [], effort: null, text: l.text, done: false, kind: 'sexp', label: '', clock: l.time ? timeLabel(l) : '', late: 0, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
     }
   });

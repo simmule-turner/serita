@@ -110,6 +110,9 @@ C-c C-v d with the cursor on the line (setq y (* x 2)) splits the block there in
 (+ x y)
 #+end_src
 
+* Look at a block
+In any block above, C-c C-v I shows its header arguments and C-c C-v o opens its result. C-c C-v g goes to a block by name; type its first letters. C-c C-v j adds a header argument, such as :results and output, and C-c C-v c says when one is misspelled.
+
 * Buffer and heading functions
 :PROPERTIES:
 :OWNER: me

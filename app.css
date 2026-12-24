@@ -165,6 +165,12 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .atitlebar.withtag { display: flex; align-items: center; justify-content: center; }
 .atext { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .abody { overflow-y: auto; flex: 1; touch-action: pan-y; }
+.apeek { flex: 0 0 40%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.apeekhead button.dismiss { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
+.apeekname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apeek[hidden] { display: none; }
+.apeekhead { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-neutral); font-size: 13px; font-weight: 500; }
+#layer .sheet.agenda .apeek pre.mono { flex: 1; min-height: 0; margin: 0; padding: 8px 20px; border: 0; border-radius: 0; overflow: auto; touch-action: pan-x pan-y; }
 .aday { padding: 6px 12px; background: var(--bg-neutral); font-weight: 500; font-size: 13px; }
 .aday.today { color: var(--text-accent); }
 .arow { display: flex; justify-content: flex-start; gap: 1ch; width: 100%; text-align: left; padding: 8px 12px 8px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; align-items: baseline; }
@@ -173,7 +179,8 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .atime { width: 11ch; }
 .acol.late, .atime.late { color: var(--text-danger); }
 .atitle { min-width: 0; overflow-wrap: anywhere; }
-.arow.blocked .atitle, .arow.blocked .acol, .arow.blocked .atags { color: var(--text-secondary); opacity: 0.65; }
+.sheet:focus { outline: none; }
+.arow.blocked .atitle, .arow.blocked .acol, .arow.blocked .atags { color: var(--text-secondary); }
 .arow.habit { flex-wrap: wrap; }
 .actx { flex: 1 0 100%; display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); }
 .actxl { overflow-wrap: anywhere; padding: 2px 0 0 1ch; }
@@ -526,3 +533,4 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #layer .sheet.agenda .abar { margin: 0 20px; padding: 6px 0; } /* the bars start where the title does, as the Calendar's do inside its own padding */
 #layer .sheet.calendar .abar { padding: 6px 0; }
 #layer .sheet.agenda .abar button { padding: 0 8px; }
+.sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
