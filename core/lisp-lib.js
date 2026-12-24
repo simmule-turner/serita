@@ -272,7 +272,7 @@ export function makeLib({ callFn, folding }) {
     delete: (el, l) => (typeof l === 'string' || l === null ? l : fromSeqLike(l, seqOf(l).filter((y) => !equal(el, y)))), remove: (el, l) => fromSeqLike(l, seqOf(l).filter((y) => !equal(el, y))),
     delq: (el, l) => nilIf(listItems(l).filter((y) => !eq(el, y))), remq: (el, l) => nilIf(listItems(l).filter((y) => !eq(el, y))),
     'delete-dups': (l) => { const out = []; for (const x of listItems(l)) if (!out.some((y) => equal(x, y))) out.push(x); return nilIf(out); },
-    'plist-get': (pl, k) => { const a = listItems(pl); for (let i = 0; i < a.length; i += 2) if (eq(a[i], k)) return a[i + 1] ?? null; return null; },
+    'plist-get': (pl, k) => { const a = Array.isArray(pl) && !pl.vector ? pl : []; for (let i = 0; i < a.length; i += 2) if (eq(a[i], k)) return a[i + 1] ?? null; return null; },
     'plist-put': (pl, k, v) => { const a = [...listItems(pl)]; for (let i = 0; i < a.length; i += 2) if (eq(a[i], k)) { a[i + 1] = v; return a; } return [...a, k, v]; },
     'plist-member': (pl, k) => { const a = listItems(pl); for (let i = 0; i < a.length; i += 2) if (eq(a[i], k)) return nilIf(a.slice(i)); return null; },
     'number-sequence': (from, to, inc) => {
@@ -323,6 +323,7 @@ export function makeLib({ callFn, folding }) {
 
     // characters and strings
     concat: (...a) => a.map((x) => (typeof x === 'string' ? x : x === null ? '' : String.fromCodePoint(...items(x)))).join(''),
+    'substring-no-properties': (...a) => lib.substring(...a),
     substring: (t, from = 0, to = null) => {
       const x = typeof t === 'string' ? [...t] : wrongType('stringp', t); const n = x.length;
       const f = from === null ? 0 : from < 0 ? n + from : from; const e = to === null ? n : to < 0 ? n + to : to;

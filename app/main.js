@@ -96,6 +96,7 @@ import { createAlerts, apptEntries, apptTimes, effortLeft, effortText } from '..
 import { rowShows, rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { AGENDA_ROWS, rowId } from '../core/agenda-rows.js';
 import { EXPORT_ROWS } from '../core/export-rows.js';
+import { createExportLisp } from '../core/export-lisp.js';
 import { exportVars } from '../core/export-vars.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
 import { createBabel } from './ui/babel.js';
@@ -114,7 +115,7 @@ import { parseStrategy } from '../core/agenda-sort.js';
 import { createSyncing } from './ui/syncing.js';
 import { agendaIcs } from '../core/sync-agenda.js';
 import { importIcs } from '../core/import-ics.js';
-import { ExportError, expandDocument } from '../core/export-common.js';
+import { ExportError, editScope, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
 import { configurePriority, cookieOf, parseCode, priorityList, inRange, priorityRange } from '../core/priority.js';
 import { DEFAULT_GRID, DEFAULT_NOW, parseTimeGrid } from '../core/timegrid.js';
@@ -676,24 +677,28 @@ function locateBrokenLink(e, text) {
 }
 
 async function runExport(b0) {
-  const source = await attach.expandLinks(b0.text).catch(() => b0.text);
+  let source = await attach.expandLinks(b0.text).catch(() => b0.text);
+  if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
+  // the scope, as lines of the buffer's text
+  let subtree = null; let shownLines = null;
+  if (exportChoice.scope === 'subtree') {
+    const all = source.split('\n');
+    subtree = Math.min(kindAtCursor().line, all.length - 1);
+    while (subtree >= 0 && !/^\*+[ \t]/.test(all[subtree])) subtree--;
+    if (subtree < 0) throw new Error('Not in a subtree');
+  }
+  if (exportChoice.visible) { const hidden = hiddenLines(analyze(source).foldables, b0.folds); shownLines = new Set(source.split('\n').map((_, i) => i).filter((i) => !hidden.has(i))); }
+  const lisp = ['html', 'latex', 'ascii'].includes(exportChoice.format) ? createExportLisp({ functions: initResult.functions ?? '', forms: initResult.exports ?? '' }) : null;
+  lisp?.begin(exportChoice.format);
+  if (lisp?.hasProcessing()) ({ text: source, subtree, visible: shownLines } = editScope(source, { subtree, visible: shownLines }, (t) => lisp.beforeProcessing(t)));
   const origin = []; // Babel writes results into a copy of the text: origin[n] is the line of `source` that line n of the copy came from
   const b = { ...b0, text: await babelUI.prepareExport(source, origin) };
-  const copyLine = (line) => { const n = origin.indexOf(line); return n < 0 ? Math.min(line, origin.length - 1) : n; };
-  if (exportChoice.format === 'ics-agenda') { const files = await agendaCalendars(); return { text: files.map((f) => `${f.name}\n${f.text}`).join('\n'), files, ext: 'ics', type: 'text/calendar' }; }
   const lines = b.text.split('\n');
-  const o = { body: exportChoice.body, user: user.full, report: (what) => dlog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '' };
-  if (exportChoice.scope === 'subtree') {
-    const at = copyLine(kindAtCursor().line);
-    let i = Math.min(at, lines.length - 1);
-    while (i >= 0 && !/^\*+[ \t]/.test(lines[i])) i--;
-    if (i < 0) throw new Error('Not in a subtree');
-    o.subtree = i;
-  }
-  if (exportChoice.visible) {
-    const hidden = hiddenLines(analyze(source).foldables, b.folds);
+  const o = { body: exportChoice.body, user: user.full, report: (what) => dlog(what), readFile: await includeReader(b), base: b.name ? parseName(b.name).path : '', lisp };
+  if (subtree !== null) { const n = origin.indexOf(subtree); o.subtree = n < 0 ? Math.min(subtree, origin.length - 1) : n; }
+  if (shownLines) {
     let shown = true; // a line Babel wrote in is as visible as the line before it
-    o.visible = new Set(lines.map((_, i) => i).filter((i) => { if (origin[i] !== null) shown = !hidden.has(origin[i]); return shown; }));
+    o.visible = new Set(lines.map((_, i) => i).filter((i) => { if (origin[i] !== null) shown = shownLines.has(origin[i]); return shown; }));
   }
   if (exportChoice.format === 'ics' || exportChoice.format === 'vcf') {
     let region = lines;

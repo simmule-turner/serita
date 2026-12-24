@@ -5,13 +5,16 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, formatTime, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, formatTime, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, headArgs, LEFT_OUT, filteredObject, through } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { fillIn, fillNamed } from './export-vars.js';
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const NBSP = '&#xa0;';
+/** A planning line, with p:t. */
+const planningHtml = (line) => `<p><span class="timestamp-wrapper">${planningParts(line).map(([word, stamp, gap]) => `<span class="timestamp-kwd">${word}:</span> <span class="timestamp">${escapeHtml(stamp)}${gap}</span>`).join(' ')}</span></p>\n`;
+
 /** How a tag without contents ends: " />" in XHTML, ">" in any other kind of HTML. */
 const end = (ctx) => (/^xhtml/.test(ctx.o.doctype) ? ' />' : '>');
 /** The kinds of document: the DOCTYPE line of each (the public identifiers are those the W3C lists). */
@@ -47,26 +50,36 @@ function plain(s, ctx) {
   let i = 0;
   let text = '';
   const flush = () => { if (text) { out += escapeHtml(text); text = ''; } };
-  while (i < s.length) {
+  // with filters, the text between two objects goes through the one for plain text, and each object through its own with the spaces after it
+  let mark = 0; let kind = null;
+  const close = () => { if (ctx.filters && out.length > mark) out = out.slice(0, mark) + through(ctx, 'plain-text', out.slice(mark)); mark = out.length; };
+  const is = (k) => { if (ctx.filters) { close(); kind = k; } };
+  const note = () => {
+    if (!kind) return;
+    while (s[i] === ' ' || s[i] === '\t') out += s[i++];
+    if (kind === 'line-break' && s[i] === '\n') out += s[i++];
+    out = out.slice(0, mark) + through(ctx, kind, out.slice(mark)); mark = out.length; kind = null;
+  };
+  for (; i < s.length; note()) {
     const rest = s.slice(i);
     const c = s[i];
     let m;
     if (c === '\\') {
-      if (o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); out += escapeHtml(m[0]); i += m[0].length; continue; }
+      if (o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); is('latex-fragment'); out += escapeHtml(m[0]); i += m[0].length; continue; }
       if (!o.tex && (m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; while (s[i] === ' ') i++; continue; }
-      if (rest.startsWith('\\\\') && /^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += `<br${end(ctx)}`; continue; } // with preserved breaks the line end gives the break
-      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
-      if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
+      if (rest.startsWith('\\\\') && /^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); is('line-break'); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += `<br${end(ctx)}`; continue; } // with preserved breaks the line end gives the break
+      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); is('entity'); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
+      if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && ENTITIES[m[1]] && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) { flush(); is('entity'); out += ENTITIES[m[1]].html; i += m[0].length; continue; }
       if (o.tex === false && (m = /^\\([a-zA-Z]+)(?:\[[^\][\n{}]*\]|\{[^{}\n]*\})+/.exec(rest)) && !ENTITIES[m[1]]) { i += m[0].length; while (s[i] === ' ') i++; continue; }
       if (rest[1] === '-' && o['-']) { flush(); out += '&#x00ad;'; i += 2; continue; }
     }
-    if (c === '$' && o.tex !== undefined && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\[${m[1]}\\]`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue; }
+    if (c === '$' && o.tex !== undefined && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.tex || o.texVerbatim) is('latex-fragment'); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\[${m[1]}\\]`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue; }
     if (c === '$' && o.tex !== undefined && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
-      flush(); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
+      flush(); if (o.tex || o.texVerbatim) is('latex-fragment'); if (o.texVerbatim) out += escapeHtml(m[0]); else if (o.tex) out += escapeHtml(`\\(${m[1]}\\)`); i += m[0].length; if (!o.tex) while (s[i] === ' ') i++; continue;
     }
-    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); if (o.stat !== false) out += `<code>${m[0]}</code>`; i += m[0].length; if (o.stat === false) while (s[i] === ' ') i++; continue; }
+    if (c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); if (o.stat !== false) { is('statistics-cookie'); out += `<code>${m[0]}</code>`; } i += m[0].length; if (o.stat === false) while (s[i] === ' ') i++; continue; }
     if (c === '<' && (m = /^<%%\(.*?\)>/.exec(rest))) { // a diary expression is a timestamp too
-      flush(); out += `<span class="timestamp-wrapper"><span class="timestamp">${escapeHtml(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}</span></span>`; i += m[0].length; continue;
+      flush(); is('timestamp'); out += `<span class="timestamp-wrapper"><span class="timestamp">${escapeHtml(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}</span></span>`; i += m[0].length; continue;
     }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let stamp = m[0];
@@ -76,7 +89,7 @@ function plain(s, ctx) {
       if (r && r[1] === m[1]) { range = r[0]; tail = tail.slice(r[0].length); }
       const sp = /^[ ]*/.exec(tail)[0];
       const shown = escapeHtml(stamp) + (range ? `&#x2013;${escapeHtml(range.slice(2))}` : '');
-      flush();
+      flush(); is('timestamp');
       out += `<span class="timestamp-wrapper"><span class="timestamp">${shown}${sp}</span></span>`;
       i += m[0].length + (range ? range.length : 0);
       continue;
@@ -84,14 +97,14 @@ function plain(s, ctx) {
     if ((c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^']) {
       m = /^[_^]\{([^{}]*)\}/.exec(rest);
       if (!m && o['^'] === true) m = /^[_^](\*|[+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
-      if (m) { flush(); out += `<${c === '_' ? 'sub' : 'sup'}>${plain(m[1], ctx)}</${c === '_' ? 'sub' : 'sup'}>`; i += m[0].length; continue; }
+      if (m) { flush(); is(c === '_' ? 'subscript' : 'superscript'); out += `<${c === '_' ? 'sub' : 'sup'}>${plain(m[1], ctx)}</${c === '_' ? 'sub' : 'sup'}>`; i += m[0].length; continue; }
     }
     if (o['-']) {
       const sp = SPECIALS.find(([re]) => re.test(rest));
       if (sp) { flush(); out += sp[1]; i += /^(-+|\.+)/.exec(rest)[0].length === 3 || sp[1].includes('2014') || sp[1].includes('2026') ? 3 : 2; continue; }
     }
     if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
-      flush(); const keep = /:exports\s+(?:code|both)/.test(m[2] ?? ''); if (keep) out += `<code class="src src-${escapeHtml(m[1])}">${escapeHtml(m[3])}</code>`; i += m[0].length; if (!keep) while (s[i] === ' ') i++; continue;
+      flush(); const keep = /:exports\s+(?:code|both)/.test(m[2] ?? ''); if (keep) is('inline-src-block'); if (keep) out += `<code class="src src-${escapeHtml(m[1])}">${escapeHtml(m[3])}</code>`; i += m[0].length; if (!keep) while (s[i] === ' ') i++; continue;
     }
     if (o["'"] && c === "'") { flush(); out += '&rsquo;'; i++; continue; }
     if (o["'"] && c === '"') {
@@ -103,7 +116,7 @@ function plain(s, ctx) {
     if (c === '\n' && o.nl) { flush(); out += `<br${end(ctx)}\n`; i++; continue; }
     text += c; i++;
   }
-  flush();
+  flush(); close();
   return out;
 }
 
@@ -125,6 +138,7 @@ function linkHtml(l, text, ctx) {
   const type = l.type;
   const withDesc = l.desc !== undefined;
   const path = l.path ?? '';
+  if (ctx.lisp) { const own = ctx.lisp.link(type, path, () => (l.desc !== undefined ? inline(l.desc, ctx) : null)); if (own !== null) { ctx.kept = own === ''; return own; } }
   // a description that opens another bracket link is shown as text, with nothing in it made a link
   const render = () => { if (!withDesc) return null; const was = ctx.inDesc; ctx.inDesc = l.desc.includes('[['); try { return inline(l.desc, ctx); } finally { ctx.inDesc = was; } };
   const images = ctx.o.v['org-html-inline-images'];
@@ -185,7 +199,7 @@ function linkHtml(l, text, ctx) {
 /** The HTML for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
 export function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
+  const found0 = withSnippets(s, scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o)), scanEmphasis(s, []).filter((e) => e.kind === 'verbatim' || e.kind === 'code'));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph: emph0 } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const emph = ctx.o['*'] === false ? emph0.filter((e) => e.kind === 'verbatim' || e.kind === 'code') : emph0;
@@ -198,7 +212,8 @@ export function inline(str, ctx) {
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
     const before = out.length;
     if (it.obj) {
-      if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') {
+      if (it.kind === 'snippet') out += it.backend === 'html' ? it.value : '';
+      else if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') {
         const l = it.kind === 'bracket' ? it : { ...it, desc: undefined };
         out += linkHtml(it.kind === 'bracket' ? l : { type: it.type, path: it.path }, null, ctx);
       } else if (it.kind === 'target') out += `<a ${anchor(ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(it.name), ctx)}></a>`;
@@ -222,7 +237,9 @@ export function inline(str, ctx) {
       }
     }
     pos = it.end;
-    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
+    if (ctx.filters && (out.length > before || !it.obj)) ({ out, pos } = filteredObject(ctx, it, out, before, s, pos));
+    else if (ctx.kept) ctx.kept = false; // a link whose function gave an empty string leaves the spaces
+    else if (it.obj && out.length === before && /\s$/.test(ctx.filters ? s.slice(0, it.start) : out)) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed object after a space takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;
@@ -261,13 +278,28 @@ function renderTable(el, ctx) {
   const hasHeader = groups.length > 1;
   const v = ctx.o.v;
   const rowHeads = v['org-html-table-use-header-tags-for-first-column'];
-  const cell = (c, tag, j) => {
+  const cell = (c0, tag, j) => {
+    const shown = c0 === '' ? '' : inline(c0, ctx);
+    const c = shown.trim() === '' ? NBSP : shown;
     const place = v['org-html-table-align-individual-fields'] ? ` class="org-${align[j] ?? 'left'}"` : '';
     const [open, close] = v[tag === 'th' ? 'org-html-table-header-tags' : 'org-html-table-data-tags'];
-    if (tag === 'td' && j === 0 && rowHeads) { const [first, last] = v['org-html-table-header-tags']; return `${fillIn(first, 'row', place)}${c === '' ? NBSP : inline(c, ctx)}${last}`; }
-    return `${tag === 'th' ? fillIn(open, 'col', place) : fillIn(open, place)}${c === '' ? NBSP : inline(c, ctx)}${close}`;
+    if (tag === 'td' && j === 0 && rowHeads) { const [first, last] = v['org-html-table-header-tags']; return through(ctx, 'table-cell', `\n${fillIn(first, 'row', place)}${c}${last}`); }
+    return through(ctx, 'table-cell', `\n${tag === 'th' ? fillIn(open, 'col', place) : fillIn(open, place)}${c}${close}`);
   };
-  const rowHtml = (r, tag) => `${v['org-html-table-row-open-tag']}\n${Array.from({ length: r.length }, (_, j) => cell(r[j] ?? '', tag, j)).join('\n')}\n${v['org-html-table-row-close-tag']}`;
+  // what a function for the tags of a row gets: the row and its group by number, then whether it starts and ends the group and the table, as Emacs says it
+  const place = [];
+  body.forEach((r, k) => {
+    if (r === 'hline') return;
+    const before = body.slice(0, k);
+    const group = 1 + before.filter((x, i) => x === 'hline' && before.slice(0, i).some((y) => y !== 'hline') && before[i - 1] !== 'hline').length;
+    const edges = [...(body.slice(k + 1).some((x) => x !== 'hline') ? [] : ['bottom']), ...(body[k + 1] === 'hline' ? ['below'] : []), ...(before.some((x) => x !== 'hline') ? [] : ['top']), ...(body[k - 1] === 'hline' ? ['above'] : [])];
+    const from = (...names) => { const name = names.find((x) => edges.includes(x)); return name ? edges.slice(edges.indexOf(name)).map((sym) => ({ sym })) : null; };
+    place.push([place.length, group, from('top', 'above'), from('bottom', 'below'), edges.join() === 'below,top' ? true : null, edges.join() === 'bottom,above' ? true : null]);
+  });
+  let rowAt = 0;
+  const rowTag = (name, at) => (v[name].fn ? (ctx.lisp.known(v[name]) ? ctx.lisp.text(v[name], ...place[at]) : ctx.lisp.typed('sequencep', v[name].fn)) : v[name]);
+  const rowHtml = (r, tag) => { const at = rowAt++; const inside = Array.from({ length: r.length }, (_, j) => cell(r[j] ?? '', tag, j)).join(''); return `${rowTag('org-html-table-row-open-tag', at)}${inside}\n${rowTag('org-html-table-row-close-tag', at)}`; };
+  const groupHtml = (g, tag, cellTag) => g.map((r, k) => through(ctx, 'table-row', `${k ? '' : `<${tag}>\n`}${rowHtml(r, cellTag)}\n${k === g.length - 1 ? `</${tag}>\n` : ''}`)).join('\n'); // the tags of a group belong to its first and last row
   const a = attrsOf(el.aff.attr_html);
   const caption = el.aff.caption;
   const id = a.id ? ` id="${escapeHtml(a.id)}"` : el.aff.name ? ` id="${elementId(el, '', ctx)}"` : '';
@@ -277,10 +309,9 @@ function renderTable(el, ctx) {
   align.forEach((x, j) => { if (j && starts.has(j)) columns.push([]); columns[columns.length - 1].push(`<col  class="org-${x}"${end(ctx)}`); });
   out += `\n\n${columns.map((g) => `<colgroup>\n${g.join('\n\n')}\n</colgroup>\n`).join('\n')}`;
   groups.forEach((g, k) => {
-    if (k === 0 && hasHeader) out += `<thead>\n${g.map((r) => rowHtml(r, 'th')).join('\n\n')}\n</thead>\n`;
-    else out += `<tbody>\n${g.map((r) => rowHtml(r, 'td')).join('\n\n')}\n</tbody>\n`;
+    out += k === 0 && hasHeader ? groupHtml(g, 'thead', 'th') : groupHtml(g, 'tbody', 'td');
   });
-  return `${out}</table>`;
+  return `${ended(out)}</table>`;
 }
 
 function renderItems(el, ctx, depth) {
@@ -304,16 +335,18 @@ function renderItems(el, ctx, depth) {
     els.forEach((e, k) => {
       // the first paragraph of an item goes without <p> only when nothing but a list follows it
       const bare = e.type === 'paragraph' && k === 0 && (els.length === 1 || (els.length === 2 && els[1].type === 'list'));
-      const h = bare ? inline(e.lines.map((l) => l.trim()).join('\n') + (ctx.o.nl ? '\n' : ''), ctx) : renderElement(e, ctx, els, k);
-      inner += (inner && !inner.endsWith('\n') ? '\n' : '') + h + (bare ? '' : '\n' + '\n'.repeat(e.postBlank));
+      const h = bare ? inline(e.lines.map((l) => l.trim()).join('\n') + (ctx.o.nl || ctx.filters ? '\n' : ''), ctx).replace(ctx.filters ? /\n$/ : /$^/, '') : renderElement(e, ctx, els, k);
+      if (h === null && ctx.filters) return;
+      inner += (inner && !inner.endsWith('\n') ? '\n' : '') + through(ctx, elementKind(e), `${h}\n${'\n'.repeat(e.postBlank)}`).replace(bare ? /\n+$/ : /$^/, '');
     });
     inner = inner.replace(/\s+$/, '');
     const pb = it.post ? '\n'.repeat(it.post) : '';
-    if (kind === 'dl') out += `<dt${cls}>${box}${term !== null ? inline(term, ctx) : '(no term)'}</dt><dd>${inner}</dd>\n${pb}`;
-    else out += `<li${term !== null ? ` id="${escapeHtml(term)}"` : ''}${cls}${value}>${box}${inner}</li>\n${pb}`;
+    out += through(ctx, 'item', kind === 'dl' ? `<dt${cls}>${box}${term !== null ? inline(term, ctx) : '(no term)'}</dt><dd>${inner}</dd>\n${pb}` : `<li${term !== null ? ` id="${ctx.filters ? inline(term, ctx) : escapeHtml(term)}"` : ''}${cls}${value}>${box}${inner}</li>\n${pb}`);
   }
-  return `${out}</${kind}>`;
+  return `${ctx.filters ? ended(out) : out}</${kind}>`;
 }
+/** A text that ends in a line break: what a filter gives may not. */
+const ended = (t) => (t === '' ? t : `${t.replace(/\n+$/, '')}\n`);
 
 function srcCode(lines, args, ctx, kind = 'src') {
   const code = codeLines(lines, args, ctx.codeState, kind);
@@ -351,8 +384,9 @@ function renderBlock(el, ctx, siblings, k) {
     return out === '' ? null : out;
   }
   if (kind === 'example') return textArea(body, el) ?? `<pre class="example" id="${elementId(el, `ex:${body.join('\n')}`, ctx)}">\n${body.length ? srcCode(body, args, ctx, 'example') : '\n'}</pre>`;
-  if (kind === 'quote') return `<blockquote${attrString(attrsOf(el.aff.attr_html))}>\n${sub(body).trim() === '' ? 'nil' : sub(body)}</blockquote>`;
-  if (kind === 'center') return `<div class="org-center">\n${sub(body).trim() === '' ? 'nil' : sub(body)}</div>`;
+  const filled = () => { const t = sub(body); return t.trim() === '' && (!ctx.filters || body.every(isBlank)) ? 'nil' : t; };
+  if (kind === 'quote') return `<blockquote${attrString(attrsOf(el.aff.attr_html))}>\n${filled()}</blockquote>`;
+  if (kind === 'center') return `<div class="org-center">\n${filled()}</div>`;
   if (kind === 'verse') return `<p class="verse">\n${body.map((l) => inline(l.replace(/^[ ]+/, (sp) => '\u0001'.repeat(sp.length)), ctx).replace(/\u0001/g, NBSP) + `<br${end(ctx)}`).join('\n')}\n</p>`;
   if (kind === 'export') return /^html$/i.test(args) ? body.join('\n') : null;
   if (kind === 'comment') return null;
@@ -386,18 +420,20 @@ function renderElement(el, ctx, siblings = [], k = 0) {
         }
       }
       ctx.pAttr = a;
-      const body = inline(ctx.o.nl ? `${text}\n` : text, ctx);
+      const whole = ctx.o.nl || ctx.filters; // the line break at the end is part of the last text
+      const body = inline(whole ? `${text}\n` : text, ctx);
       ctx.pAttr = null;
-      return `<p${attrString(a)}>\n${body}${ctx.o.nl ? '' : '\n'}</p>`;
+      return `<p${attrString(a)}>\n${body}${whole ? '' : '\n'}</p>`;
     }
     case 'list': return renderItems(el, ctx, 0);
-    case 'inlinetask': { const inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); return `<div class="inlinetask">\n<b>${ctx.titleHtml(el.head)}</b><br />\n${inner ? `${inner}\n` : ''}</div>`; }
+    case 'inlinetask': { const plan = planningParts(el.lines[0]).length; const inner = `${plan && ctx.o.p ? through(ctx, 'planning', planningHtml(el.lines[0])) : ''}${renderElements(parseElements(plan ? el.lines.slice(1) : el.lines, ctx), ctx)}`.replace(/\n+$/, ''); const fn = ctx.o.v['org-html-format-inlinetask-function']; if (fn.fn) return ctx.lisp.text(fn, ...headArgs(el.head, ctx, false, inline(el.head.title, ctx)), inner ? `${inner}\n` : null, ctx.lisp.info()).replace(/\n+$/, '') || LEFT_OUT; return `<div class="inlinetask">\n<b>${ctx.titleHtml(el.head)}</b><br />\n${inner ? `${inner}\n` : ''}</div>`; }
     // an open clock ends in nil: org-html-clock prints its missing duration (conformance 0.1.246)
     case 'clock': return !ctx.o.c ? null : `<p>\n<span class="timestamp-wrapper">\n<span class="timestamp-kwd">CLOCK:</span> <span class="timestamp">${el.duration ? `${escapeHtml(el.stamp)} </span> <span class="timestamp">(${el.duration})</span>` : `${escapeHtml(el.stamp)}</span>nil`}\n</span>\n</p>`;
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k);
     case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return el.keep || !siblings[k - 1]?.aff?.results && !el.aff.results ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>${el.keep || k === siblings.length - 1 ? '' : '\n'}` : (el.keep ? `<pre class="example">\n${el.lines.map(escapeHtml).join('\n')}\n</pre>` : null);
-    case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; const inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); return inner === '' ? null : inner; }
+    case 'propdrawer': return el.lines.join('\n');
+    case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; let inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); const fn = ctx.o.v['org-html-format-drawer-function']; if (fn.fn) inner = ctx.lisp.text(fn, el.name, inner === '' ? null : `${inner}\n`).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return `<hr${end(ctx)}`;
     case 'latex-env': { if (!ctx.o.tex) return null; if (ctx.o.texVerbatim) return escapeHtml(el.lines.join('\n')); const t = el.aff.name && EQUATION.test(el.lines[0]) ? ctx.targets.get(el.aff.name.toLowerCase()) : null; return (t ? [el.lines[0], `\\label{${t.id}}`, ...el.lines.slice(1)] : el.lines).join('\n'); }
     case 'keyword': return el.key === 'html' ? el.value : null;
@@ -412,9 +448,11 @@ export function renderElements(els, ctx) {
     if (el.aff?.results) { if (!el.keep) return; }
     if (el.type === 'fndef') { ctx.defs.set(el.label, el); return; }
     const h = renderElement(el, ctx, els, k);
+    if (h === LEFT_OUT) return;
     if (h === null) { if (out) out += (el.type === 'comment' && els[k - 1]?.type === 'fixed' && !out.endsWith('\n\n') ? '\n' : '') + '\n'.repeat(el.postBlank); return; }
-    out += h + '\n' + '\n'.repeat(el.postBlank);
+    out += through(ctx, elementKind(el), `${h}\n${'\n'.repeat(el.postBlank)}`);
   });
+  if (ctx.filters && out) out = out.replace(/\n*$/, '\n'); // what a filter gives may end in no line break or in several
   // definitions that end a section leave no blank line behind
   return els.length && els[els.length - 1].type === 'fndef' ? out.replace(/\n+$/, '\n') : out;
 }
@@ -448,9 +486,10 @@ function headLines(text, key) {
   return out;
 }
 
-export function exportHtml(text, opts = {}) {
-  text = resolveAttachments(expandDocument(text, opts));
+export const exportHtml = (text, opts = {}) => exportWith('html', text, opts, htmlDocument);
+function htmlDocument(text, opts) {
   const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: 'html' });
+  ctx.lisp.document({ o, vars: o.v, render: (t) => inline(t, ctx), user: opts.user, email: opts.email, body: opts.body });
   o.doctype = (o.keywords.HTML_DOCTYPE ?? '').trim() || o.v['org-html-doctype'];
   const topLevel = o.v['org-html-toplevel-hlevel'];
   // a named table, listing or figure with a caption is linked by its number
@@ -485,6 +524,7 @@ export function exportHtml(text, opts = {}) {
       }
     }
   }
+  const ownProps = (els) => { if (ctx.propLines) els[0].type = 'propdrawer'; ctx.propLines = false; return els; }; // the properties are written as an export block that is an element of its own
   const sectionHtml = (lns, h) => {
     ctx.cur = h ?? null;
     let body = lns;
@@ -496,28 +536,30 @@ export function exportHtml(text, opts = {}) {
       let props = [];
       if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { const from = k + 1; while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; if (o.prop) props = exportedProperties(body.slice(from, k), o.prop); k++; }
       body = body.slice(k);
-      if (props.length) body = ['#+BEGIN_EXPORT html', `<pre class="example">\n${props.map(escapeHtml).join('\n')}\n</pre>`, '#+END_EXPORT', ...body];
+      if (props.length) body = ['#+BEGIN_EXPORT html', `<pre class="example">\n${props.map((p) => through(ctx, 'node-property', `${escapeHtml(p)}\n`)).map(ended).join('')}</pre>`, '#+END_EXPORT', ...body];
+      ctx.propLines = props.length > 0;
       if (o.p && planning.length) {
-        const order = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
-        const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
-        const spans = parts.map((p) => `<span class="timestamp-kwd">${p[1]}:</span> <span class="timestamp">${escapeHtml(p[2])}${p[3]}</span>`);
-        return `<p><span class="timestamp-wrapper">${spans.join(' ')}</span></p>\n` + renderElements(parseElements(body, ctx), ctx);
+        return through(ctx, 'planning', planningHtml(planning[0])) + renderElements(ownProps(parseElements(body, ctx)), ctx);
       }
     }
-    const els = parseElements(body, ctx);
+    const els = h ? ownProps(parseElements(body, ctx)) : parseElements(body, ctx);
     if (h && els.length) els[els.length - 1].postBlank = 0; // the blank lines at the end of a section are not its text
     return renderElements(els, ctx);
   };
 
+  const word = (t) => through(ctx, 'plain-text', escapeHtml(t));
   const titleHtml = (h, toc = false, plain = false) => {
     ctx.cur = h;
-    const todo = h.todo && o.todo ? `<span class="${o.doneKw.includes(h.todo) ? 'done' : 'todo'} ${escapeHtml((toc ? '' : o.v['org-html-todo-kwd-class-prefix']) + h.todo)}">${escapeHtml(h.todo)}</span> ` : '';
+    const todo = h.todo && o.todo ? `<span class="${o.doneKw.includes(h.todo) ? 'done' : 'todo'} ${escapeHtml((toc ? '' : o.v['org-html-todo-kwd-class-prefix']) + (ctx.filters ? word(h.todo).replace(/[^A-Za-z0-9_]/g, '_') : h.todo))}">${ctx.filters ? word(h.todo) : escapeHtml(h.todo)}</span> ` : '';
     const pri = h.priority && o.pri ? `<span class="priority">[${escapeHtml(h.priority)}]</span> ` : '';
     const tags = o.tags && !(toc && o.notInToc) && h.tags.length ? `${NBSP}${NBSP}${NBSP}<span class="tag">${h.tags.map((t) => `<span class="${escapeHtml((toc ? '' : o.v['org-html-tag-class-prefix']) + t)}">${escapeHtml(t)}</span>`).join(NBSP)}</span>` : '';
     ctx.inToc = toc;
     const title = inline(toc && h.props?.ALT_TITLE ? h.props.ALT_TITLE : h.title, ctx);
     ctx.inToc = false;
-    const all = `${todo}${pri}${title}${tags}`;
+    const fn = o.v['org-html-format-headline-function'];
+    const args = fn.fn && !plain ? headArgs(h, ctx, false, title) : null;
+    if (args && toc && o.notInToc) args[4] = null;
+    const all = args ? ctx.lisp.text(fn, ...args, toc ? { sym: ':section-number' } : ctx.lisp.info()) : `${todo}${pri}${title}${tags}`;
     return !toc && !plain && o.v['org-html-self-link-headlines'] ? `<a href="#${h.id}">${all}</a>` : all;
   };
 
@@ -527,7 +569,8 @@ export function exportHtml(text, opts = {}) {
   const lang = (o.keywords.LANGUAGE ?? 'en').trim();
   const T = (k) => translate(k, lang, 'html');
   const numberOf = (h) => (h.isNumbered ? `<span class="section-number-${h.depth + topLevel - 1}">${h.number}.</span> ` : '');
-  const headlineHtml = (h) => {
+  const headlineHtml = (h) => { const t = headlineText(h); return t === null ? null : through(ctx, 'headline', t); };
+  const headlineText = (h) => {
     const lvl = h.depth + topLevel - 1;
     const container = h.depth === 1 ? topContainer : 'div'; // only the outermost sections take it (conformance 0.1.220)
     if (h.archived) return `<${container} id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numberOf(h)}${titleHtml(h)}</h${lvl}>\n</${container}>\n`;
@@ -541,10 +584,10 @@ export function exportHtml(text, opts = {}) {
     const tid = h.props.CUSTOM_ID ? h.props.CUSTOM_ID : h.numPath ? h.numPath.join('-') : h.id;
     let out = `<${container} id="outline-container-${h.id}" class="outline-${lvl}">\n<h${lvl} id="${h.id}">${numSpan}${titleHtml(h)}</h${lvl}>\n`;
     const lowHtml = lowKids.length ? lowList(lowKids, h.numPath ? h.numPath.join('-') : h.id, lvl) : '';
-    if (h.lines.some((l) => !isBlank(l)) || kids.length) out += `<div class="outline-text-${lvl}" id="text-${tid}">\n${textHtml}</div>\n`;
+    if (h.lines.some((l) => !isBlank(l)) || kids.length) out += through(ctx, 'section', `<div class="outline-text-${lvl}" id="text-${tid}">\n${textHtml}</div>\n`);
     out += lowHtml;
     for (const c of highKids) out += headlineHtml(c);
-    return `${out}</${container}>\n`;
+    return `${ctx.filters ? ended(out) : out}</${container}>\n`;
   };
   const lowList = (list, parentTid, parentLvl) => {
     const tag = o.num === true || (typeof o.num === 'number' && list[0].depth <= o.num) ? 'ol' : 'ul'; // numbered headlines make a numbered list
@@ -553,7 +596,7 @@ export function exportHtml(text, opts = {}) {
       const own = sectionHtml(c.lines, c).replace(/\s+$/, '');
       const subs = c.children.filter((x) => !x.dropped);
       const tid = `${parentTid}-${k + 1}`;
-      out += `<li><a ${anchor(c.id, ctx)}></a>${titleHtml(c)}<br${end(ctx)}${own ? `\n<div class="outline-text-${parentLvl + 1}" id="text-${tid}">\n${own}\n</div>\n` : subs.length ? '\n' : ''}${subs.length ? lowList(subs, tid, parentLvl + 1) : ''}</li>\n`;
+      out += through(ctx, 'headline', `<li><a ${anchor(c.id, ctx)}></a>${titleHtml(c)}<br${end(ctx)}${own ? `\n<div class="outline-text-${parentLvl + 1}" id="text-${tid}">\n${own}\n</div>\n` : subs.length ? '\n' : ''}${subs.length ? lowList(subs, tid, parentLvl + 1) : ''}</li>\n`);
     });
     return `${out}</${tag}>\n`;
   };
@@ -582,7 +625,7 @@ export function exportHtml(text, opts = {}) {
   // content: the text before the first headline, then the headlines
   const preEls = parseElements(pre, ctx);
   if (preEls.length) preEls[preEls.length - 1].postBlank = 0;
-  let content = renderElements(preEls, ctx);
+  let content = preEls.length ? through(ctx, 'section', renderElements(preEls, ctx)) : '';
   for (const h of roots) if (!h.dropped) content += headlineHtml(h) ?? '';
   // footnote definitions are rendered after the references are known
   const defHtml = (n) => {
@@ -590,7 +633,7 @@ export function exportHtml(text, opts = {}) {
     if (n.inline !== undefined) return `<p class="footpara">${inline(n.inline, ctx)}</p>`;
     if (!def) return `<p class="footpara">${NBSP}</p>`;
     const els = parseElements(def.lines, ctx);
-    return els.map((e) => (e.type === 'paragraph' ? `<p class="footpara">\n${inline(e.lines.map((l) => l.trim()).join('\n') + (ctx.o.nl ? '\n' : ''), ctx)}${ctx.o.nl ? '' : '\n'}</p>` : renderElement(e, ctx, els, 0))).map((x, i) => x + (i < els.length - 1 ? '\n'.repeat(els[i].postBlank ?? 0) : '')).join('\n');
+    return els.map((e) => { const whole = ctx.o.nl || ctx.filters; const t = e.type === 'paragraph' ? `<p class="footpara">\n${inline(e.lines.map((l) => l.trim()).join('\n') + (whole ? '\n' : ''), ctx)}${whole ? '' : '\n'}</p>` : renderElement(e, ctx, els, 0); return ctx.filters && t !== null ? through(ctx, elementKind(e), `${t}\n`).replace(/\n+$/, '') : t; }).map((x, i) => x + (i < els.length - 1 ? '\n'.repeat(els[i].postBlank ?? 0) : '')).join('\n');
   };
   let notes = '';
   if (ctx.notes.length && o.f) {
@@ -600,13 +643,22 @@ export function exportHtml(text, opts = {}) {
   }
   if (opts.subtree !== undefined && opts.subtree !== null) content = content.replace(/\n<\/p>\n(<\/div>\n<\/div>\n)$/, '</p>\n$1');
   const trimmed = content === '' ? '' : `${content.replace(/\n+$/, '')}\n`;
-  const inner = `${toc}${trimmed}${notes}`;
+  const inner = through(ctx, 'body', `${toc}${trimmed}${notes}`);
   if (opts.body) return inner;
   return page(inner, o, opts, text, ctx);
 }
 
 // The page draws formulas with MathJax when it is online; without it the LaTeX shows as written.
 const MATHJAX = '<script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>\n';
+
+/** The meta tags of org-html-meta-tags: a list of (LABEL IDENTITY CONTENT), or a function that gives one. */
+function ownTags(value, ctx) {
+  const notList = (x) => ctx.lisp.typed('listp', x);
+  if (value.fn && !ctx.lisp.known(value)) notList(value.fn);
+  const tags = value.fn ? ctx.lisp.call(value, ctx.lisp.info()) : value.tags;
+  if (tags !== null && !Array.isArray(tags)) notList(tags);
+  return (tags ?? []).map((t) => { if (!Array.isArray(t)) notList(t); const [label, id, content] = t; return `<meta ${label}="${id}" content="${escapeHtml(content ?? '')}" />\n`; }).join('');
+}
 
 function page(inner, o, opts, text, ctx) {
   const lang = (o.keywords.LANGUAGE ?? 'en').trim();
@@ -666,13 +718,18 @@ img { max-width: 100%; }
   const formatFor = (list) => (list.find(([l]) => l === lang) ?? list.find(([l]) => l === 'en'))?.[1] ?? '';
   const part = (name, inside) => { const [tag, id] = v['org-html-divs'][name]; return `<${tag} id="${escapeHtml(id)}" class="status">\n${inside}</${tag}>\n`; };
   const block = (value, list) => { const t = own(value === true ? formatFor(list) : value); return t === '' ? '' : `${t}\n`; };
-  const postText = v['org-html-postamble'] === 'auto' ? postParts : v['org-html-postamble'] === null ? '' : block(v['org-html-postamble'], v['org-html-postamble-format']);
+  // a function's string is the block; anything else it gives leaves the block out
+  const made = (fn) => { const t = ctx.lisp.call(fn, ctx.lisp.info()); return typeof t === 'string' && t !== '' ? `${t.replace(/\n+$/, '')}\n` : ''; };
+  const postFn = v['org-html-postamble']?.fn ? (ctx.lisp.known(v['org-html-postamble']) ? 'call' : 'missing') : null; // a name that has no function counts as t
+  const postText = postFn === 'call' ? made(v['org-html-postamble']) : postFn === 'missing' ? block(true, v['org-html-postamble-format']) : v['org-html-postamble'] === 'auto' ? postParts : v['org-html-postamble'] === null ? '' : block(v['org-html-postamble'], v['org-html-postamble-format']);
   const post = o.htmlOpts['html-postamble'] === false || postText === '' ? '' : part('postamble', postText);
-  const preText = v['org-html-preamble'] === null || o.htmlOpts['html-preamble'] === false ? '' : block(v['org-html-preamble'], v['org-html-preamble-format']);
+  const preFn = v['org-html-preamble']?.fn ? (ctx.lisp.known(v['org-html-preamble']) ? 'call' : 'missing') : null;
+  const preText = v['org-html-preamble'] === null || o.htmlOpts['html-preamble'] === false ? '' : preFn === 'call' ? made(v['org-html-preamble']) : preFn === 'missing' ? block(true, v['org-html-preamble-format']) : block(v['org-html-preamble'], v['org-html-preamble-format']);
   const before = preText ? part('preamble', preText) : '';
   const [mainTag, mainId] = v['org-html-divs'].content;
   const subtitle = o.subtitle ? `\n<br${/^xhtml/.test(o.doctype) ? ' />' : '>'}\n<span class="subtitle">${say(o.subtitle)}</span>\n` : '';
-  const heading = o.title === false || o.title === null && !title ? '' : title ? (fancy ? `<header>\n<h1 class="title">${escapeHtml(title)}${subtitle}</h1>\n</header>` : `<h1 class="title">${escapeHtml(title)}${subtitle}</h1>\n`) : '';
+  const titleText = title ? say(title) : '';
+  const heading = o.title === false || o.title === null && !title ? '' : title ? (fancy ? `<header>\n<h1 class="title">${titleText}${subtitle}</h1>\n</header>` : `<h1 class="title">${titleText}${subtitle}</h1>\n`) : '';
   // #+HTML_LINK_UP and #+HTML_LINK_HOME: a missing one takes the other's address
   const upKey = o.keywords.HTML_LINK_UP?.trim(); const homeKey = o.keywords.HTML_LINK_HOME?.trim();
   const up = upKey ?? (v['org-html-link-up'] || (homeKey ?? '')); const home = homeKey ?? (v['org-html-link-home'] || (upKey ?? ''));
@@ -683,13 +740,13 @@ img { max-width: 100%; }
   const xml = /^xhtml(?!5)/.test(o.doctype) ? fillIn(v['org-html-xml-declaration'], 'utf-8') : '';
   const view = v['org-html-viewport'].filter(([, x]) => x !== '').map(([k, x]) => `${k}=${x}`).join(', ');
   const meta = (name, content) => (typeof content === 'string' && content ? `<meta name="${name}" content="${escapeHtml(content)}" />\n` : '');
+  const metaTags = v['org-html-meta-tags'].usual ? `${meta('author', author)}${meta('description', o.description)}${meta('keywords', o.keywordList)}<meta name="generator" content="Serita" />\n` : ownTags(v['org-html-meta-tags'], ctx);
   return `${xml ? `${xml}\n` : ''}${declared}
 ${root}
 <head>
 ${/^x?html5$/.test(o.doctype) ? '<meta charset="utf-8" />' : '<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />'}
 ${view ? `<meta name="viewport" content="${escapeHtml(view)}" />\n` : ''}<title>${escapeHtml(title)}</title>
-${meta('author', author)}${meta('description', o.description)}${meta('keywords', o.keywordList)}<meta name="generator" content="Serita" />
-${style}
+${metaTags}${style}
 ${headBlock ? `${headBlock}\n` : ''}${o.tex && /\\[(\[]/.test(inner) ? MATHJAX : ''}
 </head>
 <body>

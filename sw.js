@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.105';
+const VERSION = '0.17.106';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -116,6 +116,7 @@ const FILES = [
   'core/export-common.js',
   'core/export-html.js',
   'core/export-latex.js',
+  'core/export-lisp.js',
   'core/export-ascii.js',
   'core/export-rows.js',
   'core/export-vars.js',

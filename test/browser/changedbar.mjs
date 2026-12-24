@@ -76,8 +76,10 @@ await other.bringToFront(); await other.fill('#editor', '* One\nline\nthird chan
 await other.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.bringToFront();
 await page.fill('#editor', '* One\nmine\n');
+await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // coming back to the page may already say that the file changed
+await bar.waitFor();
 await page.click('#btn-save');
-await bar.getByRole('button', { name: 'Merge' }).waitFor({ timeout: 5000 });
+await page.locator('#changebar.alert').waitFor({ timeout: 5000 }); // the refused save takes the place of that
 ok((await bar.locator('button').allTextContents()).join('|') === 'Diffs|Merge', 'a stale save shows Diffs and Merge');
 const red = await paint();
 ok(red.cls === 'alert' && red.bg === 'rgb(163, 45, 45)' && (await bar.locator('.t').textContent()).startsWith('Not saved: newest in'), `a refused save shows a red bar (${JSON.stringify(red)})`);

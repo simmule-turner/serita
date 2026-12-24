@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.106
+Lisp functions work in exports, as in Emacs: a function can write headings, drawers, inline tasks, table row tags, page headers and footers, and LaTeX heading commands. Export filters, the hooks before an export, link types with their own export function, macros for every document and ~#+BIND:~ lines (off unless you allow them) work too, from the init file or Settings, Emacs. Text for one format (~@@html:…@@~) stays out of the others, titles with markup show it in HTML, and adding a LaTeX class in the init file keeps the built-in ones.
+Verified: against Emacs 30.1 (conformance 0.1.247), with the unit and browser tests of the changed areas.
+
 * 0.17.105
 The agenda can show an entry in its file in a pane (SPC, F, o), show entry text, take another view below, move lines, and keep to a subtree or a number of entries. Views stays short with Show and Limit groups. Holidays, moon phases and new diary entries are commands, and more source block keys work. Inline tasks export as boxes. Tab stays inside a sheet, for keyboards and screen readers. Dates in diary sexps follow Date style, and Help opens the right setting when two share a label. GitHub now runs every browser test.
 Verified: inline tasks against Emacs 30.1 (conformance 0.1.245); the unit and browser tests of the changed areas.

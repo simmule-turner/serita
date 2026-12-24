@@ -7,7 +7,8 @@ import { alignAll } from './table.js';
 import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { fillIn, fillNamed } from './export-vars.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments } from './export-common.js';
+import { LEFT_OUT, headArgs } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, filteredObject, through } from './export-common.js';
 
 export { ExportError };
 
@@ -38,6 +39,13 @@ function classHeader(header, parts) {
 function sectionParts(forms, numbered) {
   if (typeof forms === 'string') return numbered ? [forms, ''] : null; // one format alone has nothing for a headline without a number
   return forms.length === 4 ? (numbered ? [forms[0], forms[1]] : [forms[2], forms[3]]) : [numbered ? forms[0] : forms[1], ''];
+}
+
+/** What a class's function gave, in the form of the class's own entries. */
+function commandForms(v, ctx) {
+  if (v === null || typeof v === 'string') return typeof v === 'string' ? [v, v] : null;
+  const all = v?.car !== undefined ? [v.car, v.cdr] : Array.isArray(v) ? [...v, ...(v.tail === undefined ? [] : [v.tail])] : ctx.lisp.typed('listp', v);
+  return all.every((x) => typeof x === 'string') && (all.length === 2 || all.length === 4) ? all : ctx.lisp.typed('stringp', v);
 }
 
 /** The label of a headline: its CUSTOM_ID when org-latex-prefer-user-labels says so. */
@@ -82,19 +90,33 @@ function plain(s, ctx) {
   let i = 0;
   const flush = () => { if (text) { out += esc(text); text = ''; } };
   const skipSpaces = () => { while (s[i] === ' ') i++; };
-  while (i < s.length) {
+  // with filters, the text between two objects goes through the one for plain text, and each object through its own with the spaces after it
+  let mark = 0; let kind = null; let math = false;
+  const close = () => { if (ctx.filters && out.length > mark) out = out.slice(0, mark) + through(ctx, 'plain-text', out.slice(mark)); mark = out.length; };
+  const is = (k, m = false) => { if (ctx.filters) { close(); kind = k; math = m; } }; // math: the filter gets what stands between \\( and \\)
+  const note = () => {
+    if (!kind) return;
+    while (s[i] === ' ' || s[i] === '\t') out += s[i++];
+    if (kind === 'line-break' && s[i] === '\n') out += s[i++];
+    const own = out.slice(mark);
+    const inner = math ? /^\\\(([\s\S]*)\\\)([ \t]*)$/.exec(own) : null;
+    const got = through(ctx, kind, inner ? inner[1] + inner[2] : own);
+    out = out.slice(0, mark) + (!inner ? got : got === inner[1] + inner[2] ? own : `\\(${got}\\)${inner[2]}`); mark = out.length; kind = null;
+  };
+  for (; i < s.length; note()) {
     const rest = s.slice(i);
     const c = s[i];
     let m;
     if (c === '\\') {
-      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); i += m[0].length; if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += m[0]; else skipSpaces(); continue; }
-      if ((m = ENV_INLINE.exec(rest))) { flush(); i += m[0].length; if (o.tex) out += m[0].replace(/&/g, '\\&'); else skipSpaces(); continue; }
-      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += '\\\\'; continue; } // with preserved breaks the line end gives the break
-      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); out += ENTITIES[m[1]].latex; i += m[0].length; continue; }
+      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { flush(); if (o.tex || o.texVerbatim) is('latex-fragment'); i += m[0].length; if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += m[0]; else skipSpaces(); continue; }
+      if ((m = ENV_INLINE.exec(rest))) { flush(); if (o.tex) is('latex-fragment'); i += m[0].length; if (o.tex) out += m[0].replace(/&/g, '\\&'); else skipSpaces(); continue; }
+      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { flush(); is('line-break'); i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (!(o.nl && s[i] === '\n')) out += '\\\\'; continue; } // with preserved breaks the line end gives the break
+      if (o.e !== false && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { flush(); is('entity'); out += ENTITIES[m[1]].latex; i += m[0].length; continue; }
       if (o.e !== false && (m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
         const e = ENTITIES[m[1]];
         flush(); i += m[0].length;
         const args = e || m[2] ? '' : /^(?:\[[^\][\n{}]*\]|\{[^{}\n]*\})*/.exec(s.slice(i))[0];
+        if (e) is('entity', true); else if (o.tex) is('latex-fragment');
         if (args) { if (o.tex) out += m[0] + args; else skipSpaces(); i += args.length; continue; }
         if (e) out += e.math ? `\\(${e.latex}\\)` : e.latex;
         else if (o.tex) out += m[0];
@@ -103,14 +125,14 @@ function plain(s, ctx) {
       }
       if (rest[1] === '-' && o['-']) { flush(); out += '\\-'; i += 2; continue; }
     }
-    if (c === '$' && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); i += m[0].length; if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += m[0]; else skipSpaces(); continue; }
+    if (c === '$' && (m = /^\$\$([^$]+?)\$\$/.exec(rest))) { flush(); if (o.tex || o.texVerbatim) is('latex-fragment'); i += m[0].length; if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += m[0]; else skipSpaces(); continue; }
     if (c === '$' && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
-      flush(); i += m[0].length;
+      flush(); if (o.tex || o.texVerbatim) is('latex-fragment', true); i += m[0].length;
       if (o.texVerbatim) out += esc(m[0]); else if (o.tex) out += `\\(${m[1]}\\)`; else skipSpaces();
       continue;
     }
     if (c === '<' && (m = /^<%%\(.*?\)>/.exec(rest))) { // a diary expression is a timestamp too
-      flush(); out += fillIn(o.v['org-latex-diary-timestamp-format'], `${esc(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}`); i += m[0].length; continue;
+      flush(); is('timestamp'); out += fillIn(o.v['org-latex-diary-timestamp-format'], `${esc(m[0])}${/^[ ]*/.exec(rest.slice(m[0].length))[0]}`); i += m[0].length; continue;
     }
     if ((c === '<' || c === '[') && (m = TS_RE.exec(rest)) && m.index === 0) {
       let tail = rest.slice(m[0].length);
@@ -119,24 +141,26 @@ function plain(s, ctx) {
       if (range) tail = tail.slice(range.length);
       const sp = /^[ ]*/.exec(tail)[0];
       const shown = (m[0] + (range ?? '')).replace(/^\[/, '{[}');
-      flush(); out += fillIn(o.v[c === '<' ? 'org-latex-active-timestamp-format' : 'org-latex-inactive-timestamp-format'], `${shown}${sp}`);
+      flush(); is('timestamp'); out += fillIn(o.v[c === '<' ? 'org-latex-active-timestamp-format' : 'org-latex-inactive-timestamp-format'], `${shown}${sp}`);
       i += m[0].length + (range ? range.length : 0);
       continue;
     }
     if ((c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^']) {
       m = /^[_^]\{([^{}]*)\}/.exec(rest);
       if (!m && o['^'] === true) m = /^[_^](\*|[+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest);
-      if (m) { flush(); out += `\\text${c === '_' ? 'subscript' : 'superscript'}{${plain(m[1], ctx)}}`; i += m[0].length; continue; }
+      if (m) { flush(); is(c === '_' ? 'subscript' : 'superscript'); out += `\\text${c === '_' ? 'subscript' : 'superscript'}{${plain(m[1], ctx)}}`; i += m[0].length; continue; }
     }
     if (o['-'] && rest.startsWith('...')) { flush(); out += '\\ldots{}'; i += 3; continue; }
     if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
       flush(); i += m[0].length;
       const keep = /:exports\s+(?:code|both)/.test(m[2] ?? '');
+      if (keep) is('inline-src-block');
       if (keep) out += inlineCode(m[1], m[3], ctx); else skipSpaces();
       continue;
     }
     if (c === '[' && /(^|\n)[ \t]*$/.test(s.slice(0, i)) && !/^\[(?:\d*\/\d*|\d*%)\]/.test(rest)) { flush(); out += '{[}'; i++; continue; }
     if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); i += m[0].length; skipSpaces(); continue; }
+    if (ctx.filters && c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { flush(); is('statistics-cookie'); out += m[0]; i += m[0].length; continue; }
     if (o["'"] && c === '"') {
       const prev = i > 0 ? s[i - 1] : '';
       const next = s[i + 1] ?? '';
@@ -146,7 +170,7 @@ function plain(s, ctx) {
     if (c === '\n' && o.nl) { flush(); out += '\\\\\n'; i++; continue; }
     text += c; i++;
   }
-  flush();
+  flush(); close();
   return out;
 }
 
@@ -188,6 +212,7 @@ function inlineImage(path, attr, v, cap = '', bare = false) {
 
 function linkLatex(l, ctx) {
   const type = l.type;
+  if (ctx.lisp) { const own = ctx.lisp.link(type, l.path ?? '', () => (l.desc !== undefined ? inline(l.desc, ctx) : null)); if (own !== null) { ctx.kept = own === ''; return own; } }
   const wasDesc = ctx.inDesc; ctx.inDesc = (l.desc ?? '').includes('[[');
   const pic = l.desc !== undefined ? /^file:(\S+)$/.exec(l.desc) : null;
   const desc = pic && isLatexImage(pic[1]) ? inlineImage(pic[1], undefined, ctx.o.v, '', true) : l.desc !== undefined ? inline(l.desc, ctx) : null;
@@ -230,9 +255,12 @@ function linkLatex(l, ctx) {
 }
 
 /** The LaTeX for a run of text with objects: links, emphasis, footnotes, targets and plain text. */
+/** A planning line, with p:t. */
+const planningLatex = (line) => `\\noindent${planningParts(line).map(([word, stamp, gap]) => `\\textbf{${word}:} \\textit{${stamp}${gap}}`).join(' ')}\\\\\n`;
+
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
+  const found0 = withSnippets(s, scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o)), scanEmphasis(s, []).filter((e) => e.kind === 'verbatim' || e.kind === 'code'));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph: emph0 } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const emph = ctx.o['*'] === false ? emph0.filter((e) => e.kind === 'verbatim' || e.kind === 'code') : emph0;
@@ -245,7 +273,8 @@ function inline(str, ctx) {
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
     const before = out.length;
     if (it.obj) {
-      if (it.kind === 'bracket') out += linkLatex(it, ctx);
+      if (it.kind === 'snippet') out += it.backend === 'latex' ? it.value : '';
+      else if (it.kind === 'bracket') out += linkLatex(it, ctx);
       else if (it.kind === 'angle' || it.kind === 'plain') out += linkLatex({ type: it.type, path: it.path }, ctx);
       else if (it.kind === 'target') out += `\\label{${targetLabel(it.name, ctx)}}`;
       else if (it.kind === 'radio') out += `\\label{${ctx.targets.get(it.name.toLowerCase())?.id ?? refOf(`t:${it.name}`)}}${plain(it.name, ctx)}`;
@@ -261,7 +290,9 @@ function inline(str, ctx) {
       out += markup(it.kind, body, ctx);
     }
     pos = it.end;
-    if (it.obj && out.length === before) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed link takes its trailing spaces with it
+    if (ctx.filters && (out.length > before || !it.obj)) ({ out, pos } = filteredObject(ctx, it, out, before, s, pos));
+    else if (ctx.kept) ctx.kept = false; // a link whose function gave an empty string leaves the spaces
+    else if (it.obj && out.length === before && /\s$/.test(ctx.filters ? s.slice(0, it.start) : out)) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed object after a space takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;
@@ -276,7 +307,8 @@ function footnote(it, ctx) {
   if (label) ctx.fnShown.add(label);
   const def = label ? ctx.defs.get(label) : null;
   const mark = label && (ctx.fnCount.get(label) ?? 0) > 1 ? `\\label{${id}}` : '';
-  const text = () => (it.inline || !label ? inline(it.def ?? '', ctx) : def ? def.els.map((e, k) => (renderElement(e, ctx, def.els, k) ?? '').trim()).filter(Boolean).join('\n') : '');
+  const element = (e, k) => (ctx.filters ? through(ctx, elementKind(e), `${(renderElement(e, ctx, def.els, k) ?? '').trim()}\n`) : (renderElement(e, ctx, def.els, k) ?? '').trim());
+  const text = () => (it.inline || !label ? inline(it.def ?? '', ctx) : def ? def.els.map(element).filter(Boolean).join(ctx.filters ? '' : '\n').replace(ctx.filters ? /\n+$/ : /$^/, '') : '');
   if (ctx.fnLater) { ctx.fnLater.push(() => `\\footnotetext[${number}]{${mark}${text()}}`); return '\\footnotemark'; } // a table cannot hold the text of a note: it goes after the table
   return fillIn(v['org-latex-default-footnote-command'], text(), mark);
 }
@@ -359,7 +391,7 @@ function tableText(el, ctx) {
     const e = science ? /^([-+]?[0-9]*\.?[0-9]+)[eE]([-+]?[0-9]+)$/.exec(c) : null;
     return e ? fillIn(science, e[1], e[2]) : inline(c, ctx);
   };
-  const cells = (r) => r.map(cell).join(' & ');
+  const cells = (r) => (ctx.filters ? r.map((c, j) => through(ctx, 'table-cell', `${cell(c)}${j < r.length - 1 ? ' & ' : ''}`)).join('') : r.map(cell).join(' & '));
   if (ctx.print && !a.align && env === 'tabular' && !a.environment && !a.mode) return printTable(el, ctx, { spec: letters, n, body, cells, data, isCookie });
   const centered = a.center ? a.center !== 'nil' : v['org-latex-tables-centered'];
   const label = el.aff.name ? `\\label{${nameLabel('tab:', el.aff.name, ctx)}}` : '';
@@ -370,7 +402,10 @@ function tableText(el, ctx) {
   const tail = body.length > 1 && body[body.length - 1] === 'hline';
   const main = body.slice(lead ? 1 : 0, tail ? -1 : undefined);
   const [top, mid, bottom] = booktabs ? ['\\toprule', '\\midrule', '\\bottomrule'] : ['\\hline', '\\hline', '\\hline'];
-  const lines = (list) => list.map((r) => (r === 'hline' ? mid : `${cells(r)}\\\\`));
+  // with filters a row is what its filter gives, and the rows follow each other as they are
+  const row = (t) => (ctx.filters ? { raw: through(ctx, 'table-row', `${t}\n`) } : t);
+  const stack = (list) => (ctx.filters ? ended(list.map((x) => x.raw ?? `${x}\n`).join('')).slice(0, -1) : list.join('\n'));
+  const lines = (list) => list.map((r) => row(r === 'hline' ? mid : `${cells(r)}\\\\`));
   const first = lead || booktabs ? [top] : [];
   const last = tail || booktabs ? [bottom] : [];
   if (env === 'longtable') {
@@ -382,10 +417,10 @@ function tableText(el, ctx) {
       inside = [...first, ...lines(main.slice(0, rule)), mid, '\\endfirsthead', `\\multicolumn{${n}}{l}{Continued from previous page} \\\\`, top, '', ...again, mid, '\\endhead',
         `${mid}\\multicolumn{${n}}{r}{Continued on next page} \\\\`, '\\endfoot', '\\endlastfoot', ...(booktabs ? [] : ['\\hline']), ...lines(main.slice(rule + 1))];
     }
-    return `\\begin{longtable}{${spec}}\n${[...(up ? cap : []), ...inside, ...last, ...(up ? [] : cap)].join('\n')}\n\\end{longtable}`;
+    return `\\begin{longtable}{${spec}}\n${stack([...(up ? cap : []), ...inside, ...last, ...(up ? [] : cap)])}\n\\end{longtable}`;
   }
   const width = a.width && /^(?:tabular\*|tabularx|tabulary)$/.test(env) ? `{${a.width}}` : '';
-  const table = `${a.font ? `${a.font}\n` : ''}\\begin{${env}}${width}{${spec}}\n${[...first, ...lines(main), ...last].join('\n')}\n\\end{${env}}`;
+  const table = `${a.font ? `${a.font}\n` : ''}\\begin{${env}}${width}{${spec}}\n${stack([...first, ...lines(main), ...last])}\n\\end{${env}}`;
   if (el.aff.caption || el.aff.name || (a.float && a.float !== 'nil')) {
     const float = { sideways: 'sidewaystable', multicolumn: 'table*', t: 'table' }[a.float ?? 't'] ?? a.float;
     const cap = el.aff.caption ? capCmd(el, ctx, label) : label;
@@ -417,14 +452,17 @@ function renderItems(el, ctx, depth) {
     els.forEach((e, k) => {
       const h = renderElement(e, ctx, els, k, depth + 1, true);
       if (h === null) return;
-      inner += (inner && !inner.endsWith('\n') ? '\n' : '') + h + '\n' + '\n'.repeat(e.postBlank);
+      if (h === LEFT_OUT) return;
+      inner += (inner && !inner.endsWith('\n') ? '\n' : '') + through(ctx, elementKind(e), `${h}\n${'\n'.repeat(e.postBlank)}`);
     });
     inner = inner.replace(/\n+$/, '');
     const tag = term !== null ? `[{${box ? `${box} ` : ''}${term}}]` : box ? `[{${box}}]` : '';
-    out += `${set}\\item${tag}${inner === '' ? (els[0]?.bare ? ' ' : '') : ` ${inner}`}\n${'\n'.repeat(it.post ?? 0)}`;
+    out += through(ctx, 'item', `${set}\\item${tag}${inner === '' ? (els[0]?.bare ? ' ' : '') : ` ${inner}`}\n${'\n'.repeat(it.post ?? 0)}`);
   }
-  return `${out}\\end{${env}}`;
+  return `${ctx.filters ? ended(out) : out}\\end{${env}}`;
 }
+/** A text that ends in one line break: what a filter gives may end in none or several. */
+const ended = (t) => (t === '' ? t : `${t.replace(/\n+$/, '')}\n`);
 
 function srcCode(lines, args, ctx, kind = 'src') {
   const code = codeLines(lines, args, ctx.codeState, kind);
@@ -545,22 +583,27 @@ function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false)
       if (img) return figure(el, ctx, img);
       ctx.attr = el.aff.attr_latex;
       ctx.capCmd = el.aff.caption ? capCmd(el, ctx) : undefined;
-      const out = inline(ctx.o.nl ? `${text}\n` : text, ctx);
+      const out = inline(ctx.o.nl || ctx.filters ? `${text}\n` : text, ctx);
       ctx.attr = undefined; ctx.capCmd = undefined;
-      return ctx.o.nl ? out.replace(/\n$/, '') : out;
+      if (ctx.ownLinks) return out.replace(/\n+$/, '') || LEFT_OUT; // a link's own function may give line breaks, or nothing
+      return ctx.o.nl || ctx.filters ? out.replace(/\n$/, '') : out;
     }
     case 'list': return renderItems(el, ctx, depth);
     case 'inlinetask': {
       const h = el.head;
-      const inner = renderElements(parseElements(el.lines, ctx), ctx, depth).replace(/\n+$/, '');
-      const title = `${h.todo && ctx.o.todo ? `\\textbf{\\textsf{\\textsc{${h.todo}}}} ` : ''}${h.priority && ctx.o.pri ? `\\framebox{\\#${h.priority}} ` : ''}${inline(h.title, ctx)}${ctx.o.tags && h.tags.length ? `\\hfill{}\\textsc{:${h.tags.join(':')}:}` : ''}`;
+      const plan = planningParts(el.lines[0]).length;
+      const inner = `${plan && ctx.o.p ? through(ctx, 'planning', planningLatex(el.lines[0])) : ''}${renderElements(parseElements(plan ? el.lines.slice(1) : el.lines, ctx), ctx, depth)}`.replace(/\n+$/, '');
+      const fn = ctx.o.v['org-latex-format-inlinetask-function'];
+      if (fn.fn) return ctx.lisp.text(fn, ...headArgs(h, ctx, true, inline(h.title, ctx)), inner ? `${inner}\n` : '', ctx.lisp.info()).replace(/\n+$/, '') || LEFT_OUT;
+      const title = `${h.todo && ctx.o.todo ? `\\textbf{\\textsf{\\textsc{${through(ctx, 'plain-text', h.todo)}}}} ` : ''}${h.priority && ctx.o.pri ? `\\framebox{\\#${h.priority}} ` : ''}${inline(h.title, ctx)}${ctx.o.tags && h.tags.length ? `\\hfill{}\\textsc{:${h.tags.join(':')}:}` : ''}`;
       return `\\begin{center}\n\\fbox{\n\\begin{minipage}[c]{.6\\linewidth}\n${title}\n\n${inner ? `\\rule[.8em]{\\linewidth}{2pt}\n\n${inner}\n` : ''}\\end{minipage}\n}\n\\end{center}`;
     }
     case 'clock': return !ctx.o.c ? null : `\\noindent\\textbf{CLOCK:} \\textit{${el.stamp}${el.duration ? `  (${el.duration})` : ''}}\\\\`;
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, depth);
-    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}${verbatim(el.lines.join('\n'), ctx)}${!el.keep && siblings[k + 1]?.type === 'block' && ['src', 'comment'].includes(siblings[k + 1].kind) ? '\n' : ''}` : null;
-    case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; const inner = renderElements(parseElements(el.lines, ctx), ctx, depth).replace(/\n+$/, ''); return inner === '' ? null : inner; }
+    case 'fixed': if (!ctx.o[':'] && !el.keep) return null; return (el.keep || !el.aff.results) ? `${el.keep ? `\\phantomsection\n\\label{${refOf(`res:${el.lines.join('\n')}`)}}\n` : ''}${verbatim(el.lines.join('\n'), ctx)}${!el.keep && siblings[k + 1]?.type === 'block' && ['src', 'comment', 'quote'].includes(siblings[k + 1].kind) ? '\n' : ''}` : null;
+    case 'propdrawer': return el.lines.join('\n');
+    case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; let inner = renderElements(parseElements(el.lines, ctx), ctx, depth).replace(/\n+$/, ''); const fn = ctx.o.v['org-latex-format-drawer-function']; if (fn.fn) inner = ctx.lisp.text(fn, el.name, inner === '' ? null : `${inner}\n`).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return '\n\\noindent\\rule{\\textwidth}{0.5pt}';
     case 'latex-env': return ctx.o.tex ? mathLabel(el, ctx).join('\n') : null;
     case 'keyword': return el.key === 'latex' ? el.value : null;
@@ -574,9 +617,11 @@ function renderElements(els, ctx, depth = 0) {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     const h = renderElement(el, ctx, els, k, depth);
+    if (h === LEFT_OUT) return;
     if (h === null) { if (out) out += (el.type === 'block' && el.kind === 'comment' ? '\n' : '') + '\n'.repeat(el.postBlank); return; }
-    out += `${h}\n${'\n'.repeat(el.postBlank)}`;
+    out += through(ctx, elementKind(el), `${h}\n${'\n'.repeat(el.postBlank)}`);
   });
+  if (ctx.filters && out) out = ended(out);
   // definitions that end a section leave no blank line behind
   return els.length && els[els.length - 1].type === 'fndef' ? out.replace(/\n+$/, '\n') : out;
 }
@@ -618,9 +663,10 @@ const PRINT_SETUP = '\\usepackage{array}\n\\usepackage{xurl}\n\\usepackage{fvext
 const PDF_LANGUAGES = { en: 'English', 'en-gb': 'English', ar: 'Arabic', ca: 'Catalan', cs: 'Czech', da: 'Danish', de: 'German', el: 'Greek', es: 'Spanish', 'es-mx': 'Spanish', fi: 'Finnish', fr: 'French', he: 'Hebrew', hu: 'Magyar', it: 'Italian', nb: 'Norwegian Bokmål', nl: 'Dutch', pl: 'Polish', 'pt-br': 'Portuges', pt: 'Portuges', ro: 'Romanian', ru: 'Russian', sk: 'Slovak', sl: 'Slovene', sv: 'Swedish', tr: 'Turkish', uk: 'Ukrainian' };
 const pdfLanguage = (l) => { const k = (l ?? 'en').trim(); return PDF_LANGUAGES[k] ?? (k === '' ? 'English' : k.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase())); };
 
-export function exportLatex(text, opts = {}) {
-  text = resolveAttachments(expandDocument(text, opts));
-  const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: "latex" });
+export const exportLatex = (text, opts = {}) => exportWith('latex', text, opts, latexDocument);
+function latexDocument(text, opts) {
+  const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: 'latex' });
+  ctx.lisp.document({ o, vars: o.v, render: (t) => inline(t, ctx), user: opts.user, email: opts.email, body: opts.body });
   const kw = latexKeywords(text, o.v);
   ctx.print = Boolean(opts.print || o.print);
   if (ctx.print) kw.class = 'article';
@@ -643,17 +689,25 @@ export function exportLatex(text, opts = {}) {
   for (const [name, kind] of ctx.named) { if (!ctx.targets.has(name)) ctx.targets.set(name, { id: `${kind ? `${kind}:` : ''}${refOf(`name:${name}`)}` }); }
 
   const trimEnd = (s) => s.replace(/\n+$/, '');
-  const titleOf = (h, short = false) => {
+  const titleOf = (h, short = false, item = false) => {
     ctx.cur = h;
-    const todo = h.todo && o.todo ? `{\\bfseries\\sffamily ${h.todo}} ` : '';
+    const todo = h.todo && o.todo ? `{\\bfseries\\sffamily ${through(ctx, 'plain-text', h.todo)}} ` : '';
     const pri = h.priority && o.pri ? `\\framebox{\\#${h.priority}} ` : '';
     const tags = o.tags && !short && h.tags.length ? `\\hfill{}\\textsc{${h.tags.join(':')}}` : '';
     ctx.inShort = short;
-    const title = inline(h.title, ctx);
+    const title = inline(short && h.props?.ALT_TITLE ? h.props.ALT_TITLE : h.title, ctx);
     ctx.inShort = false;
+    const fn = o.v['org-latex-format-headline-function'];
+    if (fn.fn) {
+      const args = headArgs(h, ctx, false, title);
+      if (short) args[4] = null;
+      const r = ctx.lisp.call(fn, ...args, ctx.lisp.info());
+      return typeof r === 'string' ? (item && r[0] === '[' ? `\\relax ${r}` : r) : r === null ? (item ? '' : 'nil') : ctx.lisp.typed('stringp', r); // Emacs writes nil where the function gives nothing
+    }
     return `${todo}${pri}${title}${tags}`;
   };
-  const sectionText = (h) => {
+  const sectionText = (h) => { const t = sectionOf(h); return t === '' || !ctx.filters ? t : ended(through(ctx, 'section', t)); };
+  const sectionOf = (h) => {
     ctx.cur = h;
     let body = h.lines;
     let k = 0;
@@ -662,30 +716,42 @@ export function exportLatex(text, opts = {}) {
     let props = [];
     if (body[k] && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(body[k])) { const from = k + 1; while (k < body.length && !/^[ \t]*:END:/i.test(body[k])) k++; if (o.prop) props = exportedProperties(body.slice(from, k), o.prop); k++; }
     body = body.slice(k);
-    if (props.length) body = ['#+BEGIN_EXPORT latex', `\\begin{verbatim}\n${props.join('\n')}\n\\end{verbatim}`, '#+END_EXPORT', ...body];
+    if (props.length) body = ['#+BEGIN_EXPORT latex', `\\begin{verbatim}\n${props.map((p) => ended(through(ctx, 'node-property', `${p}\n`))).join('')}\\end{verbatim}`, '#+END_EXPORT', ...body];
     let out = '';
     if (o.p && planning.length) {
-      const order = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
-      const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
-      out += `\\noindent${parts.map((p) => `\\textbf{${p[1]}:} \\textit{${p[2]}${p[3]}}`).join(' ')}\\\\\n`;
+      out += through(ctx, 'planning', planningLatex(planning[0]));
     }
-    const text = trimEnd(renderElements(parseElements(body, ctx), ctx));
+    const els = parseElements(body, ctx);
+    if (props.length) els[0].type = 'propdrawer'; // the properties are written as an export block that is an element of its own
+    const text = trimEnd(renderElements(els, ctx));
     const blank = k ? 0 : body.findIndex((l) => !isBlank(l));
     return out + (text !== '' ? '\n'.repeat(Math.max(0, blank)) : '') + text + (text !== '' ? '\n' : ''); // a section that exports nothing leaves nothing
   };
-  const sectioned = (h) => !h.low && h.depth <= levels.length;
-  const headlineLatex = (h) => {
+  // one function in the class gives the commands for every level: a string, a pair, four strings, or nil for an item of a list
+  const chosen = new Map();
+  const formsOf = (h, numbered = Boolean(h.isNumbered && !h.unnumbered)) => {
+    const fn = levels[0]?.fn ? levels[0] : null;
+    if (!fn) return levels[h.depth - 1];
+    if (!ctx.lisp.known(fn)) ctx.lisp.typed('listp', fn.fn);
+    if (!chosen.has(h)) chosen.set(h, commandForms(ctx.lisp.call(fn, h.depth, numbered || null), ctx));
+    return chosen.get(h);
+  };
+  const sectioned = (h) => !h.low && (levels[0]?.fn ? formsOf(h) !== null : h.depth <= levels.length);
+  const headlineLatex = (h) => { const t = headlineText(h); return ctx.filters ? ended(through(ctx, 'headline', t)) : t; };
+  const headlineText = (h) => {
     const label = `\\label{${headLabel(h, ctx)}}`;
     const kids = h.archived ? [] : h.children.filter((c) => !c.dropped);
     if (sectioned(h)) {
       const numbered = h.isNumbered && !h.unnumbered;
-      const parts = sectionParts(levels[h.depth - 1], numbered);
+      const parts = sectionParts(formsOf(h, numbered), numbered);
       if (!parts) return `\n${titleOf(h)}\n`;
       const [open, close] = parts;
-      const alt = numbered && h.props?.ALT_TITLE ? inline(h.props.ALT_TITLE, ctx) : null;
+      const fn = o.v['org-latex-format-headline-function'].fn;
+      const full = titleOf(h);
+      const alt = h.props?.ALT_TITLE ? (fn ? titleOf(h, true) : inline(h.props.ALT_TITLE, ctx)) : null;
       const short = alt ?? ((o.notInToc && o.tags && h.tags.length) || (o.f && /\[fn:/.test(h.title)) ? titleOf(h, true) : null);
-      const command = short === null ? open : open.replace(/^\\[A-Za-z]+\*?/, (m) => `${m}[${short.replace(/%/g, '%%')}]`);
-      let out = `${fillIn(command, titleOf(h))}\n${label}\n${h.archived ? '' : sectionText(h)}`;
+      const command = short === null || (fn && short === full) ? open : open.replace(/^\\[A-Za-z]+\*?/, (m) => `${m}[${short.replace(/%/g, '%%')}]`);
+      let out = `${fillIn(command, full)}\n${label}\n${h.archived ? '' : sectionText(h)}`;
       let run = [];
       const flush = () => { if (run.length) { out += itemList(run); run = []; } };
       for (const c of kids) { if (sectioned(c)) { flush(); out += headlineLatex(c); } else run.push(c); }
@@ -694,19 +760,20 @@ export function exportLatex(text, opts = {}) {
     }
     return itemList([h]);
   };
+  const itemTitle = (t) => (t.startsWith('\\relax ') ? t : ` ${t}`);
   const itemList = (list) => {
     const env = o.num === true || (typeof o.num === 'number' && list[0].depth <= o.num) ? 'enumerate' : 'itemize'; // numbered headlines make a numbered list
     let out = `\\begin{${env}}\n`;
     for (const c of list) {
       const subs = c.children.filter((x) => !x.dropped);
-      out += `\\item ${titleOf(c)}\n\\label{${headLabel(c, ctx)}}\n${sectionText(c)}${subs.length ? itemList(subs) : ''}`;
+      out += through(ctx, 'headline', `\\item${itemTitle(titleOf(c, false, true))}\n\\label{${headLabel(c, ctx)}}\n${sectionText(c)}${subs.length ? itemList(subs) : ''}`);
     }
     return `${out}\\end{${env}}\n`;
   };
 
   const preEls = parseElements(pre, ctx);
   if (preEls.length) preEls[preEls.length - 1].postBlank = 0;
-  let content = renderElements(preEls, ctx);
+  let content = preEls.length ? through(ctx, 'section', renderElements(preEls, ctx)) : '';
   if (preEls.at(-1)?.bare) content = content.replace(/\n+$/, '\n'); // paragraphs emptied by the <: option leave no blank lines at the end
   const asDocument = !opts.body && opts.subtree !== undefined && opts.subtree !== null && roots.length === 1;
   if (asDocument) {
@@ -722,7 +789,7 @@ export function exportLatex(text, opts = {}) {
     for (const h of roots) if (!h.dropped) { if (sectioned(h)) { flush(); content += headlineLatex(h); } else run.push(h); }
     flush();
   }
-  const bodyText = content.replace(/\n+$/, '') === '' ? '' : `${content.replace(/\n+$/, '')}\n`;
+  const bodyText = through(ctx, 'body', content.replace(/\n+$/, '') === '' ? '' : `${content.replace(/\n+$/, '')}\n`);
   if (opts.body) return bodyText;
 
   const author = o.author === false ? null : (o.authorText ?? o.author) ?? opts.user ?? '';

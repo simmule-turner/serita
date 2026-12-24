@@ -7,6 +7,7 @@ import { isSym, readForms } from './lisp-read.js';
 import { emacsRegexp, hasUpper } from './regexp.js';
 import { analyze } from './outline.js';
 import { Flo, isFlo, isInt, norm, ElispError } from './lisp-num.js';
+import { followCase } from './replace.js';
 import { makeLib, show, format, fail, truthy, datum, errorMessage, eq, cons, car, cdr, CONSTANTS, Pair } from './lisp-lib.js';
 import { installForms } from './lisp-forms.js';
 import { moreLib, timeSeconds } from './lisp-more.js';
@@ -233,7 +234,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     'looking-at': (p) => { const re0 = emacsRegexp(str(p), folding()); const re = new RegExp(re0.source, `${re0.flags.replace('g', '')}yd`); re.lastIndex = buf.pt - 1; const m = re.exec(buf.text); if (m) { match = [[buf.pt, buf.pt + m[0].length]]; matchString = null; return true; } return null; },
     'match-beginning': (n) => (match?.[n] ? match[n][0] - (matchString !== null ? 1 : 0) : null), 'match-end': (n) => (match?.[n] ? match[n][1] - (matchString !== null ? 1 : 0) : null),
     'match-string': (n, t = null) => (match?.[n] ? (t !== null ? str(t) : matchString !== null ? matchString : buf.text).slice(match[n][0] - 1, match[n][1] - 1) : null),
-    'replace-match': (s, fixed = null, literal = null) => { if (!match) bad('error replace-match called before any match found'); const [a, b] = match[0]; const src = buf.text; const r = truthy(literal) ? str(s) : str(s).replace(/\\(&|\d|\\)/g, (all, c) => (c === '\\' ? '\\' : c === '&' ? src.slice(a - 1, b - 1) : match[+c] ? src.slice(match[+c][0] - 1, match[+c][1] - 1) : '')); edit(a, b, r); buf.pt = a + r.length; match = [[a, a + r.length]]; return null; },
+    'replace-match': (s, fixed = null, literal = null) => { if (!match) bad('error replace-match called before any match found'); const [a, b] = match[0]; const src = buf.text; const r = truthy(literal) ? str(s) : str(s).replace(/\\(&|\d|\\)/g, (all, c) => (c === '\\' ? '\\' : c === '&' ? src.slice(a - 1, b - 1) : match[+c] ? src.slice(match[+c][0] - 1, match[+c][1] - 1) : '')); edit(a, b, truthy(fixed) ? r : followCase(r, src.slice(a - 1, b - 1))); buf.pt = a + r.length; match = [[a, a + r.length]]; return null; },
     'flush-lines': (p) => {
       const re = emacsRegexp(str(p), folding());
       let from = buf.pt; if (from > 1 && buf.text[from - 2] !== '\n') from = lineEnd(from) + 1;
@@ -524,6 +525,11 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     bufferText: () => buf.text,
     /** The value of a global variable, or undefined when nothing has set it. */
     get: (name) => globals.get(name),
+    /** Adds a function under a name, for what only the caller knows (the export functions); the init file's own function of the name wins. */
+    define(name, fn) { if (!defs.has(name)) FUNCS[name] = fn; },
+    fboundp: (name) => truthy(FUNCS.fboundp({ sym: name })),
+    /** Moves point, 1-based. */
+    goto(pt) { buf.pt = pt; match = null; },
     /** Calls a function value (a symbol, a lambda or a defun's name) with arguments; throws what the function throws. */
     funcall(fn, args = []) { steps = 0; depth = 0; return guard(() => callFn(fn, args)); },
     /** Runs the functions of a hook variable in order, each with ARGS. */

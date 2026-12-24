@@ -618,6 +618,14 @@ A separate repository holds questions (case files written by us) and results rec
 - Original code: wrapped tables in `app.css` fit their data instead of stretching, checked in `test/browser/appearancetable.mjs`.
 - Original code: `bodyOf` and `setBody` with a whole-entry mode and `headerOf` and `setHeader` in `core/body.js`; tapping a line in `app/ui/outline-view.js` and the Edit entry and File header editors in `app/main.js`; the Repeat, Warning and Remove rows of the date sheet in `app/main.js` and `app.css`; `test/entrytext.test.js` and `test/browser/planedit.mjs`; the README and `examples/dates.org` text.
 
+### 0.17.106 (Lisp functions in exports, export snippets, planning in inline tasks, one font for the browser tests)
+
+- Original code, from the Org manual's description of the export functions, filters and hooks and the answers of the Emacs 30.1 oracle (conformance 0.1.247): `core/export-lisp.js`, its use in `core/export-common.js`, `core/export-html.js`, `core/export-latex.js`, `core/export-ascii.js`, `core/export-vars.js`, `core/export-rows.js`, `core/links.js`, `core/init.js` and `app/main.js`; export snippets, the planning line of an inline task and its priority in the same exporters.
+- Original code, from the Emacs Lisp manual: `replace-match` following the case, `substring-no-properties` and `plist-get` in `core/elisp.js` and `core/lisp-lib.js`.
+- Original tests: `test/export-lisp.test.js`, with answers recorded from the Emacs 30.1 oracle in `test/fixtures/export-lisp-247.json`; `test/export-parts.test.js`, with answers in `test/fixtures/export-parts-247.json`; `test/browser/exportlisp.mjs`; `test/browser/fonts.conf`; changes to `test/browser/harness.mjs`, `test/browser/changedbar.mjs`, `test/browser/exportvars.mjs`, `test/browser/sun.mjs` and `test/browser/window.mjs`.
+- The version in `package.json`, `sw.js` and `app/version.js`, and the precache entry in `sw.js`; `CHANGELOG.org` and `PROVENANCE.md`.
+- Original documentation and examples: `README.org`, `ROADMAP.org`, `manual/variables.org`, `examples/config.org` and `examples/export.org`; `core/manuals.js` is built from the manual.
+
 ### 0.17.105 (Agenda keys, source block keys, inline tasks, keyboard focus, browser tests on GitHub)
 
 - Original code, from the descriptions in the Org and Emacs manuals: `core/agenda-extra.js`, `core/agenda-keys.js`, `core/agenda-rules.js`, `core/agenda-rows.js`, `core/agenda.js`, `core/speedkeys.js`, the source block commands in `core/babel.js` and `app/ui/babel.js`, their use in `app/main.js`, `app/ui/keys.js` and `app/ui/palette.js`; the order of a date in diary sexps in `core/diary.js` and `core/export-ics.js`; the precache entries in `sw.js`.

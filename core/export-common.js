@@ -1,8 +1,9 @@
 // Shared by the exporters (HTML, LaTeX, slides): the settings of a buffer, the Org element parser, headlines, numbering and link targets.
 // Written from the observed output of Emacs 30.1 / Org 9.7.11 (conformance v0.1.95 and v0.1.96); no Emacs or Org source was read.
 
-import { DEFAULT_EXPORT_VARS, optionLine } from './export-vars.js';
-import { scanLine, radioNames } from './links.js';
+import { DEFAULT_EXPORT_VARS, ExportError, optionLine } from './export-vars.js';
+import { bindVariable, createExportLisp } from './export-lisp.js';
+import { scanLine, radioNames, setOwnLinkTypes } from './links.js';
 import { scanEmphasis } from './emphasis.js';
 import { evalLisp } from './tblisp.js';
 import { classify } from './links.js';
@@ -273,11 +274,13 @@ export function formatTime(fmt, d) {
  */
 export function expandMacros(s, o, cur) {
   if (!s.includes('{{{')) return s;
+  const global = new Map(o.v?.['org-export-global-macros'] ?? []);
   const literal = scanEmphasis(s, []).filter((e) => e.kind === 'code' || e.kind === 'verbatim');
   const inLiteral = (i) => literal.some((e) => i >= e.start && i < e.end);
   const when = (fmt, d) => formatTime(fmt, d);
   return s.replace(/\{\{\{([A-Za-z][-\w]*)(?:\(([\s\S]*?)\))?\}\}\}/g, (all, name, args, at) => {
     if (inLiteral(at)) return all;
+    if (o.noMacros) return ''; // the functions before parsing ran after the macros
     const a = args === undefined ? [] : args.split(/(?<!\\),/).map((x) => x.replace(/\\,/g, ',').trim());
     if (name === 'property') {
       if (a[1] !== undefined && a[1] !== '') {
@@ -290,8 +293,13 @@ export function expandMacros(s, o, cur) {
     }
     if (name === 'results') return args ?? '';
     if (name === 'keyword') return o.keywords[(a[0] ?? '').toUpperCase()] ?? '';
-    if (name in o.macros) {
-      const text = o.macros[name].replace(/\$(\d+)/g, (_, n) => a[Math.max(0, Number(n) - 1)] ?? '');
+    if (!(name in o.macros) && global.get(name)?.fn) return o.lisp.text(global.get(name), ...a);
+    if (name in o.macros || global.has(name)) {
+      const template = o.macros[name] ?? global.get(name);
+      const arg = (n) => a[Math.max(0, Number(n) - 1)] ?? '';
+      // in Lisp a bare $1 is the argument as a string; inside quotes, and in any other macro, it is the text
+      const lisp = /^\(eval[ \t]/.test(template);
+      const text = template.replace(lisp ? /"(?:[^"\\]|\\[\s\S])*"|\$(\d+)/g : /\$(\d+)/g, (all, n) => (n === undefined ? all.replace(/\$(\d+)/g, (_, k) => arg(k)) : lisp ? JSON.stringify(arg(n)) : arg(n)));
       const ev = /^\(eval[ \t]+([\s\S]*)\)$/.exec(text);
       if (!ev) return text;
       try { return evalLisp(ev[1]); } catch (e) { throw new ExportError(`Macro "${name}" returned an error: ${e.message}`); }
@@ -383,7 +391,7 @@ export function coderefText(ctx, path) {
 export const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm)$/i;
 export const isImageUrl = (p) => IMAGE.test(p.replace(/[?#].*$/s, ''));
 
-export class ExportError extends Error {}
+export { ExportError };
 
 /** `:key value` pairs of an #+ATTR_HTML line. */
 export function attrsOf(line) {
@@ -593,7 +601,9 @@ export function loadDocument(text, opts = {}) {
   o.v = vars; // the org-html-, org-latex- and org-ascii- variables (core/export-vars.js)
   if (opts.backend === 'html' && !/^[ \t]*#\+OPTIONS:.*(?:^|\s)tex:/im.test(text)) { const w = o.v['org-html-with-latex']; o.tex = w !== 'nil'; o.texVerbatim = w === 'verbatim'; }
   o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, ''); o.base = opts.base ?? ''; o.readFile = opts.readFile;
+  o.noMacros = Boolean(opts.noMacros); o.lisp = opts.lisp ?? null;
   const ctx = makeContext(o, null);
+  ctx.lisp = o.lisp; ctx.filters = Boolean(o.lisp?.any()); ctx.ownLinks = Boolean(o.lisp?.linkTypes().length);
   let lines = text.split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
   checkBabelCalls(lines);
@@ -714,4 +724,89 @@ export function dropSpecialColumn(rows, rule) {
     out.push(rest);
   }
   return out;
+}
+
+/** The planning line of an entry as [keyword, timestamp, the space after it] in the order exports write them; [] for any other line. */
+export function planningParts(line) {
+  if (!/^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(line ?? '')) return [];
+  const order = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
+  return [...line.matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].map((m) => m.slice(1, 4)).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+}
+
+/** `objects` with the export snippets of the text (@@html:<b>@@) added, and without what stands inside one; a snippet in code or verbatim is text. */
+export function withSnippets(text, objects, literal) {
+  if (!text.includes('@@')) return objects;
+  const found = [...text.matchAll(/@@([-A-Za-z0-9]+):([\s\S]*?)@@/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, kind: 'snippet', backend: m[1].toLowerCase(), value: m[2] }))
+    .filter((x) => !literal.some((e) => e.start < x.start && e.end > x.end) && !objects.some((o) => o.start < x.start && o.end > x.start));
+  return [...objects.filter((o) => !found.some((x) => o.start >= x.start && o.end <= x.end)), ...found].sort((a, b) => a.start - b.start);
+}
+
+// ---- Lisp functions in an export (core/export-lisp.js) ----------------------------------------------------------------------------
+
+const OBJECT_KINDS = { strike: 'strike-through', snippet: 'export-snippet', bracket: 'link', angle: 'link', plain: 'link', 'radio-link': 'link', radio: 'radio-target', footnote: 'footnote-reference' };
+const ELEMENT_KINDS = { list: 'plain-list', fixed: 'fixed-width', hr: 'horizontal-rule', 'latex-env': 'latex-environment', propdrawer: 'property-drawer' };
+const BLOCK_KINDS = ['src', 'example', 'export', 'quote', 'center', 'verse'];
+/** The kind a filter knows an element by. */
+export const elementKind = (el) => (el.type === 'block' ? (BLOCK_KINDS.includes(el.kind) ? `${el.kind}-block` : 'special-block') : ELEMENT_KINDS[el.type] ?? el.type);
+/** A text through the filters of a kind, when there are any. */
+export const through = (ctx, kind, text) => (ctx.filters ? ctx.lisp.filter(kind, text, ctx.inToc) : text);
+/** The object that `out` ends with from `before`, through its filter with the spaces after it, which are its own; gives the new text and where the source goes on. */
+export function filteredObject(ctx, it, out, before, s, pos) {
+  const blanks = /^[ \t]*/.exec(s.slice(pos))[0];
+  return { out: out.slice(0, before) + through(ctx, OBJECT_KINDS[it.kind] ?? it.kind, out.slice(before) + blanks), pos: pos + blanks.length };
+}
+
+/** The document with every macro outside blocks written out, as it is when the functions before parsing see it. */
+function withMacros(text, opts) {
+  let gone = 0; // the level of a COMMENT heading: its subtree is left out before those functions run
+  text = text.split('\n').filter((l) => { const m = HEADING.exec(l); if (m && (!gone || m[1].length <= gone)) gone = /^(?:\S+[ \t]+)?(?:\[#.\][ \t]+)?COMMENT(?:[ \t]|$)/.test(m[2]) && /(?:^|[ \t])COMMENT(?:[ \t]|$)/.test(m[2]) ? m[1].length : 0; return !gone; }).join('\n');
+  if (!text.includes('{{{')) return text;
+  const { o, heads } = loadDocument(text, { ...opts, lisp: null });
+  const out = [];
+  let block = null;
+  let k = -1;
+  for (const line of text.split('\n')) {
+    if (HEADING.test(line) && !block) k++;
+    const b = /^[ \t]*#\+(BEGIN|END)_(\S+)/i.exec(line);
+    if (b) { if (!block && /^begin$/i.test(b[1]) && /^(?:src|example|export|comment)$/i.test(b[2])) block = b[2].toLowerCase(); else if (block === b[2].toLowerCase()) block = null; }
+    out.push(block || /^[ \t]*#(?:\+MACRO:| |$)/i.test(line) ? line : expandMacros(line, o, heads[k] ?? null));
+  }
+  return out.join('\n');
+}
+
+/** Runs `edit` on the text an export covers: the whole document, or the subtree that starts at a line; only the visible lines when some are hidden. Gives the new text and scope. */
+export function editScope(text, { subtree = null, visible = null }, edit) {
+  let lines = text.split('\n');
+  let start = subtree;
+  if (visible) { if (start !== null) start = lines.slice(0, start).filter((_, i) => visible.has(i)).length; lines = lines.filter((_, i) => visible.has(i)); }
+  if (start === null) return { text: edit(lines.join('\n')), subtree: null, visible: null };
+  const level = HEADING.exec(lines[start])?.[1].length ?? 1;
+  let end = start + 1;
+  for (; end < lines.length; end++) { const m = HEADING.exec(lines[end]); if (m && m[1].length <= level) break; }
+  const region = edit(lines.slice(start, end).join('\n')).split('\n');
+  const first = Math.max(0, region.findIndex((l) => HEADING.test(l)));
+  return { text: [...lines.slice(0, start), ...region, ...lines.slice(end)].join('\n'), subtree: start + first, visible: null };
+}
+
+/** An export from its text to its result: included files, #+BIND: lines, the functions before parsing, the user's own link types, and the filter of the finished text. */
+export function exportWith(backend, text, opts, go) {
+  let { subtree = null, visible = null } = opts;
+  let t = resolveAttachments(expandDocument(text, opts));
+  const lisp = opts.lisp ?? createExportLisp();
+  lisp.begin(backend);
+  let vars = opts.vars ?? DEFAULT_EXPORT_VARS;
+  if (vars['org-export-allow-bind-keywords']) { vars = { ...vars }; for (const m of t.matchAll(/^[ \t]*#\+BIND:[ \t]*(.*)$/gim)) bindVariable(m[1], vars, lisp); }
+  const hooked = lisp.hasParsing();
+  if (hooked) ({ text: t, subtree, visible } = editScope(withMacros(t, { ...opts, vars, backend }), { subtree, visible }, (x) => lisp.beforeParsing(x)));
+  setOwnLinkTypes(lisp.linkTypes());
+  try { return lisp.filter('final-output', go(t, { ...opts, vars, lisp, subtree, visible, noMacros: hooked })); } finally { setOwnLinkTypes([]); }
+}
+
+/** An inline task whose function gave nothing: it goes with the blank lines after it. */
+export const LEFT_OUT = Symbol('left out');
+/** What the function for a heading or an inline task gets first: the keyword, its type, the priority as a character code, the text and the tags; nil for what the options leave out. */
+export function headArgs(h, ctx, task, text) {
+  const { o } = ctx;
+  const type = h.todo && (task || o.todo) ? { sym: o.doneKw.includes(h.todo) ? 'done' : 'todo' } : null;
+  return [h.todo && o.todo ? h.todo : null, type, h.priority && o.pri ? h.priority.codePointAt(0) : null, text, o.tags && h.tags.length ? [...h.tags] : null];
 }

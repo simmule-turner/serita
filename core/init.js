@@ -8,6 +8,8 @@ import { parseCode } from './priority.js';
 import { parseTimeGrid } from './timegrid.js';
 import { RULES, readRule } from './agenda-rules.js';
 import { EXPORT_VARS, readExportVar } from './export-vars.js';
+import { EXPORT_HOOKS } from './export-lisp.js';
+import { EXPORT_ROWS } from './export-rows.js';
 import { userKeys } from './speedkeys.js';
 import { readForms, isSym } from './lisp-read.js';
 import { makeLisp } from './elisp.js';
@@ -24,6 +26,7 @@ const sym = (x) => (isSym(x) ? x.sym : null);
 const MAX_DEPTH = 8;
 
 /** Lisp data as text: what `setq` would have to be given to build it. */
+const isPlain = (x) => typeof x === 'string' || typeof x === 'number' || isSym(x) || Boolean(x?.lambda);
 export function printLisp(x) {
   if (x === null) return 'nil';
   if (x === true) return 't';
@@ -33,7 +36,8 @@ export function printLisp(x) {
   if (isSym(x)) return x.sym;
   if (x && x.quote !== undefined) return `'${printLisp(x.quote)}`;
   if (Array.isArray(x) && !x.vector && x.length === 2 && isSym(x[0], 'quote')) return `'${printLisp(x[1])}`;
-  if (x instanceof Pair) return show(x, true);
+  if (x && x.lambda) return printLisp([{ sym: 'lambda' }, x.lambda.map((p) => ({ sym: p })), ...x.body]); // what a closure captured is not kept
+  if (x instanceof Pair) return isPlain(x.cdr) ? `(${printLisp(x.car)} . ${printLisp(x.cdr)})` : show(x, true);
   if (Array.isArray(x)) return `(${x.map(printLisp).join(' ')}${x.tail !== undefined ? ` . ${printLisp(x.tail)}` : ''})`;
   throw new Error('Cannot show this value');
 }
@@ -290,11 +294,15 @@ export const ALERT_VARS = new Set(['appt-disp-window-function', 'appt-delete-win
 
 export async function loadInit({ file, read, trusted, now }) {
   const lisp = makeLisp([], now ? { now } : {});
+  for (const name of EXPORT_HOOKS) lisp.evaluate([{ sym: 'setq' }, { sym: name }, null]);
+  for (const [, , name, dflt] of EXPORT_ROWS) lisp.evaluate([{ sym: 'setq' }, { sym: name }, readForms(dflt, { integers: true })[0]]); // add-to-list adds to the documented defaults
+  lisp.define('org-link-set-parameters', () => null);
   const report = [];
   const files = [];
   const touched = new Set();
   const defuns = new Map();
   const userVars = new Set(); // variables the init file defines for its own functions: the alerts run them again
+  const exportForms = []; // the forms an export runs again: its hooks and filters, link types, and the variables they use
   const alertForms = []; // the hook and handler forms the alerts run again
   let menuForm = null; // the last easy-menu-define
   const loading = [];
@@ -325,12 +333,17 @@ export async function loadInit({ file, read, trusted, now }) {
         if (head === 'with-eval-after-load') { if (lisp.evaluate([{ sym: 'featurep' }, form[1]])) for (const f of form.slice(2)) note(f); return; }
         if (head === 'defun') defuns.set(sym(form[1]), src.slice(start, end));
         else if (head === 'easy-menu-define') menuForm = src.slice(start, end);
-        else if (head === 'add-hook' || head === 'remove-hook') { if (ALERT_HOOKS.has(sym(lisp.evaluate(form[1])))) alertForms.push(src.slice(start, end)); }
+        else if (head === 'add-hook' || head === 'remove-hook') { const hook = sym(lisp.evaluate(form[1])); if (ALERT_HOOKS.has(hook)) alertForms.push(src.slice(start, end)); if (EXPORT_HOOKS.has(hook)) exportForms.push(src.slice(start, end)); }
+        else if (head === 'org-link-set-parameters') {
+          exportForms.push(src.slice(start, end));
+          const other = form.slice(2).filter((x, i) => i % 2 === 0 && sym(x) !== ':export').map(sym);
+          if (other.length) report.push({ kind: 'kept', file: name, line, message: `org-link-set-parameters: only :export is used, not ${other.join(', ')}` });
+        }
         else if (head === 'appt-activate') touched.add('appt-active');
-        else if (head === 'setq' || head === 'setq-default') { for (let i = 1; i < form.length; i += 2) { touched.add(sym(form[i])); if (ALERT_VARS.has(sym(form[i]))) alertForms.push(src.slice(start, end)); } }
-        else if (head === 'add-to-list') touched.add(sym(lisp.evaluate(form[1])));
-        else if (head === 'defvar' && form.length > 2) { touched.add(sym(form[1])); userVars.add(sym(form[1])); alertForms.push(src.slice(start, end)); }
-        else if (head === 'defconst') alertForms.push(src.slice(start, end));
+        else if (head === 'setq' || head === 'setq-default') { for (let i = 1; i < form.length; i += 2) { touched.add(sym(form[i])); if (ALERT_VARS.has(sym(form[i]))) alertForms.push(src.slice(start, end)); if (EXPORT_HOOKS.has(sym(form[i])) || userVars.has(sym(form[i])) || (sym(form[i]) in EXPORT_VARS && lisp.get(sym(form[i]))?.lambda)) exportForms.push(src.slice(start, end)); } }
+        else if (head === 'add-to-list') { const name = sym(lisp.evaluate(form[1])); if (EXPORT_HOOKS.has(name)) exportForms.push(src.slice(start, end)); else touched.add(name); }
+        else if (head === 'defvar' && form.length > 2) { touched.add(sym(form[1])); userVars.add(sym(form[1])); alertForms.push(src.slice(start, end)); exportForms.push(src.slice(start, end)); }
+        else if (head === 'defconst') { alertForms.push(src.slice(start, end)); exportForms.push(src.slice(start, end)); }
         };
         note(form);
       } catch (e) {
@@ -362,7 +375,7 @@ export async function loadInit({ file, read, trusted, now }) {
       else if (HOLIDAYS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) === null) kinds.delete(HOLIDAYS[n]); }
       else if (HOLIDAY_FLAGS[n]) { kinds ??= new Set(Object.values(HOLIDAYS)); if (value(n) !== null) flags.add(HOLIDAY_FLAGS[n]); }
       else if (n === 'org-capture-templates' || n === 'org-agenda-custom-commands') { /* below, with the functions */ }
-      else if (ALERT_VARS.has(n)) { /* run again with the hooks, in alerts */ }
+      else if (ALERT_VARS.has(n) || EXPORT_HOOKS.has(n)) { /* run again with the hooks, in alerts and exports */ }
       else {
         const g = Object.keys(GROUPS).find((k) => GROUPS[k].includes(n));
         if (g) (groupSeen[g] ??= []).push(n);
@@ -389,7 +402,7 @@ export async function loadInit({ file, read, trusted, now }) {
       settings['org-agenda-custom-commands'] = t;
     } catch (e) { problem('org-agenda-custom-commands', e); }
   }
-  return { settings, files, report, functions, alerts: [...new Set(alertForms)].join('\n') };
+  return { settings, files, report, functions, alerts: [...new Set(alertForms)].join('\n'), exports: [...new Set(exportForms)].join('\n') };
 }
 
 const valueText = (v) => (Array.isArray(v) || isSym(v) ? `'${printLisp(v)}` : printLisp(v));

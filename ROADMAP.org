@@ -50,7 +50,8 @@ Planned work only. Phase order is in SPEC.md section 12.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 
 * Later: export settings
-- Export variables that hold a function (headline, drawer and inline task formats, a row tag or a class that is a function), ~org-html-meta-tags~, ~org-html-mathjax-options~, ~org-latex-inputenc-alist~ and the inline image rules.
+- Exports with functions: ~org-export-filter-parse-tree-functions~, ~org-export-filter-options-functions~ and ~:parse-tree~ in ~info~ work on Emacs's document tree; ~org-map-entries~ and other functions that Serita's Lisp has not got stop a hook by name. Slides, iCalendar and vCard exports run no functions.
+- ~org-html-mathjax-options~, ~org-latex-inputenc-alist~ and the inline image rules.
 - With ~e:nil f:nil~ after a bare ~:nil~ in one OPTIONS line, Emacs still converted entities in HTML and LaTeX; Serita follows each option on its own, which matches the single-option probes.
 - ASCII: a paragraph line that starts with ~*~ keeps its star in Serita; Emacs drops it. Table rule width for ragged tables and the line width with ~\n:t~ differ by a character or two.
 

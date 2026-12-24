@@ -38,7 +38,7 @@ await page.click('#btn-menu'); await b('Settings').click(); await s.last().getBy
 const rows = await s.last().locator('.item').evaluateAll((els) => els.map((e) => ({ text: e.textContent, height: e.getBoundingClientRect().height, wide: e.scrollWidth > e.clientWidth + 1 })));
 const first = rows.findIndex((r) => r.text.startsWith('Bullets for low headings')), last = rows.findIndex((r) => r.text.startsWith('Title command'));
 const mine = rows.slice(first, last + 1);
-ok(first > 0 && mine.length === 124 && mine.every((r) => r.height === rows[0].height && !r.wide), `every export row is one line high (${mine.length}: ${mine.filter((r) => r.height !== rows[0].height || r.wide).map((r) => r.text).join('; ')})`);
+ok(first > 0 && mine.length === 135 && mine.every((r) => r.height === rows[0].height && !r.wide), `every export row is one line high (${mine.length}: ${mine.filter((r) => r.height !== rows[0].height || r.wide).map((r) => r.text).join('; ')})`);
 if (process.env.SHOT) for (const [i, n] of ['Bullets for low headings', 'Align table fields', 'Row opening tag', 'Booktabs rules'].entries()) { await s.last().getByText(n, { exact: true }).evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(150); await page.screenshot({ path: `${process.env.SHOT}-l${i}.png` }); }
 await close();
 process.exit(failed ? 1 : 0);

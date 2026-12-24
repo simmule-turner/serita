@@ -289,11 +289,13 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
 (setq
       org-ascii-bullets '((ascii ?+ ?-))
       org-ascii-caption-above t
+      org-ascii-format-drawer-function (lambda (name contents width) (concat (upcase name) "\n" contents))
       org-ascii-indented-line-width 2
       org-ascii-headline-spacing '(1 . 1)
       org-ascii-underline '((ascii ?- ?-))
       org-ascii-global-margin 3
       org-ascii-links-to-notes nil
+      org-ascii-format-inlinetask-function (lambda (todo type priority title tags contents width task info) (concat "* " title "\n" contents))
       org-ascii-inlinetask-width 40
       org-ascii-list-margin 3
       org-ascii-paragraph-spacing 1
@@ -303,6 +305,7 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-ascii-verbatim-format "<%s>"
       org-export-with-archived-trees nil
       org-export-with-author nil
+      org-export-allow-bind-keywords t
       org-export-with-broken-links 'mark
       org-export-with-creator t
       org-export-with-date nil
@@ -318,6 +321,7 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-export-default-language "de"
       org-export-with-latex 'verbatim
       org-export-preserve-breaks t
+      org-export-global-macros '(("hello" . "Hello, $1!") ("loud" . (lambda (text) (upcase text))))
       org-export-with-planning t
       org-export-with-priority t
       org-export-with-properties '("Effort")
@@ -344,6 +348,7 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-html-head-include-default-style nil
       org-html-divs '((content "main" "content"))
       org-html-doctype "html5"
+      org-html-format-drawer-function (lambda (name contents) (format "<details><summary>%s</summary>%s</details>" name contents))
       org-html-equation-reference-format "\\ref{%s}"
       org-html-table-use-header-tags-for-first-column t
       org-html-footnote-format "<sup>[%s]</sup>"
@@ -351,13 +356,16 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-html-footnotes-section "<div id=\"notes\"><h2>%s</h2>%s</div>"
       org-html-head-extra "<link rel=\"icon\" href=\"icon.png\">"
       org-html-table-header-tags '("<th scope=\"%s\"%s>" . "</th>")
+      org-html-format-headline-function (lambda (todo type priority text tags info) (if todo (format "<b>%s</b> %s" todo text) text))
       org-html-self-link-headlines t
       org-html-link-home "index.html"
       org-html-html5-elements '("aside" "section")
       org-html-html5-fancy t
       org-html-prefer-user-labels t
       org-html-inline-images nil
+      org-html-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "<aside><b>%s</b>%s</aside>" title (or contents "")))
       org-html-with-latex 'verbatim
+      org-html-meta-tags '(("name" "robots" "noindex"))
       org-html-postamble "<p>Written by %a</p>"
       org-html-postamble-format '(("en" "<p>%a, %d</p>"))
       org-html-preamble "<p>%t</p>"
@@ -388,15 +396,18 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-latex-toc-command "\\tableofcontents\n\\newpage\n"
       org-latex-default-packages-alist '(("" "graphicx" t) ("normalem" "ulem" t) ("" "capt-of" nil) ("" "hyperref" nil))
       org-latex-diary-timestamp-format "\\texttt{%s}"
+      org-latex-format-drawer-function (lambda (name contents) (format "\\marginpar{%s}%s" name contents))
       org-latex-default-figure-position "h!"
       org-latex-default-footnote-command "\\endnote{%s%s}"
       org-latex-footnote-separator " "
       org-latex-footnote-defined-format "\\footref{%s}"
+      org-latex-format-headline-function (lambda (todo type priority text tags info) (if todo (format "\\fbox{%s} %s" todo text) text))
       org-latex-image-default-height "3cm"
       org-latex-image-default-option "angle=90"
       org-latex-image-default-scale "0.7"
       org-latex-image-default-width ".5\\linewidth"
       org-latex-inactive-timestamp-format "\\texttt{%s}"
+      org-latex-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "\\fbox{%s}\n%s" title contents))
       org-latex-prefer-user-labels t
       org-latex-listings-langs '((python "Python") (emacs-lisp "Lisp"))
       org-latex-listings-options '(("basicstyle" "\\small") ("frame" "single"))

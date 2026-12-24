@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { extname, join, normalize } from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -22,7 +23,7 @@ export async function start() {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true, env: { FONTCONFIG_FILE: fileURLToPath(new URL('./fonts.conf', import.meta.url)), ...process.env } });
   // A fresh browser profile would show the sample documents on the first open; tests start past that unless they ask for the first run.
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async ({ firstRun = false, ...options } = {}) => {

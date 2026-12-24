@@ -150,6 +150,19 @@ A block, a table or an image can ask for more. In HTML, ~:textarea t~ puts code 
 
 Then export this file as text, HTML and LaTeX and compare with the exports before. ~config.org~ has a line for every one.
 
+** Functions of your own
+These go in the init file; run its Reload to use them. The first writes the TODO word of a heading in brackets, the second highlights bold text in HTML, the third ends every export with a line, and the last makes ~yt:~ a link type.
+#+begin_src emacs-lisp
+(setq org-html-format-headline-function
+      (lambda (todo type priority text tags info) (if todo (format "[%s] %s" todo text) text)))
+(add-to-list 'org-export-filter-bold-functions
+             (lambda (text backend info) (when (eq backend 'html) (concat "<mark>" text "</mark>"))))
+(add-hook 'org-export-before-processing-functions
+          (lambda (backend) (goto-char (point-max)) (insert "\nWritten by {{{author}}}.\n")))
+(org-link-set-parameters "yt" :export
+  (lambda (path desc backend) (format "<a href=\"https://youtu.be/%s\">%s</a>" path (or desc path))))
+#+end_src
+
 ** Inline tasks
 With ~(setq org-modules '(org-inlinetask))~ the task below is a box in the export and not a heading:
 *************** TODO Check the figures :work:

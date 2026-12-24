@@ -22,7 +22,7 @@ const set = (line) => page.evaluate(([t, ln]) => {
 const geo = () => page.evaluate(() => {
   const e = document.getElementById('editor'); const lh = parseFloat(getComputedStyle(e).lineHeight); const pad = parseFloat(getComputedStyle(e).paddingTop);
   const line = e.value.slice(0, e.selectionEnd).split('\n').length;
-  return { line, row: Math.round(((line - 1) * lh + pad - document.getElementById('scroller').scrollTop - pad) / lh), rows: Math.floor(document.getElementById('scroller').clientHeight / lh) };
+  return { line, row: Math.round(((line - 1) * lh + pad - document.getElementById('scroller').scrollTop) / lh), rows: Math.floor(document.getElementById('scroller').clientHeight / lh) };
 });
 await set(60);
 await page.keyboard.press('Escape');

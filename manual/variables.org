@@ -319,12 +319,20 @@ Settings, Emacs, Export.
 HTML for the head of every HTML export, on one line, or the name of a file that holds it. A ~#+HTML_HEAD:~ line in a document replaces it. Default: none. Settings: HTML head.
 ** org-latex-packages-alist
 Packages added to every LaTeX export, after the default packages and before any ~#+LATEX_HEADER:~ line. A cell is ~("options" "package" snippet-flag compilers)~, written ~\usepackage[options]{package}~, and left out when a compilers list does not name the compiler; a string is inserted as it is. ~(add-to-list 'org-latex-packages-alist '("document" "ragged2e" t))~ sets the text ragged-right. Default: none. Settings: LaTeX packages.
+** org-export-before-parsing-functions
+Functions that change the text just before it is read, after included files, code results and macros are in it. Each gets the backend: ~html~, ~latex~ or ~ascii~. ~org-export-before-parsing-hook~ does the same. In the init file: ~(add-hook 'org-export-before-parsing-functions (lambda (backend) (goto-char (point-max)) (insert "The end.\n")))~.
+** org-export-before-processing-functions
+Functions that change the text before anything else happens to it, so a macro, an ~#+INCLUDE:~ or an ~#+OPTIONS:~ line they add counts. Each gets the backend: ~html~, ~latex~ or ~ascii~. ~org-export-before-processing-hook~ does the same. In the init file: ~(add-hook 'org-export-before-processing-functions (lambda (backend) (insert "#+OPTIONS: toc:nil\n")))~.
+** org-export-filter-TYPE-functions
+Functions that change what an export wrote for one kind of element or object: ~org-export-filter-link-functions~ for links, and in the same way body, bold, center-block, clock, code, drawer, entity, example-block, export-block, export-snippet, final-output, fixed-width, footnote-reference, headline, horizontal-rule, inline-src-block, inlinetask, italic, item, keyword, latex-environment, latex-fragment, line-break, node-property, paragraph, plain-list, plain-text, planning, property-drawer, quote-block, radio-target, section, special-block, src-block, statistics-cookie, strike-through, subscript, superscript, table, table-cell, table-row, target, timestamp, underline, verbatim and verse-block. Each function gets the text, the backend and the export's settings, and gives the new text, or nil to leave it. In the init file: ~(add-to-list 'org-export-filter-bold-functions (lambda (text backend info) (when (eq backend 'html) (concat "<mark>" text "</mark>"))))~.
 * Export: ASCII
 Settings, Emacs, Export: ASCII. A line in the document, such as ~#+ATTR_HTML:~, goes before the setting.
 ** org-ascii-bullets
 The characters before headings deeper than the ~H:~ option, one list for each character set. Default: ~'((ascii ?* ?+ ?-) (latin1 ?§ ?¶) (utf-8 ?◊))~. Settings: Bullets for low headings. In the init file: ~(setq org-ascii-bullets '((ascii ?+ ?-)))~.
 ** org-ascii-caption-above
 t puts a caption above its table or listing instead of below it. Values: ~nil~, ~t~. Default: ~nil~. Settings: Captions. In the init file: ~(setq org-ascii-caption-above t)~.
+** org-ascii-format-drawer-function
+The function that gives a drawer's text. It gets the drawer's name, its text (nil when it is empty) and the width of the line. Default: ~(lambda (name contents width) contents)~. Settings: Drawer function. In the init file: ~(setq org-ascii-format-drawer-function (lambda (name contents width) (concat (upcase name) "\n" contents)))~.
 ** org-ascii-indented-line-width
 Columns added before the first line of a paragraph, except at the start of a section and in a list. Default: ~0~. Settings: First-line indentation. In the init file: ~(setq org-ascii-indented-line-width 2)~.
 ** org-ascii-headline-spacing
@@ -335,6 +343,8 @@ The characters under headings, by level, one list for each character set. Defaul
 Columns before every line. Default: ~0~. Settings: Left margin. In the init file: ~(setq org-ascii-global-margin 3)~.
 ** org-ascii-links-to-notes
 nil writes the address of a link in the text instead of listing it after the section. Values: ~t~, ~nil~. Default: ~t~. Settings: Links. In the init file: ~(setq org-ascii-links-to-notes nil)~.
+** org-ascii-format-inlinetask-function
+The function that writes an inline task. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags, the text (nil when there is none), the width, the task and the export's settings. Default: ~'org-ascii-format-inlinetask-default~. Settings: Inline task function. In the init file: ~(setq org-ascii-format-inlinetask-function (lambda (todo type priority title tags contents width task info) (concat "* " title "\n" contents)))~.
 ** org-ascii-inlinetask-width
 Width of the box around an inline task. Default: ~30~. Settings: Inline task width. In the init file: ~(setq org-ascii-inlinetask-width 40)~.
 ** org-ascii-list-margin
@@ -355,6 +365,8 @@ Settings, Emacs, Export: General. A line in the document, such as ~#+ATTR_HTML:~
 What is left of an archived tree. ~arch:~ in ~#+OPTIONS:~ says it for one document. Values: ~headline~, ~t~, ~nil~. Default: ~'headline~. Settings: Archived trees. In the init file: ~(setq org-export-with-archived-trees nil)~.
 ** org-export-with-author
 nil leaves the author out. ~author:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Author. In the init file: ~(setq org-export-with-author nil)~.
+** org-export-allow-bind-keywords
+t makes ~#+BIND: variable value~ in a document set an export variable for that document. A document from someone else can then run its own Lisp. Values: ~nil~, ~t~. Default: ~nil~. Settings: BIND lines. In the init file: ~(setq org-export-allow-bind-keywords t)~.
 ** org-export-with-broken-links
 What a link to nothing does: stop the export, show a mark, or be left out. ~broken-links:~ in ~#+OPTIONS:~ says it for one document. Values: ~nil~, ~mark~, ~t~. Default: ~nil~. Settings: Broken links. In the init file: ~(setq org-export-with-broken-links 'mark)~.
 ** org-export-with-creator
@@ -385,6 +397,8 @@ The language of words such as Table of Contents. ~#+LANGUAGE:~ replaces it. Defa
 What becomes of LaTeX math in ASCII and LaTeX exports. ~tex:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~verbatim~, ~nil~. Default: ~t~. Settings: LaTeX math. In the init file: ~(setq org-export-with-latex 'verbatim)~.
 ** org-export-preserve-breaks
 t keeps every line break. ~\n:~ in ~#+OPTIONS:~ says it for one document. Values: ~nil~, ~t~. Default: ~nil~. Settings: Line breaks. In the init file: ~(setq org-export-preserve-breaks t)~.
+** org-export-global-macros
+Macros for every document, each a name and its text or a function of the macro's arguments. A ~#+MACRO:~ line of the same name in the document goes before. Default: ~nil~. Settings: Macros. In the init file: ~(setq org-export-global-macros '(("hello" . "Hello, $1!") ("loud" . (lambda (text) (upcase text)))))~.
 ** org-export-with-planning
 t shows SCHEDULED, DEADLINE and CLOSED. ~p:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Planning lines. In the init file: ~(setq org-export-with-planning t)~.
 ** org-export-with-priority
@@ -439,6 +453,8 @@ nil leaves the built-in style sheet out. Values: ~t~, ~nil~. Default: ~t~. Setti
 The element and id of the preamble, the content and the postamble. Default: ~'((preamble "div" "preamble") (content "div" "content") (postamble "div" "postamble"))~. Settings: Document parts. In the init file: ~(setq org-html-divs '((content "main" "content")))~.
 ** org-html-doctype
 The kind of HTML. ~#+HTML_DOCTYPE:~ replaces it in one document. Values: ~"xhtml-strict"~, ~"html4-strict"~, ~"html5"~. Default: ~"xhtml-strict"~. Settings: Document type. In the init file: ~(setq org-html-doctype "html5")~.
+** org-html-format-drawer-function
+The function that gives a drawer's HTML. It gets the drawer's name and its HTML, nil when it is empty. Default: ~(lambda (name contents) contents)~. Settings: Drawer function. In the init file: ~(setq org-html-format-drawer-function (lambda (name contents) (format "<details><summary>%s</summary>%s</details>" name contents)))~.
 ** org-html-equation-reference-format
 What a link to a named equation becomes. Default: ~"\\eqref{%s}"~. Settings: Equation reference. In the init file: ~(setq org-html-equation-reference-format "\\ref{%s}")~.
 ** org-html-table-use-header-tags-for-first-column
@@ -453,6 +469,8 @@ The section that holds the footnotes; the first ~%s~ is its title, the second th
 HTML for the head after HTML head. ~#+HTML_HEAD_EXTRA:~ replaces it. Default: ~""~. Settings: Head: extra. In the init file: ~(setq org-html-head-extra "<link rel=\"icon\" href=\"icon.png\">")~.
 ** org-html-table-header-tags
 The tags around a table heading field; the first ~%s~ is its scope, the second its alignment. Default: ~'("<th scope=\"%s\"%s>" . "</th>")~. Settings: Header cell tags. In the init file: ~(setq org-html-table-header-tags '("<th scope=\"%s\"%s>" . "</th>"))~.
+** org-html-format-headline-function
+The function that writes the text of a heading, also in the table of contents. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags and the export's settings; what the options leave out is nil. Default: ~'org-html-format-headline-default-function~. Settings: Heading function. In the init file: ~(setq org-html-format-headline-function (lambda (todo type priority text tags info) (if todo (format "<b>%s</b> %s" todo text) text)))~.
 ** org-html-self-link-headlines
 t makes each heading a link to itself. Values: ~t~, ~nil~. Default: ~nil~. Settings: Heading links. In the init file: ~(setq org-html-self-link-headlines t)~.
 ** org-html-link-home
@@ -465,8 +483,12 @@ t writes blocks such as ~#+BEGIN_aside~, figures and the contents as HTML 5 elem
 t makes ids from ~#+NAME:~, targets and the ID property instead of generated ones. Values: ~t~, ~nil~. Default: ~nil~. Settings: Ids from my names. In the init file: ~(setq org-html-prefer-user-labels t)~.
 ** org-html-inline-images
 nil writes a link to an image instead of the image. Values: ~t~, ~nil~. Default: ~t~. Settings: Images. In the init file: ~(setq org-html-inline-images nil)~.
+** org-html-format-inlinetask-function
+The function that writes an inline task. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags, the text (nil when there is none) and the export's settings. Default: ~'org-html-format-inlinetask-default-function~. Settings: Inline task function. In the init file: ~(setq org-html-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "<aside><b>%s</b>%s</aside>" title (or contents ""))))~.
 ** org-html-with-latex
 What becomes of LaTeX math. ~tex:~ in ~#+OPTIONS:~ replaces it. Values: ~t~, ~verbatim~, ~nil~. Default: ~t~. Settings: Math. In the init file: ~(setq org-html-with-latex 'verbatim)~.
+** org-html-meta-tags
+The meta tags of the head: a list of (label identity content), or a function of the export's settings that gives one. Default: ~'org-html-meta-tags-default~. Settings: Meta tags. In the init file: ~(setq org-html-meta-tags '(("name" "robots" "noindex")))~.
 ** org-html-postamble
 The end of the page: auto, nil, t for ~org-html-postamble-format~, or your own HTML. ~%a~ is the author, ~%d~ the date, ~%t~ the title, ~%e~ the email, ~%c~ the creator, ~%T~ now. Values: ~auto~, ~nil~, ~t~. Default: ~'auto~. Settings: Postamble. In the init file: ~(setq org-html-postamble "<p>Written by %a</p>")~.
 ** org-html-postamble-format
@@ -529,6 +551,8 @@ The command that prints the table of contents. Default: ~"\\tableofcontents\n\n"
 The packages every document loads. To add one, use ~org-latex-packages-alist~ instead. Default: the one shown in Settings. Settings: Default packages. In the init file: ~(setq org-latex-default-packages-alist '(("" "graphicx" t) ("normalem" "ulem" t) ("" "capt-of" nil) ("" "hyperref" nil)))~.
 ** org-latex-diary-timestamp-format
 What surrounds a diary expression. Default: ~"\\textit{%s}"~. Settings: Diary timestamps. In the init file: ~(setq org-latex-diary-timestamp-format "\\texttt{%s}")~.
+** org-latex-format-drawer-function
+The function that gives a drawer's LaTeX. It gets the drawer's name and its LaTeX, nil when it is empty. Default: ~(lambda (name contents) contents)~. Settings: Drawer function. In the init file: ~(setq org-latex-format-drawer-function (lambda (name contents) (format "\\marginpar{%s}%s" name contents)))~.
 ** org-latex-default-figure-position
 Where a figure may go, unless ~:placement~ says. Default: ~"htbp"~. Settings: Figure position. In the init file: ~(setq org-latex-default-figure-position "h!")~.
 ** org-latex-default-footnote-command
@@ -537,6 +561,8 @@ The command of a footnote; the first ~%s~ is its text, the second its label. Def
 What goes between two footnotes in a row. Default: ~"\\textsuperscript{,}\\,"~. Settings: Footnote separator. In the init file: ~(setq org-latex-footnote-separator " ")~.
 ** org-latex-footnote-defined-format
 What a second reference to a footnote becomes; ~%s~ is its label. Default: ~"\\textsuperscript{\\ref{%s}}"~. Settings: Footnote, repeated. In the init file: ~(setq org-latex-footnote-defined-format "\\footref{%s}")~.
+** org-latex-format-headline-function
+The function that writes the text of a heading. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags and the export's settings; what the options leave out is nil. It runs once for a heading. Default: ~'org-latex-format-headline-default-function~. Settings: Heading function. In the init file: ~(setq org-latex-format-headline-function (lambda (todo type priority text tags info) (if todo (format "\\fbox{%s} %s" todo text) text)))~.
 ** org-latex-image-default-height
 The height of an image that has no caption and no width of its own. Default: ~""~. Settings: Image height. In the init file: ~(setq org-latex-image-default-height "3cm")~.
 ** org-latex-image-default-option
@@ -547,6 +573,8 @@ The scale of an image, which replaces its width and height. Default: ~""~. Setti
 The width of an image that names none. Default: ~".9\\linewidth"~. Settings: Image width. In the init file: ~(setq org-latex-image-default-width ".5\\linewidth")~.
 ** org-latex-inactive-timestamp-format
 What surrounds an inactive timestamp. Default: ~"\\textit{%s}"~. Settings: Inactive timestamps. In the init file: ~(setq org-latex-inactive-timestamp-format "\\texttt{%s}")~.
+** org-latex-format-inlinetask-function
+The function that writes an inline task. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags, the text and the export's settings. Default: ~'org-latex-format-inlinetask-default-function~. Settings: Inline task function. In the init file: ~(setq org-latex-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "\\fbox{%s}\n%s" title contents)))~.
 ** org-latex-prefer-user-labels
 t makes labels from ~CUSTOM_ID~, ~#+NAME:~ and targets instead of generated ones. Values: ~t~, ~nil~. Default: ~nil~. Settings: Labels from my names. In the init file: ~(setq org-latex-prefer-user-labels t)~.
 ** org-latex-listings-langs

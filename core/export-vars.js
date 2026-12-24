@@ -2,6 +2,9 @@
 // Written from the Org manual's descriptions and results recorded from Emacs 30.1 (conformance 0.1.220, x22-v-*); no Emacs or Org source was read.
 
 import { readForms, isSym } from './lisp-read.js';
+import { show } from './lisp-lib.js';
+
+export class ExportError extends Error {}
 
 const flag = { read: (v) => v !== null };
 const on = { ...flag, dflt: true };
@@ -12,6 +15,17 @@ const count = (dflt) => ({ dflt, read: (v) => (Number.isInteger(v) && v >= 0 ? v
 const oneOf = (dflt, ...names) => ({ dflt, read: (v) => { const n = v === null ? 'nil' : v === true ? 't' : isSym(v) ? v.sym : v; return names.includes(n) ? n : fail(names.join(', ')); } });
 const pairs = (v, takes) => (Array.isArray(v) ? v.map((p) => (Array.isArray(p) && p.length ? [isSym(p[0]) ? p[0].sym : p[0], p.tail ?? (p.length === 2 ? p[1] : p.slice(1))] : fail(takes))) : fail(takes));
 const tags = (dflt) => ({ dflt, read: (v) => (Array.isArray(v) && typeof v[0] === 'string' && typeof (v.tail ?? v[1]) === 'string' ? [v[0], v.tail ?? v[1]] : fail('a pair of strings such as ("<td%s>" . "</td>")')) });
+/** A value that is a function: a name, a lambda, or a let around one; null for any other value. Whether the name has a function shows when the export calls it. */
+export const exportFunction = (v) => {
+  const f = v && v.quote !== undefined ? v.quote : v;
+  if (isSym(f) && f.sym[0] !== ':') return { fn: f };
+  return Array.isArray(f) && ['lambda', 'function', 'let', 'let*'].some((n) => isSym(f[0], n)) ? { fn: isSym(f[0], 'function') ? f[1] : f } : null;
+};
+/** A variable that is a function and nothing else; the documented default (as Lisp) is what the export does by itself. */
+const USUAL = Object.freeze({ usual: true });
+const func = (dflt) => { const own = show(readForms(dflt)[0].quote ?? readForms(dflt)[0], true); return { dflt: USUAL, read: (v) => (v === null ? { fn: { sym: 'nil' } } : show(v, true) === own ? USUAL : exportFunction(v) ?? fail('a function')) }; };
+/** A variable that holds its own kind of value or a function. */
+const orFunction = (rule) => ({ dflt: rule.dflt, read: (v) => exportFunction(v) ?? rule.read(v) });
 const DIVS = { preamble: ['div', 'preamble'], content: ['div', 'content'], postamble: ['div', 'postamble'] };
 const MARKUP = ['bold', 'code', 'italic', 'strike-through', 'underline', 'verbatim'];
 
@@ -64,19 +78,25 @@ export const EXPORT_VARS = Object.freeze({
   'org-export-default-language': text('en'),
   'org-export-exclude-tags': tagList,
   'org-export-select-tags': tagList,
+  'org-export-allow-bind-keywords': off,
+  'org-export-global-macros': { dflt: [], read: (v) => (v === null ? [] : Array.isArray(v) ? v.map((p) => { const x = Array.isArray(p) ? p.tail ?? (p.length === 2 ? p[1] : p.slice(1)) : undefined; return Array.isArray(p) && typeof p[0] === 'string' && (typeof x === 'string' || exportFunction(x)) ? [p[0], typeof x === 'string' ? x : exportFunction(x)] : fail('macros such as ("hello" . "Hello, $1")'); }) : fail('a list of macros')) },
 
   'org-html-checkbox-type': oneOf('ascii', 'ascii', 'html', 'unicode'),
   'org-html-container-element': text('div'),
   'org-html-divs': { dflt: DIVS, read: (v) => { const out = { ...DIVS }; for (const [k, r] of pairs(v, 'a list such as ((content "main" "content"))')) { if (!(k in DIVS) || !Array.isArray(r) || r.length !== 2 || r.some((x) => typeof x !== 'string')) fail('preamble, content and postamble, each with an element and an id'); out[k] = r; } return out; } },
   'org-html-doctype': { dflt: 'xhtml-strict', read: (v) => (typeof v === 'string' && (/^(?:html4-(?:strict|transitional|frameset)|xhtml-(?:strict|transitional|frameset|11)|x?html5)$/.test(v) || v[0] === '<') ? v : fail('html4-strict, html4-transitional, html4-frameset, xhtml-strict, xhtml-transitional, xhtml-frameset, xhtml-11, html5, xhtml5 or a DOCTYPE line')) },
+  'org-html-format-drawer-function': func('(lambda (name contents) contents)'),
+  'org-html-format-headline-function': func("'org-html-format-headline-default-function"),
+  'org-html-format-inlinetask-function': func("'org-html-format-inlinetask-default-function"),
+  'org-html-meta-tags': { dflt: USUAL, read: (v) => { if (isSym(v) && v.sym === 'org-html-meta-tags-default') return USUAL; const f = exportFunction(v); return f ?? (v === null || Array.isArray(v) ? { tags: v ?? [] } : fail('a list of tags or a function')); } },
   'org-html-footnote-format': text('<sup>%s</sup>'),
   'org-html-footnotes-section': text('<div id="footnotes">\n<h2 class="footnotes">%s: </h2>\n<div id="text-footnotes">\n%s\n</div>\n</div>', 'a string with two %s'),
   'org-html-head-include-default-style': on,
   'org-html-inline-images': on,
   'org-html-link-home': text(''),
   'org-html-link-up': text(''),
-  'org-html-postamble': { dflt: 'auto', read: (v) => (v === null || v === true ? v : isSym(v) && v.sym === 'auto' ? 'auto' : typeof v === 'string' ? v : fail('nil, t, auto or a string')) },
-  'org-html-preamble': { dflt: true, read: (v) => (v === null || v === true || typeof v === 'string' ? v : fail('nil, t or a string')) },
+  'org-html-postamble': { dflt: 'auto', read: (v) => (v === null || v === true ? v : isSym(v) && v.sym === 'auto' ? 'auto' : typeof v === 'string' ? v : exportFunction(v) ?? fail('nil, t, auto, a string or a function')) },
+  'org-html-preamble': { dflt: true, read: (v) => (v === null || v === true || typeof v === 'string' ? v : exportFunction(v) ?? fail('nil, t, a string or a function')) },
   'org-html-preamble-format': byLanguage([['en', '']]),
   'org-html-postamble-format': byLanguage([['en', '<p class="author">Author: %a (%e)</p>\n<p class="date">Date: %d</p>\n<p class="creator">%c</p>\n<p class="validation">%v</p>']]),
   'org-html-allow-name-attribute-in-anchors': off,
@@ -101,8 +121,8 @@ export const EXPORT_VARS = Object.freeze({
   'org-html-table-default-attributes': { dflt: [['border', '2'], ['cellspacing', '0'], ['cellpadding', '6'], ['rules', 'groups'], ['frame', 'hsides']],
     read: (v) => { if (v === null) return []; if (!Array.isArray(v) || v.length % 2) fail('a list such as (:border "2" :rules "all")'); const out = []; for (let i = 0; i < v.length; i += 2) { if (!isSym(v[i]) || v[i].sym[0] !== ':' || typeof v[i + 1] !== 'string') fail('a list such as (:border "2" :rules "all")'); out.push([v[i].sym.slice(1), v[i + 1]]); } return out; } },
   'org-html-table-header-tags': tags(['<th scope="%s"%s>', '</th>']),
-  'org-html-table-row-open-tag': text('<tr>'),
-  'org-html-table-row-close-tag': text('</tr>'),
+  'org-html-table-row-open-tag': orFunction(text('<tr>', 'a string or a function')),
+  'org-html-table-row-close-tag': orFunction(text('</tr>', 'a string or a function')),
   'org-html-tag-class-prefix': text(''),
   'org-html-todo-kwd-class-prefix': text(''),
   'org-html-toplevel-hlevel': { dflt: 2, read: (v) => (Number.isInteger(v) && v >= 1 && v <= 6 ? v : fail('a number from 1 to 6')) },
@@ -111,9 +131,12 @@ export const EXPORT_VARS = Object.freeze({
 
   'org-latex-compiler': { dflt: 'pdflatex', read: (v) => (['pdflatex', 'xelatex', 'lualatex'].includes(v) ? v : fail('"pdflatex", "xelatex" or "lualatex"')) },
   'org-latex-default-class': text('article'),
+  'org-latex-format-drawer-function': func('(lambda (name contents) contents)'),
+  'org-latex-format-headline-function': func("'org-latex-format-headline-default-function"),
+  'org-latex-format-inlinetask-function': func("'org-latex-format-inlinetask-default-function"),
   'org-latex-classes': { dflt: DEFAULT_CLASSES, read: (v) => (Array.isArray(v) ? v.map((c) => {
     if (!Array.isArray(c) || typeof c[0] !== 'string' || typeof c[1] !== 'string') fail('a list of classes, each a name, a header and its headline commands');
-    return [c[0], c[1], ...c.slice(2).map((f) => { const all = Array.isArray(f) ? [...f, ...(f.tail === undefined ? [] : [f.tail])] : [f]; if (all.some((x) => typeof x !== 'string') || ![1, 2, 4].includes(all.length)) fail('headline commands such as ("\\\\section{%s}" . "\\\\section*{%s}"); a function is not supported'); return all.length === 1 ? all[0] : all; })];
+    return [c[0], c[1], ...c.slice(2).map((f) => { const own = exportFunction(f); if (own) return own; const all = Array.isArray(f) ? [...f, ...(f.tail === undefined ? [] : [f.tail])] : [f]; if (all.some((x) => typeof x !== 'string') || ![1, 2, 4].includes(all.length)) fail('headline commands such as ("\\\\section{%s}" . "\\\\section*{%s}"); a function is not supported'); return all.length === 1 ? all[0] : all; })];
   }) : fail('a list of classes')) },
   'org-latex-caption-above': { dflt: ['table'], read: (v) => { if (v === null || v === true) return v ?? []; if (!Array.isArray(v)) fail('nil, t or a list'); return v.map((x) => (['table', 'image', 'src-block', 'special-block', 'math'].includes(x?.sym) ? x.sym : fail('table, image, src-block, special-block and math'))); } },
   'org-latex-default-figure-position': text('htbp'),
@@ -150,6 +173,8 @@ export const EXPORT_VARS = Object.freeze({
 
   'org-ascii-bullets': { dflt: {}, read: (v) => charLists(v, 'a list such as ((ascii ?* ?+ ?-))') },
   'org-ascii-caption-above': off,
+  'org-ascii-format-drawer-function': func('(lambda (name contents width) contents)'),
+  'org-ascii-format-inlinetask-function': func("'org-ascii-format-inlinetask-default"),
   'org-ascii-global-margin': count(0),
   'org-ascii-paragraph-spacing': { dflt: 'auto', read: (v) => (isSym(v) && v.sym === 'auto' ? 'auto' : Number.isInteger(v) && v >= 0 ? v : fail('auto or a number of blank lines')) },
   'org-ascii-underline': { dflt: {}, read: (v) => charLists(v, 'a list such as ((ascii ?= ?~ ?-))') },
@@ -166,12 +191,12 @@ export const EXPORT_VARS = Object.freeze({
 
 const plain = (v) => { if (typeof v === 'bigint') return Number(v); if (!Array.isArray(v)) return v; const out = v.map(plain); if (v.tail !== undefined) out.tail = plain(v.tail); return out; };
 /** One variable's value from its Lisp value; an error says what it takes. */
-export const readExportVar = (name, value) => EXPORT_VARS[name].read(plain(value && value.quote !== undefined ? value.quote : value));
+export const readExportVar = (name, value) => { const v = EXPORT_VARS[name].read(plain(value && value.quote !== undefined ? value.quote : value)); return v?.fn ? { ...v, name } : v; };
 
 /** The export settings in force. `get(name)` gives a variable's value as Lisp text, or nothing for its default. */
 export function exportVars(get = () => null) {
   const out = {};
-  for (const [name, { dflt }] of Object.entries(EXPORT_VARS)) { const t = get(name); out[name] = t === undefined || t === null || t === '' ? dflt : readExportVar(name, readForms(t, { integers: true })[0]); }
+  for (const [name, { dflt }] of Object.entries(EXPORT_VARS)) { const t = get(name); if (t === undefined || t === null || t === '') out[name] = dflt; else { out[name] = readExportVar(name, readForms(t, { integers: true })[0]); (out.source ??= {})[name] = /^['("0-9]|^(?:nil|t)$/.test(t) ? t.replace(/^\((?!lambda|let|function)/, "'(") : `'${t}`; } }
   out.inlineTasks = /(?:^|[\s(])org-inlinetask(?=[\s)]|$)/.test(get('org-modules') ?? ''); // the module has to be on, as in Emacs
   return out;
 }

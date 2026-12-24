@@ -1455,6 +1455,8 @@ A vertical bar followed by ~:nil~ leaves tables out. COMMENT headings are never 
 
 ~#+ATTR_LATEX~ takes ~:align~, ~:placement~, ~:width~, ~:environment~ and ~:options~. Source blocks are written as ~verbatim~.
 
+Text for one format only goes in a snippet: ~@@html:<b>@@~, ~@@latex:\newpage@@~ or ~@@ascii:--@@~ in a line shows in that export and is left out of the others.
+
 Plain text follows Org's ASCII export: headlines underlined, tables drawn with dashes, the links of a section listed after it and footnotes at the end; ~#+ASCII:~ lines and ~#+begin_export ascii~ blocks are copied as they are. Example: ~export.org~.
 
 ~#+INCLUDE: "other.org"~ puts in another file, and ~#+SETUPFILE:~ reads its settings. The name is relative to the file that names it.
@@ -1654,6 +1656,37 @@ LaTeX:
 |-------------------------------------+----------------------------------+---------------------------------|
 
 The listings, minted and booktabs choices need their package: add ~("" "listings")~ to ~org-latex-packages-alist~.
+
+*** Functions in exports
+A Lisp function can write a part of an export. Put it in the init file or, for a setting, in its row under Settings, Emacs.
+
+|-------------------------------------------------------+--------------------------------------------|
+| To change                                             | Set                                        |
+|-------------------------------------------------------+--------------------------------------------|
+| how a heading is written                              | org-html-format-headline-function          |
+| how a drawer is written                               | org-html-format-drawer-function            |
+| how an inline task is written                         | org-html-format-inlinetask-function        |
+| the header or footer of a page                        | org-html-preamble, org-html-postamble      |
+| the meta tags of a page                               | org-html-meta-tags                         |
+| the tags of a table row                               | org-html-table-row-open-tag, -close-tag    |
+| the command of each LaTeX heading                     | a function in org-latex-classes            |
+| the text before the export                            | org-export-before-processing-functions     |
+| the text once macros and included files are in it     | org-export-before-parsing-functions        |
+| what was written for links, tables, bold and the like | org-export-filter-link-functions and so on |
+| links of a type of your own                           | org-link-set-parameters with :export       |
+| macros in every document                              | org-export-global-macros                   |
+| export variables in one document, with ~#+BIND:~      | org-export-allow-bind-keywords             |
+|-------------------------------------------------------+--------------------------------------------|
+
+LaTeX and plain text have the format functions too: ~org-latex-format-headline-function~, ~org-ascii-format-drawer-function~. For example, this shows bold text highlighted in HTML and makes ~yt:~ links:
+#+begin_src emacs-lisp
+(add-to-list 'org-export-filter-bold-functions
+             (lambda (text backend info) (when (eq backend 'html) (concat "<mark>" text "</mark>"))))
+(org-link-set-parameters "yt" :export
+  (lambda (path desc backend) (format "<a href=\"https://youtu.be/%s\">%s</a>" path (or desc path))))
+#+end_src
+
+A function's last argument, ~info~, holds the document's title, author, date and language and the export settings: ~(plist-get info :title)~, and ~(org-export-data (plist-get info :title) info)~ as the export writes it. An error in a function stops the export and shows its message. Example: ~export.org~.
 
 ** Import
 Menu, Import turns a calendar or a contacts file into a new buffer of Org text.

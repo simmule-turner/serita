@@ -46,7 +46,7 @@ export function classify(raw) {
   if (p.startsWith('*')) return { type: 'fuzzy', path: p };
   if (p.startsWith('#')) return { type: 'custom-id', path: p.slice(1) };
   const t = /^([A-Za-z0-9+.-]+):(.*)$/s.exec(p);
-  if (t && LINK_TYPES.includes(t[1])) {
+  if (t && (LINK_TYPES.includes(t[1]) || ownTypes.includes(t[1]))) {
     if (t[1].startsWith('file')) return fileParts(t[1], t[2]);
     return { type: t[1], path: t[2] };
   }
@@ -59,8 +59,15 @@ function fileParts(type, rest) {
   return i < 0 ? { type, path: rest } : { type, path: rest.slice(0, i), search: rest.slice(i + 2) };
 }
 
-const PLAIN_TYPES = LINK_TYPES.filter((t) => t !== 'file+sys' && t !== 'file+emacs').map((t) => t.replace(/[+.]/g, '\\$&')).join('|');
-const PLAIN = new RegExp(`^(${PLAIN_TYPES}):((?:[^\\s<>()\\[\\]]|\\([^\\s<>()]*\\)|\\[[^\\s<>()\\[\\]]*\\])+)`);
+let ownTypes = []; // the types org-link-set-parameters added, while an export runs
+let PLAIN_TYPES; let PLAIN;
+/** Makes types of the user's own links too; [] takes them away again. */
+export function setOwnLinkTypes(types) {
+  ownTypes = types.filter((t) => !LINK_TYPES.includes(t));
+  PLAIN_TYPES = [...ownTypes, ...LINK_TYPES.filter((t) => t !== 'file+sys' && t !== 'file+emacs')].map((t) => t.replace(/[+.]/g, '\\$&')).join('|');
+  PLAIN = new RegExp(`^(${PLAIN_TYPES}):((?:[^\\s<>()\\[\\]]|\\([^\\s<>()]*\\)|\\[[^\\s<>()\\[\\]]*\\])+)`);
+}
+setOwnLinkTypes([]);
 
 /** The names of the radio targets in a text, lowercased with runs of space made one. */
 export const radioNames = (text) => [...new Set(text.split('\n').flatMap((l) => (l.includes('<<<') ? scanLine(l) : []).filter((o) => o.kind === 'radio').map((o) => o.name.replace(/\s+/g, ' ').toLowerCase())))];

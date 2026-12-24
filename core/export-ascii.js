@@ -8,12 +8,26 @@ import { scanLine, unescapeLink } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
 import { fillIn, optionLine } from './export-vars.js';
-import { dropSpecialColumn, expandAbbrev, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, resolveAttachments } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, resolveAttachments, planningParts, withSnippets, elementKind, headArgs, LEFT_OUT, exportWith, filteredObject as filteredText, through as filtered } from './export-common.js';
 
 export { ExportError };
 
 const HARD = '\n';
 const SENTENCE = '\u0001';
+const SOFT = '\u0003'; // a line break of the source, kept until the filters have run
+/** A text through its filters, which see the line breaks of the source; what they give is filled again. */
+const through = (ctx, kind, text) => {
+  if (!ctx.filters) return text;
+  const shown = text.replace(/\u0001/g, '').replace(/\u0003/g, '\n');
+  const got = filtered(ctx, kind, shown);
+  return got === shown ? text : text.includes(HARD) ? got : got.replace(/\n/g, SOFT);
+};
+/** Lines through the filter of their element, which gets them with the blank lines after it. */
+const throughText = (ctx, kind, lines, blank = 0) => filtered(ctx, kind, `${lines.join('\n')}\n${'\n'.repeat(blank)}`);
+const linesOf = (t) => (t === '' ? [] : t.replace(/\n$/, '').split('\n'));
+const throughLines = (...a) => linesOf(throughText(...a));
+const OBJECTS = (ctx) => ({ filters: true, lisp: { filter: (kind, text) => through(ctx, kind, text) } });
+const filteredObject = (ctx, ...rest) => filteredText(OBJECTS(ctx), ...rest);
 
 // ---- Characters ---------------------------------------------------------------------------------------------------------------
 
@@ -51,6 +65,7 @@ const pieces = (word) => {
 
 /** Fills text to `width` columns; a line break in the text stays one. No line ends after a period with a single space behind it: it would look like the end of a sentence (conformance 0.1.220). */
 function fill(text, full, hang = 0) {
+  text = text.replace(/\u0003/g, ' ');
   const out = [];
   for (const seg of text.split(HARD)) {
     let line = '';
@@ -77,10 +92,12 @@ function fill(text, full, hang = 0) {
   return out;
 }
 
+/** A text that ends in a line break. */
+const ended = (t) => (t === '' || t.endsWith('\n') ? t : `${t}\n`);
 const spaces = (n) => ' '.repeat(Math.max(0, n));
 /** Indentation to a column the way Emacs writes it: tabs, then spaces. */
 const tabbed = (n) => '\t'.repeat(Math.floor(n / 8)) + spaces(n % 8);
-const indentLines = (lines, n) => lines.map((l) => (l === '' ? l : spaces(n) + l));
+const indentLines = (lines, n) => lines.map((l) => (l.trim() === '' ? l : spaces(n) + l));
 const expandTabs = (l) => { let out = ''; for (const c of l) { if (c === '\t') out += spaces(8 - (out.length % 8)); else out += c; } return out; };
 const trimBlank = (lines) => { const l = [...lines]; while (l.length && l[l.length - 1] === '') l.pop(); return l; };
 
@@ -92,19 +109,30 @@ function plain(s, ctx, literal = false) {
   let out = '';
   let i = 0;
   const skipSpaces = () => { if (/[ \n]$/.test(out) || out === '') while (s[i] === ' ') i++; };
-  while (i < s.length) {
+  // with filters, the text between two objects goes through the one for plain text, and each object through its own with the spaces after it
+  let mark = 0; let kind = null;
+  const close = () => { if (ctx.filters && !literal && out.length > mark) out = out.slice(0, mark) + through(ctx, 'plain-text', out.slice(mark)); mark = out.length; };
+  const is = (k) => { if (ctx.filters && !literal) { close(); kind = k; } };
+  const note = () => {
+    if (!kind) return;
+    while (s[i] === ' ' || s[i] === '\t') out += s[i++];
+    if (kind === 'line-break' && s[i] === '\n') out += s[i++];
+    out = out.slice(0, mark) + through(ctx, kind, out.slice(mark)); mark = out.length; kind = null;
+  };
+  for (; i < s.length; note()) {
     const rest = s.slice(i);
     const c = s[i];
     let m;
     if (c === '[' && o.stat === false && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { i += m[0].length; continue; }
     if (c === '\\') {
-      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
-      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { out += HARD; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (s[i] === '\n') i++; continue; }
+      if ((m = /^\\\((?:[^\\]|\\(?!\)))*\\\)/.exec(rest) ?? /^\\\[(?:[^\\]|\\(?!\]))*\\\]/.exec(rest))) { if (o.tex) is('latex-fragment'); i += m[0].length; if (o.tex) out += m[0]; else skipSpaces(); continue; }
+      if (/^\\\\[ \t]*(?:\n|$)/.test(rest)) { is('line-break'); out += HARD; i += 2; while (s[i] === ' ' || s[i] === '\t') i++; if (s[i] === '\n') i++; continue; }
       if (rest[1] === '-' && o['-']) { out += '\\-'; i += 2; continue; }
-      if (o.e && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { out += entity(m[1], cs.name); i += m[0].length; continue; } // \_ and the spaces after it are a horizontal space
+      if (o.e && (m = /^\\(_ +)/.exec(rest)) && ENTITIES[m[1]]) { is('entity'); out += entity(m[1], cs.name); i += m[0].length; continue; } // \_ and the spaces after it are a horizontal space
       if ((m = /^\\([a-zA-Z]+[0-9]*)(\{\})?/.exec(rest)) && (m[2] || !/^[a-zA-Z]/.test(s[i + m[0].length] ?? ''))) {
         const e = o.e ? entity(m[1], cs.name) : null;
         i += m[0].length;
+        if (e !== null) is('entity'); else if (o.tex) is('latex-fragment');
         if (e !== null) out += e;
         else if (o.tex) out += m[0];
         else skipSpaces();
@@ -113,6 +141,7 @@ function plain(s, ctx, literal = false) {
     }
     if (c === '$' && (m = /^\$(?=[^\s$.,;:?!'"-])([^$\n]*?[^\s.,\\$]|[^\s$.,;:?!'"-])\$(?=[\s.,;:?!'")-]|$)/.exec(rest)) && (i === 0 || s[i - 1] !== '$')) {
       i += m[0].length;
+      if (o.tex) is('latex-fragment');
       if (o.tex) out += m[0]; else skipSpaces();
       continue;
     }
@@ -120,6 +149,7 @@ function plain(s, ctx, literal = false) {
       const tail = rest.slice(m[0].length);
       const r = /^--(<|\[)(\d{4}-[^>\]]*)(>|\])/.exec(tail);
       const range = r && r[1] === m[1] ? r[0] : null;
+      is('timestamp');
       out += m[0] + (range === null ? '' : cs.special && o['-'] ? `–${range.slice(2)}` : range); // a range of timestamps takes an en dash where the charset has special strings (conformance 0.1.239)
       i += m[0].length + (range ? range.length : 0);
       continue;
@@ -127,17 +157,23 @@ function plain(s, ctx, literal = false) {
     if (c === 's' && (m = /^src_([^\s[{]+)(?:\[([^\]]*)\])?\{([^}\n]*)\}/.exec(rest)) && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
       i += m[0].length;
       const keep = /:exports\s+(?:code|both)/.test(m[2] ?? '');
+      if (keep) is('inline-src-block');
       if (keep) out += `\`${m[3]}'`; else skipSpaces();
       continue;
+    }
+    if (ctx.filters && !literal && c === '[' && (m = /^\[(?:\d*\/\d*|\d*%)\]/.exec(rest))) { is('statistics-cookie'); out += m[0]; i += m[0].length; continue; }
+    if (ctx.filters && !literal && (c === '_' || c === '^') && i > 0 && !/\s/.test(s[i - 1]) && o['^'] && (m = /^[_^]\{([^{}]*)\}/.exec(rest) ?? (o['^'] === true ? /^[_^](?:\*|[+-]?[\p{L}\p{N}]+(?:[.,][\p{L}\p{N}]+)*)/u.exec(rest) : null))) {
+      is(c === '_' ? 'subscript' : 'superscript'); out += c + (m[1] === undefined ? plain(m[0].slice(1), ctx) : `{${plain(m[1], ctx)}}`); i += m[0].length; continue;
     }
     if (cs.special && o['-']) {
       if (rest.startsWith('---')) { out += '—'; i += 3; continue; }
       if (rest.startsWith('--')) { out += '–'; i += 2; continue; }
       if (rest.startsWith('...')) { out += '…'; i += 3; continue; }
     }
-    if (c === '\n') { out += o.nl ? HARD : ' '; i++; continue; }
+    if (c === '\n') { out += o.nl ? HARD : ctx.filters ? SOFT : ' '; i++; continue; }
     out += c; i++;
   }
+  close();
   return out;
 }
 
@@ -159,6 +195,7 @@ function linkText(it, s, ctx) {
     : `${it.type}:${it.path}`);
   const raw = it.type === 'doi' ? `https://doi.org/${it.path}` : raw0;
   const type = it.type;
+  if (ctx.lisp) { const own = ctx.lisp.link(type, it.path ?? '', () => (it.kind === 'bracket' && it.desc !== undefined ? inline(it.desc, ctx) : null)); if (own !== null) { ctx.kept = own === ''; return own.replace(/\n/g, SOFT); } }
   const wasDesc = ctx.inDesc; ctx.inDesc = true;
   const desc = it.kind === 'bracket' && it.desc !== undefined ? inline(it.desc, ctx) : null;
   ctx.inDesc = wasDesc;
@@ -192,9 +229,12 @@ function linkText(it, s, ctx) {
 }
 
 /** Text with its objects: links, emphasis, footnote references, targets and plain text. */
+/** A planning line, with p:t. */
+const planningText = (line) => planningParts(line).map(([word, stamp, gap]) => `${word}: ${stamp}${gap}`).join(' ');
+
 function inline(str, ctx) {
   const s = expandMacros(str, ctx.o, ctx.cur);
-  const found0 = scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o));
+  const found0 = withSnippets(s, scanLine(s, ctx.radios).filter((o) => ['bracket', 'angle', 'plain', 'radio', 'target', 'radio-link', 'footnote'].includes(o.kind) && !(ctx.inDesc && ['bracket', 'angle', 'plain'].includes(o.kind))).map((o) => expandAbbrev(o, ctx.o)), scanEmphasis(s, []).filter((e) => e.kind === 'verbatim' || e.kind === 'code'));
   const skip0 = found0.map((o) => (o.kind === 'bracket' ? [o.start, o.desc !== undefined ? o.end - o.desc.length - 2 : o.end] : [o.start, o.end]));
   const { found, emph } = literalOverPlain(s, found0, skip0, scanEmphasis(s, skip0));
   const skip = skip0;
@@ -206,7 +246,8 @@ function inline(str, ctx) {
     if (it.start > pos) out += plain(s.slice(pos, it.start), ctx);
     const before = out.length;
     if (it.obj) {
-      if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') out += linkText(it, s, ctx);
+      if (it.kind === 'snippet') out += it.backend === 'ascii' ? it.value : '';
+      else if (it.kind === 'bracket' || it.kind === 'angle' || it.kind === 'plain') out += linkText(it, s, ctx);
       else if (it.kind === 'target') out += '';
       else if (it.kind === 'radio') out += plain(it.name, ctx);
       else if (it.kind === 'radio-link') out += plain(s.slice(it.start, it.end), ctx);
@@ -224,7 +265,9 @@ function inline(str, ctx) {
       }
     }
     pos = it.end;
-    if (it.obj && out.length === before && /\s$/.test(out)) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed object after a space takes its trailing spaces with it
+    if (ctx.filters && (out.length > before || !it.obj)) ({ out, pos } = filteredObject(ctx, it, out, before, s, pos));
+    else if (ctx.kept) ctx.kept = false; // a link whose function gave an empty string leaves the spaces
+    else if (it.obj && out.length === before && /\s$/.test(ctx.filters ? s.slice(0, it.start) : out)) pos += /^[ \t]*/.exec(s.slice(pos))[0].length; // a removed object after a space takes its trailing spaces with it
   }
   if (pos < s.length) out += plain(s.slice(pos), ctx);
   return out;
@@ -303,10 +346,14 @@ function renderTable(el, ctx) {
   const caption = el.aff.caption ? captionLine(tr(ctx, 'Table %d:', ++ctx.counters.table), inline(el.aff.caption, ctx)) : null;
   if (caption !== null && ctx.o.v['org-ascii-caption-above']) lines.push(caption);
   if (ctx.cs.top) lines.push(rule(ctx.cs.top, topMarks, -1));
+  let whole = '';
+  let above = []; // a rule goes with the row after it
   cells.forEach((r, k) => {
-    if (r === 'rule') lines.push(rule(ctx.cs.mid, midMarks, k));
-    else lines.push(r.map((c, j) => `${edge.has(j) ? across : ''} ${pad(c, widths[j], align[j])} `).join('') + (edge.has(r.length) ? across : ''));
+    if (r === 'rule') { const t = rule(ctx.cs.mid, midMarks, k); if (ctx.filters && k < cells.length - 1) above.push(t); else lines.push(t); } else if (ctx.filters) {
+      whole += throughText(ctx, 'table-row', [...above, r.map((c, j) => through(ctx, 'table-cell', `${edge.has(j) ? across : ''} ${pad(c, widths[j], align[j])} `)).join('') + (edge.has(r.length) ? across : '')]); above = [];
+    } else lines.push(r.map((c, j) => `${edge.has(j) ? across : ''} ${pad(c, widths[j], align[j])} `).join('') + (edge.has(r.length) ? across : ''));
   });
+  lines.push(...linesOf(whole));
   if (ctx.cs.bottom) lines.push(rule(ctx.cs.bottom, bottomMarks, cells.length));
   if (caption !== null && !ctx.o.v['org-ascii-caption-above']) lines.push(caption);
   return lines;
@@ -318,6 +365,7 @@ function renderItems(el, ctx, width) {
   const out = [];
   const described = TERM.test(el.items[0].text.replace(/^\[@\d+\][ \t]*/, '').replace(/^\[[ X-]\][ \t]*/, ''));
   let counter = 0;
+  let whole = ''; // with filters: what they gave, one after the other
   el.items.forEach((it, idx) => {
     let text = it.text;
     let m;
@@ -344,19 +392,23 @@ function renderItems(el, ctx, width) {
     } else {
       const bullet = numbered ? `${counter}${it.bullet.slice(-1)} ` : `${ctx.cs.name === 'utf-8' ? ({ '-': '•', '+': '⁃', '*': '‣' }[it.bullet] ?? it.bullet) : it.bullet} `;
       ctx.itemPad = (before ?? 0) + bullet.length;
-      if (box && els[0]?.type === 'paragraph') els[0].lines[0] = box + els[0].lines[0];
+      if (box && els[0]?.type === 'paragraph' && !ctx.filters) els[0].lines[0] = box + els[0].lines[0];
       const inner = renderElements(els, ctx, width - bullet.length);
+      if (box && els[0]?.type === 'paragraph' && ctx.filters) inner[0] = box + (inner[0] ?? '');
       if (box && !(els[0]?.type === 'paragraph')) inner.unshift(box.trimEnd());
       lines = inner.length ? inner.map((l, k) => (k === 0 ? bullet + l : (l === '' ? l : spaces(bullet.length) + l))) : [bullet.trimEnd()];
     }
     ctx.itemPad = before;
     lines[lines.length - 1] = lines[lines.length - 1].replace(/ +$/, '');
-    out.push(...lines);
-    if (idx < el.items.length - 1) for (let k = 0; k < (it.post ?? 0); k++) out.push('');
+    const blank = idx < el.items.length - 1 ? it.post ?? 0 : 0;
+    if (ctx.filters) whole += throughText(ctx, 'item', lines, blank);
+    else { out.push(...lines); for (let k = 0; k < blank; k++) out.push(''); }
   });
+  if (ctx.filters) return linesOf(whole.replace(/\n*$/, '\n'));
   return out;
 }
 
+const centeredLines = (lines, width) => lines.map((l) => (l === '' ? l : tabbed(Math.floor((width - swidth(l)) / 2)) + l));
 function renderBlock(el, ctx, siblings, k, width) {
   const { kind, args } = el;
   const body = /^(src|example|export)$/.test(kind) ? el.lines.map(unescapeCode) : el.lines;
@@ -379,7 +431,7 @@ function renderBlock(el, ctx, siblings, k, width) {
     const was = ctx.centered; ctx.centered = true;
     const inner = sub(width);
     ctx.centered = was;
-    return inner.map((l) => (l === '' ? l : tabbed(Math.floor((width - swidth(l)) / 2)) + l));
+    return ctx.filters ? inner : centeredLines(inner, width);
   }
   return sub(width);
 }
@@ -395,15 +447,21 @@ function renderDrawer(el, ctx, width) {
     const out = [];
     for (const l of el.lines) {
       const m = /^[ \t]*:([^:\s]+):[ \t]*(.*)$/.exec(l);
-      if (m && (o.prop === true || o.prop.some((n) => n.toUpperCase() === m[1].toUpperCase()))) out.push(`${m[1]}: ${m[2]}`.trimEnd());
+      if (m && (o.prop === true || o.prop.some((n) => n.toUpperCase() === m[1].toUpperCase()))) out.push(...(ctx.filters ? throughLines(ctx, 'node-property', [`${m[1]}: ${m[2]}`.trimEnd()]) : [`${m[1]}: ${m[2]}`.trimEnd()]));
     }
     return out.length ? out : null;
   }
   const d = o.drawers;
   const listed = (d.only ?? d.not).some((n) => n.toUpperCase() === el.name.toUpperCase());
   if (d.only ? !listed : listed) return null;
-  return renderElements(parseElements(el.lines, ctx), ctx, width);
+  const inner = renderElements(parseElements(el.lines, ctx), ctx, width);
+  const fn = o.v['org-ascii-format-drawer-function'];
+  return fn.fn ? textLines(ctx.lisp.text(fn, el.name, contentsOf(inner), width)) : inner;
 }
+/** Lines as the text a function gets: nil when there are none. */
+const contentsOf = (lines) => { const own = trimBlank(lines); return own.length ? `${own.join('\n')}\n` : null; };
+/** What a function gave, as lines; nothing for an empty text. */
+const textLines = (t) => { const own = t.replace(/\n+$/, ''); return own === '' ? LEFT_OUT : own.split('\n'); };
 
 /** The lines of one element, or null when it is not exported. */
 function renderElement(el, ctx, siblings, k, width) {
@@ -413,7 +471,7 @@ function renderElement(el, ctx, siblings, k, width) {
       const own = (l) => (ctx.o['-'] ? l.replace(/\\-/g, '') : l);
       const lead = (l) => /^[ \t]*/.exec(l)[0].length;
       const joined = lines.map((l) => (ctx.o.nl ? '\u0002'.repeat(lead(l)) : '') + l.trimStart()).reduce((acc, l) => (acc === null ? l : acc + (/[.?!][)\]}"'”’»›]*$/.test(acc) ? SENTENCE : '') + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
-      const text = inline(joined, ctx);
+      const text = inline(ctx.filters ? `${joined}\n` : joined, ctx).replace(ctx.filters ? /[\n\u0003]+$/ : /$^/, '');
       const extra = (k === 0 && siblings === ctx.itemEls) || ctx.centered || ctx.atStart ? 0 : ctx.o.v['org-ascii-indented-line-width'];
       const spaced = (l) => l.replace(/^\u0002+/, (m) => spaces(m.length)).replace(/\u0002/g, '');
       if (extra) { // the lines up to a line break take the indentation
@@ -427,15 +485,19 @@ function renderElement(el, ctx, siblings, k, width) {
     case 'inlinetask': {
       const h = el.head;
       const w = Math.min(ctx.o.v['org-ascii-inlinetask-width'], width);
-      const title = `${h.todo && ctx.o.todo ? `${h.todo} ` : ''}${h.priority && ctx.o.pri ? `(${h.priority}) ` : ''}${inline(h.title, ctx)}`;
+      const title = `${h.todo && ctx.o.todo ? `${h.todo} ` : ''}${h.priority && ctx.o.pri ? `(#${h.priority}) ` : ''}${inline(h.title, ctx)}`;
       const tags = ctx.o.tags && h.tags.length ? `:${h.tags.join(':')}:` : '';
       const head = fill(title, w - (tags ? tags.length + 1 : 0));
       if (tags) head[0] = head[0].padEnd(w - tags.length) + tags;
-      const inner = renderElements(parseElements(el.lines, ctx), ctx, w);
+      const plan = planningParts(el.lines[0]).length;
+      const inner = [...(plan && ctx.o.p ? throughLines(ctx, 'planning', [planningText(el.lines[0])]) : []), ...renderElements(parseElements(plan ? el.lines.slice(1) : el.lines, ctx), ctx, w)];
       while (inner.at(-1) === '') inner.pop();
+      const fn = ctx.o.v['org-ascii-format-inlinetask-function'];
+      if (fn.fn) return textLines(ctx.lisp.text(fn, ...headArgs(h, ctx, true, inline(h.title, ctx)), contentsOf(inner), w, [{ sym: 'inlinetask' }], ctx.lisp.info()));
       const utf = ctx.cs.name === 'utf-8';
       const rule = (utf ? '━' : '_').repeat(w);
-      return indentLines([rule, '', ...head, ...(inner.length ? [(utf ? '─' : '-').repeat(w), ...inner] : []), rule], width - w);
+      const gap = (list) => { list[1] = spaces(w); return list; }; // the line under the first rule is as many spaces as the box is wide
+      return gap(indentLines([rule, '', ...head, ...(inner.length ? [(utf ? '─' : '-').repeat(w), ...inner] : []), rule], width - w));
     }
     case 'clock': return !ctx.o.c ? null : [`CLOCK: ${el.stamp}${el.duration ? `  =>  ${el.duration}` : ''}`];
     case 'table': return renderTable(el, ctx);
@@ -452,18 +514,20 @@ function renderElement(el, ctx, siblings, k, width) {
 /** The lines of a run of elements, with the blank lines the text had between them. */
 function renderElements(els, ctx, width) {
   const out = [];
+  let whole = ''; // with filters: what they gave, one after the other
   let before = null;
   els.forEach((el, k) => {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
     ctx.atStart = els === ctx.firstEls && !out.length;
     const h = renderElement(el, ctx, els, k, width);
+    if (h === LEFT_OUT) return;
     if (h === null) { if (out.length && (((el.type === 'comment' || (el.type === 'block' && el.kind === 'comment')) && els[k - 1]?.type === 'paragraph') || (el.type === 'comment' && els[k - 1]?.type === 'fixed' && out[out.length - 1] !== ''))) out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
     if (el.type === 'hr' && before && isBox(before) && before.type !== 'fixed' && before.postBlank === 0) out.push('');
     if (el.type === 'paragraph' && before?.type === 'paragraph' && ctx.o.v['org-ascii-paragraph-spacing'] !== 'auto') { while (out[out.length - 1] === '') out.pop(); for (let i = 0; i < ctx.o.v['org-ascii-paragraph-spacing']; i++) out.push(''); }
-    out.push(...h);
-    if (el.type === 'fixed') out.push('');
-    for (let i = 0; i < el.postBlank; i++) out.push('');
+    const blank = el.postBlank + (el.type === 'fixed' ? 1 : 0);
+    if (ctx.filters) { whole += throughText(ctx, el.type === 'drawer' && /^PROPERTIES$/i.test(el.name) ? 'property-drawer' : elementKind(el), ctx.centered ? centeredLines(h, width) : h, blank); out.length = 0; out.push(...linesOf(whole)); }
+    else { out.push(...h); for (let i = 0; i < blank; i++) out.push(''); }
     before = el;
   });
   return out;
@@ -489,9 +553,10 @@ function titleKeywords(text) {
 }
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, email?: string, now?: Date, charset?: string, width?: number, linksToNotes?: boolean }} [opts] */
-export function exportAscii(text, opts = {}) {
-  text = resolveAttachments(expandDocument(text, opts));
+export const exportAscii = (text, opts = {}) => exportWith('ascii', text, opts, asciiDocument);
+function asciiDocument(text, opts) {
   const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: 'ascii' });
+  ctx.lisp.document({ o, vars: o.v, render: (t) => inline(t, ctx).replace(/[\u0001\u0003]/g, ''), user: opts.user, email: opts.email, body: opts.body });
   const v = o.v;
   const cs = { name: CHARSETS[opts.charset] ? opts.charset : 'ascii', ...CHARSETS[CHARSETS[opts.charset] ? opts.charset : 'ascii'] };
   if (v['org-ascii-bullets'][cs.name]) cs.bullets = v['org-ascii-bullets'][cs.name];
@@ -549,9 +614,9 @@ export function exportAscii(text, opts = {}) {
   for (const [name, t] of ctx.targets) t.number = holder.get(name);
 
   const titleLine = (h, toc = false) => {
-    const todo = h.todo && o.todo ? `${h.todo} ` : '';
+    const todo = h.todo && o.todo ? `${through(ctx, 'plain-text', h.todo)} ` : '';
     const pri = h.priority && o.pri ? `(#${h.priority}) ` : '';
-    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/\n/g, ' ').trimEnd()}`, tags: o.tags && !(toc && o.notInToc) && h.tags.length ? `:${h.tags.join(':')}:` : '' };
+    return { head: `${todo}${pri}${inline(h.title, ctx).replace(/[\n\u0003]/g, ' ').trimEnd()}`, tags: o.tags && !(toc && o.notInToc) && h.tags.length ? `:${h.tags.join(':')}:` : '' };
   };
   const withTags = (line, tags, w) => (tags ? line + spaces(Math.max(1, w - swidth(line) - swidth(tags))) + tags : line);
   const sectionLines = (h, w) => {
@@ -564,9 +629,7 @@ export function exportAscii(text, opts = {}) {
     body = body.slice(k);
     const out = [];
     if (o.p && planning.length) {
-      const order = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
-      const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
-      out.push(parts.map((p) => `${p[1]}: ${p[2]}${p[3]}`).join(' '));
+      out.push(...(ctx.filters ? throughLines(ctx, 'planning', [planningText(planning[0])]) : [planningText(planning[0])]));
     }
     const els = parseElements(body, ctx);
     ctx.firstEls = opens(body) ? els : null;
@@ -610,6 +673,7 @@ export function exportAscii(text, opts = {}) {
   const preEls = parseElements(pre, ctx);
   if (opens(pre)) ctx.firstEls = preEls;
   if (asDocument) { ctx.refs = []; rootText = sectionLines(roots[0], width); } else { ctx.refs = []; rootText = renderElements(preEls, ctx, width); }
+  const rootRefs = ctx.refs;
   putText(rootText, 'pre', null, 0);
   add(refLines(0), 'refs', null, 2);
 
@@ -638,7 +702,29 @@ export function exportAscii(text, opts = {}) {
     add(refLines(at.low ? bodyInd : 0), 'refs', h, prev.kind === 'text' ? 2 : 1);
     for (const c of kidsOf(h)) emit(c, h);
   };
-  for (const h of top) emit(h, null);
+  /** The same with filters: each heading and each section is a text of its own, with the blank lines after it, so that its filter gets it whole. */
+  const blanks = (n) => '\n'.repeat(Math.max(0, n));
+  const sectionWith = (lines, indent, refs) => {
+    const own = trimBlank(lines);
+    if (!own.length && !refs.length) return '';
+    return ended(filtered(ctx, 'section', `${own.length ? join(own) : ''}${refs.length ? `${own.length ? blanks(2) : ''}${join(refs)}` : ''}${blanks(afterText)}`));
+  };
+  const headlineWith = (h) => {
+    const at = numbers.get(h);
+    ctx.refs = [];
+    const { head, tags } = titleLine(h);
+    const num = at.number ? `${at.number} ` : '';
+    const ind = at.low ? 2 * (at.depth - o.H - 1) : 0;
+    const bodyInd = ind + (at.low ? 2 : v['org-ascii-inner-margin']);
+    const line = at.low ? `${cs.bullets[(at.depth - o.H - 1) % cs.bullets.length]} ${num}${head}` : `${num}${head}`;
+    const lines = [spaces(ind) + withTags(line, tags, width - ind), ...(!at.low && cs.rules[at.depth - 1] ? [cs.rules[at.depth - 1].repeat(swidth(line))] : [])];
+    const titleRefs = ctx.refs; ctx.refs = [];
+    const body = h.archived ? [] : sectionLines(h, width - bodyInd);
+    ctx.refs = [...titleRefs, ...ctx.refs];
+    const inside = sectionWith(indentLines(body, bodyInd), bodyInd, refLines(at.low ? bodyInd : 0)) + kidsOf(h).map(headlineWith).join('');
+    return ended(filtered(ctx, 'headline', `${join(lines)}${inside === '' ? blanks(afterText) : blanks(afterHead(h)) + inside}`));
+  };
+  if (ctx.filters) { ctx.refs = rootRefs; out = `${sectionWith(rootText, 0, refLines(0))}${top.map(headlineWith).join('')}`.replace(/\n+$/, '\n'); } else for (const h of top) emit(h, null);
   let result = out;
 
   // footnotes, in the order they were referenced
@@ -657,7 +743,7 @@ export function exportAscii(text, opts = {}) {
         lines.push(...trimBlank(renderElements(els, ctx, width)));
         ctx.inNote = false;
       }
-      entries.push(trimBlank(lines).join('\n'));
+      entries.push(ctx.filters ? filtered(ctx, 'paragraph', `${trimBlank(lines).join('\n')}\n`).replace(/\n$/, '') : trimBlank(lines).join('\n'));
     }
     const noteRefs = refLines(0);
     if (noteRefs.length) result += `${result ? '\n\n' : ''}${join(noteRefs)}`;
@@ -665,6 +751,7 @@ export function exportAscii(text, opts = {}) {
     result += `${result ? '\n\n\n' : ''}${fnTitle}\n${cs.toc.repeat(swidth(fnTitle))}\n\n${entries.join('\n\n')}\n`;
   }
   const margin = (t) => (outer ? t.split('\n').map((l) => (l === '' ? l : spaces(outer) + l)).join('\n') : t);
+  result = through(ctx, 'body', result);
   if (opts.body) return margin(result);
 
   // the title block, the table of contents and the creator line
