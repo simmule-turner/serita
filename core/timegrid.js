@@ -14,7 +14,10 @@ const FLAGS = new Set(['daily', 'weekly', 'today', 'require-timed', 'remove-matc
 /** The grid a setting's text describes, or null for none set (the default grid). */
 export function parseTimeGrid(text) {
   if (!text || !text.trim() || text.trim() === 'nil') return null;
-  let form = readForms(text)[0];
+  return gridOf(readForms(text)[0]);
+}
+/** The grid of a Lisp value. */
+export function gridOf(form) {
   if (form && form.quote !== undefined) form = form.quote;
   if (!Array.isArray(form) || form.length !== 4) throw new Error('Expected ((daily today) (800 1200) "......" "----------------")');
   const [flags, times, fill, line] = form;

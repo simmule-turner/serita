@@ -1,0 +1,44 @@
+// The export settings: their three sections in Settings, Emacs, a row that is set there, and an export that follows it.
+import { start } from './harness.mjs';
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}exportvars: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'org-html-container-element': '"section"', 'org-latex-default-class': '"report"' })));
+await page.reload(); await page.waitForSelector('.tab.current');
+await page.fill('#editor', '* Heading\nText with ~code~ here.\n| a | b |\n');
+await page.waitForTimeout(400);
+const s = page.locator('.sheet'); const b = (n) => s.last().getByRole('button', { name: n, exact: true });
+const quit = async () => { for (let i = 0; i < 6 && await s.count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } };
+await page.click('#btn-menu'); await b('Settings').click();
+await s.last().getByPlaceholder(/Search/i).fill('org-ascii-verbatim'); await page.waitForTimeout(300);
+await s.last().getByText('Verbatim format').first().click(); await page.waitForTimeout(400);
+const field = s.last().locator('textarea').first();
+ok(/org-ascii-verbatim-format "`%s'"/.test(await field.inputValue()), 'the row shows the default as Lisp');
+if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-row.png` });
+await field.fill('(setq org-ascii-verbatim-format "<%s>")');
+await b('Save').click(); await page.waitForTimeout(400);
+await quit();
+const exported = async (format) => {
+  await page.click('#btn-menu'); await b('Export').click();
+  await s.last().getByRole('button', { name: /Format/ }).click(); await b(format).click();
+  if (process.env.SHOT && format === 'HTML') await page.screenshot({ path: `${process.env.SHOT}-export.png` });
+  await b('Export').click(); await page.waitForTimeout(1200);
+  const frame = page.locator('iframe.export-preview');
+  const t = await frame.count() ? await frame.getAttribute('srcdoc') : await s.last().innerText(); await quit(); return t;
+};
+const formats = await (async () => { await page.click('#btn-menu'); await b('Export').click(); await s.last().getByRole('button', { name: /Format/ }).click(); const t = await s.last().innerText(); await quit(); return t; })();
+const text = formats.split('\n').map((x) => x.trim()).find((x) => /ascii|text/i.test(x));
+ok(/<code>/.test(await exported(text)), 'the text export follows it');
+ok(/<section id="outline-container/.test(await exported('HTML')), 'the HTML export has its container element');
+ok(/\\documentclass\[11pt\]\{report\}[\s\S]*\\part\{Heading\}/.test(await exported('LaTeX')), 'the LaTeX export has its class');
+await page.click('#btn-menu'); await b('Settings').click(); await s.last().getByText('Emacs', { exact: true }).first().click(); await page.waitForTimeout(300);
+const rows = await s.last().locator('.item').evaluateAll((els) => els.map((e) => ({ text: e.textContent, height: e.getBoundingClientRect().height, wide: e.scrollWidth > e.clientWidth + 1 })));
+const first = rows.findIndex((r) => r.text.startsWith('Bullets for low headings')), last = rows.findIndex((r) => r.text.startsWith('Title command'));
+const mine = rows.slice(first, last + 1);
+ok(first > 0 && mine.length === 123 && mine.every((r) => r.height === rows[0].height && !r.wide), `every export row is one line high (${mine.length}: ${mine.filter((r) => r.height !== rows[0].height || r.wide).map((r) => r.text).join('; ')})`);
+if (process.env.SHOT) for (const [i, n] of ['Bullets for low headings', 'Align table fields', 'Row opening tag', 'Booktabs rules'].entries()) { await s.last().getByText(n, { exact: true }).evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(150); await page.screenshot({ path: `${process.env.SHOT}-l${i}.png` }); }
+await close();
+process.exit(failed ? 1 : 0);

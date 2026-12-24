@@ -6,18 +6,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 - GitHub: an empty repository is built from GitHub's documentation and a fake; try it once against a real repository (a new empty repository with a first save).
 - Merge for very large, very different files (it asks the user to pick a side today).
 
-* Next: agenda settings and log mode
-- Agenda variables that change what Emacs lists and that Serita does not have yet (conformance 0.1.219): the skip-if-done family (scheduled, deadline, timestamp), skip-scheduled-if-deadline-is-shown, skip-deadline-prewarning-if-scheduled, org-scheduled-delay-days, show-future-repeats, prefer-last-repeat, entry-types, include-deadlines, deadline-warning-days, show-all-dates, timegrid-use-ampm, time-leading-zero, a custom time grid, max-entries, max-todos, max-tags, max-effort, remove-tags, hide-tags-regexp, todo-keyword-format, prefix-format variants, start-on-weekday, the todo-ignore family, skip-archived-trees and sorting by time.
-- Agenda log mode (l in the agenda, ~org-agenda-start-with-log-mode~ and its items) needs a probe.
-
-* Next: speed keys
-- ~org-use-speed-commands~: single keys at the start of a heading (n, p, t and the others), in the guide's Miscellaneous chapter. Needs a probe.
-
-* Next: properties
-- ~org-use-property-inheritance~, a property drawer before the first heading, ~#+PROPERTY: NAME+~ lines that add to a value, TODO set as a property, and allowed values (X_ALL) stepped with S-C-right and S-C-left. The answers of rounds 224 and 225 are in hand for part of it.
-
-* Next: agenda keys
-- The Agenda's single-key commands other than f, b and . (each is a touch control today); they need a current row in the agenda panel. The table of every Guide key is test/guide-keys.test.js.
+* Later: agenda
+- The keys < and > at a heading (limit the agenda to a subtree), and the source block speed keys f, c, o, i, I, a, j, g, r, l, z, x and h, say that they are not available.
+- Agenda keys Emacs has and the agenda here has not: SPC, F, o, E, H, M, A, i, ~, the restriction to a subtree, and dragging lines with M-up and M-down.
 
 * Phase 9: Native shells
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
@@ -59,14 +50,13 @@ Planned work only. Phase order is in SPEC.md section 12.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 
 * Later: export settings
-- Export variables that change what Emacs writes and that Serita does not have yet (conformance 0.1.220, 147 probes): ASCII (charset, text width, margins, bullets, underline, headline spacing, footnotes section, table lines), HTML (doctype, container element, divs, head and meta tags, checkbox type, table tags and attributes, id and class prefixes, footnote format, postamble and preamble formats, inline images, LaTeX fragments, indent, wrap of source lines), LaTeX (classes, default packages, hyperref template, listings backend, caption position, table environment and booktabs, image size, title and TOC commands, headline format).
-- ~#+ATTR_HTML: :textarea t~ on a source block is not supported; one probe gave ~<textarea cols="80" rows="1">~ for one line, which does not show how the size is chosen.
+- Inline tasks (org-inlinetask): the exports of conformance 0.1.245 show a framed box in LaTeX, a ~div~ in HTML and a ruled box in ASCII; Serita exports them as deep headings.
+- Export variables that hold a function (headline, drawer and inline task formats, a row tag or a class that is a function), ~org-html-meta-tags~, ~org-html-mathjax-options~, ~org-latex-inputenc-alist~ and the inline image rules.
 - With ~e:nil f:nil~ after a bare ~:nil~ in one OPTIONS line, Emacs still converted entities in HTML and LaTeX; Serita follows each option on its own, which matches the single-option probes.
 - ASCII: a paragraph line that starts with ~*~ keeps its star in Serita; Emacs drops it. Table rule width for ragged tables and the line width with ~\n:t~ differ by a character or two.
-- The oracle's results are in the round 220 files; a comparer needs each setting mapped to an export option.
 
 * Later: block agendas
-- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~, and settings other than the seven listed in the manual are not supported (they are an error, never ignored).
+- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~, ~org-agenda-files~ and the settings of the clock report are not supported in a block (they are an error, never ignored).
 
 * Later: round 224 differences (Emacs 30.1)
 - Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.

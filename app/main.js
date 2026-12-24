@@ -24,9 +24,9 @@ import { changeTodoState, notesNeeded, targetFor } from '../core/todo-state.js';
 import { cloneSubtree, parseShift } from '../core/clone.js';
 import { DEFAULT_TAGS_COLUMN, changeLevel, newTodoKeyword, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeading, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
-import { blockedBy } from '../core/dependencies.js';
+import { blockedBy, isBlockedEntry } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
-import { dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
+import { agendaClockReport, dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
 import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
@@ -35,7 +35,7 @@ import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js
 import { columnTable, allowedValues, stepValue, editable, setCell } from '../core/columnview.js';
 import { parseArchiveLocation, archiveFinished, archiveSubtree, archiveLocationOf, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
-import { adaptIndentationFrom, deleteProperty, insertPropertyDrawer, propertiesOf, propertyFormatFrom, propertyNames, setProperty } from '../core/properties.js';
+import { adaptIndentationFrom, deleteProperty, drawerOf, fileDrawerOf, insertPropertyDrawer, pairsIn, propertiesOf, propertyFormatFrom, propertyNames, setProperty } from '../core/properties.js';
 import { dropHeading } from '../core/dragheading.js';
 import { splitLines } from '../core/parse.js';
 import { createOutlineDrag } from './ui/outline-drag.js';
@@ -53,7 +53,7 @@ import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/
 import { defineFunctions } from '../core/diary.js';
 import { agenda, searchView, stuckView, tagsView, todoList } from '../core/agenda.js';
 import { isSecureUrl } from './storage/secure-url.js';
-import { parseCommands, runCommand as runAgendaCommand, readValue } from '../core/blocks.js';
+import { filesNamed, parseCommands, runCommand as runAgendaCommand, readValue, startOf } from '../core/blocks.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
@@ -80,13 +80,21 @@ import { dragElement, dragLine, dragLines, elementAt } from '../core/elements.js
 import { duplicateLine, indentLine, killWholeLine, lineInfo, lineStart, moveLine } from '../core/lines.js';
 import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
+import { agendaRules, keywordText, shownTags, weekStart } from '../core/agenda-rules.js';
+import { logSpec } from '../core/agenda-log.js';
+import { AGENDA_KEYS, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
+import { propertyInheritanceFrom, valuesFor } from '../core/property-get.js';
+import { HEADING_KEYS, speedCommand, userKeys } from '../core/speedkeys.js';
 import * as table from '../core/table.js';
 import { userCompare, resetUserCompare } from '../core/sortfn.js';
 import * as tblcmd from '../core/tblcmd.js';
 import * as tblexport from '../core/tblexport.js';
 import { loadInit, printLisp, settingKey } from '../core/init.js';
 import { createAlerts, apptEntries, apptTimes, effortLeft, effortText } from '../core/alerts.js';
-import { rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
+import { rowShows, rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
+import { AGENDA_ROWS, rowId } from '../core/agenda-rows.js';
+import { EXPORT_ROWS } from '../core/export-rows.js';
+import { exportVars } from '../core/export-vars.js';
 import { makeLisp, NeedFile } from '../core/elisp.js';
 import { createBabel } from './ui/babel.js';
 import * as plot from '../core/plot.js';
@@ -106,7 +114,7 @@ import { agendaIcs } from '../core/sync-agenda.js';
 import { importIcs } from '../core/import-ics.js';
 import { ExportError, expandDocument } from '../core/export-common.js';
 import { exportSlides } from '../core/export-slides.js';
-import { configurePriority, parseCode, priorityList, inRange, priorityRange } from '../core/priority.js';
+import { configurePriority, cookieOf, parseCode, priorityList, inRange, priorityRange } from '../core/priority.js';
 import { DEFAULT_GRID, DEFAULT_NOW, parseTimeGrid } from '../core/timegrid.js';
 import { attrWidth, drawWidth, imageName, imageTarget, isImagePath, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
@@ -207,6 +215,7 @@ const fromInit = (k) => k in initResult.settings;
 tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-exclude-from-inheritance')]);
 checkboxHierarchyFrom(() => setting('org-checkbox-hierarchical-statistics') !== 'nil');
 propertyFormatFrom(() => setting('org-property-format'));
+propertyInheritanceFrom(() => setting('org-use-property-inheritance'));
 table.tableSettingsFrom(() => ({ increment: setting('org-table-copy-increment') !== 'nil', jump: setting('org-table-tab-jumps-over-hlines') !== 'nil' }));
 adaptIndentationFrom(() => setting('org-adapt-indentation'));
 todoStatisticsFrom(() => {
@@ -621,11 +630,11 @@ async function runExport(b0) {
   if (exportChoice.format === 'html') {
     const printing = exportChoice.print || documentExportSettings(b.text).print;
     const pagedJs = printing ? await (await fetch('vendor/paged.polyfill.min.js')).text() : undefined;
-    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b) }), ext: 'html', type: 'text/html' };
+    return { text: exportHtml(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, pagedJs, head: await htmlHeadText(b), vars: exportVars(setting) }), ext: 'html', type: 'text/html' };
   }
-  if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, packages: setting('org-latex-packages-alist') ?? '' }), ext: 'tex', type: 'text/x-tex' };
+  if (exportChoice.format === 'latex') return { text: exportLatex(b.text, { ...o, now: app.clock.now(), print: exportChoice.print, packages: setting('org-latex-packages-alist') ?? '', vars: exportVars(setting) }), ext: 'tex', type: 'text/x-tex' };
   if (exportChoice.format === 'slides') return { text: exportSlides(b.text, { ...o, user: user.full, now: app.clock.now() }), ext: 'html', type: 'text/html', suffix: '-slides', scripts: true };
-  if (exportChoice.format === 'ascii') return { text: exportAscii(b.text, { ...o, charset: exportChoice.charset, now: app.clock.now() }), ext: 'txt', type: 'text/plain' };
+  if (exportChoice.format === 'ascii') return { text: exportAscii(b.text, { ...o, charset: exportChoice.charset, now: app.clock.now(), vars: exportVars(setting) }), ext: 'txt', type: 'text/plain' };
   throw new Error('Unknown export format');
 }
 
@@ -2092,7 +2101,7 @@ const ATTACH_SETTINGS = [
   ['attach-tag', 'Attachment tag', 'org-attach-auto-tag', 'line', 'The tag a heading gets when it has attachments. nil adds none.', 'ATTACH auto tag'],
   ['attach-folder', 'Attachment folder', 'org-attach-id-dir', 'line', 'Where the folders named from IDs go, relative to the file. The default is data/.', 'data id directory'],
   ['attach-layouts', 'Attachment folder layouts', 'org-attach-id-to-path-function-list', 'line', 'How an ID becomes a folder, tried in order: uuid (8d/e8ca1c-…), ts (first six characters, then the rest), fallback (__/X/ID) and prefix-id (8d/8de8ca1c-…, the org-pwa layout). New folders use the first. In the init file the symbols are org-attach-id-uuid-folder-format, org-attach-id-ts-folder-format, org-attach-id-fallback-folder-format and serita-attach-id-prefix-folder-format.', 'uuid id path'],
-  ['attach-inherit', 'Inherit folder from parents', 'org-attach-use-inheritance', 'choice', [['selective', 'Selective', 'only as org-use-property-inheritance says, which is never'], ['t', 'Always', 'the nearest parent with an ID or DIR'], ['nil', 'Never', 'only the heading itself']], 'parent heading'],
+  ['attach-inherit', 'Inherit folder from parents', 'org-attach-use-inheritance', 'choice', [['selective', 'Selective', 'only what Property inheritance names'], ['t', 'Always', 'the nearest parent with an ID or DIR'], ['nil', 'Never', 'only the heading itself']], 'parent heading'],
   ['attach-method', 'Attach method', 'org-attach-method', 'choice', [['cp', 'Copy', 'the original stays'], ['mv', 'Move', 'asks to delete the original']], 'copy move'],
   ['attach-relative', 'Relative DIR', 'org-attach-dir-relative', 'toggle', null, 'directory path'],
   ['attach-new', 'New attachment folder', 'org-attach-preferred-new-method', 'choice', [['id', 'By ID', 'a folder named from the ID'], ['dir', 'By DIR', 'asks for a folder'], ['ask', 'Ask', 'asks which'], ['nil', 'None', 'attaching needs an ID or DIR']], 'id dir'],
@@ -2104,6 +2113,7 @@ const ATTACH_SETTINGS = [
 const ATTACH_DEFAULT = { 'org-attach-archive-delete': 'nil', 'org-attach-use-inheritance': 'selective', 'org-attach-method': 'cp', 'org-attach-preferred-new-method': 'id', 'org-attach-store-link-p': 'attached' };
 
 const EMACS_ROWS = [
+  ...[...AGENDA_ROWS, ...EXPORT_ROWS].map(([section, label, name, , , words]) => [section, rowId(name), label, () => rowShows(rowId(name), (k) => settingsNow()[k]), words]),
   ['Babel', 'babel-confirm', 'Ask before running code', () => (setting('org-confirm-babel-evaluate') === 'nil' ? 'Run' : 'Ask'), 'babel evaluate confirm eval code block'],
   ['Babel', 'babel-fontify', 'Highlight source blocks', () => yesNo(setting('org-src-fontify-natively') !== 'nil'), 'babel source code color font lock fontify'],
   ['Keys and editing', 'new-blank', 'New heading blank lines', () => ({ t: 'Always', nil: 'Never', auto: 'Only if above has one' }[blankHeading()]), 'org-blank-before-new-entry empty line M-RET'],
@@ -2238,6 +2248,7 @@ const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-bla
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
   'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'align-tables': 'org-startup-align-all-tables', truncated: 'org-startup-truncated', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
+for (const [, , name] of [...AGENDA_ROWS, ...EXPORT_ROWS]) LOCK[rowId(name)] = name;
 
 /** The Emacs variables a row sets, where more than the one the init file locks (or none of its own key) apply. */
 const NAMES = { 'tags-column': 'org-tags-column', 'agenda-prefix': 'org-agenda-prefix-format org-agenda-category-icon-alist', refile: 'org-refile-targets org-refile-use-outline-path org-reverse-note-order org-refile-use-cache',
@@ -3016,10 +3027,12 @@ function gridOptions() {
   const habits = modulesList().includes('org-habit') ? { show: on('org-habit-show-habits', true), onlyToday: on('org-habit-show-habits-only-for-today', true), allToday: on('org-habit-show-all-today', false), alwaysGreen: on('org-habit-show-done-always-green', false), column: habitInt('org-habit-graph-column', 40), preceding: habitInt('org-habit-preceding-days', 21), following: habitInt('org-habit-following-days', 7), todayGlyph: glyphOf('org-habit-today-glyph', '!'), doneGlyph: glyphOf('org-habit-completed-glyph', '*'), pastDays: Number.isFinite(pd) ? pd : null } : false;
   return { habits, grid: grid ?? DEFAULT_GRID, nowShown: setting('org-agenda-show-current-time-in-grid') !== 'nil', nowText: setting('org-agenda-current-time-string') || DEFAULT_NOW };
 }
+/** The agenda variables of core/agenda-rules.js as they are set now. */
+const rulesNow = () => agendaRules((name) => setting(name));
 const prefixText = () => settingsNow()['org-agenda-prefix-settings'] ?? '';
 const DEFAULT_PREFIX = `(setq org-agenda-prefix-format\n      '((agenda . "${DEFAULT_FORMATS.agenda}")\n        (todo . "${DEFAULT_FORMATS.todo}")\n        (tags . "${DEFAULT_FORMATS.tags}")\n        (search . "${DEFAULT_FORMATS.search}")))\n(setq org-agenda-category-icon-alist nil)`;
 const agendaTagsColumn = () => { const n = Number.parseInt(setting('org-agenda-tags-column') ?? '', 10); return Number.isFinite(n) ? n : null; };
-const prefixOpts = () => { let p; try { p = parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { p = parseAgendaSettings(DEFAULT_PREFIX); } return { ...p, tagsColumn: agendaTagsColumn() }; };
+const prefixOpts = () => { let p; try { p = parseAgendaSettings(prefixText() || DEFAULT_PREFIX); } catch { p = parseAgendaSettings(DEFAULT_PREFIX); } return { ...p, tagsColumn: agendaTagsColumn(), rules: rulesNow() }; };
 const refileText = () => settingsNow()['org-refile-settings'] ?? '';
 /** org-archive-mark-done: null (nil), true (t) or a keyword. org-archive-save-context-info: the names saved. */
 const archiveMarkDone = () => { const v = setting('org-archive-mark-done'); return !v || v === 'nil' ? null : v === 't' ? true : v; };
@@ -3190,9 +3203,9 @@ function archiveTag(hd = enclosingHead()) {
 
 // ---- The agenda ---------------------------------------------------------------------------------
 
-const agendaState = { only: null, archives: null, kind: 'agenda', span: 'week', anchor: null, match: '', words: '', keyword: null, filter: noFilter(), marking: false, marked: new Set() };
+const agendaState = { log: null, report: false, over: {}, diary: null, grid: null, row: null, scroll: 0, only: null, archives: null, kind: 'agenda', span: 'week', anchor: null, match: '', words: '', keyword: null, filter: noFilter(), marking: false, marked: new Set() };
 const entryKey = (e) => `${e.file}:${e.line}`;
-const mondayOf = (d) => new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000);
+const weekOfDay = (d) => weekStart(d, rulesNow()); // org-agenda-start-on-weekday
 /** The category Org gives a file: its name without the folder and the extension. */
 const categoryOfName = (name) => parseName(name).path.replace(/^.*\//, '').replace(/\.[^.]*$/, '');
 
@@ -3248,8 +3261,12 @@ const archiveNamesOf = (names) => [...new Set(names.map((n) => { try { const f =
 /** org-agenda-text-search-extra-files: the files a search reads besides the agenda files; the word agenda-archives stands for their archive files. */
 const searchExtraWords = () => (setting('org-agenda-text-search-extra-files') || '').split(/\s+/).filter(Boolean);
 async function searchExtraSources(files) {
-  const have = new Set(files.map((f) => f.name));
   const names = searchExtraWords().flatMap((w) => (w === 'agenda-archives' ? archiveNamesOf(files.map((f) => f.name)) : [(() => { const p = parseName(w); return formatName(p.provider, p.path); })()]));
+  return alsoRead(names, files);
+}
+/** The files of these names that are not among `files`. */
+async function alsoRead(names, files) {
+  const have = new Set(files.map((f) => f.name));
   const out = [];
   for (const name of new Set(names)) {
     if (have.has(name)) continue;
@@ -3291,7 +3308,7 @@ async function agendaSources(withArchives = false, prompt = false) {
   return files;
 }
 /** The diary file's text when the agenda includes the diary: { name, text, style }, or null. */
-async function diaryData() {
+async function diaryData(wanted = diaryOn()) {
   contactTexts = [];
   for (const name of contactNames()) {
     const open = session.state().buffers.find((b) => b.name === name);
@@ -3301,7 +3318,7 @@ async function diaryData() {
     } catch (e) { message(`Cannot read ${name} (${e.message})`, true); }
   }
   diaryText = null;
-  if (!diaryOn() || !diaryFile()) return null;
+  if (!wanted || !diaryFile()) return null;
   const open = session.state().buffers.find((b) => b.name === diaryFile());
   try {
     const r = open ? { text: open.text } : await readSaved(diaryFile());
@@ -3323,7 +3340,7 @@ function agendaToday() {
 function agendaMove(dir) {
   const a = agendaState.anchor;
   const sp = agendaState.span;
-  agendaState.anchor = sp === 'day' ? new Date(a.getTime() + dir * 86400000)
+  agendaState.anchor = sp === 'day' || typeof sp === 'number' ? new Date(a.getTime() + dir * (typeof sp === 'number' ? sp : 1) * 86400000)
     : sp === 'month' ? new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + dir, 1))
     : sp === 'year' ? new Date(Date.UTC(a.getUTCFullYear() + dir, 0, 1)) : new Date(a.getTime() + dir * (sp === 'fortnight' ? 14 : 7) * 86400000);
 }
@@ -3384,6 +3401,19 @@ function restricted(st, files) {
   return open ? [{ id: open.id, name: open.name, category: categoryOfName(open.name), text: open.text }] : files;
 }
 
+/** Log entries on a phone row: the time spent or the new state goes before the heading, so the label column stays as narrow as the others. */
+const LOGGED = new Set(['closed', 'clock', 'state']);
+const loggedPart = (e) => (LOGGED.has(e.kind) ? /^(Clocked:|State:) +(\(.*\))$/.exec(e.label) : null);
+const slimLabel = (e) => { const m = loggedPart(e); return m ? { ...e, label: m[1] } : e; };
+
+/** What every view takes from the settings: the rules, today, and whether archived trees show. */
+const ruled = (st) => { const rules = { ...rulesNow(), ...st.over }; return { rules, today: todayDate(), archived: st.archives !== null || !rules['org-agenda-skip-archived-trees'] }; };
+
+/** Log mode's choices: what is closed and clocked, state changes too, or only the log. */
+const LOG_VALUES = { off: null, on: true, all: ['closed', 'clock', 'state'], only: 'only' };
+const LOG_CHOICES = [['off', 'Off'], ['on', 'On'], ['all', 'On, with state changes'], ['only', 'Log only']];
+const logLabel = (v) => (v === null ? 'Off' : v === 'only' ? 'Log only' : v === 'clockcheck' ? 'Clocks only' : Array.isArray(v) && v.includes('state') ? 'On, with state changes' : 'On');
+
 /** The Views sheet over the agenda: the view to show ({ kind, match?, words? }), or undefined when cancelled. */
 async function pickView() {
   const here = session.state().buffers.find((b) => b.id === session.state().current)?.name ?? null;
@@ -3391,11 +3421,17 @@ async function pickView() {
   if (agendaState.only) rows.push({ label: 'All agenda files', value: 'lift' });
   else if (here && !here.startsWith('*')) rows.push({ label: `Only this file: ${shortName(here)}`, value: 'only' });
   rows.push({ label: 'Archived entries', meta: { null: 'None', trees: 'Archived trees', all: 'Trees and archive files' }[agendaState.archives], value: 'archives' });
+  rows.push({ label: 'Clock report', meta: yesNo(agendaState.report), value: 'report' }, { label: 'Log mode', meta: logLabel(agendaState.log), value: 'log' });
   const kind = await choose('Views', rows);
   if (!kind) return undefined;
   if (kind === 'archives') {
     const pick = await choose('Archived entries', [['none', 'None'], ['trees', 'Archived trees'], ['all', 'Trees and archive files']].map(([value, label]) => ({ value, label, meta: (agendaState.archives ?? 'none') === value ? '✓' : '' })));
     return pick ? { archives: pick === 'none' ? null : pick } : undefined;
+  }
+  if (kind === 'report') return { report: !agendaState.report };
+  if (kind === 'log') {
+    const pick = await choose('Log mode', LOG_CHOICES.map(([value, label]) => ({ value, label, meta: logLabel(agendaState.log) === label ? '✓' : '' })));
+    return pick ? { log: LOG_VALUES[pick] } : undefined;
   }
   if (kind === 'only') return { only: here };
   if (kind === 'lift') return { lift: true };
@@ -3406,13 +3442,17 @@ async function pickView() {
 }
 
 /** The agenda over the agenda files: a full screen of rows for the dates, the TODO list, tags or a search. Tapping a row goes to that heading. */
+const fileNameOf = (name) => { const p = parseName(name); return formatName(p.provider, p.path); };
+/** The files that only the org-agenda-files of a command's blocks name. */
+const blockSources = (command, scope) => alsoRead(filesNamed(command).map(fileNameOf), scope);
+
 /** The blocks of the custom agenda command in use, drawn as one view whose entries are those of every block. */
-function blocksView(scope, st) {
+function blocksView(scope, st, extra = []) {
   const day = todayDate();
   const sep = settingsNow()['org-agenda-block-separator'];
   const out = runAgendaCommand(st.command, {
-    files: scope, today: day, now: localClock(), stuck: stuckSpec(),
-    agendaOpts: { archived: st.archives !== null, sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
+    files: scope, extra, restricted: !!st.only, nameOf: fileNameOf, today: day, now: localClock(), stuck: stuckSpec(), log: st.log,
+    agendaOpts: { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
     compact: settingsNow()['org-agenda-compact-blocks'] === 't',
     separator: sep === undefined ? undefined : readValue(sep),
   });
@@ -3436,79 +3476,357 @@ async function customAgenda() {
   await agendaScreen();
 }
 
+/** The agenda as the settings open it: org-agenda-span, org-agenda-start-day and org-agenda-start-with-log-mode. */
+function agendaStart() {
+  const rules = rulesNow();
+  agendaState.span = rules['org-agenda-span'];
+  agendaState.log = rules['org-agenda-start-with-log-mode'];
+  agendaState.report = !!rules['org-agenda-start-with-clockreport-mode'];
+  let day = todayDate();
+  try { day = startOf(rules['org-agenda-start-day'], day) ?? day; } catch (e) { failure(e); }
+  agendaState.anchor = weekly(agendaState.span) ? weekOfDay(day) : day;
+}
+
+/** The clock report under the agenda (org-agenda-clockreport-mode) as rows: the total, then each file and its headings; tapping a heading goes there. */
+function clockReportRows(files, view, close, rules = rulesNow()) {
+  const from = view.days[0]?.date ?? agendaState.anchor;
+  const to = new Date((view.days.at(-1)?.date ?? from).getTime() + 86400000);
+  let lines;
+  try { lines = agendaClockReport(files, from, to, rules['org-agenda-clockreport-parameter-plist'], localNow(), durationFormat()); } catch (e) { return [h('div', { class: 'aday' }, 'Clock report'), h('p', { class: 'aempty' }, e.message)]; }
+  const cells = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
+  const plain = (c) => c.replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/^\*(.*)\*$/, '$1').replace(/^ALL \*(.*)\*$/, 'ALL $1').replace(/^\\_\s*/, '');
+  let file = -1;
+  return [h('div', { class: 'aday', role: 'heading', 'aria-level': '3' }, 'Clock report'), ...lines.filter((l) => !l.startsWith('|-')).slice(1).map((l) => {
+    const [name, ...rest] = cells(l);
+    if (name) file = files.findIndex((f) => f.name === name);
+    const time = rest.findLast((c) => c !== '') ?? '';
+    const title = rest.find((c) => c !== '') ?? '';
+    const deep = /^\\_/.test(title);
+    const goal = !name && file >= 0 ? analyze(files[file].text).heads.find((x) => x.title === plain(title)) : null;
+    const inside = [h('span', { class: 'rname' }, name ? shortName(name) : plain(title)), h('span', { class: 'rtime' }, plain(time))];
+    return goal ? h('button', { class: `rrow${deep ? ' deep' : ''}`, onclick: () => close({ jump: { file, line: goal.line } }) }, ...inside) : h('div', { class: 'rrow total' }, ...inside);
+  })];
+}
+
+/** Runs a command of the app on an agenda entry, in the entry's own file, and comes back to the tab that was in front. */
+async function onEntry(files, e, fn) {
+  const f = files[e.file];
+  const front = session.state().current;
+  let id = session.state().buffers.find((b) => b.name === f.name)?.id ?? f.id;
+  if (id === null || id === undefined) { const opened = await openFile(f.name); if (!opened.ok) throw new Error(`${f.name} does not exist`); id = opened.id; }
+  if (session.state().current !== id) session.select(id);
+  try { return await withFocus({ line: e.line }, fn); } finally { if (session.state().current !== front && session.state().buffers.some((b) => b.id === front)) session.select(front); }
+}
+
+/** After a change made from the agenda: the view with its lines in step (as Emacs changes them in place), or a new view when entries came or went. */
+function afterChange({ st, files, view, entries }, structural = false) {
+  let whole = !structural;
+  files.forEach((f, i) => {
+    const b = session.state().buffers.find((x) => x.name === f.name);
+    if (!b) return;
+    f.id = b.id;
+    if (b.text === f.text) return;
+    const mine = entries.filter((e) => e.file === i);
+    const marked = mine.filter((e) => st.marked.has(entryKey(e)));
+    marked.forEach((e) => st.marked.delete(entryKey(e)));
+    const kept = whole ? followEdit(mine, f.text, b.text) : null;
+    if (kept) marked.forEach((e) => st.marked.add(entryKey(e))); else whole = false;
+    f.text = b.text;
+  });
+  return whole ? { held: view } : { keepRow: true };
+}
+
+/** What a key does in the agenda: returns what the agenda does next, or nothing when it stays as it is. */
+async function agendaKey(name, ctx) {
+  const { st, files, view, entries, show } = ctx;
+  const a = argValue(argState);
+  const n = a?.num ?? 1;
+  const kind = { todo: 'todo', tags: 'tags', search: 'search', stuck: 'tags', blocks: 'agenda' }[st.kind] ?? 'agenda';
+  const dated = () => { if (st.kind !== 'agenda') throw new Error(`Not allowed in ’${kind}’-type agenda buffer or component`); };
+  const here = () => { const e = st.row === null ? null : entries[st.row]; if (!e || e.file < 0) throw new Error('Command not allowed in this line'); return e; };
+  const own = () => { const e = here(); if (!analyze(files[e.file].text).heads.some((x) => x.line === e.line)) throw new Error('Command not allowed in this line'); return e; };
+  const move = (to) => { if (entries.length) show(Math.max(0, Math.min(entries.length - 1, to))); };
+  const mark = (e, on) => { if (on) st.marked.add(entryKey(e)); else st.marked.delete(entryKey(e)); st.marking = st.marked.size > 0; };
+  const marks = () => message(`${st.marked.size} entries marked for bulk action`);
+  const filter = async (which) => ((await agendaFilterDialog(st, view, which)) ? { refresh: true } : undefined);
+  const said = (what, on) => message(`${what} turned ${on ? 'on' : 'off'}`);
+  if (name.startsWith('run:') || name.startsWith('take:')) {
+    const [how, command] = name.split(':');
+    await onEntry(files, own(), () => invoke(command));
+    return afterChange(ctx, how === 'take');
+  }
+  if (name.startsWith('span:')) {
+    dated();
+    const span = name.slice(5);
+    if (span === 'reset') { agendaStart(); return { keepRow: true }; }
+    if (st.span === span) throw new Error(`Viewing span is already "${span}"`);
+    if (span === 'year' && !(await ask('Year', 'Are you sure you want to compute the agenda for an entire year?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return undefined;
+    message(`Switched to ${span} view`);
+    return { span, from: st.row === null ? null : entries[st.row] };
+  }
+  const today = view.days ? entries.findIndex((e) => view.days.find((d) => d.today)?.entries.includes(e)) : 0;
+  switch (name) {
+    case 'nothing': return undefined;
+    case 'next': move(st.row === null ? Math.max(0, today) + n - 1 : st.row + n); return undefined;
+    case 'previous': move(st.row === null ? Math.max(0, today) : st.row - n); return undefined;
+    case 'next-date': case 'previous-date': {
+      dated();
+      const firsts = view.days.filter((d) => d.entries.length).map((d) => entries.indexOf(d.rows.find((r) => r.entry).entry));
+      const from = st.row ?? Math.max(0, today);
+      const to = name === 'next-date' ? firsts.find((x) => x > from) : firsts.filter((x) => x < from).at(-1);
+      if (to === undefined) throw new Error(`No ${name === 'next-date' ? 'next date after' : 'previous date before'} this line in this buffer`);
+      show(to); return undefined;
+    }
+    case 'visit': return { jump: here() };
+    case 'raise': case 'lower': {
+      const e = own();
+      await onEntry(files, e, () => { applyPriorityRange(); if (runEdit((t) => stepPriorityHere(t, e.line, name === 'raise' ? -1 : 1))) sayPriority(e.line); });
+      return afterChange(ctx);
+    }
+    case 'show-tags': { const e = here(); message(e.itags.length ? `Tags are :${[...new Set([...e.itags, ...e.tags])].join(':')}:` : 'No tags associated with this line'); return undefined; }
+    case 'later': case 'earlier': {
+      dated();
+      const e = own(); let stamp;
+      const unit = a?.list === 4 ? 'hour' : a?.list === 16 ? 'minute' : 'day';
+      await onEntry(files, e, () => { const x = moveEntryDate(currentBuffer().text, e, name === 'later' ? 1 : -1, { today: todayDate(), count: Math.abs(n), unit, step: roundingMinutes() }); stamp = x.stamp; runEdit(() => ({ text: x.text })); });
+      message(`Time stamp changed to ${stamp}`);
+      return afterChange(ctx);
+    }
+    case 'date': {
+      dated();
+      const e = own();
+      if (e.kind === 'scheduled' || e.kind === 'deadline') { await onEntry(files, e, () => invoke(e.kind === 'scheduled' ? 'schedule' : 'deadline')); return afterChange(ctx); }
+      const at = entryStamp(files[e.file].text, e);
+      if (!at) throw new Error('Cannot find time stamp');
+      const got = await askStamp('', true, false, e.ts, timePrefill(at.stamp));
+      if (got === null) return undefined;
+      await onEntry(files, e, () => runEdit((t) => ({ text: t.slice(0, at.at) + got.stamp + t.slice(at.at + at.stamp.length) })));
+      message(`Time stamp changed to ${got.stamp}`);
+      return afterChange(ctx);
+    }
+    case 'clock-out': case 'clock-cancel': case 'undo': case 'save': {
+      if (name === 'undo') { const e = st.row === null ? null : entries[st.row]; if (e?.file >= 0) await onEntry(files, e, () => session.undo(currentBuffer().id) === null && message('No further undo information', true)); else throw new Error('No further undo information'); }
+      else await invoke(name === 'save' ? 'save-some-buffers' : name);
+      return afterChange(ctx);
+    }
+    case 'clock-goto': case 'capture': case 'sun': {
+      if (name === 'sun') { await sunriseSunsetCommand(); return undefined; }
+      if (name === 'clock-goto') { if (!runningClock()) throw new Error('No active clock'); return { command: 'clock-goto' }; }
+      await invoke('capture');
+      return { reload: true, keepRow: true };
+    }
+    case 'archive-ask': {
+      const e = own();
+      if (!(await ask('Archive', 'Archive this subtree or entry?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return undefined;
+      await onEntry(files, e, () => invoke('archive-subtree'));
+      return afterChange(ctx, true);
+    }
+    case 'kill': {
+      const e = own(); const t = files[e.file].text;
+      const hd = analyze(t).heads.find((x) => x.line === e.line);
+      const size = hd.end - hd.line - (hd.end >= t.split('\n').length && t.endsWith('\n') ? 1 : 0);
+      if (size > 1 && !(await ask('Delete entry', `Delete entry with ${size} lines in “${shortName(files[e.file].name)}”?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return undefined;
+      await onEntry(files, e, () => subtreeKill(true, e.line));
+      return afterChange(ctx, true);
+    }
+    case 'mark': { const e = own(); mark(e, true); marks(); st.row = Math.min(st.row + 1, entries.length - 1); return { held: view }; }
+    case 'mark-toggle': { const e = own(); mark(e, !st.marked.has(entryKey(e))); marks(); st.row = Math.min(st.row + 1, entries.length - 1); return { held: view }; }
+    case 'unmark': {
+      const e = here(); const had = st.marked.has(entryKey(e));
+      if (!had) { message('No entry to unmark here'); return undefined; }
+      mark(e, false); marks(); st.row = Math.min(st.row + 1, entries.length - 1); return { held: view };
+    }
+    case 'unmark-all': if (!st.marked.size) { message('No entry to unmark'); return undefined; } st.marked.clear(); st.marking = false; return { held: view };
+    case 'mark-all': case 'mark-toggle-all': for (const e of entries) if (e.file >= 0 && e.kind !== 'sexp') mark(e, name === 'mark-all' || !st.marked.has(entryKey(e))); marks(); return { held: view };
+    case 'mark-regexp': {
+      const typed = await askText({ prompt: 'Mark entries matching regexp:', title: 'Mark by regexp', ok: 'Mark' });
+      if (!typed) return undefined;
+      const re = emacsRegexp(typed, true);
+      let hits = 0;
+      for (const e of entries) { re.lastIndex = 0; if (e.file >= 0 && e.kind !== 'sexp' && re.test(e.text)) { mark(e, true); hits++; } }
+      if (!hits) { message('No entry matching this regexp'); return undefined; }
+      marks(); return { held: view };
+    }
+    case 'bulk': {
+      if (!st.marked.size) mark(own(), true);
+      return (await bulkAction(st, files, view)) ? { acted: true } : { held: view };
+    }
+    case 'filter': return filter(null);
+    case 'filter-tag': return filter('tags');
+    case 'filter-effort': return filter('effort');
+    case 'filter-regexp': return filter('regexp');
+    case 'filter-clear': st.filter = noFilter(); return { refresh: true };
+    case 'filter-category': {
+      if (st.filter.category.length) { st.filter = { ...st.filter, category: [] }; return { refresh: true }; }
+      const e = st.row === null ? null : entries[st.row];
+      if (!e) throw new Error('No category at point');
+      st.filter = { ...st.filter, category: [{ sign: a?.list ? '-' : '+', value: e.category }] }; return { refresh: true };
+    }
+    case 'filter-top': {
+      if (st.filter.top) { st.filter = { ...st.filter, top: null }; return { refresh: true }; }
+      const e = st.row === null ? null : entries[st.row];
+      if (!e?.top) throw new Error('No top-level headline at point');
+      st.filter = { ...st.filter, top: { file: e.file, line: e.top.line, title: e.top.title, strip: !!a?.list } }; return { refresh: true };
+    }
+    case 'later-dates': dated(); return { dates: n };
+    case 'earlier-dates': dated(); return { dates: -n };
+    case 'today': dated(); return { today: true };
+    case 'goto-date': {
+      dated();
+      const got = await askStamp('', true, false, todayDate());
+      if (got === null) return undefined;
+      const [y, m, d] = /(\d{4})-(\d\d)-(\d\d)/.exec(got.stamp).slice(1).map(Number);
+      st.anchor = new Date(Date.UTC(y, m - 1, d));
+      if (weekly(st.span)) st.anchor = weekOfDay(st.anchor);
+      return { refresh: true };
+    }
+    case 'log': case 'log-all': case 'clock-check': {
+      dated();
+      const only = a?.list === 16; const all = name === 'log-all' || a?.list === 4;
+      st.log = name === 'clock-check' ? (st.log === 'clockcheck' ? null : 'clockcheck') : only ? 'only' : all ? LOG_VALUES.all : st.log === null ? true : null;
+      message(`Log mode is ${st.log === null ? 'off' : 'on'}`); return { refresh: true };
+    }
+    case 'report': dated(); st.report = !st.report; message(`Clocktable mode is ${st.report ? 'on' : 'off'}`); return { refresh: true };
+    case 'diary': dated(); st.diary = !(st.diary ?? (diaryOn() || holidaysInAgenda())); said('Diary inclusion', st.diary); return { reload: true };
+    case 'grid': dated(); st.grid = !(st.grid ?? timeGridOn()); said('Time-grid', st.grid); return { refresh: true };
+    case 'inactive': { dated(); const v = 'org-agenda-include-inactive-timestamps'; const on = !ruled(st).rules[v]; st.over = { ...st.over, [v]: on ? true : null }; message(on ? 'Display now includes inactive timestamps as well' : 'Display does not include inactive timestamps'); return { refresh: true }; }
+    case 'deadlines': { dated(); const v = 'org-agenda-include-deadlines'; const on = !ruled(st).rules[v]; st.over = { ...st.over, [v]: on ? true : null }; said('Deadlines inclusion', on); return { refresh: true }; }
+    case 'archived-trees': return { view: { archives: st.archives === 'trees' ? null : 'trees' } };
+    case 'archive-files': return { view: { archives: st.archives === 'all' ? null : 'all' } };
+    case 'refresh': {
+      if (st.kind === 'todo' && a?.num !== undefined) {
+        const words = [...new Set(files.flatMap((f) => { const x = analyze(f.text); return [...x.todo.open, ...x.todo.done]; }))].reverse();
+        if (a.num > words.length) throw new Error('No such TODO keyword');
+        st.keyword = a.num === 0 ? null : words[a.num - 1];
+      }
+      return { reload: true, keepRow: true };
+    }
+    case 'calendar': return { calendar: true };
+    case 'quit': return { quit: true };
+    default: throw new Error(`${name} is not a command of the agenda`);
+  }
+}
+
 async function agendaScreen(loaded = null) {
-  agendaState.anchor ??= todayDate();
+  if (agendaState.anchor === null) agendaStart();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
   placeForWeather();
   let refreshing = weather.snapshot === null ? (await refreshWeather(), null) : refreshWeather();
   let files = loaded?.files;
   try { files ??= await agendaSources(agendaState.archives === 'all', true); } catch (e) { failure(e); return; }
   let diary = loaded?.diary ?? await diaryData();
+  let held = null; // the view kept as it was after a key changed an entry: its lines follow the change, and r makes the view again
+  const keymapHere = createKeymap(AGENDA_KEYS);
   for (;;) {
     const st = agendaState;
     dismissed = false; // an [x] on a sheet opened from the agenda ends that sheet's chain, not the agenda
     placeForSun();
     placeForWeather();
-    let view;
+    let view = held;
+    held = null;
     applyPriorityRange();
     const scope = restricted(st, files);
     let extraFiles = [];
     if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
-    try {
-      view = st.kind === 'blocks' ? blocksView(scope, st) : st.kind === 'todo' ? todoList(scope, { archived: st.archives !== null, keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { archived: st.archives !== null, spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { archived: st.archives !== null, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(st.kind === 'search' && !st.only ? [...scope, ...extraFiles] : scope, { words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
-        : agenda(scope, { archived: st.archives !== null, sorting: sortingStrategy(), start: weekly(st.span) ? mondayOf(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
+    if (st.kind === 'blocks' && !st.only) { try { extraFiles = await blockSources(st.command, scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
+    const shownFiles = [...scope, ...extraFiles]; // the files the entries count in
+    if (!view) try {
+      view = st.kind === 'blocks' ? blocksView(scope, st, extraFiles) : st.kind === 'todo' ? todoList(scope, { ...ruled(st), keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { ...ruled(st), spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { ...ruled(st), match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(shownFiles, { rules: rulesNow(), words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
+        : agenda(scope, { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), start: weekly(st.span) ? weekOfDay(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: st.grid ?? timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: st.diary === false ? null : diary, holidays: st.diary ?? holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() });
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
-    let onMoveKey = null;
+    let onKeys = null;
+    let rowsOf = []; // the entries in the order of their rows, for the current row
+    let showRow = () => {};
     const act = await panel((sheet, close) => {
       sheet.classList.add('full', 'agenda');
-      if (st.kind === 'agenda') {
-        // f and b move later and earlier and . goes to today, as in the Emacs agenda; a sideways swipe on the rows does the same.
-        onMoveKey = (e) => {
-          if (e.ctrlKey || e.metaKey || e.altKey || !['f', 'b', '.'].includes(e.key) || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the agenda is not one)
-          e.preventDefault(); e.stopPropagation();
-          close(e.key === '.' ? { today: true } : { move: e.key === 'f' ? 1 : -1 });
-        };
-        document.addEventListener('keydown', onMoveKey, true);
-      }
+      const onTop = () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop();
+      let busy = false;
+      const press = async (chord) => {
+        const got = keymapHere.press(chord);
+        if (got.kind === 'prefix') { message(got.echo); return; }
+        if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
+        message('');
+        busy = true;
+        try {
+          const done = await agendaKey(got.command, { st, files: shownFiles, view, entries: rowsOf, show: showRow });
+          if (done) close(done);
+        } catch (e) { failure(e); beep(); } finally { busy = false; argState = NO_ARG; }
+      };
+      onKeys = (e) => {
+        const typed = e.type === 'beforeinput';
+        if (!onTop() || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the agenda is not one)
+        if (typed) { if (e.target.id !== 'editor') return; e.preventDefault(); e.stopPropagation(); if (e.data?.length === 1 && !busy) agendaChord(chordOf({ key: e.data }) ?? e.data); return; }
+        if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.key === 'Escape') return;
+        if (e.target?.closest?.('button') && ['Enter', ' ', 'Tab'].includes(e.key)) return; // a button that has the focus is pressed
+        const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.key.length === 1 ? e.key : null);
+        if (!chord) return;
+        if ((e.ctrlKey || e.metaKey || e.altKey) && keymapHere.pending() === '' && chord !== 'C-u' && !Object.keys(AGENDA_KEYS).some((k) => k === chord || k.startsWith(`${chord} `))) return; // the browser's own keys
+        e.preventDefault(); e.stopPropagation();
+        if (!busy) agendaChord(chord);
+      };
+      // C-u and digits are the argument of the key after them
+      const agendaChord = (chord) => {
+        if (keymapHere.pending() === '' && (chord === 'C-u' || /^\d$/.test(chord))) { invoke(chord === 'C-u' ? 'universal-argument' : `argument-${chord}`); return; }
+        press(chord);
+      };
+      document.addEventListener('keydown', onKeys, true);
+      document.addEventListener('beforeinput', onKeys, true);
+      const rowRules = rulesNow();
       const counter = h('button', { class: 'primary', onclick: async () => { if (await bulkAction(st, scope, view)) close({ acted: true }); } }, '');
       const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
-      const colsFor = (kind, es) => phoneColumns(prefixOpts().formats[kind === 'stuck' ? 'tags' : kind], es, prefixOpts().icons);
+      const colsFor = (kind, es, prefix = prefixOpts()) => phoneColumns(prefix.formats[kind === 'stuck' ? 'tags' : kind], es.map(slimLabel), prefix.icons);
       const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
-      const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
-      const row = (e, c = cols) => h('button', { class: `arow${e.graph || e.context?.length ? ' habit' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
+      const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && e.kind !== 'stamp' && !LOGGED.has(e.kind) ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
+      const row = (e, c = cols, rules = rowRules) => { const dim = rules['org-agenda-dim-blocked-tasks'] && isBlockedEntry(shownFiles, e, dependencyRules()); if (dim && rules['org-agenda-dim-blocked-tasks'] === 'invisible') return null; const at = rowsOf.push(e) - 1; return h('button', { 'data-row': at, 'aria-current': st.row === at ? 'true' : null, class: `arow${st.row === at ? ' current' : ''}${e.graph || e.context?.length ? ' habit' : ''}${dim ? ' blocked' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
         ev.currentTarget.classList.toggle('marked', st.marked.has(k)); ev.currentTarget.setAttribute('aria-pressed', String(st.marked.has(k))); count();
       } },
-        ...phoneRow(c, e),
-        h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
-        e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null,
+        ...phoneRow(c, slimLabel(e)),
+        h('span', { class: 'atitle' }, [loggedPart(e)?.[2], e.todo ? keywordText(e.todo, rules).trim() : null, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
+        ((tags) => (tags.length ? h('span', { class: 'atags' }, `:${tags.join(':')}:`) : null))(shownTags(e, 'agenda', rules, false).tags),
         e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null,
-        e.context?.length ? h('span', { class: 'actx', 'aria-label': 'matching lines' }, e.context.map((c) => h('span', { class: 'actxl' }, markSpans(c)))) : null);
-      const daysBody = (days, c) => days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}`, role: 'heading', 'aria-level': '3' }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry, c) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))]);
-      const listBody = (es, c) => (es.length ? es.map((e) => row(e, c)) : [h('p', { class: 'aempty' }, 'No entries')]);
-      const formatOf = (type) => ({ agenda: 'agenda', todo: 'todo', alltodo: 'todo', tags: 'tags', 'tags-todo': 'tags', search: 'search' })[type];
+        e.context?.length ? h('span', { class: 'actx', 'aria-label': 'matching lines' }, e.context.map((c) => h('span', { class: 'actxl' }, markSpans(c)))) : null); };
+      const daysBody = (days, c, rules) => days.flatMap((d) => [h('div', { class: `aday${d.today ? ' today' : ''}`, role: 'heading', 'aria-level': '3' }, d.head), ...d.rows.map((r) => (r.entry ? row(r.entry, c, rules) : h('div', { class: `agrid${r.text.includes(' now') ? ' now' : ''}` }, h('span', { class: 'agtime' }, r.text.trim().replace(/\.{6}.*$/, '') + (r.text.includes(' now') ? ' now' : '')), h('span', { class: 'agline' }))))]);
+      const listBody = (es, c, rules) => (es.length ? es.map((e) => row(e, c, rules)) : [h('p', { class: 'aempty' }, 'No entries')]);
+      const formatOf = (type) => ({ agenda: 'agenda', todo: 'todo', alltodo: 'todo', tags: 'tags', 'tags-todo': 'tags', stuck: 'tags', search: 'search' })[type];
       const body = st.kind === 'blocks'
-        ? view.blocks.flatMap((bl) => [...(bl.header ? [h('div', { class: 'aday', role: 'heading', 'aria-level': '3' }, bl.header)] : []), ...(bl.view.days ? daysBody(bl.view.days, colsFor('agenda', bl.view.days.flatMap((d) => d.entries))) : listBody(bl.view.entries, colsFor(formatOf(bl.kind), bl.view.entries)))])
+        ? view.blocks.flatMap((bl) => [...(bl.header ? [h('div', { class: 'aday', role: 'heading', 'aria-level': '3' }, bl.header)] : []), ...(bl.view.days ? daysBody(bl.view.days, colsFor('agenda', bl.view.days.flatMap((d) => d.entries), bl.prefix), bl.rules).concat(bl.report ? clockReportRows(scope, bl.view, close, bl.rules) : []) : listBody(bl.view.entries, colsFor(formatOf(bl.kind), bl.view.entries, bl.prefix), bl.rules))])
         : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet, h('h2', {}, 'Agenda'),
         h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${shortName(st.only)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${shortName(st.only)} only`) : null), nav[1] ?? null),
-        Object.assign(h('div', { class: 'abody' }, ...body), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
+        Object.assign(h('div', { class: 'abody', onscroll: (ev) => { st.scroll = ev.currentTarget.scrollTop; } }, ...body, ...(st.kind === 'agenda' && st.report ? clockReportRows(scope, view, close) : [])), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, h('button', { onclick: () => close({ marking: false }) }, 'Done')]
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
-              h('button', { onclick: async () => { const pick = await pickView(); if (pick) close({ view: pick }); } }, 'Views'), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { class: 'right', onclick: () => close({ today: true }) }, 'Today') : null])));
+              h('button', { onclick: async () => { const pick = await pickView(); if (pick) close({ view: pick }); } }, 'Views'), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
       count();
-      if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true }); }); }
+      const scroller = sheet.querySelector('.abody');
+      showRow = (at) => {
+        sheet.querySelector('.arow.current')?.removeAttribute('aria-current');
+        sheet.querySelector('.arow.current')?.classList.remove('current');
+        st.row = at;
+        const el = sheet.querySelector(`.arow[data-row="${at}"]`);
+        el?.classList.add('current'); el?.setAttribute('aria-current', 'true');
+        el?.scrollIntoView({ block: 'nearest' });
+      };
+      if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; if (st.row !== null) showRow(st.row); }); }
+      if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true, keepRow: true }); }); }
     });
-    if (onMoveKey) document.removeEventListener('keydown', onMoveKey, true);
-    if (!act) return;
+    document.removeEventListener('keydown', onKeys, true);
+    document.removeEventListener('beforeinput', onKeys, true);
+    st.row = act && (act.held || act.keepRow) ? st.row : null;
+    if (!act || act.quit) return;
+    if (act.command) { await invoke(act.command); return; }
     if (act.calendar) { await calendarScreen(); return; }
-    if (act.today) agendaToday();
+    if (act.held) held = act.held;
+    else if (act.reload) { try { files = await agendaSources(st.archives === 'all', true); diary = await diaryData(st.diary ?? diaryOn()); } catch (e) { failure(e); return; } }
+    else if (act.dates) { const n = act.dates; for (let i = 0; i < Math.abs(n); i++) agendaMove(Math.sign(n)); }
+    else if (act.today) agendaToday();
     else if (act.move) agendaMove(act.move);
     else if (act.lift) st.only = null;
     else if (act.refresh) { /* the filter changed; the loop draws it again */ }
@@ -3516,17 +3834,24 @@ async function agendaScreen(loaded = null) {
     else if (act.markNone) st.marked.clear();
     else if (act.markAll) for (const e of view.days ? view.days.flatMap((d) => d.entries) : view.entries) st.marked.add(entryKey(e));
     else if (act.acted) { st.marked.clear(); st.marking = false; try { files = await agendaSources(st.archives === 'all', true); diary = await diaryData(); } catch (e) { failure(e); return; } }
-    else if (act.span) { st.span = act.span; if (weekly(act.span)) st.anchor = mondayOf(st.anchor); }
+    else if (act.span) { // the new span is the one around the current row's day, else around today when it is shown, else around the first day
+      const day = view.days?.find((d) => d.entries.includes(act.from)) ?? view.days?.find((d) => d.today) ?? view.days?.[0];
+      const at = day?.date ?? st.anchor;
+      st.span = act.span;
+      st.anchor = weekly(act.span) ? weekOfDay(at) : act.span === 'month' ? new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1)) : act.span === 'year' ? new Date(Date.UTC(at.getUTCFullYear(), 0, 1)) : at;
+    }
     else if (act.view && 'archives' in act.view) {
       st.archives = act.view.archives;
       try { files = await agendaSources(st.archives === 'all', true); } catch (e) { failure(e); return; }
       message({ null: 'No archives are included', trees: 'Trees with :ARCHIVE: tag are included', all: 'Trees with :ARCHIVE: tag and all active archive files are included' }[st.archives]);
     }
+    else if (act.view && 'log' in act.view) st.log = act.view.log;
+    else if (act.view && 'report' in act.view) st.report = act.view.report;
     else if (act.view?.only) { st.only = act.view.only; }
     else if (act.view?.lift) st.only = null;
     else if (act.view) { st.kind = act.view.kind; st.keyword = null; if (act.view.match !== undefined) st.match = act.view.match; if (act.view.words !== undefined) st.words = act.view.words; }
     else if (act.jump) {
-      await jumpTo(files, act.jump, 'agenda', st.kind === 'search');
+      await jumpTo(shownFiles, act.jump, 'agenda', st.kind === 'search');
       return;
     }
   }
@@ -3601,7 +3926,7 @@ async function calendarScreen() {
           h('div', { class: 'cal' }, ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)), ...monthGrid(y, m).map(cell)),
           h('div', { class: 'aday' }, calendarState.day),
           ...(picked.length || holidays.length ? [...holidays, ...picked].map(row) : [h('p', { class: 'aempty' }, 'Nothing on this day')])), sidewaysSwipe((dir) => close({ move: dir }))),
-        h('div', { class: 'abar' }, h('button', { onclick: () => close({ sun: true }) }, 'Sun'), h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { class: 'right', onclick: () => close({ today: true }) }, 'Today')));
+        h('div', { class: 'abar' }, h('button', { onclick: () => close({ sun: true }) }, 'Sun'), h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { onclick: () => close({ today: true }) }, 'Today')));
     });
     document.removeEventListener('keydown', sunKey);
     if (!act) return;
@@ -3812,9 +4137,9 @@ async function contactDelete(c) {
 }
 
 /** The Filter button: by tag, category, effort or regexp, typed as Emacs's / commands take them; Clear removes them all. */
-async function agendaFilterDialog(st, view) {
+async function agendaFilterDialog(st, view, which = null) {
   const f = st.filter;
-  const v = await choose('Filter', [
+  const v = which ?? await choose('Filter', [
     { label: 'Tag', meta: filterLabel({ ...noFilter(), tags: f.tags }) || null, value: 'tags' }, { label: 'Category', meta: filterLabel({ ...noFilter(), category: f.category }) || null, value: 'category' },
     { label: 'Effort', meta: f.effort ? `${f.effort.op}${f.effort.minutes} min` : null, value: 'effort' }, { label: 'Regexp', meta: filterLabel({ ...noFilter(), regexp: f.regexp }) || null, value: 'regexp' },
     { label: 'Top headline', meta: filterLabel({ ...noFilter(), top: f.top }) || null, value: 'top' },
@@ -4767,7 +5092,7 @@ const todoContext = (a, ring = false, shift = false, target = undefined) => ({ a
 async function todoStep(dir, { ring = false, shift = false, target = undefined } = {}) {
   const a = arg;
   // S-LEFT and S-RIGHT on a list bullet change the list's bullet
-  if (viewMode() === 'text' && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
+  if (viewMode() === 'text' && !sheetFocus && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
   if (!ring && target === undefined && fastTodoOn() && (!a || a.list === 4)) { // keywords with letters, as in #+TODO: TODO(t) | DONE(d): the letter picks the state
     const hd = enclosingHead();
     const todo = analyze(currentBuffer().text).todo;
@@ -4938,20 +5263,29 @@ function withClockTime(text, offset) {
 const roundingMinutes = () => Number(setting('org-time-stamp-rounding-minutes')) || 5;
 
 /** S-up and S-down: on a timestamp they change the part under the cursor; elsewhere they are the priority keys. */
+/** A step of the priority as the keys make it (0.1.244): an entry with none gets the default first; a step just after one that took the priority away comes in at the other end. */
+let priorityGone = null;
+function stepPriorityHere(text, line, dir) {
+  const has = analyze(text).heads.find((x) => x.line === line)?.priority;
+  const r = !has && priorityGone !== text ? setPriority(text, line, cookieOf(priorityRange().def), tagsColumn()) : stepPriority(text, line, dir, tagsColumn());
+  priorityGone = has && !analyze(r.text).heads.find((x) => x.line === line)?.priority ? r.text : null;
+  return r;
+}
 function shiftOrPriority(dir) {
-  if (viewMode() === 'text') {
+  if (viewMode() === 'text' && !sheetFocus) {
     const n = argN();
     const r = shiftStamp(currentBuffer().text, cursorOffset(), -dir, { count: Math.max(1, Math.abs(n ?? 1)), step: roundingMinutes() });
     if (r) { const b = currentBuffer(); session.apply(b.id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); if (r.said) message(r.said); return; }
   }
   applyPriorityRange();
-  const r = onEnclosingHeading((t, l) => stepPriority(t, l, dir, tagsColumn()));
+  const r = onEnclosingHeading((t, l) => stepPriorityHere(t, l, dir));
   if (r) sayPriority(r.line);
 }
 
 /** S-left and S-right: on a timestamp they move the date a day; elsewhere they change the TODO state. */
 function shiftDayOrTodo(dir) {
   if (viewMode() === 'text') {
+    if (propertyLineHere()) { stepProperty(dir); return; }
     const r = shiftStamp(currentBuffer().text, cursorOffset(), dir, { sideways: true });
     if (r) { session.apply(currentBuffer().id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); return; }
   }
@@ -5819,10 +6153,10 @@ const COMMANDS = {
     session.apply(b.id, { text: r.text }); placeOffset(r.pos);
   },
   'evaluate-time-range': () => { const r = evaluateRange(currentBuffer().text, cursorOffset()); message(r ? r.said : 'Not at a timestamp range, and none found in current line'); },
-  'set-property': () => withHeading(setPropertyDialog),
+  'set-property': () => setPropertyDialog(propertyPlace()),
   'clone-subtree': () => withHeading(cloneSubtreeDialog),
-  'delete-property': () => withHeading(deletePropertyDialog),
-  'insert-property-drawer': () => withHeading((line) => runEdit((t) => insertPropertyDrawer(t, line))),
+  'delete-property': () => deletePropertyDialog(propertyPlace()),
+  'insert-property-drawer': () => runEdit((t) => insertPropertyDrawer(t, propertyPlace())),
   'set-tags': () => withHeading(setTagsDialog),
   'isearch-forward': () => startFind(false),
   'isearch-backward': () => startFind(true),
@@ -6832,24 +7166,31 @@ function setTextSize(delta) {
   message(`Text size ${next}`);
 }
 
+/** Undo and redo: an arrow that turns back, and its mirror image. Drawn, since iOS shows the characters differently. */
+const UNDO_ICON = 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11';
+const REDO_ICON = 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13';
+/** Two arrows that point at a bar (narrow), and two that point away from it (widen). */
+const NARROW_ICON = 'M12 4v16M2 12h6M5.5 8.5 9 12l-3.5 3.5M22 12h-6M18.5 8.5 15 12l3.5 3.5';
+const WIDEN_ICON = 'M12 4v16M8.5 12H2M5.5 8.5 2 12l3.5 3.5M15.5 12H22M18.5 8.5 22 12l-3.5 3.5';
+
 function renderTools(mode) {
   // Like the god-mode pad, these never take focus, so pressing one neither raises nor lowers the on-screen keyboard.
   const keep = (e) => e.preventDefault();
   const tool = (label, title, onclick, on = null) => h('button', {
-    'aria-label': /[A-Za-z0-9]/.test(label) ? `${label} ${title}` : title, title, class: `tool${on ? ' on' : ''}`, ...(on === null ? {} : { 'aria-pressed': String(on) }), onclick,
+    'aria-label': typeof label === 'string' && /[A-Za-z0-9]/.test(label) ? `${label} ${title}` : title, title, class: `tool${on ? ' on' : ''}`, ...(on === null ? {} : { 'aria-pressed': String(on) }), onclick,
     onpointerdown: keep, onmousedown: keep,
   }, label); // a name that starts with the visible letters ("A− Smaller text") is what voice control can say
   const text = mode === 'text';
   $('tools').hidden = currentBuffer() === undefined || currentBuffer().kind !== null || !toolRowOn(mode);
   $('tools').replaceChildren(...kept([
-    tool('↶', 'Undo', () => COMMANDS.undo()),
-    tool('↷', 'Redo', () => COMMANDS.redo()),
+    tool(svgIcon(UNDO_ICON), 'Undo', () => COMMANDS.undo()),
+    tool(svgIcon(REDO_ICON), 'Redo', () => COMMANDS.redo()),
     text ? tool('#', 'Line numbers', () => config.update({ settings: { 'view.lineNumbers': String(!lineNumbers()) } }), lineNumbers()) : null,
     text ? tool('⏎', 'Wrap lines', () => { const wrap = !wrapOn(); session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`); }, wrapOn()) : null,
     tool('A−', 'Smaller text', () => setTextSize(-1)),
     tool('A+', 'Larger text', () => setTextSize(1)),
     text ? tool('Line', 'Lines and text', linesMenu) : null,
-    currentBuffer()?.mode === 'org' ? tool(narrowed.has(currentBuffer().id) ? '<>' : '><', narrowed.has(currentBuffer().id) ? 'Widen' : 'Narrow', () => toggleNarrow(), narrowed.has(currentBuffer().id)) : null,
+    currentBuffer()?.mode === 'org' ? tool(svgIcon(narrowed.has(currentBuffer().id) ? WIDEN_ICON : NARROW_ICON), narrowed.has(currentBuffer().id) ? 'Widen' : 'Narrow', () => toggleNarrow(), narrowed.has(currentBuffer().id)) : null,
   ]));
 }
 
@@ -7249,23 +7590,35 @@ async function cloneSubtreeDialog(line) {
   if (r) message(`Cloned ${n} ${n === 1 ? 'time' : 'times'}`);
 }
 
+/** The line of the heading whose properties a command works on, or null for the file's own, before the first heading. */
+const propertyPlace = () => enclosingHead()?.line ?? null;
+/** The properties of a heading, or of the file when `line` is null, as [name, value] pairs. */
+const ownProperties = (text, line) => { if (line !== null) return propertiesOf(text, line); const lines = splitLines(text); const d = fileDrawerOf(lines); return d.begin === null ? [] : pairsIn(lines, d); };
+/** The names whose value another command sets, and those that nothing sets (0.1.244 pr-put). */
+const PROPERTY_COMMANDS = { TODO: 'todo', PRIORITY: 'priority', SCHEDULED: 'schedule', DEADLINE: 'deadline' };
+const COMPUTED = new Set(['ALLTAGS', 'BLOCKED', 'CLOCKSUM', 'CLOCKSUM_T', 'CLOSED', 'FILE', 'ITEM', 'TAGS', 'TIMESTAMP', 'TIMESTAMP_IA']);
+
 async function setPropertyDialog(line) {
   const names = propertyNames(currentBuffer().text);
   const name = await askText({ prompt: 'Property:', title: 'Set property', help: 'The name of the property, for example Effort.', ok: 'Next', wordComplete: true,
     complete: (t) => names.filter((n) => matchWords(t, n)).map((n) => ({ label: n, value: n })) });
   if (name === undefined) return;
-  const old = propertiesOf(currentBuffer().text, line).find(([n]) => n === name)?.[1] ?? '';
-  const value = await askText({ prompt: `${name} value:`, title: name, value: old, ok: 'Set' });
+  const key = name.toUpperCase();
+  if (line !== null && PROPERTY_COMMANDS[key]) { await COMMANDS[PROPERTY_COMMANDS[key]](); return; }
+  if (COMPUTED.has(key)) { message(`${key} is worked out from the entry and cannot be set`, true); return; }
+  const old = ownProperties(currentBuffer().text, line).find(([n]) => n === name)?.[1] ?? '';
+  const allowed = valuesFor(currentBuffer().text, line, name);
+  const value = await askText({ prompt: `${name} value:`, title: name, value: old, ok: 'Set', ...(allowed.length ? { complete: (t) => allowed.filter((v) => matchWords(t, v)).map((v) => ({ label: v, value: v })) } : {}) });
   if (value === undefined) return;
   const r = runEdit((t) => setProperty(t, line, name, value));
   if (r?.drawer != null) { const b = currentBuffer(); session.setFolds(b.id, { ...b.folds, [r.drawer]: 'all' }); }
 }
 
 async function deletePropertyDialog(line) {
-  const names = propertiesOf(currentBuffer().text, line).map(([n]) => n);
+  const names = ownProperties(currentBuffer().text, line).map(([n]) => n);
   const name = await askText({ prompt: 'Property:', title: 'Delete property', ok: 'Delete', wordComplete: true,
     complete: (t) => names.filter((n) => matchWords(t, n)).map((n) => ({ label: n, value: n })) });
-  if (name !== undefined) runEdit((t) => deleteProperty(t, line, name));
+  if (name !== undefined && runEdit((t) => deleteProperty(t, line, name))) message(`Property "${name}" deleted`);
 }
 
 /** org-columns (C-c C-x C-c): the entries as a table with the columns of the COLUMNS format; a cell is picked, then edited, its whole value shown, or its column widened or narrowed. */
@@ -8182,9 +8535,108 @@ const SOFT_KEYS = ['Unidentified', 'Process'];
 /** S-left and S-right where Org has no use for them (not on a heading, a timestamp or an item line) select nothing unless org-support-shift-select is on, as in Emacs. */
 function shiftSelectRefused(chord) {
   if ((chord !== 'S-<left>' && chord !== 'S-<right>') || setting('org-support-shift-select') === 't') return false;
-  if (kindAtCursor().kind === 'heading' || stampAt(currentBuffer().text, cursorOffset()) || lists.onItemLine(currentBuffer().text, listPoint().line)) return false;
+  if (kindAtCursor().kind === 'heading' || stampAt(currentBuffer().text, cursorOffset()) || propertyLineHere() || lists.onItemLine(currentBuffer().text, listPoint().line)) return false;
   message('To use shift-selection with Org mode, customize ‘org-support-shift-select’', true);
   beep();
+  return true;
+}
+/** The property line the cursor is on: { line, owner, name, value }, with the heading's line (or null for the file) as owner; null elsewhere. */
+function propertyLineHere() {
+  const text = currentBuffer().text;
+  const line = kindAtCursor().line;
+  const lines = splitLines(text);
+  const m = /^[ \t]*:([^\s:]+):(?:[ \t]+(.*?))?[ \t]*$/.exec(lines[line]?.text ?? '');
+  if (!m) return null;
+  const hd = enclosingHead();
+  const d = hd ? drawerOf(lines, analyze(text).heads.find((x) => x.line === hd.line)) : fileDrawerOf(lines);
+  return d.begin !== null && line > d.begin && line < d.end ? { line, owner: hd?.line ?? null, name: m[1], value: m[2] ?? '' } : null;
+}
+/** S-right and S-left on a property line: the next or previous value that NAME_ALL allows, round the ends (0.1.224, 0.1.244 pr-step). */
+function stepProperty(dir) {
+  const p = propertyLineHere();
+  const text = currentBuffer().text;
+  const values = p.name.toUpperCase() === 'TODO' ? [] : valuesFor(text, p.owner, p.name);
+  if (!values.length) { message('Allowed values for this property have not been defined', true); return; }
+  const next = stepValue(values, p.value, dir);
+  if (next === p.value) { message('Only one allowed value for this property', true); return; }
+  const from = cursorOffset() - lineOffset(text, p.line);
+  if (!runEdit((t) => setProperty(t, p.owner, p.name, next))) return;
+  const row = splitLines(currentBuffer().text)[p.line].text;
+  placeOffset(lineOffset(currentBuffer().text, p.line) + Math.min(from, /^[ \t]*:[^\s:]+:[ \t]*/.exec(row)[0].length));
+}
+
+// ---- Speed keys -----------------------------------------------------------------------------------
+/** What the speed keys do that no other key does, by Emacs name. */
+const SPEED = {
+  'org-goto': () => gotoHeadingHere(),
+  'org-refile-goto': () => { arg = { list: 4 }; try { return refileHere(); } finally { arg = null; } },
+  'org-display-outline-path': () => { const up = []; for (let x = enclosingHead()?.parent; x; x = x.parent) up.unshift(x.title); message(up.join('/')); },
+  'org-toggle-narrow-to-subtree': () => { if (!narrowed.has(currentBuffer().id)) message('Buffer narrowed to current subtree'); return toggleNarrow(); },
+  'org-archive-subtree-default-with-confirmation': async () => { if (await ask('Archive', 'Archive this subtree or entry?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) await archiveHere(); },
+  'org-inc-effort': () => {
+    const line = enclosingHead().line; const text = currentBuffer().text;
+    const values = valuesFor(text, line, 'Effort');
+    if (!values.length) { message('Allowed effort values are not set', true); return; }
+    const next = stepValue(values, ownProperties(text, line).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1] ?? '', 1);
+    if (runEdit((t) => setProperty(t, line, 'Effort', next))) message(`Effort is now ${next}`);
+  },
+  'appt-warntime': async () => {
+    const line = enclosingHead().line;
+    const v = await askText({ prompt: 'Minutes before warning:', title: 'Appointment warning', ok: 'Set', value: ownProperties(currentBuffer().text, line).find(([n]) => n.toUpperCase() === 'APPT_WARNTIME')?.[1] ?? '' });
+    if (v !== undefined) runEdit((t) => setProperty(t, line, 'APPT_WARNTIME', v.trim()));
+  },
+  'org-sparse-tree': () => { sparseType = SPARSE_TYPES.at(-1); COMMANDS['sparse-tree-date-type'](); },
+  'org-speed-command-help': () => speedHelp(),
+  'org-babel-next-src-block': () => stepBlock(1, true), 'org-babel-previous-src-block': () => stepBlock(-1, true),
+  'org-next-block': () => stepBlock(1, false), 'org-previous-block': () => stepBlock(-1, false),
+  'org-babel-goto-src-block-head': () => {},
+  ...Object.fromEntries([0, 1, 2, 3].map((n) => [`priority-${n}`, () => speedPriority(n)])),
+};
+/** 1, 2 and 3 give the entry the first priorities of the range, 0 takes the priority away. */
+function speedPriority(n) {
+  const line = enclosingHead().line;
+  applyPriorityRange();
+  if (n === 0 && !cur.a.heads.find((x) => x.line === line).priority) { message('No priority cookie found in line', true); return; }
+  if (runEdit((t) => setPriority(t, line, n === 0 ? null : ['A', 'B', 'C'][n - 1], tagsColumn()))) sayPriority(line);
+}
+/** Goes to the next or previous source block, or block of any kind. */
+function stepBlock(dir, src) {
+  const at = kindAtCursor().line;
+  const re = src ? /^[ \t]*#\+begin_src(?:[ \t]|$)/i : /^[ \t]*#\+begin_\S+/i;
+  const found = splitLines(currentBuffer().text).map((l, i) => (re.test(l.text) ? i : -1)).filter((i) => i >= 0 && (dir > 0 ? i > at : i < at));
+  const to = dir > 0 ? found[0] : found.at(-1);
+  if (to === undefined) { message(`No ${dir > 0 ? 'further' : 'previous'} code blocks`, true); return; }
+  placeCursor(to);
+}
+async function gotoHeadingHere() {
+  const line = await pickHeading();
+  if (line !== undefined && line !== null) placeCursor(line);
+}
+/** ? at a heading: the speed keys by group; picking one runs it. */
+async function speedHelp() {
+  const own = userKeys(setting('org-speed-commands'));
+  const row = ([key, command, label]) => ({ label: label ?? command, key, meta: key === ' ' ? 'SPC' : key, value: command });
+  const pick = await choose('Speed keys', [...(own.length ? [{ group: 'Yours' }, ...own.map(row)] : []), ...Object.entries(HEADING_KEYS).flatMap(([g, keys]) => [{ group: g }, ...keys.map(row)])]);
+  if (pick) runSpeed(pick);
+}
+/** Runs a speed key's command by its Emacs name. */
+function runSpeed(name) {
+  const command = PALETTE.find((e) => e.name === name)?.command;
+  message('');
+  const done = SPEED[name] ? SPEED[name]() : command ? invoke(command) : message(`${name} is not available`, true);
+  if ($('message').classList.contains('error')) beep();
+  return done;
+}
+/** A character typed at the start of a heading or a source block: runs its speed key when org-use-speed-commands is on. True when it did. */
+function speedKey(char) {
+  if (setting('org-use-speed-commands') !== 't' || char.length !== 1 || bufferMode() !== 'org' || !cur || keymap.pending() !== '' || editor.selectionStart !== editor.selectionEnd) return false;
+  const at = editor.selectionStart;
+  if (at > 0 && editor.value[at - 1] !== '\n') return false;
+  const end = editor.value.indexOf('\n', at);
+  let name;
+  try { name = speedCommand(char, editor.value.slice(at, end < 0 ? undefined : end), userKeys(setting('org-speed-commands'))); } catch (e) { failure(e); return true; }
+  if (!name) return false;
+  runSpeed(name);
   return true;
 }
 const MODIFIER_KEYS = ['Control', 'Alt', 'Meta', 'Shift'];
@@ -8215,11 +8667,12 @@ editor.addEventListener('keydown', (e) => {
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === undefined) return;
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === '\n') return; // at the end of the line RET stays a newline
   if (shiftSelectRefused(chord)) { e.preventDefault(); return; }
-  if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))) return; // elsewhere the arrows select, as usual
+  if (HEADING_ONLY.has(chord) && kindAtCursor().kind !== 'heading' && !stampAt(currentBuffer().text, cursorOffset()) && !((chord === 'S-<left>' || chord === 'S-<right>') && (propertyLineHere() || lists.onItemLine(currentBuffer().text, listPoint().line)))) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || chord === 'C-v') && keymap.pending() === '') return; // a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from god-mode
   // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.
   if (chord === 'DEL' && keymap.pending() === '' && cur && ((markOf().active && editor.selectionStart === editor.selectionEnd) || argValue(argState) !== null || (editor.selectionStart === editor.selectionEnd && kindAtCursor().kind === 'heading'))) { e.preventDefault(); { const st = { k: 'cmd', name: 'delete-backward-char' }; lossageAdd(st); kmPush(st); } invoke('delete-backward-char'); return; }
   if (diffKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
+  if (!e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey && speedKey(e.key)) { e.preventDefault(); return; }
   if (chord) runChord(chord, e, false);
   else if (keymap.pending() && e.key.length === 1) runChord(e.key, e, false);
 });
@@ -8325,7 +8778,7 @@ editor.addEventListener('input', (e) => {
 // C-c, such a letter is a key chord and not text to insert.
 editor.addEventListener('beforeinput', (e) => {
   if (!emacsKeys() || viewMode() !== 'text' || e.inputType !== 'insertText' || e.data?.length !== 1) return;
-  if (keymap.pending() === '') return;
+  if (keymap.pending() === '') { if (!e.isComposing && speedKey(e.data)) e.preventDefault(); return; }
   const chord = chordOf({ key: e.data });
   e.preventDefault();
   runChord(chord ?? e.data, { preventDefault() {} }, true);
@@ -8355,7 +8808,7 @@ function pressKey(key, mods) {
     const chord = chordOf({ key, ...mods });
     // Shift and an arrow from the god-mode pad: on a heading, or up and down on a timestamp, they are the Org keys, as from a keyboard.
     if (plainArrow && shiftSelectRefused(chord)) return;
-    if (plainArrow && !(HEADING_ONLY.has(chord) && (kindAtCursor().kind === 'heading' || stampAt(currentBuffer().text, cursorOffset()) || ((chord === 'S-<left>' || chord === 'S-<right>') && lists.onItemLine(currentBuffer().text, listPoint().line))))) { moveCursor(key, true); return; }
+    if (plainArrow && !(HEADING_ONLY.has(chord) && (kindAtCursor().kind === 'heading' || stampAt(currentBuffer().text, cursorOffset()) || ((chord === 'S-<left>' || chord === 'S-<right>') && (propertyLineHere() || lists.onItemLine(currentBuffer().text, listPoint().line)))))) { moveCursor(key, true); return; }
     if (chord) runChord(chord, { preventDefault() {} }, true);
 }
 

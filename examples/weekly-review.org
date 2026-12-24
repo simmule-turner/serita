@@ -37,6 +37,19 @@ Put this in the init file, then run Custom agenda from the Commands palette and 
           (todo "TODO" ((org-agenda-overriding-header "To do"))))
          ((org-agenda-block-separator ?-)))))
 #+end_src
+A block takes the agenda settings too. Here the days show with am and pm and without finished entries, and the task list holds the five most urgent:
+#+begin_src emacs-lisp
+(setq org-agenda-custom-commands
+      '(("f" "Focus"
+         ((agenda "" ((org-agenda-span 'day)
+                      (org-agenda-timegrid-use-ampm t)
+                      (org-agenda-skip-scheduled-if-done t)
+                      (org-agenda-skip-deadline-if-done t)))
+          (alltodo "" ((org-agenda-overriding-header "Five most urgent")
+                       (org-agenda-sorting-strategy '(priority-down))
+                       (org-agenda-max-entries 5)
+                       (org-agenda-todo-ignore-scheduled 'future)))))))
+#+end_src
 A block can leave entries out with ~org-agenda-skip-function~: ~'(org-agenda-skip-entry-if CONDITION...)~ for the entry only, or ~'(org-agenda-skip-subtree-if CONDITION...)~ for everything below it too. An entry is left out when any condition holds:
 
 - ~todo~, ~nottodo~ :: with ~'done~, ~'any~ or a list of keywords.

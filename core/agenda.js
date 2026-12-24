@@ -21,6 +21,8 @@ import { readForms } from './lisp-read.js';
 import { anniversaries, parseContacts } from './contacts.js';
 import { holidaysOf } from './holidays.js';
 import { DEFAULT_FORMATS, formatPrefix, iconFor } from './prefix.js';
+import { DEFAULT_RULES, timeText, withDuration, leader, dateText, wantsKind, limited, ignored, shownTags, keywordText } from './agenda-rules.js';
+import { logEntries } from './agenda-log.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -95,7 +97,8 @@ const urgency = (e) => (e.kind === 'scheduled' ? e.late + 1 : e.kind === 'deadli
 const prioOf = (e) => prioRank(e.priority);
 
 /** Every heading of every file as the pieces the views use. */
-function headings(files, archived = false, skip = null, want = () => true) {
+function headings(files, archived = false, skip = null, want = () => true, rules = DEFAULT_RULES) {
+  const comments = !rules['org-agenda-skip-comment-trees'];
   const out = [];
   files.forEach((f, fi) => {
     let skipUntil = 0; // org-agenda-skip-function: a skipped subtree ends here
@@ -107,11 +110,11 @@ function headings(files, archived = false, skip = null, want = () => true) {
     for (const h of a.heads) {
       // Commented trees and archived trees (a heading with the ARCHIVE tag, or below one) are left out of every view, except when `archived` (org-agenda-archives-mode) asks for them.
       let skipped = false;
-      for (let x = h; x; x = x.parent) if (x.comment || (!archived && (x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')))) skipped = true;
+      for (let x = h; x; x = x.parent) if ((x.comment && !comments) || (!archived && (x.tags?.includes('ARCHIVE') || x.fileTags?.includes('ARCHIVE')))) skipped = true;
       if (skipped || h.line < skipUntil) continue;
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
-      const hd = { file: fi, category: categoryOf(h), line: h.line, h, a, own, text: f.text, lines, order: out.length };
+      const hd = { file: fi, category: categoryOf(h), line: h.line, h: h.comment ? Object.assign(Object.create(h), { title: `COMMENT ${h.title}`.trimEnd() }) : h, a, own, text: f.text, lines, order: out.length };
       const what = skip && want(hd) ? skip(hd) : null;
       if (what === 'subtree') skipUntil = h.end;
       if (what) continue;
@@ -123,8 +126,20 @@ function headings(files, archived = false, skip = null, want = () => true) {
 
 const done = (hd) => hd.h.todo && hd.a.todo.done.includes(hd.h.todo);
 
-const clockText = (t) => t.replace(/^0/, ' ');
-const timeLabel = (st) => (st.until ? `${clockText(st.time)}-${st.until.replace(/^0/, '')}` : `${clockText(st.time)}......`);
+/** The first time of day written in a headline (10:30, 14:00-15:30, 9am), with the text around it, or null. */
+const HEAD_TIME = /(^|\s)(\d{1,2})(?::(\d\d))?([ap]m)?(?:-(\d{1,2})(?::(\d\d))?([ap]m)?)?(?=\s|$)/gi;
+function timeInTitle(title) {
+  const at = (h, m, half) => { const n = half ? (Number(h) % 12) + (/^p/i.test(half) ? 12 : 0) : Number(h); return n < 24 && Number(m ?? 0) < 60 ? `${two(n)}:${m ?? '00'}` : null; };
+  for (const m of title.matchAll(HEAD_TIME)) {
+    if (m[3] === undefined && !m[4]) continue; // a bare number is no time
+    if (m[5] !== undefined && m[6] === undefined && !m[7]) continue;
+    const time = at(m[2], m[3], m[4]);
+    const until = m[5] !== undefined ? at(m[5], m[6], m[7]) : null;
+    if (time) return { time, until, start: m.index === 0 && m[1] === '', without: `${title.slice(0, m.index)}${m[1]}${title.slice(m.index + m[0].length).replace(/^\s/, '')}` };
+  }
+  return null;
+}
+
 /** The lines of a day: its timed entries with the time grid among them (a grid line comes after an Org entry of the same time and before a diary entry), then the untimed ones. */
 /** The rank of each TODO keyword for todo-state sorting: the finished states first, each group in the order of the files taken last to first. */
 const todoRanks = (files) => {
@@ -139,8 +154,8 @@ const todoRanks = (files) => {
   words.filter((w) => !finished.has(w)).forEach((w, i) => ranks.set(w, i));
   return ranks;
 };
-const gridMarks = (now, prefix, grid = DEFAULT_GRID, nowText = DEFAULT_NOW, entries = []) => {
-  const row = (time, text) => `${formatPrefix(prefix.formats.agenda, { time: `${clockText(time).padStart(5)}${grid.fill}`, icon: iconFor(prefix.icons, '') ? ' ' : '' })}${text}`;
+const gridMarks = (now, prefix, grid = DEFAULT_GRID, nowText = DEFAULT_NOW, entries = [], rules = DEFAULT_RULES) => {
+  const row = (time, text) => `${formatPrefix(prefix.formats.agenda, { time: timeText({ time }, rules, grid.fill), icon: iconFor(prefix.icons, '') ? ' ' : '' })}${text}`;
   const taken = grid.flags.has('remove-match') ? new Set(entries.map((e) => e.time).filter(Boolean)) : new Set();
   return [...grid.times.filter((time) => !taken.has(time)).map((time) => ({ grid: true, time, text: row(time, grid.line) })), ...(now ? [{ grid: true, time: now, text: row(now, nowText) }] : [])];
 };
@@ -150,9 +165,9 @@ const gatherOrder = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => {
   const kind = (e) => (e.kind === 'deadline' ? 0 : e.kind === 'scheduled' ? 1 : 2);
   return rank(a.e) - rank(b.e) || kind(a.e) - kind(b.e) || a.i - b.i;
 }).map((x) => x.e);
-const gridLines = (entries, now, prefix, grid, nowText, gridFirst = false) => {
+const gridLines = (entries, now, prefix, grid, nowText, gridFirst, rules) => {
   const timed = entries.filter((e) => e.time && !e.habit); // a habit goes after the others, timed or not
-  const marks = gridMarks(now, prefix, grid, nowText, entries);
+  const marks = gridMarks(now, prefix, grid, nowText, entries, rules);
   const rows = [...timed.map((e) => ({ entry: e, time: e.time, rank: e.diary ? 1 : 0 })), ...marks.map((m) => ({ ...m, rank: gridFirst ? -1 : 0.5 }))]
     .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.rank - b.rank));
   return [...rows, ...entries.filter((e) => !e.time || e.habit).map((e) => ({ entry: e }))];
@@ -165,15 +180,16 @@ export function entryText(e, view, prefix = NO_PREFIX, forSort = false) {
   const agenda = view === 'agenda';
   // The time of day written in a heading leaves its text only when the prefix shows the time (a %t field).
   const timeShown = /%\??[-+0-9.]*[ .;,:!?=|/<>]?t/.test(prefix.formats[view]);
-  const head = [e.todo, e.priority ? `[#${e.priority}]` : null, e.fullTitle && !timeShown ? e.fullTitle : e.title].filter(Boolean).join(' ');
+  const rules = prefix.rules ?? DEFAULT_RULES;
+  const head = [e.todo ? keywordText(e.todo, rules) : null, e.priority ? `[#${e.priority}]` : null, e.fullTitle && !timeShown ? e.fullTitle : e.title].filter(Boolean).join(' ');
   const left = `${formatPrefix(prefix.formats[view], {
     category: e.category, icon: iconFor(prefix.icons, e.category) ? ' ' : '', time: agenda ? e.clock : '', label: agenda ? e.label : '', exact: e.exact,
     level: e.level, effort: view === 'search' ? '' : e.effortText, crumbs: e.crumbs, tag: e.itags?.at(-1),
-  })}${head}`;
+  })}${e.dots ?? ''}${head}`;
   const withTags = (line) => (e.graph && agenda ? withGraph(line, e.graph, e.graphColumn) : line);
-  const inherited = (e.itags ?? []).filter((t) => !e.tags.includes(t)); // the inherited tags come first: :work::home: with the heading's own, :work:: without
-  if (!e.tags.length && !inherited.length) return withTags(left);
-  const tags = `${inherited.length ? `:${inherited.join(':')}:` : ''}${e.tags.length ? `:${e.tags.join(':')}:` : ':'}`;
+  const { tags: own, inherited } = shownTags(e, view, rules, /%\??[-+0-9.]*[ .;,:!?=|/<>]?T/.test(prefix.formats[view])); // the inherited tags come first: :work::home: with the heading's own, :work:: without
+  if (!own.length && !inherited.length) return withTags(left);
+  const tags = `${inherited.length ? `:${inherited.join(':')}:` : ''}${own.length ? `:${own.join(':')}:` : ':'}`;
   // Links show as their description (or their target), so that is the width the tags column is aligned by.
   const shown = left.replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/\[\[([^\]]*)\]\]/g, '$1').length;
   // The line a user-defined sort function gets has its tags 49 columns after its prefix, whatever the tags column is (conformance round 175).
@@ -188,11 +204,11 @@ const inheritedTags = (h) => inheritedTagsOf(h);
 /** The dates of a heading's SCHEDULED and DEADLINE, its first plain active timestamp and its first inactive one (Dates, or null). */
 function planDates(hd) {
   if (hd.plan) return hd.plan;
-  const out = { sched: null, deadline: null, stampDate: null, inactive: null };
+  const out = { sched: null, deadline: null, stampDate: null, inactive: null, warn: null };
   const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
   for (const m of plan.matchAll(PLAN)) {
     const st = parseStamp(m[2]);
-    if (st?.active && m[1] === 'SCHEDULED') out.sched = st.date; else if (st?.active && m[1] === 'DEADLINE') out.deadline = st.date;
+    if (st?.active && m[1] === 'SCHEDULED') out.sched = st.date; else if (st?.active && m[1] === 'DEADLINE') { out.deadline = st.date; out.warn = st.warn; }
   }
   for (const text of [hd.h.title, ...hd.own.slice(plan ? 1 : 0)]) {
     for (const m of text.matchAll(STAMP)) {
@@ -250,7 +266,7 @@ const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: 
  * @param {{ category: string, text: string }[]} files
  * @param {{ start: Date, span: 'day'|'week'|'fortnight'|'month'|'year'|number, today: Date, warn?: number, now?: string }} o dates are UTC dates
  */
-export function agenda(files, { start, span, today, warn = 14, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null }) {
+export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log = null, now = null, timeGrid = true, habits: habitsOpt = false, grid: gridSpec = DEFAULT_GRID, nowShown = true, nowText = DEFAULT_NOW, filter = null, diary = null, holidays = null, contacts = null, prefix = NO_PREFIX, sorting = null, archived = !rules['org-agenda-skip-archived-trees'], skip = null }) {
   const hab = habitsOpt ? { ...HABIT_DEFAULTS, ...(habitsOpt === true ? {} : habitsOpt) } : null;
   let from = start;
   let days = typeof span === 'number' ? span : { day: 1, week: 7, fortnight: 14 }[span];
@@ -261,41 +277,120 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
   const todayIn = today >= from && today <= to;
   const byDay = new Map();
   for (let i = 0; i < days; i++) byDay.set(key(addDays(from, i)), []);
-  const put = (d, e) => byDay.get(key(d))?.push({ ts: d, ...e });
-  const heads = headings(files, archived, skip, (hd) => hd.own.some((l) => /<(?:[^>]*\d{4}-\d\d-\d\d|%%\()/.test(l)) || /<\d{4}-\d\d-\d\d/.test(hd.lines[hd.line].text)); // the function is asked at each heading that holds a date
+  // An entry goes in when its type is asked for (org-agenda-entry-types); log mode's `only` leaves every other entry out.
+  const logOnly = !!log?.only;
+  const put = (d, e) => { if (!logOnly && (e.file < 0 || wantsKind(rules, e.kind, !!e.time))) byDay.get(key(d))?.push({ ts: d, ...e }); };
+  const timeLabel = (st) => timeText(st, rules);
+  const lasting = (st) => withDuration(st, rules);
+  const labelled = (label, name, which, ...values) => { const own = leader(rules, name, which, ...values); return own === null ? { label } : { label: own, exact: 'raw' }; };
+  const warnDays = rules['org-deadline-warning-days'];
+  const future = rules['org-agenda-show-future-repeats'];
+  /** The days of a stamp in the span, without the repeats after today that org-agenda-show-future-repeats leaves out. */
+  const daysOf = (st, since = null) => {
+    const all = occurrences(st, from, to, since);
+    if (future === true || !st.repeat) return all;
+    const next = future === 'next' ? occurrences(st, addDays(today, 1), addDays(today, 3660), null)[0] : null;
+    return all.filter((d) => d <= today || key(d) === key(st.date) || (next && key(d) === key(next)));
+  };
+  /** org-agenda-prefer-last-repeat: a repeating stamp counts from its last repeat up to today. */
+  const latest = (hd, st) => {
+    const prefer = rules['org-agenda-prefer-last-repeat'];
+    if (!st.repeat || st.date >= today || done(hd) || !prefer || (Array.isArray(prefer) && !prefer.includes(hd.h.todo))) return st;
+    return { ...st, date: occurrences(st, st.date, today).at(-1) ?? st.date };
+  };
+  /** The inactive timestamps of a heading (org-agenda-include-inactive-timestamps): each on its day, a clock line as the range it is. */
+  const inactive = (hd, at) => {
+    for (const text of [hd.h.title, ...hd.own.slice(at)]) {
+      const stamps = [...text.matchAll(STAMP)].map((m) => ({ m, st: parseStamp(m[0]) })).filter((x) => x.st && !x.st.active);
+      for (let i = 0; i < stamps.length; i++) {
+        const { m, st } = stamps[i];
+        const next = stamps[i + 1];
+        const range = next && text.slice(m.index + m[0].length, next.m.index) === '--' ? next.st : null;
+        const until = range && key(range.date) === key(st.date) ? range.time : st.until;
+        put(st.date, { ...base(hd), kind: 'stamp', label: rules['org-agenda-inactive-leader'], exact: 'raw', clock: st.time ? timeLabel(lasting({ ...st, until })) : '', late: 0, time: st.time });
+        if (range) i++;
+      }
+    }
+  };
+  const heads = headings(files, archived, skip, (hd) => hd.own.some((l) => /<(?:[^>]*\d{4}-\d\d-\d\d|%%\()/.test(l)) || /<\d{4}-\d\d-\d\d/.test(hd.lines[hd.line].text), rules); // the function is asked at each heading that holds a date
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
-    for (const m of plan.matchAll(PLAN)) {
-      const st = parseStamp(m[2]);
-      if (!st || !st.active) continue;
-      if (m[1] === 'SCHEDULED') {
+    const planned = [...plan.matchAll(PLAN)].map((m) => ({ word: m[1], st: parseStamp(m[2]) })).filter((x) => x.st?.active);
+    const first = (word) => planned.find((x) => x.word === word)?.st ?? null;
+    const written = rules['org-agenda-search-headline-for-time'] ? timeInTitle(hd.h.title) : null;
+    const gone = rules['org-agenda-remove-times-when-in-prefix'];
+    const noStamps = (title) => title.replace(new RegExp(STAMP.source, 'g'), (m) => (m[0] === '<' ? '' : m));
+    /** The time of a stamp, or else the one written in the headline, which then leaves the text (a timestamp in the headline leaves it as well). */
+    const inHead = (st, own = true, range = true) => {
+      if (own && st.time) return { ...(hd.h.title.includes('<') ? { ...titled(hd, noStamps(hd.h.title)), fullTitle: hd.h.title } : {}), clock: timeLabel(range ? lasting(st) : { ...st, until: null }), time: st.time };
+      if (!written) return { clock: '', time: null };
+      const cut = gone === true || (gone === 'beg' && written.start);
+      return { ...(cut ? { ...titled(hd, written.without), fullTitle: hd.h.title } : {}), clock: timeLabel(range ? lasting({ time: written.time, until: written.until }) : { time: written.time, until: null }), time: written.time };
+    };
+    const dueOn = new Set(); // the days this heading's deadline shows on
+    const putDue = (d, e) => { if (wantsKind(rules, 'deadline', !!e.time)) dueOn.add(key(d)); put(d, e); };
+    for (const { word, st: given } of [...planned].sort((x, y) => (x.word === 'DEADLINE' ? 0 : 1) - (y.word === 'DEADLINE' ? 0 : 1))) {
+      const st = latest(hd, given);
+      if (word === 'SCHEDULED') {
+        if (done(hd) && rules['org-agenda-skip-scheduled-if-done']) continue;
+        // org-scheduled-delay-days counts when the stamp has no delay of its own, and a negative number of days even when it has one
+        const days0 = rules['org-scheduled-delay-days'];
+        const due = first('DEADLINE');
+        const delay = due && rules['org-agenda-skip-scheduled-delay-if-deadline'] !== null ? 0 : days0 < 0 ? -days0 : st.delay || (st.repeat ? 0 : st.warn) || days0;
+        const hidden = (d, sameDay) => { const r = rules['org-agenda-skip-scheduled-if-deadline-is-shown']; if (r === 'repeated-after-deadline') return !!(st.repeat && due && d > due.date); return !!r && !(r === 'not-today' && sameDay) && dueOn.has(key(d)); };
         // A task that was due before today shows again on today, counted in days late; each repeat also shows on its own day.
-        const overdue = todayIn && st.date < today && !done(hd) && diffDays(today, st.date) >= st.delay;
-        if (overdue) put(today, { ...base(hd), ts: st.date, kind: 'scheduled', label: `Sched.${String(diffDays(today, st.date)).padStart(2)}x:`, late: diffDays(today, st.date) });
-        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today).filter((x) => !st.delay || (st.repeat && !done(hd) && x >= addDays(st.date, st.delay)))) {
+        const overdue = todayIn && st.date < today && !done(hd) && diffDays(today, st.date) >= delay;
+        const late = diffDays(today, st.date);
+        if (overdue && !hidden(today, false)) put(today, { ...base(hd), ts: st.date, kind: 'scheduled', ...labelled(`Sched.${String(late).padStart(2)}x:`, 'org-agenda-scheduled-leaders', 1, late), late });
+        for (const d of daysOf(done(hd) ? { ...st, repeat: null } : st, today).filter((x) => !delay || (st.repeat && !done(hd) && x >= addDays(st.date, delay)))) {
           if (overdue && st.repeat && d.getTime() === today.getTime()) continue;
           const own = d.getTime() === st.date.getTime();
-          put(d, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', clock: own && st.time ? timeLabel(st) : '', late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)), time: own ? st.time : null });
+          if (hidden(d, own)) continue;
+          put(d, { ...base(hd), kind: 'scheduled', ...labelled('Scheduled:', 'org-agenda-scheduled-leaders', 0), ...inHead(st, own), late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)) });
         }
         // org-habit-show-all-today: a habit scheduled later shows on today as well
-        if (hab?.allToday && base(hd).habit && todayIn && st.date > today && !done(hd)) put(today, { ...base(hd), kind: 'scheduled', label: 'Scheduled:', late: 0 });
-      } else if (m[1] === 'DEADLINE') {
+        if (hab?.allToday && base(hd).habit && todayIn && st.date > today && !done(hd)) put(today, { ...base(hd), kind: 'scheduled', ...labelled('Scheduled:', 'org-agenda-scheduled-leaders', 0), late: 0 });
+      } else if (word === 'DEADLINE') {
+        if (done(hd) && rules['org-agenda-skip-deadline-if-done']) continue;
         // a repeating deadline that is late is listed on today as late; the repeat that falls on today is not listed again
-        for (const d of occurrences(done(hd) ? { ...st, repeat: null } : st, from, to, today).filter((x) => !(st.repeat && !done(hd) && todayIn && key(x) === key(today) && st.date < today))) put(d, { ...base(hd), kind: 'deadline', label: 'Deadline:', clock: st.time ? timeLabel({ ...st, until: null }) : '', late: 0, time: st.time });
+        for (const d of daysOf(done(hd) ? { ...st, repeat: null } : st, today).filter((x) => !(st.repeat && !done(hd) && todayIn && key(x) === key(today) && st.date < today))) putDue(d, { ...base(hd), kind: 'deadline', ...labelled('Deadline:', 'org-agenda-deadline-leaders', 0), ...inHead(st, true, false), late: 0 });
         if (todayIn && !done(hd)) {
           const ahead = diffDays(st.date, today);
-          if (ahead > 0 && warn > 0 && ahead <= (st.warn ?? warn)) put(today, { ...base(hd), ts: st.date, kind: 'deadline', label: `In ${String(ahead).padStart(3)} d.:`, late: -ahead });
-          else if (ahead < 0) put(today, { ...base(hd), ts: st.date, kind: 'deadline', label: `${String(-ahead).padStart(2)} d. ago:`, late: -ahead });
+          // the warning days: the stamp's own, else org-deadline-warning-days, which rules over both when it is 0 or negative
+          let warn = warnDays <= 0 ? -warnDays : st.warn ?? warnDays;
+          const early = rules['org-agenda-skip-deadline-prewarning-if-scheduled'];
+          const sched = first('SCHEDULED');
+          if (sched && early !== null) warn = typeof early === 'number' ? Math.min(warn, early) : early === true || sched.date > today ? 0 : warn;
+          if (ahead > 0 && ahead <= warn) putDue(today, { ...base(hd), ts: st.date, kind: 'deadline', ...labelled(`In ${String(ahead).padStart(3)} d.:`, 'org-agenda-deadline-leaders', 1, ahead), late: -ahead });
+          else if (ahead < 0) putDue(today, { ...base(hd), ts: st.date, kind: 'deadline', ...labelled(`${String(-ahead).padStart(2)} d. ago:`, 'org-agenda-deadline-leaders', 2, -ahead), late: -ahead });
         }
       }
     }
+    if (rules['org-agenda-include-inactive-timestamps']) inactive(hd, plan ? 1 : 0);
+    if (done(hd) && rules['org-agenda-skip-timestamp-if-done']) continue;
+    const stamped = new Set(); // org-agenda-skip-additional-timestamps-same-entry: an entry shows once a day for its plain timestamps
+    const another = (d) => !(rules['org-agenda-skip-additional-timestamps-same-entry'] && stamped.has(key(d))) && !!stamped.add(key(d));
     // A timestamp in the headline shows the heading on its day, with the stamp taken out of the text.
     if (hd.h.title.includes('<')) {
-      const bare = hd.h.title.replace(new RegExp(STAMP.source, 'g'), (m) => (m[0] === '<' ? '' : m));
-      for (const m of hd.h.title.matchAll(STAMP)) {
+      let rest = hd.h.title;
+      for (const r of hd.h.title.matchAll(RANGE)) { // a range of days: the first and the last day lose their own half of it
+        const a = parseStamp(r[1]), b = parseStamp(r[2]);
+        if (!a?.active || !b?.active || b.date <= a.date) continue;
+        rest = rest.replace(r[0], ' '.repeat(r[0].length));
+        const total = diffDays(b.date, a.date) + 1;
+        for (let i = 0; i < total; i++) {
+          const d = addDays(a.date, i);
+          if (d < from || d > to) continue;
+          const at = i === 0 && a.time ? a : i === total - 1 && b.time ? b : null;
+          const title = at ? hd.h.title.replace(at === a ? r[1] : r[2], '') : rules['org-agenda-remove-timeranges-from-blocks'] ? hd.h.title.replace(r[0], '') : hd.h.title;
+          put(d, { ...titled(hd, title), kind: 'range', exact: true, ...labelled(`(${i + 1}/${total}):`, 'org-agenda-timerange-leaders', 1, i + 1, total), clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
+        }
+      }
+      for (const m of rest.matchAll(STAMP)) {
         const st = parseStamp(m[0]);
         if (!st || !st.active) continue;
-        for (const d of occurrences(st, from, to)) put(d, { ...titled(hd, bare), kind: 'stamp', label: '', clock: st.time ? timeLabel(st) : '', late: 0, time: st.time });
+        const bare = noStamps(st.time ? hd.h.title.replace(new RegExp(`${m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*`), '') : hd.h.title);
+        for (const d of daysOf(st)) if (another(d)) put(d, { ...titled(hd, bare), kind: 'stamp', label: '', clock: st.time ? timeLabel(lasting(st)) : '', late: 0, time: st.time });
       }
     }
     for (const text of hd.own.slice(plan ? 1 : 0)) {
@@ -307,24 +402,20 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
         if (!a?.active || !b?.active || b.date < a.date) continue;
         const total = diffDays(b.date, a.date) + 1;
         if (total === 1 && a.time && b.time) { // one day with two times is a time range
-          for (const d of occurrences(a, from, to)) put(d, { ...base(hd), kind: 'range', label: '', clock: timeLabel({ ...a, until: b.time }), late: 0, time: a.time });
+          for (const d of daysOf(a)) put(d, { ...base(hd), kind: 'range', label: '', clock: timeLabel({ ...a, until: b.time }), late: 0, time: a.time });
           continue;
         }
         for (let i = 0; i < total; i++) {
           const d = addDays(a.date, i);
           if (d < from || d > to) continue;
           const at = i === 0 && a.time ? a : i === total - 1 && b.time ? b : null;
-          put(d, { ...base(hd), kind: 'range', label: `(${i + 1}/${total}):`, exact: true, clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
+          put(d, { ...base(hd), kind: 'range', exact: true, ...labelled(`(${i + 1}/${total}):`, 'org-agenda-timerange-leaders', 1, i + 1, total), clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
         }
       }
       for (const m of rest.matchAll(STAMP)) {
         const st = parseStamp(m[0]);
         if (!st || !st.active) continue;
-        // A plain day takes the time of day written in the heading ("Call 15:00 Bob"), which then leaves the text.
-        const inTitle = !st.time ? /(?:^|\s)(\d{1,2}):(\d\d)(?=\s|$)/.exec(hd.h.title) : null;
-        const at = inTitle ? { ...st, time: `${two(+inTitle[1])}:${inTitle[2]}` } : st;
-        const shown = inTitle ? { ...titled(hd, hd.h.title.replace(inTitle[0], inTitle[0].startsWith(' ') ? '' : '').replace(/^\s+/, '')), fullTitle: hd.h.title } : base(hd);
-        for (const d of occurrences(st, from, to)) put(d, { ...shown, kind: 'stamp', label: '', clock: at.time ? timeLabel(at) : '', late: 0, time: at.time });
+        for (const d of daysOf(st)) if (another(d)) put(d, { ...base(hd), kind: 'stamp', label: '', late: 0, ...inHead(st) });
       }
     }
   }
@@ -403,6 +494,8 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: -1, line: e.line, diary: true, category: 'Diary', todo: null, priority: null, title: l.text, tags: [], itags: [], effort: null, text: l.text, done: false, kind: 'diary', label: '', clock: l.time ? timeLabel(l) : '', late: -1e6, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
     }
   }
+  // Log mode: what was closed, clocked and changed state on each day (org-agenda-log-mode-items)
+  if (log) for (const hd of headings(files, archived, skip, () => true, rules)) for (const e of logEntries(hd.own, log)) byDay.get(key(e.date))?.push({ ...(e.note ? titled(hd, `${hd.h.title} - ${e.note}`) : base(hd)), ...e, ts: e.date, clock: e.time ? timeLabel(e) : '', late: 1e5 }); // a log entry with no time of day comes before the other untimed ones
   const lines = [];
   const weeks = (a, b) => `W${two(weekOf(a))}-W${two(weekOf(b))}`;
   const name = typeof span === 'number' ? ({ 1: 'Day', 7: 'Week', 14: 'Fortnight' }[span] ?? `${span} days`) : span[0].toUpperCase() + span.slice(1);
@@ -427,7 +520,7 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
       (a.habit ? 1 : 0) - (b.habit ? 1 : 0) || (a.time && !b.time ? -1 : !a.time && b.time ? 1 : a.time && b.time && a.time !== b.time ? (a.time < b.time ? -1 : 1) : 0)
       || (sorting ? a.file - b.file : 0) // a strategy with no agenda keys keeps the files apart
       || ((prioOf(b) - 1) * 1000 + (b.habitAdj ?? 0)) - ((prioOf(a) - 1) * 1000 + (a.habitAdj ?? 0)) || urgency(b) - urgency(a) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
-    const head = `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
+    const head = dateText(d, rules) ?? `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
     // The time grid shows on every day of a day agenda, and on today only in longer ones, and only for a day that has an entry with a time.
     const isToday = key(d) === key(today);
     const fl = gridSpec.flags;
@@ -435,10 +528,13 @@ export function agenda(files, { start, span, today, warn = 14, now = null, timeG
     const nowHere = isToday && nowShown ? now : null;
     let rows;
     if (custom) {
-      const marks = grid ? gridMarks(nowHere, prefix, gridSpec, nowText, entries).reverse() : []; // gathered with the now line first, then the grid from the evening back
+      const marks = grid ? gridMarks(nowHere, prefix, gridSpec, nowText, entries, rules).reverse() : []; // gathered with the now line first, then the grid from the evening back
       rows = sortItems([...entries, ...marks], keysFor(sorting, 'agenda'), { view: 'agenda', urgency, ranks, late: sorting.late, user: sorting.user, lineOf: (x) => (x.grid ? x.text : entryText(x, 'agenda', prefix, true)) }).map((x) => (x.grid ? x : { entry: x }));
       entries.splice(0, entries.length, ...rows.filter((r) => r.entry).map((r) => r.entry));
-    } else rows = grid ? gridLines(entries, nowHere, prefix, gridSpec, nowText, !!sorting) : entries.map((entry) => ({ entry }));
+    } else rows = grid ? gridLines(entries, nowHere, prefix, gridSpec, nowText, !!sorting, rules) : entries.map((entry) => ({ entry }));
+    const kept = limited(rows, 'agenda', rules, (r) => r.entry ?? null);
+    if (kept.length !== rows.length) { rows = kept; entries.splice(0, entries.length, ...rows.filter((r) => r.entry).map((r) => r.entry)); }
+    if (!rows.length && !rules['org-agenda-show-all-dates'] && !isToday) continue;
     lines.push(head, ...rows.map((r) => (r.entry ? entryText(r.entry, 'agenda', prefix) : r.text)));
     outDays.push({ date: d, head, today: isToday, entries, rows });
   }
@@ -451,13 +547,29 @@ const ordered = (list, sorting, view, ranks, prefix) => (usesDefault(sorting)
   : sortItems(list, keysFor(sorting, view), { view, urgency, ranks, late: sorting.late, user: sorting.user, lineOf: (x) => entryText(x, view, prefix, true) }));
 const sortByPriority = (list) => list.map((e, i) => ({ e, i })).sort((a, b) => prioOf(b.e) - prioOf(a.e) || a.i - b.i).map((x) => x.e);
 
+/** A heading's dates as days from today, for the org-agenda-todo-ignore-* options. */
+const planDays = (hd, today, rules) => {
+  const p = planDates(hd);
+  const days = (d) => (d && today ? diffDays(d, today) : null);
+  const n = rules['org-deadline-warning-days'];
+  return { scheduled: days(p.sched), deadline: days(p.deadline), stamp: days(p.stampDate), warn: n <= 0 ? -n : p.warn ?? n };
+};
+
 /** The global list of TODO items: every open state, or only `keyword`. */
-export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null } = {}) {
+export function todoList(files, { keyword = null, filter = null, prefix = NO_PREFIX, sorting = null, rules = DEFAULT_RULES, today = null, archived = !rules['org-agenda-skip-archived-trees'], skip = null } = {}) {
   // the keywords as the files declare them, the last declared first (Emacs lists TODO NEXT | DONE as DONE NEXT TODO)
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))].reverse();
   const kinds = keyword ? keyword.split('|') : null;
   const wanted = (hd) => hd.h.todo && (kinds ? kinds.includes(hd.h.todo) : !done(hd));
-  const entries = ordered(headings(files, archived, skip, wanted).filter(wanted).map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix);
+  // org-agenda-todo-list-sublevels nil: below an entry that is listed no other is
+  const covered = new Map();
+  const listed = headings(files, archived, skip, wanted, rules).filter(wanted).filter((hd) => !ignored(planDays(hd, today, rules), rules)).filter((hd) => {
+    if (rules['org-agenda-todo-list-sublevels']) return true;
+    if (hd.line < (covered.get(hd.file) ?? 0)) return false;
+    covered.set(hd.file, hd.h.end);
+    return true;
+  });
+  const entries = limited(ordered(listed.map((hd) => base(hd)).filter((e) => keeps(e, filter)), sorting, 'todo', sorting ? todoRanks(files) : null, prefix), 'todo', rules, (e) => e);
   const lead = 'Press ‘N r’ (e.g. ‘0 r’) to search again:';
   const rows = [lead]; // filled to 80 columns, the lines after the first indented 22
   for (const item of ['(0)[ALL]', ...words.map((w, i) => `(${i + 1})${w}`)]) {
@@ -469,14 +581,20 @@ export function todoList(files, { keyword = null, filter = null, prefix = NO_PRE
 }
 
 /** The headings whose tags (inherited from above), TODO state, level or properties fit a match such as work+urgent/TODO. */
-export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, archived = false, skip = null }) {
+export function tagsView(files, { match, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, rules = DEFAULT_RULES, today = null, archived = !rules['org-agenda-skip-archived-trees'], skip = null }) {
   const found = [];
-  const fits = (hd) => !(todoOnly && (!hd.h.todo || done(hd))) && matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category);
-  for (const hd of headings(files, archived, skip, fits)) {
-    if (fits(hd)) { const e = base(hd); if (keeps(e, filter)) found.push(e); }
+  const fits = (hd) => !(todoOnly && (!hd.h.todo || done(hd) || (rules['org-agenda-tags-todo-honor-ignore-options'] && ignored(planDays(hd, today, rules), rules)))) && matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category);
+  const below = rules['org-tags-match-list-sublevels'];
+  const covered = new Map();
+  for (const hd of headings(files, archived, skip, fits, rules)) {
+    if (!fits(hd)) continue;
+    if (!below && hd.line < (covered.get(hd.file) ?? 0)) continue; // org-tags-match-list-sublevels nil: nothing below a heading that is listed
+    covered.set(hd.file, Math.max(covered.get(hd.file) ?? 0, hd.h.end));
+    const e = below === 'indented' ? { ...base(hd), dots: '.'.repeat(hd.h.level - 1) } : base(hd);
+    if (keeps(e, filter)) found.push(e);
   }
   const head = [`Headlines with TAGS match: ${match}`, 'Press ‘C-u r’ to search again'];
-  const entries = ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix);
+  const entries = limited(ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix), 'tags', rules, (e) => e);
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
 
@@ -487,7 +605,7 @@ export const DEFAULT_STUCK = ['+LEVEL=2/-DONE', ['TODO', 'NEXT', 'NEXTACTION'], 
  * The projects that are stuck (org-stuck-projects, `spec` = [match, keywords, tags, regexp]): the headings that fit `match` whose
  * subtree, the project's own line included, holds none of the keywords, none of the tags and no match of the regexp.
  */
-export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix = NO_PREFIX, sorting = null, archived = false }) {
+export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix = NO_PREFIX, sorting = null, rules = DEFAULT_RULES, archived = !rules['org-agenda-skip-archived-trees'] }) {
   const [match, keywords, tags, regexp] = spec;
   if (typeof match !== 'string') throw new Error('Invalid match tag: ""');
   for (const list of [keywords, tags]) if (typeof list === 'string') throw new Error(`Wrong type argument: listp, ${JSON.stringify(list)}`);
@@ -496,7 +614,7 @@ export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix =
   if (!words.length && !tagList.length && !regexp) throw new Error('Missing information to identify unstuck projects');
   const rx = regexp ? emacsRegexp(regexp, false) : null;
   const found = [];
-  for (const hd of headings(files, archived)) {
+  for (const hd of headings(files, archived, null, () => true, rules)) {
     if (!matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) continue;
     const inside = hd.a.heads.filter((x) => x.line >= hd.h.line && x.line < hd.h.end);
     // a keyword counts as the text it is, at the start of a heading: "*" stands for every open state of the file
@@ -508,7 +626,7 @@ export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix =
     if (keeps(e, filter)) found.push(e);
   }
   const head = ['List of stuck projects: '];
-  const entries = ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix);
+  const entries = limited(ordered(found, sorting, 'tags', sorting ? todoRanks(files) : null, prefix), 'tags', rules, (e) => e);
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'tags', prefix))].join('\n')}\n` };
 }
 
@@ -532,7 +650,7 @@ function matchLines(lines, regexps) {
  * word, "phrase" or {regexp} must be present (+, or no sign) or absent (-), as a substring in any case. Any other string is one phrase,
  * each space in it standing for any run of white space.
  */
-export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, context = false, skip = null }) {
+export function searchView(files, { words: asked, todoOnly = false, filter = null, prefix = NO_PREFIX, sorting = null, rules = DEFAULT_RULES, context = false, skip = null }) {
   // A leading * limits the search to the headings: the rest of the string is read as usual.
   const headlines = asked.length > 1 && asked.startsWith('*');
   const words = headlines ? asked.slice(1) : asked;
@@ -548,14 +666,14 @@ export function searchView(files, { words: asked, todoOnly = false, filter = nul
     const text = (headlines ? [hd.lines[hd.line].text] : [hd.lines[hd.line].text, ...hd.own]).join('\n');
     return tests.length > 0 && tests.every((t) => { t.re.lastIndex = 0; return t.re.test(text) !== t.not; });
   };
-  for (const hd of headings(files, false, skip, fits)) {
+  for (const hd of headings(files, !rules['org-agenda-skip-archived-trees'], skip, fits, rules)) {
     if (fits(hd)) {
       const e = base(hd);
       if (context && !headlines) e.context = matchLines(hd.own, tests.filter((t) => !t.not).map((t) => t.re));
       if (keeps(e, filter)) found.push(e);
     }
   }
-  const entries = ordered(found, sorting, 'search', sorting ? todoRanks(files) : null, prefix);
+  const entries = limited(ordered(found, sorting, 'search', sorting ? todoRanks(files) : null, prefix), 'search', rules, (e) => e);
   const head = [`Search words: ${asked}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'search', prefix))].join('\n')}\n` };
 }

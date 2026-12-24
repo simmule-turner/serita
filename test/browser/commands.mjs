@@ -28,7 +28,7 @@ const prompt = () => page.locator('#findbar .prompt').textContent();
 
 // Priorities and TODO from the shifted arrows (Emacs: pri-*, todo2-*)
 await at('* TODO A :work:\n', 1); await page.keyboard.press('Shift+ArrowUp');
-ok((await text()) === `* TODO [#C] A${' '.repeat(58)}:work:\n`, 'S-up gives the lowest priority, [#C], and keeps the tags aligned');
+ok((await text()) === `* TODO [#B] A${' '.repeat(58)}:work:\n`, 'S-up gives the default priority, [#B], and keeps the tags aligned');
 await at('* TODO [#C] A\n', 1); await page.keyboard.press('Shift+ArrowDown');
 ok((await text()) === '* TODO A\n', 'S-down past C removes the priority');
 await at('#+TODO: TODO NEXT | DONE\n* DONE A\n', 2); await page.keyboard.press('Shift+ArrowLeft');
@@ -135,13 +135,13 @@ const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fi
 await btn(/\d+ settings/).click();
 ok((await sheet.getByRole('searchbox').count()) === 0, 'the Emacs screen has no search field of its own');
 const secs = await sheet.locator('.sec').allTextContents();
-ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Alerts', 'Attachments', 'Babel', 'Capture, refile and archive', 'Export', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
+ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Agenda entries', 'Agenda line', 'Agenda opening', 'Agenda TODO list', 'Alerts', 'Attachments', 'Babel', 'Capture, refile and archive', 'Export', 'Export: ASCII', 'Export: General', 'Export: HTML', 'Export: LaTeX', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
 const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
 await find('org-log');
 ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debug/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
-ok((await sheet.locator('.item:visible').count()) === 25 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
+ok((await sheet.locator('.item:visible').count()) === 28 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Agenda opening,Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
 await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 5, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');
@@ -551,7 +551,7 @@ await page.evaluate(() => document.getElementById('editor').setSelectionRange(8,
 await page.keyboard.press('Alt+ArrowLeft');
 ok((await where()) === '1:4', 'M-left on plain text moves a word back');
 await at('* TODO A\n', 1); await page.keyboard.press('Shift+ArrowUp');
-ok((await page.locator('#message').textContent()) === 'Priority of current item set to C', 'S-up says what the priority is now');
+ok((await page.locator('#message').textContent()) === 'Priority of current item set to B', 'S-up says what the priority is now');
 await at('* A\n', 1); await ctrl('c'); await ctrl('t');
 ok((await page.locator('#message').textContent()) === 'TODO state changed to TODO', 'C-c C-t says the new state');
 await at('* TODO H\n', 1); await ctrl('c'); await plain(',');

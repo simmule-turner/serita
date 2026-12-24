@@ -1,6 +1,7 @@
 // Shared by the exporters (HTML, LaTeX, slides): the settings of a buffer, the Org element parser, headlines, numbering and link targets.
 // Written from the observed output of Emacs 30.1 / Org 9.7.11 (conformance v0.1.95 and v0.1.96); no Emacs or Org source was read.
 
+import { DEFAULT_EXPORT_VARS, optionLine } from './export-vars.js';
 import { scanLine, radioNames } from './links.js';
 import { scanEmphasis } from './emphasis.js';
 import { evalLisp } from './tblisp.js';
@@ -8,12 +9,13 @@ import { classify } from './links.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
-export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, '*': true, "'": false, stat: true, texVerbatim: false, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false, print: false };
+export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pri: false, p: false, '^': true, '-': true, f: true, tex: true, '|': true, title: true, author: true, email: false, creator: false, date: true, nl: false, ':': true, e: true, '*': true, "'": false, stat: true, texVerbatim: false, tasks: true, arch: 'headline', prop: false, drawers: { not: ['LOGBOOK', 'NOTES'] }, notInToc: false, brokenLinks: false, print: false, c: false, '<': true };
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
-  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, linkAbbrevs: {}, keywords: {}, selectTags: [], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
+  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, linkAbbrevs: {}, keywords: {}, selectTags: ['export'], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
   const kw = { todoOpen: [], todoDone: [] };
+  const hidden = {}; // title:nil and the like, which hold wherever the line stands
   for (const m of text.matchAll(/^[ \t]*#\+([A-Za-z_]+):[ \t]*(.*)$/gm)) {
     const k = m[1].toUpperCase(); const v = m[2].trim();
     if (!(k in o.keywords)) o.keywords[k] = v;
@@ -53,13 +55,15 @@ export function exportSettings(text) {
         else if (key === 'toc') o.toc = val === 'nil' ? false : /^\d+$/.test(val) ? Number(val) : true;
         else if (key === 'H') { o.H = /^\d+$/.test(val) ? Number(val) : val === 'nil' ? 3 : 1e3; if (o.H === 1e3) o.badH = val; } // a value that is no number leaves every level a section in LaTeX; the others stop
         else if (key === '^') o['^'] = val === '{}' ? '{}' : on;
+        else if (key === '<') o['<'] = val === 'active' || val === 'inactive' ? val : on;
         else if (key === '\\n') o.nl = on;
-        else if (['title', 'author', 'email', 'date'].includes(key)) { if (key === 'email') o.emailOn = Boolean(on); if (!on) o[key] = false; else if (typeof o[key] !== 'string') o[key] = null; }
-        else if (['todo', 'tags', 'pri', 'p', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print', '*', "'", 'stat'].includes(key)) o[key] = on;
+        else if (['title', 'author', 'email', 'date'].includes(key)) { if (key === 'email') o.emailOn = Boolean(on); hidden[key] = !on; }
+        else if (['todo', 'tags', 'pri', 'p', 'c', '-', 'f', 'tex', '|', 'title', 'author', 'email', 'creator', 'date', 'e', ':', 'print', '*', "'", 'stat'].includes(key)) o[key] = on;
         else if (key.startsWith('html-') || key === 'html5-fancy') o.htmlOpts[key] = on;
       }
     }
   }
+  for (const [key, off] of Object.entries(hidden)) if (off) o[key] = false; else if (typeof o[key] !== 'string') o[key] = null;
   if (kw.todoOpen.length || kw.todoDone.length) { o.todoKw = kw.todoOpen; o.doneKw = kw.todoDone; }
   return o;
 }
@@ -90,6 +94,16 @@ const hasEnd = (lines, i, kind) => {
   for (let j = i + 1; j < lines.length; j++) if (end.test(lines[j])) return true;
   return false;
 };
+
+const CLOCK_LINE = /^[ \t]*CLOCK:[ \t]*(\[\d{4}-\d\d-\d\d[^\]]*\](?:--\[\d{4}-\d\d-\d\d[^\]]*\])?)(?:[ \t]*=>[ \t]*(\d+:\d\d))?[ \t]*$/;
+
+/** The text of a paragraph that holds only timestamps, with those the <: option leaves out taken away; null for any other paragraph. */
+function keptStamps(text, mode = true) {
+  if (mode === true) return null;
+  const STAMPS = /(<%%\([^>\n]*\)>|<\d{4}-\d\d-\d\d[^>\n]*>(?:--<\d{4}-\d\d-\d\d[^>\n]*>)?|\[\d{4}-\d\d-\d\d[^\]\n]*\](?:--\[\d{4}-\d\d-\d\d[^\]\n]*\])?)\s*/g;
+  if (text.replace(STAMPS, '').trim() !== '' || !text.trim()) return null;
+  return text.trimStart().replace(STAMPS, (all, s) => ((mode === 'active' && /^<\d/.test(s)) || (mode === 'inactive' && s[0] === '[') ? all : ''));
+}
 
 /** Parses lines into elements: { type, ..., postBlank, aff }. */
 export function parseElements(lines, st) {
@@ -122,6 +136,7 @@ export function parseElements(lines, st) {
       i = Math.min(j + 1, lines.length); continue;
     }
     if ((m = KEYWORD.exec(line))) { push({ type: 'keyword', key: m[1].toLowerCase(), value: m[2] }); i++; continue; }
+    if ((m = CLOCK_LINE.exec(line))) { push({ type: 'clock', stamp: m[1], duration: m[2] ?? null }); i++; continue; }
     if (/^[ \t]*#( |$)/.test(line)) { while (i < lines.length && /^[ \t]*#( |$)/.test(lines[i])) i++; push({ type: 'comment' }); continue; }
     if (/^[ \t]*:( |$)/.test(line)) {
       const rows = [];
@@ -187,10 +202,11 @@ export function parseElements(lines, st) {
     const para = [];
     while (i < lines.length && !isBlank(lines[i])) {
       const l = lines[i];
-      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*#( |$)/.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
+      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || CLOCK_LINE.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*#( |$)/.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
       para.push(l); i++;
     }
-    push({ type: 'paragraph', lines: para });
+    const left = keptStamps(para.join('\n'), st.o?.['<']);
+    push(left === null ? { type: 'paragraph', lines: para } : { type: 'paragraph', lines: left.split('\n'), bare: left === '' });
   }
   return out;
 }
@@ -308,19 +324,24 @@ const switchOf = (args, flag) => new RegExp(`(?:^|\\s)${flag}(?=\\s|$)`).test(ar
  * from the block before, plus N), and a label (the block's -l format, "(ref:name)" by default) is shown as "(name)", or with -r cut out of the text.
  * `st` carries the last number between blocks. (Emacs 30.1 results, x9-cr-*.)
  */
-export function codeLines(lines, args, st, kind = 'src') {
+export function codeLines(lines, args, st, kind = 'src', tab = 1) {
   if (kind === 'src') args = args.replace(/^\s*\S+/, ''); // the first word of a src block is its language, even when it looks like a switch
   const n = /(?:^|\s)([-+])n(?:[ \t]+(\d+))?(?=\s|$)/.exec(args);
   const start = n ? (n[1] === '+' ? (n[2] ? st.last + +n[2] : st.last + 1) : n[2] ? +n[2] : 1) : null;
   const remove = switchOf(args, '-r');
   const re = labelPattern(args, st.labelFormat);
+  // the labels of a block stand in one column, six past its longest line; `tab` is the width a TAB counts for
+  const edge = 6 + Math.max(0, ...lines.map((l) => { const m = re?.exec(l); const t = m ? m[1] : l; return tab === 1 ? t.length : [...t].reduce((w, c) => (c === '\t' ? w + tab - (w % tab) : w + 1), 0); }));
   const out = lines.map((l, k) => {
     const m = re?.exec(l);
-    return { padded: m && !remove ? `${m[1]}${m[2]}${' '.repeat(5)}(${m[3]})` : null, text: m ? (remove ? m[1] : `${m[1]}${m[2]}(${m[3]})`) : l, no: start === null ? null : start + k, loc: (start ?? 1) + k, label: m ? m[3] : null, removed: Boolean(m && remove) };
+    return { padded: m && !remove ? `${m[1].padEnd(edge)}(${m[3]})` : null, text: m ? (remove ? m[1] : `${m[1]}${m[2]}(${m[3]})`) : l, no: start === null ? null : start + k, loc: (start ?? 1) + k, label: m ? m[3] : null, removed: Boolean(m && remove) };
   });
   if (start !== null && lines.length) st.last = start + lines.length - 1;
   return out;
 }
+
+/** The lines of a paragraph without the indentation they share. */
+export const dedent = (lines) => { const n = Math.min(...lines.filter((l) => l.trim() !== '').map((l) => /^[ \t]*/.exec(l)[0].length)); return n > 0 && Number.isFinite(n) ? lines.map((l) => l.slice(n)) : lines; };
 
 /** Every label in the document with its line number (null when its block has none): ctx.coderefs, found before the blocks are written. */
 export function findCoderefs(lines, labelFormat) {
@@ -552,7 +573,11 @@ function checkBabelCalls(lines) {
 }
 
 export function loadDocument(text, opts = {}) {
-  const o = exportSettings(text);
+  const vars = opts.vars ?? DEFAULT_EXPORT_VARS;
+  const o = exportSettings(optionLine(vars) + text);
+  o.keywords.LANGUAGE ??= vars['org-export-default-language'];
+  o.v = vars; // the org-html-, org-latex- and org-ascii- variables (core/export-vars.js)
+  if (opts.backend === 'html' && !/^[ \t]*#\+OPTIONS:.*(?:^|\s)tex:/im.test(text)) { const w = o.v['org-html-with-latex']; o.tex = w !== 'nil'; o.texVerbatim = w === 'verbatim'; }
   o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, ''); o.base = opts.base ?? ''; o.readFile = opts.readFile;
   const ctx = makeContext(o, null);
   let lines = text.split('\n');

@@ -135,7 +135,7 @@ await sheet2.getByRole('button', { name: /q\.org/ }).click();
 await b2('Keep mine').click();
 await p2.waitForFunction(() => document.getElementById('message').textContent.startsWith('Settled'));
 ok(dav.files.get('q.org')?.text === 'mine\n', 'Keep mine sends the offline copy to the server');
-ok(!(await p2.locator('#modeline').textContent()).includes('to send'), 'the waiting marker goes away');
+ok(await p2.waitForFunction(() => !document.getElementById('modeline').textContent.includes('to send'), null, { timeout: 5000 }).then(() => true, () => false), 'the waiting marker goes away');
 
 // Merge settles a clash by choosing each difference.
 await ctx2.setOffline(true);

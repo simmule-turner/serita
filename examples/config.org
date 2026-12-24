@@ -283,6 +283,201 @@ An ~easy-menu-define~ form in the init file is a menu behind the ☰ button at t
 ** Keys of the settings above
 org-agenda-files, org-capture-templates, org-refile-settings, org-agenda-prefix-settings, org-archive-location, org-log-into-drawer, org-log-repeat, org-log-done, org-log-reschedule, org-log-redeadline, org-support-shift-select, org-link-abbrev-alist, org-link-search-must-match-exact-headline, org-link-keep-stored-after-insertion, org-id-link-to-org-use-id, org-footnote-auto-label, org-footnote-section, org-footnote-define-inline, org-footnote-auto-adjust, org-archive-mark-done, org-archive-save-context-info, org-refile-allow-creating-parent-nodes, org-agenda-use-time-grid, org-agenda-include-diary, diary-file, calendar-date-style, calendar-holidays, holiday-local-holidays, diary-show-holidays-flag, org-contacts-files, org-contacts-birthday-property, org-hide-leading-stars, org-startup-indented, org-table-widget-wrap-columns, org-table-widget-max-width-fraction, org-table-widget-zebra-stripe
 
+** Export settings
+Each line sets one thing for every export; keep the ones you want. The manual says what each does.
+#+begin_src emacs-lisp
+(setq
+      org-ascii-bullets '((ascii ?+ ?-))
+      org-ascii-caption-above t
+      org-ascii-indented-line-width 2
+      org-ascii-headline-spacing '(1 . 1)
+      org-ascii-underline '((ascii ?- ?-))
+      org-ascii-global-margin 3
+      org-ascii-links-to-notes nil
+      org-ascii-list-margin 3
+      org-ascii-paragraph-spacing 1
+      org-ascii-quote-margin 8
+      org-ascii-inner-margin 4
+      org-ascii-text-width 60
+      org-ascii-verbatim-format "<%s>"
+      org-export-with-archived-trees nil
+      org-export-with-author nil
+      org-export-with-broken-links 'mark
+      org-export-with-creator t
+      org-export-with-date nil
+      org-export-with-drawers nil
+      org-export-with-email t
+      org-export-with-emphasize nil
+      org-export-with-entities nil
+      org-export-exclude-tags '("noexport" "private")
+      org-export-with-fixed-width nil
+      org-export-with-footnotes nil
+      org-export-headline-levels 4
+      org-export-with-section-numbers nil
+      org-export-default-language "de"
+      org-export-with-latex 'verbatim
+      org-export-preserve-breaks t
+      org-export-with-planning t
+      org-export-with-priority t
+      org-export-with-properties '("Effort")
+      org-export-select-tags '("export")
+      org-export-with-smart-quotes t
+      org-export-with-special-strings nil
+      org-export-with-statistics-cookies nil
+      org-export-with-sub-superscripts '{}
+      org-export-with-toc 2
+      org-export-with-tables nil
+      org-export-with-tags 'not-in-toc
+      org-export-with-tasks 'done
+      org-export-with-clocks t
+      org-export-with-timestamps nil
+      org-export-with-title nil
+      org-export-with-todo-keywords nil
+      org-html-table-align-individual-fields nil
+      org-html-allow-name-attribute-in-anchors t
+      org-html-table-caption-above nil
+      org-html-checkbox-type 'html
+      org-html-content-class "page"
+      org-html-table-data-tags '("<td%s>" . "</td>")
+      org-html-metadata-timestamp-format "%d.%m.%Y"
+      org-html-head-include-default-style nil
+      org-html-divs '((content "main" "content"))
+      org-html-doctype "html5"
+      org-html-equation-reference-format "\\ref{%s}"
+      org-html-table-use-header-tags-for-first-column t
+      org-html-footnote-format "<sup>[%s]</sup>"
+      org-html-footnote-separator " "
+      org-html-footnotes-section "<div id=\"notes\"><h2>%s</h2>%s</div>"
+      org-html-head-extra "<link rel=\"icon\" href=\"icon.png\">"
+      org-html-table-header-tags '("<th scope=\"%s\"%s>" . "</th>")
+      org-html-self-link-headlines t
+      org-html-link-home "index.html"
+      org-html-html5-elements '("aside" "section")
+      org-html-html5-fancy t
+      org-html-prefer-user-labels t
+      org-html-inline-images nil
+      org-html-with-latex 'verbatim
+      org-html-postamble "<p>Written by %a</p>"
+      org-html-postamble-format '(("en" "<p>%a, %d</p>"))
+      org-html-preamble "<p>%t</p>"
+      org-html-preamble-format '(("en" "<p>%t</p>"))
+      org-html-table-row-close-tag "</tr>"
+      org-html-table-row-open-tag "<tr class=\"row\">"
+      org-html-container-element "section"
+      org-html-table-default-attributes '(:border "1" :rules "all")
+      org-html-tag-class-prefix "tag-"
+      org-html-text-markup-alist '((bold . "<strong>%s</strong>") (italic . "<em>%s</em>") (code . "<kbd>%s</kbd>"))
+      org-html-todo-kwd-class-prefix "kw-"
+      org-html-toplevel-hlevel 3
+      org-html-home/up-format "<nav><a href=\"%s\">Up</a> <a href=\"%s\">Home</a></nav>"
+      org-html-link-up "../index.html"
+      org-html-validation-link t
+      org-html-viewport '((width "device-width") (initial-scale "1.2"))
+      org-html-wrap-src-lines t
+      org-html-xml-declaration ""
+      org-latex-active-timestamp-format "\\textbf{%s}"
+      org-latex-tables-booktabs t
+      org-latex-caption-above '(table src-block)
+      org-latex-images-centered nil
+      org-latex-tables-centered nil
+      org-latex-default-class "report"
+      org-latex-classes '(("article" "\\documentclass[11pt]{article}" ("\\section{%s}" . "\\section*{%s}")) ("letter" "\\documentclass{scrlttr2}" ("\\section{%s}" . "\\section*{%s}")))
+      org-latex-src-block-backend 'listings
+      org-latex-compiler "xelatex"
+      org-latex-toc-command "\\tableofcontents\n\\newpage\n"
+      org-latex-default-packages-alist '(("" "graphicx" t) ("normalem" "ulem" t) ("" "capt-of" nil) ("" "hyperref" nil))
+      org-latex-diary-timestamp-format "\\texttt{%s}"
+      org-latex-default-figure-position "h!"
+      org-latex-default-footnote-command "\\endnote{%s%s}"
+      org-latex-footnote-separator " "
+      org-latex-footnote-defined-format "\\footref{%s}"
+      org-latex-image-default-height "3cm"
+      org-latex-image-default-option "angle=90"
+      org-latex-image-default-scale "0.7"
+      org-latex-image-default-width ".5\\linewidth"
+      org-latex-inactive-timestamp-format "\\texttt{%s}"
+      org-latex-prefer-user-labels t
+      org-latex-listings-langs '((python "Python") (emacs-lisp "Lisp"))
+      org-latex-listings-options '(("basicstyle" "\\small") ("frame" "single"))
+      org-latex-minted-langs '((emacs-lisp "common-lisp"))
+      org-latex-minted-options '(("frame" "lines") ("breaklines" "true"))
+      org-latex-hyperref-template "\\hypersetup{pdftitle={%t}, colorlinks=true}\n"
+      org-latex-reference-command "\\cref{%s}"
+      org-latex-table-scientific-notation "$%s\\times10^{%s}$"
+      org-latex-subtitle-separate t
+      org-latex-subtitle-format "\\\\ \\small %s"
+      org-latex-default-table-environment "longtable"
+      org-latex-default-table-mode 'math
+      org-latex-text-markup-alist '((bold . "\\textbf{%s}") (code . verb))
+      org-latex-title-command "\\begin{titlepage}\\maketitle\\end{titlepage}")
+#+end_src
+
+** Agenda settings
+Each line sets one thing; keep the ones you want. The README says what each does.
+#+begin_src emacs-lisp
+(setq
+      org-deadline-warning-days 5
+      org-scheduled-delay-days 2
+      org-agenda-skip-scheduled-if-done t
+      org-agenda-skip-deadline-if-done t
+      org-agenda-skip-timestamp-if-done t
+      org-agenda-skip-scheduled-if-deadline-is-shown t
+      org-agenda-skip-deadline-prewarning-if-scheduled 'pre-scheduled
+      org-agenda-dim-blocked-tasks 'invisible
+      org-agenda-skip-comment-trees nil
+      org-agenda-skip-scheduled-delay-if-deadline t
+      org-agenda-skip-additional-timestamps-same-entry t
+      org-agenda-max-effort '((todo . 120))
+      org-tags-match-list-sublevels 'indented
+      org-agenda-remove-timeranges-from-blocks t
+      org-agenda-search-headline-for-time nil
+      org-agenda-remove-times-when-in-prefix nil
+      org-agenda-todo-ignore-timestamp 'future
+      org-agenda-skip-archived-trees nil
+      org-agenda-show-all-dates nil
+      org-agenda-show-future-repeats 'next
+      org-agenda-prefer-last-repeat t
+      org-agenda-entry-types '(:deadline :scheduled)
+      org-agenda-include-deadlines nil
+      org-agenda-include-inactive-timestamps t
+      org-agenda-timegrid-use-ampm t
+      org-agenda-time-leading-zero t
+      org-agenda-default-appointment-duration 60
+      org-agenda-scheduled-leaders '("S: " "S%2dx: ")
+      org-agenda-deadline-leaders '("Due: " "In %d: " "%d ago: ")
+      org-agenda-timerange-leaders '("" "[%d of %d] ")
+      org-agenda-inactive-leader "~ "
+      org-agenda-format-date "%Y-%m-%d %a"
+      org-agenda-remove-tags t
+      org-agenda-hide-tags-regexp "^@"
+      org-agenda-show-inherited-tags nil
+      org-agenda-todo-keyword-format "%-6s"
+      org-agenda-max-entries '((agenda . 10) (todo . 30))
+      org-agenda-max-todos -5
+      org-agenda-max-tags -5
+      org-agenda-start-on-weekday 0
+      org-agenda-start-day "+1d"
+      org-agenda-span 'day
+      org-agenda-todo-list-sublevels nil
+      org-agenda-todo-ignore-scheduled 'future
+      org-agenda-todo-ignore-deadlines 'far
+      org-agenda-todo-ignore-with-date t
+      org-agenda-tags-todo-honor-ignore-options t
+      org-agenda-start-with-log-mode t
+      org-agenda-log-mode-items '(closed clock state)
+      org-agenda-log-mode-add-notes nil
+      org-agenda-start-with-clockreport-mode t
+      org-agenda-clockreport-parameter-plist '(:maxlevel 1))
+#+end_src
+
+** Speed keys and properties
+With speed keys on, n at the start of a heading goes to the next one, t changes its TODO state and ? lists the rest. A search for ~Client="Acme"~ finds the entries below a heading with that property when Client is inherited.
+#+begin_src emacs-lisp
+(setq org-use-speed-commands t
+      org-speed-commands '(("z" . org-priority-up))
+      org-use-property-inheritance '("Client" "Project"))
+#+end_src
+
 ** Local holidays
 Settings, Emacs, Local holidays takes forms like these:
 : (holiday-fixed 3 14 "Pi Day") (holiday-float 11 4 4 "Fourth Thursday") (holiday-float 5 1 -1 "Last Monday of May")

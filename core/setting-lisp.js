@@ -4,6 +4,8 @@
 
 import { loadInit, printLisp, settingKey as keyOf } from './init.js';
 import { LAYOUT_SYMBOLS } from './attach.js';
+import { AGENDA_ROWS, rowId } from './agenda-rows.js';
+import { EXPORT_ROWS } from './export-rows.js';
 
 const BOOL = [['t', 'On'], ['nil', 'Off']];
 const LOG = [['nil', 'Off'], ["'time", 'Time'], ["'note", 'Note']];
@@ -131,6 +133,7 @@ const VARS = {
   'holiday-local-holidays': ['forms', 'nil'],
   'org-html-head': ['text', '""'],
   'org-latex-packages-alist': ['forms', 'nil'],
+  ...Object.fromEntries([...AGENDA_ROWS, ...EXPORT_ROWS].map(([, , name, dflt, chips]) => [name, [name === 'org-use-property-inheritance' ? 'inherit' : 'lisp', dflt, ...(chips ? [chips] : [])]])),
 };
 
 /** The rows of Settings, Emacs, and the variables each sets; a row with no entry here has no Lisp form. */
@@ -157,6 +160,7 @@ const ROWS = {
   'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'search-context': ['serita-agenda-search-context'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
   'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
   'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'], 'latex-packages': ['org-latex-packages-alist'],
+  ...Object.fromEntries([...AGENDA_ROWS, ...EXPORT_ROWS].map(([, , name]) => [rowId(name), [name]])),
   // Rows whose setting holds several setq forms as text
   refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
@@ -172,6 +176,8 @@ export const hasLisp = (row) => row in ROWS;
 export const rowVariables = (row) => ROWS[row] ?? [];
 /** The settings a row writes: its own keys, which Reset empties. */
 export const rowKeys = (row, keyOf) => (GROUPED[row] ? [GROUPED[row]] : ROWS[row].map(keyOf));
+/** What a row of the agenda table shows: the name of its choice, or the value as Lisp. */
+export const rowShows = (row, get) => { const v = rhs(ROWS[row][0], get(keyOf(ROWS[row][0]))); return rowChips(row)?.find(([lisp]) => lisp === v)?.[1] ?? v.replace(/^'/, ''); };
 /** The chips that rewrite a row's form: [Lisp, label]; none for a row that takes any value. */
 export const rowChips = (row) => (ROWS[row]?.length === 1 ? VARS[ROWS[row][0]]?.[2] ?? null : null);
 
@@ -188,6 +194,7 @@ function rhs(name, stored) {
     case 'int': return stored;
     case 'word': return quote(stored);
     case 'raw': return /^\(/.test(stored) ? `'${stored}` : stored;
+    case 'lisp': return /^(?:t$|nil$|[-\d"])/.test(stored) ? stored : `'${stored}`;
     case 'heading': return `'((heading . ${stored}) (plain-list-item . auto))`;
     case 'format': return `'${stored}`;
     case 'files': return `'${stored}`;

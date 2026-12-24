@@ -377,6 +377,18 @@ export function clockTableBody(block, ctx) {
   return [`#+CAPTION: ${w.caption} ${when}${caption}`, ...rows];
 }
 
+/**
+ * The clock report of an agenda: the table of its files for the days [from, to), with the parameters of org-agenda-clockreport-parameter-plist.
+ * @param {{ name: string, text: string }[]} files
+ */
+export function agendaClockReport(files, from, to, plist, now, durationFormat) {
+  const { params } = readBegin(`#+BEGIN: clocktable ${plist.replace(/^\(|\)$/g, '')}`);
+  params.set('scope', files.map((f) => f.name));
+  params.set('tstart', from);
+  params.set('tend', to);
+  return clockTableBody({ params }, { text: '', fileName: '', line: 0, now, files: new Map(files.map((f) => [f.name, f.text])), durationFormat }).filter((l) => l.startsWith('|'));
+}
+
 const collapseBlanks = (lines) => lines.filter((l, i) => !(l === '' && lines[i - 1] === ''));
 
 const BLOCK_END = /^[ \t]*#\+END:?[ \t]*$/i;

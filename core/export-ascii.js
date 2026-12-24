@@ -7,20 +7,20 @@ import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine, unescapeLink } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, codeLines, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, resolveAttachments } from './export-common.js';
+import { fillIn, optionLine } from './export-vars.js';
+import { dropSpecialColumn, expandAbbrev, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, resolveAttachments } from './export-common.js';
 
 export { ExportError };
 
-const WIDTH = 72;
 const HARD = '\n';
 const SENTENCE = '\u0001';
 
 // ---- Characters ---------------------------------------------------------------------------------------------------------------
 
 const CHARSETS = {
-  ascii: { bullets: ['*', '+', '-'], rules: ['=', '~', '-'], title: '_', toc: '_', hr: '-', box: [',----', '| ', '`----'], special: false, top: '', mid: '-', bottom: '' },
-  latin1: { bullets: ['§', '¶'], rules: ['=', '~', '-'], title: '_', toc: '_', hr: '-', box: [',----', '| ', '`----'], special: false, top: '', mid: '-', bottom: '' },
-  'utf-8': { bullets: ['◊'], rules: ['═', '─', '╌'], title: '━', toc: '─', hr: '―', box: ['┌────', '│ ', '└────'], special: true, top: '━', mid: '─', bottom: '━' },
+  ascii: { bullets: ['*', '+', '-'], rules: ['=', '~', '-'], title: '_', toc: '_', hr: '-', box: [',----', '| ', '`----'], special: false, top: '', mid: '-', bottom: '', grid: ['|', '+++', '+++', '+++'] },
+  latin1: { bullets: ['§', '¶'], rules: ['=', '~', '-'], title: '_', toc: '_', hr: '-', box: [',----', '| ', '`----'], special: false, top: '', mid: '-', bottom: '', grid: ['|', '+++', '+++', '+++'] },
+  'utf-8': { bullets: ['◊'], rules: ['═', '─', '╌'], title: '━', toc: '─', hr: '―', box: ['┌────', '│ ', '└────'], special: true, top: '━', mid: '─', bottom: '━', grid: ['│', '┍┯┑', '├┼┤', '┕┷┙'] },
 };
 
 const entity = (name, cs) => {
@@ -49,12 +49,13 @@ const pieces = (word) => {
   return out;
 };
 
-/** Fills text to `width` columns; a line break in the text stays one. */
-function fill(text, width) {
+/** Fills text to `width` columns; a line break in the text stays one. No line ends after a period with a single space behind it: it would look like the end of a sentence (conformance 0.1.220). */
+function fill(text, full, hang = 0) {
   const out = [];
   for (const seg of text.split(HARD)) {
     let line = '';
     let lw = 0;
+    let keep = -1; // where the last word starts, when no line may end before the next one
     let gap = 1; // two spaces follow a sentence that ended at a line break of the source
     for (let word of seg.split(/[ \t]+/).filter((w) => w !== '')) {
       const ends = word.endsWith(SENTENCE);
@@ -62,9 +63,14 @@ function fill(text, width) {
       pieces(word).forEach((p, k) => {
         const pw = swidth(p);
         const sp = k === 0 && line !== '' ? gap : 0;
-        if (line !== '' && lw + sp + pw > width) { out.push(line); line = p; lw = pw; } else { line += ' '.repeat(sp) + p; lw += sp + pw; }
+        const width = out.length ? full - hang : full;
+        if (line !== '' && lw + sp + pw > width) {
+          if (k === 0 && keep > 0) { out.push(line.slice(0, keep - 1)); line = `${line.slice(keep)} ${p}`; } else { out.push(line); line = p; }
+          lw = swidth(line);
+        } else { line += ' '.repeat(sp) + p; lw += sp + pw; }
       });
       gap = ends ? 2 : 1;
+      if (ends || !word.endsWith('.')) keep = -1; else { const at = line.length - word.length; if (keep < 0 || !line.slice(0, at).endsWith('. ')) keep = at; }
     }
     out.push(line);
   }
@@ -211,7 +217,7 @@ function inline(str, ctx) {
       }
     } else {
       const body = s.slice(it.inner[0], it.inner[1]);
-      if (it.kind === 'verbatim' || it.kind === 'code') out += `\`${plain(body, ctx, true)}'`;
+      if (it.kind === 'verbatim' || it.kind === 'code') out += fillIn(ctx.o.v['org-ascii-verbatim-format'], plain(body, ctx, true));
       else {
         const inner = inline(body, ctx);
         out += it.kind === 'bold' ? `*${inner}*` : it.kind === 'italic' ? `/${inner}/` : it.kind === 'underline' ? `_${inner}_` : `+${inner}+`;
@@ -228,12 +234,13 @@ function inline(str, ctx) {
 function footnoteNumber(it, ctx) {
   const label = it.label;
   const anonymous = it.inline || label === undefined || label === null || label === '';
-  if (!anonymous && ctx.fnNumbers.has(label)) return ctx.fnNumbers.get(label);
+  if (label && ctx.fnNumbers.has(label)) return ctx.fnNumbers.get(label);
   if (!anonymous && !ctx.defs.has(label)) throw new ExportError(`Definition not found for footnote ${label}`);
   const n = ctx.fnList.length + 1;
   if (!anonymous) ctx.fnNumbers.set(label, n);
   const entry = { n, inline: anonymous ? (it.def ?? '') : null, def: anonymous ? null : ctx.defs.get(label) };
   ctx.fnList.push(entry);
+  if (it.inline && label) ctx.fnNumbers.set(label, n);
   if (anonymous) entry.text = inline(entry.inline, ctx); // its links are listed in the section that holds the reference
   return n;
 }
@@ -254,14 +261,15 @@ const box = (lines, cs, tabs = false) => {
 
 function renderTable(el, ctx) {
   if (!ctx.o['|']) return null;
-  const rows = dropSpecialColumn(el.rows.map((r) => (/^\|-/.test(r) ? 'rule' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()))), 'rule');
+  const all = el.rows.map((r) => (/^\|-/.test(r) ? 'rule' : r.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())));
+  const rows = dropSpecialColumn(all, 'rule');
   const COOKIE = /^<([lrc])?(\d+)?>$/;
   const isCookie = (r) => r !== 'rule' && r.some((c) => c !== '') && r.every((c) => c === '' || COOKIE.test(c));
   const data = rows.filter((r) => r !== 'rule');
   const cookies = data.filter(isCookie);
   const body = rows.filter((r) => r === 'rule' || !isCookie(r));
   const n = Math.max(0, ...data.map((r) => r.length));
-  const cells = body.map((r) => (r === 'rule' ? r : Array.from({ length: n }, (_, j) => (r[j] === undefined || r[j] === '' ? '' : inline(r[j], ctx)))));
+  const cells = body.map((r) => (r === 'rule' ? r : r.map((c) => (c === '' ? '' : inline(c, ctx)))));
   const align = [];
   const widths = [];
   for (let j = 0; j < n; j++) {
@@ -270,23 +278,37 @@ function renderTable(el, ctx) {
     let fields = 0; let numbers = 0;
     for (const r of data) { if (isCookie(r)) continue; fields++; if (NUMBER.test(r[j] ?? '')) numbers++; }
     align.push(letter ?? (fields > 0 && numbers / fields >= 0.5 ? 'r' : 'l'));
-    widths.push(Math.max(0, ...cells.filter((r) => r !== 'rule').map((r) => swidth(r[j]))));
+    widths.push(Math.max(0, ...cells.filter((r) => r !== 'rule').map((r) => swidth(r[j] ?? ''))));
   }
-  const total = widths.reduce((a, w) => a + w + 2, 0);
   const pad = (txt, w, a) => {
     const gap = w - swidth(txt);
     if (a === 'r') return spaces(gap) + txt;
     if (a === 'c') return spaces(Math.floor(gap / 2)) + txt + spaces(gap - Math.floor(gap / 2));
     return txt + spaces(gap);
   };
+  // the row that starts with / groups the columns, and a group has a line at each side: < starts one, > ends one, <> does both
+  const edge = new Set();
+  const groupRow = all.find((r) => r !== 'rule' && r[0] === '/' && r.slice(1).some((c) => /^(?:<|>|<>)$/.test(c)));
+  if (groupRow) groupRow.slice(1).forEach((g, j) => { if (g[0] === '<') edge.add(j); if (g.endsWith('>')) edge.add(j + 1); });
+  const [across, topMarks, midMarks, bottomMarks] = ctx.cs.grid;
+  // a rule is as long as the row under it, or the one above when it is the last; a row has only the columns it was written with
+  const rule = (char, marks, k) => {
+    const near = cells.slice(k + 1).find((r) => r !== 'rule') ?? cells.slice(0, Math.max(0, k)).findLast((r) => r !== 'rule') ?? [];
+    const mark = (j) => (edge.has(j) ? marks[j === 0 ? 0 : j === near.length ? 2 : 1] : '');
+    return near.map((_, j) => mark(j) + char.repeat(widths[j] + 2)).join('') + mark(near.length);
+  };
+  if (ctx.cs.top && cells[0] === 'rule') cells.shift(); // the table has its own line at the top and at the bottom
+  if (ctx.cs.bottom && cells.at(-1) === 'rule') cells.pop();
   const lines = [];
-  if (ctx.cs.top) lines.push(ctx.cs.top.repeat(total));
-  cells.forEach((r) => {
-    if (r === 'rule') lines.push(ctx.cs.mid.repeat(total));
-    else lines.push(r.map((c, j) => ` ${pad(c, widths[j], align[j])} `).join(''));
+  const caption = el.aff.caption ? captionLine(tr(ctx, 'Table %d:', ++ctx.counters.table), inline(el.aff.caption, ctx)) : null;
+  if (caption !== null && ctx.o.v['org-ascii-caption-above']) lines.push(caption);
+  if (ctx.cs.top) lines.push(rule(ctx.cs.top, topMarks, -1));
+  cells.forEach((r, k) => {
+    if (r === 'rule') lines.push(rule(ctx.cs.mid, midMarks, k));
+    else lines.push(r.map((c, j) => `${edge.has(j) ? across : ''} ${pad(c, widths[j], align[j])} `).join('') + (edge.has(r.length) ? across : ''));
   });
-  if (ctx.cs.bottom) lines.push(ctx.cs.bottom.repeat(total));
-  if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Table %d:', ++ctx.counters.table), inline(el.aff.caption, ctx)));
+  if (ctx.cs.bottom) lines.push(rule(ctx.cs.bottom, bottomMarks, cells.length));
+  if (caption !== null && !ctx.o.v['org-ascii-caption-above']) lines.push(caption);
   return lines;
 }
 
@@ -311,6 +333,7 @@ function renderItems(el, ctx, width) {
     const wasItem = ctx.inItem; ctx.inItem = true; // inside an item an indented star is a bullet
     const els = parseElements([text, ...rest], ctx);
     ctx.inItem = wasItem;
+    ctx.itemEls = els;
     const before = ctx.itemPad;
     let lines;
     if (described) {
@@ -344,16 +367,18 @@ function renderBlock(el, ctx, siblings, k, width) {
     if (resultsEl && (exp === 'both' || exp === 'results')) resultsEl.keep = true;
     if (exp !== 'code' && exp !== 'both') return null;
     const lines = box(body.length ? srcCode(body, args, ctx) : [], ctx.cs, true);
-    if (el.aff.caption) lines.push(captionLine(tr(ctx, 'Listing %d:', ++ctx.counters.listing), inline(el.aff.caption, ctx)));
+    if (el.aff.caption) lines[ctx.o.v['org-ascii-caption-above'] ? 'unshift' : 'push'](captionLine(tr(ctx, 'Listing %d:', ++ctx.counters.listing), inline(el.aff.caption, ctx)));
     return lines;
   }
   if (kind === 'example') return box(srcCode(body, args, ctx, 'example'), ctx.cs);
-  if (kind === 'verse') return indentLines(body.map((l) => (isBlank(l) ? '' : inline(l, ctx).replace(/\n/g, ' '))), 6);
+  if (kind === 'verse') return indentLines(body.map((l) => (isBlank(l) ? '' : inline(l, ctx).replace(/\n/g, ' '))), ctx.o.v['org-ascii-quote-margin']);
   if (kind === 'export') return /^ascii$/i.test(args) ? body.map((l) => spaces(ctx.itemPad ?? 0) + l) : null;
   if (kind === 'comment') return null;
-  if (kind === 'quote') { const inner = sub(width - 12); return indentLines(inner.length ? inner : [''], 6); }
+  if (kind === 'quote') { const margin = ctx.o.v['org-ascii-quote-margin']; const inner = sub(width - 2 * margin); return indentLines(inner.length ? inner : [''], margin); }
   if (kind === 'center') {
+    const was = ctx.centered; ctx.centered = true;
     const inner = sub(width);
+    ctx.centered = was;
     return inner.map((l) => (l === '' ? l : tabbed(Math.floor((width - swidth(l)) / 2)) + l));
   }
   return sub(width);
@@ -384,10 +409,22 @@ function renderDrawer(el, ctx, width) {
 function renderElement(el, ctx, siblings, k, width) {
   switch (el.type) {
     case 'paragraph': {
-      const text = el.lines.map((l) => l.replace(/^[ \t]+/, '')).reduce((acc, l) => (acc === null ? l : acc + (/[.?!][)\]}"'”’»›]*$/.test(acc) ? SENTENCE : '') + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
-      return fill(inline(text, ctx), width).map((l) => (ctx.o['-'] ? l.replace(/\\-/g, '') : l));
+      const lines = dedent(el.lines);
+      const own = (l) => (ctx.o['-'] ? l.replace(/\\-/g, '') : l);
+      const lead = (l) => /^[ \t]*/.exec(l)[0].length;
+      const joined = lines.map((l) => (ctx.o.nl ? '\u0002'.repeat(lead(l)) : '') + l.trimStart()).reduce((acc, l) => (acc === null ? l : acc + (/[.?!][)\]}"'”’»›]*$/.test(acc) ? SENTENCE : '') + (CJK.test(acc.slice(-1)) || CJK.test(l[0] ?? '') ? '' : '\n') + l), null);
+      const text = inline(joined, ctx);
+      const extra = (k === 0 && siblings === ctx.itemEls) || ctx.centered || ctx.atStart ? 0 : ctx.o.v['org-ascii-indented-line-width'];
+      const spaced = (l) => l.replace(/^\u0002+/, (m) => spaces(m.length)).replace(/\u0002/g, '');
+      if (extra) { // the lines up to a line break take the indentation
+        const [start, ...more] = text.split(HARD);
+        return [...indentLines(fill(start, width - extra), extra), ...(more.length ? fill(more.join(HARD), width) : [])].map(own).map(spaced);
+      }
+      const hang = !ctx.o.nl && lines.length > 1 ? lead(lines[1]) : 0; // the lines after the first are set in as the second line of the source is
+      return fill(text, width, hang).map((l, n) => (n && hang ? spaces(hang) + l : l)).map(own).map(spaced);
     }
-    case 'list': return renderItems(el, ctx, width);
+    case 'list': { const margin = ctx.itemPad === undefined ? ctx.o.v['org-ascii-list-margin'] : 0; return indentLines(renderItems(el, ctx, width - margin), margin); } // only the outermost list takes the margin
+    case 'clock': return !ctx.o.c ? null : [`CLOCK: ${el.stamp}${el.duration ? `  =>  ${el.duration}` : ''}`];
     case 'table': return renderTable(el, ctx);
     case 'block': return renderBlock(el, ctx, siblings, k, width);
     case 'fixed': return ctx.o[':'] && (el.keep || !el.aff.results) ? box(el.lines, ctx.cs) : null;
@@ -406,9 +443,11 @@ function renderElements(els, ctx, width) {
   els.forEach((el, k) => {
     if (el.aff?.results && !el.keep) return;
     if (el.type === 'fndef') return;
+    ctx.atStart = els === ctx.firstEls && !out.length;
     const h = renderElement(el, ctx, els, k, width);
     if (h === null) { if (out.length && (((el.type === 'comment' || (el.type === 'block' && el.kind === 'comment')) && els[k - 1]?.type === 'paragraph') || (el.type === 'comment' && els[k - 1]?.type === 'fixed' && out[out.length - 1] !== ''))) out.push(''); if (out.length) for (let i = 0; i < el.postBlank; i++) out.push(''); return; }
     if (el.type === 'hr' && before && isBox(before) && before.type !== 'fixed' && before.postBlank === 0) out.push('');
+    if (el.type === 'paragraph' && before?.type === 'paragraph' && ctx.o.v['org-ascii-paragraph-spacing'] !== 'auto') { while (out[out.length - 1] === '') out.pop(); for (let i = 0; i < ctx.o.v['org-ascii-paragraph-spacing']; i++) out.push(''); }
     out.push(...h);
     if (el.type === 'fixed') out.push('');
     for (let i = 0; i < el.postBlank; i++) out.push('');
@@ -439,17 +478,24 @@ function titleKeywords(text) {
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, email?: string, now?: Date, charset?: string, width?: number, linksToNotes?: boolean }} [opts] */
 export function exportAscii(text, opts = {}) {
   text = resolveAttachments(expandDocument(text, opts));
-  const { o, ctx, pre, roots, live } = loadDocument(text, opts);
+  const { o, ctx, pre, roots, live } = loadDocument(text, { ...opts, backend: 'ascii' });
+  const v = o.v;
   const cs = { name: CHARSETS[opts.charset] ? opts.charset : 'ascii', ...CHARSETS[CHARSETS[opts.charset] ? opts.charset : 'ascii'] };
-  const width = opts.width ?? WIDTH;
-  ctx.linksInline = opts.linksToNotes === false; ctx.cs = cs; ctx.width = width; ctx.lang = titleKeywords(text).language; ctx.refs = []; ctx.fnList = []; ctx.fnNumbers = new Map(); ctx.defs = new Map(); ctx.named = new Map(); ctx.itemPad = undefined; ctx.inNote = false;
+  if (v['org-ascii-bullets'][cs.name]) cs.bullets = v['org-ascii-bullets'][cs.name];
+  const full = opts.width ?? v['org-ascii-text-width'];
+  const outer = v['org-ascii-global-margin'];
+  const width = full - outer;
+  const spacing = v['org-ascii-headline-spacing'];
+  const marks = v['org-ascii-underline'][cs.name];
+  if (marks) cs.rules = marks;
+  ctx.linksInline = !(opts.linksToNotes ?? v['org-ascii-links-to-notes']); ctx.cs = cs; ctx.width = width; ctx.lang = o.keywords.LANGUAGE.trim() || 'en'; ctx.refs = []; ctx.fnList = []; ctx.fnNumbers = new Map(); ctx.defs = new Map(); ctx.named = new Map(); ctx.itemPad = undefined; ctx.inNote = false;
   const chunks = [pre, ...live.map((h) => h.lines)];
-  const counts = { table: 0, listing: 0, figure: 0 };
+  const counts = { table: 0, listing: 0, figure: 0, special: 0, example: 0, equation: 0 };
   for (const lns of chunks) {
     for (const e of parseElements(lns, ctx)) {
       if (e.type === 'fndef') ctx.defs.set(e.label, e);
-      const kind = e.type === 'table' ? 'table' : e.type === 'block' && e.kind === 'src' ? 'listing' : e.type === 'paragraph' && imageOnly(e.lines.join('\n')) ? 'figure' : null;
-      if (kind && e.aff?.caption) { const n = ++counts[kind]; if (e.aff.name) ctx.named.set(e.aff.name.toLowerCase(), { kind, n }); }
+      const kind = e.type === 'table' ? 'table' : e.type === 'block' && e.kind === 'src' ? 'listing' : e.type === 'paragraph' && imageOnly(e.lines.join('\n')) ? 'figure' : e.type === 'latex-env' ? 'equation' : e.type === 'block' && e.kind === 'example' ? 'example' : e.type === 'block' && !/^(?:export|comment|quote|center|verse)$/.test(e.kind) ? 'special' : null;
+      if (kind && (e.aff?.caption || (kind === 'equation' && e.aff?.name))) { const n = ++counts[kind]; if (e.aff.name) ctx.named.set(e.aff.name.toLowerCase(), { kind, n }); }
     }
   }
   for (const h of live) { const t = ctx.byTitle.get(h.title.trim().toLowerCase()); if (t) t.title = h.title; }
@@ -509,7 +555,9 @@ export function exportAscii(text, opts = {}) {
       const parts = [...planning[0].matchAll(/(SCHEDULED|DEADLINE|CLOSED):[ \t]*([<[][^>\]]*[>\]])( ?)/g)].sort((x, y) => order.indexOf(x[1]) - order.indexOf(y[1]));
       out.push(parts.map((p) => `${p[1]}: ${p[2]}${p[3]}`).join(' '));
     }
-    out.push(...renderElements(parseElements(body, ctx), ctx, w));
+    const els = parseElements(body, ctx);
+    ctx.firstEls = opens(body) ? els : null;
+    out.push(...renderElements(els, ctx, w));
     return out;
   };
 
@@ -534,6 +582,10 @@ export function exportAscii(text, opts = {}) {
     ctx.refs = [];
     return indentLines(lines, indent);
   };
+  /** The blank lines between a headline and its text; those after a planning line or a drawer do not count. */
+  const leading = (h) => Math.max(0, h.lines.findIndex((l) => !isBlank(l)));
+  const afterHead = (h) => (spacing === null ? (h ? leading(h) : 0) : spacing[0]);
+  const afterText = spacing === null ? 0 : spacing[1];
   const putText = (lines, kind, h, gap) => {
     let own = trimBlank(lines);
     if (!own.length && lines.length && kind === 'pre') own = [''];
@@ -541,33 +593,36 @@ export function exportAscii(text, opts = {}) {
   };
 
   let rootText = [];
-  if (asDocument) { ctx.refs = []; rootText = sectionLines(roots[0], width); } else { ctx.refs = []; rootText = renderElements(parseElements(pre, ctx), ctx, width); }
+  const opens = (lines) => { const l = lines.find((x) => !isBlank(x)); return l !== undefined && !/^[ \t]*#(?:\+|[ \t]|$)/.test(l); }; // a keyword or a comment is the start of a section itself
+  const preEls = parseElements(pre, ctx);
+  if (opens(pre)) ctx.firstEls = preEls;
+  if (asDocument) { ctx.refs = []; rootText = sectionLines(roots[0], width); } else { ctx.refs = []; rootText = renderElements(preEls, ctx, width); }
   putText(rootText, 'pre', null, 0);
   add(refLines(0), 'refs', null, 2);
 
   const emit = (h, parent) => {
-    const v = numbers.get(h);
+    const at = numbers.get(h);
     ctx.refs = [];
     const { head, tags } = titleLine(h);
-    const num = v.number ? `${v.number} ` : '';
-    const ind = v.low ? 2 * (v.depth - o.H - 1) : 0;
-    const bodyInd = ind + 2;
+    const num = at.number ? `${at.number} ` : '';
+    const ind = at.low ? 2 * (at.depth - o.H - 1) : 0;
+    const bodyInd = ind + (at.low ? 2 : v['org-ascii-inner-margin']);
     const lines = [];
-    if (v.low) {
-      const bullet = cs.bullets[(v.depth - o.H - 1) % cs.bullets.length];
+    if (at.low) {
+      const bullet = cs.bullets[(at.depth - o.H - 1) % cs.bullets.length];
       lines.push(spaces(ind) + withTags(`${bullet} ${num}${head}`, tags, width - ind));
     } else {
       const line = `${num}${head}`;
       lines.push(withTags(line, tags, width));
-      if (cs.rules[v.depth - 1]) lines.push(cs.rules[v.depth - 1].repeat(swidth(line)));
+      if (cs.rules[at.depth - 1]) lines.push(cs.rules[at.depth - 1].repeat(swidth(line)));
     }
-    const gap = !prev ? 0 : prev.kind === 'head' ? (parent === prev.h ? 1 : 2) : prev.kind === 'refs' && prev.h && parent === prev.h ? 1 : 2;
+    const gap = !prev ? 0 : (prev.kind === 'head' || (prev.kind === 'refs' && prev.h)) && parent === prev.h ? afterHead(null) : afterText;
     const titleRefs = ctx.refs; ctx.refs = [];
     const body = h.archived ? [] : sectionLines(h, width - bodyInd);
     ctx.refs = [...titleRefs, ...ctx.refs];
     add(lines, 'head', h, gap);
-    putText(indentLines(body, bodyInd), 'text', h, 1);
-    add(refLines(v.low ? bodyInd : 0), 'refs', h, prev.kind === 'text' ? 2 : 1);
+    putText(indentLines(body, bodyInd), 'text', h, afterHead(h));
+    add(refLines(at.low ? bodyInd : 0), 'refs', h, prev.kind === 'text' ? 2 : 1);
     for (const c of kidsOf(h)) emit(c, h);
   };
   for (const h of top) emit(h, null);
@@ -584,8 +639,8 @@ export function exportAscii(text, opts = {}) {
         ctx.inNote = true;
         const els = parseElements(f.def.lines, ctx);
         const first = els[0]?.type === 'paragraph' ? els.shift() : null;
-        lines = first ? fill(`[${f.n}] ${inline(first.lines.map((l) => l.trim()).join('\n'), ctx)}`, width) : [`[${f.n}]`];
-        if (first && (els.length || first.postBlank)) for (let k = 0; k < Math.max(1, first.postBlank); k++) lines.push('');
+        lines = first ? fill(`[${f.n}] ${inline(first.lines.map((l) => l.trim()).join('\n'), ctx)}`, width, v['org-ascii-indented-line-width']).map((l, n) => (n ? spaces(v['org-ascii-indented-line-width']) + l : l)) : [`[${f.n}]`];
+        if (first && (els.length || first.postBlank)) for (let k = 0; k < first.postBlank; k++) lines.push('');
         lines.push(...trimBlank(renderElements(els, ctx, width)));
         ctx.inNote = false;
       }
@@ -596,11 +651,13 @@ export function exportAscii(text, opts = {}) {
     const fnTitle = tr(ctx, 'Footnotes');
     result += `${result ? '\n\n\n' : ''}${fnTitle}\n${cs.toc.repeat(swidth(fnTitle))}\n\n${entries.join('\n\n')}\n`;
   }
-  if (opts.body) return result;
+  const margin = (t) => (outer ? t.split('\n').map((l) => (l === '' ? l : spaces(outer) + l)).join('\n') : t);
+  if (opts.body) return margin(result);
 
   // the title block, the table of contents and the creator line
-  const kw = titleKeywords(text);
-  const center = (s) => spaces(Math.floor((width - swidth(s)) / 2)) + s;
+  const kw = titleKeywords(optionLine(v) + text);
+  if (!/^[ \t]*#\+LANGUAGE:/im.test(text)) kw.language = v['org-export-default-language'];
+  const center = (s) => spaces(Math.floor((full - swidth(s)) / 2)) + s;
   const quiet = (fn) => { const refs = ctx.refs; const n = ctx.fnList.length; const nums = new Map(ctx.fnNumbers); const r = fn(); ctx.refs = refs; ctx.fnList.length = n; ctx.fnNumbers = nums; return r; };
   const sub = asDocument ? (roots[0].props?.EXPORT_TITLE ?? roots[0].title) : null;
   const titleText = kw.on.title ? (sub ?? kw.title.join(' ')) : '';
@@ -650,7 +707,7 @@ export function exportAscii(text, opts = {}) {
   }
   let doc = head + tocPart + result;
   if (o.creator) doc = `${doc.replace(/\n*$/, '\n')}\n\n\n${tabbed(width - swidth(o.creatorText ?? 'Serita'))}${o.creatorText ?? 'Serita'}`;
-  return doc;
+  return margin(doc);
 }
 
 function imageOnly(text) {

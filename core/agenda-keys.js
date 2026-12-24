@@ -1,0 +1,81 @@
+// The agenda's own keys: the table of them, the entries that stay in step with an edited file, and moving an entry's date.
+// Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.244 ak-*); no Emacs or Org source was read.
+
+import { analyze } from './outline.js';
+import { tagsOf } from './inherit.js';
+import { shiftStamp } from './timestamp.js';
+
+/**
+ * Key to action. `run:NAME` is a command of the app on the current entry (`take:NAME` one that takes the entry away, so the agenda is made again);
+ * the others are done by the agenda screen.
+ */
+export const AGENDA_KEYS = Object.freeze({
+  n: 'next', N: 'next', 'C-n': 'next', '<down>': 'next', p: 'previous', P: 'previous', 'C-p': 'previous', '<up>': 'previous',
+  'C-c C-n': 'next-date', 'C-c C-p': 'previous-date', RET: 'visit', TAB: 'visit',
+  t: 'run:todo', 'C-c C-t': 'run:todo', ',': 'run:priority', 'C-c ,': 'run:priority', '+': 'raise', 'S-<up>': 'raise', '-': 'lower', 'S-<down>': 'lower',
+  ':': 'run:set-tags', 'C-c C-q': 'run:set-tags', T: 'show-tags', e: 'run:effort', 'C-c C-x e': 'run:effort', 'C-c C-x p': 'run:set-property', z: 'run:add-note', 'C-c C-z': 'run:add-note',
+  'C-c C-s': 'run:schedule', 'C-c C-d': 'run:deadline', 'S-<right>': 'later', 'C-c C-x <right>': 'later', 'S-<left>': 'earlier', 'C-c C-x <left>': 'earlier', '>': 'date',
+  I: 'run:clock-in', 'C-c C-x C-i': 'run:clock-in', O: 'clock-out', 'C-c C-x C-o': 'clock-out', X: 'clock-cancel', 'C-c C-x C-x': 'clock-cancel', J: 'clock-goto', 'C-c C-x C-j': 'clock-goto',
+  $: 'take:archive-subtree', 'C-c $': 'take:archive-subtree', 'C-c C-x C-a': 'take:archive-subtree', a: 'archive-ask', 'C-c C-x a': 'run:archive-tag', 'C-c C-x A': 'take:archive-sibling', 'C-k': 'kill', 'C-c C-w': 'take:refile',
+  'C-/': 'undo', 'C-_': 'undo',
+  m: 'mark', 'M-m': 'mark-toggle', u: 'unmark', U: 'unmark-all', '*': 'mark-all', 'M-*': 'mark-toggle-all', '%': 'mark-regexp', B: 'bulk',
+  '/': 'filter', '\\': 'filter-tag', _: 'filter-effort', '=': 'filter-regexp', '<': 'filter-category', '^': 'filter-top', '|': 'filter-clear',
+  f: 'later-dates', b: 'earlier-dates', '.': 'today', j: 'goto-date', d: 'span:day', w: 'span:week', y: 'span:year',
+  'v d': 'span:day', 'v w': 'span:week', 'v t': 'span:fortnight', 'v m': 'span:month', 'v y': 'span:year', 'v SPC': 'span:reset', 'v q': 'nothing',
+  l: 'log', 'v l': 'log', 'v L': 'log-all', 'v c': 'clock-check', R: 'report', 'v R': 'report', D: 'diary', 'v D': 'diary', G: 'grid', 'v G': 'grid', '[': 'inactive', 'v [': 'inactive', '!': 'deadlines',
+  'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh', s: 'save', 'C-x C-s': 'save', c: 'calendar', S: 'sun', k: 'capture', q: 'quit', Q: 'quit', x: 'quit',
+});
+
+const fieldsOf = (h) => ({ line: h.line, todo: h.todo, priority: h.priority, tags: h.tags, itags: tagsOf(h) });
+/**
+ * Puts the entries of one file in step with an edit that kept its headings (their state, priority, tags and line), as Emacs changes the lines
+ * of the agenda where they are. Returns a function from an old line to the new one, or null when headings came or went.
+ */
+export function followEdit(entries, before, after) {
+  const a = analyze(before), b = analyze(after);
+  if (a.heads.length !== b.heads.length) return null;
+  const move = (line) => { let k = -1; while (k + 1 < a.heads.length && a.heads[k + 1].line <= line) k++; return k < 0 ? line : line - a.heads[k].line + b.heads[k].line; };
+  for (const e of entries) {
+    const k = a.heads.findIndex((h) => h.line === e.line);
+    if (k < 0) { e.line = move(e.line); continue; }
+    const h = b.heads[k];
+    Object.assign(e, fieldsOf(h), { done: !!h.todo && b.todo.done.includes(h.todo) });
+    e.text = [h.todo, h.priority ? `[#${h.priority}]` : null, e.title].filter(Boolean).join(' ');
+  }
+  return move;
+}
+
+const STAMP = /<(\d{4})-(\d\d)-(\d\d)[^>]*>/g;
+/** Where the timestamp that put an entry in the agenda is: { at, stamp }, or null. A scheduled or deadline entry has its own; any other the one of its day, else the first. */
+export function entryStamp(text, e) {
+  const lines = text.split('\n');
+  const start = lines.slice(0, e.line).join('\n').length + (e.line ? 1 : 0);
+  const h = analyze(text).heads.find((x) => x.line === e.line);
+  if (!h) return null;
+  const own = lines.slice(h.line, h.bodyEnd).join('\n');
+  const word = { scheduled: 'SCHEDULED', deadline: 'DEADLINE' }[e.kind];
+  if (word) { const m = new RegExp(`${word}:\\s*(<[^>]*>)`).exec(own); return m ? { at: start + m.index + m[0].length - m[1].length, stamp: m[1] } : null; }
+  const all = [...own.matchAll(STAMP)].filter((m) => !/(?:SCHEDULED|DEADLINE):\s*$/.test(own.slice(0, m.index)));
+  const day = e.ts.toISOString().slice(0, 10);
+  const m = all.find((x) => x[0].startsWith(`<${day}`) && (!e.time || x[0].includes(e.time.replace(/^0/, '')))) ?? all.find((x) => x[0].startsWith(`<${day}`)) ?? all[0];
+  return m ? { at: start + m.index, stamp: m[0] } : null;
+}
+
+/**
+ * S-right (dir 1) and S-left: moves the entry's date by `count` days; a date in the past goes to today with S-right. `unit` hour or minute
+ * moves the time of day by an hour or five minutes, and nothing when the timestamp has none.
+ * @returns {{ text: string, stamp: string }}
+ */
+export function moveEntryDate(text, e, dir, { today, count = 1, unit = 'day', step = 5 }) {
+  const s = entryStamp(text, e);
+  if (!s) throw new Error('Cannot find time stamp');
+  const time = /\d{1,2}:\d\d/.exec(s.stamp);
+  let r;
+  if (unit === 'day') {
+    const [y, m, d] = /(\d{4})-(\d\d)-(\d\d)/.exec(s.stamp).slice(1).map(Number);
+    const late = Math.round((today.getTime() - Date.UTC(y, m - 1, d)) / 86400000);
+    r = shiftStamp(text, s.at + 1, dir, { sideways: true, count: dir > 0 && late > 0 ? late : count });
+  } else if (time) r = shiftStamp(text, s.at + time.index + (unit === 'hour' ? 1 : time[0].length - 1), dir, { count, step });
+  const out = r?.text ?? text;
+  return { text: out, stamp: /<[^>]*>/.exec(out.slice(s.at))[0] };
+}

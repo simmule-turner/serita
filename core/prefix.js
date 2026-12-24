@@ -27,7 +27,7 @@ function fit(s, modifier) {
  */
 export function formatPrefix(format, f) {
   const value = {
-    c: f.category ?? '', i: f.icon ?? '', t: f.time ?? '', s: f.label ? (f.exact ? `${f.label} ` : `${f.label.padEnd(10)} `) : '', l: ' '.repeat(f.level ?? 0),
+    c: f.category ?? '', i: f.icon ?? '', t: f.time ?? '', s: f.label ? (f.exact === 'raw' ? f.label : f.exact ? `${f.label} ` : `${f.label.padEnd(10)} `) : '', l: ' '.repeat(f.level ?? 0),
     e: f.effort ?? '', b: f.crumbs ?? '', T: f.tag ?? '',
   };
   let out = '';
@@ -62,6 +62,21 @@ export function prefixColumns(format) {
 const name = (x) => (isSym(x) ? x.sym : null);
 const unquote = (x) => (x && x.quote !== undefined ? x.quote : x);
 
+/** The formats of an org-agenda-prefix-format value: one string for every view, or an alist from a view to its format. */
+export function formatsOf(value) {
+  const val = unquote(value);
+  if (typeof val === 'string') return Object.fromEntries(Object.keys(DEFAULT_FORMATS).map((k) => [k, val]));
+  const out = {};
+  for (const pair of val ?? []) {
+    const kind = name(pair[0]);
+    const f = pair.tail ?? pair[1];
+    if (!(kind in DEFAULT_FORMATS)) throw new Error(`${kind ?? 'That'} is not a view with a prefix format`);
+    if (typeof f !== 'string') throw new Error('A prefix format is a string');
+    out[kind] = f;
+  }
+  return out;
+}
+
 /**
  * The agenda display settings in the text of an init file: setq of org-agenda-prefix-format (an alist from agenda, todo, tags
  * and search to a format) and org-agenda-category-icon-alist (a category regexp and an icon: a list holding a string for text, or a file name).
@@ -75,13 +90,7 @@ export function parseAgendaSettings(text) {
       const v = name(form[i]);
       const val = unquote(form[i + 1]);
       if (v === 'org-agenda-prefix-format') {
-        for (const pair of val ?? []) {
-          const kind = name(pair[0]);
-          const f = pair.tail ?? pair[1];
-          if (!(kind in DEFAULT_FORMATS)) throw new Error(`${kind ?? 'That'} is not a view with a prefix format`);
-          if (typeof f !== 'string') throw new Error('A prefix format is a string');
-          out.formats[kind] = f;
-        }
+        Object.assign(out.formats, formatsOf(val));
       } else if (v === 'org-agenda-category-icon-alist') {
         out.icons = (val ?? []).map((rule) => {
           if (typeof rule[0] !== 'string') throw new Error('An icon rule starts with a category regexp');

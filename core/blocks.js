@@ -2,10 +2,24 @@
 // Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.223, 435 probes); no Emacs or Org source was read.
 
 import { readForms, isSym } from './lisp-read.js';
+import { DEFAULT_RULES, RULES, readRule, weekStart } from './agenda-rules.js';
+import { logSpec } from './agenda-log.js';
+import { strategyOf } from './agenda-sort.js';
+import { formatsOf, DEFAULT_FORMATS } from './prefix.js';
+import { gridOf } from './timegrid.js';
 import { agenda, todoList, tagsView, searchView, stuckView, entryText, skipFunction } from './agenda.js';
 
 const TYPES = new Set(['agenda', 'alltodo', 'todo', 'tags', 'tags-todo', 'search', 'stuck']);
-/** Settings a block may carry; any other would be dropped without a word, so it is an error. */
+const isRule = (name) => Object.hasOwn(RULES, name) && !SETTINGS.has(name);
+/** How the line of an entry looks and sorts: variable -> its value for the views. */
+const LINE = {
+  'org-agenda-prefix-format': (v) => formatsOf(v),
+  'org-agenda-sorting-strategy': (v) => strategyOf(v),
+  'org-agenda-tags-column': (v) => { if (!Number.isInteger(Number(v)) || v === null) throw new Error('Expected a column'); return Number(v); },
+  'org-agenda-time-grid': (v) => gridOf(v),
+  'org-agenda-current-time-string': (v) => { if (typeof v !== 'string') throw new Error('Expected a string'); return v; },
+  'org-agenda-show-current-time-in-grid': (v) => v !== null,
+};
 const SETTINGS = new Set(['org-agenda-overriding-header', 'org-agenda-block-separator', 'org-agenda-compact-blocks', 'org-agenda-span', 'org-agenda-start-day', 'org-agenda-use-time-grid', 'org-agenda-skip-function']);
 const DEFAULT_SEPARATOR = '='.repeat(79);
 
@@ -55,19 +69,37 @@ function skipOf(raw, where) {
   return { which: SKIPS[name], conditions };
 }
 
-function settingsOf(list, where) {
+/** Emacs 30.1 takes these in the settings of one block and gives them no effect there; in the settings of the whole command they count (conformance round 246). */
+const IGNORED = new Set(['org-agenda-start-with-log-mode', 'org-agenda-start-with-clockreport-mode', 'org-agenda-tags-column']);
+
+/** org-agenda-files in a command: the names of the files, with (list "a" "b") read as well. */
+function filesOf(v, where) {
+  const list = Array.isArray(v) && isSym(v[0], 'list') ? v.slice(1) : v ?? [];
+  if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) throw new Error(`${where}: org-agenda-files is a list of file names`);
+  return list;
+}
+
+/** Every file that the blocks of a command name in org-agenda-files. */
+export const filesNamed = (command) => [...new Set([command, ...command.blocks].flatMap((b) => b.settings.get('org-agenda-files') ?? []))];
+
+function settingsOf(list, where, block = false) {
   const out = new Map();
   for (const item of list ?? []) {
     if (!Array.isArray(item) || !isSym(item[0])) throw new Error(`${where}: a setting is a list of a variable and a value`);
-    if (!SETTINGS.has(item[0].sym)) throw new Error(`${where}: ${item[0].sym} is not supported in a custom agenda command`);
-    out.set(item[0].sym, item[0].sym === 'org-agenda-skip-function' ? skipOf(item[1], where) : valueOf(item[1]));
+    const name = item[0].sym;
+    if (block && IGNORED.has(name)) continue;
+    if (name === 'org-agenda-files') { out.set(name, filesOf(unquote(item[1] ?? null), where)); continue; }
+    const read = isRule(name) ? (v) => readRule(name, v) : LINE[name];
+    if (!read && !SETTINGS.has(name)) throw new Error(`${where}: ${name} is not supported in a custom agenda command`);
+    if (!read) { out.set(name, name === 'org-agenda-skip-function' ? skipOf(item[1], where) : valueOf(item[1])); continue; }
+    try { out.set(name, read(unquote(item[1] ?? null))); } catch (e) { throw new Error(`${where}: ${name}: ${e.message}`); }
   }
   return out;
 }
 
 const blockOf = (form, where) => {
   if (!Array.isArray(form) || !isSym(form[0]) || !TYPES.has(form[0].sym)) throw new Error(`${where}: ${isSym(form?.[0]) ? form[0].sym : 'a block'} is not a block type this agenda has (agenda, alltodo, todo, tags, tags-todo, search, stuck)`);
-  return { type: form[0].sym, arg: typeof form[1] === 'string' ? form[1] : '', settings: settingsOf(form[2], where) };
+  return { type: form[0].sym, arg: typeof form[1] === 'string' ? form[1] : '', settings: settingsOf(form[2], where, true) };
 };
 
 /**
@@ -99,7 +131,7 @@ export function parseCommands(text) {
 const separatorLine = (v) => (v === null ? null : typeof v === 'string' ? v : v?.ch !== undefined ? v.ch.repeat(79) : DEFAULT_SEPARATOR);
 
 /** The start of an agenda block from org-agenda-start-day: nil, "today", "+2d", "-1w" or a date. */
-function startOf(value, today) {
+export function startOf(value, today) {
   if (value === null || value === undefined) return null;
   const rel = /^([+-]?\d+)([dwmy]?)$/.exec(value);
   if (/^today$/i.test(value)) return today;
@@ -110,23 +142,46 @@ function startOf(value, today) {
   throw new Error(`Cannot read the start day ${value}`);
 }
 
-const mondayOf = (d) => new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000);
+/** The options of one block: those of the agenda, with the variables the command and the block set in place of the person's settings. */
+function optionsFor(o, own, env) {
+  const set = Object.keys(RULES).filter((n) => isRule(n) && own(n) !== undefined);
+  const line = Object.fromEntries(Object.keys(LINE).map((n) => [n, own(n)]));
+  if (!set.length && Object.values(line).every((v) => v === undefined)) return o;
+  const rules = { ...(o.rules ?? DEFAULT_RULES), ...Object.fromEntries(set.map((n) => [n, own(n)])) };
+  const out = { ...o, rules };
+  if (set.includes('org-agenda-skip-archived-trees')) out.archived = !rules['org-agenda-skip-archived-trees'];
+  if (set.some((n) => /-log-mode/.test(n))) out.log = logSpec(own('org-agenda-start-with-log-mode') === undefined ? env.log ?? null : rules['org-agenda-start-with-log-mode'], rules);
+  out.prefix = { formats: DEFAULT_FORMATS, icons: [], ...o.prefix, rules };
+  if (line['org-agenda-prefix-format'] !== undefined) out.prefix.formats = { ...out.prefix.formats, ...line['org-agenda-prefix-format'] };
+  if (line['org-agenda-tags-column'] !== undefined) out.prefix.tagsColumn = line['org-agenda-tags-column'];
+  if (line['org-agenda-sorting-strategy'] !== undefined) out.sorting = { ...o.sorting, ...line['org-agenda-sorting-strategy'] };
+  if (line['org-agenda-time-grid'] !== undefined) out.grid = line['org-agenda-time-grid'];
+  if (line['org-agenda-current-time-string'] !== undefined) out.nowText = line['org-agenda-current-time-string'];
+  if (line['org-agenda-show-current-time-in-grid'] !== undefined) out.nowShown = line['org-agenda-show-current-time-in-grid'];
+  return out;
+}
 
 /**
  * One command as text and as blocks. `env`: { files, today, now, agendaOpts (the options every view takes), compact, separator, header }.
- * @returns {{ text: string, blocks: { header: string | null, kind: string, view: object }[] }}
+ * `log` is the value log mode is on with. `extra` are the files only a block's org-agenda-files names; a view's entries count in files followed by extra.
+ * `nameOf(name)` is the name a file of the list has in `files` and `extra`;
+ * with `restricted` (the agenda is limited to one file) the lists of files do not count.
+ * @returns {{ text: string, blocks: { header: string | null, kind: string, view: object, prefix: object, rules: object }[] }}
  */
 export function runCommand(command, env) {
   const out = [];
   let text = '';
+  const all = [...env.files, ...(env.extra ?? [])];
   command.blocks.forEach((b, i) => {
     const own = (name) => (b.settings.has(name) ? b.settings.get(name) : command.settings.get(name));
     const s = (name) => (b.settings.has(name) ? b.settings.get(name) : command.settings.has(name) ? command.settings.get(name) : env[{ 'org-agenda-block-separator': 'separator', 'org-agenda-compact-blocks': 'compact', 'org-agenda-overriding-header': 'header' }[name]]);
+    const names = (env.restricted ? undefined : own('org-agenda-files'))?.map(env.nameOf ?? ((n) => n));
+    const files = all.map((f, k) => ((names ? names.includes(f.name) : k < env.files.length) ? f : { ...f, text: '' }));
     const compact = s('org-agenda-compact-blocks') === true;
     const sk = b.settings.has('org-agenda-skip-function') ? b.settings.get('org-agenda-skip-function') : command.settings.get('org-agenda-skip-function');
     const skip = sk ? skipFunction(sk.which, sk.conditions, b.type === 'tags' || b.type === 'tags-todo') : null;
     const override = s('org-agenda-overriding-header');
-    const o = env.agendaOpts ?? {};
+    const o = optionsFor(env.agendaOpts ?? {}, own, env);
     let view;
     let head;
     let body;
@@ -137,19 +192,19 @@ export function runCommand(command, env) {
       if (span === undefined) throw new Error(`org-agenda-span ${JSON.stringify(sp)} is not a span`);
       const given = startOf(own('org-agenda-start-day'), env.today);
       const weekly = span === 'week' || span === 14;
-      const start = given ?? (weekly ? mondayOf(env.today) : env.today);
+      const start = given ?? (weekly ? weekStart(env.today, o.rules ?? DEFAULT_RULES) : env.today);
       const grid = own('org-agenda-use-time-grid') === undefined ? o.timeGrid : own('org-agenda-use-time-grid') !== null;
-      view = agenda(env.files, { ...o, start, span, today: env.today, now: env.now, timeGrid: grid, skip });
+      view = agenda(files, { ...o, start, span, today: env.today, now: env.now, timeGrid: grid, skip });
       const lines = view.text.split('\n');
       head = lines[0];
       body = lines.slice(1).join('\n');
     } else {
-      if (b.type === 'stuck') view = stuckView(env.files, { ...o, spec: env.stuck });
+      if (b.type === 'stuck') view = stuckView(files, { ...o, spec: env.stuck });
       else if (b.type === 'tags' || b.type === 'tags-todo') {
         if (b.arg === '') throw new Error('Invalid match tag');
-        view = tagsView(env.files, { ...o, match: b.arg, todoOnly: b.type === 'tags-todo', skip });
-      } else if (b.type === 'search') { if (b.arg === '') throw new Error('Search words are empty'); view = searchView(env.files, { ...o, words: b.arg, skip }); }
-      else view = todoList(env.files, { ...o, keyword: b.type === 'alltodo' || b.arg === '' ? null : b.arg, skip });
+        view = tagsView(files, { ...o, match: b.arg, todoOnly: b.type === 'tags-todo', skip });
+      } else if (b.type === 'search') { if (b.arg === '') throw new Error('Search words are empty'); view = searchView(files, { ...o, words: b.arg, skip }); }
+      else view = todoList(files, { ...o, keyword: b.type === 'alltodo' || b.arg === '' ? null : b.arg, skip });
       const kind = b.type === 'todo' || b.type === 'alltodo' ? 'todo' : b.type === 'search' ? 'search' : 'tags'; // a stuck block is listed as a tags block is
       head = view.title;
       body = view.entries.map((e) => `${entryText(e, kind, prefix)}\n`).join('');
@@ -163,7 +218,8 @@ export function runCommand(command, env) {
     if (i > 0 && sep !== null) text += `\n${sep}\n`;
     const block = `${first}${body}`;
     text += block.endsWith('\n') || block === '' ? block : `${block}\n`;
-    out.push({ header, kind: b.type, view });
+    const report = b.type === 'agenda' && own('org-agenda-start-with-clockreport-mode') === true;
+    out.push({ header, kind: b.type, view, prefix, report, rules: o.rules ?? DEFAULT_RULES });
   });
   return { text, blocks: out };
 }

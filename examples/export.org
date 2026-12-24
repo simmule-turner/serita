@@ -122,6 +122,34 @@ The same with ~setq~, which replaces any earlier entries: ~(setq org-latex-packa
 
 The line in the exported file is ~\usepackage[document]{ragged2e}~, after the default packages and before any ~#+LATEX_HEADER~ line. For one document only, put ~#+LATEX_HEADER: \usepackage[document]{ragged2e}~ at its top instead.
 
+** Export settings
+Settings, Emacs has three sections for these: Export: ASCII, Export: HTML and Export: LaTeX. As lines in the init file:
+
+#+begin_src emacs-lisp
+(setq org-ascii-text-width 60
+      org-ascii-links-to-notes nil
+      org-html-doctype "html5"
+      org-html-container-element "section"
+      org-html-checkbox-type 'html
+      org-html-postamble "<p>Written by %a, %d</p>"
+      org-latex-src-block-backend 'listings
+      org-latex-tables-booktabs t
+      org-latex-packages-alist '(("" "listings") ("" "booktabs")))
+#+end_src
+
+A block, a table or an image can ask for more. In HTML, ~:textarea t~ puts code in a box the reader can edit; in LaTeX, ~:float wrap~ sets text around a picture and ~<~ and ~>~ in a row that starts with ~/~ draw lines around columns:
+
+#+ATTR_HTML: :textarea t :width 40
+#+begin_src emacs-lisp :exports code
+(message "Edit me in the page")
+#+end_src
+
+| / | <> |  < |  > |
+|   | A  | 10 | 20 |
+|   | B  | 30 | 40 |
+
+Then export this file as text, HTML and LaTeX and compare with the exports before. ~config.org~ has a line for every one.
+
 ** Pictures
 An exported page or LaTeX file names each picture by the path in its link, so the picture must be at that path beside the exported file. A link ~[[file:diagrams/overview.png]]~ needs a ~diagrams~ folder with ~overview.png~ in it next to the ~.html~ or ~.tex~ file. Copy the folder, keeping its name; LaTeX stops with "Unable to load picture" when it is missing. The examples folder has ~diagrams/overview.png~ and ~data/meeting-notes/whiteboard.jpg~ for this.
 

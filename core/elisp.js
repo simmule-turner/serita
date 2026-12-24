@@ -12,6 +12,7 @@ import { installForms } from './lisp-forms.js';
 import { moreLib, timeSeconds } from './lisp-more.js';
 import { pretty as ppText } from './lisp-pp.js';
 import { propertiesOf, setProperty, deleteProperty } from './properties.js';
+import { propertyValue } from './property-get.js';
 import { tagsOf } from './inherit.js';
 
 export { ElispError };
@@ -177,15 +178,12 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     },
     'org-entry-get': (pom, property, inherit = null, literalNil = null) => {
       if (pom !== null && typeof pom !== 'number') bad('error org-entry-get: a position or nil is expected');
-      const h = headingAt(pom ?? buf.pt);
-      if (!h) return null;
+      const h = headingAt(pom ?? buf.pt); // none before the first heading: the file's own properties
       const name = str(property).toUpperCase();
-      if (name === 'PRIORITY' && h.priority) return h.priority;
+      if (name === 'PRIORITY' && h?.priority) return h.priority;
       if (['TODO', 'PRIORITY', 'ITEM', 'TAGS', 'ALLTAGS', 'CATEGORY', 'FILE', 'BLOCKED', 'CLOSED', 'DEADLINE', 'SCHEDULED', 'TIMESTAMP', 'TIMESTAMP_IA', 'LEVEL', 'CLOCKSUM', 'ANYTIME'].includes(name)) bad(`error org-entry-get: the special property ${name} is not supported`);
-      const own = (x) => { const all = propertiesOf(buf.text, x.line); const base = all.find(([k]) => k.toUpperCase() === name); if (!base) return undefined; return [base[1], ...all.filter(([k]) => k.toUpperCase() === `${name}+`).map(([, v]) => v)].join(' '); };
-      let v = own(h);
-      if (v === undefined && inherit !== null && sym(inherit) !== 'selective') for (let x = h.parent; x && v === undefined; x = x.parent) v = own(x);
-      return v === undefined || (v === 'nil' && !truthy(literalNil)) ? null : v;
+      const v = propertyValue(buf.text, h, name, inherit === null ? false : sym(inherit) === 'selective' ? 'selective' : true);
+      return v === null || (v === 'nil' && !truthy(literalNil)) ? null : v;
     },
     'org-entry-properties': (pom, which = null) => {
       if (typeof which !== 'string') bad('error org-entry-properties: only one named property is supported');

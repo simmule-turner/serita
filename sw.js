@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.103';
+const VERSION = '0.17.104';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -96,6 +96,10 @@ const FILES = [
   'core/names.js',
   'core/agenda.js',
   'core/agenda-filter.js',
+  'core/agenda-keys.js',
+  'core/agenda-log.js',
+  'core/agenda-rows.js',
+  'core/agenda-rules.js',
   'core/diary.js',
   'core/contacts.js',
   'core/contactbook.js',
@@ -111,12 +115,16 @@ const FILES = [
   'core/export-html.js',
   'core/export-latex.js',
   'core/export-ascii.js',
+  'core/export-rows.js',
+  'core/export-vars.js',
   'core/entities-ascii.js',
   'core/dictionary.js',
   'core/export-slides.js',
   'core/export-ics.js',
   'core/filevars.js',
   'core/setupfile.js',
+  'core/property-get.js',
+  'core/speedkeys.js',
   'core/import-ics.js',
   'core/vcard.js',
   'core/attach.js',

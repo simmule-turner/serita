@@ -6,6 +6,9 @@
 import { parseStrategy } from './agenda-sort.js';
 import { parseCode } from './priority.js';
 import { parseTimeGrid } from './timegrid.js';
+import { RULES, readRule } from './agenda-rules.js';
+import { EXPORT_VARS, readExportVar } from './export-vars.js';
+import { userKeys } from './speedkeys.js';
 import { readForms, isSym } from './lisp-read.js';
 import { makeLisp } from './elisp.js';
 import { isFlo, floatText } from './lisp-num.js';
@@ -131,6 +134,11 @@ const SIMPLE = {
   'org-startup-with-inline-images': ['org-startup-with-inline-images', bool],
   'org-image-actual-width': ['org-image-actual-width', (v) => (v === null ? 'nil' : v === true ? 't' : printLisp(v.quote ?? v))],
   'org-display-remote-inline-images': ['org-display-remote-inline-images', word],
+  ...Object.fromEntries(Object.keys(RULES).map((n) => [n, [n, (v) => { const t = printLisp(v); readRule(n, readForms(t, { integers: true })[0]); return t; }]])),
+  ...Object.fromEntries(Object.keys(EXPORT_VARS).map((n) => [n, [n, (v) => { const t = printLisp(v); readExportVar(n, readForms(t, { integers: true })[0]); return t; }]])),
+  'org-use-speed-commands': ['org-use-speed-commands', bool],
+  'org-speed-commands': ['org-speed-commands', (v) => { const t = printLisp(v); userKeys(t); return t; }],
+  'org-use-property-inheritance': ['org-use-property-inheritance', (v) => (v === true ? 't' : v === null ? 'nil' : typeof v === 'string' ? JSON.stringify(v) : strings(v).join(' '))],
   'org-use-tag-inheritance': ['org-use-tag-inheritance', (v) => (v === true ? 't' : v === null ? 'nil' : typeof v === 'string' ? JSON.stringify(v) : strings(v).join(' '))],
   'org-tags-exclude-from-inheritance': ['org-tags-exclude-from-inheritance', (v) => strings(v).join(' ')],
   'org-attach-id-dir': ['org-attach-id-dir', text],

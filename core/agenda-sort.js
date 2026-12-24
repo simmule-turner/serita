@@ -27,9 +27,13 @@ export const usesDefault = (strategy) => !strategy;
  */
 export function parseStrategy(text) {
   if (!text || !text.trim() || text.trim() === 'nil') return null;
-  let form = readForms(text)[0];
+  return strategyOf(readForms(text)[0]);
+}
+/** The strategy of a Lisp value: a list for each view, or one list of keys for every view. */
+export function strategyOf(form) {
   if (form && form.quote !== undefined) form = form.quote;
   if (!Array.isArray(form)) throw new Error('Expected a list such as ((agenda priority-down))');
+  if (form.length && form.every((k) => isSym(k))) return strategyOf(VIEWS.map((v) => [{ sym: v }, ...form]));
   const out = {};
   for (const item of form) {
     if (!Array.isArray(item) || !isSym(item[0])) throw new Error('Each item starts with a view: agenda, todo, tags or search');

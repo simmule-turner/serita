@@ -87,6 +87,110 @@ Hide a habit scheduled more than this many days ago; ~nil~ shows it however late
 The function the keys ~user-defined-up~ and ~user-defined-down~ of the sorting strategy call with the text of two lines; it returns a negative number to put the first line first, a positive one to put the second first, or nil for no preference. A name, a quoted name or a ~lambda~; a function the init file defines with ~defun~ works. The line is what the agenda shows. Settings: User-defined sort function.
 ** org-agenda-tags-column
 Where the tags of a headline go in an agenda line: a negative number is the column they end at, a positive number the column they start at, ~auto~ (79 here) the default. Settings: Agenda tag column.
+** org-deadline-warning-days
+How many days before a deadline today’s agenda starts to warn of it. Default 14. A deadline with its own period (~-3d~) uses that; 0 turns every warning off, and a negative number counts for all deadlines whatever their own period says. Settings: Deadline warning days. In the init file: ~(setq org-deadline-warning-days 5)~.
+** org-scheduled-delay-days
+How many days after its date a scheduled entry first shows. Default 0. An entry with its own delay (~--2d~) uses that; a negative number counts for all entries. Settings: Scheduled delay days. In the init file: ~(setq org-scheduled-delay-days 2)~.
+** org-agenda-skip-scheduled-if-done
+t leaves finished entries out on the day they are scheduled. Default nil. Settings: Done: scheduled. In the init file: ~(setq org-agenda-skip-scheduled-if-done t)~.
+** org-agenda-skip-deadline-if-done
+t leaves finished entries out on their deadline. Default nil. Settings: Done: deadlines. In the init file: ~(setq org-agenda-skip-deadline-if-done t)~.
+** org-agenda-skip-timestamp-if-done
+t leaves finished entries out on the days of their timestamps. Default nil. Settings: Done: timestamps. In the init file: ~(setq org-agenda-skip-timestamp-if-done t)~.
+** org-agenda-skip-scheduled-if-deadline-is-shown
+t shows an entry once on a day when its deadline shows there too; ~not-today~ keeps the scheduled line on the day it is scheduled for; ~repeated-after-deadline~ hides the repeats after the deadline. Default nil. Settings: Scheduled, if deadline shows. In the init file: ~(setq org-agenda-skip-scheduled-if-deadline-is-shown t)~.
+** org-agenda-skip-deadline-prewarning-if-scheduled
+t gives no early warning of a deadline when the entry is scheduled; ~pre-scheduled~ gives none until the scheduled date; a number is the most days to warn before. Default nil. Settings: Early warning if scheduled. In the init file: ~(setq org-agenda-skip-deadline-prewarning-if-scheduled 'pre-scheduled)~.
+** org-agenda-dim-blocked-tasks
+How an entry shows that an open child, an earlier entry under an ~:ORDERED:~ heading or an open checkbox blocks: t dims it, ~invisible~ hides it, nil shows it as any other. It counts with ~org-enforce-todo-dependencies~ or ~org-enforce-todo-checkbox-dependencies~ on. Default t. Settings: Blocked entries. In the init file: ~(setq org-agenda-dim-blocked-tasks 'invisible)~.
+** org-agenda-skip-comment-trees
+nil shows headings that start with COMMENT, and those below them. Default t. Settings: COMMENT trees. In the init file: ~(setq org-agenda-skip-comment-trees nil)~.
+** org-agenda-skip-scheduled-delay-if-deadline
+t ignores the delay of a scheduled date (~--2d~) when the entry has a deadline. ~post-deadline~ and a number do the same. Default nil. Settings: Delay, if a deadline. In the init file: ~(setq org-agenda-skip-scheduled-delay-if-deadline t)~.
+** org-agenda-skip-additional-timestamps-same-entry
+t shows an entry once a day, however many plain timestamps it has for that day. Default nil. Settings: Further timestamps. In the init file: ~(setq org-agenda-skip-additional-timestamps-same-entry t)~.
+** org-agenda-max-effort
+The minutes of effort a view shows at most: entries are counted in their order, and one that takes the sum past the number is left out. Entries without an effort are left out too. A number, or a number for each view. Default nil. Settings: Most effort. In the init file: ~(setq org-agenda-max-effort '((todo . 120)))~.
+** org-tags-match-list-sublevels
+What a tags search does with matches below a match: t lists them, ~indented~ puts a dot before them for each level, nil leaves them out. Default t. Settings: Tag search: below a match. In the init file: ~(setq org-tags-match-list-sublevels 'indented)~.
+** org-agenda-remove-timeranges-from-blocks
+t leaves a range of dates out of the heading on the days between its first and its last. Default nil. Settings: Dates of a range. In the init file: ~(setq org-agenda-remove-timeranges-from-blocks t)~.
+** org-agenda-search-headline-for-time
+A time written in a heading (~10:30~, ~9am~, ~14:00-15:30~) is the time of its entry when the timestamp has none. nil turns that off. Default t. Settings: Time in the heading. In the init file: ~(setq org-agenda-search-headline-for-time nil)~.
+** org-agenda-remove-times-when-in-prefix
+Whether a time taken from the heading leaves its text: t removes it, ~beg~ only at the start of the heading, nil keeps it. Default t. Settings: Time stays in the heading. In the init file: ~(setq org-agenda-remove-times-when-in-prefix nil)~.
+** org-agenda-todo-ignore-timestamp
+Leaves entries with a timestamp out of the TODO list: ~all~, ~past~ (today and before), ~future~, or a number of days: 3 leaves out those 3 or more days ahead, -3 those 3 or more days ago. Default nil. Settings: Ignore timestamps. In the init file: ~(setq org-agenda-todo-ignore-timestamp 'future)~.
+** org-agenda-skip-archived-trees
+nil shows entries under a heading with the ARCHIVE tag. Default t. Settings: Archived trees. In the init file: ~(setq org-agenda-skip-archived-trees nil)~.
+** org-agenda-show-all-dates
+nil leaves out the days with nothing on them. Default t. Settings: Days without entries. In the init file: ~(setq org-agenda-show-all-dates nil)~.
+** org-agenda-show-future-repeats
+nil shows no repeats after today; ~next~ shows only the next one. Default t, every repeat. Settings: Future repeats. In the init file: ~(setq org-agenda-show-future-repeats 'next)~.
+** org-agenda-prefer-last-repeat
+t counts a late repeating entry from its last repeat, so it shows as due today and not as many days late; a list of TODO states does that for those states. Default nil. Settings: Count from last repeat. In the init file: ~(setq org-agenda-prefer-last-repeat t)~.
+** org-agenda-entry-types
+The kinds of entry an agenda shows: a list of ~:scheduled~, ~:deadline~, ~:timestamp~ and ~:sexp~; ~:scheduled*~ and ~:deadline*~ take only those with a time. Default nil, all. Settings: Entry types. In the init file: ~(setq org-agenda-entry-types '(:deadline :scheduled))~.
+** org-agenda-include-deadlines
+nil leaves deadlines out of the agenda. Default t. Settings: Deadlines. In the init file: ~(setq org-agenda-include-deadlines nil)~.
+** org-agenda-include-inactive-timestamps
+t shows entries on the days of their inactive timestamps too. Default nil. Settings: Inactive timestamps. In the init file: ~(setq org-agenda-include-inactive-timestamps t)~.
+** org-agenda-timegrid-use-ampm
+t writes times as 2:00pm. Default nil, 14:00. Settings: AM and PM. In the init file: ~(setq org-agenda-timegrid-use-ampm t)~.
+** org-agenda-time-leading-zero
+t writes 08:00 for 8:00. Default nil. Settings: Leading zero. In the init file: ~(setq org-agenda-time-leading-zero t)~.
+** org-agenda-default-appointment-duration
+The minutes an entry with only a start time lasts; its end shows in the agenda. Default nil, no end. Settings: Default duration. In the init file: ~(setq org-agenda-default-appointment-duration 60)~.
+** org-agenda-scheduled-leaders
+The labels of scheduled entries: on their day, and when late (~%d~ is the days). Settings: Scheduled labels. In the init file: ~(setq org-agenda-scheduled-leaders '("S: " "S%2dx: "))~.
+** org-agenda-deadline-leaders
+The labels of deadlines: on their day, ahead and past (~%d~ is the days). Settings: Deadline labels. In the init file: ~(setq org-agenda-deadline-leaders '("Due: " "In %d: " "%d ago: "))~.
+** org-agenda-timerange-leaders
+The labels of a range of dates: a range within one day, and one over several, with the day’s number and the number of days. Settings: Range labels. In the init file: ~(setq org-agenda-timerange-leaders '("" "[%d of %d] "))~.
+** org-agenda-format-date
+How the line of a day is written, in the codes of ~format-time-string~. Settings: Date line. In the init file: ~(setq org-agenda-format-date "%Y-%m-%d %a")~.
+** org-agenda-remove-tags
+t shows no tags in the agenda; ~prefix~ leaves them out only where the line format already shows one. Default nil. Settings: Tags. In the init file: ~(setq org-agenda-remove-tags t)~.
+** org-agenda-hide-tags-regexp
+A regexp: the tags it matches are not shown. Default nil. Settings: Hide tags matching. In the init file: ~(setq org-agenda-hide-tags-regexp "^@")~.
+** org-agenda-show-inherited-tags
+nil shows only a heading’s own tags; a list of ~agenda~, ~todo~ and ~search~ shows inherited tags in those views only. Default t. Settings: Inherited tags. In the init file: ~(setq org-agenda-show-inherited-tags nil)~.
+** org-agenda-todo-keyword-format
+How the TODO state is written before the heading: ~%-10s~ pads it to ten columns, and an empty text leaves it out. Default ~%-1s~. Settings: TODO state format. In the init file: ~(setq org-agenda-todo-keyword-format "%-6s")~.
+** org-agenda-max-entries
+The most entries a day or a list shows: a number, or a list by view. A negative number keeps the time grid. Default nil, no limit. Settings: Most entries. In the init file: ~(setq org-agenda-max-entries '((agenda . 10) (todo . 30)))~.
+** org-agenda-max-todos
+The most TODO entries a day or a list shows. A positive number leaves out the entries without a state, a negative one keeps them. Default nil. Settings: Most TODO entries. In the init file: ~(setq org-agenda-max-todos -5)~.
+** org-agenda-max-tags
+The most tagged entries a day or a list shows, positive or negative as above. Default nil. Settings: Most tagged entries. In the init file: ~(setq org-agenda-max-tags -5)~.
+** org-agenda-start-on-weekday
+The day a week or two-week agenda starts on, 0 for Sunday; nil starts today. Default 1, Monday. Settings: Week starts on. In the init file: ~(setq org-agenda-start-on-weekday 0)~.
+** org-agenda-start-day
+The day the agenda opens at: ~"+2d"~, ~"-1w"~ or a date. Default nil, today. Settings: Start day. In the init file: ~(setq org-agenda-start-day "+1d")~.
+** org-agenda-span
+What the agenda opens with: ~day~, ~week~, ~fortnight~, ~month~, ~year~ or a number of days. Default ~week~. Settings: Span. In the init file: ~(setq org-agenda-span 'day)~.
+** org-agenda-todo-list-sublevels
+nil lists only the topmost entry of a TODO inside a TODO. Default t. Settings: TODO inside a TODO. In the init file: ~(setq org-agenda-todo-list-sublevels nil)~.
+** org-agenda-todo-ignore-scheduled
+Leaves scheduled entries out of the TODO list: t or ~all~ every one, ~past~ those due today or before, ~future~ those still to come, a number those at least so many days ahead (negative: behind). Default nil. Settings: Ignore scheduled. In the init file: ~(setq org-agenda-todo-ignore-scheduled 'future)~.
+** org-agenda-todo-ignore-deadlines
+Leaves entries with a deadline out of the TODO list: ~all~, ~past~, ~future~, ~near~ (or t) those within the warning days, ~far~ those beyond them, or a number of days. Default nil. Settings: Ignore deadlines. In the init file: ~(setq org-agenda-todo-ignore-deadlines 'far)~.
+** org-agenda-todo-ignore-with-date
+t leaves every entry with a date out of the TODO list. Default nil. Settings: Ignore dated entries. In the init file: ~(setq org-agenda-todo-ignore-with-date t)~.
+** org-agenda-tags-todo-honor-ignore-options
+t applies the three settings above to a tags search of TODO entries too. Default nil. Settings: Same in tag searches. In the init file: ~(setq org-agenda-tags-todo-honor-ignore-options t)~.
+** org-agenda-start-with-log-mode
+t opens the agenda in log mode, which adds what was closed and clocked each day; ~only~ shows nothing else, ~clockcheck~ only the clocks, and a list picks from ~closed~, ~clock~ and ~state~. Default nil. Settings: Log mode. In the init file: ~(setq org-agenda-start-with-log-mode t)~.
+** org-agenda-log-mode-items
+What log mode adds: a list of ~closed~, ~clock~ and ~state~ (changes of TODO state). Default ~(closed clock)~. Settings: Log items. In the init file: ~(setq org-agenda-log-mode-items '(closed clock state))~.
+** org-agenda-log-mode-add-notes
+nil leaves out the note of a clock or a state change in log mode. Default t. Settings: Log notes. In the init file: ~(setq org-agenda-log-mode-add-notes nil)~.
+** org-agenda-inactive-leader
+The label of an entry shown for an inactive timestamp. Default ~[~. Settings: Inactive label.
+** org-agenda-start-with-clockreport-mode
+t opens the agenda with a clock report under it: the time clocked on the days shown, by file and heading. Default nil. Settings: Clock report. In the init file: ~(setq org-agenda-start-with-clockreport-mode t)~.
+** org-agenda-clockreport-parameter-plist
+What the clock report shows, as the parameters of a clock table: ~:maxlevel 1~ keeps to the top headings. Default ~(:link t :maxlevel 2)~. Settings: Clock report options. In the init file: ~(setq org-agenda-clockreport-parameter-plist '(:maxlevel 1))~.
 ** org-agenda-time-grid
 The layout of the time grid: ~((FLAGS) (TIMES) FILL LINE)~, for example ~((daily today require-timed) (800 1000 1200 1400 1600 1800 2000) "......" "----------------")~. ~daily~ shows it on a day agenda, ~weekly~ on a longer one, ~today~ on today's date; ~require-timed~ keeps it from days with no timed entry; ~remove-match~ leaves out a grid line at the time of an entry. Times are written as 900 or 1330. Settings: Time grid layout.
 ** org-agenda-current-time-string
@@ -113,6 +217,12 @@ Files that Search in the agenda reads besides the agenda files, any storage name
 The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar read for birthdays. Settings: Contacts files.
 ** org-tags-exclude-from-inheritance
 Tags a heading's children do not inherit, as a list. Default: none. Settings: Tags that are not inherited.
+** org-use-speed-commands
+t makes plain letters commands when the cursor is at the start of a heading or of a ~#+begin_src~ line in the Text view with Emacs keys on. Default nil. ~?~ lists them. Settings: Speed keys. In the init file: ~(setq org-use-speed-commands t)~.
+** org-speed-commands
+Speed keys of your own: a list of pairs of a key and the name of a command. They come before the usual ones. Settings: Own speed keys. In the init file: ~(setq org-speed-commands '(("z" . org-priority-up)))~.
+** org-use-property-inheritance
+Whether searches look for a property above an entry too: t for every property, a list of names, or a regexp. Default nil. Settings: Property inheritance. In the init file: ~(setq org-use-property-inheritance '("Client" "Project"))~.
 ** org-use-tag-inheritance
 ~t~ lets a heading inherit the tags of its parents, ~nil~ turns inheritance off, a regexp limits it to the tags that match. Default: ~t~. Settings: Tag inheritance.
 * Alerts
@@ -203,6 +313,260 @@ Settings, Emacs, Export.
 HTML for the head of every HTML export, on one line, or the name of a file that holds it. A ~#+HTML_HEAD:~ line in a document replaces it. Default: none. Settings: HTML head.
 ** org-latex-packages-alist
 Packages added to every LaTeX export, after the default packages and before any ~#+LATEX_HEADER:~ line. A cell is ~("options" "package" snippet-flag compilers)~, written ~\usepackage[options]{package}~, and left out when a compilers list does not name the compiler; a string is inserted as it is. ~(add-to-list 'org-latex-packages-alist '("document" "ragged2e" t))~ sets the text ragged-right. Default: none. Settings: LaTeX packages.
+* Export: ASCII
+Settings, Emacs, Export: ASCII. A line in the document, such as ~#+ATTR_HTML:~, goes before the setting.
+** org-ascii-bullets
+The characters before headings deeper than the ~H:~ option, one list for each character set. Default: ~'((ascii ?* ?+ ?-) (latin1 ?§ ?¶) (utf-8 ?◊))~. Settings: Bullets for low headings. In the init file: ~(setq org-ascii-bullets '((ascii ?+ ?-)))~.
+** org-ascii-caption-above
+t puts a caption above its table or listing instead of below it. Values: ~nil~, ~t~. Default: ~nil~. Settings: Captions. In the init file: ~(setq org-ascii-caption-above t)~.
+** org-ascii-indented-line-width
+Columns added before the first line of a paragraph, except at the start of a section and in a list. Default: ~0~. Settings: First-line indentation. In the init file: ~(setq org-ascii-indented-line-width 2)~.
+** org-ascii-headline-spacing
+Blank lines after a heading and after its text, as a pair. Default: ~'(1 . 2)~. Settings: Heading spacing. In the init file: ~(setq org-ascii-headline-spacing '(1 . 1))~.
+** org-ascii-underline
+The characters under headings, by level, one list for each character set. Default: an equals sign, a tilde and a hyphen for ascii. Settings: Heading underlines. In the init file: ~(setq org-ascii-underline '((ascii ?- ?-)))~.
+** org-ascii-global-margin
+Columns before every line. Default: ~0~. Settings: Left margin. In the init file: ~(setq org-ascii-global-margin 3)~.
+** org-ascii-links-to-notes
+nil writes the address of a link in the text instead of listing it after the section. Values: ~t~, ~nil~. Default: ~t~. Settings: Links. In the init file: ~(setq org-ascii-links-to-notes nil)~.
+** org-ascii-list-margin
+Columns before the items of a list. Default: ~0~. Settings: List margin. In the init file: ~(setq org-ascii-list-margin 3)~.
+** org-ascii-paragraph-spacing
+Blank lines between two paragraphs: auto keeps those of the text. Default: ~'auto~. Settings: Paragraph spacing. In the init file: ~(setq org-ascii-paragraph-spacing 1)~.
+** org-ascii-quote-margin
+Columns on both sides of a quote, and before a verse. Default: ~6~. Settings: Quote margin. In the init file: ~(setq org-ascii-quote-margin 8)~.
+** org-ascii-inner-margin
+Columns before the text under a heading. Default: ~2~. Settings: Section margin. In the init file: ~(setq org-ascii-inner-margin 4)~.
+** org-ascii-text-width
+Columns a line may take. Default: ~72~. Settings: Text width. In the init file: ~(setq org-ascii-text-width 60)~.
+** org-ascii-verbatim-format
+What surrounds =verbatim= and ~code~ text; ~%s~ is the text. Default: ~"`%s'"~. Settings: Verbatim format. In the init file: ~(setq org-ascii-verbatim-format "<%s>")~.
+* Export: General
+Settings, Emacs, Export: General. A line in the document, such as ~#+ATTR_HTML:~, goes before the setting.
+** org-export-with-archived-trees
+What is left of an archived tree. ~arch:~ in ~#+OPTIONS:~ says it for one document. Values: ~headline~, ~t~, ~nil~. Default: ~'headline~. Settings: Archived trees. In the init file: ~(setq org-export-with-archived-trees nil)~.
+** org-export-with-author
+nil leaves the author out. ~author:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Author. In the init file: ~(setq org-export-with-author nil)~.
+** org-export-with-broken-links
+What a link to nothing does: stop the export, show a mark, or be left out. ~broken-links:~ in ~#+OPTIONS:~ says it for one document. Values: ~nil~, ~mark~, ~t~. Default: ~nil~. Settings: Broken links. In the init file: ~(setq org-export-with-broken-links 'mark)~.
+** org-export-with-creator
+t names the program that made the file. ~creator:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Creator. In the init file: ~(setq org-export-with-creator t)~.
+** org-export-with-date
+nil leaves the date out. ~date:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Date. In the init file: ~(setq org-export-with-date nil)~.
+** org-export-with-drawers
+t for all, nil for none, or a list of names, which ~not~ turns around. ~d:~ in ~#+OPTIONS:~ says it for one document. Default: ~'(not "LOGBOOK")~. Settings: Drawers. In the init file: ~(setq org-export-with-drawers nil)~.
+** org-export-with-email
+t adds your email address. ~email:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Email. In the init file: ~(setq org-export-with-email t)~.
+** org-export-with-emphasize
+nil leaves the marks of ~*bold*~ and the like as they are. ~*:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Emphasis. In the init file: ~(setq org-export-with-emphasize nil)~.
+** org-export-with-entities
+nil leaves ~\alpha~ and the like as they are. ~e:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Entities. In the init file: ~(setq org-export-with-entities nil)~.
+** org-export-exclude-tags
+Headings with one of these tags are left out. ~#+EXCLUDE_TAGS:~ replaces it. Default: ~'("noexport")~. Settings: Excluded tags. In the init file: ~(setq org-export-exclude-tags '("noexport" "private"))~.
+** org-export-with-fixed-width
+nil leaves out lines that start with a colon. ~::~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Fixed-width lines. In the init file: ~(setq org-export-with-fixed-width nil)~.
+** org-export-with-footnotes
+nil leaves footnotes out. ~f:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Footnotes. In the init file: ~(setq org-export-with-footnotes nil)~.
+** org-export-headline-levels
+The levels that become sections; deeper ones become list items. ~H:~ in ~#+OPTIONS:~ says it for one document. Default: ~3~. Settings: Heading levels. In the init file: ~(setq org-export-headline-levels 4)~.
+** org-export-with-section-numbers
+nil for none, or the number of levels that have one. ~num:~ in ~#+OPTIONS:~ says it for one document. Default: ~t~. Settings: Heading numbers. In the init file: ~(setq org-export-with-section-numbers nil)~.
+** org-export-default-language
+The language of words such as Table of Contents. ~#+LANGUAGE:~ replaces it. Default: ~"en"~. Settings: Language. In the init file: ~(setq org-export-default-language "de")~.
+** org-export-with-latex
+What becomes of LaTeX math in ASCII and LaTeX exports. ~tex:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~verbatim~, ~nil~. Default: ~t~. Settings: LaTeX math. In the init file: ~(setq org-export-with-latex 'verbatim)~.
+** org-export-preserve-breaks
+t keeps every line break. ~\n:~ in ~#+OPTIONS:~ says it for one document. Values: ~nil~, ~t~. Default: ~nil~. Settings: Line breaks. In the init file: ~(setq org-export-preserve-breaks t)~.
+** org-export-with-planning
+t shows SCHEDULED, DEADLINE and CLOSED. ~p:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Planning lines. In the init file: ~(setq org-export-with-planning t)~.
+** org-export-with-priority
+t shows the priority of a heading. ~pri:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Priorities. In the init file: ~(setq org-export-with-priority t)~.
+** org-export-with-properties
+t for all, or a list of names. ~prop:~ in ~#+OPTIONS:~ says it for one document. Default: ~nil~. Settings: Properties. In the init file: ~(setq org-export-with-properties '("Effort"))~.
+** org-export-select-tags
+When a heading has one of these tags, only such headings are exported. ~#+SELECT_TAGS:~ replaces it. Default: ~'("export")~. Settings: Selected tags. In the init file: ~(setq org-export-select-tags '("export"))~.
+** org-export-with-smart-quotes
+t turns straight quotes into those of the language. ~':~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Smart quotes. In the init file: ~(setq org-export-with-smart-quotes t)~.
+** org-export-with-special-strings
+nil leaves -- and ... as they are. ~-:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Special strings. In the init file: ~(setq org-export-with-special-strings nil)~.
+** org-export-with-statistics-cookies
+nil leaves [1/2] out. ~stat:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Statistics cookies. In the init file: ~(setq org-export-with-statistics-cookies nil)~.
+** org-export-with-sub-superscripts
+{} takes only a_{b}, not a_b. ~^:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~{}~, ~nil~. Default: ~t~. Settings: Subscripts. In the init file: ~(setq org-export-with-sub-superscripts '{})~.
+** org-export-with-toc
+nil for none, or the number of levels it lists. ~toc:~ in ~#+OPTIONS:~ says it for one document. Default: ~t~. Settings: Table of contents. In the init file: ~(setq org-export-with-toc 2)~.
+** org-export-with-tables
+nil leaves tables out. ~|:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Tables. In the init file: ~(setq org-export-with-tables nil)~.
+** org-export-with-tags
+not-in-toc shows them everywhere but in the contents. ~tags:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~not-in-toc~, ~nil~. Default: ~t~. Settings: Tags. In the init file: ~(setq org-export-with-tags 'not-in-toc)~.
+** org-export-with-tasks
+Which headings with a TODO keyword are exported; also a list of keywords. ~tasks:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~todo~, ~done~, ~nil~. Default: ~t~. Settings: Tasks. In the init file: ~(setq org-export-with-tasks 'done)~.
+** org-export-with-clocks
+t exports CLOCK lines, which are left out otherwise. The clocks in a LOGBOOK drawer also need the drawer (~d:t~). ~c:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~nil~. Settings: Clock lines. In the init file: ~(setq org-export-with-clocks t)~.
+** org-export-with-timestamps
+Which timestamps are exported from paragraphs that hold nothing else; those in a line of text, a heading or a table always are. ~<:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~active~, ~inactive~, ~nil~. Default: ~t~. Settings: Timestamps. In the init file: ~(setq org-export-with-timestamps nil)~.
+** org-export-with-title
+nil leaves the title out. ~title:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: Title. In the init file: ~(setq org-export-with-title nil)~.
+** org-export-with-todo-keywords
+nil leaves the keyword of a heading out. ~todo:~ in ~#+OPTIONS:~ says it for one document. Values: ~t~, ~nil~. Default: ~t~. Settings: TODO keywords. In the init file: ~(setq org-export-with-todo-keywords nil)~.
+* Export: HTML
+Settings, Emacs, Export: HTML. A line in the document, such as ~#+ATTR_HTML:~, goes before the setting.
+** org-html-table-align-individual-fields
+nil leaves the alignment class off each table field. Values: ~t~, ~nil~. Default: ~t~. Settings: Align table fields. In the init file: ~(setq org-html-table-align-individual-fields nil)~.
+** org-html-allow-name-attribute-in-anchors
+t gives anchors a name as well as an id, for old browsers. Values: ~t~, ~nil~. Default: ~nil~. Settings: Anchor names. In the init file: ~(setq org-html-allow-name-attribute-in-anchors t)~.
+** org-html-table-caption-above
+nil puts the caption of a table below it. Values: ~t~, ~nil~. Default: ~t~. Settings: Captions of tables. In the init file: ~(setq org-html-table-caption-above nil)~.
+** org-html-checkbox-type
+html writes checkboxes as input elements, unicode as characters. Values: ~ascii~, ~html~, ~unicode~. Default: ~'ascii~. Settings: Checkboxes. In the init file: ~(setq org-html-checkbox-type 'html)~.
+** org-html-content-class
+The CSS class of the element around the page. Default: ~"content"~. Settings: Content class. In the init file: ~(setq org-html-content-class "page")~.
+** org-html-table-data-tags
+The tags around a table field; ~%s~ is its alignment. Default: ~'("<td%s>" . "</td>")~. Settings: Data cell tags. In the init file: ~(setq org-html-table-data-tags '("<td%s>" . "</td>"))~.
+** org-html-metadata-timestamp-format
+How the date and the time of the export are written. Default: ~"%Y-%m-%d %a %H:%M"~. Settings: Dates. In the init file: ~(setq org-html-metadata-timestamp-format "%d.%m.%Y")~.
+** org-html-head-include-default-style
+nil leaves the built-in style sheet out. Values: ~t~, ~nil~. Default: ~t~. Settings: Default style. In the init file: ~(setq org-html-head-include-default-style nil)~.
+** org-html-divs
+The element and id of the preamble, the content and the postamble. Default: ~'((preamble "div" "preamble") (content "div" "content") (postamble "div" "postamble"))~. Settings: Document parts. In the init file: ~(setq org-html-divs '((content "main" "content")))~.
+** org-html-doctype
+The kind of HTML. ~#+HTML_DOCTYPE:~ replaces it in one document. Values: ~"xhtml-strict"~, ~"html4-strict"~, ~"html5"~. Default: ~"xhtml-strict"~. Settings: Document type. In the init file: ~(setq org-html-doctype "html5")~.
+** org-html-equation-reference-format
+What a link to a named equation becomes. Default: ~"\\eqref{%s}"~. Settings: Equation reference. In the init file: ~(setq org-html-equation-reference-format "\\ref{%s}")~.
+** org-html-table-use-header-tags-for-first-column
+t makes the first field of a row a heading field. Values: ~t~, ~nil~. Default: ~nil~. Settings: First column as headings. In the init file: ~(setq org-html-table-use-header-tags-for-first-column t)~.
+** org-html-footnote-format
+What surrounds a footnote number; ~%s~ is the number. Default: ~"<sup>%s</sup>"~. Settings: Footnote numbers. In the init file: ~(setq org-html-footnote-format "<sup>[%s]</sup>")~.
+** org-html-footnote-separator
+What goes between two footnotes in a row. Default: ~"<sup>, </sup>"~. Settings: Footnote separator. In the init file: ~(setq org-html-footnote-separator " ")~.
+** org-html-footnotes-section
+The section that holds the footnotes; the first ~%s~ is its title, the second the definitions. Default: the one shown in Settings. Settings: Footnotes section. In the init file: ~(setq org-html-footnotes-section "<div id=\"notes\"><h2>%s</h2>%s</div>")~.
+** org-html-head-extra
+HTML for the head after HTML head. ~#+HTML_HEAD_EXTRA:~ replaces it. Default: ~""~. Settings: Head: extra. In the init file: ~(setq org-html-head-extra "<link rel=\"icon\" href=\"icon.png\">")~.
+** org-html-table-header-tags
+The tags around a table heading field; the first ~%s~ is its scope, the second its alignment. Default: ~'("<th scope=\"%s\"%s>" . "</th>")~. Settings: Header cell tags. In the init file: ~(setq org-html-table-header-tags '("<th scope=\"%s\"%s>" . "</th>"))~.
+** org-html-self-link-headlines
+t makes each heading a link to itself. Values: ~t~, ~nil~. Default: ~nil~. Settings: Heading links. In the init file: ~(setq org-html-self-link-headlines t)~.
+** org-html-link-home
+The address of a HOME link at the top of the page. ~#+HTML_LINK_HOME:~ replaces it. Default: ~""~. Settings: Home link. In the init file: ~(setq org-html-link-home "index.html")~.
+** org-html-html5-elements
+The blocks that become elements with HTML 5 elements on. Default: the one shown in Settings. Settings: HTML 5 element names. In the init file: ~(setq org-html-html5-elements '("aside" "section"))~.
+** org-html-html5-fancy
+t writes blocks such as ~#+BEGIN_aside~, figures and the contents as HTML 5 elements, in an HTML 5 document. Values: ~t~, ~nil~. Default: ~nil~. Settings: HTML 5 elements. In the init file: ~(setq org-html-html5-fancy t)~.
+** org-html-prefer-user-labels
+t makes ids from ~#+NAME:~, targets and the ID property instead of generated ones. Values: ~t~, ~nil~. Default: ~nil~. Settings: Ids from my names. In the init file: ~(setq org-html-prefer-user-labels t)~.
+** org-html-inline-images
+nil writes a link to an image instead of the image. Values: ~t~, ~nil~. Default: ~t~. Settings: Images. In the init file: ~(setq org-html-inline-images nil)~.
+** org-html-with-latex
+What becomes of LaTeX math. ~tex:~ in ~#+OPTIONS:~ replaces it. Values: ~t~, ~verbatim~, ~nil~. Default: ~t~. Settings: Math. In the init file: ~(setq org-html-with-latex 'verbatim)~.
+** org-html-postamble
+The end of the page: auto, nil, t for ~org-html-postamble-format~, or your own HTML. ~%a~ is the author, ~%d~ the date, ~%t~ the title, ~%e~ the email, ~%c~ the creator, ~%T~ now. Values: ~auto~, ~nil~, ~t~. Default: ~'auto~. Settings: Postamble. In the init file: ~(setq org-html-postamble "<p>Written by %a</p>")~.
+** org-html-postamble-format
+The postamble for each language when ~org-html-postamble~ is t. Default: the one shown in Settings. Settings: Postamble text. In the init file: ~(setq org-html-postamble-format '(("en" "<p>%a, %d</p>")))~.
+** org-html-preamble
+HTML at the start of the page, with the letters of ~org-html-postamble~. Default: ~t~. Settings: Preamble. In the init file: ~(setq org-html-preamble "<p>%t</p>")~.
+** org-html-preamble-format
+The preamble for each language when ~org-html-preamble~ is t. Default: ~'(("en" ""))~. Settings: Preamble text. In the init file: ~(setq org-html-preamble-format '(("en" "<p>%t</p>")))~.
+** org-html-table-row-close-tag
+The tag that ends a table row. Default: ~"</tr>"~. Settings: Row closing tag. In the init file: ~(setq org-html-table-row-close-tag "</tr>")~.
+** org-html-table-row-open-tag
+The tag that starts a table row. Default: ~"<tr>"~. Settings: Row opening tag. In the init file: ~(setq org-html-table-row-open-tag "<tr class=\"row\">")~.
+** org-html-container-element
+The element around each top heading and its text. ~#+HTML_CONTAINER:~ replaces it. Default: ~"div"~. Settings: Section element. In the init file: ~(setq org-html-container-element "section")~.
+** org-html-table-default-attributes
+The attributes of every table; ~#+ATTR_HTML:~ changes one table. Default: ~'(:border "2" :cellspacing "0" :cellpadding "6" :rules "groups" :frame "hsides")~. Settings: Table attributes. In the init file: ~(setq org-html-table-default-attributes '(:border "1" :rules "all"))~.
+** org-html-tag-class-prefix
+Text before the CSS class of a tag. Default: ~""~. Settings: Tag class prefix. In the init file: ~(setq org-html-tag-class-prefix "tag-")~.
+** org-html-text-markup-alist
+The tags for each kind of markup; a kind left out stays plain. Default: the one shown in Settings. Settings: Text markup. In the init file: ~(setq org-html-text-markup-alist '((bold . "<strong>%s</strong>") (italic . "<em>%s</em>") (code . "<kbd>%s</kbd>")))~.
+** org-html-todo-kwd-class-prefix
+Text before the CSS class of a TODO keyword. Default: ~""~. Settings: TODO class prefix. In the init file: ~(setq org-html-todo-kwd-class-prefix "kw-")~.
+** org-html-toplevel-hlevel
+The level of a top heading: 2 is ~<h2>~. Default: ~2~. Settings: Top heading level. In the init file: ~(setq org-html-toplevel-hlevel 3)~.
+** org-html-home/up-format
+The HTML of the UP and HOME links; the first ~%s~ is up, the second home. Default: the one shown in Settings. Settings: Up and home links. In the init file: ~(setq org-html-home/up-format "<nav><a href=\"%s\">Up</a> <a href=\"%s\">Home</a></nav>")~.
+** org-html-link-up
+The address of an UP link at the top of the page. ~#+HTML_LINK_UP:~ replaces it. Default: ~""~. Settings: Up link. In the init file: ~(setq org-html-link-up "../index.html")~.
+** org-html-validation-link
+A link in the postamble that checks the page: t for the W3C validator, or your own HTML. Emacs shows the W3C link unless told not to. Values: ~nil~, ~t~. Default: ~nil~. Settings: Validation link. In the init file: ~(setq org-html-validation-link t)~.
+** org-html-viewport
+The viewport of the page; an empty value is left out. Default: the one shown in Settings. Settings: Viewport. In the init file: ~(setq org-html-viewport '((width "device-width") (initial-scale "1.2")))~.
+** org-html-wrap-src-lines
+t puts each line of a source block in a code element. Values: ~t~, ~nil~. Default: ~nil~. Settings: Wrap source lines. In the init file: ~(setq org-html-wrap-src-lines t)~.
+** org-html-xml-declaration
+The first line of an XHTML page; an empty string leaves it out. Default: ~'(("html" . "<?xml version=\"1.0\" encoding=\"%s\"?>"))~. Settings: XML declaration. In the init file: ~(setq org-html-xml-declaration "")~.
+* Export: LaTeX
+Settings, Emacs, Export: LaTeX. A line in the document, such as ~#+ATTR_HTML:~, goes before the setting.
+** org-latex-active-timestamp-format
+What surrounds an active timestamp. Default: ~"\\textit{%s}"~. Settings: Active timestamps. In the init file: ~(setq org-latex-active-timestamp-format "\\textbf{%s}")~.
+** org-latex-tables-booktabs
+t draws table rules with the booktabs package, which you add to LaTeX packages. Values: ~t~, ~nil~. Default: ~nil~. Settings: Booktabs rules. In the init file: ~(setq org-latex-tables-booktabs t)~.
+** org-latex-caption-above
+What has its caption above: a list of table, image, src-block and special-block, or t for all. Values: ~(table)~, ~t~, ~nil~. Default: ~'(table)~. Settings: Captions. In the init file: ~(setq org-latex-caption-above '(table src-block))~.
+** org-latex-images-centered
+nil leaves images at the left. Values: ~t~, ~nil~. Default: ~t~. Settings: Center images. In the init file: ~(setq org-latex-images-centered nil)~.
+** org-latex-tables-centered
+nil leaves tables at the left. Values: ~t~, ~nil~. Default: ~t~. Settings: Center tables. In the init file: ~(setq org-latex-tables-centered nil)~.
+** org-latex-default-class
+The document class, one of ~org-latex-classes~. ~#+LATEX_CLASS:~ replaces it. Values: ~"article"~, ~"report"~, ~"book"~. Default: ~"article"~. Settings: Class. In the init file: ~(setq org-latex-default-class "report")~.
+** org-latex-classes
+The document classes: a name, the header, and the command of each heading level with and without a number. The header may hold ~[DEFAULT-PACKAGES]~, ~[PACKAGES]~ and ~[EXTRA]~, or ~[NO-DEFAULT-PACKAGES]~ and so on. Default: the one shown in Settings. Settings: Classes. In the init file: ~(setq org-latex-classes '(("article" "\\documentclass[11pt]{article}" ("\\section{%s}" . "\\section*{%s}")) ("letter" "\\documentclass{scrlttr2}" ("\\section{%s}" . "\\section*{%s}"))))~.
+** org-latex-src-block-backend
+How source blocks are written. listings and minted need their package in LaTeX packages. Values: ~verbatim~, ~listings~, ~minted~. Default: ~'verbatim~. Settings: Code blocks. In the init file: ~(setq org-latex-src-block-backend 'listings)~.
+** org-latex-compiler
+The compiler the packages are chosen for. ~#+LATEX_COMPILER:~ replaces it. Values: ~"pdflatex"~, ~"xelatex"~, ~"lualatex"~. Default: ~"pdflatex"~. Settings: Compiler. In the init file: ~(setq org-latex-compiler "xelatex")~.
+** org-latex-toc-command
+The command that prints the table of contents. Default: ~"\\tableofcontents\n\n"~. Settings: Contents command. In the init file: ~(setq org-latex-toc-command "\\tableofcontents\n\\newpage\n")~.
+** org-latex-default-packages-alist
+The packages every document loads. To add one, use ~org-latex-packages-alist~ instead. Default: the one shown in Settings. Settings: Default packages. In the init file: ~(setq org-latex-default-packages-alist '(("" "graphicx" t) ("normalem" "ulem" t) ("" "capt-of" nil) ("" "hyperref" nil)))~.
+** org-latex-diary-timestamp-format
+What surrounds a diary expression. Default: ~"\\textit{%s}"~. Settings: Diary timestamps. In the init file: ~(setq org-latex-diary-timestamp-format "\\texttt{%s}")~.
+** org-latex-default-figure-position
+Where a figure may go, unless ~:placement~ says. Default: ~"htbp"~. Settings: Figure position. In the init file: ~(setq org-latex-default-figure-position "h!")~.
+** org-latex-default-footnote-command
+The command of a footnote; the first ~%s~ is its text, the second its label. Default: ~"\\footnote{%s%s}"~. Settings: Footnote command. In the init file: ~(setq org-latex-default-footnote-command "\\endnote{%s%s}")~.
+** org-latex-footnote-separator
+What goes between two footnotes in a row. Default: ~"\\textsuperscript{,}\\,"~. Settings: Footnote separator. In the init file: ~(setq org-latex-footnote-separator " ")~.
+** org-latex-footnote-defined-format
+What a second reference to a footnote becomes; ~%s~ is its label. Default: ~"\\textsuperscript{\\ref{%s}}"~. Settings: Footnote, repeated. In the init file: ~(setq org-latex-footnote-defined-format "\\footref{%s}")~.
+** org-latex-image-default-height
+The height of an image that has no caption and no width of its own. Default: ~""~. Settings: Image height. In the init file: ~(setq org-latex-image-default-height "3cm")~.
+** org-latex-image-default-option
+Options for every image that has none of its own. Default: ~""~. Settings: Image options. In the init file: ~(setq org-latex-image-default-option "angle=90")~.
+** org-latex-image-default-scale
+The scale of an image, which replaces its width and height. Default: ~""~. Settings: Image scale. In the init file: ~(setq org-latex-image-default-scale "0.7")~.
+** org-latex-image-default-width
+The width of an image that names none. Default: ~".9\\linewidth"~. Settings: Image width. In the init file: ~(setq org-latex-image-default-width ".5\\linewidth")~.
+** org-latex-inactive-timestamp-format
+What surrounds an inactive timestamp. Default: ~"\\textit{%s}"~. Settings: Inactive timestamps. In the init file: ~(setq org-latex-inactive-timestamp-format "\\texttt{%s}")~.
+** org-latex-prefer-user-labels
+t makes labels from ~CUSTOM_ID~, ~#+NAME:~ and targets instead of generated ones. Values: ~t~, ~nil~. Default: ~nil~. Settings: Labels from my names. In the init file: ~(setq org-latex-prefer-user-labels t)~.
+** org-latex-listings-langs
+The name listings has for the language of a block; any other keeps the name of the block. The value replaces the whole list. Default: the one shown in Settings. Settings: Listings languages. In the init file: ~(setq org-latex-listings-langs '((python "Python") (emacs-lisp "Lisp")))~.
+** org-latex-listings-options
+Options for every listings block. Default: ~nil~. Settings: Listings options. In the init file: ~(setq org-latex-listings-options '(("basicstyle" "\\small") ("frame" "single")))~.
+** org-latex-minted-langs
+The name minted has for the language of a block. The value replaces the whole list. Default: the one shown in Settings. Settings: Minted languages. In the init file: ~(setq org-latex-minted-langs '((emacs-lisp "common-lisp")))~.
+** org-latex-minted-options
+Options for every minted block. Default: ~nil~. Settings: Minted options. In the init file: ~(setq org-latex-minted-options '(("frame" "lines") ("breaklines" "true")))~.
+** org-latex-hyperref-template
+The ~\hypersetup~ lines, or nil for none: ~%a~ author, ~%t~ title, ~%k~ keywords, ~%d~ description, ~%c~ creator, ~%L~ language. Default: the one shown in Settings. Settings: PDF details. In the init file: ~(setq org-latex-hyperref-template "\\hypersetup{pdftitle={%t}, colorlinks=true}\n")~.
+** org-latex-reference-command
+The command of a link without a description to a place in the document. Default: ~"\\ref{%s}"~. Settings: Reference command. In the init file: ~(setq org-latex-reference-command "\\cref{%s}")~.
+** org-latex-table-scientific-notation
+How a number such as 1.5e3 is written in a table. Default: ~nil~. Settings: Scientific numbers. In the init file: ~(setq org-latex-table-scientific-notation "$%s\\times10^{%s}$")~.
+** org-latex-subtitle-separate
+t writes the subtitle after the title command instead of inside it. Values: ~t~, ~nil~. Default: ~nil~. Settings: Subtitle apart. In the init file: ~(setq org-latex-subtitle-separate t)~.
+** org-latex-subtitle-format
+How the subtitle is written. Default: ~"\\\\\\medskip\n\\large %s"~. Settings: Subtitle format. In the init file: ~(setq org-latex-subtitle-format "\\\\ \\small %s")~.
+** org-latex-default-table-environment
+The environment of a table that names none. Default: ~"tabular"~. Settings: Table environment. In the init file: ~(setq org-latex-default-table-environment "longtable")~.
+** org-latex-default-table-mode
+What a table becomes when ~:mode~ does not say. Values: ~table~, ~math~, ~inline-math~, ~verbatim~. Default: ~'table~. Settings: Table mode. In the init file: ~(setq org-latex-default-table-mode 'math)~.
+** org-latex-text-markup-alist
+The command for each kind of markup. code and verbatim also take verb and protectedtexttt. Default: the one shown in Settings. Settings: Text markup. In the init file: ~(setq org-latex-text-markup-alist '((bold . "\\textbf{%s}") (code . verb)))~.
+** org-latex-title-command
+The command that prints the title. Default: ~"\\maketitle"~. Settings: Title command. In the init file: ~(setq org-latex-title-command "\\begin{titlepage}\\maketitle\\end{titlepage}")~.
 * iCalendar
 Settings, Emacs, iCalendar. They apply to the iCalendar export of a buffer and of the agenda files.
 ** org-icalendar-exclude-tags

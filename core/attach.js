@@ -5,6 +5,7 @@
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
 import { propertiesOf, setProperty, drawerOf, headOf } from './properties.js';
+import { inheritsProperty } from './property-get.js';
 import { setTags } from './outline-edit.js';
 import { parseName, formatName } from './names.js';
 
@@ -112,13 +113,13 @@ export function attachProps(text, line, { inherit = false } = {}) {
   let h = a.heads.find((x) => x.line === line);
   if (!h) throw new Error('Not at a heading');
   chain.push(h);
-  if (inherit) {
+  if (inherit) { // 'selective' looks above only for a property that org-use-property-inheritance names
     for (let i = a.heads.indexOf(h) - 1, level = h.level; i >= 0; i--) {
       if (a.heads[i].level < level) { chain.push(a.heads[i]); level = a.heads[i].level; }
     }
   }
   const find = (name) => {
-    for (const x of chain) {
+    for (const x of inherit === 'selective' && !inheritsProperty(name) ? [h] : chain) {
       const v = propertiesOf(text, x.line, lines).find(([n]) => n.toUpperCase() === name);
       if (v) return { value: v[1], line: x.line };
     }
@@ -151,7 +152,7 @@ export function attachConfig(get) {
     newMethod: w('org-attach-preferred-new-method', 'id'),
     autoTag: ((t) => (t === 'nil' ? null : t))(w('org-attach-auto-tag', 'ATTACH')),
     relative: get('org-attach-dir-relative') === 't',
-    inherit: get('org-attach-use-inheritance') === 't',
+    inherit: ({ t: true, nil: false })[get('org-attach-use-inheritance')] ?? 'selective',
     storeLink: w('org-attach-store-link-p', 'attached'),
     archiveDelete: w('org-attach-archive-delete', 'nil'),
     expert: get('org-attach-expert') === 't',

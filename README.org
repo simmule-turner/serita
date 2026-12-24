@@ -468,7 +468,7 @@ Files go in ~data/8d/e8ca1c-…/~ next to the file, named from the heading's ~ID
 Example: put the cursor on a heading, press C-c C-a, then ~a~, and pick a photo; type ~[[attachment:photo.jpg]]~ in the entry.
 
 ** Narrowing
-C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~. The ~><~ button on the tool row does the same by touch, and ~<>~ widens.
+C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~. The Narrow button on the tool row, two arrows pointing at a bar, does the same by touch; the arrows then point away, and the button widens.
 
 Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
 
@@ -856,7 +856,15 @@ Custom agenda (~org-agenda~ in the Commands palette) runs a command from ~org-ag
 | org-agenda-skip-function     | which entries to leave out |
 |------------------------------+----------------------------|
 
-A skip function is ~'(org-agenda-skip-entry-if ...)~ or ~'(org-agenda-skip-subtree-if ...)~ with ~todo~, ~scheduled~, ~deadline~, ~timestamp~ or ~regexp~, each also with ~not~ in front. ~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs. Marking and Filter act on the entries of all the blocks.
+A skip function is ~'(org-agenda-skip-entry-if ...)~ or ~'(org-agenda-skip-subtree-if ...)~ with ~todo~, ~scheduled~, ~deadline~, ~timestamp~ or ~regexp~, each also with ~not~ in front. ~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs.
+
+A block also takes the variables under [[*Agenda settings][Agenda settings]], and ~org-agenda-prefix-format~, ~org-agenda-sorting-strategy~, ~org-agenda-tags-column~, ~org-agenda-time-grid~, ~org-agenda-current-time-string~ and ~org-agenda-show-current-time-in-grid~. A setting after the list of blocks is for all of them, and a block's own setting wins:
+: (alltodo "" ((org-agenda-max-entries 5) (org-agenda-sorting-strategy '(priority-down))))
+
+~org-agenda-files~ gives a block its own files. Log mode, the clock report and the tags column count only after the list of blocks, as in Emacs:
+: ("p" "Plans" ((todo "" ((org-agenda-files '("plans.org")))) (agenda "")) ((org-agenda-start-with-log-mode t)))
+
+ Marking and Filter act on the entries of all the blocks.
 
 ** Agenda
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else. Tap a day to list its entries; Agenda opens that day in the agenda.
@@ -987,6 +995,113 @@ From the Text view:
 |---------+---------------|
 
 Example: ~weekly-review.org~.
+
+** Agenda settings
+Settings, Emacs has a row for each of these, under Agenda entries, Agenda line, Agenda opening and Agenda TODO list. They can also go in the init file, for example ~(setq org-agenda-span 'day)~. The manual describes each one.
+
+Which entries show:
+|--------------------------------------------------+------------------------------+-------------------------------------|
+| Variable                                         | Example                      | Effect                              |
+|--------------------------------------------------+------------------------------+-------------------------------------|
+| org-agenda-entry-types                           | '(:deadline :scheduled)      | only these kinds                    |
+| org-agenda-include-deadlines                     | nil                          | no deadlines                        |
+| org-agenda-include-inactive-timestamps           | t                            | inactive dates count too            |
+| org-agenda-skip-scheduled-if-done                | t                            | no finished scheduled entries       |
+| org-agenda-skip-deadline-if-done                 | t                            | no finished deadlines               |
+| org-agenda-skip-timestamp-if-done                | t                            | no finished entries by timestamp    |
+| org-agenda-skip-scheduled-if-deadline-is-shown   | t                            | one line when the deadline shows    |
+| org-agenda-skip-deadline-prewarning-if-scheduled | 'pre-scheduled               | no warning before the scheduled day |
+| org-agenda-skip-archived-trees                   | nil                          | archived entries show               |
+| org-deadline-warning-days                        | 5                            | warn 5 days before                  |
+| org-scheduled-delay-days                         | 2                            | show from 2 days after              |
+| org-agenda-show-future-repeats                   | 'next                        | only the next repeat                |
+| org-agenda-prefer-last-repeat                    | t                            | late repeats count from the last    |
+| org-agenda-show-all-dates                        | nil                          | no empty days                       |
+| org-agenda-max-entries                           | '((agenda . 10) (todo . 30)) | at most 10 and 30                   |
+| org-agenda-max-todos                             | -5                           | at most 5 with a state              |
+| org-agenda-max-tags                              | -5                           | at most 5 with tags                 |
+| org-agenda-dim-blocked-tasks                     | 'invisible                   | blocked entries are hidden          |
+| org-agenda-skip-comment-trees                    | nil                          | COMMENT headings show               |
+| org-agenda-skip-scheduled-delay-if-deadline      | t                            | no delay with a deadline            |
+| org-agenda-skip-additional-timestamps-same-entry | t                            | one line a day for timestamps       |
+| org-agenda-max-effort                            | '((todo . 120))              | 2 hours of effort in the TODO list  |
+|--------------------------------------------------+------------------------------+-------------------------------------|
+
+How it opens:
+|--------------------------------+-----------------------+-----------------------|
+| Variable                       | Example               | Effect                |
+|--------------------------------+-----------------------+-----------------------|
+| org-agenda-span                | 'day                  | opens at a day        |
+| org-agenda-start-day           | "+1d"                 | opens tomorrow        |
+| org-agenda-start-on-weekday    | 0                     | weeks start on Sunday |
+| org-agenda-start-with-log-mode | t                     | opens in log mode     |
+| org-agenda-log-mode-items      | '(closed clock state) | state changes too     |
+| org-agenda-log-mode-add-notes  | nil                   | no notes in log mode  |
+|--------------------------------+-----------------------+-----------------------|
+
+How a line reads:
+|------------------------------------------+---------------------------------+-----------------------------|
+| Variable                                 | Example                         | Effect                      |
+|------------------------------------------+---------------------------------+-----------------------------|
+| org-agenda-timegrid-use-ampm             | t                               | 2:00pm                      |
+| org-agenda-time-leading-zero             | t                               | 08:00                       |
+| org-agenda-default-appointment-duration  | 60                              | 10:00 shows as 10:00-11:00  |
+| org-agenda-format-date                   | "%Y-%m-%d %a"                   | 2026-11-26 Thu              |
+| org-agenda-scheduled-leaders             | '("S: " "S%2dx: ")              | shorter labels              |
+| org-agenda-deadline-leaders              | '("Due: " "In %d: " "%d ago: ") | other labels                |
+| org-agenda-timerange-leaders             | '("" "[%d of %d] ")             | [2 of 3]                    |
+| org-agenda-inactive-leader               | "~ "                            | the label of inactive dates |
+| org-agenda-todo-keyword-format           | "%-6s"                          | states in a column          |
+| org-agenda-remove-tags                   | t                               | no tags                     |
+| org-agenda-hide-tags-regexp              | "^@"                            | no tags that start with @   |
+| org-agenda-show-inherited-tags           | nil                             | own tags only               |
+| org-agenda-remove-timeranges-from-blocks | t                               | no dates on the middle days |
+| org-agenda-search-headline-for-time      | nil                             | a time in a heading is text |
+| org-agenda-remove-times-when-in-prefix   | nil                             | the time stays in the text  |
+|------------------------------------------+---------------------------------+-----------------------------|
+
+The TODO list and tags searches:
+|-------------------------------------------+-----------+-----------------------------|
+| Variable                                  | Example   | Effect                      |
+|-------------------------------------------+-----------+-----------------------------|
+| org-agenda-todo-ignore-scheduled          | 'future   | none scheduled for later    |
+| org-agenda-todo-ignore-deadlines          | 'far      | none with a far deadline    |
+| org-agenda-todo-ignore-with-date          | t         | none with a date            |
+| org-agenda-tags-todo-honor-ignore-options | t         | tags searches do the same   |
+| org-agenda-todo-list-sublevels            | nil       | no TODO inside a TODO       |
+| org-tags-match-list-sublevels             | 'indented | a dot for each level        |
+| org-agenda-todo-ignore-timestamp          | 'future   | none with a later timestamp |
+|-------------------------------------------+-----------+-----------------------------|
+
+Log mode adds what you did to the days: when a task was closed, when a clock ran and for how long, and changes of state. The clock report adds up the clocks of the days shown. Views turns both on and off.
+
+** Agenda keys
+With a keyboard, n highlights the first entry, and the keys below act on the highlighted one. A changed entry stays where it is until r.
+|---------------------+----------------------------------------------------------------|
+| Key                 | Does                                                           |
+|---------------------+----------------------------------------------------------------|
+| n p                 | next and previous entry                                        |
+| C-c C-n, C-c C-p    | next and previous day                                          |
+| RET                 | goes to the entry                                              |
+| t , + -             | TODO state; priority; raise or lower it                        |
+| : T                 | sets the tags; shows them                                      |
+| e z                 | effort; note                                                   |
+| S-right, S-left     | moves the date a day; C-u by an hour                           |
+| > C-c C-s C-c C-d   | asks for the date; schedule; deadline                          |
+| I O X J             | clock in, out, cancel, go to it                                |
+| a $ C-k C-c C-w     | archive (asking), archive, delete, refile                      |
+| m u U * %           | mark, unmark, unmark all, mark all, mark by regexp             |
+| B                   | acts on the marked entries                                     |
+| / \ _ = < ^ \vert{} | filter: ask, tag, effort, regexp, category, top heading; clear |
+| f b . j             | later, earlier, today, a date                                  |
+| d w y               | day, week, year; v t and v m for two weeks and a month         |
+| l R                 | log mode; clock report                                         |
+| D G [ !             | diary, time grid, inactive timestamps, deadlines               |
+| r g                 | makes the agenda again                                         |
+| s c k q             | save, calendar, capture, close                                 |
+|---------------------+----------------------------------------------------------------|
+
+A number before a key repeats it: 3 f goes three days on, and 2 r in the TODO list shows its second keyword only.
 
 ** Agenda line format
 Settings, Emacs, Agenda line format takes ~org-agenda-prefix-format~ and ~org-agenda-category-icon-alist~ as ~init.el~ writes them.
@@ -1418,6 +1533,102 @@ The headlines at the frame level (~#+OPTIONS: H:2~; 1 when not set) become slide
 
 Printing gives one slide to a page. Example: ~slides.org~.
 
+** Export settings
+Settings, Emacs has a row for each of these, under Export: ASCII, Export: General, Export: HTML and Export: LaTeX. They can also go in the init file, for example ~(setq org-ascii-text-width 60)~. A line in the document goes before the setting. The manual describes each one, and those with longer values.
+
+ASCII:
+|-------------------------------+------------------+-----------------------------------|
+| Variable                      | Example          | Effect                            |
+|-------------------------------+------------------+-----------------------------------|
+| org-ascii-bullets             | '((ascii ?+ ?-)) | low headings start with + or -    |
+| org-ascii-caption-above       | t                | captions go above                 |
+| org-ascii-indented-line-width | 2                | paragraphs start 2 columns in     |
+| org-ascii-headline-spacing    | '(1 . 1)         | one blank line around headings    |
+| org-ascii-global-margin       | 3                | 3 columns before every line       |
+| org-ascii-links-to-notes      | nil              | addresses stay in the text        |
+| org-ascii-list-margin         | 3                | lists start 3 columns in          |
+| org-ascii-paragraph-spacing   | 1                | one blank line between paragraphs |
+| org-ascii-quote-margin        | 8                | quotes start 8 columns in         |
+| org-ascii-inner-margin        | 4                | text starts 4 columns in          |
+| org-ascii-text-width          | 60               | lines of 60 columns               |
+| org-ascii-verbatim-format     | "<%s>"           | <x> around code                   |
+|-------------------------------+------------------+-----------------------------------|
+
+General:
+|----------------------------------+-------------------------+-----------------------------|
+| Variable                         | Example                 | Effect                      |
+|----------------------------------+-------------------------+-----------------------------|
+| org-export-with-broken-links     | 'mark                   | broken links are marked     |
+| org-export-exclude-tags          | '("noexport" "private") | leaves private headings out |
+| org-export-headline-levels       | 4                       | four levels of sections     |
+| org-export-with-section-numbers  | nil                     | no heading numbers          |
+| org-export-default-language      | "de"                    | German headings             |
+| org-export-preserve-breaks       | t                       | line breaks are kept        |
+| org-export-with-planning         | t                       | SCHEDULED and DEADLINE show |
+| org-export-with-smart-quotes     | t                       | curly quotes                |
+| org-export-with-sub-superscripts | '{}                     | a_b stays, a_{b} is lowered |
+| org-export-with-toc              | 2                       | contents of two levels      |
+| org-export-with-tags             | 'not-in-toc             | no tags in the contents     |
+| org-export-with-tasks            | 'done                   | done tasks only             |
+| org-export-with-clocks           | t                       | CLOCK lines show            |
+| org-export-with-timestamps       | nil                     | no dates on their own       |
+|----------------------------------+-------------------------+-----------------------------|
+
+HTML:
+|----------------------------------------+-------------------------------+------------------------------------|
+| Variable                               | Example                       | Effect                             |
+|----------------------------------------+-------------------------------+------------------------------------|
+| org-html-table-align-individual-fields | nil                           | no class on table fields           |
+| org-html-table-caption-above           | nil                           | captions under tables              |
+| org-html-checkbox-type                 | 'html                         | real check boxes                   |
+| org-html-metadata-timestamp-format     | "%d.%m.%Y"                    | dates as 26.11.2026                |
+| org-html-head-include-default-style    | nil                           | no built-in style                  |
+| org-html-divs                          | '((content "main" "content")) | a main element                     |
+| org-html-doctype                       | "html5"                       | HTML 5                             |
+| org-html-footnote-format               | "<sup>[%s]</sup>"             | [1] as the number                  |
+| org-html-self-link-headlines           | t                             | headings link to themselves        |
+| org-html-link-home                     | "index.html"                  | a HOME link                        |
+| org-html-html5-fancy                   | t                             | aside, section and figure elements |
+| org-html-inline-images                 | nil                           | links in place of images           |
+| org-html-with-latex                    | 'verbatim                     | math as you wrote it               |
+| org-html-postamble                     | "<p>Written by %a</p>"        | your own footer                    |
+| org-html-preamble                      | "<p>%t</p>"                   | your own header                    |
+| org-html-table-row-open-tag            | "<tr class=\"row\">"          | a class on every row               |
+| org-html-container-element             | "section"                     | a section for each top heading     |
+| org-html-table-default-attributes      | '(:border "1" :rules "all")   | thin lines everywhere              |
+| org-html-tag-class-prefix              | "tag-"                        | class tag-work                     |
+| org-html-todo-kwd-class-prefix         | "kw-"                         | class kw-TODO                      |
+| org-html-toplevel-hlevel               | 3                             | top headings are h3                |
+| org-html-link-up                       | "../index.html"               | an UP link                         |
+| org-html-xml-declaration               | ""                            | no first XML line                  |
+|----------------------------------------+-------------------------------+------------------------------------|
+
+LaTeX:
+|-------------------------------------+----------------------------------+---------------------------------|
+| Variable                            | Example                          | Effect                          |
+|-------------------------------------+----------------------------------+---------------------------------|
+| org-latex-tables-booktabs           | t                                | \toprule, \midrule, \bottomrule |
+| org-latex-caption-above             | '(table src-block)               | code captions above too         |
+| org-latex-tables-centered           | nil                              | tables at the left              |
+| org-latex-default-class             | "report"                         | the report class                |
+| org-latex-classes                   | see the manual                   | your own classes                |
+| org-latex-src-block-backend         | 'listings                        | code with listings              |
+| org-latex-compiler                  | "xelatex"                        | packages for XeLaTeX            |
+| org-latex-toc-command               | "\\tableofcontents\n\\newpage\n" | your own contents command       |
+| org-latex-image-default-height      | "3cm"                            | images 3 cm high                |
+| org-latex-image-default-scale       | "0.7"                            | images at 70%                   |
+| org-latex-image-default-width       | ".5\\linewidth"                  | images half as wide             |
+| org-latex-prefer-user-labels        | t                                | your CUSTOM_ID as the label     |
+| org-latex-minted-options            | see the manual                   | lines around code               |
+| org-latex-hyperref-template         | see the manual                   | your own PDF details            |
+| org-latex-reference-command         | "\\cref{%s}"                     | references with cleveref        |
+| org-latex-default-table-environment | "longtable"                      | tables that cross pages         |
+| org-latex-default-table-mode        | 'math                            | tables as math                  |
+| org-latex-title-command             | see the manual                   | your own title command          |
+|-------------------------------------+----------------------------------+---------------------------------|
+
+The listings, minted and booktabs choices need their package: add ~("" "listings")~ to ~org-latex-packages-alist~.
+
 ** Import
 Menu, Import turns a calendar or a contacts file into a new buffer of Org text.
 |------------------+----------------------------------|
@@ -1541,8 +1752,9 @@ Keys that set what a heading says about itself.
 
 - C-c C-t :: changes the TODO state, from the heading or anywhere in its body.
 - S-right, S-left :: go to the next or previous state of any keyword set.
-- S-up, S-down :: raise or lower the priority of the heading. On a heading with none, S-up gives the lowest and S-down the highest; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
-- C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. M-x org-delete-property removes one; M-x org-insert-property-drawer adds an empty drawer.
+- S-up, S-down :: raise or lower the priority of the heading. A heading with none gets the default (B) first; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
+- C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. Before the first heading it sets a property of the whole file. M-x org-delete-property removes one; M-x org-insert-property-drawer adds an empty drawer.
+- S-right, S-left on a property line :: set the next or previous value that the property's =_ALL= line allows, for example =:Size_ALL: small medium large=.
 - C-c C-q :: sets the tags.
 - C-c C-x q :: turn tag groups on or off. A group is written =#+TAGS: [ work : office meeting ]=; searching for work then finds office and meeting entries too.
 
@@ -1557,6 +1769,31 @@ A heading can be kept open until others are done; the echo area says what blocks
 |----------------------------------------+---------------------------------|
 
 The first two are in Settings, Emacs, Tasks and logging.
+
+*** Speed keys
+With Settings, Emacs, Speed keys on, plain letters are commands when the cursor is at the start of a heading.
+
+|-------------+-----------------------------------------------|
+| Key         | At the start of a heading                     |
+|-------------+-----------------------------------------------|
+| n p         | next and previous heading                     |
+| f b         | next and previous heading of the same level   |
+| u           | the heading above                             |
+| c C         | fold this heading, or everything              |
+| s           | narrow to the subtree, or widen               |
+| U D         | move the subtree up or down                   |
+| l r         | promote or demote the heading                 |
+| L R         | promote or demote the subtree                 |
+| i           | new heading after the subtree                 |
+| t , 0 1 2 3 | TODO state; priority; none, A, B or C         |
+| : e E       | tags; effort; the next allowed effort         |
+| I O         | clock in and out                              |
+| w a k #     | refile, archive, cut, comment                 |
+| g j / v o   | go to a heading, sparse tree, agenda, link    |
+| ?           | lists them all                                |
+|-------------+-----------------------------------------------|
+
+At the start of a ~#+begin_src~ line, e runs the block, n and p go to the next and previous one, t tangles, v shows the expanded code and k removes the result. ~org-speed-commands~ adds keys of your own: ~(setq org-speed-commands '(("z" . org-priority-up)))~.
 
 *** Lists and checkboxes (keys)
 The same list commands as the Outline view, from the keyboard.
@@ -1752,15 +1989,15 @@ The row under the tabs has:
 |--------+-----------------------------------------|
 | Button | Does                                    |
 |--------+-----------------------------------------|
-| ↶, ↷   | undo, redo                              |
+| arrows | the first two: undo, redo               |
 | #      | line numbers                            |
 | ⏎      | wraps long lines                        |
 | A−, A+ | smaller or larger text                  |
 | Line   | goes to, copies, moves or indents lines |
-| ><     | narrows; <> widens                      |
+| Narrow | the two arrows: narrows, then widens    |
 |--------+-----------------------------------------|
 
-~><~ narrows to the heading the cursor is in. In the Outline view it takes the marked heading (see Swipe), or one you pick from a list; there the row has undo, redo, the text size and ~><~. Settings, Appearance turns the row on or off for each view. In an Org file long lines run past the edge of the screen, as in Emacs, so tables keep their shape; tap ⏎ to wrap them in this tab. Other files start wrapped. Settings, Emacs, Truncate long lines sets how Org files start, and a file decides for itself with a first line such as ~# -*- truncate-lines: nil; -*-~. Typing within a second is one undo step; each structure edit is its own.
+Narrow, the button with two arrows pointing at a bar, narrows to the heading the cursor is in. In the Outline view it takes the marked heading (see Swipe), or one you pick from a list; there the row has undo, redo, the text size and Narrow. Settings, Appearance turns the row on or off for each view. In an Org file long lines run past the edge of the screen, as in Emacs, so tables keep their shape; tap ⏎ to wrap them in this tab. Other files start wrapped. Settings, Emacs, Truncate long lines sets how Org files start, and a file decides for itself with a first line such as ~# -*- truncate-lines: nil; -*-~. Typing within a second is one undo step; each structure edit is its own.
 
 ** Mode line
 The mode line shows the state, the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l with ~lexical-binding~).
@@ -1807,7 +2044,7 @@ Open files, the current tab, folds, the view and unsaved edits come back when yo
 The arrow at the bottom left of the text goes back to where you came from: a place you left by tapping a tab, a row of the agenda, Go to line, a search, or M-< and M->. After an agenda row it returns to the agenda. Hold it to see where it would go. C-x C-SPC does the same.
 
 ** Swipe
-Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB. Swipe it from left to right to mark it: a tinted bar stays on the heading until you swipe it again, or swipe another heading to move the mark. The mark is the row god-mode moves, and the heading that ~><~ and the commands in Menu, Commands use; it follows edits and goes when its heading is deleted.
+Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB. Swipe it from left to right to mark it: a tinted bar stays on the heading until you swipe it again, or swipe another heading to move the mark. The mark is the row god-mode moves, and the heading that Narrow and the commands in Menu, Commands use; it follows edits and goes when its heading is deleted.
 
 ** Minibuffer
 A message in the echo area stays until the next command or a tap on its line; an error does too. In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.

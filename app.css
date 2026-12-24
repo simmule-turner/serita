@@ -30,6 +30,7 @@ main.nowrap #stack { width: max-content; min-width: 100%; }
 #message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }
 #message.error { color: var(--danger); }
 body:has(#layer .scrim) #message { position: relative; z-index: 11; background: var(--bg); color: var(--fg); }
+body:has(#layer .scrim) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 11; } /* a question asked from a sheet is answered here, so it is not under the shade */
 body:has(#layer .scrim) #message.error { color: var(--danger); }
 #layer .scrim { z-index: 10; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
 #layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
@@ -156,7 +157,6 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 
 .abar { display: flex; gap: 8px; padding: 6px 9px; align-items: center; border-bottom: 0.5px solid var(--line); }
 .abar button { min-width: 44px; padding: 0 10px; }
-.abar button.right { margin-left: auto; }
 .chev { display: inline-block; width: 10px; height: 10px; border: solid currentColor; border-width: 0 3px 3px 0; border-radius: 1px; }
 .chev.left { transform: rotate(135deg); margin-left: 4px; }
 .chev.right { transform: rotate(-45deg); margin-right: 4px; }
@@ -173,6 +173,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .atime { width: 11ch; }
 .acol.late, .atime.late { color: var(--text-danger); }
 .atitle { min-width: 0; overflow-wrap: anywhere; }
+.arow.blocked .atitle, .arow.blocked .acol, .arow.blocked .atags { color: var(--text-secondary); opacity: 0.65; }
 .arow.habit { flex-wrap: wrap; }
 .actx { flex: 1 0 100%; display: flex; flex-direction: column; font-size: 12px; color: var(--text-secondary); }
 .actxl { overflow-wrap: anywhere; padding: 2px 0 0 1ch; }
@@ -234,6 +235,11 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .chip { display: inline-flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 4px 12px; border-radius: 8px; font-size: 15px; text-align: left; }
 .sheet .chip small { font-size: 11px; color: var(--muted); }
 .sheet .chip.add { flex-direction: row; align-items: center; border-style: dashed; color: var(--muted); }
+.arow.current { background: color-mix(in srgb, var(--accent) 16%, transparent); scroll-margin: 40px; }
+.rrow { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; align-items: center; padding: 6px 12px 6px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; text-align: left; font-size: 15px; }
+.rrow.total { padding-left: 12px; font-weight: 500; }
+.rrow.deep { padding-left: calc(12px + 5ch); }
+.rrow .rtime { font-variant-numeric: tabular-nums; }
 .arow.marked { background: var(--bar); box-shadow: inset 3px 0 0 var(--accent, currentColor); }
 .sheet.calendar .cal { padding: 8px 4px; }
 .sheet .cal .day { position: relative; }

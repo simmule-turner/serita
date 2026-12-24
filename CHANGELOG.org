@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.104
+Settings, Emacs now has the agenda and export variables, so an init file shapes both as it does in Emacs, and custom agenda blocks can have their own. The agenda gains log mode, a clock report, more keys, and times written in headings; blocked tasks are dimmed when dependencies are on. Exports leave out CLOCK lines, which were printed as text. Speed keys and property inheritance work. Undo, redo, narrow and widen are drawn icons, since the characters looked wrong on iOS, and Agenda and Calendar buttons are evenly spaced.
+Verified: against Emacs 30.1 (conformance 0.1.244 to 0.1.246), with the unit and browser tests of the changed areas.
+
 * 0.17.103
 Files that share settings can keep them in one place: ~#+SETUPFILE:~ now counts while you edit, not only on export, and ~#+PRIORITIES~, ~#+LINK~ and ~#+CONSTANTS~ work in the file too. Long lines follow Emacs: an Org file cuts them so tables keep their shape, and ⏎ changes only the current tab. Table cells wrap in the Outline view, ~#+STARTUP: align~ lines up tables as a file opens, and links in code count as typed. The README and examples are shorter and use tables.
 Verified: against Emacs 30.1 (conformance 0.1.242 and 0.1.243), with the unit and browser tests of the changed areas.

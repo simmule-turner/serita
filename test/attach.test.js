@@ -62,7 +62,7 @@ test('attach: a line goes after the property drawer, at the end of the file too'
 
 test('attach: settings take the Emacs defaults, and the init file symbols map to layouts', async () => {
   const c = attachConfig(() => undefined);
-  assert.deepEqual({ ...c, layouts: undefined }, { idDir: 'data/', method: 'cp', newMethod: 'id', autoTag: 'ATTACH', relative: false, inherit: false, storeLink: 'attached', archiveDelete: 'nil', expert: false, layouts: undefined, warnBytes: 20 * 1048576, maxBytes: 95 * 1048576 });
+  assert.deepEqual({ ...c, layouts: undefined }, { idDir: 'data/', method: 'cp', newMethod: 'id', autoTag: 'ATTACH', relative: false, inherit: 'selective', storeLink: 'attached', archiveDelete: 'nil', expert: false, layouts: undefined, warnBytes: 20 * 1048576, maxBytes: 95 * 1048576 });
   assert.deepEqual(c.layouts, ['uuid', 'ts', 'fallback']);
   assert.equal(attachConfig((k) => ({ 'org-attach-auto-tag': 'nil' })[k]).autoTag, null);
   assert.equal(attachConfig((k) => ({ 'org-attach-use-inheritance': 't' })[k]).inherit, true);

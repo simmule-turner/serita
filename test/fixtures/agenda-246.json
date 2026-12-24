@@ -1,0 +1,1035 @@
+{
+ "docs": {
+  "dead": "* TODO a Same day date\nDEADLINE: <{0}>\n<{0}>\n* TODO b Same day timed\nDEADLINE: <{0}>\n<{0} 10:00>\n* TODO c Early warning and stamp\nDEADLINE: <{3}>\n<{0}>\n* TODO d Past and stamp\nDEADLINE: <{-2}>\n<{0}>\n* TODO e Stamp on another day\nDEADLINE: <{0}>\n<{1}>\n* TODO f Two stamps\n<{0} 09:00> <{0} 11:00>\n* TODO g Two days\n<{0}> and <{1}>\n<{0} 15:00>\n* TODO h Same stamp twice\n<{0} 09:00>\n<{0} 09:00>\n* TODO i Repeating stamp\n<{-7} +1w> <{0}>\n* TODO j Range and deadline\nDEADLINE: <{1}>\n<{-1}>--<{1}>\n* DONE k Done with stamp\nCLOSED: [{0} 08:00] DEADLINE: <{0}>\n<{0}>\n* TODO l Headline <{0} 12:00> stamp\n<{0} 13:00>\n",
+  "eff": "* TODO a Ten :work:\nSCHEDULED: <{0}>\n:PROPERTIES:\n:Effort: 0:10\n:END:\n* TODO b Thirty :work:\nSCHEDULED: <{0}>\n:PROPERTIES:\n:Effort: 0:30\n:END:\n* TODO c One hour :work:\nSCHEDULED: <{0}>\n:PROPERTIES:\n:Effort: 1:00\n:END:\n* TODO d Two hours :work:\nSCHEDULED: <{0}>\n:PROPERTIES:\n:Effort: 2:00\n:END:\n* TODO e None :work:\nSCHEDULED: <{0}>\n* TODO f Thirty again :work:\nSCHEDULED: <{0}>\n:PROPERTIES:\n:Effort: 30\n:END:\n",
+  "delay": "* TODO a Delay and later deadline\nSCHEDULED: <{-1} --2d> DEADLINE: <{5}>\n* TODO b Delay and passed deadline\nSCHEDULED: <{-3} --5d> DEADLINE: <{-1}>\n* TODO c Delay and deadline today\nSCHEDULED: <{-1} --3d> DEADLINE: <{0}>\n* TODO d Short delay\nSCHEDULED: <{-1} -2d> DEADLINE: <{4}>\n* TODO e Repeating delay\nSCHEDULED: <{-7} +1w -2d> DEADLINE: <{3}>\n* TODO f Delay only\nSCHEDULED: <{-1} --2d>\n* TODO g Repeat, deadline of the last one\nSCHEDULED: <{-7} +1w> DEADLINE: <{-6} +1w>\n* TODO h Repeat after deadline\nSCHEDULED: <{-1} +1d> DEADLINE: <{2}>\n* TODO i Daily, deadline passed\nSCHEDULED: <{-4} +1d> DEADLINE: <{-2}>\n* TODO j Daily, deadline today\nSCHEDULED: <{-4} +1d> DEADLINE: <{0}>\n* TODO k Weekly after deadline\nSCHEDULED: <{-14} +1w> DEADLINE: <{-9}>\n* TODO l Both today\nSCHEDULED: <{0}> DEADLINE: <{0}>\n* TODO m Scheduled past, deadline today\nSCHEDULED: <{-2}> DEADLINE: <{0}>\n* TODO n Scheduled past, deadline soon\nSCHEDULED: <{-2}> DEADLINE: <{2}>\n* TODO o Scheduled later\nSCHEDULED: <{2}> DEADLINE: <{3}>\n",
+  "text": "* COMMENT h Comment parent :work:\nSCHEDULED: <{0}>\n** TODO h Child of comment\nSCHEDULED: <{0}>\n* TODO COMMENT h Comment with a state :work:\nSCHEDULED: <{0}>\n* TODO h 10:30 Time first\nSCHEDULED: <{0}>\n* TODO h Lunch at 12:15 today\nSCHEDULED: <{0}>\n* TODO h Range 14:00-15:30 inside\nSCHEDULED: <{0}>\n* TODO h Dash 9-10 and 9am and 2:30pm\nSCHEDULED: <{0}>\n* TODO h Has both 16:00\nSCHEDULED: <{0} 17:00>\n* h Stamp with 18:00 text\n<{0}>\n* TODO h Deadline 19:00 text\nDEADLINE: <{0}>\n* h Block of days\n<{-1} 10:00>--<{1} 12:00>\n* h Block of days without times\n<{-1}>--<{1}>\n* h Headline range <{-1} 08:00>--<{1} 09:00>\ntext\n* h Hours <{0} 13:00-14:00>\n* TODO h Scheduled range\nSCHEDULED: <{0} 20:00-21:00>\n",
+  "block": "* TODO a Blocked parent\nSCHEDULED: <{0}>\n** TODO b Open child\n* TODO c Free parent\nSCHEDULED: <{0}>\n** DONE d Closed child\n* e Ordered\n:PROPERTIES:\n:ORDERED: t\n:END:\n** TODO f First\n** TODO g Second waits\nSCHEDULED: <{0}>\n* TODO i Boxes open\nSCHEDULED: <{0}>\n- [ ] x\n* TODO j Boxes closed\n- [X] x\n* TODO k Not blocked\n:PROPERTIES:\n:NOBLOCKING: t\n:END:\n** TODO l Child\n",
+  "ign": "* TODO a Stamp today\n<{0}>\n* TODO b Stamp past\n<{-3}>\n* TODO c Stamp later\n<{4}>\n* TODO d None\n* TODO e Inactive\n[{0}]\n* TODO f Two stamps\n<{-3}> <{4}>\n* TODO g Range over today\n<{-1}>--<{1}>\n* TODO h Scheduled only\nSCHEDULED: <{0}>\n* TODO i Time today\n<{0} 23:59>\n* TODO j Repeats\n<{-7} +1w>\n* TODO k Text above\ntext\n<{0}>\n",
+  "lev": "* TODO a Top :work:\n** TODO b Child\n*** TODO c Grandchild\n** d Plain child\n** TODO e Own tag :work:\n* f Parent :home:\n** TODO g Tagged :work:\n*** TODO h Below\n* TODO i Second top :work:\n"
+ },
+ "cases": [
+  {
+   "id": "ab-00",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'day) (org-agenda-start-with-log-mode t))) (todo \"\")) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ab-00",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'day) (org-agenda-log-mode-items '(state)) (org-agenda-start-with-log-mode t)))) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp"
+  },
+  {
+   "id": "ab-00",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'day))) (todo \"\")) ((org-agenda-start-with-log-mode t)))))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          8:00...... Closed:     DONE k Done with stamp\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ab-00",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'day) (org-agenda-start-with-clockreport-mode t))) (todo \"\")) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ab-01",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'month))) ) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Month-agenda (W52-W03):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026\nSunday     27 December 2026\n  ag:         Deadline:   TODO c Early warning and stamp\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026\nThursday   31 December 2026\n  ag:         TODO i Repeating stamp\nFriday      1 January 2027\nSaturday    2 January 2027\nSunday      3 January 2027\nMonday      4 January 2027 W01\nTuesday     5 January 2027\nWednesday   6 January 2027\nThursday    7 January 2027\n  ag:         TODO i Repeating stamp\nFriday      8 January 2027\nSaturday    9 January 2027\nSunday     10 January 2027\nMonday     11 January 2027 W02\nTuesday    12 January 2027\nWednesday  13 January 2027\nThursday   14 January 2027\n  ag:         TODO i Repeating stamp\nFriday     15 January 2027\nSaturday   16 January 2027\nSunday     17 January 2027\nMonday     18 January 2027 W03\nTuesday    19 January 2027\nWednesday  20 January 2027\nThursday   21 January 2027\n  ag:         TODO i Repeating stamp\nFriday     22 January 2027\nSaturday   23 January 2027"
+  },
+  {
+   "id": "ab-01",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 'week) (org-agenda-start-on-weekday 0))) ) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Week-agenda (W51-W52):\nSunday     20 December 2026\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Deadline:   TODO d Past and stamp\nWednesday  23 December 2026\n  ag:         (1/3):  TODO j Range and deadline\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026"
+  },
+  {
+   "id": "ab-01",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((agenda \"\" ((org-agenda-span 5))) ) ((org-agenda-start-day \"-1d\")))))",
+   "doc": "dead",
+   "view": "own",
+   "text": "5 days-agenda (W52):\nWednesday  23 December 2026\n  ag:         (1/3):  TODO j Range and deadline\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026\nSunday     27 December 2026\n  ag:         Deadline:   TODO c Early warning and stamp"
+  },
+  {
+   "id": "ab-01",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((alltodo \"\" ((org-agenda-prefix-format \"> \"))) (alltodo \"\" ((org-agenda-prefix-format '((todo . \"- \"))))) (alltodo \"\")) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Global list of TODO items of type: ALL\n> TODO a Same day date\n> TODO b Same day timed\n> TODO c Early warning and stamp\n> TODO d Past and stamp\n> TODO e Stamp on another day\n> TODO f Two stamps\n> TODO g Two days\n> TODO h Same stamp twice\n> TODO i Repeating stamp\n> TODO j Range and deadline\n> TODO l Headline <2026-12-24 Thu 12:00> stamp\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n- TODO a Same day date\n- TODO b Same day timed\n- TODO c Early warning and stamp\n- TODO d Past and stamp\n- TODO e Stamp on another day\n- TODO f Two stamps\n- TODO g Two days\n- TODO h Same stamp twice\n- TODO i Repeating stamp\n- TODO j Range and deadline\n- TODO l Headline <2026-12-24 Thu 12:00> stamp\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ab-01",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((alltodo \"\" ((org-agenda-sorting-strategy '(alpha-down)))) (alltodo \"\" ((org-agenda-sorting-strategy '((todo alpha-down)))))) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Global list of TODO items of type: ALL\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO i Repeating stamp\n  ag:         TODO h Same stamp twice\n  ag:         TODO g Two days\n  ag:         TODO f Two stamps\n  ag:         TODO e Stamp on another day\n  ag:         TODO d Past and stamp\n  ag:         TODO c Early warning and stamp\n  ag:         TODO b Same day timed\n  ag:         TODO a Same day date\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO i Repeating stamp\n  ag:         TODO h Same stamp twice\n  ag:         TODO g Two days\n  ag:         TODO f Two stamps\n  ag:         TODO e Stamp on another day\n  ag:         TODO d Past and stamp\n  ag:         TODO c Early warning and stamp\n  ag:         TODO b Same day timed\n  ag:         TODO a Same day date"
+  },
+  {
+   "id": "ab-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((alltodo \"\" ((org-agenda-files nil))) (alltodo \"\")) nil)))",
+   "doc": "dead",
+   "view": "own",
+   "text": "Global list of TODO items of type: ALL\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ab-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((alltodo \"\" ((org-agenda-max-entries 2))) (alltodo \"\")) ((org-agenda-max-entries 1)))))",
+   "doc": "eff",
+   "view": "own",
+   "text": "Global list of TODO items of type: ALL\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n\n===============================================================================\nGlobal list of TODO items of type: ALL\n  ag:         TODO a Ten                                                 :work:"
+  },
+  {
+   "id": "ab-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-custom-commands '((\"x\" \"X\" ((alltodo \"\" ((org-agenda-remove-tags t) (org-agenda-todo-keyword-format \"%s:\"))) (tags \"work\" ((org-agenda-tags-column 40)))) nil)))",
+   "doc": "eff",
+   "view": "own",
+   "text": "Global list of TODO items of type: ALL\n  ag:         TODO: a Ten\n  ag:         TODO: b Thirty\n  ag:         TODO: c One hour\n  ag:         TODO: d Two hours\n  ag:         TODO: e None\n  ag:         TODO: f Thirty again\n\n===============================================================================\nHeadlines with TAGS match: work\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "dead",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "dead",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Deadline:   TODO d Past and stamp\nWednesday  23 December 2026\n  ag:         (1/3):  TODO j Range and deadline\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026\nSunday     27 December 2026\n  ag:         Deadline:   TODO c Early warning and stamp\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "dead",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Same day date\n  ag:         TODO b Same day timed\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO e Stamp on another day\n  ag:         TODO f Two stamps\n  ag:         TODO g Two days\n  ag:         TODO h Same stamp twice\n  ag:         TODO i Repeating stamp\n  ag:         TODO j Range and deadline\n  ag:         TODO l Headline <2026-12-24 Thu 12:00> stamp"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "delay",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Delay and later deadline\n  ag:         TODO b Delay and passed deadline\n  ag:         TODO c Delay and deadline today\n  ag:         TODO d Short delay\n  ag:         TODO e Repeating delay\n  ag:         TODO f Delay only\n  ag:         TODO g Repeat, deadline of the last one\n  ag:         TODO h Repeat after deadline\n  ag:         TODO i Daily, deadline passed\n  ag:         TODO j Daily, deadline today\n  ag:         TODO k Weekly after deadline\n  ag:         TODO l Both today\n  ag:         TODO m Scheduled past, deadline today\n  ag:         TODO n Scheduled past, deadline soon\n  ag:         TODO o Scheduled later"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "text",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\n  ag:          8:00...... (1/3):  h Headline range --<2026-12-25 Fri 09:00>\n  ag:         10:00...... (1/3):  h Block of days\n  ag:         (1/3):  h Block of days without times\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>\nFriday     25 December 2026\n  ag:          9:00...... (3/3):  h Headline range <2026-12-23 Wed 08:00>--\n  ag:         12:00...... (3/3):  h Block of days\n  ag:         (3/3):  h Block of days without times\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "text",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO h 10:30 Time first\n  ag:         TODO h Lunch at 12:15 today\n  ag:         TODO h Range 14:00-15:30 inside\n  ag:         TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         TODO h Has both 16:00\n  ag:         TODO h Deadline 19:00 text\n  ag:         TODO h Scheduled range"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "block",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Blocked parent\n  ag:         Scheduled:  TODO c Free parent\n  ag:         Scheduled:  TODO g Second waits\n  ag:         Scheduled:  TODO i Boxes open"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "block",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Blocked parent\n  ag:         Scheduled:  TODO c Free parent\n  ag:         Scheduled:  TODO g Second waits\n  ag:         Scheduled:  TODO i Boxes open\nFriday     25 December 2026\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-00",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "block",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Blocked parent\n  ag:         TODO b Open child\n  ag:         TODO c Free parent\n  ag:         TODO f First\n  ag:         TODO g Second waits\n  ag:         TODO i Boxes open\n  ag:         TODO j Boxes closed\n  ag:         TODO k Not blocked\n  ag:         TODO l Child"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:\n  ag:         Scheduled:  TODO c One hour                                :work:\n  ag:         Scheduled:  TODO d Two hours                               :work:\n  ag:         Scheduled:  TODO e None                                    :work:\n  ag:         Scheduled:  TODO f Thirty again                            :work:"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "eff",
+   "view": "week",
+   "text": "Week-agenda (W52):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:\n  ag:         Scheduled:  TODO c One hour                                :work:\n  ag:         Scheduled:  TODO d Two hours                               :work:\n  ag:         Scheduled:  TODO e None                                    :work:\n  ag:         Scheduled:  TODO f Thirty again                            :work:\nFriday     25 December 2026\nSaturday   26 December 2026\nSunday     27 December 2026"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "eff",
+   "view": "tagstodo",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "ign",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         23:59...... TODO i Time today\n  ag:         Scheduled:  TODO h Scheduled only\n  ag:         (2/3):  TODO g Range over today\n  ag:         TODO a Stamp today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "ign",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         TODO b Stamp past\n  ag:         TODO f Two stamps\nTuesday    22 December 2026\nWednesday  23 December 2026\n  ag:         (1/3):  TODO g Range over today\nThursday   24 December 2026\n  ag:         23:59...... TODO i Time today\n  ag:         Scheduled:  TODO h Scheduled only\n  ag:         (2/3):  TODO g Range over today\n  ag:         TODO a Stamp today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above\nFriday     25 December 2026\n  ag:         (3/3):  TODO g Range over today\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\n  ag:         TODO c Stamp later\n  ag:         TODO f Two stamps\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO b Stamp past\n  ag:         TODO c Stamp later\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "lev",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "lev",
+   "view": "week",
+   "text": "Week-agenda (W52):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\nThursday   24 December 2026\nFriday     25 December 2026\nSaturday   26 December 2026\nSunday     27 December 2026"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "lev",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO b Child                                              :work::\n  ag:         TODO c Grandchild                                         :work::\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO h Below                                         :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-01",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO b Child                                              :work::\n  ag:         TODO c Grandchild                                         :work::\n  ag:         d Plain child                                             :work::\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO h Below                                         :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "",
+   "doc": "lev",
+   "view": "tagstodo",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO b Child                                              :work::\n  ag:         TODO c Grandchild                                         :work::\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO h Below                                         :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-additional-timestamps-same-entry t)",
+   "doc": "dead",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         12:00...... TODO l Headline stamp\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-additional-timestamps-same-entry t)",
+   "doc": "dead",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Deadline:   TODO d Past and stamp\nWednesday  23 December 2026\n  ag:         (1/3):  TODO j Range and deadline\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         12:00...... TODO l Headline stamp\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026\nSunday     27 December 2026\n  ag:         Deadline:   TODO c Early warning and stamp\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-additional-timestamps-same-entry nil)",
+   "doc": "dead",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-additional-timestamps-same-entry nil)",
+   "doc": "dead",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Deadline:   TODO d Past and stamp\nWednesday  23 December 2026\n  ag:         (1/3):  TODO j Range and deadline\nThursday   24 December 2026\n  ag:          9:00...... TODO f Two stamps\n  ag:          9:00...... TODO h Same stamp twice\n  ag:          9:00...... TODO h Same stamp twice\n  ag:         10:00...... TODO b Same day timed\n  ag:         11:00...... TODO f Two stamps\n  ag:         12:00...... TODO l Headline stamp\n  ag:         13:00...... TODO l Headline  stamp\n  ag:         15:00...... TODO g Two days\n  ag:          2 d. ago:  TODO d Past and stamp\n  ag:         Deadline:   TODO a Same day date\n  ag:         Deadline:   TODO b Same day timed\n  ag:         Deadline:   TODO e Stamp on another day\n  ag:         Deadline:   DONE k Done with stamp\n  ag:         (2/3):  TODO j Range and deadline\n  ag:         TODO a Same day date\n  ag:         TODO c Early warning and stamp\n  ag:         TODO d Past and stamp\n  ag:         TODO g Two days\n  ag:         TODO i Repeating stamp\n  ag:         TODO i Repeating stamp\n  ag:         DONE k Done with stamp\n  ag:         In   1 d.:  TODO j Range and deadline\n  ag:         In   3 d.:  TODO c Early warning and stamp\nFriday     25 December 2026\n  ag:         Deadline:   TODO j Range and deadline\n  ag:         (3/3):  TODO j Range and deadline\n  ag:         TODO e Stamp on another day\n  ag:         TODO g Two days\nSaturday   26 December 2026\nSunday     27 December 2026\n  ag:         Deadline:   TODO c Early warning and stamp\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline t)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-02",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline t)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         Scheduled:  TODO b Delay and passed deadline\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO a Delay and later deadline\n  ag:         Scheduled:  TODO c Delay and deadline today\n  ag:         Scheduled:  TODO d Short delay\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 'post-deadline)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 'post-deadline)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         Scheduled:  TODO b Delay and passed deadline\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO a Delay and later deadline\n  ag:         Scheduled:  TODO c Delay and deadline today\n  ag:         Scheduled:  TODO d Short delay\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 0)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 0)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         Scheduled:  TODO b Delay and passed deadline\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO a Delay and later deadline\n  ag:         Scheduled:  TODO c Delay and deadline today\n  ag:         Scheduled:  TODO d Short delay\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 2)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 2)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         Scheduled:  TODO b Delay and passed deadline\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO a Delay and later deadline\n  ag:         Scheduled:  TODO c Delay and deadline today\n  ag:         Scheduled:  TODO d Short delay\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 4)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-delay-if-deadline 4)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\n  ag:         Scheduled:  TODO b Delay and passed deadline\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO a Delay and later deadline\n  ag:         Scheduled:  TODO c Delay and deadline today\n  ag:         Scheduled:  TODO d Short delay\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched.14x:  TODO k Weekly after deadline\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 7x:  TODO g Repeat, deadline of the last one\n  ag:         Sched. 4x:  TODO i Daily, deadline passed\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 3x:  TODO b Delay and passed deadline\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO a Delay and later deadline\n  ag:         Sched. 1x:  TODO c Delay and deadline today\n  ag:         Sched. 1x:  TODO d Short delay\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown t)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown t)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown 'not-today)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-03",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown 'not-today)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026\n  ag:         Scheduled:  TODO i Daily, deadline passed\n  ag:         Scheduled:  TODO j Daily, deadline today\n  ag:         Scheduled:  TODO h Repeat after deadline"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown 'repeated-after-deadline)",
+   "doc": "delay",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-scheduled-if-deadline-is-shown 'repeated-after-deadline)",
+   "doc": "delay",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\n  ag:         Scheduled:  TODO m Scheduled past, deadline today\n  ag:         Scheduled:  TODO n Scheduled past, deadline soon\n  ag:         Deadline:   TODO i Daily, deadline passed\nWednesday  23 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO b Delay and passed deadline\nThursday   24 December 2026\n  ag:         Sched. 7x:  TODO e Repeating delay\n  ag:         Sched. 4x:  TODO j Daily, deadline today\n  ag:         Sched. 2x:  TODO m Scheduled past, deadline today\n  ag:         Sched. 2x:  TODO n Scheduled past, deadline soon\n  ag:         Sched. 1x:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO l Both today\n  ag:          9 d. ago:  TODO k Weekly after deadline\n  ag:          6 d. ago:  TODO g Repeat, deadline of the last one\n  ag:          2 d. ago:  TODO i Daily, deadline passed\n  ag:          1 d. ago:  TODO b Delay and passed deadline\n  ag:         Deadline:   TODO c Delay and deadline today\n  ag:         Deadline:   TODO j Daily, deadline today\n  ag:         Deadline:   TODO l Both today\n  ag:         Deadline:   TODO m Scheduled past, deadline today\n  ag:         In   2 d.:  TODO h Repeat after deadline\n  ag:         In   2 d.:  TODO n Scheduled past, deadline soon\n  ag:         In   3 d.:  TODO e Repeating delay\n  ag:         In   3 d.:  TODO o Scheduled later\n  ag:         In   4 d.:  TODO d Short delay\n  ag:         In   5 d.:  TODO a Delay and later deadline\nFriday     25 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Deadline:   TODO g Repeat, deadline of the last one\nSaturday   26 December 2026\n  ag:         Scheduled:  TODO h Repeat after deadline\n  ag:         Scheduled:  TODO o Scheduled later\n  ag:         Deadline:   TODO h Repeat after deadline\n  ag:         Deadline:   TODO n Scheduled past, deadline soon\nSunday     27 December 2026\n  ag:         Deadline:   TODO e Repeating delay\n  ag:         Deadline:   TODO o Scheduled later\nMonday     28 December 2026 W53\n  ag:         Deadline:   TODO d Short delay\nTuesday    29 December 2026\n  ag:         Deadline:   TODO a Delay and later deadline\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees nil)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         Scheduled:  COMMENT h Comment parent                       :work:\n  ag:         Scheduled:  TODO h Child of comment                       :work::\n  ag:         Scheduled:  TODO COMMENT h Comment with a state            :work:\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees nil)",
+   "doc": "text",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO h Child of comment                                   :work::\n  ag:         TODO COMMENT h Comment with a state                        :work:\n  ag:         TODO h 10:30 Time first\n  ag:         TODO h Lunch at 12:15 today\n  ag:         TODO h Range 14:00-15:30 inside\n  ag:         TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         TODO h Has both 16:00\n  ag:         TODO h Deadline 19:00 text\n  ag:         TODO h Scheduled range"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees nil)",
+   "doc": "text",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         COMMENT h Comment parent                                   :work:\n  ag:         TODO h Child of comment                                   :work::\n  ag:         TODO COMMENT h Comment with a state                        :work:"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees nil)",
+   "doc": "text",
+   "view": "search",
+   "text": "Search words: h\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         COMMENT h Comment parent                                   :work:\n  ag:         TODO h Child of comment                                   :work::\n  ag:         TODO COMMENT h Comment with a state                        :work:\n  ag:         TODO h 10:30 Time first\n  ag:         TODO h Lunch at 12:15 today\n  ag:         TODO h Range 14:00-15:30 inside\n  ag:         TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         TODO h Has both 16:00\n  ag:         h Stamp with 18:00 text\n  ag:         TODO h Deadline 19:00 text\n  ag:         h Block of days\n  ag:         h Block of days without times\n  ag:         h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>\n  ag:         h Hours <2026-12-24 Thu 13:00-14:00>\n  ag:         TODO h Scheduled range"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees t)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees t)",
+   "doc": "text",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO h 10:30 Time first\n  ag:         TODO h Lunch at 12:15 today\n  ag:         TODO h Range 14:00-15:30 inside\n  ag:         TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         TODO h Has both 16:00\n  ag:         TODO h Deadline 19:00 text\n  ag:         TODO h Scheduled range"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees t)",
+   "doc": "text",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-skip-comment-trees t)",
+   "doc": "text",
+   "view": "search",
+   "text": "Search words: h\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  ag:         TODO h 10:30 Time first\n  ag:         TODO h Lunch at 12:15 today\n  ag:         TODO h Range 14:00-15:30 inside\n  ag:         TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         TODO h Has both 16:00\n  ag:         h Stamp with 18:00 text\n  ag:         TODO h Deadline 19:00 text\n  ag:         h Block of days\n  ag:         h Block of days without times\n  ag:         h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>\n  ag:         h Hours <2026-12-24 Thu 13:00-14:00>\n  ag:         TODO h Scheduled range"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-search-headline-for-time nil)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         13:00-14:00 h Hours \n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         Scheduled:  TODO h 10:30 Time first\n  ag:         Scheduled:  TODO h Lunch at 12:15 today\n  ag:         Scheduled:  TODO h Range 14:00-15:30 inside\n  ag:         Scheduled:  TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         Deadline:   TODO h Deadline 19:00 text\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>\n  ag:         h Stamp with 18:00 text"
+  },
+  {
+   "id": "ag-04",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-search-headline-for-time t)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-remove-timeranges-from-blocks t)",
+   "doc": "text",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\n  ag:          8:00...... (1/3):  h Headline range --<2026-12-25 Fri 09:00>\n  ag:         10:00...... (1/3):  h Block of days\n  ag:         (1/3):  h Block of days without times\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range \nFriday     25 December 2026\n  ag:          9:00...... (3/3):  h Headline range <2026-12-23 Wed 08:00>--\n  ag:         12:00...... (3/3):  h Block of days\n  ag:         (3/3):  h Block of days without times\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-remove-timeranges-from-blocks nil)",
+   "doc": "text",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\n  ag:          8:00...... (1/3):  h Headline range --<2026-12-25 Fri 09:00>\n  ag:         10:00...... (1/3):  h Block of days\n  ag:         (1/3):  h Block of days without times\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>\nFriday     25 December 2026\n  ag:          9:00...... (3/3):  h Headline range <2026-12-23 Wed 08:00>--\n  ag:         12:00...... (3/3):  h Block of days\n  ag:         (3/3):  h Block of days without times\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-remove-timeranges-from-blocks \"<[^>]*>\")",
+   "doc": "text",
+   "view": "ten",
+   "text": "10 days-agenda (W52-W53):\nMonday     21 December 2026 W52\nTuesday    22 December 2026\nWednesday  23 December 2026\n  ag:          8:00...... (1/3):  h Headline range --<2026-12-25 Fri 09:00>\n  ag:         10:00...... (1/3):  h Block of days\n  ag:         (1/3):  h Block of days without times\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with text\n  ag:         19:00...... Deadline:   TODO h Deadline text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range \nFriday     25 December 2026\n  ag:          9:00...... (3/3):  h Headline range <2026-12-23 Wed 08:00>--\n  ag:         12:00...... (3/3):  h Block of days\n  ag:         (3/3):  h Block of days without times\nSaturday   26 December 2026\nSunday     27 December 2026\nMonday     28 December 2026 W53\nTuesday    29 December 2026\nWednesday  30 December 2026"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-remove-times-when-in-prefix nil)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h 10:30 Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at 12:15 today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range 14:00-15:30 inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with 18:00 text\n  ag:         19:00...... Deadline:   TODO h Deadline 19:00 text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-remove-times-when-in-prefix 'beg)",
+   "doc": "text",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:          9:00...... Scheduled:  TODO h Dash 9-10 and 9am and 2:30pm\n  ag:         10:30...... Scheduled:  TODO h 10:30 Time first\n  ag:         12:15...... Scheduled:  TODO h Lunch at 12:15 today\n  ag:         13:00-14:00 h Hours \n  ag:         14:00-15:30 Scheduled:  TODO h Range 14:00-15:30 inside\n  ag:         17:00...... Scheduled:  TODO h Has both 16:00\n  ag:         18:00...... h Stamp with 18:00 text\n  ag:         19:00...... Deadline:   TODO h Deadline 19:00 text\n  ag:         20:00-21:00 Scheduled:  TODO h Scheduled range\n  ag:         (2/3):  h Block of days\n  ag:         (2/3):  h Block of days without times\n  ag:         (2/3):  h Headline range <2026-12-23 Wed 08:00>--<2026-12-25 Fri 09:00>"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 'all)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO h Scheduled only"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 'past)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO c Stamp later\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO h Scheduled only"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 'future)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO b Stamp past\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp t)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO h Scheduled only"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp nil)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO b Stamp past\n  ag:         TODO c Stamp later\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 0)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO b Stamp past\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO j Repeats"
+  },
+  {
+   "id": "ag-05",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 2)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO b Stamp past\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-06",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp -2)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO c Stamp later\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-06",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 4)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Stamp today\n  ag:         TODO b Stamp past\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO f Two stamps\n  ag:         TODO g Range over today\n  ag:         TODO h Scheduled only\n  ag:         TODO i Time today\n  ag:         TODO j Repeats\n  ag:         TODO k Text above"
+  },
+  {
+   "id": "ag-06",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-with-date t)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO d None\n  ag:         TODO e Inactive"
+  },
+  {
+   "id": "ag-06",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-todo-ignore-timestamp 'all) (org-agenda-tags-todo-honor-ignore-options t)",
+   "doc": "ign",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO d None\n  ag:         TODO e Inactive\n  ag:         TODO h Scheduled only"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 30)",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 30)",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 30)",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 60)",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 60)",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 60)",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 100)",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:\n  ag:         Scheduled:  TODO c One hour                                :work:"
+  },
+  {
+   "id": "ag-07",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 100)",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 100)",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -30)",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -30)",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -30)",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -60)",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -60)",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort -60)",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((agenda . 60)))",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((agenda . 60)))",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((agenda . 60)))",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:\n  ag:         TODO d Two hours                                           :work:\n  ag:         TODO e None                                                :work:\n  ag:         TODO f Thirty again                                        :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((todo . 40) (tags . 130)))",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:\n  ag:         Scheduled:  TODO c One hour                                :work:\n  ag:         Scheduled:  TODO d Two hours                               :work:\n  ag:         Scheduled:  TODO e None                                    :work:\n  ag:         Scheduled:  TODO f Thirty again                            :work:"
+  },
+  {
+   "id": "ag-08",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((todo . 40) (tags . 130)))",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort '((todo . 40) (tags . 130)))",
+   "doc": "eff",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:\n  ag:         TODO c One hour                                            :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 60) (org-agenda-sorting-strategy '((agenda effort-up) (todo effort-up) (tags effort-up)))",
+   "doc": "eff",
+   "view": "day",
+   "text": "Day-agenda (W52):\nThursday   24 December 2026\n  ag:         Scheduled:  TODO a Ten                                     :work:\n  ag:         Scheduled:  TODO b Thirty                                  :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-agenda-max-effort 60) (org-agenda-sorting-strategy '((agenda effort-up) (todo effort-up) (tags effort-up)))",
+   "doc": "eff",
+   "view": "todo",
+   "text": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  ag:         TODO a Ten                                                 :work:\n  ag:         TODO b Thirty                                              :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels nil)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels nil)",
+   "doc": "lev",
+   "view": "tagstodo",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels nil) (org-use-tag-inheritance nil)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO g Tagged                                              :work:\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels t)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO b Child                                              :work::\n  ag:         TODO c Grandchild                                         :work::\n  ag:         d Plain child                                             :work::\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO h Below                                         :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels t)",
+   "doc": "lev",
+   "view": "tagstodo",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO b Child                                              :work::\n  ag:         TODO c Grandchild                                         :work::\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                        :home::work:\n  ag:         TODO h Below                                         :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels t) (org-use-tag-inheritance nil)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         TODO e Own tag                                             :work:\n  ag:         TODO g Tagged                                              :work:\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-09",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels 'indented)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         .TODO b Child                                             :work::\n  ag:         ..TODO c Grandchild                                       :work::\n  ag:         .d Plain child                                            :work::\n  ag:         .TODO e Own tag                                            :work:\n  ag:         .TODO g Tagged                                       :home::work:\n  ag:         ..TODO h Below                                       :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-10",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels 'indented)",
+   "doc": "lev",
+   "view": "tagstodo",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         .TODO b Child                                             :work::\n  ag:         ..TODO c Grandchild                                       :work::\n  ag:         .TODO e Own tag                                            :work:\n  ag:         .TODO g Tagged                                       :home::work:\n  ag:         ..TODO h Below                                       :home:work::\n  ag:         TODO i Second top                                          :work:"
+  },
+  {
+   "id": "ag-10",
+   "day": "2026-12-24 Thu",
+   "set": "(org-tags-match-list-sublevels 'indented) (org-use-tag-inheritance nil)",
+   "doc": "lev",
+   "view": "tags",
+   "text": "Headlines with TAGS match: work\nPress ‘C-u r’ to search again\n  ag:         TODO a Top                                                 :work:\n  ag:         .TODO e Own tag                                            :work:\n  ag:         .TODO g Tagged                                             :work:\n  ag:         TODO i Second top                                          :work:"
+  }
+ ],
+ "dim": [
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks t)",
+   "view": "day",
+   "lines": [
+    3,
+    5
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks t)",
+   "view": "todo",
+   "lines": [
+    3,
+    7
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks t)",
+   "view": "day",
+   "lines": [
+    3,
+    5,
+    6
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks t)",
+   "view": "todo",
+   "lines": [
+    3,
+    7,
+    8
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks nil)",
+   "view": "day",
+   "lines": []
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks nil)",
+   "view": "todo",
+   "lines": []
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks nil)",
+   "view": "day",
+   "lines": []
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks nil)",
+   "view": "todo",
+   "lines": []
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks 'invisible)",
+   "view": "day",
+   "lines": [
+    3,
+    5
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-agenda-dim-blocked-tasks 'invisible)",
+   "view": "todo",
+   "lines": [
+    3,
+    7
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks 'invisible)",
+   "view": "day",
+   "lines": [
+    3,
+    5,
+    6
+   ]
+  },
+  {
+   "day": "2026-12-24 Thu",
+   "set": "(org-enforce-todo-dependencies t) (org-enforce-todo-checkbox-dependencies t) (org-agenda-dim-blocked-tasks 'invisible)",
+   "view": "todo",
+   "lines": [
+    3,
+    7,
+    8
+   ]
+  }
+ ]
+}

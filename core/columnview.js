@@ -2,8 +2,8 @@
 // Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.221, 0.1.224); no Emacs or Org source was read.
 
 import { analyze } from './outline.js';
-import { settingsText } from './setupfile.js';
 import { propertiesOf, setProperty } from './properties.js';
+import { valuesFor } from './property-get.js';
 import { columnViewBody } from './columns.js';
 import { cycleTodo, setPriority, setTags, setTitle } from './outline-edit.js';
 
@@ -21,9 +21,6 @@ export function columnTable(text, ctx, line = 0) {
   return { cols: r.cols, rows, scope: scope ? scope.line : null };
 }
 
-/** The words of an _ALL value: "a b" is one word. */
-const words = (s) => [...String(s).matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-
 /** The values a column may hold: the TODO keywords, the priorities, or the NAME_ALL property of the entry or above it, or a #+PROPERTY: NAME_ALL line. */
 export function allowedValues(text, line, property) {
   const key = String(property).toUpperCase();
@@ -31,12 +28,7 @@ export function allowedValues(text, line, property) {
   if (key === 'TODO') return a.todo.sequences.flatMap((s) => [...s.open, ...s.done]);
   if (key === 'PRIORITY') return ['A', 'B', 'C'];
   if (READ_ONLY.has(key) || key === 'ITEM' || key === 'TAGS') return [];
-  for (let x = a.heads.find((y) => y.line === line); x; x = x.parent) {
-    const p = propertiesOf(text, x.line).find(([n]) => n.toUpperCase() === `${key}_ALL`);
-    if (p) return words(p[1]);
-  }
-  const kw = [...settingsText(text).matchAll(/^[ \t]*#\+PROPERTY:[ \t]+(\S+)[ \t]+(.*?)[ \t]*$/gim)].reverse().find((m) => m[1].toUpperCase() === `${key}_ALL`);
-  return kw ? words(kw[2]) : [];
+  return valuesFor(text, line, property);
 }
 
 /** The next (dir 1) or previous (dir -1) allowed value after `current`, wrapping round; a value that is not allowed goes to the first for next and the last for previous (Emacs 30.1, conformance 0.1.224). */

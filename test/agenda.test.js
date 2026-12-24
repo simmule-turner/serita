@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agenda, todoList, tagsView, searchView, weekOf } from '../core/agenda.js';
+import { agendaRules } from '../core/agenda-rules.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/emacs-agenda.json', import.meta.url), 'utf8'));
 const date = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -10,7 +11,7 @@ const date = (s) => { const [y, m, d] = s.split('-').map(Number); return new Dat
 for (const c of cases) {
   test(`Emacs agenda ${c.id}`, () => {
     const files = [{ category: 'oracleXXXXXX', text: c.input }];
-    const r = c.view === 'agenda' ? agenda(files, { start: date(c.start), span: c.span, today: date(c.today ?? '2026-11-30'), warn: c.warn })
+    const r = c.view === 'agenda' ? agenda(files, { start: date(c.start), span: c.span, today: date(c.today ?? '2026-11-30'), rules: agendaRules((n) => (n === 'org-deadline-warning-days' && c.warn !== undefined ? String(c.warn) : null)) })
       : c.view === 'todo' ? todoList(files, { keyword: c.arg }) : c.view === 'search' ? searchView(files, { words: c.arg })
         : tagsView(files, { match: c.arg, todoOnly: c.view === 'tagstodo' });
     assert.equal(r.text, c.text);
@@ -32,7 +33,7 @@ const grid = JSON.parse(readFileSync(new URL('./fixtures/emacs-timegrid.json', i
 for (const c of grid) {
   test(`Emacs agenda time grid ${c.id}`, () => {
     const files = [{ category: 'oracleXXXXXX', text: c.input }];
-    assert.equal(agenda(files, { start: date(c.start), span: c.span, today: date(c.today), warn: c.warn, now: c.now }).text, c.text);
+    assert.equal(agenda(files, { start: date(c.start), span: c.span, today: date(c.today), rules: agendaRules((n) => (n === 'org-deadline-warning-days' && c.warn !== undefined ? String(c.warn) : null)), now: c.now }).text, c.text);
   });
 }
 

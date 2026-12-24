@@ -4,6 +4,7 @@
 import { emacsRegexp } from './regexp.js';
 import { sparseFolds } from './outline.js';
 import { propertiesOf } from './properties.js';
+import { inheritsProperty, propertyValue } from './property-get.js';
 import { tagsOf as inheritedTagsOf } from './inherit.js';
 import { tagGroupState, parseTagGroups, expandTag } from './taggroups.js';
 
@@ -71,7 +72,7 @@ export function matcher(expr, a, { groups = null } = {}) {
         ok = COMPARE[term.op](iso(have), iso(term.value));
         return term.not ? !ok : ok;
       } else if (name === 'CATEGORY') { if (category !== undefined) have = category; else { for (let x = h; x && have === undefined; x = x.parent) have = propsOf(x).CATEGORY; have ??= ''; } }
-      else have = propsOf(h)[name] ?? '';
+      else have = (inheritsProperty(term.name) ? propertyValue(text, h, term.name, true) : propsOf(h)[name]) ?? '';
       const braced = /^\{.*\}$/.test(term.value ?? '') && (term.op === '=' || term.op === '<>'); // PROP={regexp}
       if (braced) { const re = matchRegexp(term.value.slice(1, -1)); ok = re.test(String(have)); return term.not !== ((term.op === '<>') !== ok); }
       const numeric = name === 'LEVEL' || (!term.quoted && /^[-+]?\d*\.?\d+$/.test(term.value));

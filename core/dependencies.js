@@ -42,3 +42,6 @@ export function blockedBy(text, line, { todo = false, checkbox = false } = {}) {
   }
   return null;
 }
+
+/** Whether an agenda entry is an open TODO entry that something blocks, which org-agenda-dim-blocked-tasks shows dimmed. */
+export const isBlockedEntry = (files, e, rules) => !!e.todo && !e.done && e.file >= 0 && blockedBy(files[e.file].text, e.line, rules) !== null;

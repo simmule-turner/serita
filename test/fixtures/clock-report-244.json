@@ -1,0 +1,64 @@
+{
+"cases": [
+{
+"name": "report_day.org",
+"week": false,
+"plist": "(:link t :maxlevel 2)",
+"want": [
+"| File | Headline | Time |",
+"|-+-+-|",
+"| | ALL *Total time* | *1:35* |",
+"|-+-+-|",
+"| report_day.org | *File time* | *1:35* |",
+"| | Clocked twice | 1:05 |",
+"| | Gap and overlap | 0:10 |",
+"| | Plain clock | 0:20 |"
+]
+},
+{
+"name": "report_week.org",
+"week": true,
+"plist": "(:link t :maxlevel 2)",
+"want": [
+"| File | Headline | Time |",
+"|-+-+-|",
+"| | ALL *Total time* | *15:05* |",
+"|-+-+-|",
+"| report_week.org | *File time* | *15:05* |",
+"| | Clocked twice | 1:35 |",
+"| | Gap and overlap | 13:10 |",
+"| | Plain clock | 0:20 |"
+]
+},
+{
+"name": "report-log_day.org",
+"week": false,
+"plist": "(:link t :maxlevel 2)",
+"want": [
+"| File | Headline | Time |",
+"|-+-+-|",
+"| | ALL *Total time* | *1:35* |",
+"|-+-+-|",
+"| report-log_day.org | *File time* | *1:35* |",
+"| | Clocked twice | 1:05 |",
+"| | Gap and overlap | 0:10 |",
+"| | Plain clock | 0:20 |"
+]
+},
+{
+"name": "report-max_week.org",
+"week": true,
+"plist": "(:link nil :maxlevel 1 :fileskip0 t)",
+"want": [
+"| File | Headline | Time |",
+"|-+-+-|",
+"| | ALL *Total time* | *15:05* |",
+"|-+-+-|",
+"| report-max_week.org | *File time* | *15:05* |",
+"| | Clocked twice | 1:35 |",
+"| | Gap and overlap | 13:10 |",
+"| | Plain clock | 0:20 |"
+]
+}
+]
+}
