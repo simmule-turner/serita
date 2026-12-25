@@ -211,6 +211,9 @@ export function shownTags(e, view, rules, tagInPrefix) {
   return { tags: e.tags.filter(keep), inherited: from.filter(keep) };
 }
 
+/** Those tags as Emacs writes them: the inherited ones first, :work::home: with the heading's own and :work:: without. */
+export const tagsText = ({ tags, inherited }) => (tags.length || inherited.length ? `${inherited.length ? `:${inherited.join(':')}:` : ''}${tags.length ? `:${tags.join(':')}:` : ':'}` : '');
+
 /** The TODO keyword of an entry in org-agenda-todo-keyword-format; nothing when that comes out empty. */
 export function keywordText(keyword, rules) {
   return rules['org-agenda-todo-keyword-format'].replace(/%(-?)(\d*)s/g, (_, left, width) => (left ? keyword.padEnd(Number(width)) : keyword.padStart(Number(width))));

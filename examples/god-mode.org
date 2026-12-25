@@ -36,6 +36,7 @@ With Emacs keys on:
 | C-x b   | x SPC b     | switches tab; RET, the last one |
 | C-x k   | x SPC k     | closes a tab                    |
 | C-x s   | x SPC s     | saves some buffers              |
+| C-c C-, | c SPC ,     | puts in a block                 |
 |---------+-------------+---------------------------------|
 
 * Rectangles
@@ -54,7 +55,7 @@ Press =C-c C-x /= and match =work=: both headings above are found, because =work
 Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =M-x point-to-register RET= then =p= stores a position (=C-x r SPC=, but =SPC= is literal mode here); =C-x r j= then =p= comes back to it. =M-x list-registers= shows what you stored, and =M-x append-to-register= adds more words to =a=.
 
 * Listing the tabs
-Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=.
+Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=. =T= lists files only, and =U= takes every mark away. By touch, tap a name to go to it, or tap =d= or =s= and then Do it.
 
 * Typing a key as it is, and moving the screen
 =C-q= then =C-a= inserts a real Control-A character; =C-q 1 0 1= inserts =A=. On a long file press =C-l= to put the cursor line in the middle of the screen, again for the top, again for the bottom. =M-r= moves the cursor to the middle, top and bottom lines of the screen in the same way.

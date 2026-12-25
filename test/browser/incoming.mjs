@@ -58,14 +58,14 @@ await page.locator('.sheet').last().locator('button.dismiss').click();
 
 // tangle: the file has no folder beside it, so the shell is asked for one, once
 await page.click('#btn-menu');
-await page.getByRole('button', { name: /Commands/ }).click();
+await page.locator('#layer').getByRole('button', { name: /Commands/ }).click();
 await page.keyboard.type('org-babel-tangle');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => /^Tangled/.test(document.getElementById('message').textContent));
 const sent = await page.evaluate(() => window.__sent);
 ok(sent.folderPicks === 1 && sent.writes.length === 1 && sent.writes[0][0] === 'Code/plan.js' && sent.writes[0][1] === 'console.log(1)\n', `tangled into the chosen folder: ${JSON.stringify(sent.writes)}`);
 await page.click('#btn-menu');
-await page.getByRole('button', { name: /Commands/ }).click();
+await page.locator('#layer').getByRole('button', { name: /Commands/ }).click();
 await page.keyboard.type('org-babel-tangle');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => window.__sent.writes.length === 2);

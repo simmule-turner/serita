@@ -35,11 +35,11 @@ function levels(date, week, month = false) {
 
 /**
  * Finds or creates the day's heading below the heading at `parentLine` (or at the top of the file when null).
- * With `keepBlank` a month or year put ahead of a later one is followed by a blank line, as org-datetree-find-date-create leaves it; capture,
+ * With `keepEnd` the blank lines at the end of the day stay. With `keepBlank` a month or year put ahead of a later one is followed by a blank line, as org-datetree-find-date-create leaves it; capture,
  * which then adds its entry, does not leave one.
  * @returns {{ text: string, line: number }} the new text and the line of the day heading
  */
-export function ensureDay(text, date, { week = false, month = false, parentLine = null, keepBlank = false } = {}) {
+export function ensureDay(text, date, { week = false, month = false, parentLine = null, keepBlank = false, keepEnd = false } = {}) {
   let out = text;
   let parent = parentLine;
   let line = -1;
@@ -61,6 +61,8 @@ export function ensureDay(text, date, { week = false, month = false, parentLine 
     const add = [{ text: `${'*'.repeat(level)} ${lv.title}`, eol: '\n' }];
     // A year put at the very top of the file leaves a blank line above it, as Emacs does
     if (at === 0 && depth === 0 && !p) add.unshift({ text: '', eol: '\n' });
+    // A year at the end of the file has a blank line above it when the last heading has one (conformance 0.1.260)
+    else if (at === lines.length && depth === 0 && !p && a.heads.length && a.heads.at(-1).line > 0 && lines[a.heads.at(-1).line - 1].text.trim() === '' && lines[at - 1].text.trim() !== '') add.unshift({ text: '', eol: '\n' });
     // Ahead of a later sibling the new branch is followed by a blank line, as Emacs leaves it
     if (keepBlank && later && depth < levels(date, week, month).length - 1) { add.push({ text: '', eol: '\n' }); blankAdded = true; }
     lines.splice(at, 0, ...add);
@@ -73,6 +75,6 @@ export function ensureDay(text, date, { week = false, month = false, parentLine 
   const lines = splitLines(out);
   let end = day.end;
   while (end > day.line + 1 && lines[end - 1].text.trim() === '' && end < lines.length) end--;
-  if (!blankAdded && end < day.end) { lines.splice(end, day.end - end); out = join(lines); }
+  if (!keepEnd && !blankAdded && end < day.end) { lines.splice(end, day.end - end); out = join(lines); }
   return { text: out, line };
 }

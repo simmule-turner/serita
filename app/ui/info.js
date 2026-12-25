@@ -49,6 +49,7 @@ export function createInfo(ui) {
     let current = -1; // the reference that TAB is on
     let links = [];
     let marks = null;
+    let opened = null; // the node the Help of a setting's sheet opened
     const sheet = h('div', { class: `infoview info ${kind}` });
     const close = () => ui.closeTab(kind);
     const nodeItems = (m = reader.manual) => m.nodes.map((n) => ({ label: n.name, value: { file: m.file, node: n.name }, indent: n.level }));
@@ -226,7 +227,8 @@ export function createInfo(ui) {
     const commands = {
       'Info-next': () => go(() => reader.next()), 'Info-prev': () => go(() => reader.prev()), 'Info-up': () => go(() => reader.up()), 'Info-top-node': () => go(() => reader.top()),
       'Info-final-node': () => go(() => reader.goto(reader.at.file, reader.manual.order.at(-1))),
-      'Info-history-back': () => go(() => reader.back()), 'Info-history-forward': () => go(() => reader.forwardInHistory()), 'Info-history': historySheet,
+      // where the Help of a setting opened, going back returns to the setting
+      'Info-history-back': () => { if (opened && reader.at.file === opened.file && reader.at.node === opened.node && ui.toSetting()) return; go(() => reader.back()); }, 'Info-history-forward': () => go(() => reader.forwardInHistory()), 'Info-history': historySheet,
       'Info-toc': contentsSheet, 'Info-directory': manualsSheet, 'Info-menu': menuSheet, 'Info-goto-node': gotoNode, 'Info-index': indexSheet,
       'Info-index-next': () => { if (reader.nextIndexMatch()) { draw(); body.scrollTop = 0; } else message('No more matches', true); },
       'Info-search': () => searchSheet(false), 'Info-search-case-sensitively': () => searchSheet(true),
@@ -288,6 +290,7 @@ export function createInfo(ui) {
         if (at?.help) { if (!helpFor(at.help)) { message(`No documentation for ${[].concat(at.help).at(-1)}`, true); return false; } }
         else if (at?.node) reader.goto(at.file ?? 'serita', at.node);
         else if (!started) { const was = savedPlace(kind); if (!(was && reader.goto(was.file, was.node))) reader.goto('serita', 'Top'); }
+        opened = at?.setting ? { ...reader.at } : null;
         notes = at?.note ? { file: reader.at.file, node: reader.at.node, lines: at.note } : null;
         started = true; marks = null; current = -1; draw(); body.scrollTop = 0;
         return true;

@@ -3,6 +3,7 @@
 // what the app owns (the confirmation sheet, the interpreter instance, writing files) comes in through the `ctx` argument.
 // Written from the Org manual and from behavior observed in Emacs 30.1 / Org 9.7.11; no Emacs source was read.
 
+import { pythonIndent } from './pyindent.js';
 import { copyOf, tryLisp } from './lisp-files.js';
 import { indentLisp, indentOf } from './lisp-indent.js';
 import { settingsText } from './setupfile.js';
@@ -11,6 +12,7 @@ import { show, cons, errorMessage, Pair } from './lisp-lib.js';
 import { Flo, norm } from './lisp-num.js';
 import { evaluate as calcEvaluate, text as calcText, DEFAULTS as CALC } from './calc.js';
 import { alignLines } from './table.js';
+import { escapeCode, unescapeCode } from './export-common.js';
 
 export class BabelError extends Error {}
 const fail = (m) => { throw new BabelError(m); };
@@ -53,7 +55,7 @@ const unindent = (lines) => {
   return lines.map((l) => (l.trim() ? l.slice(ind === Infinity ? 0 : ind) : ''));
 };
 
-/** Every source block: line numbers (0-based) of its #+begin_src and #+end_src, language, header text, body, name and #+HEADER: lines. */
+/** Every source block: line numbers (0-based) of its #+begin_src and #+end_src, language, header text, body (without protecting commas), name and #+HEADER: lines. */
 export function blocks(text) {
   const lines = text.split('\n');
   const out = [];
@@ -61,8 +63,8 @@ export function blocks(text) {
     const m = BEGIN.exec(lines[i]);
     if (!m) continue;
     let e = i + 1;
-    while (e < lines.length && !END.test(lines[e])) e++;
-    if (e >= lines.length) break;
+    while (e < lines.length && !END.test(lines[e]) && !/^\*+ /.test(lines[e])) e++;
+    if (e >= lines.length || !END.test(lines[e])) continue; // a block with a heading in it is no block
     let name = null; const headers = []; let first = i;
     for (let k = i - 1; k >= 0; k--) {
       const kw = KEYWORD.exec(lines[k]);
@@ -72,7 +74,7 @@ export function blocks(text) {
       if (key === 'name' && name === null) name = kw[2].trim();
       else if (key === 'header') headers.unshift(kw[2]);
     }
-    const body = unindent(lines.slice(i + 1, e));
+    const body = unindent(lines.slice(i + 1, e)).map(unescapeCode); // the comma that keeps a line from being a heading or a keyword is not part of the code
     out.push({ begin: i, end: e, first, indent: m[1], lang: m[2] ?? '', args: m[3].trim(), name, headers, body: body.length ? `${body.join('\n')}\n` : '' });
     i = e;
   }
@@ -772,7 +774,7 @@ function rigid(text, b, code) {
   const body = code.replace(/\n$/, '').split('\n').map((l) => {
     if (!l.trim()) return '';
     const w = leadWidth(l) + by;
-    return '\t'.repeat(w >> 3) + ' '.repeat(w & 7) + l.replace(/^[ \t]*/, '');
+    return '\t'.repeat(w >> 3) + ' '.repeat(w & 7) + escapeCode(l.replace(/^[ \t]*/, ''));
   });
   const lines = text.split('\n');
   return [...lines.slice(0, b.begin + 1), ...body, ...lines.slice(b.end)].join('\n');
@@ -820,10 +822,10 @@ export async function detangle(tangled, tangledName, readSource) {
 
 // ---- TAB ---------------------------------------------------------------------------------------------------------------------------------
 /**
- * TAB on a body line of a source block (org-src-tab-acts-natively): the line indented as the language would (Emacs Lisp by its rules, the others like the line above), under the block's
+ * TAB on a body line of a source block (org-src-tab-acts-natively): the line indented as the language would (Emacs Lisp and Python by their rules, the others like the line above), under the block's
  * own indentation and two spaces, with spaces only. Null when the line is not in a block; `text` is unchanged when the line is left alone.
  */
-export function tabLine(text, line) {
+export function tabLine(text, line, { again = false, extra = 2, preserve = false } = {}) {
   const b = blockAt(text, line);
   if (!b || line <= b.begin || line >= b.end) return null;
   const lines = text.split('\n');
@@ -835,29 +837,30 @@ export function tabLine(text, line) {
   // Emacs Lisp has its own rules; the other languages' modes line a body line up with the line above it
   let want;
   if (languageOf(b.lang) === 'emacs-lisp') want = indentOf(edit.join('\n'), rel);
+  else if (/^python/i.test(b.lang) && !/[;{]\s*$/m.test(edit.slice(0, rel).join('\n'))) want = pythonIndent(edit.join('\n'), rel, again); // code that is not Python lines up with the line above
   else { let k = rel - 1; while (k >= 0 && !edit[k].trim()) k--; want = k < 0 ? 0 : /^[ \t]*/.exec(edit[k])[0].length; }
   if (want !== null) edit[rel] = ' '.repeat(want) + edit[rel].replace(/^[ \t]*/, '');
   // the whole block goes back the way C-c ' writes it: the block's indentation and two more on every line
-  const pad = `${b.indent}  `;
+  const pad = preserve ? ' '.repeat(strip === Infinity ? 0 : strip) : b.indent + ' '.repeat(extra); // org-src-preserve-indentation, org-edit-src-content-indentation
   const out = edit.map((l, i) => (l.trim() || i === rel ? pad + l : ''));
   const now = /^[ \t]*/.exec(out[rel])[0].length;
   return { text: [...lines.slice(0, b.begin + 1), ...out, ...lines.slice(b.end)].join('\n'), old: /^[ \t]*/.exec(body[rel])[0].length, indent: now };
 }
 
 // ---- C-c ' -------------------------------------------------------------------------------------------------------------------------------
-/** What the edit buffer shows for the block at `line`: its language, the code without the block's indentation, and the block's extent. */
-export function editInfo(text, line) {
+/** What the edit buffer shows for the block at `line`: its language, the code without the block's indentation (with it when `preserve`), and the block's extent. */
+export function editInfo(text, line, preserve = false) {
   const b = blockAt(text, line);
   if (!b) fail('Not in a source block');
-  return { lang: b.lang, code: b.body, begin: b.begin, end: b.end, indent: b.indent };
+  return { lang: b.lang, code: preserve ? text.split('\n').slice(b.begin + 1, b.end).map(unescapeCode).join('\n') + (b.end > b.begin + 1 ? '\n' : '') : b.body, begin: b.begin, end: b.end, indent: b.indent };
 }
 
-/** Writes edited code back into the block at `begin`: every non-empty line indented by the block's indentation and two more spaces. */
-export function writeBack(text, begin, code, extra = 2) {
+/** Writes edited code back into the block at `begin`: every non-empty line indented by the block's indentation and two more spaces, with a comma before a line that starts with a star or #+ (Org manual, "Literal examples"). */
+export function writeBack(text, begin, code, extra = 2, preserve = false) {
   const b = blocks(text).find((x) => x.begin === begin);
   if (!b) fail('The source block is gone');
-  const pad = `${b.indent}${' '.repeat(extra)}`;
-  const body = code === '' ? [] : code.replace(/\n$/, '').split('\n').map((l) => (l.trim() ? pad + l : ''));
+  const pad = preserve ? '' : `${b.indent}${' '.repeat(extra)}`;
+  const body = code === '' ? [] : code.replace(/\n$/, '').split('\n').map((l) => (l.trim() ? pad + escapeCode(l) : ''));
   const lines = text.split('\n');
   return [...lines.slice(0, b.begin + 1), ...body, ...lines.slice(b.end)].join('\n');
 }

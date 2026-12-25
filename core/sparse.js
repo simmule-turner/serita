@@ -1,6 +1,7 @@
 // Which lines a sparse tree keeps: the lines that match a regexp, or the headings with an unfinished TODO keyword.
 // Written from the Emacs manual's description of sparse trees and observed Emacs results; no Emacs source was read.
 
+import { isOn } from './editsettings.js';
 import { emacsRegexp } from './regexp.js';
 import { sparseFolds, CONTEXT_DETAILS } from './outline.js';
 import { propertiesOf } from './properties.js';
@@ -100,7 +101,7 @@ const isIn = (within, n) => !within || (n >= within.from && n < within.to);
 function treeFolds(text, a, shown, { detail, base = null, within = null, folds = {}, matched = shown }) {
   const heads = !within ? a.heads : a.heads.filter((h) => isIn(within, h.line)).map((h) => (h.line === within.from ? { ...h, parent: null } : h));
   if (within) for (const h of heads) if (h.parent?.line === within.from) h.parent = heads[0];
-  const archived = heads.filter((h) => h.tags?.includes('ARCHIVE') && h.end > h.line + 1);
+  const archived = isOn('org-sparse-tree-open-archived-trees') ? [] : heads.filter((h) => h.tags?.includes('ARCHIVE') && h.end > h.line + 1);
   const closed = (n) => archived.find((h) => h.line < n && n < h.end);
   const out = sparseFolds(heads, [...new Set(shown.map((n) => closed(n)?.line ?? n))].sort((x, y) => x - y), { detail, base });
   for (const h of archived) { for (const k of Object.keys(out)) if (Number(k) > h.line && Number(k) < h.end) delete out[k]; if (out[h.line] === undefined || h.parent === null) out[h.line] = 'all'; }

@@ -1,6 +1,6 @@
 // The cases of conformance 0.1.251, 0.1.252, 0.1.253, 0.1.254 and 0.1.256 typed key by key into the Text view of headless Chrome, and compared with what the same keys did in a terminal Emacs:
 // the text, the lines that show and the cursor. Keys that start with C-x and C-c are typed in god-mode, as a person does on a keyboard.
-// node test/browser/typed.mjs [group or case ...]   runs only those (kc, kr, kq, ks, rg, sp, cx, sf, td, pr); --list prints every difference in full.
+// node test/browser/typed.mjs [group or case ...]   runs only those (kc, kr, kq, ks, rg, sp, cx, sf, td, pr); --list prints every difference in full, and --share 2/6 runs the second of six shares.
 import { readFileSync } from 'node:fs';
 import { start, godKeys } from './harness.mjs';
 
@@ -18,7 +18,9 @@ const KNOWN = {
   'mc-203': 'a character typed no times changes nothing here', ...Object.fromEntries(['198', '204', '219', '234'].map((n) => [`mc-${n}`, 'Emacs moves or loses text with RET 0 or less; Serita does nothing, or says that the number is wrong'])),
   ...Object.fromEntries(['11', '20', '26'].map((n) => [`sp-b${n}`, 'the cursor stays in hidden text in Emacs, and goes to the heading above here'])),
 };
-const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
+const args = process.argv.slice(2);
+const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
+const only = args.filter((a) => !a.startsWith('-'));
 const full = process.argv.includes('--list');
 const NAMES = { RET: 'Enter', TAB: 'Tab', SPC: 'Space', DEL: 'Backspace', ESC: 'Escape', 'S-TAB': 'Shift+Tab' };
 const { base, browser, close } = await start();
@@ -84,7 +86,7 @@ async function run(c) {
   console.log(`FAIL  typed: ${c.id} ${c.question} | ${c.keys}${same ? '' : `\n        Emacs  ${JSON.stringify(full ? want : want.slice(0, 160))}\n        Serita ${JSON.stringify(full ? have : have.slice(0, 160))}`}${placed ? '' : `\n        cursor ${wantCursor}, Serita ${cursor}`}\n        ${JSON.stringify(c.emacs.errors)} ${JSON.stringify(got.message)} ${errors.join('; ')}`);
 }
 
-const cases = CASES.filter((c) => only.length === 0 || only.some((o) => c.id === o || c.id.startsWith(`${o}-`)));
+const cases = CASES.filter((c) => only.length === 0 || only.some((o) => c.id === o || c.id.startsWith(`${o}-`))).filter((_, i) => i % shares === share - 1);
 const queue = [...cases];
 await Promise.all([1, 2, 3].map(async () => { for (let c = queue.shift(); c; c = queue.shift()) { try { await run(c); } catch (e) { failed++; console.log(`FAIL  typed: ${c.id} ${e.message.slice(0, 200)}`); } } }));
 console.log(`${failed ? 'FAIL  ' : 'ok    '}typed: ${passed} cases do what Emacs does, ${failed} differ`);

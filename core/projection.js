@@ -9,9 +9,10 @@ import { splitLines } from './parse.js';
  * @param {Set<number>} hidden   line numbers to leave out
  * @param {Set<number>} dots     line numbers that get "..." after them
  * @param {{ hideStars?: boolean, indent?: boolean }} [o]  hideStars shows all but the last leading star as a space (same length);
+ *   cuts (a Map from a line to ranges of its text) leaves out part of a line and puts one character in its place, as a shrunk table column has it;
  *   indent (org-indent-mode) puts two columns per level before each line, text under a heading lining up with the heading's text, and hides the stars
  */
-export function project(text, hidden, dots, { hideStars = false, indent = false } = {}) {
+export function project(text, hidden, dots, { hideStars = false, indent = false, cuts = null } = {}) {
   const segs = [];
   let value = '';
   let full = 0;
@@ -23,8 +24,21 @@ export function project(text, hidden, dots, { hideStars = false, indent = false 
       const pre = !indent ? '' : ' '.repeat(star ? star[0].length - 1 : level * 2);
       const shown = hideStars || indent ? l.text.replace(/^\*+(?= )/, (m) => ' '.repeat(m.length - 1) + '*') : l.text;
       const mark = dots.has(line) ? '...' : '';
-      segs.push({ line, pv: value.length, pre: pre.length, full, textLen: l.text.length, dots: mark.length });
-      value += pre + shown + mark + l.eol;
+      const gone = cuts?.get(line);
+      if (gone) {
+        let at = 0;
+        value += pre;
+        gone.forEach(([a, b, sign], i) => {
+          segs.push({ line, pv: value.length - (i === 0 ? pre.length : 0), pre: i === 0 ? pre.length : 0, full: full + at, textLen: a - at, dots: 1, cut: true });
+          value += shown.slice(at, a) + sign;
+          at = b;
+        });
+        segs.push({ line, pv: value.length, pre: 0, full: full + at, textLen: l.text.length - at, dots: mark.length });
+        value += shown.slice(at) + mark + l.eol;
+      } else {
+        segs.push({ line, pv: value.length, pre: pre.length, full, textLen: l.text.length, dots: mark.length });
+        value += pre + shown + mark + l.eol;
+      }
     }
     full += l.text.length + l.eol.length;
   });
@@ -64,13 +78,16 @@ export function lineAt({ segs }, p) {
   return segAt(segs, 'pv', p)?.line ?? 0;
 }
 
+/** Whether an edit takes away the sign of a shrunk column and nothing else: the text behind it cannot be seen, so the column opens instead. */
+export const touchedCut = ({ segs }, from, to) => segs.some((s) => s.cut && from === s.pv + s.pre + s.textLen && to === from + 1);
+
 /**
  * If an edit of the shown text touches a "..." (or the line break after it), the heading it belongs to.
  * Such an edit opens the fold first, so nothing is changed in text the person cannot see.
  */
 export function touchedFold({ segs }, from, to, insert) {
   for (const s of segs) {
-    if (s.dots === 0) continue;
+    if (s.dots === 0 || s.cut) continue;
     const a = s.pv + s.pre + s.textLen;
     if ((from < a + s.dots + 1 && to > a) || (insert.includes('\n') && from >= a && from <= a + s.dots)) return s.line;
   }

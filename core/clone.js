@@ -38,7 +38,7 @@ export function shiftStamps(text, shift, keepRepeaters) {
 
 /**
  * Clones the subtree at `line` `n` times; clone k has its time stamps k times `shift` later, and sits after the subtree. A subtree with a repeater gets one clone more:
- * the repeater goes from the original and from every clone but the last, which carries it on. Every copy of a subtree that has an ID gets a new one from `newId`.
+ * the repeater goes from the original and from every clone but the last, which carries it on. Every clone of a subtree that has an ID gets a new one from `newId`; the original keeps its own, so links to it still work, except when it has a repeater (conformance 0.1.215 and 0.1.257 clone).
  * @returns {{ text: string, line: number }}
  */
 export function cloneSubtree(text, line, n, shift, { newId }) {
@@ -49,7 +49,8 @@ export function cloneSubtree(text, line, n, shift, { newId }) {
   const lines = splitLines(text);
   const sub = lines.slice(h.line, h.end);
   const body = join(sub);
-  const repeats = [...body.matchAll(STAMP)].some((m) => REPEATER.test(m[6]));
+  // with no shift the copies are the text as it is, repeaters and all (conformance 0.1.258 clone)
+  const repeats = shift !== null && [...body.matchAll(STAMP)].some((m) => REPEATER.test(m[6]));
   const count = repeats ? n + 1 : n;
   const hasId = sub.some((_, i) => analyze(body).heads.some((x) => x.line === i && propertiesOf(body, i).some(([k]) => k.toUpperCase() === 'ID')));
   const withId = (t) => {
@@ -58,8 +59,10 @@ export function cloneSubtree(text, line, n, shift, { newId }) {
     for (const x of analyze(t).heads) if (propertiesOf(out, x.line).some(([k]) => k.toUpperCase() === 'ID')) out = setProperty(out, x.line, 'ID', newId()).text;
     return out;
   };
+  // the clock lines, and a drawer they leave empty, stay with the original
+  const noClocks = (t) => t.replace(/^[ \t]*CLOCK:.*(?:\n|$)/gm, '').replace(/^[ \t]*:(?!END:)[-\w]+:[ \t]*\n[ \t]*:END:[ \t]*(?:\n|$)/gim, '');
   const copies = [];
-  for (let k = 0; k <= count; k++) copies.push(withId(shiftStamps(body, k === 0 ? null : shift && { ...shift, n: shift.n * k }, repeats && k === count)));
+  for (let k = 0; k <= count; k++) { const t = shiftStamps(body, k === 0 ? null : shift && { ...shift, n: shift.n * k }, shift === null || (repeats && k === count)); copies.push(k === 0 && !repeats ? t : withId(k === 0 ? t : noClocks(t))); }
   const before = lines.slice(0, h.line);
   const after = lines.slice(h.end);
   if (after.length === 0 && sub.at(-1).eol === '') sub[sub.length - 1] = { ...sub.at(-1), eol: '\n' };

@@ -1,10 +1,15 @@
 // M-q (org-fill-paragraph): the paragraph at point, or the one a list item holds, is joined and wrapped at the fill column.
 // Pure function over the text and the offset of point; returns { text, pos }. The text is unchanged when point is not in a paragraph.
+import { isOn } from './editsettings.js';
 import { parseNodes } from './parse.js';
+import { treeElement } from './orgtree.js';
+import { align } from './table.js';
 
 const ADAPTIVE = /^[-–!|#%;>*·•‣⁃◦ \t]*/;
 /** The width of a string in columns, a tab going to the next multiple of eight. */
 const colLen = (str) => { let c = 0; for (const ch of str) c = ch === '\t' ? (Math.floor(c / 8) + 1) * 8 : c + 1; return c; };
+/** A word; a timestamp with its spaces is one, since a line is not broken in it (conformance 0.1.259). */
+const WORD = /(?:[<[]\d{4}-\d\d-\d\d[^>\]\n]*[>\]]|\S)+/g;
 const SENTENCE_END = /[.?!…‽][\]"'”’)}»›]*$/;
 
 /** The lines [from, to) of the paragraph for point's line, with the indentation of its first line and of the rest. */
@@ -77,10 +82,46 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
       const common = Math.min(...body.filter((x) => x.trim()).map((x) => /^[ \t]*/.exec(x)[0].length), Infinity);
       const out = body.map((x) => (x.trim() ? `${margin}  ${x.slice(common === Infinity ? 0 : common)}` : x));
       const nr = [...rows.slice(0, b + 1), ...out, ...rows.slice(e)];
-      return { text: nr.join('\n') + (trailing ? '\n' : ''), pos: p };
+      const col = p - starts[row]; const more = row > b && row < e && col > 0 ? out[row - b - 1].length - rows[row].length : 0;
+      return { text: nr.join('\n') + (trailing ? '\n' : ''), pos: nr.slice(0, row).reduce((n, x) => n + x.length + 1, 0) + Math.max(0, col + more) };
     }
   }
-  const par = paragraphLines(rows, types, row);
+  let par;
+  if (plain) par = paragraphLines(rows, types, row);
+  else {
+    // on blank lines the paragraph after them is filled; a table is aligned
+    let r = row;
+    while (r < rows.length && rows[r].trim() === '') r++;
+    if (r >= rows.length || (trailing && p === text.length)) return { text, pos: p };
+    let x = treeElement(text, starts[r] + rows[r].length);
+    while (x.type === 'item' && x.children.length) x = x.children[0];
+    const lineOf = (o) => { let k = r; while (k > 0 && starts[k] > o) k--; while (k + 1 < rows.length && starts[k + 1] <= o) k++; return k; };
+    if (x.type === 'table' || x.type === 'table-row') {
+      const first = lineOf(x.type === 'table' ? x.children[0].begin : x.begin);
+      const t = align(text, first, Math.max(0, p - starts[r]));
+      if (t.text === text || r !== first) return { text: t.text, pos: p + t.text.length - text.length - (r < first ? t.text.length - text.length : 0) };
+      return { text: t.text, pos: t.text.split('\n').slice(0, t.line).reduce((n, l) => n + l.length + 1, 0) + t.col };
+    }
+    if (x.type === 'comment') par = paragraphLines(rows, types, r);
+    else if (x.type === 'paragraph') {
+      const from = lineOf(x.begin);
+      let to = from + 1; while (to < rows.length && starts[to] < x.end && rows[to].trim() !== '') to++;
+      const lead = rows[from].slice(0, x.begin - starts[from]);
+      const hard = (k) => /\\\\[ \t]*$/.test(rows[k]); // a line that ends in \\ is not joined with the next one
+      let top = from; for (let k = from; k < Math.min(r, to); k++) if (hard(k)) top = k + 1;
+      for (let k = top; k < to; k++) if (hard(k)) { to = k + 1; break; }
+      if (top > from) { const own = ADAPTIVE.exec(rows[top])[0]; par = { from: top, to, first: own, hang: own, isItem: false }; } else {
+      const bullet = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(lead);
+      if (bullet) par = { from, to, first: /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[[ X-]\][ \t]+)?/.exec(lead)[0], hang: ' '.repeat(bullet[0].length), isItem: true }; // the box is not part of the hang
+      else {
+        // adaptive fill (Emacs 30.1, conformance 0.1.139): the first line keeps its own prefix of -, >, ; and the like, the lines after it take
+        // the prefix of the second line, or the first line's prefix written as spaces when the paragraph is one line
+        const first = lead || ADAPTIVE.exec(rows[from])[0];
+        par = { from, to, first, hang: to - from > 1 ? ADAPTIVE.exec(rows[from + 1])[0] : lead ? '' : first.replace(/[^ \t]/g, ' '), isItem: false };
+      }
+      }
+    } else par = null;
+  }
   if (!par) return { text, pos: p };
   const { from, to, first, hang, isItem } = par;
   // the lines after the first lose their blanks and, once, the fill prefix without its trailing blanks (conformance 0.1.141)
@@ -91,15 +132,13 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
   const gapDouble = [];
   for (let i = from; i < to; i++) {
     const body = i === from ? rows[i].slice(first.length) : rows[i].replace(isItem ? /^[ \t]*/ : strip, '');
-    const parts = body.split(/[ \t]+/).filter(Boolean);
-    const wide = /[ \t]{2,}/.exec(body);
+    const parts = plain ? body.split(/[ \t]+/).filter(Boolean) : body.match(WORD) ?? [];
     for (const w of parts) words.push(w);
     // a gap of two spaces after a sentence end inside this line
     let k = 0;
-    const re = /\S+([ \t]*)/g;
+    const re = plain ? /\S+([ \t]*)/g : new RegExp(`${WORD.source}([ \\t]*)`, 'g');
     let m;
-    while ((m = re.exec(body))) { gapDouble[words.length - parts.length + k] = SENTENCE_END.test(m[0].trimEnd()) && (m[1].length >= 2 || m.index + m[0].length >= body.length); k++; }
-    void wide;
+    while ((m = re.exec(body))) { gapDouble[words.length - parts.length + k] = isOn('sentence-end-double-space', true) && SENTENCE_END.test(m[0].trimEnd()) && (m[1].length >= 2 || m.index + m[0].length >= body.length); k++; }
   }
   // the offset of point among the non-blank characters of the paragraph
   const parStart = starts[from];
@@ -157,9 +196,9 @@ export function fillParagraph(text, p, { column = 70, justify = false, plain = f
     for (let i = 0; i < block.length && seen < keep; i++) { pos = nStart + i + 1; if (!/\s/.test(block[i])) seen++; }
     if (seen < keep) pos = nStart + block.length;
     // the leading prefix does not count as the paragraph's own characters
-    if (keep === 0) pos = nStart + (/^[ \t]*/.exec(block)[0].length || 0);
+    if (keep === 0) pos = plain ? nStart + (/^[ \t]*/.exec(block)[0].length || 0) : p;
     // point just before a word stays before it
-    else if (p > parStart && p <= parEnd && /\s/.test(text[p - 1]) && text[p] !== undefined && /\S/.test(text[p])) { let k = pos - nStart; while (k < block.length && /\s/.test(block[k])) k++; pos = nStart + k; }
+    else if (p > parStart && p <= parEnd && (text[p - 1] === '\n' || (/\s/.test(text[p - 1]) && text[p] !== undefined && /\S/.test(text[p])))) { let k = pos - nStart; while (k < block.length && /\s/.test(block[k])) k++; pos = nStart + k; }
   } else pos = p;
   if (p < parStart || p > parEnd + 1) pos = p < parStart ? p : p + (newText.length - text.length);
   return { text: newText, pos };

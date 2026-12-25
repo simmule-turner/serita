@@ -6,6 +6,10 @@ import { buildManuals, render } from '../tools/build-manual.mjs';
 import { MANUALS } from '../core/manuals.js';
 import { PALETTE, KEY_ONLY, emacsName } from '../app/ui/palette.js';
 import { TEXT_KEYS } from '../app/ui/keys.js';
+import { AGENDA_ROWS } from '../core/agenda-rows.js';
+import { EXPORT_ROWS } from '../core/export-rows.js';
+import { EDIT_ROWS } from '../core/edit-rows.js';
+import { loadInit } from '../core/init.js';
 
 const built = buildManuals();
 const keysManual = built.manuals.find((m) => m.file === 'keys');
@@ -121,4 +125,16 @@ test('manual: no text shows a stray ~ marker (code that Org would not mark stays
   const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.t === 'text' && /~/.test(o.text)) stray.push(o.text.slice(0, 60)); Object.values(o).forEach(walk); } };
   walk(MANUALS);
   assert.deepEqual(stray, []);
+});
+
+test('manual: every setting has an example, and each example is Lisp the init file takes', async () => {
+  const text = fs.readFileSync(new URL('../manual/variables.org', import.meta.url), 'utf8');
+  const entries = new Map(text.split(/^\*\* /m).slice(1).map((e) => [e.slice(0, e.indexOf('\n')), e]));
+  for (const r of [...AGENDA_ROWS, ...EXPORT_ROWS, ...EDIT_ROWS]) assert.match(entries.get(r[2]) ?? '', /In the init file: ~\((?:setq|add-to-list)|~\(setq /, r[2]);
+  for (const [name, entry] of entries) {
+    for (const m of entry.matchAll(/In the init file: ~(\(setq .*\))~\./g)) {
+      const got = await loadInit({ file: 'x.el', read: async () => m[1], trusted: async () => true });
+      assert.deepEqual(got.report.filter((x) => x.kind !== 'untrusted'), [], `${name}: ${m[1]}`);
+    }
+  }
 });

@@ -3,6 +3,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
+import { propertiesOf } from './properties.js';
 import { codeOf, priorityRange } from './priority.js';
 
 const STAMP = /([<[])(\d{4})-(\d\d)-(\d\d)(?:\s+[^\s\d>\]-][^\s>\]]*)?(?:\s+(\d\d?):(\d\d))?[^>\]]*[>\]]/g;
@@ -10,16 +11,16 @@ const secs = (m) => Date.UTC(+m[2], +m[3] - 1, +m[4], +(m[5] ?? 0), +(m[6] ?? 0)
 const nowSecs = (now) => Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()) / 1000;
 const stamps = (text) => [...text.matchAll(STAMP)];
 const join = (lines) => lines.map((l) => l.text + l.eol).join('');
-const KINDS = 'anotcpsdk';
+const KINDS = 'anotcpsdkr';
 
 /**
  * Sorts entries. `type` is a letter: a alphabetical, n numeric (the number the title starts with), t time (the first active time stamp, else the first inactive one),
- * c creation (the first inactive time stamp), s SCHEDULED, d DEADLINE, p priority, o TODO order, k clocking time; a capital letter reverses. Entries that have no time count as `now`;
+ * c creation (the first inactive time stamp), s SCHEDULED, d DEADLINE, p priority, o TODO order, k clocking time, r the value of `property`; a capital letter reverses. Entries that have no time count as `now`;
  * equal entries keep their order. `withCase` makes alphabetical sorting case-sensitive. With `range` ({ from, to } lines) the entries of that region at the level of its first heading
  * are sorted, otherwise the children of the heading the cursor is in.
  * @returns {{ text: string, line: number, messages: string[] }|{ error: string }}
  */
-export function sortEntries(text, line, type, { withCase = false, now = new Date(), range = null } = {}) {
+export function sortEntries(text, line, type, { property = null, withCase = false, now = new Date(), range = null } = {}) {
   const kind = type.toLowerCase();
   if (type.length !== 1 || !KINDS.includes(kind)) return { error: `Invalid sorting type: ${type}` };
   const a = analyze(text);
@@ -31,9 +32,8 @@ export function sortEntries(text, line, type, { withCase = false, now = new Date
     entries = a.heads.filter((x) => x.level === first.level && x.line >= first.line && x.line < range.to);
   } else {
     head = [...a.heads].reverse().find((x) => x.line <= line);
-    if (!head) return { error: 'Not at a heading' };
-    entries = head.children;
-    if (!entries.length) return { error: 'Nothing to sort' };
+    entries = head ? head.children : a.heads.filter((x) => !x.parent); // above the first heading, the top-level entries of the file (conformance 0.1.258 sort-*)
+    if (!entries.length) return { error: 'Nothing to sort', line: head?.line };
   }
   if (!entries.length) return { error: 'Nothing to sort' };
   const open = a.todo.open; const done = a.todo.done;
@@ -43,6 +43,7 @@ export function sortEntries(text, line, type, { withCase = false, now = new Date
     const planning = (k) => { const m = new RegExp(`${k}:\\s*([<[][^>\\]]*[>\\]])`).exec(own); const s = m && stamps(m[1])[0]; return s ? secs(s) : now0; };
     switch (kind) {
       case 'a': return h.title;
+      case 'r': return propertiesOf(text, h.line).find(([k]) => k.toUpperCase() === String(property).toUpperCase())?.[1] ?? '';
       case 'n': { const m = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/.exec(h.title); return m ? Number(m[1]) : 0; }
       case 't': { const all = stamps(own); const s = all.find((x) => x[1] === '<') ?? all[0]; return s ? secs(s) : now0; }
       case 'c': { const s = stamps(own).find((x) => x[1] === '['); return s ? secs(s) : now0; }
@@ -54,7 +55,7 @@ export function sortEntries(text, line, type, { withCase = false, now = new Date
     }
   };
   const collator = new Intl.Collator('en', { sensitivity: withCase ? 'variant' : 'accent' });
-  const cmp = (x, y) => (kind === 'a' ? collator.compare(x.key, y.key) : x.key < y.key ? -1 : x.key > y.key ? 1 : 0);
+  const cmp = (x, y) => (kind === 'a' || kind === 'r' ? collator.compare(x.key, y.key) : x.key < y.key ? -1 : x.key > y.key ? 1 : 0);
   const rows = entries.map((h) => ({ key: keyOf(h), block: lines.slice(h.line, h.end) }));
   rows.sort((x, y) => (type === kind ? cmp(x, y) : cmp(y, x)));
   const from = entries[0].line; const to = entries.at(-1).end;

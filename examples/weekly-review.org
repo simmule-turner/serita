@@ -45,7 +45,7 @@ Put the cursor on Plan the week and press C-c C-x <, then C-c a a: only that tas
 Open the agenda's TODO list, press Filter, then Top headline, pick "Try the agenda views" and Show only entries under it: the rows of the other top-level headings go away, children included. Pick Hide entries under it for the opposite, and pick the same one again to remove the filter.
 
 * Custom agenda
-Put this in the init file, then run Custom agenda from the Commands palette and tap d: the week's agenda and the NEXT items appear as two blocks in one view, with a line of = between them.
+Put this in the init file, then press C-c a d, or run Agenda menu from the Commands palette and tap d: the week's agenda and the NEXT items appear as two blocks in one view, with a line of = between them.
 #+begin_src emacs-lisp
 (setq org-agenda-custom-commands
       '(("d" "Day and next"

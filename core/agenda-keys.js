@@ -10,20 +10,20 @@ import { shiftStamp } from './timestamp.js';
  * the others are done by the agenda screen.
  */
 export const AGENDA_KEYS = Object.freeze({
-  n: 'next', N: 'next', 'C-n': 'next', '<down>': 'next', p: 'previous', P: 'previous', 'C-p': 'previous', '<up>': 'previous',
-  'C-c C-n': 'next-date', 'C-c C-p': 'previous-date', RET: 'visit', TAB: 'visit',
+  n: 'next', N: 'next', 'C-n': 'next', '<down>': 'next', p: 'previous', P: 'previous-entry', 'C-p': 'previous', '<up>': 'previous',
+  'C-c C-n': 'next-date', 'C-c C-p': 'previous-date', RET: 'visit', TAB: 'goto',
   t: 'run:todo', 'C-c C-t': 'run:todo', ',': 'run:priority', 'C-c ,': 'run:priority', '+': 'raise', 'S-<up>': 'raise', '-': 'lower', 'S-<down>': 'lower',
-  ':': 'run:set-tags', 'C-c C-q': 'run:set-tags', T: 'show-tags', e: 'run:effort', 'C-c C-x e': 'run:effort', 'C-c C-x p': 'run:set-property', z: 'run:add-note', 'C-c C-z': 'run:add-note',
+  ':': 'run:set-tags', 'C-c C-q': 'run:set-tags', 'C-c C-c': 'run:set-tags', T: 'show-tags', e: 'run:effort', 'C-c C-x e': 'run:effort', 'C-c C-x E': 'run:effort', 'C-c C-x C-c': 'columns', 'C-c C-x p': 'run:set-property', z: 'run:add-note', 'C-c C-z': 'run:add-note',
   'C-c C-s': 'run:schedule', 'C-c C-d': 'run:deadline', 'S-<right>': 'later', 'C-c C-x <right>': 'later', 'S-<left>': 'earlier', 'C-c C-x <left>': 'earlier', '>': 'date',
   I: 'run:clock-in', 'C-c C-x C-i': 'run:clock-in', O: 'clock-out', 'C-c C-x C-o': 'clock-out', X: 'clock-cancel', 'C-c C-x C-x': 'clock-cancel', J: 'clock-goto', 'C-c C-x C-j': 'clock-goto',
-  $: 'take:archive-subtree', 'C-c $': 'take:archive-subtree', 'C-c C-x C-a': 'take:archive-subtree', a: 'archive-ask', 'C-c C-x a': 'run:archive-tag', 'C-c C-x A': 'take:archive-sibling', 'C-k': 'kill', 'C-c C-w': 'take:refile',
-  'C-/': 'undo', 'C-_': 'undo',
+  $: 'take:archive-subtree', 'C-c $': 'take:archive-subtree', 'C-c C-x C-a': 'take:archive-subtree', 'C-c C-x C-s': 'take:archive-subtree', a: 'archive-ask', 'C-c C-x a': 'run:archive-tag', 'C-c C-x A': 'take:archive-sibling', 'C-k': 'kill', 'C-c C-w': 'take:refile',
+  'C-/': 'undo', 'C-_': 'undo', 'C-x u': 'undo',
   m: 'mark', 'M-m': 'mark-toggle', u: 'unmark', U: 'unmark-all', '*': 'mark-all', 'M-*': 'mark-toggle-all', '%': 'mark-regexp', B: 'bulk',
   '/': 'filter', '\\': 'filter-tag', _: 'filter-effort', '=': 'filter-regexp', '<': 'filter-category', '^': 'filter-top', '|': 'filter-clear',
   'M-<up>': 'drag-up', 'M-<down>': 'drag-down', '~': 'limit', 'C-c C-x <': 'restrict', 'C-c C-x >': 'unrestrict', A: 'append',
   f: 'later-dates', b: 'earlier-dates', '.': 'today', j: 'goto-date', d: 'span:day', w: 'span:week', y: 'span:year',
   'v d': 'span:day', 'v w': 'span:week', 'v t': 'span:fortnight', 'v m': 'span:month', 'v y': 'span:year', 'v SPC': 'span:reset', 'v q': 'nothing',
-  l: 'log', 'v l': 'log', 'v L': 'log-all', 'v c': 'clock-check', R: 'report', 'v R': 'report', D: 'diary', 'v D': 'diary', G: 'grid', 'v G': 'grid', '[': 'inactive', 'v [': 'inactive', '!': 'deadlines',
+  l: 'log', 'v l': 'log', 'v L': 'log-all', 'v c': 'clock-check', R: 'report', 'v R': 'report', D: 'diary', 'v D': 'diary', G: 'grid', 'v G': 'grid', '[': 'query:+', ']': 'query:-', '{': 'query:+{}', '}': 'query:-{}', 'v [': 'inactive', '!': 'deadlines',
   'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh', s: 'save', 'C-x C-s': 'save', E: 'entry-text', 'v E': 'entry-text', SPC: 'peek', DEL: 'peek-back', F: 'follow', 'v F': 'follow', o: 'peek-close', c: 'calendar', S: 'sun', M: 'moon', H: 'holidays', i: 'diary-entry', k: 'capture', q: 'quit', Q: 'quit', x: 'quit',
 });
 

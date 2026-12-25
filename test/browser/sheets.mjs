@@ -26,12 +26,17 @@ ok(await sheet.locator('.cols2 .col').nth(1).locator('.group').allTextContents()
 await item('Archive').click();
 await item('ARCHIVE tag').click();
 ok(/^\* TODO One\s+:ARCHIVE:/m.test(await text()), 'Archive, ARCHIVE tag tags the heading');
+ok(await page.locator('.cell').count() === 0, 'and hides the subtree, as Emacs does');
 
 await page.locator('.ol-head .title').first().click();
 await item('+ Add').click().catch(() => {});
 await page.locator('#layer .chip.add').click().catch(() => {});
 for (const n of ['Property', 'Delete property', 'Timestamp', 'Note']) ok(await item(n).count() === 1, `Add has ${n}`);
 await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+await view('Text');
+await page.fill('#editor', (await page.inputValue('#editor')).replace(/ *:ARCHIVE:/, ''));
+await view('Outline');
+if (await page.locator('.cell').count() === 0) await page.locator('.ol-head .chev').first().click();
 
 await page.locator('.cell', { hasText: '1' }).first().click();
 for (const n of ['Blank field', 'Copy down', 'Field info', 'Copy cells', 'Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);

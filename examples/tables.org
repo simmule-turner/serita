@@ -62,8 +62,8 @@ In the Text view a wide table runs past the edge of the screen, and ⏎ on the t
 : # -*- truncate-lines: nil; -*-
 
 * Add or change a formula
-- C-c = :: asks for a column formula such as $3=$1+$2; an empty answer removes it.
-- C-u C-c = :: asks for a formula for the field you are in.
+- C-c = :: asks for a column formula such as $3=$1+$2 and calculates the field you are in; C-u C-c * calculates the rest. An empty answer removes the formula.
+- C-u C-c = :: asks for a formula for the field you are in. Letters work too: type B2+C2 and it is kept as @2$2+@2$3.
 - C-c ' :: opens every formula of the table in one sheet. Change or delete a line, or add one such as ~$4 = $3*2~, then Save and recalculate with C-u C-c C-c.
 
 In the Outline view tap a cell, Formulas, then Add, or tap a formula to edit it.
@@ -86,6 +86,7 @@ In the Outline view tap a cell, Formulas, then Add, or tap a formula to edit it.
 - C-c } :: shows row and column numbers on the tables in the Outline view.
 - C-c { :: turns formula debugging on or off. With it on, C-c * on a row shows the steps for each field and asks Continue or Stop.
 - C-c + :: sums the column and puts the result in the kill ring, so C-y pastes it.
+- C-c TAB :: narrows the column to its ~<N>~ cookie, or to one character without one, and widens it again. The text stays as it is.
 
 | n |
 |---|

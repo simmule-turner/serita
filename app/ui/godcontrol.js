@@ -35,6 +35,7 @@ export function createGodControl({ els, store, targets, current, label, settings
       god.cancel(); screen.armed(false); screen.cardFor([]); current().reset();
       if (at === 'table') { await editField?.(); return; }
       const t = current();
+      if (at === 'buffer') { await t.chord('C-x', ''); await t.chord('b', 'C-x'); refresh(); return; }
       await t.chord('C-c', ''); await t.chord(at === 'heading' ? 'C-t' : 'C-c', 'C-c'); // the same keys as typed, so a macro records them
       refresh();
     },

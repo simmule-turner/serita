@@ -2,6 +2,7 @@
 // Written from the Org manual's description and from observed Emacs results (recorded as fixtures); no Emacs or Org source was read.
 // Dates are plain calendar dates computed in UTC, so no time zone or daylight saving time can move a day.
 
+import { dataIndent } from './editsettings.js';
 import { splitLines } from './parse.js';
 import { setProperty } from './properties.js';
 import { analyze } from './outline.js';
@@ -144,11 +145,12 @@ export function toggleStampType(text, offset) {
  * @param {string} input
  * @param {Date} base the default date (a UTC date); `+3d` counts from `today`, `++3d` from the default (observed, dq-*)
  * @param {Date} [today] the current date, a UTC date
+ * @param {{ future?: string, now?: number[] }} [o] org-read-date-prefer-future (t, nil or time), and the time of day now ([hours, minutes])
  * @returns {{ date: Date, time: boolean }}
  */
-export function parseDate(input, base, today = base) {
+export function parseDate(input, base, today = base, { future = 't', now = null } = {}) {
   const realToday = today;
-  let rest = input.trim().toLowerCase();
+  let rest = input.trim().toLowerCase().replace(/^\d{1,2}:\d\d(?=\d{1,2}\/\d|\d{4}-\d)/, ''); // a date typed right after the time that was shown
   let time = null;
   let until = null;
   // 14:30, 2pm, 9:05pm, and a range 10:00-11:30
@@ -181,10 +183,11 @@ export function parseDate(input, base, today = base) {
   let iso = false;
   let m;
   // Words Org does not know (tomorrow, next, now) are skipped, so a prompt with only those keeps the default date.
-  for (const w of rest.split(/\s+/).filter(Boolean)) {
-    if (w === '.' || w === 'today') continue;
-    // a relative date has to come first: after a leading time ("10:30 +1d") Emacs ignores it
-    if (timeFirst && /^[-+]/.test(w)) continue;
+  for (const [i, w] of rest.split(/\s+/).filter(Boolean).entries()) {
+    if (w === '.') { if (i === 0 && !timeFirst) date = utc(parts(realToday).y, parts(realToday).m, parts(realToday).d); continue; }
+    if (w === 'today') continue;
+    // a relative date has to come first: after a leading time ("10:30 +1d") or a date ("2026-12-28 +1w") Emacs ignores it
+    if ((timeFirst || i > 0) && /^[-+]/.test(w)) continue;
     if ((m = /^\+{1,2}(\d*)([dwmy]|[a-z]{3,})?$/.exec(w)) || (m = /^(-)(\d*)([dwmy]|[a-z]{3,})?$/.exec(w))) {
       const minus = w[0] === '-';
       const from = !minus && w.startsWith('++') ? base : today;
@@ -224,18 +227,19 @@ export function parseDate(input, base, today = base) {
     const today = utc(b.y, b.m, b.d);
     // a weekday is the next one after the real today, whatever date the prompt started from
     if (wd >= 0) { const t0 = parts(realToday); const ahead = ((wd - utc(t0.y, t0.m, t0.d).getUTCDay() + 6) % 7) + 1; date = utc(t0.y, t0.m, t0.d + ahead); }
-    else if (y === null && mo === null && d !== null) date = utc(b.y, b.m + (d < b.d ? 1 : 0), d);
+    else if (y === null && mo === null && d !== null) date = utc(b.y, b.m + (d < b.d && future !== 'nil' ? 1 : 0), d);
     else if (y !== null || mo !== null || d !== null) {
       // Without a year, a date that has gone by this year means the next one.
       date = utc(y ?? b.y, mo ?? b.m, d ?? b.d);
-      if (y === null && date < today) date = utc(b.y + 1, mo ?? b.m, d ?? b.d);
+      if (y === null && date < today && future !== 'nil') date = utc(b.y + 1, mo ?? b.m, d ?? b.d);
     } else date = today;
+    // org-read-date-prefer-future `time`: a time alone that has gone by today means tomorrow
+    if (future === 'time' && time && now && rest.trim() === '' && +today === +utc(parts(realToday).y, parts(realToday).m, parts(realToday).d) && time[0] * 60 + time[1] < now[0] * 60 + now[1]) date = utc(b.y, b.m, b.d + 1);
   }
   if (time) date = utc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), time[0], time[1]);
   return { date, time: time !== null, until };
 }
 
-const PLAN_ORDER = ['CLOSED', 'DEADLINE', 'SCHEDULED'];
 const planningOf = (line) => [...line.matchAll(/(CLOSED|DEADLINE|SCHEDULED):\s*([<[][^>\]]*[>\]])/g)].map((m) => [m[1], m[2]]);
 
 /** Sets SCHEDULED or DEADLINE on the heading at `line`, on the planning line under it (made if it is missing). */
@@ -243,14 +247,21 @@ export function setPlanning(text, line, keyword, stamp) {
   const lines = splitLines(text);
   const own = lines[line + 1] && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(lines[line + 1].text);
   const have = own ? planningOf(lines[line + 1].text) : [];
-  const kept = have.filter(([k]) => k !== keyword);
-  const all = [...kept, [keyword, stamp]].sort((a, b) => PLAN_ORDER.indexOf(a[0]) - PLAN_ORDER.indexOf(b[0]));
+  const all = [[keyword, stamp], ...have.filter(([k]) => k !== keyword)]; // the one just set goes first (conformance 0.1.258 schedule, deadline)
   const out = all.map(([k, v]) => `${k}: ${v}`).join(' ');
-  if (own) lines[line + 1] = { ...lines[line + 1], text: out };
+  const stars = /^\*+/.exec(lines[line].text)?.[0].length ?? 0;
+  if (own) lines[line + 1] = { ...lines[line + 1], text: /^[ \t]*/.exec(lines[line + 1].text)[0] + out };
   else {
     if (lines[line].eol === '') lines[line] = { ...lines[line], eol: '\n' };
-    lines.splice(line + 1, 0, { text: out, eol: '\n' });
+    lines.splice(line + 1, 0, { text: dataIndent(stars) + out, eol: '\n' }); // org-adapt-indentation puts it under the heading's text
   }
+  return { text: lines.map((l) => l.text + l.eol).join(''), line };
+}
+
+/** Puts `stamp` in place of the entry's own one for `keyword`, where it stands. */
+export function replacePlanning(text, line, keyword, stamp) {
+  const lines = splitLines(text);
+  lines[line + 1] = { ...lines[line + 1], text: lines[line + 1].text.replace(new RegExp(`(${keyword}:\\s*)[<[][^>\\]]*[>\\]]`), (_, k) => k + stamp) };
   return { text: lines.map((l) => l.text + l.eol).join(''), line };
 }
 
@@ -349,6 +360,12 @@ export function completeRepeat({ text, line, from, to, reopen, now, drawer = nul
     }) };
   }
   if (!any) return null;
+  // a SCHEDULED date that does not repeat goes when the entry's other dates do (conformance 0.1.258 todo)
+  if (/^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(lines[line + 1]?.text ?? '')) {
+    const plan = lines[line + 1].text;
+    const rest = plan.replace(/SCHEDULED: *<(?![^>]*\s(?:\+\+|\.\+|\+)\d+[hdwmy])[^>]*>(?:--<[^>]*>)?[ \t]*/, '').trimEnd();
+    if (rest !== plan.trimEnd()) { if (rest.trim() === '') lines.splice(line + 1, 1); else lines[line + 1] = { ...lines[line + 1], text: rest }; }
+  }
   const closed = /^\s*CLOSED:/.test(lines[line + 1]?.text ?? '');
   if (closed) {
     const rest = lines[line + 1].text.replace(/CLOSED: *\[[^\]]*\] */, '').trimEnd();
@@ -369,15 +386,16 @@ export function completeRepeat({ text, line, from, to, reopen, now, drawer = nul
 
 /**
  * Adds a log entry `- heading` (with the note under it) to the entry at `line`: after the planning line and the properties drawer, or in the
- * drawer `drawer` (made when it is missing; the newest entry first). An empty note adds the heading alone. `bare` leaves the end of the
+ * drawer `drawer` (made when it is missing; the newest entry first). An empty note adds the heading alone. `pastBlank` puts it below the blank lines of an entry that has nothing else. `bare` leaves the end of the
  * text without a line end when the entry is its last line.
  */
-export function addLogEntry(text, line, { heading, note, drawer = null, bare = false, append = false }) {
+export function addLogEntry(text, line, { heading, note, drawer = null, bare = false, append = false, pastBlank = false }) {
   const after = splitLines(text);
   let at = line + 1;
   if (/^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(after[at]?.text ?? '')) at++;
   if (/^\s*:PROPERTIES:/i.test(after[at]?.text ?? '')) while (!/^\s*:END:/i.test(after[at].text)) at++;
-  const insertAt = /^\s*:END:/i.test(after[at]?.text ?? '') ? at + 1 : at;
+  let insertAt = /^\s*:END:/i.test(after[at]?.text ?? '') ? at + 1 : at;
+  if (pastBlank) { let e = insertAt; while (e < after.length && after[e].text.trim() === '') e++; if (e > insertAt && (e === after.length || /^\*+ /.test(after[e].text))) insertAt = e; }
   if (after[insertAt - 1] && after[insertAt - 1].eol === '') after[insertAt - 1] = { ...after[insertAt - 1], eol: '\n' };
   const noteLines = typeof note === 'string' && note.trim() !== '' ? ` \\\\\n${note.replace(/\n+$/, '').split('\n').map((l) => (l === '' ? '' : `  ${l}`)).join('\n')}` : '';
   const entry = { text: heading === '' && noteLines !== '' ? `- ${note.replace(/\n+$/, '').split('\n').map((l, i) => (i === 0 || l === '' ? l : `  ${l}`)).join('\n')}` : `- ${heading}${noteLines}`, eol: bare && drawer === null && insertAt >= after.length ? '' : '\n' };

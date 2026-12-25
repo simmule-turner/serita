@@ -184,8 +184,10 @@ export function createLinkCommands(ctx) {
     }
     if (link === undefined) return;
     const initial = plan.mode === 'edit' ? plan.desc : plan.desc ?? (stored.find((x) => x.link === link)?.title ?? null);
-    const desc = link === '' ? '' : await ctx.ask({ prompt: 'Description:', title: 'Link description', value: initial ?? '', ok: 'Insert' });
-    if (desc === undefined) return;
+    const oneLine = (initial ?? '').replace(/\n/g, ' '); // the field has one line; the line breaks of a region stay when its text is left as it is
+    const typed = link === '' ? '' : await ctx.ask({ prompt: 'Description:', title: 'Link description', value: oneLine, ok: 'Insert' });
+    if (typed === undefined) return;
+    const desc = typed === oneLine && link !== '' ? initial ?? '' : typed;
     const r = L.applyInsert(b.text, plan, { link, desc, dir: dirAbs.replace(/^\//, ''), keepAbsolute: arg?.list >= 16 });
     if (r.error) { if (r.text !== undefined) ctx.apply(r.text); ctx.message(r.error, true); return; }
     ctx.apply(r.text);
@@ -252,5 +254,7 @@ export function createLinkCommands(ctx) {
 
   /** A link stored without a place in a buffer to describe it (org-attach-store-link-p). */
   const keepLink = (link, title) => { stored = [{ link, title }, ...stored.filter((x) => x.link !== link)]; };
-  return { searchHere, keepLink, openAtPoint, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
+  /** Whether the cursor is on a link or a timestamp, for RET with org-return-follows-link. */
+  const atLink = () => { const b = ctx.buffer(); const { line, col } = here(); return L.scanLine(b.text.split('\n')[line] ?? '').some((o) => ['bracket', 'angle', 'plain'].includes(o.kind) && col >= o.start && col < o.end); };
+  return { atLink, searchHere, keepLink, openAtPoint, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
 }

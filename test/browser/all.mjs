@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const NOT_TESTS = new Set(['harness', 'all']); // the server the tests share, and this file
 const dir = new URL('./', import.meta.url);
+const SHARED = new Set(['typed', 'matrix']); // long tests that every part runs a share of (--share 2/6)
 const LIMIT = 15 * 60 * 1000;
 
 /** The names of the browser tests, in alphabetical order. */
@@ -16,9 +17,11 @@ function main(args) {
   const at = args.indexOf('--part');
   const [part, parts] = at < 0 ? [1, 1] : args.splice(at, 2)[1].split('/').map(Number);
   if (!(part >= 1 && part <= parts)) throw new Error('--part takes a number such as 2/6');
-  const names = (args.length ? args : browserTests()).filter((_, i) => i % parts === part - 1);
+  const wanted = args.length ? args : browserTests();
+  const names = [...wanted.filter((n) => !SHARED.has(n)).filter((_, i) => i % parts === part - 1), ...wanted.filter((n) => SHARED.has(n))];
   const run = (name) => {
-    const r = spawnSync(process.execPath, [fileURLToPath(new URL(`${name}.mjs`, dir))], { encoding: 'utf8', timeout: LIMIT, killSignal: 'SIGKILL', maxBuffer: 1 << 26 });
+    const share = SHARED.has(name) && parts > 1 ? ['--share', `${part}/${parts}`] : [];
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL(`${name}.mjs`, dir)), ...share], { encoding: 'utf8', timeout: LIMIT, killSignal: 'SIGKILL', maxBuffer: 1 << 26 });
     return { ok: r.status === 0, text: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `${r.error.message}\n` : ''}` };
   };
   const failed = [], unsteady = [];

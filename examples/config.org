@@ -20,6 +20,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
 - org-table-widget-font-size, org-table-widget-row-spacing :: the font size (6 to 32; empty is Auto, one pixel under the text size) and the row spacing (0 to 16) of a table in the Outline view; Settings, Appearance shows a sample of each.
 - view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
+- view.tabs :: the row of tabs (on); ~false~ hides it.
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.
 - view.beep :: beep on errors (on).
 - view.godCard :: the card of next keys in god-mode (on).
@@ -174,6 +175,7 @@ org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info
 ** Refile order, stamps and states
 #+begin_src emacs-lisp
 (setq org-refile-use-cache t
+      org-refile-keep nil
       org-reverse-note-order t
       org-log-done-with-time nil
       org-log-states-order-reversed nil
@@ -188,6 +190,7 @@ org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info
 | Setting                                           | What the line above does                          |
 |---------------------------------------------------+---------------------------------------------------|
 | org-refile-use-cache                              | keeps the target list until Clear refile cache    |
+| org-refile-keep                                   | t leaves the entry where it was as well           |
 | org-reverse-note-order                            | a refiled entry goes first under its new parent   |
 | org-log-done-with-time                            | CLOSED: has the date only                         |
 | org-log-states-order-reversed                     | new log lines go after the older ones             |
@@ -198,6 +201,92 @@ org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info
 | org-table-copy-increment                          | S-RET copies 3 as 3, not as 4                     |
 | org-table-tab-jumps-over-hlines                   | TAB in the last field before a rule adds a row    |
 |---------------------------------------------------+---------------------------------------------------|
+
+** Stuck projects
+The match that finds projects, the TODO words and the tags that show one is moving, and a regexp that does the same:
+#+begin_src emacs-lisp
+(setq org-stuck-projects '("+PROJECT/-DONE" ("NEXT") nil ""))
+#+end_src
+
+** Settings for editing
+#+begin_src emacs-lisp
+(setq org-read-date-prefer-future 'time
+      org-time-stamp-rounding-minutes '(0 15)
+      org-edit-timestamp-down-means-later t
+      org-cycle-separator-lines 1
+      org-sparse-tree-open-archived-trees t
+      org-odd-levels-only t
+      org-yank-adjusted-subtrees t
+      org-loop-over-headlines-in-active-region 'start-level
+      org-occur-case-fold-search 'smart
+      org-cycle-global-at-bob t
+      org-auto-align-tags nil
+      org-special-ctrl-k t
+      kill-whole-line t
+      org-M-RET-may-split-line nil
+      org-return-follows-link t
+      sentence-end-double-space nil
+      delete-selection-mode nil
+      org-list-demote-modify-bullet '(("-" . "+"))
+      org-list-indent-offset 2
+      org-list-allow-alphabetical t
+      org-list-automatic-rules '((indent . nil))
+      org-plain-list-ordered-item-terminator ?.
+      org-list-use-circular-motion t
+      org-list-two-spaces-after-bullet-regexp "[0-9]+[.)]"
+      org-property-format "%s %s"
+      org-edit-src-content-indentation 0
+      org-src-preserve-indentation t
+      org-table-automatic-realign nil
+      org-table-number-fraction 0.8
+      org-table-copy-increment nil
+      org-table-tab-jumps-over-hlines nil
+      org-table-auto-blank-field nil
+      org-priority-start-cycle-with-default nil
+      org-archive-sibling-heading "Old"
+      org-columns-skip-archived-trees nil)
+#+end_src
+|------------------------------------------+-------------------------------------|
+| Setting                                  | What the line above does            |
+|------------------------------------------+-------------------------------------|
+| org-read-date-prefer-future              | 14:00 typed at 15:00 is tomorrow    |
+| org-time-stamp-rounding-minutes          | S-up on minutes goes by 15          |
+| org-edit-timestamp-down-means-later      | S-down makes a date later           |
+| org-cycle-separator-lines                | one blank line shows between folds  |
+| org-sparse-tree-open-archived-trees      | matches in archived trees show      |
+| org-odd-levels-only                      | M-right adds two stars              |
+| org-yank-adjusted-subtrees               | C-y fits the level of a subtree     |
+| org-loop-over-headlines-in-active-region | only headings of the first level    |
+| org-occur-case-fold-search               | a capital makes case matter         |
+| org-cycle-global-at-bob                  | TAB at the top cycles the file      |
+| org-auto-align-tags                      | tags stay where you typed them      |
+| org-special-ctrl-k                       | C-k in a heading leaves its tags    |
+| kill-whole-line                          | C-k at a line start takes the line  |
+| org-M-RET-may-split-line                 | M-RET leaves the text in place      |
+| org-return-follows-link                  | RET opens a link                    |
+| sentence-end-double-space                | one space ends a sentence           |
+| delete-selection-mode                    | typing keeps the region             |
+| org-list-demote-modify-bullet            | M-right turns - into +              |
+| org-list-indent-offset                   | sub-lists go two columns further in |
+| org-list-allow-alphabetical              | a. and A) are bullets               |
+| org-list-automatic-rules                 | M-right moves the first item alone  |
+| org-plain-list-ordered-item-terminator   | 1) is text                          |
+| org-list-use-circular-motion             | M-up on the first item goes last    |
+| org-list-two-spaces-after-bullet-regexp  | two spaces after a number           |
+| org-property-format                      | values follow one space             |
+| org-edit-src-content-indentation         | code starts at the margin           |
+| org-src-preserve-indentation             | code keeps its own indentation      |
+| org-table-automatic-realign              | TAB leaves the table unaligned      |
+| org-table-number-fraction                | right alignment needs 80% numbers   |
+| org-table-copy-increment                 | S-RET copies 3 as 3                 |
+| org-table-tab-jumps-over-hlines          | TAB before a rule adds a row        |
+| org-table-auto-blank-field               | typing after TAB adds to the field  |
+| org-priority-start-cycle-with-default    | the first S-up goes past B          |
+| org-archive-sibling-heading              | C-c C-x A files under Old           |
+| org-columns-skip-archived-trees          | archived trees are listed           |
+|------------------------------------------+-------------------------------------|
+
+Try them one at a time: copy a line into Settings, Emacs, or put it in your init file as ~(setq org-return-follows-link t)~.
 
 ** Alerts of your own
 These go in the init file; ~alerts.org~ has more. The first shows an appointment in the echo area, the second a timer that ended, and the hook runs before that.
@@ -590,6 +679,7 @@ org-modules lists the modules that are on; add org-habit with ~(setq org-modules
 | org-show-context-detail     | what shows around a match of a sparse tree: (setq org-show-context-detail '((occur-tree . lineage) (default . ancestors))) also shows the headings beside each match of C-c / r                                                                                                                                                                                                                                                                                           |
 | org-auto-align-tags         | t, or nil: (setq org-auto-align-tags nil) leaves the tags of a heading where they are when the heading changes                                                                                                                                                                                                                                                                                                                                                            |
 | org-special-ctrl-a/e        | t, reversed or nil: (setq org-special-ctrl-a/e t) stops C-a at the start of a heading's text and C-e before its tags; again goes to the edge of the line                                                                                                                                                                                                                                                                                                                  |
+| org-columns-default-format-for-agenda | the columns of the agenda: (setq org-columns-default-format-for-agenda "%25ITEM %TODO %Effort{:}") |
 | org-columns-default-format  | the format of a column view without a COLUMNS property: (setq org-columns-default-format "%25ITEM %TODO %3PRIORITY %TAGS"), and org-columns-skip-archived-trees t leaves archived trees out of it. org-agenda-custom-commands, org-agenda-block-separator and org-agenda-compact-blocks set the Custom agenda command: see weekly-review.org for a command and its blocks; (setq org-agenda-block-separator ?-) draws the line between blocks with -, and nil draws none. |
 |-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 

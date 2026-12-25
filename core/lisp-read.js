@@ -60,6 +60,8 @@ export function readForms(text, { integers = false, floats = false, spans = fals
         s += text[i];
       }
     }
+    const mark = /^\?\\?([()[\]"';])/.exec(text.slice(i, i + 3)); // ?\) and ?\( : a character that otherwise ends a word
+    if (mark) { i += mark[0].length; return floats ? mark[1].codePointAt(0) : { sym: mark[0] }; }
     const m = /^[^\s()\[\]"';]+/.exec(text.slice(i));
     if (!m) fail('Unexpected character');
     i += m[0].length;

@@ -27,7 +27,7 @@ const first = (await page.locator('.tab .title').first().textContent()).replace(
 await page.locator('#editor').focus();
 await ctrl('x'); await page.keyboard.press(' '); await page.keyboard.press('b'); await page.waitForTimeout(80);
 await page.waitForSelector('#findbar:not([hidden])');
-ok(/Switch to buffer \(default /.test(await page.locator('#findbar').textContent()), 'C-x b asks which buffer, with a default');
+ok(/Switch to buffer: /.test(await page.locator('#findbar').textContent()) && await page.locator('#findbar input').getAttribute('placeholder') !== '', 'C-x b asks which buffer, with a default');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(150);
 ok((await title()).replace(' *', '') === first, `RET takes the default and goes to ${first}`);
@@ -53,7 +53,7 @@ const count = () => page.locator('.tab').count();
 const n0 = await count();
 await ctrl('x'); await page.keyboard.press(' '); await page.keyboard.press('k'); await page.waitForTimeout(80);
 await page.waitForSelector('#findbar:not([hidden])');
-ok(/Kill buffer \(default /.test(await page.locator('#findbar').textContent()), 'C-x k asks which buffer to kill');
+ok(/Kill buffer: /.test(await page.locator('#findbar').textContent()) && await page.locator('#findbar input').getAttribute('placeholder') !== '', 'C-x k asks which buffer to kill');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(200);
 ok((await count()) === n0 - 1, 'RET closes the current tab');

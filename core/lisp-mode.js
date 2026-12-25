@@ -6,6 +6,7 @@ import { indentOf } from './lisp-indent.js';
 import { TAB_WIDTH, columnOf, indentTo } from './plaintext.js';
 import { backwardSexp, forwardSexp } from './sexpkeys.js';
 import { fillParagraph } from './fill.js';
+import { newLineIndent, spaces } from './indentline.js';
 
 const COMMENT_COLUMN = 40;
 const lineStart = (t, p) => (p === 0 ? 0 : t.lastIndexOf('\n', p - 1) + 1);
@@ -274,10 +275,9 @@ export function orgComment(text, pos) {
     if (mark[1]) return { text: `${text.slice(0, ls)}\t\t\t\t${line}${text.slice(ls + line.length)}`, pos: ls + 4 + mark[0].length };
     return { text, pos: ls + mark[0].length }; // an existing comment: point goes to its text
   }
-  if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls + line.length)}`, pos: ls + 2 };
-  const prev = ls === 0 ? '' : text.slice(lineStart(text, ls - 1), ls - 1);
-  const item = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(prev);
-  const ind = /^\*+ /.test(prev) ? '' : item ? ' '.repeat(columnOf(item[0])) : /^[ \t]*/.exec(prev)[0];
+  const indentHere = () => spaces(newLineIndent(text, text.slice(0, ls).split('\n').length - 1)); // where TAB would put a new line here
+  if (line.trim() === '') { const at = indentHere(); return { text: `${text.slice(0, ls)}${at}# ${text.slice(ls + line.length)}`, pos: ls + at.length + 2 }; }
+  const ind = indentHere();
   return { text: `${text.slice(0, ls)}${ind}# \n${text.slice(ls)}`, pos: ls + ind.length + 2 };
 }
 
@@ -318,10 +318,19 @@ export function editLispBlock(text, places, fn) {
 }
 
 /** C-u M-; in an Org buffer: the comment of the line is removed, and the line is left empty. */
-export function orgCommentKill(text, pos) {
+export function orgCommentKill(text, pos, n = null) {
   const ls = lineStart(text, pos);
   const le = lineEnd(text, pos);
   if (text.slice(ls, le).trim() === '') return editLispBlock(text, [pos], commentRaw) ?? { text: `${text.slice(0, ls)}# ${text.slice(le)}`, pos: ls + 2 }; // on an empty line C-u starts a comment too (conformance 0.1.254 cm-*)
+  if (n !== null) { // a number: the comments of that many lines, and point goes to the line after them
+    if (n < 1) return { text, pos };
+    const rows = text.split('\n');
+    const from = text.slice(0, ls).split('\n').length - 1;
+    const to = Math.min(rows.length, from + n);
+    for (let i = from; i < to; i++) if (/^[ \t]*#(?: |$)/.test(rows[i])) rows[i] = '';
+    const t = rows.join('\n');
+    return { text: t, pos: to >= rows.length ? t.length : rows.slice(0, to).join('\n').length + 1 };
+  }
   if (!/^[ \t]*#(?: |$)/.test(text.slice(ls, le))) return { text, pos };
   return { text: text.slice(0, ls) + text.slice(le), pos: ls };
 }

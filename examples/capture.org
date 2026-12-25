@@ -35,3 +35,17 @@ In config.org, the group "w" has Meeting, which files under today's year, month 
 :LOGBOOK:
 CLOCK: [2026-11-26 Thu 10:00]--[2026-11-26 Thu 10:25] =>  0:25
 :END:
+
+* At the cursor, under the clock, by ID
+Three targets with no file. Put this in Settings, Emacs, Capture templates:
+#+begin_src emacs-lisp
+(setq org-capture-templates
+      '(("h" "Here" entry (here) "* TODO %?")
+        ("c" "Clocked task" item (clock) "- %U %?")
+        ("i" "Shopping" checkitem (id "shopping-1") "[ ] %?")))
+#+end_src
+Press C-c c, then h: the entry goes in at the cursor. C-u 0 C-c c puts an entry of any template there, and C-u C-c c goes to where a template files. c adds a line to the task whose clock runs (C-c C-x C-i starts it), and i a checkbox to the entry with this ID:
+** Shopping
+:PROPERTIES:
+:ID: shopping-1
+:END:

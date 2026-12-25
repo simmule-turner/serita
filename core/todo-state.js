@@ -1,9 +1,10 @@
 // Changing the TODO state of a heading: the keyword, the log lines and notes, the CLOSED stamp and repeating tasks (org-todo).
 // Moved out of the app so that it can be checked against Emacs 30.1 in the conformance rounds; written from the Org manual and those results.
 
-import { analyze } from './outline.js';
-import { cycleTodo, todoTarget, ringTarget, resetCheckboxes, setTags } from './outline-edit.js';
+import { analyze, startupLog } from './outline.js';
+import { cycleTodo, todoTarget, ringTarget, recountAbove, resetCheckboxes, setTags } from './outline-edit.js';
 import { propertiesOf } from './properties.js';
+import { propertyValue } from './property-get.js';
 import { addLogEntry, completeRepeat, dropClosed, setClosed, formatHeading } from './timestamp.js';
 
 /** What a change of TODO state logs through the markers of its keywords (WAIT(w@/!)): the new state's enter mark, else the old state's leave mark. */
@@ -12,6 +13,23 @@ export const stateMark = (marks, from, to, todo, sets = false) => {
   const same = !sets || !todo || to === null || from === null || todo.sequences.some((q) => [...q.open, ...q.done].includes(from) && [...q.open, ...q.done].includes(to));
   return marks[to]?.enter ?? (same ? marks[from]?.leave : null) ?? null;
 };
+
+/**
+ * The LOGGING property of the entry at `line` or of a heading above it (Org manual, "Tracking TODO state changes"): it takes the place of every logging setting there. `nil` turns
+ * logging off; else its words are those of #+STARTUP: (logdone, lognoterepeat) and keywords with marks (WAIT(@/!)). Null without one, else { logDone, logRepeat, marks }.
+ */
+export function loggingOf(text, line) {
+  const h = analyze(text).heads.find((x) => x.line === line);
+  const v = h ? propertyValue(text, h, 'LOGGING', true) : null;
+  if (v === null) return null;
+  const s = startupLog(`#+STARTUP: ${v}`);
+  const mode = (x) => (x === undefined || x === 'nil' ? 'off' : x);
+  const marks = {};
+  const kind = { '@': 'note', '!': 'time' };
+  for (const m of v.matchAll(/(\S+?)\([^()@!/]?([@!])?(?:\/([@!]))?\)/g)) if (m[2] || m[3]) marks[m[1]] = { ...(m[2] ? { enter: kind[m[2]] } : {}), ...(m[3] ? { leave: kind[m[3]] } : {}) };
+  return { logDone: mode(s['org-log-done']), logRepeat: mode(s['org-log-repeat']), marks };
+}
+const withLogging = (ctx, text, line) => ({ ...ctx, ...(loggingOf(text, line) ?? {}) });
 
 /**
  * The context both functions read: { a (the prefix argument), tagsColumn, logDone ('off'|'time'|'note'), logRepeat ('off'|'time'|'note'),
@@ -44,14 +62,16 @@ export const targetFor = (ctx, todo, from, dir) => (ctx.target !== undefined ? c
  * The notes the change will ask for, in the order they are asked: `first` is the closing or repeat note, `kw` the note a keyword's @ mark asks for.
  * Each is { from, to, kind } or null.
  */
-export function notesNeeded(text, line, dir, ctx) {
+export function notesNeeded(text, line, dir, given) {
+  const ctx = withLogging(given, text, line);
   const forceNote = ctx.a?.list === 4;
   const out = { first: null, kw: null };
   const before = analyze(text);
-  if (!(forceNote || ctx.logRepeat === 'note' || ctx.logDone === 'note' || Object.keys(before.todo.marks).length)) return out;
+  const marks = ctx.marks ?? before.todo.marks;
+  if (!(forceNote || ctx.logRepeat === 'note' || ctx.logDone === 'note' || Object.keys(marks).length)) return out;
   const from = before.heads.find((x) => x.line === line)?.todo ?? null;
   const c = cycleTodo(text, line, dir, ctx.tagsColumn, targetFor(ctx, before.todo, from, dir));
-  const mk = c?.state ? stateMark(before.todo.marks, from, c.state, before.todo, ctx.a?.list === 16) : null;
+  const mk = c?.state ? stateMark(marks, from, c.state, before.todo, ctx.a?.list === 16) : null;
   if (c?.state && (c.state !== from || ctx.target !== undefined) && (forceNote || mk === 'note')) out.kw = { from: from ?? '', to: c.state, kind: 'state' };
   if (!out.kw && !mk && c?.state && before.todo.done.includes(c.state) && !before.todo.done.includes(from)) { // the keyword's own note takes the place of the closing note
     const repeats = completeRepeat({ text: c.text, line, from: from ?? '', to: c.state, reopen: before.todo.open[0], now: ctx.now });
@@ -67,7 +87,9 @@ export function notesNeeded(text, line, dir, ctx) {
  * `notes` holds the answers: `note` for the closing or repeat note, `kwNote` for the keyword's (a text, '' for none, or null when the prompt was cancelled).
  * @returns {{ text: string, line: number, state: string|null, said: string[], same: boolean, noted: boolean }}
  */
-export function changeTodoState(text, line, dir, ctx, { note, kwNote } = {}) {
+export function changeTodoState(text, line, dir, given, { note, kwNote } = {}) {
+  const ctx = withLogging(given, text, line);
+  const marks = ctx.marks ?? analyze(text).todo.marks;
   const a = ctx.a;
   const forceNote = a?.list === 4;
   const said = [];
@@ -86,7 +108,7 @@ export function changeTodoState(text, line, dir, ctx, { note, kwNote } = {}) {
   };
   if (said.length || !out.state || (!same && out.state === startState)) return finish(out);
   if (ctx.shift && ctx.shiftChange === false) return finish(out);
-  const m = forceNote ? 'note' : stateMark(analyze(text).todo.marks, startState, out.state, analyze(text).todo, ctx.a?.list === 16);
+  const m = forceNote ? 'note' : stateMark(marks, startState, out.state, analyze(text).todo, ctx.a?.list === 16);
   if (!m) return finish(out);
   if (m === 'note') noted = typeof kwNote === 'string' || noted;
   if (m === 'note' && kwNote === null) return finish(out);
@@ -102,7 +124,7 @@ export function changeTodoState(text, line, dir, ctx, { note, kwNote } = {}) {
     if (ctx.shift && ctx.shiftChange === false) return c; // S-right and S-left only pick a keyword
     const fromDone = from !== null && before.todo.done.includes(from);
     // org-log-done time or note, or a log mark on any keyword: leaving a done state takes the CLOSED stamp away
-    if (!c.state || !before.todo.done.includes(c.state)) return (ctx.logDone !== 'off' || Object.keys(before.todo.marks).length || forceNote) && fromDone ? { ...c, text: dropClosed(c.text, l) } : c;
+    if (!c.state || !before.todo.done.includes(c.state)) return (ctx.logDone !== 'off' || Object.keys(marks).length || forceNote) && fromDone ? { ...c, text: dropClosed(c.text, l) } : c;
     if (fromDone) return c;
     // Finishing a repeating task: the date moves on and the task is open again
     const rep = completeRepeat({ text: c.text, line: l, from: from ?? '', to: c.state, reopen: reopenFor(ctx, c.text, l, before.todo), now: ctx.now, drawer: ctx.drawer(), log: ctx.logRepeat !== 'off', note, closing: ctx.logDone === 'note', headings: ctx.headings, append: ctx.logReversed === false });
@@ -116,6 +138,8 @@ export function changeTodoState(text, line, dir, ctx, { note, kwNote } = {}) {
       return { ...c, text: wantsReset(x) ? resetCheckboxes(x, l) : x };
     }
     said.push(`TODO state changed to ${c.state}`, `TODO state changed to ${before.todo.open[0]}`);
-    return { ...c, text: wantsReset(rep.text) ? resetCheckboxes(rep.text, l) : rep.text, state: null };
+    const parent = analyze(rep.text).heads.find((x) => x.line === l)?.parent;
+    const text = parent ? recountAbove(rep.text, parent.line) : rep.text; // the task is open again, so the cookie above does not count it as done (conformance 0.1.260)
+    return { ...c, text: wantsReset(text) ? resetCheckboxes(text, l) : text, state: null, finished: c.state };
   }
 }

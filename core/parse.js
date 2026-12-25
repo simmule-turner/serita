@@ -1,6 +1,7 @@
 // Lossless line-based Org parser.
 // Every line keeps its exact text and line ending, so serialize(parse(t)) === t.
 // Structure (headline tree, line kinds) is derived from the text and never rewrites it.
+import { withBullets } from './editsettings.js';
 
 /**
  * @typedef {{ text: string, eol: string }} Line
@@ -80,11 +81,13 @@ function classify(s) {
   if (/^[ \t]*\|-/.test(s)) return { type: 'table-rule' };
   if (/^[ \t]*\|/.test(s)) return { type: 'table-row' };
   if (/^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(s)) return { type: 'planning' };
-  if ((m = /^([ \t]*)(?:[-+]|\*(?=[ \t])|\d+[.)])(?: |$)/.exec(s))) return { type: 'list-item', indent: m[1].length };
+  if ((m = ITEM_LINE().exec(s))) return { type: 'list-item', indent: m[1].length };
   return { type: 'text' };
 }
 
+const ITEM_LINE = withBullets((b) => new RegExp(`^([ \\t]*)(?:${b})(?: |$)`), '[-+]|\\*(?=[ \\t])');
 const MARKER = /#\+(?:begin|end)_/i;
+const STARS = /^\*+ /;
 const same = (x, y) => x === y || (x.text === y.text && x.eol === y.eol);
 const sameWords = (a, b) => a === b || (a.open.join('\0') === b.open.join('\0') && a.done.join('\0') === b.done.join('\0'));
 
@@ -95,6 +98,9 @@ function lineNode(line, kw) {
   const { rest, level } = c;
   return Object.freeze({ type: 'headline', level, line, ...headlineParts(rest, kw) });
 }
+
+/** The blocks whose text is not read as Org. */
+const LITERAL = new Set(['comment', 'example', 'export', 'src', 'verse']);
 
 /**
  * Every line as one node, in line order, with no nesting. A headline node has no children here; `parse` nests them.
@@ -118,9 +124,12 @@ export function parseNodes(text, options = {}, prev = null) {
     while (tail < most - head && same(lines[lines.length - 1 - tail], old[old.length - 1 - tail])) tail++;
     if (head === lines.length && head === old.length) return prev;
     const touched = (ls, to) => { for (let i = head; i < to; i++) if (MARKER.test(ls[i].text)) return true; return false; };
-    if (!touched(lines, lines.length - tail) && !touched(old, old.length - tail)) {
+    // a line that becomes or stops being a heading can close or open a block around it
+    const stars = (ls, to) => { let n = 0; for (let i = head; i < to; i++) if (STARS.test(ls[i].text)) n++; return n; };
+    const headsMoved = stars(lines, lines.length - tail) !== stars(old, old.length - tail) && MARKER.test(text);
+    if (!headsMoved && !touched(lines, lines.length - tail) && !touched(old, old.length - tail)) {
       const before = head > 0 ? prev.nodes[head - 1].type : '';
-      const inBlock = before === 'block-begin' || before === 'block-line';
+      const inBlock = before === 'block-line' || (before === 'block-begin' && LITERAL.has(prev.nodes[head - 1].name)); // no line of a literal block is anything else
       const changed = lines.slice(head, lines.length - tail);
       const mid = changed.map((l) => (inBlock ? Object.freeze({ type: 'block-line', line: l }) : lineNode(l, kw)));
       return { kw, lines: [...old.slice(0, head), ...changed, ...old.slice(old.length - tail)], nodes: [...prev.nodes.slice(0, head), ...mid, ...prev.nodes.slice(prev.nodes.length - tail)] };
@@ -137,15 +146,21 @@ export function parseNodes(text, options = {}, prev = null) {
       ends.get(k).push(i);
     }
   });
+  // A line that starts with stars is a heading wherever it is, as in Org: a block does not go past one (Org writes such a line in a block with a comma).
+  const nextHead = new Array(lines.length + 1).fill(lines.length);
+  for (let i = lines.length - 1; i >= 0; i--) nextHead[i] = STARS.test(lines[i].text) ? i : nextHead[i + 1];
   const nodes = [];
+  const closing = new Map(); // the lines that end the blocks that are open
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if (closing.has(i)) { nodes.push(Object.freeze({ type: 'block-end', name: closing.get(i), line })); continue; }
     const b = BLOCK_BEGIN.exec(line.text);
     if (b) {
       const name = b[1].toLowerCase();
       const j = (ends.get(name) ?? []).find((k) => k > i && blockEnd(b[1]).test(lines[k].text));
-      if (j !== undefined) {
+      if (j !== undefined && j < nextHead[i]) {
         nodes.push(Object.freeze({ type: 'block-begin', name, line }));
+        if (!LITERAL.has(name)) { closing.set(j, name); continue; } // a quote, center or special block holds lists, tables and text like any part of the file
         for (let k = i + 1; k < j; k++) nodes.push(Object.freeze({ type: 'block-line', line: lines[k] }));
         nodes.push(Object.freeze({ type: 'block-end', name, line: lines[j] }));
         i = j;

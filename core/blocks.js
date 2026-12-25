@@ -204,7 +204,7 @@ export function runCommand(command, env) {
     const block = `${first}${body}`;
     text += block.endsWith('\n') || block === '' ? block : `${block}\n`;
     const report = b.type === 'agenda' && own('org-agenda-start-with-clockreport-mode') === true;
-    out.push({ header, kind: b.type, view, prefix, report, rules: o.rules ?? DEFAULT_RULES });
+    out.push({ separator: i > 0 ? sep : null, header, kind: b.type, view, prefix, report, rules: o.rules ?? DEFAULT_RULES });
   });
   return { text, blocks: out };
 }

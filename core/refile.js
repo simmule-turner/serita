@@ -28,11 +28,11 @@ function plist(list) {
 }
 
 /**
- * The refile settings in the text of an init file: setq of org-refile-targets, org-refile-use-outline-path and org-reverse-note-order.
+ * The refile settings in the text of an init file: setq of org-refile-targets, org-refile-use-outline-path, org-reverse-note-order, org-refile-use-cache and org-refile-keep.
  * A target is { files: null (the current file) | 'agenda' | string[], maxlevel, level, tag, todo, regexp }.
  */
 export function parseRefileSettings(text) {
-  const out = { targets: [{ files: null, level: 1 }], outline: false, reverse: false, cache: false };
+  const out = { targets: [{ files: null, level: 1 }], outline: false, reverse: false, cache: false, keep: false };
   for (const form of readForms(text)) {
     if (name(form[0]) !== 'setq') throw new Error('Expected setq');
     for (let i = 1; i < form.length; i += 2) {
@@ -48,6 +48,7 @@ export function parseRefileSettings(text) {
       } else if (v === 'org-refile-use-outline-path') out.outline = val === null ? false : val === true ? true : name(val) === 'file' ? 'file' : (() => { throw new Error('org-refile-use-outline-path is nil, t or file'); })();
       else if (v === 'org-reverse-note-order') out.reverse = val === true;
       else if (v === 'org-refile-use-cache') out.cache = val === true;
+      else if (v === 'org-refile-keep') out.keep = val !== null && name(val) !== 'nil';
       else throw new Error(`${v ?? 'That'} is not a refile setting`);
     }
   }
@@ -59,6 +60,7 @@ export function parseRefileSettings(text) {
  * @param {{ name: string, text: string }[]} files every file that may be a target (the current one first)
  * @returns {{ label: string, file: string, line: number, level: number }[]} line is -1 for the top of a file
  */
+const shortOf = (n) => n.replace(/^.*[:/]/, ''); // Emacs shows the name without its folder
 export function listTargets(files, settings, { current, agenda = [] }) {
   const out = [];
   for (const t of settings.targets) {
@@ -66,7 +68,7 @@ export function listTargets(files, settings, { current, agenda = [] }) {
     for (const fname of names) {
       const f = files.find((x) => x.name === fname);
       if (!f) continue;
-      if (settings.outline === 'file') out.push({ label: f.name, file: f.name, line: -1, level: 0 });
+      if (settings.outline === 'file') out.push({ label: shortOf(f.name), file: f.name, line: -1, level: 0 });
       const a = analyze(f.text);
       const lines = splitLines(f.text);
       const re = t.regexp ? emacsRegexp(t.regexp, false) : null;
@@ -77,9 +79,9 @@ export function listTargets(files, settings, { current, agenda = [] }) {
         if (t.tag !== undefined && !inherited(h).includes(t.tag)) continue;
         if (t.todo !== undefined && h.todo !== t.todo) continue;
         if (re && !(re.lastIndex = 0, re.test(lines[h.line].text))) continue;
-        const path = []; for (let x = h; x; x = x.parent) path.unshift(x.title);
+        const path = []; for (let x = h; x; x = x.parent) path.unshift(x.title.replace(/\s*\[(?:\d*\/\d*|\d*%)\]/g, '')); // a path has no statistics cookies (conformance 0.1.260)
         const label = settings.outline ? path.join('/') : h.title;
-        out.push({ label: settings.outline === 'file' ? `${f.name}/${label}` : label, file: f.name, line: h.line, level: h.level, title: h.title });
+        out.push({ label: settings.outline === 'file' ? `${shortOf(f.name)}/${label}` : label, file: f.name, line: h.line, level: h.level, title: h.title });
       }
     }
   }
@@ -150,8 +152,9 @@ export function refile(text, line, target, { otherText = null, reverse = false, 
   const { head, a } = (() => { const aa = analyze(text); return { a: aa, head: aa.heads.find((x) => x.line === line) }; })();
   if (!head) throw new Error('Not at a heading');
   const level = target.line < 0 ? 1 : (otherText === null ? a : analyze(otherText)).heads.find((x) => x.line === target.line)?.level + 1;
-  if (otherText === null && target.line >= head.line && target.line < head.end) throw new Error('Cannot refile to position inside the tree or region');
-  const { sub, rest } = cut(text, line, level, column);
+  if (!copy && otherText === null && target.line >= head.line && target.line < head.end) throw new Error('Cannot refile to position inside the tree or region');
+  const { sub: raw, rest } = cut(text, line, level, column);
+  const sub = level === head.level && head.tags.length ? splitLines(setTags(join(raw), 0, head.tags, column).text) : raw; // lined up again even at the same level (conformance 0.1.259)
   if (otherText !== null) { const i = insert(otherText, target, sub, reverse); return { text: copy ? text : rest, otherText: i.text, placed: i.at }; }
   if (copy) { const i = insert(text, target, sub, reverse); return { text: i.text, otherText: null, placed: i.at }; }
   const gone = head.end - head.line;
@@ -176,7 +179,7 @@ export function newChild(text, target, title) {
 }
 
 /** What Emacs says when a refile is done. */
-export const refileMessage = (target, file, copy) => `Refile${copy ? ' (and keep)' : ''} to "${target.label}" in file ${file}: done`;
+export const refileMessage = (target, file, copy) => `${{ keep: 'Refile (and keep)', copy: 'Copy' }[copy] ?? 'Refile'} to "${target.label}" in file ${file}: done`;
 
 // ---- Archive ----------------------------------------------------------------------------------------------------------------
 
@@ -372,7 +375,7 @@ export function archiveToSibling(text, line, { now, column = DEFAULT_TAGS_COLUMN
   if (!arch) {
     const lines = splitLines(t);
     const at = parentLine < 0 ? lines.length : ra.heads.find((x) => x.line === parentLine).end;
-    const level = parentLine < 0 ? 1 : ra.heads.find((x) => x.line === parentLine).level + 1;
+    const level = parentLine < 0 ? 1 : head.level;
     if (at > 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
     lines.splice(at, 0, { text: `${'*'.repeat(level)} ${heading}`, eol: '\n' });
     t = setTags(join(lines), at, ['ARCHIVE'], column).text;
@@ -387,5 +390,5 @@ export function archiveToSibling(text, line, { now, column = DEFAULT_TAGS_COLUMN
   const at = arch.end;
   if (at > 0 && lines[at - 1].eol === '') lines[at - 1] = { ...lines[at - 1], eol: '\n' };
   lines.splice(at, 0, ...withProp);
-  return { text: join(lines) };
+  return { text: join(lines), line: arch.line, archive: arch.line, killed: splitLines(text).slice(head.line, head.end).map((l) => l.text + l.eol).join('') }; // what goes to the kill ring is the entry as it was
 }

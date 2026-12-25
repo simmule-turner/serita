@@ -1,0 +1,137 @@
+// Commands of the matrix (conformance 0.1.258 and 0.1.259) in the app: each starts at a place of one of nine small documents, some with a setting changed, some with a region or folded, and the
+// text and the cursor afterwards are those Emacs 30.1 gave. The keys are dispatched as events inside the page, which makes a case take a few milliseconds.
+//   node test/browser/matrix.mjs [command ...] [--share 2/6]
+import { readFileSync } from 'node:fs';
+import { start } from './harness.mjs';
+import { TEXT_KEYS } from '../../app/ui/keys.js';
+import { loadInit } from '../../core/init.js';
+
+const fx = JSON.parse(readFileSync(new URL('../fixtures/matrix-app.json', import.meta.url), 'utf8'));
+const args = process.argv.slice(2);
+const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
+const cases = fx.cases.map((c) => ({ ...c, input: fx.docs[c.doc], want: c.text === undefined ? fx.docs[c.doc] : fx.texts[c.text] })).filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
+const PER_PAGE = 40;
+
+/** Runs in the page: types the keys of each case and gives back what the text area holds. A case that leaves a sheet, a field or a mode behind ends the list, and a new page goes on. */
+const inPage = async ([list, bindings]) => {
+  const $ = (id) => document.getElementById(id); const ed = $('editor');
+  const chan = new MessageChannel(); let go = null; chan.port1.onmessage = () => { const f = go; go = null; f?.(); };
+  const tick = async (n = 2) => { for (let i = 0; i < n; i++) await new Promise((r) => { go = r; chan.port2.postMessage(0); }); };
+  const NAMES = { RET: 'Enter', '<return>': 'Enter', TAB: 'Tab', SPC: ' ', DEL: 'Backspace', ESC: 'Escape', '<backspace>': 'Backspace', '<tab>': 'Tab', '<down>': 'ArrowDown', '<up>': 'ArrowUp', '<left>': 'ArrowLeft', '<right>': 'ArrowRight' };
+  const known = (seq) => bindings.has(seq);
+  const all = new Set(); for (const b of bindings) { const p = b.split(' '); for (let i = 1; i <= p.length; i++) all.add(p.slice(0, i).join(' ')); }
+  const press = async (k) => {
+    let c = false; let m = false; let s = false; let x;
+    if (k === '<backtab>') { s = true; k = 'TAB'; }
+    while ((x = /^([CMS])-(.+)$/.exec(k))) { if (x[1] === 'C') c = true; else if (x[1] === 'M') m = true; else s = true; k = x[2]; }
+    const key = NAMES[k] ?? k;
+    const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : ed;
+    const free = target.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: c, altKey: m, shiftKey: s, bubbles: true, cancelable: true }));
+    if (free && !c && !m && document.activeElement && 'value' in document.activeElement) {
+      if ([...key].length === 1) document.execCommand('insertText', false, key);
+      else if (key === 'Enter' && document.activeElement === ed) document.execCommand('insertText', false, '\n');
+      else if (key === 'Backspace') document.execCommand('delete');
+    }
+    target.dispatchEvent(new KeyboardEvent('keyup', { key, ctrlKey: c, altKey: m, shiftKey: s, bubbles: true }));
+    await tick(3);
+  };
+  const god = () => { const p = $('godpad'); return p.offsetParent !== null || p.getClientRects().length > 0; };
+  const field = () => document.activeElement?.tagName === 'INPUT';
+  const pending = () => /^\S.*-$/.test($('message').textContent.trim());
+  const res = [];
+  const errors = []; addEventListener('error', (e) => errors.push(e.message)); addEventListener('unhandledrejection', (e) => errors.push(String(e.reason?.message ?? e.reason)));
+  for (const c of list) {
+    const r = { id: c.id }; errors.length = 0;
+    try {
+      const load = async (t) => { ed.focus(); ed.value = t; ed.setSelectionRange(0, 0); ed.dispatchEvent(new Event('input')); await tick(2); window.__skew += 5000; };
+      const at = async (l, k) => { ed.focus(); const rows = ed.value.split('\n'); const row = Array.from(rows[l - 1] ?? ''); const o = rows.slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + row.slice(0, k).join('').length; ed.setSelectionRange(o, o); document.dispatchEvent(new Event('selectionchange')); await tick(2); };
+      const answers = [...(c.answers ?? [])];
+      const answer = async () => { for (let i = 0; i < 6; i++) { if (field()) break; await new Promise((ok) => setTimeout(ok, 1)); } while (answers.length && field()) { const a = answers.shift(); for (const k of a.split(' ')) for (const ch of (/^(?:RET|TAB|SPC|[CMS]-.+|<.+>)$/.test(k) ? [k] : [...k])) await press(ch); await new Promise((ok) => setTimeout(ok, 4)); } };
+      const typeKeys = async (keys) => {
+        let seq = ''; const ks = keys.split(' ');
+        let fresh = true;
+        for (let i = 0; i < ks.length; i++) {
+          const k = ks[i];
+          const count = seq === '' && (k === 'C-u' || (!fresh && /^[-\d]$/.test(k)));
+          if (count) { const rest = ks.slice(i).find((x) => !/^(?:C-u|-|\d)$/.test(x)); if (k === 'C-u') { if (/^C-[xc]$/.test(rest ?? '')) { if (!god()) await press('ESC'); await press('u'); } else { if (god()) await press('ESC'); await press('C-u'); } } else await press(k); fresh = false; continue; }
+          fresh = true;
+          if (seq !== '' || (/^C-[xc]$/.test(k) && !field())) {
+            if (seq === '' && !god()) await press('ESC');
+            const plain = !/^C-|^<|^[MS]-/.test(k);
+            if ((plain && all.has(`${seq} C-${k}`)) || (/^C-[^\w]$/.test(k) && all.has(`${seq} ${k.slice(2)}`))) await press('SPC');
+            await press(plain || !/^C-/.test(k) ? k : k.slice(2));
+            seq = seq === '' ? k : `${seq} ${k}`;
+            if (known(seq) || !all.has(seq)) { seq = ''; await tick(4); for (let w = 0; w < 4 && ks.length > i + 1 && !field(); w++) await new Promise((ok) => setTimeout(ok, 1)); if (god() && !field()) await press('ESC'); if (answers.length) await answer(); }
+          } else { if (god() && !field()) await press('ESC'); await press(k); if (answers.length) await answer(); }
+        }
+      };
+      while (field()) { await press('ESC'); if (field()) document.activeElement.blur(); }
+      if (god()) await press('ESC');
+      await press('C-g');
+      if (/Narrow/.test($('modeline')?.textContent ?? document.body.textContent.slice(0, 0))) await typeKeys('C-x n w');
+      await load(''); await load(c.input);
+      const rows = c.input.split('\n'); let line = c.line;
+      if (c.killed) { await load('AB\ncd'); await at(1, 0); await press('C-SPC'); await at(2, 2); await press('M-w'); await press('C-g'); await load(''); await load(c.input); }
+      if (c.folded) { await at(1, 0); await press('<backtab>'); line = ed.value.split('\n').findIndex((x) => x.replace(/(…|\.\.\.)$/, '') === rows[c.line - 1]) + 1; }
+      if (c.mark) { await at(c.mark[0], c.mark[1]); await press('C-SPC'); }
+      await at(line, c.col);
+      if (c.mark) { const p = ed.selectionStart; await at(c.mark[0], c.mark[1]); const q = ed.selectionStart; ed.setSelectionRange(Math.min(p, q), Math.max(p, q), p < q ? 'backward' : 'forward'); document.dispatchEvent(new Event('selectionchange')); await tick(2); }
+      window.__skew = c.now * 1000 - window.__real();
+      window.__kills = []; $('message').textContent = '';
+      await typeKeys(c.keys);
+      await tick(4); await new Promise((ok) => setTimeout(ok, 2));
+      Object.assign(r, { text: ed.value, a: ed.selectionStart, b: ed.selectionEnd, message: $('message').textContent, kills: window.__kills, tab: document.querySelector('.tab.current')?.textContent });
+      if (field()) r.field = document.activeElement.value;
+      const sheets = document.querySelectorAll('.sheet').length; if (sheets) r.sheet = sheets;
+      if (errors.length) r.errors = [...errors];
+    } catch (e) { r.fail = String(e.message).slice(0, 200); }
+    res.push(r);
+    if (r.sheet || r.fail || r.errors || r.field !== undefined || /C-x C-q|C-x \(|C-c C-x C-i|C-c C-z/.test(c.keys)) break; // the page is not as it was: a new one
+  }
+  return res;
+};
+
+const { base, browser, close } = await start();
+const groups = new Map();
+for (const c of cases) { const k = c.init ?? -1; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+const inits = new Map();
+for (const k of groups.keys()) inits.set(k, k < 0 ? {} : (await loadInit({ file: 'init.el', read: async () => fx.inits[k], trusted: async () => true })).settings);
+const queue = [...groups].map(([k, list]) => ({ k, list }));
+let passed = 0; let failed = 0;
+const same = (c, r) => r.text === c.want && r.a === c.at;
+
+async function page(k, list) {
+  const ctx = await browser.newContext({ viewport: { width: 1000, height: 800 }, timezoneId: 'America/New_York' });
+  try {
+    await ctx.addInitScript((init) => {
+      window.__kills = []; window.__skew = 0; window.__real = Date.now.bind(Date);
+      const Real = Date;
+      window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + window.__skew); } static now() { return Real.now() + window.__skew; } };
+      localStorage.setItem('serita.settings', JSON.stringify({ ...init, 'view.mode': 'text', 'view.emacsKeys': 'true' }));
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__kills.push(t); }, readText: async () => '' } });
+    }, inits.get(k));
+    const p = await ctx.newPage();
+    await p.goto(`${base}/`); await p.waitForSelector('.tab.current');
+    return await p.evaluate(`(${inPage})([${JSON.stringify(list)}, new Set(${JSON.stringify(Object.keys(TEXT_KEYS))})])`);
+  } finally { await ctx.close(); }
+}
+async function worker() {
+  while (queue.length) {
+    const job = queue[0];
+    const list = job.list.splice(0, PER_PAGE);
+    if (!job.list.length) queue.shift();
+    const got = await page(job.k, list);
+    if (got.length < list.length) queue.unshift({ k: job.k, list: list.slice(got.length) });
+    for (const [i, r] of got.entries()) {
+      const c = list[i];
+      if (same(c, r) || same(c, (await page(job.k, [c]))[0])) { passed++; continue; } // once more on a page of its own
+      failed++;
+      const w = c.want.split('\n'); const h = (r.text ?? r.fail ?? '').split('\n'); const n = w.findIndex((l, j) => l !== h[j]);
+      console.log(`FAIL  ${c.id} ${c.cmd}: ${c.keys} at ${c.doc} ${c.line}:${c.col}${c.init === undefined ? '' : ` with ${fx.inits[c.init]}`}: ${n < 0 && w.length === h.length ? `cursor ${r.a}, not ${c.at}` : `line ${n + 1} is ${JSON.stringify(h[n])}, not ${JSON.stringify(w[n])}`}`);
+    }
+  }
+}
+await Promise.all([worker(), worker()]);
+console.log(`${failed ? 'FAIL ' : 'ok   '} matrix: ${passed} passed, ${failed} failed`);
+await close();
+process.exit(failed ? 1 : 0);

@@ -3,6 +3,8 @@
 // Every edit takes the text, the cursor's line (0-based) and column, and returns { text, line, col } or { error }.
 
 import { splitLines } from './parse.js';
+import { isOn, levelBelow, maySplit, numberOf, orderedKinds, spacesAfter, withBullets } from './editsettings.js';
+import { emacsRegexp } from './regexp.js';
 import { analyze } from './outline.js';
 import { refreshAbove, settleListStates, settleRange, settleSection } from './outline-edit.js';
 
@@ -11,17 +13,20 @@ const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
 /** The bullets C-c - cycles through, in order. */
 export const BULLETS = ['-', '+', '1.', '1)'];
 
-const ITEM = /^([ \t]*)([-+*]|\d+[.)])([ \t]*)(\[@(\d+)\][ \t]*)?(\[([ X-])\](?:[ \t]+|$))?/;
+const ITEM = withBullets((b) => new RegExp(`^([ \\t]*)(${b})([ \\t]*)(\\[@(\\d+)\\][ \\t]*)?(\\[([ X-])\\](?:[ \\t]+|$))?`));
+const letterNumber = (c) => (/\d/.test(c) ? Number(c) : c.toLowerCase().charCodeAt(0) - 96);
+/** The nth bullet of a kind: 3. for 1. and c) for a) (numbers when the letters run out). */
+const bulletAt = (kind, n) => (/[A-Za-z]/.test(kind) && n >= 1 && n <= 26 ? String.fromCharCode((/[a-z]/.test(kind) ? 96 : 64) + n) : String(n)) + kind.slice(-1);
 
 /** The parts of an item line: indent, bullet, counter, checkbox, and the column where the item's text starts. */
 export function info(t) {
-  const m = ITEM.exec(t);
+  const m = ITEM().exec(t);
   if (!m || (m[3] === '' && t.length > m[1].length + m[2].length)) return null;
   const bullet = m[2];
-  const ordered = /\d/.test(bullet);
+  const ordered = /[\dA-Za-z]/.test(bullet);
   const rest = t.slice(m[0].length);
   return {
-    indent: m[1].length, bullet, space: m[3] || ' ', ordered, num: ordered ? Number(bullet.slice(0, -1)) : null, delim: ordered ? bullet.slice(-1) : null,
+    indent: m[1].length, bullet, space: m[3] || ' ', ordered, num: ordered ? letterNumber(bullet.slice(0, -1)) : null, delim: ordered ? bullet.slice(-1) : null,
     counter: m[5] !== undefined ? Number(m[5]) : null, box: m[7] ?? null, boxAt: m[6] !== undefined ? m[1].length + bullet.length + m[3].length + (m[4]?.length ?? 0) : null,
     textStart: m[0].length, bulletEnd: m[1].length + bullet.length + m[3].length, described: /^(?:.*?[ \t])?::(?:[ \t]|$)/.test(rest),
   };
@@ -60,21 +65,22 @@ let keepKids = false;
 function fix(a, lines, chain, shift, style) {
   const first = info(lines[chain[0].line].text);
   const want = style ?? first.bullet;
-  const ordered = /\d/.test(want);
-  const delim = ordered ? want.slice(-1) : null;
+  const ordered = /[\dA-Za-z]/.test(want);
   let n = null;
   for (const it of chain) {
     const m = info(lines[it.line].text);
     if (ordered) n = m.counter ?? (n === null ? 1 : n + 1); // the first item starts at 1 unless it has a counter
-    const bullet = ordered ? `${n}${delim}` : want;
-    const own = keepKids ? 0 : bullet.length - m.bullet.length;
+    const bullet = ordered ? bulletAt(want, n) : want;
+    const spaces = keepKids ? null : spacesAfter(bullet, emacsRegexp);
+    const own = keepKids ? 0 : bullet.length - m.bullet.length + (spaces === null ? 0 : spaces - m.space.length);
     const t = lines[it.line].text;
-    lines[it.line] = { ...lines[it.line], text: ' '.repeat(Math.max(0, m.indent + shift)) + bullet + t.slice(m.indent + m.bullet.length) };
+    lines[it.line] = { ...lines[it.line], text: ' '.repeat(Math.max(0, m.indent + shift)) + bullet + (spaces === null ? t.slice(m.indent + m.bullet.length) : ' '.repeat(spaces) + t.slice(m.bulletEnd)) };
     const kids = it.children;
     const owned = new Set();
     for (const c of kids) for (let k = c.line; k < c.end; k++) owned.add(k);
     for (let k = it.line + 1; k < it.end; k++) if (!owned.has(k)) lines[k] = shiftLine(lines[k], shift + own);
-    for (const g of groups(a, lines, kids)) fix(a, lines, g, shift + own, null);
+    const offset = numberOf('org-list-indent-offset', 0);
+    for (const g of groups(a, lines, kids)) fix(a, lines, g, offset && !keepKids ? Math.max(0, m.indent + shift) + bullet.length + (spaces ?? m.space.length) + offset - info(lines[g[0].line].text).indent : shift + own, null);
   }
 }
 
@@ -119,10 +125,15 @@ const track = (col, a, b, n) => (col > b ? col + n - (b - a) : col >= a && b > a
 export function insertItem(text, line, col, { box = false } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
-  const it = itemAt(a, line);
+  let it = itemAt(a, line);
+  if (!it && line > 0 && lines[line]?.text.trim() === '' && itemAt(a, line - 1)) { // on the blank line right after a list the new item goes above that line (conformance 0.1.257 meta-return)
+    const last = lines[line - 1].text;
+    return insertItem(text, line - 1, last.length, { box });
+  }
   if (!it) return null;
   const own = info(lines[it.line].text);
-  const bullet = own.ordered ? `${own.num + (line === it.line && col <= own.textStart ? 0 : 1)}${own.delim}` : own.bullet;
+  if (!maySplit('item') && !(line === it.line && col <= own.textStart)) col = lines[line].text.length;
+  const bullet = own.ordered ? `${own.num + (line === it.line && col <= own.textStart ? 0 : 1)}${own.delim}` : own.bullet; // the number is settled when the list is repaired
   const head = ' '.repeat(own.indent) + bullet + own.space;
   const mark = box ? '[ ] ' : '';
   const tag = own.described ? ' :: ' : '';
@@ -133,6 +144,13 @@ export function insertItem(text, line, col, { box = false } = {}) {
     at = it.line;
     lines.splice(at, 0, { text: head + mark + tag, eol: '\n' });
     if (gap) lines.splice(at + 1, 0, { text: '', eol: '\n' });
+  } else if (line !== it.line && lines[line].text.trim() !== '' && col <= indentOf(lines[line].text) && maySplit('item')) { // before a later line of the item: that line and what follows go under a new, empty item (conformance 0.1.259)
+    at = line;
+    while (at - 1 > it.line && lines[at - 1].text.trim() === '') { lines.splice(at - 1, 1); at--; }
+    lines.splice(at, 0, { text: head + mark + tag, eol: '\n' });
+  } else if (lines[line].text.trim() === '') { // on a blank line of an item the new one takes its place, with the blank line after it (conformance 0.1.258 meta-return)
+    at = line;
+    lines.splice(at, 0, { text: head + mark + tag, eol: '\n' });
   } else {
     const t = lines[line].text;
     const before = t.slice(0, col).replace(/[ \t]+$/, '');
@@ -151,22 +169,31 @@ export function insertItem(text, line, col, { box = false } = {}) {
 }
 
 /** The bullet kinds a list can cycle through: an indented list may also use *, a list at the left margin may not. */
-const kindsFor = (indent) => (indent > 0 ? ['-', '+', '*', '1.', '1)'] : BULLETS);
+const kindsFor = (indent) => (indent > 0 ? ['-', '+', '*', ...orderedKinds()] : ['-', '+', ...orderedKinds()]);
 
 /** The bullet after `bullet` when cycling forward (or back) through the kinds of a list at `indent`. */
 export const nextBullet = (bullet, back = false, indent = 0) => {
   const kinds = kindsFor(indent);
-  const kind = /\d/.test(bullet) ? (bullet.endsWith('.') ? '1.' : '1)') : bullet;
+  const kind = /[\dA-Za-z]/.test(bullet) ? `${/\d/.test(bullet) ? '1' : /[a-z]/.test(bullet) ? 'a' : 'A'}${bullet.slice(-1)}` : bullet;
   const i = Math.max(0, kinds.indexOf(kind));
   return kinds[(i + (back ? kinds.length - 1 : 1)) % kinds.length];
 };
 
+/** The start of a heading (its stars and TODO keyword) and what it becomes in a list: a bullet, with a box when there is a keyword. The tags, dates and properties stay, which Emacs drops. */
+function headingLead(t, todo) {
+  const stars = /^\*+ +/.exec(t)[0];
+  const word = /^(\S+)(?: +|$)/.exec(t.slice(stars.length));
+  if (word && todo.done.includes(word[1])) return [stars + word[0], '- [X] '];
+  if (word && todo.open.includes(word[1])) return [stars + word[0], '- [ ] '];
+  return [stars, '- '];
+}
+
 /** Makes the text lines in a region (0-based, `from` up to `to`) items; blank lines stay. */
-function makeItems(text, from, to) {
+function makeItems(text, from, to, todo) {
   const lines = splitLines(text);
   for (let n = from; n < to && n < lines.length; n++) {
     const t = lines[n].text;
-    if (t.trim() === '' || info(t) || /^\*+ /.test(t)) { if (/^(\*+) /.test(t)) lines[n] = { ...lines[n], text: t.replace(/^\*+/, '-') }; continue; }
+    if (t.trim() === '' || info(t) || /^\*+ /.test(t)) { if (/^(\*+) /.test(t)) { const [was, is] = headingLead(t, todo); lines[n] = { ...lines[n], text: is + t.slice(was.length) }; } continue; }
     const k = indentOf(t);
     lines[n] = { ...lines[n], text: t.slice(0, k) + '- ' + t.slice(k) };
   }
@@ -178,10 +205,11 @@ function makeItems(text, from, to) {
  * on a line of text or a heading it makes an item; on a region it makes every line an item. A blank line is left alone.
  * @param {{ region?: [number, number], which?: number | 'previous' }} opts
  */
-export function ctrlCMinus(text, line, col, { region = null, which } = {}) {
-  if (region) { const lines = makeItems(text, region[0], region[1]); return { text: join(lines), line, col }; }
+export function ctrlCMinus(text, line, col, { region = null, which, given = false, todo = { open: ['TODO'], done: ['DONE'] } } = {}) {
+  if (region) { const lines = makeItems(text, region[0], region[1], todo); return { text: join(lines), line, col }; }
   const a = analyze(text);
   const it = itemAt(a, line);
+  if (it && it.line !== line) return { error: 'Not at an item', text, line, col };
   if (it) {
     const own = info(splitLines(text)[it.line].text);
     const first = info(splitLines(text)[chainOf(a, splitLines(text), it)[0].line].text); // the kind of the list is that of its first item (conformance 0.1.213)
@@ -195,10 +223,16 @@ export function ctrlCMinus(text, line, col, { region = null, which } = {}) {
     return { text: join(lines), line, col: line === it.line ? track(col, mine.indent, mine.indent + mine.bullet.length, cur.bullet.length) : col + lines[line].text.length - old.length };
   }
   const t = splitLines(text)[line]?.text ?? '';
-  if (t.trim() === '') return { text, line, col };
-  const lines = makeItems(text, line, line + 1);
+  if (t.trim() === '') { // a blank line becomes an empty item only with a number (conformance 0.1.257 minus)
+    if (!given) return { text, line, col };
+    const lines = splitLines(text);
+    if (!lines.length || line >= lines.length) lines.push({ text: `${t}- `, eol: '' }); else lines[line] = { ...lines[line], text: `${t}- ` };
+    return { text: join(lines), line, col: 0 };
+  }
+  const lines = makeItems(text, line, line + 1, todo);
   const k = indentOf(t);
-  return { text: join(lines), line, col: /^\*+ /.test(t) ? track(col, 0, t.indexOf(' '), 1) : track(col, k, k, 2) };
+  if (/^\*+ /.test(t)) { const [was, is] = [headingLead(t, todo)[0].length, headingLead(t, todo)[1].length]; return { text: join(lines), line, col: col < was ? 0 : col + is - was }; }
+  return { text: join(lines), line, col: track(col, k, k, 2) };
 }
 
 /** org-toggle-item: an item becomes a line of text, a line of text becomes an item; a region does the same for each line. */
@@ -211,7 +245,7 @@ export function toggleItem(text, line, col, { region = null } = {}) {
       for (const n of rows) { const m = info(lines[n].text); lines[n] = { ...lines[n], text: ' '.repeat(m.indent) + lines[n].text.slice(m.bulletEnd) }; }
       return { text: join(lines), line, col };
     }
-    return { text: join(makeItems(text, region[0], region[1])), line, col };
+    return { text: join(makeItems(text, region[0], region[1], { open: [], done: [] })), line, col };
   }
   const lines = splitLines(text);
   const t = lines[line]?.text ?? '';
@@ -233,13 +267,19 @@ export function toggleHeading(text, line, col) {
   const t = lines[line]?.text ?? '';
   const stars = /^(\*+) /.exec(t);
   if (stars) { lines[line] = { ...lines[line], text: t.slice(stars[0].length) }; return { text: join(lines), line, col: Math.max(0, col - stars[0].length) }; }
-  if (t.trim() === '') return { text, line, col };
+  if (t.trim() === '' || /^[ \t]*#(?:[ \t]|$)/.test(t)) return { text, line, col }; // a comment stays one
   const above = [...a.heads].reverse().find((h) => h.line < line);
-  const mark = '*'.repeat((above?.level ?? 0) + 1) + ' ';
+  const mark = '*'.repeat(levelBelow(above?.level ?? 0)) + ' ';
   const m = info(t);
-  if (m) { lines[line] = { ...lines[line], text: mark + t.slice(m.bulletEnd) }; return { text: join(lines), line, col: 0 }; }
+  if (m) { // a checkbox becomes the TODO state, and a counter goes
+    const box = m.box === null ? '' : `${m.box === 'X' ? a.todo.done[0] : a.todo.open[0]} `;
+    const rest = t.slice(m.textStart ?? m.bulletEnd).replace(/^\[@[^\]]*\][ \t]*/, '');
+    const last = /^[ \t]*(?::END:|#\+end_\S+)[ \t]*$/i.test(lines[line + 1]?.text ?? '');
+    lines.splice(line, 1, { ...lines[line], text: mark + box + rest }, ...(last ? [{ text: '', eol: '\n' }] : []));
+    return { text: join(lines), line, col: 0 };
+  }
   lines[line] = { ...lines[line], text: mark + t.slice(indentOf(t)) };
-  return { text: join(lines), line, col: col + mark.length - indentOf(t) };
+  return { text: join(lines), line, col: col <= indentOf(t) ? 0 : col + mark.length - indentOf(t) };
 }
 
 /**
@@ -287,11 +327,16 @@ export function boxCommand(text, line, col, { list, region = null, dashMissing =
 export function boxesOver(text, line, col, { list = null, region = null }) {
   const lines = splitLines(text);
   let from; let to;
-  if (region) [from, to] = region;
+  if (region) [from, to] = [region[0] + (region.midline && region[0] + 1 < region[1] ? 1 : 0), region[1]]; // an item counts when it begins in the region (conformance 0.1.257 box)
   else if (/^\*+[ \t]/.test(lines[line]?.text ?? '')) {
     from = line + 1; to = from;
     while (to < lines.length && !/^\*+[ \t]/.test(lines[to].text)) to++;
   } else return null;
+  // the items of a log drawer at the start of the entry do not count (conformance 0.1.259)
+  if (!region) {
+    if (/^[ \t]*(?:CLOSED|DEADLINE|SCHEDULED):/.test(lines[from]?.text ?? '')) from++;
+    while (/^[ \t]*:[-\w]+:[ \t]*$/.test(lines[from]?.text ?? '')) { let e = from + 1; while (e < to && !/^[ \t]*:END:[ \t]*$/i.test(lines[e].text)) e++; if (e >= to) break; from = e + 1; }
+  }
   const rows = [];
   for (let n = from; n < to && n < lines.length; n++) if (!/^\*+[ \t]/.test(lines[n].text) && info(lines[n].text)) rows.push(n);
   if (!rows.length) return { error: region ? 'Not at an item or heading, and no active region' : 'No item in subtree' };
@@ -385,7 +430,9 @@ export function sortList(text, line, key) {
   const next = [...lines.slice(0, from), ...rows.flatMap((r, i) => (i < gaps.length ? [...r.block, ...gaps[i]] : r.block)), ...lines.slice(to)];
   const out = repairLines(join(next), from, undefined, false, true) ?? next;
   const sorted = settleRange(Array.isArray(out) ? join(out) : out, from, to); // the boxes of the sorted items follow the boxes below them (conformance 0.1.213)
-  return { text: sorted, line: from, col: info(splitLines(join(next))[from].text)?.ordered ? info(lines[line].text)?.textStart ?? 0 : 0, messages: ['Sorting items...', 'Sorting items...done'] };
+  // the cursor goes to the start of the list, after the bullet when that was written anew
+  const was = info(splitLines(join(next))[from].text); const is = info(splitLines(sorted)[from].text);
+  return { text: sorted, line: from, col: was && is && was.bullet !== is.bullet ? is.bulletEnd : 0, messages: ['Sorting items...', 'Sorting items...done'] };
 }
 
 /**
@@ -405,6 +452,16 @@ export function returnInItem(text, line, col) {
   const eol = splitLines(text)[line].eol;
   lines[line + 1] = { ...lines[line + 1], eol };
   return { text: join(lines), line: line + 1, col: pad.length };
+}
+
+/** S-up and S-down on an item line: the item before or after it in its list, with an error when there is none; null on any other line. */
+export function itemStep(text, line, dir) {
+  const a = analyze(text);
+  const it = a.items.find((x) => x.line === line);
+  if (!it) return null;
+  const chain = chainOf(a, splitLines(text), it);
+  const to = chain[chain.indexOf(it) + dir] ?? (isOn('org-list-use-circular-motion') ? chain.at(dir < 0 ? -1 : 0) : undefined);
+  return to ? { line: to.line } : { line, error: dir < 0 ? 'On first item' : 'On last item' };
 }
 
 /** Whether the line is the first line of an item (S-LEFT and S-RIGHT anywhere on it change the bullet, as C-c - does). */

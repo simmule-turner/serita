@@ -1,6 +1,8 @@
 // Priorities: org-priority-highest, org-priority-lowest and org-priority-default (a letter or a number), as Emacs 30.1 with Org 9.7.11 showed them
 // (conformance rounds 172 and 173): an entry with no priority counts as the default when entries are sorted; org-priority steps one at a time, and a
 // heading with none goes to the lowest on "up" and the highest on "down"; stepping past either end removes the priority.
+import { isOn } from './editsettings.js';
+
 const range = { highest: 65, lowest: 67, def: 66 };
 
 /** The value of a priority cookie's text: a number for digits, otherwise the letter's code. */
@@ -28,6 +30,7 @@ export const prioRank = (p) => range.lowest - (p ? codeOf(p) : range.def) + 1;
 export const priorityList = () => { const out = []; for (let c = range.highest; c <= range.lowest; c++) out.push(cookieOf(c)); return out; };
 /** The priority after stepping one (dir -1 is up, 1 is down); null when it is removed. */
 export function stepCode(p, dir) {
+  if (!p && !isOn('org-priority-start-cycle-with-default', true)) return cookieOf(Math.min(range.lowest, Math.max(range.highest, range.def + dir)));
   if (!p) return cookieOf(dir < 0 ? range.lowest : range.highest);
   const c = codeOf(p) + dir;
   return c < range.highest || c > range.lowest ? null : cookieOf(c);

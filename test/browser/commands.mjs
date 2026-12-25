@@ -133,16 +133,16 @@ ok(['GitHub', 'WebDAV', 'Emacs', 'Appearance', 'Debug', 'Settings file'].every((
 ok((await sheet.getByRole('searchbox', { name: 'Search settings' }).count()) === 1, 'Settings has a search field');
 const find = (q) => sheet.getByRole('searchbox', { name: 'Search settings' }).fill(q);
 await btn(/\d+ settings/).click();
-ok((await sheet.getByRole('searchbox').count()) === 0, 'the Emacs screen has no search field of its own');
+ok((await sheet.getByPlaceholder('Search settings and commands').count()) === 1, 'the Emacs screen has a search field for its settings and the commands');
 const secs = await sheet.locator('.sec').allTextContents();
-ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Agenda entries', 'Agenda line', 'Agenda opening', 'Agenda TODO list', 'Alerts', 'Attachments', 'Babel', 'Capture, refile and archive', 'Export', 'Export: ASCII', 'Export: General', 'Export: HTML', 'Export: LaTeX', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Startup', 'Tasks and logging']), 'Settings, Emacs groups its rows in sections');
+ok(JSON.stringify(secs) === JSON.stringify(['Agenda and calendar', 'Agenda entries', 'Agenda line', 'Agenda opening', 'Agenda TODO list', 'Agenda views', 'Alerts', 'Attachments', 'Babel', 'Capture, refile and archive', 'Column view', 'Dates', 'Export', 'Export: ASCII', 'Export: General', 'Export: HTML', 'Export: LaTeX', 'Headings and folding', 'iCalendar', 'Keys and editing', 'Links and footnotes', 'Lists', 'Properties', 'Startup', 'Sun and weather', 'Tables', 'Tasks and logging', 'You']), 'Settings, Emacs groups its rows in sections');
 const em = await sheet.textContent();
 ok(['When a task is done', 'When rescheduled', 'When a deadline changes', 'Shift-selection', 'Restore open files on start'].every((n) => em.includes(n)) && !em.includes('Wrap table cells') && !em.includes('Tool row'), 'Settings, Emacs has the new rows and not the appearance ones');
 await btn('‹ Settings').click();
 await find('org-log');
 ok(!(await btn(/^GitHub/).isVisible()) && !(await btn(/^Debug/).isVisible()) && (await sheet.locator('.sec').first().boundingBox()).y - (await sheet.getByRole('searchbox').boundingBox()).y < 60, 'while searching, the normal Settings rows are gone and the results start under the field');
-ok((await sheet.locator('.item:visible').count()) === 28 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Agenda opening,Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
-await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 5, 'hyphens in a name count as spaces');
+ok((await sheet.locator('.item:visible').count()) === 35 && (await sheet.locator('.sec').allTextContents()).join() === 'Emacs · Agenda opening,Emacs · Tasks and logging', 'search finds rows by their Emacs variable name, under the screen and section they are in');
+await find('org log done'); ok((await sheet.locator('.item:visible').count()) === 6, 'hyphens in a name count as spaces');
 await find('shift arrow'); ok((await sheet.locator('.item:visible').count()) === 1 && (await btn(/Shift-selection/).count()) === 1, 'search matches other words a setting goes by');
 await find('org-tags-column'); ok((await btn(/Tag column/).count()) === 1, 'Tag column is found by org-tags-column');
 await find('org-table-widget-zebra'); ok((await sheet.locator('.sec').allTextContents()).join() === 'Appearance · Tables' && (await btn(/Stripe table rows/).count()) === 1, 'search reaches Appearance rows by their variable');
@@ -609,8 +609,8 @@ await sheet.getByLabel('Dismiss').click();
 await page.waitForTimeout(100);
 ok((await page.locator('.sheet').count()) === 0, 'the x on the Emacs screen leaves Settings at once');
 await page.click('#btn-menu'); await btn(/Commands/).click(); await page.keyboard.type('org-refile'); await page.keyboard.press('Enter');
-await page.waitForFunction(() => /Refile to|Not at a heading|No refile/.test(document.body.textContent));
-const refileShown = /Refile to/.test(await page.locator('.sheet').first().textContent().catch(() => ''));
+await page.waitForFunction(() => /Refile subtree|Not at a heading|No refile/.test(document.body.textContent));
+const refileShown = /Refile subtree/.test(await page.locator('.sheet').first().textContent().catch(() => ''));
 if (refileShown) { ok(true, 'Refile lists the targets'); await page.keyboard.press('Escape'); }
 else ok(/Not at a heading/.test(await page.locator('#message').textContent()), 'Refile off a heading says so');
 
@@ -854,7 +854,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p3.click('#extra'); await p3.locator('.sheet .item', { hasText: 'Journal' }).click();
   ok((await p3.locator('.sheet h2').first().textContent()).startsWith('Capture:'), 'a row with (org-capture nil "z") opens that template without the list');
   await p3.keyboard.press('Escape');
-  await p3.click('#btn-menu'); await p3.getByRole('button', { name: /Commands/ }).click(); await p3.keyboard.type('org-capture'); await p3.keyboard.press('Enter');
+  await p3.click('#btn-menu'); await p3.locator('#layer').getByRole('button', { name: /Commands/ }).click(); await p3.keyboard.type('org-capture'); await p3.keyboard.press('Enter');
   ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'w  Work...›|z  Zedz.org ›', 'the capture list shows the group and the template');
   await p3.keyboard.press('w');
   ok((await p3.locator('.sheet h2').first().textContent()) === 'Capture w' && (await p3.locator('.sheet .item').count()) === 1, 'typing a group key opens the entries under it');

@@ -2,7 +2,9 @@
 // { text, line, remap } where `remap` moves a fold's line number to its place in the new text
 // (null when the line is gone). Errors carry the message Emacs shows.
 
+import { adaptation, demotedBullet, isOn, levelAfter, listRule, numberOf, withBullets } from './editsettings.js';
 import { swidth } from './width.js';
+import { cellWidth } from './table.js';
 import { stepCode } from './priority.js';
 import { splitLines, TAGS } from './parse.js';
 import { analyze } from './outline.js';
@@ -19,6 +21,29 @@ const headOf = (text, line) => {
 };
 
 /** Changes the level of one heading, or of its whole subtree. delta is -1 (promote) or +1 (demote). */
+/** org-adapt-indentation when a heading's level changes: its planning line and properties go under its text, and with `t` its text moves with it, with headline-data only its other drawers (conformance 0.1.259 demote). */
+function adaptBody(lines, h, now, was) {
+  const how = adaptation();
+  if (how === 'nil' || now === was) return;
+  const under = ' '.repeat(now + 1);
+  let i = h.line + 1;
+  if (i < h.bodyEnd && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(lines[i].text)) { lines[i] = { ...lines[i], text: under + lines[i].text.trimStart() }; i++; }
+  if (i < h.bodyEnd && /^[ \t]*:PROPERTIES:[ \t]*$/i.test(lines[i].text)) {
+    let e = i; while (e < h.bodyEnd && !/^[ \t]*:END:[ \t]*$/i.test(lines[e].text)) e++;
+    if (e < h.bodyEnd) { for (; i <= e; i++) { const m = /^[ \t]*(:[^\s:]+:)[ \t]+(.*)$/.exec(lines[i].text); lines[i] = { ...lines[i], text: under + (m ? `${m[1].padEnd(10)} ${m[2]}` : lines[i].text.trimStart()) }; } }
+  }
+  const rest = lines.slice(i, h.bodyEnd).filter((l) => l.text.trim() !== '');
+  const by = now - was;
+  if (by < 0 && how === 't' && rest.some((l) => indentOf(l.text) < -by)) return; // text at the margin stays
+  let inside = false;
+  for (; i < h.bodyEnd; i++) {
+    const t = lines[i].text;
+    if (/^[ \t]*:[-\w]+:[ \t]*$/.test(t) && !/^[ \t]*:END:/i.test(t)) inside = true;
+    if (t.trim() !== '' && (how === 't' || inside)) lines[i] = { ...lines[i], text: by > 0 ? ' '.repeat(by) + t : t.slice(Math.min(-by, indentOf(t))) };
+    if (/^[ \t]*:END:[ \t]*$/i.test(t)) inside = false;
+  }
+}
+
 export function changeLevel(text, line, delta, subtree) {
   const { heads, h } = headOf(text, line);
   const lines = splitLines(text);
@@ -26,7 +51,8 @@ export function changeLevel(text, line, delta, subtree) {
   if (delta < 0 && targets.some((x) => x.level === 1)) throw new Error('Cannot promote to level 0');
   for (const t of targets) {
     const stars = lines[t.line].text.match(/^\*+/)[0];
-    lines[t.line] = { ...lines[t.line], text: retag('*'.repeat(stars.length + delta) + lines[t.line].text.slice(stars.length), tagsColumnNow()) }; // the tags stay at the tags column (conformance 0.1.214)
+    lines[t.line] = { ...lines[t.line], text: retag('*'.repeat(Math.max(1, levelAfter(stars.length, delta))) + lines[t.line].text.slice(stars.length), tagsColumnNow()) }; // the tags stay at the tags column (conformance 0.1.214)
+    adaptBody(lines, t, /^\*+/.exec(lines[t.line].text)[0].length, stars.length);
   }
   return { text: join(lines), line, remap: same };
 }
@@ -104,7 +130,6 @@ export function insertHeading(text, line, col, { arg = 0, respect = false, todo 
   const mk = (stars, rest) => `${'*'.repeat(stars)} ${todo ? `${todo} ` : ''}${rest}`;
   let from = 0; let to = 0; const lead = []; let rest = ''; let stars = level; let trim = false; let preamble = false;
   const t = L[line] ?? '';
-  while (col > 0 && col < t.length && /[ \t]/.test(t[col - 1])) col--; // the line breaks before the blanks that come before the cursor
   const sub = arg === 16 && cur?.parent ? cur.parent : cur;
   if (arg === 16 || arg === 4 || respect) {
     to = (arg === 16 ? sub : cur)?.end ?? (heads[0]?.line ?? L.length); from = to; trim = true;
@@ -113,30 +138,34 @@ export function insertHeading(text, line, col, { arg = 0, respect = false, todo 
     const body = t.replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, '');
     const m = /^\*+ +/.exec(t);
     const kw = cur.todo && t.startsWith(cur.todo, m[0].length) ? /^\S+\s*/.exec(t.slice(m[0].length))[0].length : 0;
-    const prefix = m[0].length + kw;
-    if (col === 0) { from = to = line; } else if (col >= body.length || col < prefix) { from = to = line + 1; } else {
+    const prio = /^\[#[A-Z0-9]+\][ \t]*/.exec(t.slice(m[0].length + kw))?.[0].length ?? 0;
+    const prefix = m[0].length + kw + (prio && col < m[0].length + kw + prio ? prio : 0);
+    if (col === 0) { from = to = line; } else if (col === body.length && t.length > body.trimEnd().length && /:\s*$/.test(t)) { lead.push(retag(t, tagsColumnNow())); from = line; to = line + 1; } else if (col >= body.length || col < prefix) { from = to = line + 1; } else {
       const tags = t.slice(body.length).trim();
       lead.push(retag(t.slice(0, col) + (tags ? ` ${tags}` : ''), tagsColumnNow()));
       rest = t.slice(col, body.length); from = line; to = line + 1;
     }
-  } else if (col === 0) { from = line; to = line + 1; rest = t; } else if (col >= t.length) { from = to = line + 1; } else { lead.push(t.slice(0, col)); rest = t.slice(col); from = line; to = line + 1; }
+  } else if (t.slice(0, col).trim() === '') { from = line; to = line + 1; rest = t.slice(col); } else if (col >= t.length) { from = to = line + 1; } else { lead.push(t.slice(0, col)); rest = t.slice(col); from = line; to = line + 1; }
   const ref = sub ?? heads.find((x) => x.line > line) ?? null;
   const want = blank === 't' || (blank === 'auto' && !!ref && (ref.line === 0 ? (L[1] ?? 'x').trim() === '' && L.length > 1 : L[ref.line - 1].trim() === ''));
-  if (!want && !lead.length && isHead(L[to])) while (from > 0 && L[from - 1].trim() === '') from--; // with no blank line wanted the new heading takes the place of the blank lines above the heading it comes before
+  if (!want && !lead.length) while (from > 0 && L[from - 1].trim() === '') from--; // with no blank line wanted the new heading takes the place of the blank lines above the heading it comes before
   const head = mk(stars, rest);
   const before = lead.length ? lead[lead.length - 1] : L[from - 1];
   const mid = [...lead];
   if (want && (before === undefined || before.trim() !== '')) mid.push('');
   mid.push(head);
   const next = L[to];
-  if (want && next !== undefined && (preamble || next.trim() !== '' && (blank === 't' || isHead(next)))) mid.push('');
+  if (!want && preamble && next !== undefined && next.trim() !== '') mid.push(''); // a blank line keeps it apart from the first heading (conformance 0.1.258 heading-after)
+  if (next === undefined && (arg || respect)) trailing = true;
+  if (want && next !== undefined && (preamble || (next.trim() !== '' && (isHead(next) || (blank === 't' && (arg || respect)))))) mid.push('');
   const out = [...L.slice(0, from), ...mid, ...L.slice(to)];
   const newLine = from + mid.indexOf(head);
   const shift = out.length - L.length;
   const outText = out.join('\n') + (trailing ? '\n' : '');
   const finalText = todo ? updateAncestors(outText, newLine) : outText;
   const offset = finalText.split('\n').slice(0, newLine).reduce((n, x) => n + x.length + 1, 0);
-  return { text: finalText, line: newLine, col: rest === '' ? head.length : head.length - rest.length, pos: offset + (rest === '' ? head.length : head.length - rest.length), remap: (n) => (n >= to ? n + shift : n) };
+  const at = rest === '' || (onHead && !todo) ? head.length : head.length - rest.length; // a title that is split leaves the cursor at its end (conformance 0.1.257), and after the keyword of a TODO heading (0.1.258)
+  return { text: finalText, line: newLine, col: at, pos: offset + at, remap: (n) => (n >= to ? n + shift : n) };
 }
 
 /**
@@ -154,7 +183,7 @@ export function cycleTodo(text, line, dir = 1, column = DEFAULT_TAGS_COLUMN, to 
   const t = lines[line].text;
   const m = /^(\*+ +)(?:(\S+)(?: +|$))?/.exec(t);
   const rest = h.todo === null ? t.slice(m[1].length) : t.slice(m[0].length);
-  const changed = m[1] + (next === null ? '' : `${next}${rest === '' ? '' : ' '}`) + rest;
+  const changed = `${m[1].trimEnd()} ` + (next === null ? '' : `${next} `) + rest;
   lines[line] = { ...lines[line], text: h.tags.length ? withTags(changed.replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, ''), h.tags, column, t) : changed };
   return { text: updateAncestors(join(lines), line), line, remap: same, state: next };
 }
@@ -186,7 +215,7 @@ export function ringTarget(todo, from, dir) {
 export function setPriority(text, line, priority, column = DEFAULT_TAGS_COLUMN) {
   const { h } = headOf(text, line);
   const lines = splitLines(text);
-  const base = `${'*'.repeat(h.level)} ${h.todo ? `${h.todo} ` : ''}${priority ? `[#${priority}] ` : ''}${h.comment ? 'COMMENT ' : ''}${h.title}`.trimEnd();
+  const base = `${'*'.repeat(h.level)} ${h.todo ? `${h.todo} ` : ''}${priority ? `[#${priority}] ` : ''}${h.comment ? 'COMMENT ' : ''}${h.title}`;
   lines[line] = { ...lines[line], text: withTags(base, h.tags, column, lines[line].text) };
   return { text: join(lines), line, remap: same };
 }
@@ -211,7 +240,8 @@ export function withTags(base, tags, column, was = '') {
   base = base.replace(/[ \t]+$/, '');
   if (column === KEEP_TAGS) return `${base}${/(\s+):[^\s:]+(?::[^\s:]+)*:\s*$/.exec(was)?.[1] ?? ' '}${tagText}`;
   if (!/^:[\p{L}\p{N}_@#%:]*:$/u.test(tagText)) return `${base} ${tagText}`; // a word that cannot be a tag is not lined up (conformance 0.1.254 tg-*)
-  const pad = column < 0 ? -column - swidth(base) - swidth(tagText) : column > 0 ? column - swidth(base) : 1;
+  const width = base.includes('[[') ? cellWidth(base) : swidth(base); // a link takes the room of the text shown for it (conformance 0.1.259 tags)
+  const pad = column < 0 ? -column - width - swidth(tagText) : column > 0 ? column - width : 1;
   return base + ' '.repeat(Math.max(1, pad)) + tagText;
 }
 
@@ -232,7 +262,7 @@ export function setTitle(text, line, title, column = DEFAULT_TAGS_COLUMN) {
   return { text: join(lines), line, remap: same };
 }
 
-const CHECKBOX = /^([ \t]*(?:[-+*]|\d+[.)])[ \t]+(?:\[@\d+\][ \t]+)?\[)([ X-])\]/;
+const CHECKBOX = withBullets((b) => new RegExp(`^([ \\t]*(?:${b})[ \\t]+(?:\\[@\\d+\\][ \\t]+)?\\[)([ X-])\\]`));
 const COOKIE = /\[(\d*)\/(\d*)\]|\[(\d*)%\]/;
 
 /** Rewrites the first statistics cookie in a line: [done/total] or [percent%]. */
@@ -244,7 +274,7 @@ function withCookie(text, done, total) {
 /** After a checkbox changed: the boxes and cookies of the items above it and of the heading follow what is below them. */
 export function refreshAbove(a, lines, item, line) {
   const set = (n, patch) => { lines[n] = { ...lines[n], text: patch(lines[n].text) }; };
-  const boxes = (list) => list.map((c) => CHECKBOX.exec(lines[c.line].text)).filter(Boolean);
+  const boxes = (list) => list.map((c) => CHECKBOX().exec(lines[c.line].text)).filter(Boolean);
   const count = (list) => { const b = boxes(list); return { done: b.filter((x) => x[2] === 'X').length, open: b.filter((x) => x[2] === '-').length, total: b.length }; };
   const head = a.heads.filter((x) => x.line < line && x.bodyEnd > line).pop();
   const byTodo = head && cookieWords(lines, head, false).includes('todo'); // COOKIE_DATA todo of the entry itself (not an ancestor's) leaves the cookies as they are (conformance 0.1.206)
@@ -252,7 +282,7 @@ export function refreshAbove(a, lines, item, line) {
     const { done, open, total } = count(p.children);
     if (total === 0) continue;
     const state = done === total ? 'X' : done === 0 && open === 0 ? ' ' : '-';
-    set(p.line, (t) => { const boxed = t.replace(CHECKBOX, (all, pre) => `${pre}${state}]`); return byTodo ? boxed : withCookie(boxed, done, total); });
+    set(p.line, (t) => { const boxed = t.replace(CHECKBOX(), (all, pre) => `${pre}${state}]`); return byTodo ? boxed : withCookie(boxed, done, total); });
   }
   if (head && !byTodo) {
     const { done, total } = count(a.items.filter((x) => !x.parent && x.line > head.line && x.line < head.bodyEnd));
@@ -260,39 +290,52 @@ export function refreshAbove(a, lines, item, line) {
   }
 }
 
+/** The list with its numbers put right, or as it is when that would turn a number into a bullet or the other way round: checking a box leaves a mixed list alone (conformance 0.1.257 box). */
+function tidied(text, line) {
+  const out = repair(text, line).text ?? text;
+  const kinds = (t) => t.split('\n').map((l) => /^[ \t]*(?:([-+*])|(?:\d+|[A-Za-z])([.)]))(?=[ \t]|$)/.exec(l)?.slice(1).join('') ?? '').join('|');
+  return kinds(out) === kinds(text) ? out : text;
+}
+
 /**
  * Turns a checkbox on or off: [ ] and [-] become [X], [X] becomes [ ]. The checkboxes of the items above it, and the
  * cookies ([2/4], [50%]) of those items and of the heading, are brought up to date. Returns null when the line has no checkbox.
  */
 export function toggleCheckbox(text, line, { lenient = false, hierarchical = hierarchyNow(), fix = false } = {}) {
+  if (!listRule('checkbox')) { // org-list-automatic-rules without checkbox: only this box changes
+    const own = splitLines(text); const c = CHECKBOX().exec(own[line]?.text ?? '');
+    if (!c) return null;
+    own[line] = { ...own[line], text: `${c[1]}${c[2] === 'X' ? ' ' : 'X'}${own[line].text.slice(c[0].length - 1)}` };
+    return { text: join(own), line, remap: same };
+  }
   const a = analyze(text);
   const lines = splitLines(text);
   const item = a.items.find((x) => x.line === line);
-  const m = item && CHECKBOX.exec(lines[line].text);
+  const m = item && CHECKBOX().exec(lines[line].text);
   if (item && !m) { // an item with no box changes nothing itself, and the list's boxes and the section's cookies are settled (conformance 0.1.214)
     const settled = settleSection(text, line, hierarchical);
-    return { text: fix ? (repair(settled, line).text ?? settled) : settled, line, remap: same };
+    return { text: fix === 'numbers' ? tidied(settled, line) : fix ? (repair(settled, line).text ?? settled) : settled, line, remap: same };
   }
   if (!m) return null;
   const set = (n, patch) => { lines[n] = { ...lines[n], text: patch(lines[n].text) }; };
-  const kids = item.children.filter((c) => CHECKBOX.test(lines[c.line].text));
+  const kids = item.children.filter((c) => CHECKBOX().test(lines[c.line].text));
   if (kids.length) {
     // an item with checkboxes below it takes its box from them; when the box already says so, C-c C-c refuses and org-toggle-checkbox does nothing
     // (conformance 0.1.227)
-    const done = kids.filter((c) => CHECKBOX.exec(lines[c.line].text)[2] === 'X').length;
-    const open = kids.filter((c) => CHECKBOX.exec(lines[c.line].text)[2] === '-').length;
+    const done = kids.filter((c) => CHECKBOX().exec(lines[c.line].text)[2] === 'X').length;
+    const open = kids.filter((c) => CHECKBOX().exec(lines[c.line].text)[2] === '-').length;
     const state = done === kids.length ? 'X' : done === 0 && open === 0 ? ' ' : '-';
-    set(line, (t) => t.replace(CHECKBOX, (all, pre) => `${pre}${state}]`));
+    set(line, (t) => t.replace(CHECKBOX(), (all, pre) => `${pre}${state}]`));
   } else set(line, (t) => `${m[1]}${m[2] === 'X' ? ' ' : 'X'}${t.slice(m[0].length - 1)}`);
   refreshAbove(a, lines, item, line);
   const settled = settleSection(join(lines), line, hierarchical);
-  const out = fix ? (repair(settled, line).text ?? settled) : settled;
-  const boxes = (t) => t.split('\n').map((l) => CHECKBOX.exec(l)?.[2] ?? '').join('');
+  const out = fix === 'numbers' ? tidied(settled, line) : fix ? (repair(settled, line).text ?? settled) : settled;
+  const boxes = (t) => t.split('\n').map((l) => CHECKBOX().exec(l)?.[2] ?? '').join('');
   if (kids.length && !lenient && boxes(out) === boxes(text)) { // no box changed: this one already says what the boxes below it say
-    const state = CHECKBOX.exec(lines[line].text)[2];
+    const state = CHECKBOX().exec(lines[line].text)[2];
     throw new Error(state === 'X' ? 'Cannot toggle this checkbox: all subitems checked' : 'Cannot toggle this checkbox: unchecked subitems');
   }
-  return { text: out, line, remap: same }; // C-c C-c repairs the bullets of the list too (conformance 0.1.212)
+  return { text: out, line, remap: same }; // C-c C-c repairs the bullets of the list too (conformance 0.1.212), and org-toggle-checkbox only its numbers
 }
 
 /**
@@ -301,12 +344,12 @@ export function toggleCheckbox(text, line, { lenient = false, hierarchical = hie
  */
 function settleStates(lines, deepFirst) { // every item with boxes below it takes its own box from them, deepest first
   for (const it of deepFirst) {
-    const kids = it.children.filter((c) => CHECKBOX.test(lines[c.line].text));
+    const kids = it.children.filter((c) => CHECKBOX().test(lines[c.line].text));
     if (!kids.length) continue;
-    const st = kids.map((c) => CHECKBOX.exec(lines[c.line].text)[2]);
+    const st = kids.map((c) => CHECKBOX().exec(lines[c.line].text)[2]);
     const done = st.filter((x) => x === 'X').length;
     const state = done === kids.length ? 'X' : done === 0 && !st.includes('-') ? ' ' : '-';
-    lines[it.line] = { ...lines[it.line], text: lines[it.line].text.replace(CHECKBOX, (all, pre) => `${pre}${state}]`) };
+    lines[it.line] = { ...lines[it.line], text: lines[it.line].text.replace(CHECKBOX(), (all, pre) => `${pre}${state}]`) };
   }
 }
 
@@ -314,7 +357,7 @@ function settleStates(lines, deepFirst) { // every item with boxes below it take
 export function settleRange(text, from, to) {
   const a = analyze(text);
   const lines = splitLines(text);
-  settleStates(lines, a.items.filter((x) => x.line >= from && x.line < to && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line));
+  settleStates(lines, a.items.filter((x) => x.line >= from && x.line < to && CHECKBOX().test(lines[x.line].text)).sort((p, q) => q.line - p.line));
   return join(lines);
 }
 
@@ -335,7 +378,7 @@ function settleListLines(a, lines, line) {
   for (let i = tops.indexOf(top) + 1; i < tops.length && tops[i].indent === top.indent && blank(tops[i - 1].end, tops[i].line); i++) run.push(tops[i]);
   for (let i = tops.indexOf(top) - 1; i >= 0 && tops[i].indent === top.indent && blank(tops[i].end, tops[i + 1].line); i--) run.unshift(tops[i]);
   const inList = (x) => { let t = x; while (t.parent) t = t.parent; return run.includes(t); };
-  settleStates(lines, a.items.filter((x) => inList(x) && CHECKBOX.test(lines[x.line].text)).sort((p, q) => q.line - p.line));
+  settleStates(lines, a.items.filter((x) => inList(x) && CHECKBOX().test(lines[x.line].text)).sort((p, q) => q.line - p.line));
 }
 
 export function settleSection(text, line, hierarchical = hierarchyNow()) {
@@ -350,7 +393,8 @@ export function settleSection(text, line, hierarchical = hierarchyNow()) {
   return join([...lines.slice(0, from), ...splitLines(slice), ...lines.slice(to)]);
 }
 
-const markerOf = (t) => /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(t)[0];
+const MARKER = withBullets((b) => new RegExp(`^[ \\t]*(?:${b})[ \\t]+`));
+const markerOf = (t) => MARKER().exec(t)[0];
 
 /** The item next to this one in the same list, in direction dir (-1 above, 1 below), when nothing but one blank line is between. */
 function neighbor(items, lines, it, dir) {
@@ -371,6 +415,16 @@ export function moveItem(text, line, dir) {
   if (!it) throw ITEM_LOST;
   const lines = splitLines(text);
   const other = neighbor(a.items, lines, it, dir);
+  if (!other && isOn('org-list-use-circular-motion')) { // from one end of the list to the other
+    let end = it; for (let x = neighbor(a.items, lines, end, -dir); x; x = neighbor(a.items, lines, end, -dir)) end = x;
+    if (end === it) return { text, line, remap: same };
+    const own = lines.slice(it.line, it.end); const size = own.length;
+    const rest = [...lines.slice(0, it.line), ...lines.slice(it.end)];
+    const at = dir < 0 ? end.end - size : end.line;
+    if (dir < 0 && rest[at - 1]?.eol === '') rest[at - 1] = { ...rest[at - 1], eol: '\n' };
+    rest.splice(at, 0, ...own);
+    return { text: repair(join(rest), at).text ?? join(rest), line: at, remap: same };
+  }
   if (!other) throw new Error(`Cannot move this item further ${dir < 0 ? 'up' : 'down'}`);
   const [first, second] = dir < 0 ? [other, it] : [it, other];
   const r = swapBlocks(lines, { from: first.line, to: first.end }, { from: second.line, to: second.end });
@@ -391,14 +445,19 @@ export function indentItem(text, line, delta, withChildren) {
   let to;
   if (delta > 0) {
     const above = neighbor(a.items, lines, it, -1);
-    if (!above && (!withChildren || it.parent)) throw new Error('Cannot indent the first item of a list');
+    if (!above && (!withChildren || it.parent || !listRule('indent'))) throw new Error('Cannot indent the first item of a list');
     if (!above) { // the first item with its sub-items: the whole list moves one column in (conformance 0.1.213)
       let last = it; for (let x = neighbor(a.items, lines, last, 1); x; x = neighbor(a.items, lines, last, 1)) last = x;
       for (let n = it.line; n < last.end; n++) if (lines[n].text.trim() !== '') lines[n] = { ...lines[n], text: tabbed(' ' + lines[n].text) };
       return { text: tabIndents(repairBullets(join(lines), line), it.line, last.end), line, remap: same };
     }
-    to = above.indent + markerOf(lines[above.line].text).length - above.indent;
+    to = markerOf(lines[above.line].text).length + numberOf('org-list-indent-offset', 0);
   } else {
+    if (!it.parent && withChildren && it.indent > 0 && !neighbor(a.items, lines, it, -1)) { // the first item with its sub-items: the whole list moves one column out (conformance 0.1.259 promote-tree)
+      let last = it; for (let x = neighbor(a.items, lines, last, 1); x; x = neighbor(a.items, lines, last, 1)) last = x;
+      for (let n = it.line; n < last.end; n++) if (lines[n].text.trim() !== '') lines[n] = { ...lines[n], text: lines[n].text.replace(/^[ \t]/, '') };
+      return { text: join(lines), line, remap: same };
+    }
     if (!it.parent) throw new Error('Cannot outdent a top-level item');
     to = it.parent.indent;
   }
@@ -420,6 +479,8 @@ export function indentItem(text, line, delta, withChildren) {
     const t = lines[n].text;
     if (t.trim() !== '') lines[n] = { ...lines[n], text: ' '.repeat(Math.max(0, to - c.indent)) + t };
   }
+  const bullet = delta > 0 ? demotedBullet(markerOf(lines[line].text).trim()) : null;
+  if (bullet !== null) lines[line] = { ...lines[line], text: lines[line].text.replace(/^([ \t]*)\S+/, (_, lead) => lead + bullet) };
   const fixed = repair(join(lines), line);
   return { text: tabIndents(settleSection(fixed.text ?? join(lines), line), it.line, it.end), line, remap: same }; // indenting counts the cookies of the section again (conformance 0.1.213)
 }
@@ -446,7 +507,7 @@ export function updateCheckboxCounts(text, { hierarchical = hierarchyNow(), igno
   if (flags?.includes('todo')) return text;
   const a = analyze(text);
   const lines = splitLines(text);
-  const box = (it) => CHECKBOX.exec(lines[it.line].text);
+  const box = (it) => CHECKBOX().exec(lines[it.line].text);
   const below = (it) => { const out = []; const walk = (x) => { for (const c of x.children) { out.push(c); if (!hierarchical || flags?.includes('recursive')) walk(c); } }; walk(it); return out; }; // recursive counts the nested boxes of an item too (conformance 0.1.212)
   const stats = (list) => { const b = list.map(box).filter(Boolean); return { done: b.filter((x) => x[2] === 'X').length, total: b.length }; };
   const set = (n, done, total) => { if (ANY_COOKIE.test(lines[n].text)) lines[n] = { ...lines[n], text: fillCookies(lines[n].text, done, total) }; ANY_COOKIE.lastIndex = 0; };
@@ -490,7 +551,7 @@ export function resetCheckboxes(text, line) {
   const end = next ? next.line : lines.length;
   const slice = join(lines.slice(head.line, end));
   const sl = splitLines(slice);
-  for (const it of analyze(slice).items) if (CHECKBOX.test(sl[it.line].text)) sl[it.line] = { ...sl[it.line], text: sl[it.line].text.replace(CHECKBOX, (all, pre) => `${pre} ]`) };
+  for (const it of analyze(slice).items) if (CHECKBOX().test(sl[it.line].text)) sl[it.line] = { ...sl[it.line], text: sl[it.line].text.replace(CHECKBOX(), (all, pre) => `${pre} ]`) };
   // the COOKIE_DATA that counts is that of the last entry of the subtree, where Emacs ends up (conformance 0.1.206 to 0.1.210)
   const lastHead = a.heads.filter((x) => x.line >= head.line && x.line < end).pop();
   const flags = cookieWords(lines, lastHead, false);
@@ -505,7 +566,7 @@ export function resetCheckboxes(text, line) {
     else if (!block && !items.has(n) && !/^\*+ /.test(l.text) && ANY_COOKIE.test(l.text)) {
       const h = fa.heads.filter((x) => x.line < n && x.bodyEnd > n).pop();
       const own = fa.items.filter((x) => !x.parent && x.line > (h?.line ?? -1) && x.line < (h?.bodyEnd ?? fixed.length));
-      const total = own.filter((x) => CHECKBOX.test(fixed[x.line].text)).length;
+      const total = own.filter((x) => CHECKBOX().test(fixed[x.line].text)).length;
       fixed[n] = { ...l, text: fillCookies(l.text, 0, total) };
     }
     ANY_COOKIE.lastIndex = 0;
@@ -592,6 +653,7 @@ export function updateStatistics(text, { line = null } = {}) {
   const r = analyze(base);
   if (!r.heads.length) return base;
   const lines = splitLines(base);
+  for (const h of r.heads) emptyCookies(lines, r, h);
   const todo = r.todo ?? headOf(base, r.heads[0].line).todo;
   for (const h of r.heads) {
     if (!COOKIE.test(lines[h.line].text)) continue;
@@ -618,7 +680,7 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
   const r = /^\*+ /.test(t) ? headOf(text, line) : null;
   const words = r ? cookieWords(lines, r.h) : [];
   const todoData = r ? cookieWords(lines, r.h, false).includes('todo') : false; // only the heading's own COOKIE_DATA todo picks the TODO count here (conformance 0.1.207)
-  const boxes = r ? r.items.filter((x) => !x.parent && x.line > r.h.line && x.line < r.h.bodyEnd && CHECKBOX.test(lines[x.line].text)).length : 0;
+  const boxes = r ? r.items.filter((x) => !x.parent && x.line > r.h.line && x.line < r.h.bodyEnd && CHECKBOX().test(lines[x.line].text)).length : 0;
   if (r && !checkbox && (todoData || (!cookieWords(lines, r.h, false).includes('checkbox') && boxes === 0))) {
     const { provide, hierarchical } = statsNow();
     const { done, total } = todoCount(r.h, r.todo.done, provide, words.includes('recursive') || !hierarchical);
@@ -649,7 +711,7 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
     const ca = analyze(join(counted));
     const lineBox = lines.map((l, n) => (n === line ? counted[n] : l));
     const me = r || !click ? null : ca.items.find((x) => x.line === line);
-    if (me && !CHECKBOX.test(t)) settleStates(lineBox, ca.items.filter((x) => x.line > me.line && x.line < me.end && CHECKBOX.test(lineBox[x.line].text)).sort((p, q) => q.line - p.line)); // the boxes of the items below the item follow the boxes below them (conformance 0.1.212)
+    if (me && !CHECKBOX().test(t)) settleStates(lineBox, ca.items.filter((x) => x.line > me.line && x.line < me.end && CHECKBOX().test(lineBox[x.line].text)).sort((p, q) => q.line - p.line)); // the boxes of the items below the item follow the boxes below them (conformance 0.1.212)
     for (let n = from; n < to; n++) if (n !== line && lineBox[n]) lines[n] = lineBox[n];
     counted[line] = lineBox[line];
     cookie = r && boxes === 0 && !checkbox ? hit[0] : [...counted[line].text.matchAll(ANY_COOKIE)].find((m) => m.index === hit.index)?.[0] ?? hit[0];
@@ -659,11 +721,36 @@ export function updateCookieAt(text, line, col, { checkbox = false, click = fals
   lines[line] = { ...lines[line], text: placed === t || todoLine !== null && todoNone ? placed : retag(placed, tagsColumnNow()) }; // a cookie that did not change leaves the tags where they are (conformance 0.1.210)
   return { text: join(lines), line, col: hit.index + cookie.length };
 }
-/** The statistics cookie of the heading at `line` counts again, as C-c C-c on it does (after a child has gone elsewhere); the text unchanged when it has none. */
-export function recountHeadingCookie(text, line) {
+/** A cookie in the text of an entry with no list in it counts nothing: [0/0] or [0%] (conformance 0.1.258 cookies). */
+function emptyCookies(lines, a, h) {
+  if (a.items.some((x) => x.line > h.line && x.line < h.bodyEnd && !inDrawer(lines, h, x.line))) return;
+  for (let i = h.line + 1; i < h.bodyEnd; i++) if (ANY_COOKIE_IN.test(lines[i].text) && !/^[ \t]*[-+*][ \t]/.test(lines[i].text)) lines[i] = { ...lines[i], text: fillCookies(lines[i].text, 0, 0) };
+}
+const ANY_COOKIE_IN = /\[\d*\/\d*\]|\[\d*%\]/;
+const inDrawer = (lines, h, n) => { for (let i = n; i > h.line; i--) { if (/^[ \t]*:END:[ \t]*$/i.test(lines[i].text)) return false; if (/^[ \t]*:[-\w]+:[ \t]*$/.test(lines[i].text)) return true; } return false; };
+/** The statistics cookie of the heading at `line` counts again, as C-c C-c on it does (after a child has gone elsewhere); the text unchanged when it has none. `{ checkbox: true }` counts its boxes even with TODO headings below. */
+export function recountHeadingCookie(text, line, opts = undefined) {
   const t = splitLines(text)[line]?.text ?? '';
   const m = /^\*+ /.test(t) ? [...t.matchAll(ANY_COOKIE)][0] : null;
-  return m ? updateCookieAt(text, line, m.index)?.text ?? text : text;
+  return m ? updateCookieAt(text, line, m.index, opts)?.text ?? text : text;
+}
+/**
+ * After something was put under the heading at `line` (a capture): the nearest cookie, on that heading or above it, counts again, by the TODO
+ * headings below it when there are any and by its checkboxes otherwise (conformance 0.1.259 capture).
+ */
+export function recountAbove(text, line) {
+  const { hierarchical, provide } = statsNow();
+  const { h: head, todo } = headOf(text, line);
+  const lines = splitLines(text);
+  for (let h = head; h; h = h.parent) {
+    if (!COOKIE.test(lines[h.line].text)) continue;
+    const recursive = cookieWords(lines, h).includes('recursive') || !hierarchical;
+    if (provide === 'nil' || cookieWords(lines, h, false).includes('checkbox') || !hasKeywordKids(h, recursive)) return lines.slice(h.line + 1, h.bodyEnd).some((l) => CHECKBOX().test(l.text)) ? recountHeadingCookie(text, h.line) : text;
+    const { done, total } = todoCount(h, todo.done, provide, recursive);
+    lines[h.line] = { ...lines[h.line], text: retag(fillCookies(lines[h.line].text, done, total), tagsColumnNow()) };
+    return join(lines);
+  }
+  return text;
 }
 /**
  * C-c # (org-update-statistics-cookies) without an argument, with the cursor on `line`: on a heading line that heading's cookies; in a list, the cookies of every
@@ -672,6 +759,8 @@ export function recountHeadingCookie(text, line) {
  */
 export function updateStatisticsAt(text, line) {
   const a = analyze(text);
+  const own = a.heads.filter((x) => x.line <= line).pop();
+  if (own && own.line !== line) { const lines = splitLines(text); emptyCookies(lines, a, own); text = join(lines); }
   const spots = (t, n) => [...(splitLines(t)[n]?.text ?? '').matchAll(/\[\d*\/\d*\]|\[\d*%\]/g)].reverse();
   const fix = (t, n, checkbox) => { for (const m of spots(t, n)) t = updateCookieAt(t, n, m.index + 1, { checkbox })?.text ?? t; return t; };
   const head = a.heads.filter((x) => x.line <= line).pop();

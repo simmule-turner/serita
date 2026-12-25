@@ -70,6 +70,7 @@ const SIMPLE = {
   'org-special-ctrl-a/e': ['org-special-ctrl-a/e', (v) => (v === null ? 'nil' : printLisp(v))],
   'org-archive-sibling-heading': ['org-archive-sibling-heading', text],
   'org-columns-default-format': ['org-columns-default-format', text],
+  'org-columns-default-format-for-agenda': ['org-columns-default-format-for-agenda', (v) => (v === null ? '' : text(v))],
   'org-agenda-block-separator': ['org-agenda-block-separator', (v) => (v === null ? 'nil' : typeof v === 'number' ? glyphText(v) : printLisp(text(v)))],
   'org-agenda-compact-blocks': ['org-agenda-compact-blocks', bool],
   'org-stuck-projects': ['org-stuck-projects', (v) => { if (!Array.isArray(v) || v.length !== 4 || typeof v[0] !== 'string' || typeof v[3] !== 'string') throw new Error('Expected a match, a list of keywords, a list of tags and a regexp'); strings(v[1]); strings(v[2]); return printLisp(v); }],
@@ -96,8 +97,19 @@ const SIMPLE = {
   'org-log-repeat': ['org-log-repeat', word],
   'org-use-fast-todo-selection': ['org-use-fast-todo-selection', (v) => (v === null ? 'nil' : 'auto')], // t, auto and any other value use the keys the keywords have
   'org-property-format': ['org-property-format', (v) => { if (typeof v !== 'string') throw new Error('Expected a format string'); return v; }],
-  'org-time-stamp-rounding-minutes': ['org-time-stamp-rounding-minutes', (v) => { const n = Array.isArray(v) ? v[1] : v; if (typeof n !== 'number' || n < 1) throw new Error('Expected a list of two numbers'); return String(n); }],
-  'org-table-copy-increment': ['org-table-copy-increment', bool],
+  'org-time-stamp-rounding-minutes': ['org-time-stamp-rounding-minutes', (v) => { const n = Array.isArray(v) ? v[1] : v; if (typeof n !== 'number' || n < 1) throw new Error('Expected a list of two numbers'); return Array.isArray(v) && v[0] > 1 ? `${v[0]} ${n}` : String(n); }],
+  'org-table-copy-increment': ['org-table-copy-increment', (v) => (Number.isInteger(v) ? String(v) : bool(v))],
+  // settings that only the init file changes: they have no row on the Settings screens
+  ...Object.fromEntries(['org-special-ctrl-k', 'org-odd-levels-only', 'org-list-allow-alphabetical', 'org-list-use-circular-motion', 'org-priority-start-cycle-with-default', 'org-cycle-global-at-bob', 'org-sparse-tree-open-archived-trees',
+    'org-table-automatic-realign', 'org-table-auto-blank-field', 'org-edit-timestamp-down-means-later', 'org-yank-adjusted-subtrees', 'org-src-preserve-indentation', 'org-return-follows-link', 'delete-selection-mode', 'sentence-end-double-space',
+    'kill-whole-line'].map((n) => [n, [n, bool]])),
+  ...Object.fromEntries(['org-list-indent-offset', 'org-cycle-separator-lines', 'org-edit-src-content-indentation'].map((n) => [n, [n, (v) => { if (!Number.isInteger(v)) throw new Error('Expected a whole number'); return String(v); }]])),
+  ...Object.fromEntries(['org-M-RET-may-split-line', 'org-list-demote-modify-bullet', 'org-list-automatic-rules', 'org-loop-over-headlines-in-active-region', 'org-read-date-prefer-future']
+    .map((n) => [n, [n, (v) => (v === null ? 'nil' : printLisp(v))]])),
+  'org-list-two-spaces-after-bullet-regexp': ['org-list-two-spaces-after-bullet-regexp', (v) => (v === null ? 'nil' : text(v))],
+  'org-table-number-fraction': ['org-table-number-fraction', (v) => { if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return String(isFlo(v) ? v.f : v); }],
+  'org-plain-list-ordered-item-terminator': ['org-plain-list-ordered-item-terminator', (v) => { if (v === true) return 't'; if (v === 46) return '?.'; if (v === 41) return '?\\)'; throw new Error('Expected t, ?. or ?\\)'); }],
+  'org-fold-show-context-detail': ['org-show-context-detail', (v) => printLisp(v)],
   'org-table-tab-jumps-over-hlines': ['org-table-tab-jumps-over-hlines', bool],
   'org-log-done-with-time': ['org-log-done-with-time', bool],
   'org-log-states-order-reversed': ['org-log-states-order-reversed', bool],
@@ -117,16 +129,16 @@ const SIMPLE = {
   }],
   'org-log-done': ['org-log-done', word],
   'org-log-reschedule': ['org-log-reschedule', word],
-  'org-support-shift-select': ['org-support-shift-select', bool],
+  'org-support-shift-select': ['org-support-shift-select', word],
   'org-log-redeadline': ['org-log-redeadline', word],
   'org-log-refile': ['org-log-refile', word],
-  'org-weather-format': ['org-weather-format', (v) => { if (typeof v !== 'string') throw new Error('Expected a string'); return v; }],
+  'org-weather-format': ['org-weather-format', (v) => { if (v === null) return ''; if (typeof v !== 'string') throw new Error('Expected a string'); return v; }],
   'org-weather-refresh-interval': ['org-weather-refresh-interval', (v) => { if (v !== null && typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number of hours or nil'); return v === null ? '' : String(isFlo(v) ? v.f : v); }],
   'org-weather-temperature-unit': ['org-weather-temperature-unit', (v) => String(v?.sym ?? v)],
   'org-weather-speed-unit': ['org-weather-speed-unit', (v) => String(v?.sym ?? v)],
-  'calendar-latitude': ['calendar-latitude', (v) => { if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
-  'calendar-longitude': ['calendar-longitude', (v) => { if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
-  'calendar-location-name': ['calendar-location-name', text],
+  'calendar-latitude': ['calendar-latitude', (v) => { if (v === null) return ''; if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
+  'calendar-longitude': ['calendar-longitude', (v) => { if (v === null) return ''; if (typeof v !== 'number' && !isFlo(v)) throw new Error('Expected a number'); return isFlo(v) ? String(v.f) : String(v); }],
+  'calendar-location-name': ['calendar-location-name', (v) => (v === null ? '' : text(v))],
   'org-pretty-entities': ['org-pretty-entities', bool],
   'org-pretty-entities-include-sub-superscripts': ['org-pretty-entities-include-sub-superscripts', bool],
   'org-use-sub-superscripts': ['org-use-sub-superscripts', word],
@@ -163,9 +175,9 @@ const SIMPLE = {
     if (bad) throw new Error(`${bad} is not an attachment folder layout (${Object.keys(LAYOUT_SYMBOLS).join(', ')})`);
     return l.map((s) => LAYOUT_SYMBOLS[s]).join(' ') || 'nil';
   }],
-  'user-login-name': ['user-login-name', text],
-  'user-full-name': ['user-full-name', text],
-  'calendar-time-display-form': ['calendar-time-display-form', (v) => { if (!Array.isArray(v)) throw new Error('Expected a list'); return printLisp(v); }],
+  'user-login-name': ['user-login-name', (v) => (v === null ? '' : text(v))],
+  'user-full-name': ['user-full-name', (v) => (v === null ? '' : text(v))],
+  'calendar-time-display-form': ['calendar-time-display-form', (v) => { if (v === null) return ''; if (!Array.isArray(v)) throw new Error('Expected a list'); return printLisp(v); }],
   'org-log-note-clock-out': ['org-log-note-clock-out', bool],
   'org-clock-in-switch-to-state': ['org-clock-in-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
   'org-clock-out-switch-to-state': ['org-clock-out-switch-to-state', (v) => (typeof v === 'string' ? v : 'nil')],
@@ -210,7 +222,7 @@ const SIMPLE = {
     if (v === null) return '{}';
     if (!Array.isArray(v)) throw new Error('Expected a list of (kind . "heading") pairs');
     const out = {};
-    for (const e of v) { if (!Array.isArray(e) || e.length !== 1 || !isSym(e[0]) || typeof e.tail !== 'string') throw new Error('Expected (kind . "heading")'); out[e[0].sym] = e.tail; }
+    for (const e of v) { const [k, text1] = Array.isArray(e) ? [e[0], e.tail] : [e?.car, e?.cdr]; if (!isSym(k) || typeof text1 !== 'string') throw new Error('Expected (kind . "heading")'); out[k.sym] = text1; }
     return JSON.stringify(out);
   }],
   'org-link-abbrev-alist': ['org-link-abbrev-alist', (v) => (v === null ? '' : printLisp(v))],
@@ -255,13 +267,13 @@ const SIMPLE = {
   'org-footnote-auto-adjust': ['org-footnote-auto-adjust', bool],
   'org-refile-allow-creating-parent-nodes': ['org-refile-allow-creating-parent-nodes', word],
   // org-blank-before-new-entry is an alist; the setting keeps what it says for headings
-  'org-blank-before-new-entry': ['org-blank-before-new-entry', (v) => { if (v === null) return 'nil'; if (!Array.isArray(v)) throw new Error('Expected an alist'); const e = v.find((x) => Array.isArray(x) && isSym(x[0], 'heading')); if (!e) return 'auto'; return word(e.tail !== undefined ? e.tail : e[1]); }],
+  'org-blank-before-new-entry': ['org-blank-before-new-entry', (v) => { if (v === null) return 'nil'; if (!Array.isArray(v)) throw new Error('Expected an alist'); const e = v.find((x) => x && isSym(Array.isArray(x) ? x[0] : x.car, 'heading')); if (!e) return 'auto'; return word(e.tail ?? e.cdr ?? null); }],
   'org-insert-heading-respect-content': ['org-insert-heading-respect-content', bool],
   'holiday-local-holidays': ['holiday-local-holidays', (v) => { if (v === null) return ''; if (!Array.isArray(v)) throw new Error('Expected a list of holiday forms'); return v.map(printLisp).join(' '); }],
 };
 // Variables that go together into one setting that holds them as setq forms
 const GROUPS = {
-  'org-refile-settings': ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
+  'org-refile-settings': ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache', 'org-refile-keep'],
   'org-agenda-prefix-settings': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
 };
 /** The setting a variable gives; a variable that goes with others (refile, agenda prefix) gives the setting of its group. */

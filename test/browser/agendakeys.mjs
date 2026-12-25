@@ -64,6 +64,11 @@ ok(/Meeting/.test(await cur()), 'the row to delete'); await b('No').count() && a
 ok(!(await rows()).some((x) => /Meeting/.test(x)), 'C-k deletes the entry');
 await key('%'); await page.waitForTimeout(150); await page.keyboard.type('Second'); await key('Enter'); ok((await msg()) === '1 entries marked for bulk action', '% marks by regexp'); await key('U');
 await key('h'); ok((await msg()) === 'h is undefined', 'a key with no command says so, and types nothing');
+await key('j'); await page.keyboard.type('+7'); await key('Enter'); await page.waitForTimeout(200);
+ok((await page.locator('.atext').textContent()).startsWith('Day-agenda') && !(await rows()).some((x) => /Second/.test(x)), 'j goes to the date you type');
+await key('j'); await key('Enter'); await page.waitForTimeout(200);
+ok((await rows()).some((x) => /Second/.test(x)), 'and RET alone to today');
+await key('Alt+ArrowRight');
 ok((await text()).startsWith('other tab'), 'the tab under the agenda is still in front and unchanged');
 // Views
 await b(/^Views/).click(); await b(/^Show/).click(); await b(/^Log mode/).click(); await b('On, with state changes').click(); await b('Dismiss').click(); await page.waitForTimeout(250);

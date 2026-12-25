@@ -30,7 +30,7 @@ export class ReadOnlyError extends Error {}
 /** How recently a device file must have been created to count as the one the save dialog just made. */
 const NEW_FILE_MS = 10000;
 
-export function createSession({ app, openArchived = () => false, alignTables = () => false }) {
+export function createSession({ app, openArchived = () => false, alignTables = () => false, onEdit = () => {} }) {
   /** @type {Buffer[]} */
   let buffers = [];
   let current = null;
@@ -106,6 +106,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     if (patch.text === b.text) return patch;
     const now = Date.now();
     const join = group && b.group && now - b.at < 1000 && b.undo.length > 0;
+    if (!join) onEdit(b, patch.text);
     return { ...patch, undo: join ? b.undo : [...b.undo, b.text].slice(-HISTORY), redo: [], group, at: now };
   };
   /** Moves one step along `from` (undo or redo); the other list gets the text we leave. Returns where the cursor goes, or null when there is no step. */
@@ -127,7 +128,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return {
         current,
         buffers: buffers.map((b) => ({
-          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode, wrap: b.wrap,
+          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode, wrap: b.wrap, view: b.view,
           title: b.name === null ? b.title : baseName(b.name),
           kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
@@ -169,12 +170,12 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     },
 
     /** The *Info* and *Help* tabs: read-only buffers the app draws itself, with no file and nothing to save. Opens the one that exists, or makes it. */
-    /** A read-only buffer titled `title` holding `text`, reused when it is already open; it becomes the current buffer. */
-    openReadOnly(title, text) {
+    /** A read-only buffer titled `title` holding `text`, reused when it is already open; it becomes the current buffer. A `passing` one, such as a list of the tabs, is not kept across a reload. */
+    openReadOnly(title, text, { passing = false } = {}) {
       const open = buffers.find((b) => b.name === null && b.title === title);
       if (open) { replace(open.id, { text, saved: text, mode: 'fundamental', readOnly: true, undo: [], redo: [] }); current = open.id; changed(); return open.id; }
       const id = nextId++;
-      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: {}, mode: 'fundamental', undo: [], redo: [], group: false, at: 0, readOnly: true }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: {}, mode: 'fundamental', undo: [], redo: [], group: false, at: 0, readOnly: true, passing }];
       current = id;
       changed();
       return id;
@@ -214,12 +215,12 @@ export function createSession({ app, openArchived = () => false, alignTables = (
 
     /** What to keep across a reload: the buffers in order, the current one, and the text of buffers that are scratch or unsaved. */
     snapshot() {
-      const kept = buffers.filter((b) => !b.kind && b.mode !== 'edmacro');
+      const kept = buffers.filter((b) => !b.kind && !b.passing && b.mode !== 'edmacro');
       const at = kept.findIndex((b) => b.id === current);
       return {
         current: at < 0 ? 0 : at,
         buffers: kept.map((b) => ({
-          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode, wrap: b.wrap,
+          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode, wrap: b.wrap, view: b.view,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
           ...(b.undo.length || b.redo.length ? { history: { of: hashOf(b.text), undo: packList(b.text, b.undo), redo: packList(b.text, b.redo) } } : {}),
         })),
@@ -239,14 +240,14 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', wrap: e.wrap, ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', wrap: e.wrap, view: e.view, ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), wrap: e.wrap, folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), wrap: e.wrap, view: e.view, folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -262,6 +263,8 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     redo(id) { return step(id, 'redo', 'undo'); },
 
     /** Takes the result of a structure edit (core/outline-edit.js); folds move with the lines. */
+    /** Makes the last edit one undo step with the one before it. */
+    joinLast(id) { const b = find(id); if (b.undo.length > 1) replace(id, { ...b, undo: b.undo.slice(0, -1) }); },
     apply(id, result) { const b = writable(id); replace(id, record(b, retext(b, result.text, result.remap), false)); changed(); },
 
     /** C-x C-q: read-only or not; returns the new state. */
@@ -281,6 +284,9 @@ export function createSession({ app, openArchived = () => false, alignTables = (
 
     /** Whether long lines wrap in this buffer: the person's choice, kept while the tab is open. */
     setWrap(id, value) { find(id); replace(id, { wrap: value }); changed(); },
+
+    /** The view (text or outline) of one buffer. A buffer that never had a view of its own keeps the one it is in, `others`. */
+    setView(id, view, others) { find(id); buffers = buffers.map((b) => ({ ...b, view: b.id === id ? view : b.view ?? others })); changed(); },
 
     setFolds(id, folds) { find(id); replace(id, { folds }); changed(); },
 

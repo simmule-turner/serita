@@ -13,18 +13,19 @@
 </head>
 <body>
 <header id="toolbar">
-  <button id="btn-files" aria-label="Files" title="Files">📁</button>
-  <button id="btn-save" aria-label="Save" title="Save">💾</button>
+  <button id="btn-files" aria-label="Files" title="Files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.5l2.5 3H19a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+  <button id="btn-save" aria-label="Save" title="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+  <button id="btn-agenda" aria-label="Agenda" title="Agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4M8 14h3"/></svg></button>
+  <button id="btn-commands" aria-label="Commands" title="Commands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l5 5-5 5M13 17h6"/></svg></button>
   <span class="grow"></span>
-  <button id="btn-find" aria-label="Find" title="Find">🔍</button>
-  <span class="grow"></span>
-  <button id="btn-view" aria-label="View" title="View">👁</button>
-  <button id="btn-menu" aria-label="Menu" title="Menu">⋮</button>
+  <button id="btn-find" aria-label="Find" title="Find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.3 15.3 20 20"/></svg></button>
+  <button id="btn-view" aria-label="View" title="View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.7 8.2 5.5 12 5.5s7 2.2 9.5 6.5c-2.5 4.3-5.7 6.5-9.5 6.5S5 16.3 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
+  <button id="btn-menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/></svg></button>
 </header>
 <nav id="tabs" aria-label="Buffers"></nav>
 <div id="changebar" role="status" hidden></div>
 <div id="tools" role="toolbar" aria-label="Edit tools"></div>
-<main id="main"><div id="infopane" class="info" hidden></div><div id="outline" hidden></div><div id="scroller"><div id="stack"><div id="hl" aria-hidden="true"></div><div id="godline" hidden></div>
+<main id="main"><div id="infopane" class="info" hidden></div><div id="buflist" hidden></div><div id="outline" hidden></div><div id="scroller"><div id="stack"><div id="hl" aria-hidden="true"></div><div id="godline" hidden></div>
 <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor"></textarea></div></div><button id="back" aria-label="Back" hidden><span class="chev left"></span></button><div id="godcard" hidden></div><div id="godpad" hidden></div><button id="godbtn" aria-label="God-mode" title="God-mode" hidden>g</button><button id="extra" aria-label="Extra menu" title="Extra menu" hidden>☰</button><div id="backnote" hidden></div></main>
 <div id="completions" hidden></div>
 <div id="modeline"></div>
@@ -33,6 +34,7 @@
 <input id="godinput" aria-hidden="true" tabindex="-1" inputmode="none" autocomplete="off" autocapitalize="off">
 <div id="message" role="status"></div>
 <div id="layer"></div>
+<div id="parked" hidden></div>
 <div id="mirror" aria-hidden="true"></div>
 <input id="import-file" type="file" accept=".org,text/plain" hidden>
 <script type="module" src="app/main.js"></script>

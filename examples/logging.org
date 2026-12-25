@@ -18,3 +18,9 @@ Press C-c C-x C-i to clock in and C-c C-x C-o to clock out; with Note when a clo
 With (setq org-todo-state-tags-triggers '((done ("fin" . t)) ("TODO" ("fin")))) in the init file, finishing this heading adds the tag fin and reopening it takes the tag away.
 * TODO Pick the state by letter
 With a line #+TODO: TODO(t) NEXT(n) | DONE(d) at the top of the file, C-c C-t lists the keywords with their letters: press n for NEXT, d for DONE, or SPC for no state.
+* Quiet tasks
+:PROPERTIES:
+:LOGGING: nil
+:END:
+The LOGGING property takes the place of the settings here and below: finishing the task under this heading adds no line and asks for no note.
+** TODO Water the garden

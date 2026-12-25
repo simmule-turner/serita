@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.111';
+const VERSION = '0.17.113';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -95,6 +95,7 @@ const FILES = [
   'core/godmode.js',
   'core/elements.js',
   'core/names.js',
+  'core/occur.js',
   'core/agenda.js',
   'core/agenda-filter.js',
   'core/agenda-extra.js',
@@ -130,6 +131,7 @@ const FILES = [
   'core/filevars.js',
   'core/setupfile.js',
   'core/property-get.js',
+  'core/pyindent.js',
   'core/speedkeys.js',
   'core/import-ics.js',
   'core/vcard.js',
@@ -208,6 +210,8 @@ const FILES = [
   'core/effort.js',
   'core/inherit.js',
   'core/duration.js',
+  'core/edit-rows.js',
+  'core/editsettings.js',
   'core/clocktable.js',
   'core/columns.js',
   'core/blocks.js',
@@ -243,6 +247,7 @@ const FILES = [
   'core/orgmarkup.js',
   'core/entities.js',
   'core/datetree.js',
+  'core/drawer.js',
   'core/emphasis.js',
   'core/emphasize.js',
   'core/lists.js',

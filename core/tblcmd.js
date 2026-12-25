@@ -1,7 +1,7 @@
 // The commands on a table's formulas: recalculating it and reading or changing its #+TBLFM: lines.
 // The calculation itself is core/tblfm.js; this module finds the lines and keeps the messages Org gives.
 
-import { tableAt, editTable, fieldIndex, inDataField, toLisp } from './table.js';
+import { tableAt, editTable, fieldIndex, fieldInfo as placeInfo, inDataField, toLisp } from './table.js';
 import { recalc, splitFormulas } from './tblfm.js';
 
 const TBLFM = /^[ \t]*#\+TBLFM:/i;
@@ -142,13 +142,30 @@ export function setFormula(text, line, lhs, rhs) {
     if (x.lhs === lhs) { found = true; if (body) keep.push(`${lhs}=${body}`); } else keep.push(x.source);
   }
   if (!found && body) keep.push(`${lhs}=${body}`);
+  if (body) keep.sort((x, y) => formulaOrder(lhsOf(x), lhsOf(y)));
   const first = f.tblfm.length ? f.tblfm[0] : f.end;
   const removed = f.tblfm.length;
-  const next = keep.length ? [`#+TBLFM: ${keep.join(' :: ')}`] : [];
+  const next = keep.length ? [`#+TBLFM: ${keep.join('::')}`] : [];
   lines.splice(first, removed, ...next);
   return { text: lines.join('\n') };
 }
 
+/** A formula as it is typed, with references such as B3 and B& (the field of column B in this row) as @3$2 and $2 (org-table-use-standard-references; conformance 0.1.261). Flags and strings stay. */
+export function fromLetters(formula) {
+  const semi = formula.search(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  const body = semi < 0 ? formula : formula.slice(0, semi);
+  const column = (s) => [...s.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+  return body.replace(/"[^"]*"|(?<![\w$@#])([A-Za-z]{1,2})(\d+|&)(?![\w(])/g, (m, col, row) => (col === undefined ? m : `${row === '&' ? '' : `@${row}`}$${column(col)}`)) + (semi < 0 ? '' : formula.slice(semi));
+}
+/** What C-c ? says: the place of the field, and the formula that sets it, its own before its column's. */
+export function fieldInfo(text, line, col) {
+  const info = placeInfo(text, line, col);
+  const at = /@(\d+)\$(\d+)/.exec(info ?? '');
+  if (!at) return info;
+  const list = formulasOf(text, line) ?? [];
+  const f = list.find((x) => x.lhs === at[0]) ?? list.find((x) => x.lhs === `$${at[2]}`);
+  return f ? `${info}, formula: ${f.source}` : info;
+}
 /** C-c C-c in a field that starts with =: the expression becomes the column's formula and that row is calculated. Null when the field does not start with =. */
 export function evalFieldFormula(text, line, j) {
   const f = formulaLines(text, line);
@@ -156,25 +173,49 @@ export function evalFieldFormula(text, line, j) {
   const cells = text.split('\n')[line].trim().replace(/^\||\|$/g, '').split('|');
   const m = /^=(?!=)(.*)$/.exec((cells[j] ?? '').trim());
   if (!m || !m[1].trim()) return null;
-  const set = setFormula(text, line, `$${j + 1}`, m[1].trim());
-  return recalculate(set.text, line, 'row');
+  return applyFormula(text, line, j, `$${j + 1}`, m[1].trim());
 }
 
+/** C-c =: keeps the formula with the table and calculates the field at the cursor alone (a column formula too; conformance 0.1.258 formula). */
+export function applyFormula(text, line, j, lhs, typed) {
+  const rhs = fromLetters(typed);
+  const set = setFormula(text, line, lhs, rhs);
+  if (set.error || !rhs.trim()) return set;
+  const f = formulaLines(set.text, line);
+  const lines = set.text.split('\n');
+  const kept = lines[f.tblfm[0]];
+  lines[f.tblfm[0]] = `#+TBLFM: ${isColumnLhs(lhs) ? `@${dataRowNumber(set.text, f, line)}$${j + 1}` : lhs}=${rhs.trim()}`;
+  const r = recalc(lines.join('\n'), f.tblfm[0], {});
+  if (r.error) return { text: set.text, error: r.error };
+  const out = r.text.split('\n');
+  out[f.tblfm[0]] = kept;
+  return { text: out.join('\n') };
+}
+
+const lhsOf = (source) => source.slice(0, source.indexOf('=')).trim();
 const isColumnLhs = (lhs) => /^\$[-+]?[\w<>#]+$/.test(lhs);
 const isNamedLhs = (lhs) => /^\$[A-Za-z_]\w*$/.test(lhs);
 const isRelativeLhs = (lhs) => /^@[-+I<>]/.test(lhs);
 
+const lhsRank = (l) => (isRelativeLhs(l) ? 0 : isNamedLhs(l) ? 3 : isColumnLhs(l) ? 1 : 2);
+/** The order Org keeps formulas in: row targets, columns, fields and names, each by their numbers. */
+function formulaOrder(a, b) {
+  if (lhsRank(a) !== lhsRank(b)) return lhsRank(a) - lhsRank(b);
+  if (lhsRank(a) !== 0) {
+    const x = (a.match(/\d+/g) ?? []).map(Number); const y = (b.match(/\d+/g) ?? []).map(Number);
+    for (let k = 0; k < Math.max(x.length, y.length); k++) if ((x[k] ?? -1) !== (y[k] ?? -1)) return (x[k] ?? -1) - (y[k] ?? -1);
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** The text C-c ' edits. Formulas come in the order: row targets (@>$2, @I$1), column formulas, single fields and ranges (@2$3), named fields. */
 export function editorText(text, line) {
   const list = formulasOf(text, line) ?? [];
-  const rank = (l) => (isRelativeLhs(l) ? 0 : isNamedLhs(l) ? 3 : isColumnLhs(l) ? 1 : 2);
-  const nums = (l) => (l.match(/\d+/g) ?? []).map(Number);
-  const byNumber = (a, b) => { const x = nums(a); const y = nums(b); for (let k = 0; k < Math.max(x.length, y.length); k++) if ((x[k] ?? -1) !== (y[k] ?? -1)) return (x[k] ?? -1) - (y[k] ?? -1); return a < b ? -1 : a > b ? 1 : 0; };
-  const sorted = [...list].sort((a, b) => rank(a.lhs) - rank(b.lhs) || (rank(a.lhs) === 0 ? (a.lhs < b.lhs ? -1 : a.lhs > b.lhs ? 1 : 0) : byNumber(a.lhs, b.lhs)));
+  const sorted = [...list].sort((a, b) => formulaOrder(a.lhs, b.lhs));
   const out = [];
   let headed = false;
   for (const f of sorted) {
-    const r = rank(f.lhs);
+    const r = lhsRank(f.lhs);
     const head = r === 0 || (r === 2 && !headed) ? '# Field and Range Formulas' : r === 1 ? '# Column Formulas' : r === 3 ? '# Named Field Formulas' : null;
     if (head && !out.includes(head)) { if (out.length) out.push(''); out.push(head); }
     headed = true;
@@ -193,11 +234,11 @@ export function installFormulas(text, line, edited) {
   const items = [];
   const seen = new Set();
   for (const l of edited.split('\n')) {
-    const m = /^\s*(@[-+I<>0-9$.]+|\$[-\w<>#]+)\s*=\s*(\S.*?)\s*$/.exec(l);
+    const m = /^\s*(@[-+I<>0-9$.]+|\$[-\w<>#]+)\s*=\s*(\S.*?)\s*$/.exec(l.replace(/^(\s*)([A-Za-z]{1,2}(?:\d+|&))(?=\s*=)/, (_, s, ref) => s + fromLetters(ref)));
     if (!m || l.trim().startsWith('#')) continue;
     if (seen.has(m[1])) return { text, error: `Double definition of formula for ${m[1]}` };
     seen.add(m[1]);
-    items.push(`${m[1]}=${m[2]}`);
+    items.push(`${m[1]}=${fromLetters(m[2])}`);
   }
   const lines = text.split('\n');
   const next = `#+TBLFM: ${items.join('::')}`;
@@ -227,6 +268,7 @@ function rectOf(text, a, b) {
 export function copyRectangle(text, a, b, cut = false) {
   const r = rectOf(text, a, b);
   if (!r) return null;
+  const last = Math.max(a.line, b.line) + 1; // the cursor goes to the line after the cells (conformance 0.1.258 copy-tree, cut-tree)
   const clip = [];
   const t = editTable(text, a.line, (rows) => {
     let row = 0;
@@ -240,14 +282,14 @@ export function copyRectangle(text, a, b, cut = false) {
       return cut ? cells.map((c, j) => (j >= r.cols[0] && j <= r.cols[1] ? '' : c)) : cells;
     });
   });
-  return { clip, text: cut ? t.text : text };
+  return { clip, text: cut ? t.text : text, line: last };
 }
 
 /** org-table-paste-rectangle: the cells go in from the field at the cursor; rows and columns are added when they run past the table. */
 export function pasteRectangle(text, line, col, clip) {
   if (!clip || !clip.length) return { text, error: 'First cut/copy a region to paste!' };
   const at = fieldIndex(text, line, col);
-  if (!at) return { text, error: 'Not in table' };
+  if (!at || !inDataField(text, line, col)) return { text, error: 'Not in table data field' };
   const t = editTable(text, line, (rows) => {
     const out = rows.map((r) => (r === null ? null : [...r]));
     const dataAt = out.map((r, i) => (r === null ? -1 : i)).filter((i) => i >= 0);
@@ -259,16 +301,19 @@ export function pasteRectangle(text, line, col, clip) {
     });
     return out;
   });
-  return { text: t.text, line: t.start + at.row - 1 };
+  let k = 0; let to = line;
+  const rows = t.text.split('\n');
+  for (let i = t.start; i <= line; i++) if (!/^\s*\|-/.test(rows[i])) { k++; to = i; }
+  return { text: t.text, line: to, field: at.field };
 }
 
 const MARK_CYCLE = { '': '#', '#': '*', '*': '' };
 
 /** org-table-rotate-recalc-marks: the mark in the first column of the row goes ' ' to '#' to '*' and back; a table with no marks column gets one. */
-export function rotateMark(text, line) {
+export function rotateMark(text, line, col = 0) {
   const at = fieldIndex(text, line, 0);
   if (!at) return { text, error: 'Not in table' };
-  if (at.rule) return { text, error: 'Not in table data field' };
+  if (at.rule) return { text, line, col, error: 'Not at a table data line' };
   const marked = toLisp(text, line).some((r) => r !== 'hline' && ['#', '*', '!', '^', '_', '$', '/'].includes(r[0]));
   const r = editTable(text, line, (rows) => {
     let row = 0;
@@ -280,5 +325,20 @@ export function rotateMark(text, line) {
       return own;
     });
   });
-  return { text: r.text, line };
+  const s = r.text.split('\n')[line];
+  if (marked) return { text: r.text, line, col: Math.min(col, s.length) };
+  // a new first column moves every column one on, in the formulas too, and the cursor stays in its field (conformance 0.1.257 recalc-mark)
+  const field = col <= text.split('\n')[line].indexOf('|') ? 0 : (fieldIndex(text, line, col)?.field ?? 0) + 1;
+  let bar = -1;
+  for (let i = 0; i <= field; i++) bar = s.indexOf('|', bar + 1);
+  return { text: shiftColumns(r.text, line, 1), line, col: bar < 0 || bar + 2 > s.length ? s.length : bar + 2 };
+}
+
+/** The column numbers from `from` on in the table's formulas, moved by `by`. */
+export function shiftColumns(text, line, from, by = 1) {
+  const t = formulaLines(text, line);
+  if (!t) return text;
+  const lines = text.split('\n');
+  for (const n of t.tblfm) lines[n] = lines[n].replace(/\$(\d+)/g, (all, k) => (Number(k) >= from ? `$${Number(k) + by}` : all));
+  return lines.join('\n');
 }

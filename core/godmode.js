@@ -47,6 +47,7 @@ export function createGod() {
       else ctrl = !pending; // a digit or punctuation: controlled at the start of a sequence, as typed after a prefix
       if (!meta && !st.literal && k === '/' && armed) return { kind: 'chord', chord: 'C-?' };
       if (!meta && !st.literal && k === 'f' && !pending) st.armed = true;
+      if (st.literal && pending && !meta && /[^\w\s]/.test(k) && accepts?.(k) && accepts(`C-${k}`)) ctrl = true; // both C-c , and C-c C-, exist: SPC picks the second
       let chord = ctrl || meta ? chordOf({ key: k, ctrl, meta }) : k;
       if (accepts && pending && !meta && chord && !accepts(chord)) {
         const other = ctrl ? k : chordOf({ key: k, ctrl: true });

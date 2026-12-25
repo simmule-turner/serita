@@ -119,7 +119,7 @@ function run(text, p, f) {
   return { pos: w.s.pt };
 }
 /** C-M-a in Org: the start of the element at point, or of the one before it when point is already there; a number repeats it, and a negative one moves forward over that many elements. */
-export function orgBeginningOfDefun(text, p, n = 1) { return run(text, p, (w) => w.step(n || 1)); }
+export function orgBeginningOfDefun(text, p, n = 1) { return run(text, p, (w) => w.step(n)); }
 /** C-M-e in Org: the end of the element at point; a number repeats it. A negative number goes back to the start of an earlier element. */
 export function orgEndOfDefun(text, p, n = 1) { return run(text, p, (w) => w.endOfDefun(n)); }
 /**
@@ -197,4 +197,40 @@ export function orgMarkDefun(text, p, n = 1, from = null) {
     end = x.pos;
   }
   return { begin, end };
+}
+
+/**
+ * C-M-h in Org with a count of 0 or less (conformance 0.1.261), as { begin, end } or { error, pos }. A count of -1 marks from the start of the element at or before point to
+ * its end, and each one more takes in the element before; 0 leaves point at the blank lines the element ends with, or where it ends. `from` is a region that is marked already:
+ * its start moves back and its end stays.
+ */
+export function orgMarkDefunBack(text, p, n, from = null) {
+  const top = parseTree(text).children[0];
+  const upTo = (b) => { b = lineStartOf(text, b); while (b > 0 && text[b - 1] === '\n' && (b === 1 || text[b - 2] === '\n')) b = lineStartOf(text, b - 1); return b; }; // with the blank lines before it
+  if (!from && p > 1 && text.slice(p - 2, p) === '\n\n' && text[p] !== '\n' && top?.type === 'section' && p < top.end && top.end < text.length) return { error: 'Cannot move further up', pos: top.end };
+  let start; let end; let left = -n;
+  if (from) { start = from.begin; end = from.end; } else {
+    const a = orgBeginningOfDefun(text, p);
+    if (a.error) return a;
+    const e = orgEndOfDefun(text, a.pos);
+    if (e.error) return e;
+    if (n === 0) {
+      const indent = (at) => /^( *)(?:[-+]|\d+[.)]) /.exec(text.slice(lineStartOf(text, at)))?.[1].length ?? -1;
+      let q = e.pos;
+      if (indent(a.pos) >= 0 && indent(q) > indent(a.pos)) { // the text of an item that has items of its own: to the end of the list
+        while (q < text.length && (indent(q) >= 0 || /^ +\S/.test(text.slice(q)))) q = text.indexOf('\n', q) + 1 || text.length;
+        while (text[q] === '\n') q++;
+      }
+      return { begin: upTo(q), end: e.pos };
+    }
+    const far = orgBeginningOfDefun(text, p, left); // from a heading the way up may be shorter than the count
+    if (far.error) return far;
+    start = upTo(a.pos); end = e.pos; left--;
+  }
+  for (; left > 0; left--) {
+    const x = orgBeginningOfDefun(text, start);
+    if (x.error) return { error: x.error, pos: from ? start : x.pos };
+    start = upTo(x.pos);
+  }
+  return { begin: start, end };
 }

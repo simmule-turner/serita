@@ -1,7 +1,7 @@
 // The sexp keys of Emacs in Org mode: C-M-f, C-M-b, C-M-k, C-M-@ and C-M-SPC, C-M-d, C-M-u, C-M-n, C-M-p, and C-M-t.
 // A sexp is a run of word and symbol characters, a string in double quotes, or a bracketed group; spaces and punctuation between them are skipped.
 // Pure functions over the text and the offset of point; each returns { text, pos } (plus `mark` or `killed`) or { error, pos }.
-import { dragElement, elementAt } from './elements.js';
+export { transposeElement } from './elements.js';
 
 const PAIRS = { '(': ')', '[': ']', '{': '}', '<': '>' };
 const CLOSERS = new Set(Object.values(PAIRS));
@@ -104,42 +104,43 @@ export function forwardList(text, p, n = 1) {
 }
 export const backwardList = (text, p, n = 1) => forwardList(text, p, -n);
 
-/** C-M-d (down-list): just inside the next opening bracket. */
+/** The offset of the bracket that stands alone, or the first one when `down`, going back from `at`: one that opens (`up`) or closes (`down`); -1 when there is none. */
+function scanBack(text, at, down) {
+  let depth = 0;
+  for (let i = at; i > 0; i--) {
+    const c = text[i - 1];
+    if (c === '"') { let j = i - 2; while (j >= 0 && !(text[j] === '"' && text[j - 1] !== '\\')) j--; if (j < 0) return -1; i = j + 1; } else if (CLOSERS.has(c)) { if (down) return i - 1; depth++; }
+    else if (PAIRS[c]) { if (down) return -1; if (depth === 0) return i - 1; depth--; }
+  }
+  return -1;
+}
+function scanOn(text, at, down) {
+  let depth = 0;
+  for (let i = at; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') { const e = stringEnd(text, i); if (e < 0) return -1; i = e - 1; } else if (CLOSERS.has(c)) { if (down) return -1; if (depth === 0) return i; depth--; } else if (PAIRS[c]) { if (down) return i; depth++; }
+  }
+  return -1;
+}
+
+/** C-M-d (down-list): just inside the next opening bracket, or with a negative number inside the closing one before. Going too deep leaves point at the last one reached. */
 export function downList(text, p, n = 1) {
   let at = p;
-  for (let k = 0; k < n; k++) {
-    let i = at;
-    for (; i < text.length; i++) {
-      if (text[i] === '"') { const e = stringEnd(text, i); if (e < 0) break; i = e - 1; } else if (CLOSERS.has(text[i])) { i = text.length; break; } else if (PAIRS[text[i]]) break;
-    }
-    if (i >= text.length) return { error: 'At bottom level', pos: p };
-    at = i + 1;
+  for (let k = 0; k < Math.abs(n); k++) {
+    const i = n > 0 ? scanOn(text, at, true) : scanBack(text, at, true);
+    if (i < 0) return { error: 'At bottom level', pos: at };
+    at = n > 0 ? i + 1 : i;
   }
   return { text, pos: at };
 }
 
-/** C-M-u (backward-up-list): the opening bracket of the group around point. */
+/** C-M-u (backward-up-list): the opening bracket of the group around point, or with a negative number just after the closing one. */
 export function backwardUpList(text, p, n = 1) {
   let at = p;
-  for (let k = 0; k < n; k++) {
-    let depth = 0; let i = at;
-    for (; i > 0; i--) {
-      const c = text[i - 1];
-      if (c === '"') { let j = i - 2; while (j >= 0 && !(text[j] === '"' && text[j - 1] !== '\\')) j--; if (j < 0) { i = 0; break; } i = j + 1; } else if (CLOSERS.has(c)) depth++;
-      else if (PAIRS[c]) { if (depth === 0) break; depth--; }
-    }
-    if (i <= 0) return { error: 'At top level', pos: p };
-    at = i - 1;
+  for (let k = 0; k < Math.abs(n); k++) {
+    const i = n > 0 ? scanBack(text, at, false) : scanOn(text, at, false);
+    if (i < 0) return { error: 'At top level', pos: at };
+    at = n > 0 ? i : i + 1;
   }
   return { text, pos: at };
-}
-
-/** C-M-t (org-transpose-element): the element at point (the next one when point is on blank lines) swaps with the one before it; point goes after both. */
-export function transposeElement(text, p) {
-  let at = p;
-  while (at < text.length && /\s/.test(text[at])) at++;
-  const el = elementAt(text, at);
-  const r = dragElement(text, at, -1);
-  if (r.error) return { error: r.error, pos: at };
-  return { text: r.text, pos: r.text.length - (text.length - (el ? el.end : text.length)) };
 }

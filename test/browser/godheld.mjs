@@ -11,7 +11,7 @@ await page.evaluate(() => document.getElementById('btn-view').click());
 await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click(); await page.waitForTimeout(300);
 const title = () => page.evaluate(() => document.querySelector('.sheet h2')?.textContent ?? 'none');
 const run = async (query) => {
-  await page.click('#btn-menu'); await page.getByRole('button', { name: 'Commands', exact: true }).click(); await page.waitForTimeout(200);
+  await page.click('#btn-menu'); await page.locator('#layer').getByRole('button', { name: 'Commands', exact: true }).click(); await page.waitForTimeout(200);
   await page.locator('input[aria-label="Search commands"]').fill(query); await page.waitForTimeout(150);
   await page.locator('.palette .item').first().click(); await page.waitForTimeout(350);
   return title();

@@ -15,22 +15,22 @@ test('next and previous visible heading skip hidden ones and run off the ends wi
 });
 // Expected values are what Emacs 30.1 gave (conformance v0.1.120, x15-hm-*, x15-cm-*, x15-st-*).
 test('same-level motion stays on the heading when there is no sibling, and says nothing', () => {
-  assert.equal(sameLevelHeading(heads, 2, 1), 3);
-  assert.equal(sameLevelHeading(heads, 3, -1), 2);
-  assert.equal(sameLevelHeading(heads, 0, 1), 5);
-  assert.equal(sameLevelHeading(heads, 3, 1), 3);
-  assert.equal(sameLevelHeading(heads, 2, -1), 2);
-  assert.equal(sameLevelHeading(heads, 5, 1), 5);
-  assert.equal(sameLevelHeading(heads, 1, -1), 0);
+  assert.deepEqual(sameLevelHeading(heads, 2, 1), { line: 3 });
+  assert.deepEqual(sameLevelHeading(heads, 3, -1), { line: 2 });
+  assert.deepEqual(sameLevelHeading(heads, 0, 1), { line: 5 });
+  assert.deepEqual(sameLevelHeading(heads, 3, 1), { line: 3 });
+  assert.deepEqual(sameLevelHeading(heads, 2, -1), { line: 2 });
+  assert.deepEqual(sameLevelHeading(heads, 5, 1), { line: 5 });
+  assert.deepEqual(sameLevelHeading(heads, 1, -1), { line: 0 });
   const pre = analyze('pre\n* A\n').heads;
-  assert.equal(sameLevelHeading(pre, 0, 1), 1);
-  assert.equal(sameLevelHeading(pre, 0, -1), null);
+  assert.deepEqual(sameLevelHeading(pre, 0, 1), { line: 1 });
+  assert.deepEqual(sameLevelHeading(pre, 0, -1), { edge: 'start' });
 });
 test('up goes to the parent of the heading the cursor is in', () => {
-  assert.equal(upHeading(heads, 4), 3);
-  assert.equal(upHeading(heads, 2), 0);
-  assert.throws(() => upHeading(heads, 1), /Already at top level of the outline/);
-  assert.throws(() => upHeading(analyze('pre\n* A\n').heads, 0), /^Error: Before first heading$/);
+  assert.deepEqual(upHeading(heads, 4), { line: 3 });
+  assert.deepEqual(upHeading(heads, 2), { line: 0 });
+  assert.deepEqual(upHeading(heads, 1), { line: 0, error: 'Already at top level of the outline' });
+  assert.deepEqual(upHeading(analyze('pre\n* A\n').heads, 0), { line: 0, error: 'Before first heading' });
 });
 test('toggle comment puts COMMENT after the keyword and priority and takes it out again', () => {
   assert.equal(toggleComment('* Title', 0).text, '* COMMENT Title');

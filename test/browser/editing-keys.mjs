@@ -51,6 +51,9 @@ await section('Come back to a place', (t) => t.indexOf('Total'), 'M-x "point-to-
 await section('Let a macro ask before each change', first, 'Esc x ( x SPC q Esc "DONE " Esc n a x ) u 2 x e y n');
 await section('Correct a macro step by step', first, 'Esc x ( Esc "ab" Esc n a x ) Esc M-x "kmacro-step-edit-macro" RET y n y y Esc x e Esc');
 await section('Collect pieces in one register', () => [0, 4], 'Esc x r s a', (t) => [t.indexOf('blue'), t.indexOf('blue') + 4], 'M-x "append-to-register" RET a', (t) => t.indexOf('Both: ') + 6, 'Esc x r i a');
+await section('Put lines in a drawer', (t) => t.indexOf('Called'), 'C-SPC', (t) => t.indexOf('Paid') - 1, 'Esc c x SPC d "CALLS" RET');
+await section('Mark words', (t) => t.indexOf('blue'), 'M-@ M-@ C-w');
+await section('List the lines that match', first, 'M-s o "milk" RET C-n C-n RET "fresh "');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

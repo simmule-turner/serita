@@ -41,7 +41,12 @@ const format = (name, value) => { // org-property-format: a padded name and the 
   let n = 0;
   return (formatNow() || '%-10s %s').replace(/%(-?)(\d*)s/g, (all, left, width) => { const v = n++ === 0 ? `:${name}:` : value; return width ? (left ? v.padEnd(+width) : v.padStart(+width)) : v; }).trimEnd();
 };
-const indentFor = (h) => (adaptNow() === 't' ? ' '.repeat(h.level + 1) : ''); // org-adapt-indentation t: the drawer sits under the heading text
+/** org-adapt-indentation t and headline-data: the drawer sits under the heading text, or in line with the planning line when there is one (conformance 0.1.259). */
+const indentFor = (h, lines) => {
+  if (adaptNow() !== 't' && adaptNow() !== "'headline-data" && adaptNow() !== 'headline-data') return '';
+  const plan = lines?.[h.line + 1]?.text ?? '';
+  return /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(plan) ? /^[ \t]*/.exec(plan)[0] : ' '.repeat(h.level + 1);
+};
 
 /** The [name, value] pairs of the lines in a drawer. */
 export function pairsIn(lines, d) {
@@ -67,7 +72,7 @@ export function fileDrawerOf(lines) {
 function place(text, line, lines) {
   if (line === null) return { d: fileDrawerOf(lines), ind: '' };
   const { h } = headOf(text, line);
-  return { d: drawerOf(lines, h), ind: indentFor(h) };
+  return { d: drawerOf(lines, h), ind: indentFor(h, lines) };
 }
 
 /** Every property name used in the text, for completion. */

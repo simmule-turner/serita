@@ -78,10 +78,10 @@ test('preamble lines come before the first headline', () => {
   assert.equal(r.children[0].value, 'x');
 });
 
-test('a block hides headline-looking lines; an unterminated block does not', () => {
-  const a = parse('#+begin_src js\n* x\n#+end_src\n').root.children;
+test('a headline-looking line in a block is a heading, unless a comma is before it', () => {
+  const a = parse('#+begin_src js\n,* x\n#+end_src\n').root.children;
   assert.deepEqual(a.map((n) => n.type), ['block-begin', 'block-line', 'block-end']);
-  const b = parse('#+begin_src js\n* x\n').root.children;
+  const b = parse('#+begin_src js\n* x\n#+end_src\n').root.children;
   assert.equal(b[0].type, 'text');
   assert.equal(b[1].type, 'headline');
 });

@@ -331,7 +331,7 @@ export function normalizeFile(link, dir) {
  */
 export function insertPlan(text, line, col, region = null) {
   const lines = text.split('\n');
-  const hit = scanLine(lines[line] ?? '').find((o) => ['bracket', 'angle', 'plain'].includes(o.kind) && col >= o.start && col < o.end);
+  const hit = scanLine(lines[line] ?? '').find((o) => ['bracket', 'angle', 'plain'].includes(o.kind) && col >= o.start && (col < o.end || (o.kind === 'bracket' && col === o.end))); // the place just after a link is on it too
   if (hit && !region) {
     const base = offsetOf(lines, line, 0);
     const raw = hit.raw ?? `${hit.type}:${hit.path}`;

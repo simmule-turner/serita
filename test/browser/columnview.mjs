@@ -15,6 +15,7 @@ for (const mode of ['text', 'outline']) {
   const setMode = async (m) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': v, 'view.emacsKeys': 'true' })), m); await page.reload(); await page.waitForSelector('.tab.current'); };
   await setMode('text');
   await page.fill('#editor', DOC);
+  await page.evaluate((n) => document.getElementById('editor').setSelectionRange(n, n), DOC.indexOf('TODO A')); // the view holds the entry at the cursor and those below it
   await page.waitForTimeout(700);
   if (mode === 'outline') { await setMode('outline'); await page.waitForSelector('#outline .ol-head'); }
   if (mode === 'text') { await page.keyboard.press('Alt+x'); await page.keyboard.type('org-columns'); await page.keyboard.press('Enter'); }

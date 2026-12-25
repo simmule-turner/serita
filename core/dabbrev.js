@@ -3,7 +3,7 @@
 // and then the other open tabs, the one visited last first, each from its start, as Emacs reads its other buffers.
 // The word before point is made of letters, digits, - and _ ; after a space or other punctuation it is the word before it together with what follows.
 // Candidates come nearest first backward from the word, then forward from point, each only once. The case of the typed word decides the case of
-// the result: all lowercase gives lowercase, a capital first letter capitalizes, all capitals gives capitals.
+// the result: all lowercase gives lowercase, a capital first letter capitalizes, all capitals (a single one too) gives capitals.
 
 const WORD = /[\p{L}\p{N}_-]/u;
 const isWord = (c) => c !== undefined && WORD.test(c);
@@ -56,7 +56,7 @@ export function candidates(text, abbrev, start, from, others = []) {
 /** The expansion in the case of the abbreviation. */
 export function caseOf(abbrev, word) {
   if (/\p{Lu}/u.test(abbrev)) {
-    if (abbrev.length > 1 && abbrev === abbrev.toUpperCase()) return word.toUpperCase();
+    if (abbrev === abbrev.toUpperCase()) return word.toUpperCase();
     if (/^\p{Lu}[^\p{Lu}]*$/u.test(abbrev)) return word[0].toUpperCase() + word.slice(1).toLowerCase();
     return word;
   }

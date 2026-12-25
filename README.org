@@ -18,7 +18,7 @@ Serita is made for the phone first: tap a heading, a line, a table cell or a lis
 View switches between the Outline view, which you work on by touch, and the Text view, which shows the raw Org text and answers to Emacs keys.
 
 ** The toolbar and the menu
-The toolbar has Files and Save at the left, Find in the middle, and View and Menu at the right. Each file is a tab; the × closes it. Saving is manual.
+The toolbar has Files, Save, Agenda (the menu of ~C-c a~) and Commands (~M-x~) at the left, and Find, View and Menu at the right. Each file is a tab; the × closes it. Saving is manual.
 
 The Main Menu lists Commands, Export, Import, Settings and Info. Help, at the bottom, opens this README in a read-only tab; Debug opens the debug log directly.
 
@@ -82,7 +82,7 @@ Diffs shows what differs. Merge lists each difference with a box for your side a
 Example: ~contents.org~.
 
 ** Views
-View switches between Outline and Text; both show the same document and the same folding.
+View switches the tab between Outline and Text; both show the same document and the same folding. Each tab keeps its own view, cursor and scrolling, and a new tab opens in the view you chose last.
 
 The Outline view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Text view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
 
@@ -194,10 +194,14 @@ In the Text view, with the cursor in a table:
 | M-left, M-right     | moves the column                     |
 | M-S-up, M-S-down    | deletes or inserts a row             |
 | M-S-left, M-S-right | deletes or inserts a column          |
+| S-arrows            | swaps the field with its neighbor    |
+| M-a, M-e            | start or end of the field            |
 | C-c -               | adds a horizontal line               |
 | C-c RET             | adds one and moves below it          |
 | C-c C-c             | aligns the table                     |
 | C-c ?               | shows the field's coordinates        |
+| C-c TAB             | narrows the column, or widens it     |
+| C-c }               | numbers the rows and columns         |
 | C-c ^               | sorts the rows by the column         |
 | C-c C-x M-w         | copies the selected cells            |
 | C-c C-x C-w         | cuts them                            |
@@ -205,9 +209,9 @@ In the Text view, with the cursor in a table:
 | C-#                 | steps the row's mark: blank, #, *    |
 |---------------------+--------------------------------------|
 
-C-c ^ sorts between horizontal lines and asks for the order: a, n or t for alphabetic, numeric or time, and a capital letter for the reverse. TAB in the last field adds a row. Each command is also in the palette by name, such as ~org-table-insert-row~ or ~org-table-transpose-table-at-point~, for a keyboard without Meta.
+C-c ^ sorts between horizontal lines and asks for the order: a, n or t for alphabetic, numeric or time, and a capital letter for the reverse. TAB in the last field adds a row. Row and column numbers in the ~#+TBLFM:~ lines follow a row or column that moves. Each command is also in the palette by name, such as ~org-table-insert-row~ or ~org-table-transpose-table-at-point~, for a keyboard without Meta.
 
-C-c | makes a table: it asks for a size such as ~3x4~, or turns the selected lines into rows, splitting at tabs, commas or spaces.
+C-c | makes a table: it asks for a size such as ~3x4~, or turns the selected lines into rows, splitting at tabs, commas or spaces. In a row, the fields before the cursor and the new rows become one table.
 
 A mark in a row's first column says how formulas treat it. Once a table has marks, a column formula fills only the rows marked ~#~ or ~*~ when you recalculate the whole table. A row marked ~#~ is also recalculated on TAB, S-TAB, RET and C-c C-c. C-c * skips rows marked ~!~, ~^~, ~_~, ~$~ or ~/~.
 
@@ -330,8 +334,9 @@ Keys:
 |-----------+------------------------------------------------------------|
 | C-c *     | recalculates the row                                       |
 | C-u C-c * | the table; C-u C-u until nothing changes                   |
-| C-c =     | sets the column's formula                                  |
+| C-c =     | sets the column's formula and calculates this field        |
 | C-u C-c = | sets the field's; empty removes it                         |
+| B3, B&    | typed in a formula: @3$2, and column B of the same row     |
 | C-c '     | edits all formulas in one sheet, one ~$3 = $1+$2~ per line |
 | C-c }     | shows row and column numbers on the Outline view's tables  |
 | C-c {     | formula debugging on or off (see below)                    |
@@ -530,7 +535,7 @@ Example: ~search-replace.org~.
 C-M-s and C-M-r search forward and backward for an Emacs regexp; M-r inside a search switches between plain and regexp. The prompt reads ~Regexp I-search:~.
 
 ** Replace
-M-% replaces text, and C-M-% a regexp, where ~\&~ is the match, ~\1~ a group and ~\#~ the count. Answer each match, by key or button:
+M-% replaces text, and C-M-% a regexp, where ~\&~ is the match, ~\1~ a group and ~\#~ the count, from the cursor on or in the region. Answer each match, by key or button:
 |--------+-----------------------------|
 | Key    | Does                        |
 |--------+-----------------------------|
@@ -591,7 +596,7 @@ A match for C-c / m, which also counts inherited tags:
 
 For C-c / p, a value in braces such as ~{2:.*}~ is a regexp, and an empty value finds entries without the property.
 
-Trees tagged ARCHIVE stay folded when you cycle. C-TAB opens one anyway, ~org-cycle-open-archived-trees~ set to t opens them all as usual, and C-u C-u TAB shows everything.
+Trees tagged ARCHIVE stay folded when you cycle. C-c C-TAB opens one anyway, ~org-cycle-open-archived-trees~ set to t opens them all as usual, and C-u C-u TAB shows everything.
 
 Example: ~match-queries.org~.
 
@@ -602,6 +607,8 @@ Example: ~match-queries.org~.
 | C-c C-s                  | schedules the heading                    |
 | C-c C-d                  | sets its deadline                        |
 | C-u C-c C-s, C-u C-c C-d | takes the date away and logs it          |
+| C-u C-u C-c C-s          | sets a delay before it shows (~-2d~)     |
+| C-u C-u C-c C-d          | sets how early the deadline warns        |
 | C-c .                    | inserts a timestamp, or changes this one |
 | C-c !                    | the same, inactive                       |
 | C-c C-y                  | says how long a date range lasts         |
@@ -609,7 +616,7 @@ Example: ~match-queries.org~.
 | S-left, S-right          | moves the date a day                     |
 |--------------------------+------------------------------------------|
 
-The part at the cursor is a year, month, day, hour, minute, or a repeater's number or unit; on a bracket, S-up and S-down switch between active and inactive, as M-x org-toggle-timestamp-type does. C-u 3 S-up changes it by 3. Changing a timestamp keeps its repeater but drops its time; with C-u the prompt shows the time and keeps one.
+The part at the cursor is a year, month, day, hour, minute, or a repeater's number or unit; on a bracket, S-up and S-down switch between active and inactive, as M-x org-toggle-timestamp-type does. C-u 3 S-up changes it by 3. RET at the prompt keeps the date and the time; another date keeps the repeater and drops the time, and with C-u the prompt shows the time and keeps one. C-u C-u C-c . puts in the time now without asking. With C-c C-s and C-c C-d a new date keeps the repeater and the warning period.
 
 The date prompt takes:
 |-------------------------+------------------------------------------|
@@ -725,7 +732,7 @@ Summaries go after the property, in braces:
 
 A heading with children shows their summary, and writes it to its own property when it has one. Special columns: ITEM, TODO, PRIORITY, TAGS, ALLTAGS, CLOCKSUM, DEADLINE, SCHEDULED, CLOSED, TIMESTAMP, TIMESTAMP_IA, FILE, CATEGORY.
 
-C-c C-x C-c (~org-columns~) shows the entries as a table with those columns, for the whole file or for the heading that has a COLUMNS property. Tap a cell, then:
+C-c C-x C-c (~org-columns~) shows the entries as a table with those columns, for the entry at the cursor and those below it, or from the heading above it that has a COLUMNS property. Above the first heading, or with C-u, they are those of the whole file; Commands, Column view of the file, does the same. Tap a cell, then:
 |----------------+----------------------------------|
 | Button         | Does                             |
 |----------------+----------------------------------|
@@ -736,12 +743,28 @@ C-c C-x C-c (~org-columns~) shows the entries as a table with those columns, for
 | Quit           | closes the table                 |
 |----------------+----------------------------------|
 
+Tap a column's title twice for its allowed values, and to move, insert or delete the column; the file's ~#+COLUMNS:~ line follows. With a keyboard:
+|---------------------+------------------------------------|
+| Key                 | Does                               |
+|---------------------+------------------------------------|
+| arrows              | move among the cells               |
+| n p, S-right S-left | next and previous allowed value    |
+| 1 to 9, 0           | the first to ninth, the tenth      |
+| e v a               | edit; show; edit the allowed ones  |
+| > <                 | wider, narrower                    |
+| M-right, M-left     | moves the column                   |
+| M-S-right, M-S-left | inserts or deletes a column        |
+| C-c C-t             | changes the TODO state             |
+| o c                 | the top entries only; all of them  |
+| g q                 | reads the file again; closes       |
+|---------------------+------------------------------------|
+
 The allowed values come from a property such as =Effort_ALL=, a =#+PROPERTY: Effort_ALL= line, the TODO keywords or the priorities. The sum of a heading with children cannot be edited.
 
 Example: ~column-view.org~.
 
 ** Effort
-C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:00~, ~2h~, ~30min~ or ~1d~. An empty answer leaves the property empty.
+C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:00~, ~2h~, ~30min~ or ~1d~. An empty answer leaves the property empty. C-c C-x E goes to the next of the values that ~Effort_ALL~ allows.
 
 Example: ~clocking.org~.
 
@@ -772,7 +795,7 @@ C-c C-z adds a note to the entry: a line ~- Note taken on [time]~ with your text
 
 Each is ~time~ for a line with the time, ~note~ to ask for a note as well, or ~nil~ for off. ~org-log-repeat~ starts at ~time~ and the others at off. Saving an empty note adds the line alone; Skip and the × add nothing. Leaving the done state takes ~CLOSED:~ away. When ~org-log-done~ is ~note~, the closing note takes the place of a repeating task's line.
 
-A file can choose for itself with ~#+STARTUP:~ words, which win over the settings: ~logdone~, ~lognotedone~ and ~nologdone~, the same for ~repeat~, ~reschedule~, ~redeadline~ and ~refile~, and ~logdrawer~ or ~nologdrawer~.
+A file can choose for itself with ~#+STARTUP:~ words, which win over the settings: ~logdone~, ~lognotedone~ and ~nologdone~, the same for ~repeat~, ~reschedule~, ~redeadline~ and ~refile~, and ~logdrawer~ or ~nologdrawer~. An entry and those below it can choose with the property ~:LOGGING:~, which takes the place of all of these: ~nil~ for no log lines, or words such as ~logdone~, ~lognoterepeat~ and ~WAIT(@)~.
 
 Log into drawer names the drawer, such as LOGBOOK, that holds the notes and log lines; empty leaves them in the text. Note when a clock stops asks for a note under the clock line.
 
@@ -781,7 +804,7 @@ Log into drawer names the drawer, such as LOGBOOK, that holds the notes and log 
 Example: ~logging.org~.
 
 ** Refile and archive
-C-c C-w lists the places the heading can go; tap one and the heading with its subtree moves there, as its last child. C-c M-w files a copy and keeps the original. In the Outline view, a heading's actions include Refile and Archive.
+C-c C-w lists the places the heading can go; tap one, or type part of its name and press RET, and the heading with its subtree moves there, as its last child. C-c M-w files a copy and keeps the original. In the Outline view, a heading's actions include Refile and Archive.
 
 Which headings are listed is set as ~init.el~ writes it, in Settings, Emacs, Refile targets:
 
@@ -797,6 +820,7 @@ A target is a file (~nil~ is this one, ~org-agenda-files~ the agenda files) with
 | org-refile-use-outline-path | shows each heading's path               |
 | org-reverse-note-order      | files as the first child                |
 | org-refile-use-cache        | keeps the list until Clear refile cache |
+| org-refile-keep             | leaves the entry where it was as well   |
 |-----------------------------+-----------------------------------------|
 
 |--------------------+-------------------------------------|
@@ -806,6 +830,7 @@ A target is a file (~nil~ is this one, ~org-agenda-files~ the agenda files) with
 | C-u C-c C-x C-a    | archives the finished entries below |
 | C-c C-x A          | moves it under an Archive sibling   |
 | C-c C-x a          | toggles the ARCHIVE tag             |
+| C-u C-c C-x a      | asks for each finished subtree      |
 |--------------------+-------------------------------------|
 
 An archived subtree goes to the file named in Settings, Emacs, Archive location: ~%s_archive::~ unless you change it, or ~::* Archived~ for a heading in the same file. Properties on the entry record when and where it came from. With C-u, each entry below that is not an open TODO goes, also one with no keyword, and the heading stays.
@@ -825,7 +850,7 @@ Archive inherited tags is No, Always or In same file. With Refile new headings o
 Example: ~refile-archive.org~.
 
 ** Capture
-C-c c (or Menu, Commands, Capture) lists the capture templates by key and description. Tap one, or type its key, answer its questions, edit the text, and Save files it into the template's target; Cancel drops it.
+C-c c (or Menu, Commands, Capture) lists the capture templates by key and description. C-u C-c c goes to the target of a template, C-u C-u C-c c to the last entry captured, and C-u 0 C-c c files at the cursor. Tap one, or type its key, answer its questions, edit the text, and Save (C-c C-c) files it into the template's target; Cancel (C-c C-k) drops it, and C-u C-c C-c files it and goes there.
 
 Emacs's own template, ~t~ Task, which files a TODO under Tasks, is there until you set your own; it files to ~.notes~ in your storage, since Emacs's ~~/.notes~ has no home folder here. A template is set as ~init.el~ writes it, in Settings, Emacs, Capture templates (Reset brings the default back):
 
@@ -848,18 +873,21 @@ Choose Serita in the browser's Share menu, tap the ~w~ template, add a note if y
 Capture templates can come from the init file (next section); ~add-to-list~ puts the newest template first, as in Emacs.
 
 The parts of a template:
-|-------------+-------------------------------------------------------|
-| Part        | Values                                                |
-|-------------+-------------------------------------------------------|
-| Type        | entry, item, checkitem, table-line, plain             |
-| Target      | file, file+headline, file+olp, file+function          |
-| Date target | file+datetree, file+weektree, file+olp+datetree       |
-| Place       | :prepend                                              |
-| Spacing     | :empty-lines, :empty-lines-before, :empty-lines-after |
-| Finish      | :immediate-finish, :prepare-finalize                  |
-| Date        | :tree-type week or month, :time-prompt                |
-| Clock       | :clock-in, :clock-keep, :clock-resume                 |
-|-------------+-------------------------------------------------------|
+|-------------+---------------------------------------------------------|
+| Part        | Values                                                  |
+|-------------+---------------------------------------------------------|
+| Type        | entry, item, checkitem, table-line, plain               |
+| Target      | file, file+headline, file+olp, file+function            |
+| Date target | file+datetree, file+weektree, file+olp+datetree         |
+| Live target | here, clock, id, function                               |
+| Place       | :prepend                                                |
+| Spacing     | :empty-lines, :empty-lines-before, :empty-lines-after   |
+| Finish      | :immediate-finish, :prepare-finalize, :jump-to-captured |
+| Date        | :tree-type week or month, :time-prompt                  |
+| Clock       | :clock-in, :clock-keep, :clock-resume                   |
+|-------------+---------------------------------------------------------|
+
+~(here)~ files at the cursor, ~(clock)~ under the entry being clocked, ~(id "ID")~ under the entry with that ID, and ~(function my-place)~ where your function, or a lambda, leaves point.
 
 A missing headline is made. A date tree files under year, month and day headings, and a week tree under ISO weeks; the ~+prompt~ forms ask for the date. ~:clock-in~ runs a clock while you capture, and ~:clock-resume~ then restarts the clock it interrupted.
 
@@ -880,7 +908,9 @@ Escapes in a template's text:
 | ~%^t~, ~%^T~, ~%^u~, ~%^U~ | asks for the date                 |
 | %<%Y-%m-%d>                | the date in a format              |
 | ~%^{Prompt}~               | asks a question                   |
+| ~%^{Name}p~                | asks for a property of the entry  |
 | %\1                        | repeats the first answer          |
+| \%                         | a percent sign                    |
 |----------------------------+-----------------------------------|
 
 Choices go after the question, as in ~%^{Prompt|a|b|c}~; the first is the default.
@@ -899,7 +929,7 @@ Settings, Emacs, Agenda files shows the list and adds files from any storage. A 
 
 Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
 
-Custom agenda (~org-agenda~ in the Commands palette) runs a command from ~org-agenda-custom-commands~ in the init file: tap its key and its blocks show one after another.
+Agenda menu (~org-agenda~ in the Commands palette) lists the views and your commands from ~org-agenda-custom-commands~ in the init file; tap one or type its key. C-c a and the key runs one at once.
 |-----------------+--------------------------------|
 | Block           | Shows                          |
 |-----------------+--------------------------------|
@@ -1075,14 +1105,19 @@ Mark turns a tap into a mark, and All and None mark every row or none. Act on N 
 On a keyboard, B opens the same list. C-u before B makes s and d take the date away, and S use weekdays only. Example: ~weekly-review.org~.
 
 From the Text view:
-|---------+---------------|
-| Key     | Opens         |
-|---------+---------------|
-| C-c a a | the agenda    |
-| C-c a t | the TODO list |
-| C-c a m | a tags match  |
-| C-c a s | a search      |
-|---------+---------------|
+|---------+------------------------------|
+| Key     | Shows                        |
+|---------+------------------------------|
+| C-c a a | the agenda                   |
+| C-c a t | the TODO list                |
+| C-c a T | the TODO list of one keyword |
+| C-c a m | a tags match                 |
+| C-c a M | a tags match, TODO only      |
+| C-c a s | a search                     |
+| C-c a S | a search, TODO only          |
+| C-c a # | the stuck projects           |
+| C-c a n | the agenda and the TODO list |
+|---------+------------------------------|
 
 Example: ~weekly-review.org~.
 
@@ -1176,9 +1211,9 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 |----------------------+----------------------------------------------------------------|
 | n p                  | next and previous entry                                        |
 | C-c C-n, C-c C-p     | next and previous day                                          |
-| RET                  | goes to the entry                                              |
+| RET, TAB             | goes to the entry: to its timestamp, to its title              |
 | t , + -              | TODO state; priority; raise or lower it                        |
-| : T                  | sets the tags; shows them                                      |
+| : C-c C-c T          | sets the tags; shows them                                      |
 | e z                  | effort; note                                                   |
 | S-right, S-left      | moves the date a day; C-u by an hour                           |
 | > C-c C-s C-c C-d    | asks for the date; schedule; deadline                          |
@@ -1193,6 +1228,8 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | D G [ !              | diary, time grid, inactive timestamps, deadlines               |
 | r g                  | makes the agenda again                                         |
 | s c k q              | save, calendar, capture, close                                 |
+| C-/                  | undoes the last change made from the agenda                    |
+| C-c C-x C-c          | shows the entries in columns; e changes a value, q goes back   |
 | E                    | the first lines of each entry; 3 E for three lines             |
 | SPC, DEL             | shows the entry in a pane, then scrolls it; scrolls back      |
 | F o                  | keeps the pane on the highlighted entry; closes it            |
@@ -1204,7 +1241,13 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | i                    | adds a diary entry for the day                                 |
 |----------------------+----------------------------------------------------------------|
 
+C-/ takes back what the agenda's keys and bulk actions did, the last step first and in every file it touched. After any other key it does the change again. What you typed in a file is not part of it, and a file you edited since keeps its text.
+
+In the agenda menu (C-c a), ~<~ before the key of a view limits it to the file in front, and ~< <~ to the region or the subtree at the cursor: C-c a < t lists the TODO entries of this file. The next view has all files again.
+
 A number before a key repeats it: 3 f goes three days on, and 2 r in the TODO list shows its second keyword only.
+
+In a search, [ and ] add a word that must or must not be there, { and } a regexp.
 
 C-c C-x < in a file limits the agenda to the subtree at the cursor before you open it. The holidays, the moon and a diary entry are commands too: list-holidays, lunar-phases and org-agenda-diary-entry.
 
@@ -1881,18 +1924,22 @@ A number first repeats a move or a typed character: C-u 3 C-n goes down three li
 ~(setq org-special-ctrl-a/e t)~ in the init file makes C-a stop at the start of a heading's or item's text, and C-e before the tags; the same key again goes to the edge of the line.
 
 The text scrolls to keep the cursor in view. C-v and M-v move the cursor only when its line leaves the screen.
-|----------------+--------------------------------------------------|
-| Key            | Edits or selects                                 |
-|----------------+--------------------------------------------------|
-| C-M-k          | cuts a word, string or group                     |
-| C-M-t          | swaps the element with the one above             |
-| M-^            | joins the line with the one above                |
-| M-\            | deletes the spaces around the cursor             |
-| M-SPC          | leaves one space there                           |
-| C-M-@, C-M-SPC | selects the next word or group                   |
-| M-h            | selects the element, or the subtree on a heading |
-| C-c @          | selects the subtree the cursor is in             |
-|----------------+--------------------------------------------------|
+|----------------+---------------------------------------------------|
+| Key            | Edits or selects                                  |
+|----------------+---------------------------------------------------|
+| C-M-k          | cuts a word, string or group                      |
+| C-M-t          | swaps the element with the one before it          |
+| M-^            | joins the line with the one above                 |
+| M-\            | deletes the spaces around the cursor              |
+| M-SPC          | leaves one space; again, none; then all are back |
+| M-@            | selects to the end of the word; again, one more   |
+| C-M-@, C-M-SPC | selects the next word or group                    |
+| M-h            | selects the element, or the subtree on a heading; |
+|                | again, the next one too                           |
+| C-c @          | selects the subtree the cursor is in              |
+| C-c C-x d      | puts the region in a drawer                       |
+| M-s o          | lists the lines a regexp matches; e edits them    |
+|----------------+---------------------------------------------------|
 
 A number changes some of these: M-^ joins with the line below, M-\ deletes only the spaces before the cursor, and M-SPC leaves that many (a negative one also takes line breaks).
 
@@ -1904,9 +1951,9 @@ A number changes some of these: M-^ joins with the line below, M-\ deletes only 
 *** Editing text
 Keys that delete, swap, wrap and undo text, and the modes a file can be in.
 
-- C-k :: kills to the end of the line, then the line break; consecutive kills join. C-S-DEL kills the whole line, and C-y yanks the latest kill.
+- C-k :: kills to the end of the line, then the line break; consecutive kills join. C-S-DEL kills the whole line (C-u 3 C-S-DEL kills three), and on a folded heading both take what is folded under it; C-y yanks the latest kill.
 - C-d, M-d, M-DEL :: delete the character at the cursor, cut the word after it, cut the word before it. Cuts in a row join into one kill.
-- C-t, M-t :: swap the characters or the words around the cursor. C-u 0 C-t swaps the characters at the cursor and the mark.
+- C-t, M-t :: swap the characters or the words around the cursor; in Org text ~*bold*~ with its marks is one word. C-u 0 C-t swaps the characters at the cursor and the mark.
 - C-o :: opens a line after the cursor and keeps the cursor where it is. A number opens that many, and C-u 3 RET adds three line breaks.
 - M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
 - M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width; on a region, each paragraph in it is wrapped. M-z asks for a character and cuts through it.
@@ -1930,23 +1977,24 @@ In Emacs Lisp:
 | C-M-h        | selects the defun                        |
 |--------------+------------------------------------------|
 
-In an Org buffer the last three work on elements, and C-M-h again, or with a number, takes in the next ones.
+In an Org buffer the last three work on elements, and C-M-h again, or with a number, takes in the next ones; a negative number takes in the ones before.
 
 M-; works the same in an Emacs Lisp source block of an Org file, and lines the code of the block up two columns in.
 
 *** Headings and subtrees
 Keys that fold, move, copy and create headings. Each works on the subtree under the heading.
 
-- TAB :: cycles the heading or list item at the cursor: folded, children, everything. On other text it indents the line, in a property line it aligns the value, and in a source block it indents the code.
+- TAB :: cycles the heading or list item at the cursor: folded, children, everything. On a drawer, a block or #+RESULTS it folds or unfolds it. On other text it indents the line, in a property line it aligns the value, and in a source block it indents the code.
 - S-TAB :: cycles the whole buffer: overview, contents, show all.
 - M-up, M-down :: move the subtree, the list item with its sub-items, or the lines of a region up or down. A paragraph or other element swaps with the one above or below.
 - M-S-up, M-S-down :: delete or insert a table row; elsewhere move the line up or down, a number prefix moving it that many lines.
 - C-c C-x c :: copies the subtree several times with its dates moved on each time (+1w, for instance); the repeater stays on the last copy.
 - M-left, M-right :: promote or demote the heading; on a list item, change its indentation and leave its sub-items; with Shift, the whole subtree or the sub-items too.
-- C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body.
+- C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body. C-c RET does what M-RET does outside a table.
 - C-c C-x C-w, C-c C-x M-w, C-c C-x C-y :: cut, copy or paste a subtree (in a table, cells). A number before the first two takes that many sibling subtrees; before C-y it sets the level. At the start of a heading paste puts the subtree before it, and elsewhere after the subtree the cursor is in.
 - M-RET :: starts a heading: above when the cursor is at the start of a heading, below at its end. In other text the line breaks and the rest becomes the heading.
 - M-S-RET, C-S-RET :: start a TODO heading, the first as M-RET does and the second after the subtree.
+- A line that starts with stars and a space is a heading, also inside a block; there, put a comma before it: ~,* not a heading~. In a source block C-c ' adds the commas and takes them away again.
 - C-c * :: turns an item or a line of text into a heading one level below the heading above, and a heading into text.
 
 Settings, Emacs:
@@ -1970,7 +2018,8 @@ Keys that set what a heading says about itself.
 - S-up, S-down :: raise or lower the priority of the heading. A heading with none gets the default (B) first; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
 - C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. Before the first heading it sets a property of the whole file. M-x org-delete-property removes one; M-x org-insert-property-drawer adds an empty drawer.
 - S-right, S-left on a property line :: set the next or previous value that the property's =_ALL= line allows, for example =:Size_ALL: small medium large=.
-- C-c C-q :: sets the tags.
+- C-c C-q :: sets the tags. C-u C-c C-q lines up the tags of every heading.
+- With a region, C-c C-t, C-c C-s, C-c C-d, C-c C-q and C-c C-x a work on each heading that begins in it.
 - C-c C-x q :: turn tag groups on or off. A group is written =#+TAGS: [ work : office meeting ]=; searching for work then finds office and meeting entries too.
 
 A heading can be kept open until others are done; the echo area says what blocks it:
@@ -2015,9 +2064,10 @@ The same list commands as the Outline view, from the keyboard.
 
 - C-c C-c :: toggles the checkbox on the line and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it.
 - M-RET, M-S-RET :: on a list item, start a new item (M-S-RET with a checkbox): above the item when the cursor is at the start of its text, otherwise the line breaks at the cursor and the rest becomes the new item. Numbered lists renumber.
-- RET :: in the text of a list item, breaks the line and indents the new one to the item's text.
+- RET :: breaks the line and indents the new one under the text above it; in a list item, to the item's text.
+- S-up, S-down :: on an item, go to the one before or after it.
 - S-left, S-right :: on an item's first line, change the list's bullet as C-c - does. ~org-support-shift-select~ set to ~t~ makes them select text where Org has no use for them.
-- C-c - :: on a list item, changes the bullet of the whole list to the next kind (-, +, 1., 1)); a number picks the kind, from 0. On other lines it makes items.
+- C-c - :: on a list item, changes the bullet of the whole list to the next kind (-, +, 1., 1)); a number picks the kind, from 0. On other lines it makes items; a heading becomes one with a checkbox for its TODO state, and keeps its tags and dates.
 - C-c ^ :: sorts the list, the table's rows, or the entries below a heading (the orders are below); a capital letter reverses.
 - C-u C-c C-c, C-u C-u C-c C-c :: on an item, C-u adds or removes a checkbox and C-u C-u sets its box to ~[-]~. C-c C-c on an item with no checkbox renumbers the list. M-x org-list-repair does the same.
 - C-c C-x C-r :: makes the item the only checked one of its list (org-toggle-radio-button).
@@ -2075,17 +2125,26 @@ Keys for the tabs, and for the larger Emacs tools: rectangles, keyboard macros a
 |---------+--------------------------------------|
 
 In the list of tabs, *Buffer List*:
-|----------+---------------------------|
-| Key      | Does                      |
-|----------+---------------------------|
-| =n=, =p= | next or previous row      |
-| =RET=    | goes to the tab           |
-| =d=, =s= | marks it to close or save |
-| =u=      | unmarks                   |
-| =x=      | does what is marked       |
-| =g=      | refreshes                 |
-| =q=      | closes the list           |
-|----------+---------------------------|
+|------------+---------------------------------------------------------|
+| Key        | Does                                                    |
+|------------+---------------------------------------------------------|
+| =n=, =p=   | next or previous row                                    |
+| =<=, =>=   | first or last row                                       |
+| =RET=      | goes to the tab                                         |
+| =d=, =C-d= | marks it to close, and moves down or up                 |
+| =s=        | marks it to save                                        |
+| =m=        | marks it with >                                         |
+| =u=, =U=   | unmarks it; unmarks all                                 |
+| =x=        | does what is marked                                     |
+| =%=        | makes it read-only or not                               |
+| =b=        | moves it to the end of the list                         |
+| =T=        | files only, or all tabs                                 |
+| =S=        | sorts by the column of the cursor; again turns it round |
+| =g=        | makes the list again, without marks                     |
+| =q=        | closes the list                                         |
+|------------+---------------------------------------------------------|
+
+A tap on a name goes to it. On a phone the list has a row for each tab: tap =d= or =s= to mark it, then Do it.
 
 Rectangles are the columns between the cursor and the mark:
 |-----------+------------------------|
@@ -2156,7 +2215,7 @@ A macro opens for editing in an *Edit Macro* tab, one key per line. C-c C-c ther
 ** God-mode
 God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off, as does opening a panel, Find or M-x. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
 
-A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a keyboard; drag it by its grip. A card lists the keys that can come next, and a tap sends one. Settings, Emacs, Keys and editing, Card of next keys turns the card off.
+A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a keyboard; drag it by its grip. ~C-g~ quits, and ~C-x b~ switches to another tab. A card lists the keys that can come next, and a tap sends one. Settings, Emacs, Keys and editing, Card of next keys turns the card off.
 
 |---------------------+----------------------------------------------|
 | Type                | Gives                                        |
@@ -2256,7 +2315,7 @@ Long lines in an Org file run past the edge of the screen, so tables keep their 
 Typing within a second is one undo step; each structure edit is its own.
 
 ** Mode line
-The mode line shows the state, the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l with ~lexical-binding~).
+The mode line shows the state, the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l with ~lexical-binding~). Tap the file name to switch to another tab (C-x b), which also works with the tabs hidden.
 |-------------+--------------------------------|
 | Shows       | Means                          |
 |-------------+--------------------------------|
@@ -2282,6 +2341,7 @@ Menu, Settings, Appearance shows a sample that changes as you step:
 | Font size                 | 6 to 32, as A− and A+ do                  |
 | Paragraph spacing         | 0 to 32 px (Outline view)                 |
 | Light colors, Dark colors | a color for each part; Reset              |
+| Show tabs                 | on or off                                 |
 | Tool row                  | on or off for each view                   |
 | Tables                    | see Tables                                |
 | Show scripts and entities | draws ~\alpha~ as α and lowers ~H_{2}O~   |
@@ -2297,7 +2357,7 @@ Menu, Settings, Emacs, Tag column. A negative number ends the heading line at th
 Open files, the current tab, folds, the view and unsaved edits come back when you reopen Serita. Settings, Emacs, Restore open files on start turns it off.
 
 ** Back
-The arrow at the bottom left of the text goes back to where you came from: a place you left by tapping a tab, a row of the agenda, Go to line, a search, or M-< and M->. After an agenda row it returns to the agenda. Hold it to see where it would go. C-x C-SPC does the same.
+The arrow at the bottom left of the text goes back to where you came from: a place you left by tapping a tab, a row of the agenda, Go to line, a search, or M-< and M->. After an agenda row it returns to the agenda. After Help on a setting it returns to the setting. Hold it to see where it would go. C-x C-SPC does the same.
 
 ** Swipe
 |------------------------+----------------------------------------|
@@ -2329,9 +2389,113 @@ When you switch to a tab or return to the app, an open file is compared with sto
 Example: ~config.org~.
 
 ** Settings, Emacs
-Menu, Settings, Emacs lists the Emacs settings in sections. Tap a row to see its value as the Lisp an init file holds, for example ~(setq org-startup-indented t)~. Edit it, or tap a chip where there are choices, then Save. Reset goes back to the Emacs default.
+Menu, Settings, Emacs lists the Emacs settings in sections. The search field finds settings and commands by their label or Emacs name: ~priority~ lists the priority settings and the commands that change a priority. Tapping a command runs it, as M-x does.
+
+Tap a row to see its value as the Lisp an init file holds, for example ~(setq org-startup-indented t)~. Edit it, or tap a chip where there are choices, then Save. Reset goes back to the Emacs default. Help shows what the setting does, its default and an example in the ~*Help*~ tab; Back, or q there, returns to the setting with what you had typed.
 
 A row the init file sets is read-only, and Copy copies its Lisp.
+
+** Settings for editing
+These rows of Settings, Emacs decide how keys act on headings, lists, tables, dates and code. Each works as a line of the init file too: ~(setq org-odd-levels-only t)~.
+
+Babel:
+|---------------------------+----------------------------------+---------+--------------------------------|
+| Row                       | Variable                         | Example | With the example               |
+|---------------------------+----------------------------------+---------+--------------------------------|
+| Indent code by            | org-edit-src-content-indentation | 0       | code starts at the margin      |
+| Keep indentation as typed | org-src-preserve-indentation     | t       | code keeps its own indentation |
+|---------------------------+----------------------------------+---------+--------------------------------|
+
+Capture, refile and archive:
+|-------------------------+-----------------------------+---------+---------------------------|
+| Row                     | Variable                    | Example | With the example          |
+|-------------------------+-----------------------------+---------+---------------------------|
+| Archive sibling heading | org-archive-sibling-heading | "Old"   | C-c C-x A files under Old |
+|-------------------------+-----------------------------+---------+---------------------------|
+
+Column view:
+|---------------------------+---------------------------------+---------+---------------------------|
+| Row                       | Variable                        | Example | With the example          |
+|---------------------------+---------------------------------+---------+---------------------------|
+| Archived trees in columns | org-columns-skip-archived-trees | nil     | archived trees are listed |
+|---------------------------+---------------------------------+---------+---------------------------|
+
+Dates:
+|----------------------+-------------------------------------+---------+----------------------------------|
+| Row                  | Variable                            | Example | With the example                 |
+|----------------------+-------------------------------------+---------+----------------------------------|
+| Dates without a year | org-read-date-prefer-future         | 'time   | 14:00 typed at 15:00 is tomorrow |
+| Round new times      | org-time-stamp-rounding-minutes     | '(0 15) | S-up on minutes goes by 15       |
+| S-down on a date     | org-edit-timestamp-down-means-later | t       | S-down makes a date later        |
+|----------------------+-------------------------------------+---------+----------------------------------|
+
+Headings and folding:
+|---------------------------+------------------------------------------+--------------+------------------------------------|
+| Row                       | Variable                                 | Example      | With the example                   |
+|---------------------------+------------------------------------------+--------------+------------------------------------|
+| Blank lines between folds | org-cycle-separator-lines                | 1            | one blank line shows between folds |
+| Matches in archived trees | org-sparse-tree-open-archived-trees      | t            | matches in archived trees show     |
+| Odd levels only           | org-odd-levels-only                      | t            | M-right adds two stars             |
+| Paste at the right level  | org-yank-adjusted-subtrees               | t            | C-y fits the level of a subtree    |
+| Region commands act on    | org-loop-over-headlines-in-active-region | 'start-level | only headings of the first level   |
+| Sparse tree letter case   | org-occur-case-fold-search               | 'smart       | a capital makes case matter        |
+| TAB at the top cycles all | org-cycle-global-at-bob                  | t            | TAB at the top cycles the file     |
+| Tags stay lined up        | org-auto-align-tags                      | nil          | tags stay where you typed them     |
+|---------------------------+------------------------------------------+--------------+------------------------------------|
+
+Keys and editing:
+|----------------------------+---------------------------+---------+------------------------------------|
+| Row                        | Variable                  | Example | With the example                   |
+|----------------------------+---------------------------+---------+------------------------------------|
+| C-k in headings            | org-special-ctrl-k        | t       | C-k in a heading leaves its tags   |
+| C-k takes the whole line   | kill-whole-line           | t       | C-k at a line start takes the line |
+| M-RET splits the line      | org-M-RET-may-split-line  | nil     | M-RET leaves the text in place     |
+| RET opens links            | org-return-follows-link   | t       | RET opens a link                   |
+| Two spaces end a sentence  | sentence-end-double-space | nil     | one space ends a sentence          |
+| Typing replaces the region | delete-selection-mode     | nil     | typing keeps the region            |
+|----------------------------+---------------------------+---------+------------------------------------|
+
+Lists:
+|--------------------------+-----------------------------------------+-------------------+-------------------------------------|
+| Row                      | Variable                                | Example           | With the example                    |
+|--------------------------+-----------------------------------------+-------------------+-------------------------------------|
+| Bullet when demoted      | org-list-demote-modify-bullet           | '(("-" . "+"))    | M-right turns - into +              |
+| Extra indentation        | org-list-indent-offset                  | 2                 | sub-lists go two columns further in |
+| Letters as bullets       | org-list-allow-alphabetical             | t                 | a. and A) are bullets               |
+| List rules               | org-list-automatic-rules                | '((indent . nil)) | M-right moves the first item alone  |
+| Numbers end in           | org-plain-list-ordered-item-terminator  | ?.                | 1) is text                          |
+| Round from last to first | org-list-use-circular-motion            | t                 | M-up on the first item goes last    |
+| Two spaces after         | org-list-two-spaces-after-bullet-regexp | "[0-9]+[.)]"      | two spaces after a number           |
+|--------------------------+-----------------------------------------+-------------------+-------------------------------------|
+
+Properties:
+|----------------------+---------------------+---------+-------------------------|
+| Row                  | Variable            | Example | With the example        |
+|----------------------+---------------------+---------+-------------------------|
+| Property line format | org-property-format | "%s %s" | values follow one space |
+|----------------------+---------------------+---------+-------------------------|
+
+Tables:
+|---------------------------+---------------------------------+---------+------------------------------------|
+| Row                       | Variable                        | Example | With the example                   |
+|---------------------------+---------------------------------+---------+------------------------------------|
+| Align when moving         | org-table-automatic-realign     | nil     | TAB leaves the table unaligned     |
+| Numbers align right from  | org-table-number-fraction       | 0.8     | right alignment needs 80% numbers  |
+| S-RET counts up           | org-table-copy-increment        | nil     | S-RET copies 3 as 3                |
+| TAB skips rules           | org-table-tab-jumps-over-hlines | nil     | TAB before a rule adds a row       |
+| Typing after TAB replaces | org-table-auto-blank-field      | nil     | typing after TAB adds to the field |
+|---------------------------+---------------------------------+---------+------------------------------------|
+
+Tasks and logging:
+|---------------------+---------------------------------------+---------+----------------------------|
+| Row                 | Variable                              | Example | With the example           |
+|---------------------+---------------------------------------+---------+----------------------------|
+| First priority step | org-priority-start-cycle-with-default | nil     | the first S-up goes past B |
+|---------------------+---------------------------------------+---------+----------------------------|
+
+Typing right after TAB replaces a field once the keyboard sends whole characters; while a phone keyboard composes a word, it adds to the field.
+
+Example: ~config.org~, Settings for editing.
 
 ** Settings in a file
 Lines that start with ~#+~ set things for one file. Several files can share them: put the lines in a file of their own and name it at the top of each.

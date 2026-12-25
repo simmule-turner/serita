@@ -1,5 +1,6 @@
 // Babel in the app: C-c C-c on a block, #+CALL line or inline block, the confirmation sheet, executing a buffer or subtree, tangling, the
 // C-c ' edit buffer and the export preparation. The work itself is core/babel.js; this wires it to the buffer, the sheets and storage.
+import { pythonIndent } from '../../core/pyindent.js';
 import * as babel from '../../core/babel.js';
 import { makeLisp } from '../../core/elisp.js';
 import { mapsEntries } from '../../core/lisp-files.js';
@@ -217,32 +218,48 @@ export function createBabel(d) {
     if (!b || b.kind) return false;
     const { line } = where(b.text);
     if (!babel.blockAt(b.text, line)) return false;
-    const info = babel.editInfo(b.text, line);
+    const info = babel.editInfo(b.text, line, sourceIndent().preserve);
+    const at = d.cursorOffset();
     const id = session.newScratch(`*Org Src ${d.baseName(b)}[ ${info.lang} ]*`, info.code);
     edits.set(id, { from: b.id, begin: info.begin, lang: info.lang });
     session.select(id);
+    // the cursor stays at its place in the code: on the first line of the block it is at the start, on the last one at the end
+    const rows = b.text.split('\n'); const code = info.code.split('\n');
+    const col = at - rows.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+    const k = line - info.begin - 1;
+    const offset = (n, c) => code.slice(0, n).reduce((x, l) => x + l.length + 1, 0) + c;
+    d.placeOffset(line <= info.begin ? 0 : line >= info.end ? info.code.replace(/\n$/, '').length : offset(k, Math.max(0, Math.min(code[k].length, col - (rows[line].length - code[k].length)))));
     return true;
   }
   const inEdit = (id) => edits.has(id);
 
   /** TAB where the language has indentation rules (Emacs Lisp): in a block's body, or in its C-c ' buffer. False when TAB should do what it does elsewhere. */
+  const sourceIndent = () => ({ preserve: setting('org-src-preserve-indentation') === 't', extra: setting('org-edit-src-content-indentation') ? Number(setting('org-edit-src-content-indentation')) : 2 });
+  let lastTab = null; // the text and place the last TAB left: TAB there again goes one level out in Python
   function tab() {
     const b = currentBuffer();
     if (!b || b.kind || b.readOnly || setting('org-src-tab-acts-natively') === 'nil') return false;
-    if (String(setting('org-adapt-indentation') ?? '').replace(/^'/, '') === 'headline-data') return true; // with that setting Emacs leaves a source block's lines alone on TAB
     const at = d.cursorOffset();
     const { line } = where(b.text);
+    const adapt = String(setting('org-adapt-indentation') ?? '').replace(/^'/, ''); const emulate = String(setting('org-cycle-emulate-tab') ?? '').replace(/^'/, '');
+    if (!edits.has(b.id)) {
+      const k = babel.blockAt(b.text, line);
+      if (k && line > k.begin && line < k.end && adapt === 'headline-data') return true; // with that setting Emacs leaves a source block's lines alone on TAB
+      if (emulate === 'nil' || emulate === 'white') return false; // TAB in text cycles the heading then
+    }
+    const again = lastTab !== null && lastTab.text === b.text && lastTab.at === at;
     let r;
     const e = edits.get(b.id);
     if (e) {
-      if (babel.languageOf(e.lang) !== 'emacs-lisp') return false;
-      const want = indentOf(b.text, line);
+      const python = /^python/i.test(e.lang);
+      if (!python && babel.languageOf(e.lang) !== 'emacs-lisp') return false;
+      const want = python ? pythonIndent(b.text, line, again) : indentOf(b.text, line);
       const lines = b.text.split('\n');
       const old = /^[ \t]*/.exec(lines[line])[0].length;
       if (want === null) return true;
       lines[line] = ' '.repeat(want) + lines[line].slice(old);
       r = { text: lines.join('\n'), old, indent: want };
-    } else r = babel.tabLine(b.text, line);
+    } else r = babel.tabLine(b.text, line, { again: Boolean(again), ...sourceIndent() });
     if (!r) return false;
     if (r.text !== b.text) session.apply(b.id, { text: r.text });
     const lengths = (t) => t.split('\n').slice(0, line).reduce((a, l) => a + l.length + 1, 0);
@@ -250,6 +267,7 @@ export function createBabel(d) {
     // the lines above may have moved too (writing a block back re-indents all of it), so the caret follows the line's new start
     const col = at - start;
     d.placeOffset(lengths(r.text) + (col <= r.old ? r.indent : col + (r.indent - r.old)));
+    lastTab = { text: r.text, at: d.cursorOffset() };
     return true;
   }
 
@@ -258,13 +276,17 @@ export function createBabel(d) {
     const e = currentBuffer();
     const at = edits.get(e.id);
     const src = session.state().buffers.find((x) => x.id === at.from);
+    const p = d.cursorOffset(); const row = e.text.slice(0, p).split('\n').length - 1; const col = p - (e.text.lastIndexOf('\n', p - 1) + 1);
     if (!src) { message('The source buffer is gone', true); return; }
     try {
-      session.apply(src.id, { text: babel.writeBack(src.text, at.begin, e.text) });
+      session.apply(src.id, { text: babel.writeBack(src.text, at.begin, e.text, sourceIndent().extra, sourceIndent().preserve) });
     } catch (err) { failure(err); return; }
     edits.delete(e.id);
     session.close(e.id, { force: true });
     session.select(src.id);
+    const rows = session.state().buffers.find((x) => x.id === src.id).text.split('\n'); const own = rows[at.begin + 1 + row] ?? '';
+    const code = e.text.split('\n')[row] ?? '';
+    d.placeOffset(rows.slice(0, at.begin + 1 + row).reduce((n, l) => n + l.length + 1, 0) + (own.trim() ? own.length - code.length + col : 0));
   }
   function abandonEdit() {
     const e = currentBuffer();

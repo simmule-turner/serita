@@ -70,7 +70,7 @@ Today's agenda shows the current conditions and the day's forecast from Open-Met
 | Variable                     | Values                |
 |------------------------------+-----------------------|
 | org-weather-refresh-interval | hours; nil for never  |
-| org-weather-temperature-unit | celsius, fahrenheit   |
+| org-weather-temperature-unit | °C, °F                |
 | org-weather-speed-unit       | mph, km/h, m/s, knots |
 |------------------------------+-----------------------|
 

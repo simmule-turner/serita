@@ -6,6 +6,7 @@ import { loadInit, printLisp, settingKey as keyOf } from './init.js';
 import { LAYOUT_SYMBOLS } from './attach.js';
 import { AGENDA_ROWS, rowId } from './agenda-rows.js';
 import { EXPORT_ROWS } from './export-rows.js';
+import { EDIT_ROWS } from './edit-rows.js';
 
 const BOOL = [['t', 'On'], ['nil', 'Off']];
 const LOG = [['nil', 'Off'], ["'time", 'Time'], ["'note", 'Note']];
@@ -61,7 +62,7 @@ const VARS = {
   'org-src-tab-acts-natively': ['word', 't', BOOL],
   'org-yank-folded-subtrees': ['word', 't', BOOL],
   'org-adapt-indentation': ['word', 'nil', [['nil', 'Off'], ['t', 'On'], ["'headline-data", 'Headline data']]],
-  'org-cycle-emulate-tab': ['word', 't', [['t', 'Indent'], ['nil', 'Cycle'], ["'whitestart", 'Indent in blanks']]],
+  'org-cycle-emulate-tab': ['word', 't', [['t', 'Indent'], ['nil', 'Cycle'], ["'white", 'Indent blank lines'], ["'whitestart", 'Indent in blanks']]],
   'tab-always-indent': ['word', 't', [['t', 'Indent'], ['nil', 'TAB character'], ["'complete", 'Indent, then complete']]],
   'fill-column': ['int', '70'],
   'org-attach-id-to-path-function-list': ['layouts', "'(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format)"],
@@ -96,7 +97,7 @@ const VARS = {
   'org-log-reschedule': ['word', 'nil', LOG],
   'org-log-redeadline': ['word', 'nil', LOG],
   'org-log-refile': ['word', 'nil', LOG],
-  'org-support-shift-select': ['word', 'nil', BOOL],
+  'org-support-shift-select': ['word', 'nil', [['t', 'On'], ['nil', 'Off'], ["'always", 'Always']]],
   'org-link-abbrev-alist': ['raw', 'nil'],
   'org-modules': ['symbols', "'(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)"],
   'org-priority-highest': ['raw', '?A'],
@@ -134,6 +135,7 @@ const VARS = {
   'org-html-head': ['text', '""'],
   'org-latex-packages-alist': ['forms', 'nil'],
   ...Object.fromEntries([...AGENDA_ROWS, ...EXPORT_ROWS].map(([, , name, dflt, chips]) => [name, [name === 'org-use-property-inheritance' ? 'inherit' : 'lisp', dflt, ...(chips ? [chips] : [])]])),
+  ...Object.fromEntries(EDIT_ROWS.map(([, , name, dflt, chips, , kind]) => [name, [kind, dflt, ...(chips ? [chips] : [])]])),
 };
 
 /** The rows of Settings, Emacs, and the variables each sets; a row with no entry here has no Lisp form. */
@@ -160,9 +162,9 @@ const ROWS = {
   'link-keep': ['org-link-keep-stored-after-insertion'], 'contact-photos': ['serita-contact-photos'], 'search-context': ['serita-agenda-search-context'], 'link-id': ['org-id-link-to-org-use-id'], 'fn-label': ['org-footnote-auto-label'],
   'fn-section': ['org-footnote-section'], 'fn-inline': ['org-footnote-define-inline'], 'fn-adjust': ['org-footnote-auto-adjust'],
   'refile-new': ['org-refile-allow-creating-parent-nodes'], 'holidays-local': ['holiday-local-holidays'], 'html-head': ['org-html-head'], 'latex-packages': ['org-latex-packages-alist'],
-  ...Object.fromEntries([...AGENDA_ROWS, ...EXPORT_ROWS].map(([, , name]) => [rowId(name), [name]])),
+  ...Object.fromEntries([...AGENDA_ROWS, ...EXPORT_ROWS, ...EDIT_ROWS].map(([, , name]) => [rowId(name), [name]])),
   // Rows whose setting holds several setq forms as text
-  refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache'],
+  refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache', 'org-refile-keep'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
   'capture-templates': ['org-capture-templates'],
   holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays', 'holiday-solar-holidays', 'calendar-christian-all-holidays-flag', 'calendar-hebrew-all-holidays-flag', 'calendar-islamic-all-holidays-flag', 'calendar-bahai-all-holidays-flag', 'calendar-chinese-all-holidays-flag'],
@@ -190,10 +192,13 @@ function rhs(name, stored) {
   const [kind, dflt] = VARS[name];
   if (stored === undefined || stored === '') return dflt;
   switch (kind) {
-    case 'text': return stored === 'nil' && /switch-to-state|auto-tag|footnote-section/.test(name) ? 'nil' : printLisp(stored);
+    case 'text': return stored === 'nil' && /switch-to-state|auto-tag|footnote-section|repeat-to-state|bullet-regexp|user-|location-name|weather-format/.test(name) ? 'nil' : printLisp(stored);
     case 'int': return stored;
     case 'word': return quote(stored);
     case 'raw': return /^\(/.test(stored) ? `'${stored}` : stored;
+    case 'rounding': { const n = stored.split(' '); return `'(${n.length > 1 ? n[0] : 0} ${n.at(-1)})`; }
+    case 'headings': return `'(${Object.entries(JSON.parse(stored)).map(([k, v]) => `(${k} . ${printLisp(v)})`).join(' ')})`;
+    case 'triggers': return stored === 'nil' ? 'nil' : `'(${JSON.parse(stored).map((e) => `(${/^(?:done|todo)$/.test(e.state) ? e.state : printLisp(e.state)}${e.changes.map(([tag, on]) => ` (${printLisp(tag)}${on ? ' . t' : ''})`).join('')})`).join(' ')})`;
     case 'lisp': return /^(?:t$|nil$|[-\d"])/.test(stored) ? stored : `'${stored}`;
     case 'heading': return `'((heading . ${stored}) (plain-list-item . auto))`;
     case 'format': return `'${stored}`;

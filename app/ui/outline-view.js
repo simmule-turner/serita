@@ -34,7 +34,8 @@ function charWidth(root) {
  *   on: { cycle(line: number): void, todo(line: number): void, actions(line: number): void, checkbox(line: number): void, item(line: number): void, cell(line: number, col: number): void } }} o
  */
 export function renderOutline(root, { text, folds, tables = null, narrow = null, on }) {
-  const { heads, items, drawers, foldables, nodes, todo } = analyze(text);
+  const { heads, items, drawers, blocks, foldables, nodes, todo } = analyze(text);
+  if (blocks.some((b) => folds[b.line])) folds = Object.fromEntries(Object.entries(folds).filter(([n]) => !blocks.some((b) => b.line === Number(n)))); // a block folded in the Text view is open here, where its line has no arrow
   const hidden = hiddenLines(foldables, folds);
   const dots = ellipsisLines(foldables, folds);
   const itemAt = new Map([...items, ...drawers].map((x) => [x.line, x]));

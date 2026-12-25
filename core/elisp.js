@@ -540,6 +540,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage: 
       const n = form.sym;
       if (n.startsWith(':')) return form;
       if (/^\?.$/u.test(n)) return n.codePointAt(1);
+      if (/^\?\\?[()[\]"';]$/.test(n)) return n.codePointAt(n.length - 1);
       const e = lookup(n, env);
       if (e) return e.vars.get(n);
       if (globals.has(n)) return globals.get(n);
@@ -611,12 +612,12 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage: 
     point: () => buf.pt,
     /** Runs the functions of a hook variable in order, each with ARGS. */
     runHook(name, args = []) { steps = 0; depth = 0; return guard(() => runHook(name, args)); },
-    /** Runs the function NAME (no arguments) in a buffer; returns the new text and where point is, 1-based. */
+    /** Runs the function NAME, or a lambda (no arguments), in a buffer; returns the new text and where point is, 1-based. */
     call(name, text, pt = 1, where = {}) {
-      if (!defs.has(name)) bad(`void-function ${name}`);
-      enter(text, pt, where); match = null; steps = 0;
-      evalBody([[{ sym: name }]], null);
-      return { text: buf.text, point: buf.pt };
+      if (typeof name === 'string' && !defs.has(name)) bad(`void-function ${name}`);
+      enter(text, pt, where); match = null; steps = 0; visiting = null;
+      evalBody([typeof name === 'string' ? [{ sym: name }] : [{ sym: 'funcall' }, name]], null);
+      return { text: buf.text, point: buf.pt, file: visiting }; // `file`: the one find-file went to, if any
     },
   };
 }

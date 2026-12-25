@@ -50,6 +50,13 @@ Settings, Emacs, Tasks and logging:
 :PROPERTIES:
 :Effort: 2:00
 :END:
+* The next allowed effort
+C-c C-x E gives the task the next of the values that Effort_ALL allows: put the cursor on the heading and press it to go from 0:30 to 1:00.
+** TODO Read the draft
+:PROPERTIES:
+:Effort_ALL: 0:15 0:30 1:00 2:00
+:Effort:   0:30
+:END:
 * Changing the effort while clocked
 Clock in on the heading below, then press C-c C-x C-e and type +0:30 to add half an hour to its Effort.
 ** TODO Write the report

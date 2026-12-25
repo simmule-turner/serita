@@ -22,7 +22,7 @@ import { readForms } from './lisp-read.js';
 import { anniversaries, parseContacts } from './contacts.js';
 import { holidaysOf } from './holidays.js';
 import { DEFAULT_FORMATS, formatPrefix, iconFor } from './prefix.js';
-import { DEFAULT_RULES, timeText, withDuration, leader, dateText, wantsKind, limited, ignored, shownTags, keywordText } from './agenda-rules.js';
+import { DEFAULT_RULES, timeText, withDuration, leader, dateText, wantsKind, limited, ignored, shownTags, tagsText, keywordText } from './agenda-rules.js';
 import { logEntries } from './agenda-log.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -41,7 +41,18 @@ export function weekOf(d) {
   return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
 }
 
-const RANGE = /(<\d{4}-\d\d-\d\d[^>]*>)--(<\d{4}-\d\d-\d\d[^>]*>)/g;
+/**
+ * The ranges on a line, from the left: { text, index, a, b, active, lead }. Emacs looks for a timestamp and then for the next one that is joined to another by `--`, so
+ * that <a> or [b]--[c] is one range from a to c; it is inactive and takes a with it (conformance 0.1.260, 0.1.261). `lead` is true when it begins with an inactive one.
+ */
+const RANGES = /[<[]\d{4}-\d\d-\d\d[^\n]*?[>\]]--([<[]\d{4}-\d\d-\d\d[^\n]*?[>\]])/g;
+function rangesOf(line) {
+  return [...line.matchAll(RANGES)].map((m) => {
+    const first = new RegExp(STAMP.source).exec(m[0]);
+    const a = parseStamp(first?.[0] ?? ''), b = parseStamp(m[1]);
+    return { text: m[0], index: m.index, from: first?.[0] ?? '', to: m[1], a, b, active: !!a?.active && !!b?.active && m[0] === `${first[0]}--${m[1]}`, lead: !!a && !a.active };
+  });
+}
 const STAMP = /([<[])(\d{4})-(\d\d)-(\d\d)(?: [^\s\d>\]+.-][^\s>\]]*)?(?: (\d{1,2}):(\d\d)(?:-(\d{1,2}):(\d\d))?)?(?: ((?:\+\+|\.\+|\+)(\d+)([hdwmy])))?[^>\]]*([>\]])/g;
 const PLAN = /(SCHEDULED|DEADLINE|CLOSED):\s*([<[][^>\]]*[>\]])/g;
 
@@ -195,7 +206,7 @@ export function entryText(e, view, prefix = NO_PREFIX, forSort = false) {
   const withTags = (line) => (e.graph && agenda ? withGraph(line, e.graph, e.graphColumn) : line);
   const { tags: own, inherited } = shownTags(e, view, rules, /%\??[-+0-9.]*[ .;,:!?=|/<>]?T/.test(prefix.formats[view])); // the inherited tags come first: :work::home: with the heading's own, :work:: without
   if (!own.length && !inherited.length) return withTags(left);
-  const tags = `${inherited.length ? `:${inherited.join(':')}:` : ''}${own.length ? `:${own.join(':')}:` : ':'}`;
+  const tags = tagsText({ tags: own, inherited });
   // Links show as their description (or their target), so that is the width the tags column is aligned by.
   const shown = left.replace(/\[\[[^\]]*\]\[([^\]]*)\]\]/g, '$1').replace(/\[\[([^\]]*)\]\]/g, '$1').length;
   // The line a user-defined sort function gets has its tags 49 columns after its prefix, whatever the tags column is (conformance round 175).
@@ -266,6 +277,16 @@ const base = (hd) => ({ ...planDates(hd), todoRank: hd.h.todo ? (hd.a.todo.done.
   effortText: propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1] ?? '', effort: effortMinutes(propertiesOf(hd.text, hd.line, hd.lines).find(([n]) => n.toUpperCase() === 'EFFORT')?.[1]),
   text: [hd.h.todo, hd.h.priority ? `[#${hd.h.priority}]` : null, hd.h.title].filter(Boolean).join(' ') });
 
+/** The lines of an entry whose timestamps count: not those of comments and of blocks that hold code or examples (conformance 0.1.260). */
+function placesOf(lines) {
+  let block = null;
+  return lines.map((l) => {
+    if (block !== null) { if (new RegExp(`^[ \\t]*#\\+end_${block}[ \\t]*$`, 'i').test(l)) block = null; return 'block'; }
+    const m = /^[ \t]*#\+begin_(example|src|export|comment)\b/i.exec(l);
+    if (m && lines.some((x) => new RegExp(`^[ \\t]*#\\+end_${m[1]}[ \\t]*$`, 'i').test(x))) { [, block] = m; return 'block'; }
+    return /^[ \t]*#(?:[ \t]|$)/.test(l) ? 'comment' : 'text';
+  });
+}
 const titled = (hd, title) => { const b = base(hd); return { ...b, title, text: [hd.h.todo, hd.h.priority ? `[#${hd.h.priority}]` : null, title].filter(Boolean).join(' ') }; };
 
 /**
@@ -307,14 +328,16 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
   };
   /** The inactive timestamps of a heading (org-agenda-include-inactive-timestamps): each on its day, a clock line as the range it is. */
   const inactive = (hd, at) => {
-    for (const text of [hd.h.title, ...hd.own.slice(at)]) {
+    for (const line of [hd.h.title, ...hd.own.slice(at).filter((l) => !/^[ \t]*#(?:[ \t]|$)/.test(l))]) {
+      let text = line; // the ranges of more days, and those that begin with an active timestamp, are not here
+      if (!/^\s*CLOCK:/.test(line)) for (const r of rangesOf(line)) if (!r.lead || (r.b && key(r.a.date) !== key(r.b.date))) text = text.replace(r.text, ' '.repeat(r.text.length));
       const stamps = [...text.matchAll(STAMP)].map((m) => ({ m, st: parseStamp(m[0]) })).filter((x) => x.st && !x.st.active);
       for (let i = 0; i < stamps.length; i++) {
         const { m, st } = stamps[i];
         const next = stamps[i + 1];
         const range = next && text.slice(m.index + m[0].length, next.m.index) === '--' ? next.st : null;
         const until = range && key(range.date) === key(st.date) ? range.time : st.until;
-        put(st.date, { ...base(hd), kind: 'stamp', label: rules['org-agenda-inactive-leader'], exact: 'raw', clock: st.time ? timeLabel(lasting({ ...st, until })) : '', late: 0, time: st.time });
+        put(st.date, { ...base(hd), ...(hd.h.title.includes('<') ? titled(hd, hd.h.title.replace(new RegExp(STAMP.source, 'g'), (s) => (s[0] === '<' ? '' : s))) : {}), kind: 'stamp', label: rules['org-agenda-inactive-leader'], exact: 'raw', clock: st.time ? timeLabel(lasting({ ...st, until })) : '', late: 0, time: st.time });
         if (range) i++;
       }
     }
@@ -339,8 +362,8 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
     const gone = rules['org-agenda-remove-times-when-in-prefix'];
     const noStamps = (title) => title.replace(new RegExp(STAMP.source, 'g'), (m) => (m[0] === '<' ? '' : m));
     /** The time of a stamp, or else the one written in the headline, which then leaves the text (a timestamp in the headline leaves it as well). */
-    const inHead = (st, own = true, range = true) => {
-      if (own && st.time) return { ...(hd.h.title.includes('<') ? { ...titled(hd, noStamps(hd.h.title)), fullTitle: hd.h.title } : {}), clock: timeLabel(range ? lasting(st) : { ...st, until: null }), time: st.time };
+    const inHead = (st, own = true, range = true, plain = false) => { // `plain`: not of the planning line, whose entries keep a timestamp in the title (conformance 0.1.260)
+      if (own && st.time) return { ...(plain && hd.h.title.includes('<') ? { ...titled(hd, noStamps(hd.h.title)), fullTitle: hd.h.title } : {}), clock: timeLabel(range ? lasting(st) : { ...st, until: null }), time: st.time };
       if (!written) return { clock: '', time: null };
       const cut = gone === true || (gone === 'beg' && written.start);
       return { ...(cut ? { ...titled(hd, written.without), fullTitle: hd.h.title } : {}), clock: timeLabel(range ? lasting({ time: written.time, until: written.until }) : { time: written.time, until: null }), time: written.time };
@@ -365,7 +388,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
           if (overdue && st.repeat && d.getTime() === today.getTime()) continue;
           const own = d.getTime() === st.date.getTime();
           if (hidden(d, own)) continue;
-          put(d, { ...base(hd), kind: 'scheduled', ...labelled('Scheduled:', 'org-agenda-scheduled-leaders', 0), ...inHead(st, own), late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)) });
+          put(d, { ...base(hd), kind: 'scheduled', ...labelled('Scheduled:', 'org-agenda-scheduled-leaders', 0), ...inHead(st), again: !!st.repeat && !own, late: st.repeat ? Math.max(0, diffDays(d, st.date)) : Math.max(0, diffDays(today, d)) });
         }
         // org-habit-show-all-today: a habit scheduled later shows on today as well
         if (hab?.allToday && base(hd).habit && todayIn && st.date > today && !done(hd)) put(today, { ...base(hd), kind: 'scheduled', ...labelled('Scheduled:', 'org-agenda-scheduled-leaders', 0), late: 0 });
@@ -391,18 +414,32 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
     const stamped = new Set(); // org-agenda-skip-additional-timestamps-same-entry: an entry shows once a day for its plain timestamps
     const another = (d) => !(rules['org-agenda-skip-additional-timestamps-same-entry'] && stamped.has(key(d))) && !!stamped.add(key(d));
     // A timestamp in the headline shows the heading on its day, with the stamp taken out of the text.
-    if (hd.h.title.includes('<')) {
+    const withInactive = rules['org-agenda-include-inactive-timestamps'];
+    /** The days of a range that holds an inactive timestamp: with `lead` as the inactive ones show, else as a plain range. */
+    const mixedDays = (r, whole) => {
+      const total = diffDays(r.b.date, r.a.date) + 1;
+      if (total < 1 || (total === 1 && r.lead)) return;
+      for (let i = 0; i < total; i++) {
+        const d = addDays(r.a.date, i);
+        if (d < from || d > to) continue;
+        const at = i === 0 && r.a.time ? r.a : i === total - 1 && r.b.time ? r.b : null;
+        const own = total === 1 ? { label: '' } : labelled(`(${i + 1}/${total}):`, 'org-agenda-timerange-leaders', 1, i + 1, total);
+        put(d, { ...(whole && at === r.a && !r.lead ? titled(hd, whole.replace(new RegExp(`${r.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*`), '')) : base(hd)), kind: 'range', exact: true, ...own, ...(r.lead ? { label: `${rules['org-agenda-inactive-leader'].trimEnd()}${own.label}` } : {}), clock: at ? timeLabel(lasting(at)) : '', late: 0, time: at?.time ?? null });
+      }
+    };
+    if (hd.h.title.includes('<') || (withInactive && hd.h.title.includes('['))) {
       let rest = hd.h.title;
-      for (const r of hd.h.title.matchAll(RANGE)) { // a range of days: the first and the last day lose their own half of it
-        const a = parseStamp(r[1]), b = parseStamp(r[2]);
-        if (!a?.active || !b?.active || b.date <= a.date) continue;
-        rest = rest.replace(r[0], ' '.repeat(r[0].length));
+      for (const r of rangesOf(hd.h.title)) { // a range of days: the first and the last day lose their own half of it
+        const { a, b } = r;
+        if (!r.active) { if (a && b) { rest = rest.replace(r.text, ' '.repeat(r.text.length)); if (withInactive) mixedDays(r, hd.h.title); } continue; }
+        if (b.date <= a.date) continue;
+        rest = rest.replace(r.text, ' '.repeat(r.text.length));
         const total = diffDays(b.date, a.date) + 1;
         for (let i = 0; i < total; i++) {
           const d = addDays(a.date, i);
           if (d < from || d > to) continue;
           const at = i === 0 && a.time ? a : i === total - 1 && b.time ? b : null;
-          const title = at ? hd.h.title.replace(at === a ? r[1] : r[2], '') : rules['org-agenda-remove-timeranges-from-blocks'] ? hd.h.title.replace(r[0], '') : hd.h.title;
+          const title = at ? hd.h.title.replace(at === a ? r.from : r.to, '') : rules['org-agenda-remove-timeranges-from-blocks'] ? hd.h.title.replace(r.text, '') : hd.h.title;
           put(d, { ...titled(hd, title), kind: 'range', exact: true, ...labelled(`(${i + 1}/${total}):`, 'org-agenda-timerange-leaders', 1, i + 1, total), clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
         }
       }
@@ -413,13 +450,18 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
         for (const d of daysOf(st)) if (another(d)) put(d, { ...titled(hd, bare), kind: 'stamp', label: '', clock: st.time ? timeLabel(lasting(st)) : '', late: 0, time: st.time });
       }
     }
-    for (const text of hd.own.slice(plan ? 1 : 0)) {
+    const body = hd.own.slice(plan ? 1 : 0);
+    if (withInactive && plan) for (const r of rangesOf(plan)) if (!r.active && r.a && r.b) mixedDays(r, null);
+    const where = placesOf(body);
+    for (const [i, text] of body.entries()) {
+      if (where[i] === 'comment') continue;
       // A range <a>--<b> shows on every day of it, numbered (n/total); the first day has the start time and the last the end time.
       let rest = text;
-      for (const r of text.matchAll(RANGE)) {
-        const a = parseStamp(r[1]), b = parseStamp(r[2]);
-        rest = rest.replace(r[0], ' '.repeat(r[0].length));
-        if (!a?.active || !b?.active || b.date < a.date) continue;
+      for (const r of rangesOf(text)) {
+        const { a, b } = r;
+        rest = rest.replace(r.text, ' '.repeat(r.text.length));
+        if (!r.active) { if (withInactive && a && b && !/^\s*CLOCK:/.test(text)) mixedDays(r, null); continue; } // an inactive range shows even from a block
+        if (where[i] === 'block' || b.date < a.date) continue;
         const total = diffDays(b.date, a.date) + 1;
         if (total === 1 && a.time && b.time) { // one day with two times is a time range
           for (const d of daysOf(a)) put(d, { ...base(hd), kind: 'range', label: '', clock: timeLabel({ ...a, until: b.time }), late: 0, time: a.time });
@@ -432,10 +474,11 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
           put(d, { ...base(hd), kind: 'range', exact: true, ...labelled(`(${i + 1}/${total}):`, 'org-agenda-timerange-leaders', 1, i + 1, total), clock: at ? timeLabel({ ...at, until: null }) : '', late: 0, time: at?.time ?? null });
         }
       }
+      if (where[i] === 'block') continue;
       for (const m of rest.matchAll(STAMP)) {
         const st = parseStamp(m[0]);
         if (!st || !st.active) continue;
-        for (const d of daysOf(st)) if (another(d)) put(d, { ...base(hd), kind: 'stamp', label: '', late: 0, ...inHead(st) });
+        for (const d of daysOf(st)) if (another(d)) put(d, { ...base(hd), kind: 'stamp', label: '', late: 0, ...inHead(st, true, true, true) });
       }
     }
   }

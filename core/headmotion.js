@@ -8,30 +8,44 @@ export const headAt = (heads, line) => { let r = null; for (const h of heads) { 
  * C-c C-n and C-c C-p: the next or previous heading that is not hidden. Past the last one the cursor goes to the end of the buffer
  * (past the first, to the start) with no error. @returns {{ line: number } | { edge: 'start' | 'end' }}
  */
-export function visibleHeading(heads, hidden, line, dir) {
+export function visibleHeading(heads, hidden, line, dir, n = 1) {
+  // with a number that many headings; 0 is the start of the line, and a negative one goes the other way (conformance 0.1.257 prev-head)
+  if (n < 0) return visibleHeading(heads, hidden, line, -dir, -n);
+  if (n === 0) return { line };
+  if (n > 1) { const r = visibleHeading(heads, hidden, line, dir); return r.line === undefined ? r : visibleHeading(heads, hidden, r.line, dir, n - 1); }
   const ok = (h) => !hidden.has(h.line);
   const found = dir > 0 ? heads.find((h) => h.line > line && ok(h)) : [...heads].reverse().find((h) => h.line < line && ok(h));
   return found ? { line: found.line } : { edge: dir > 0 ? 'end' : 'start' };
 }
 
 /**
- * C-c C-f and C-c C-b: the next or previous heading with the same parent. With none, the cursor goes to the start of the heading it is in
- * and nothing is said. Before the first heading, forward goes to the first heading and backward to the start of the line.
- * @returns {number | null} the heading's line, or null for the start of the cursor's own line
+ * C-c C-f and C-c C-b: the `n`th next or previous heading of the same level under the same parent, or as near as there is; with none the cursor goes to the
+ * start of its heading and nothing is said. Before the first heading, forward goes to the first heading, or the end when there is none, and backward to the
+ * start of the buffer (conformance 0.1.258 forward-head, back-head). @returns {{ line: number } | { edge: 'start' | 'end' }}
  */
-export function sameLevelHeading(heads, line, dir) {
-  const hd = headAt(heads, line);
-  if (!hd) return dir > 0 ? (heads[0]?.line ?? null) : null;
-  const sibs = hd.parent ? hd.parent.children : heads.filter((h) => !h.parent);
-  return (sibs[sibs.indexOf(hd) + dir] ?? hd).line;
+export function sameLevelHeading(heads, line, dir, n = 1) {
+  const d = n < 0 ? -dir : dir;
+  let hd = headAt(heads, line);
+  if (!hd) return (n === 0 || d > 0) && heads.length ? { line: heads[0].line } : { edge: n === 0 || d > 0 ? 'end' : 'start' };
+  for (let k = Math.abs(n); k > 0; k--) {
+    let i = heads.indexOf(hd) + d;
+    while (heads[i] && heads[i].level > hd.level) i += d;
+    if (!heads[i] || heads[i].level < hd.level) break;
+    hd = heads[i];
+  }
+  return { line: hd.line };
 }
 
-/** C-c C-u: the parent of the heading the cursor is in (outline-up-heading). */
-export function upHeading(heads, line) {
-  const hd = headAt(heads, line);
-  if (!hd) throw new Error('Before first heading');
-  if (!hd.parent) throw new Error('Already at top level of the outline');
-  return hd.parent.line;
+/**
+ * C-c C-u: the parent of the heading the cursor is in, `n` times over (outline-up-heading). An error keeps the line the cursor goes to: the heading's own, or
+ * before the first heading the cursor's.
+ */
+export function upHeading(heads, line, n = 1) {
+  let hd = headAt(heads, line);
+  if (!hd) return { line, error: 'Before first heading' };
+  if (!hd.parent) return { line: hd.line, error: 'Already at top level of the outline' };
+  for (let k = n; k > 0 && hd.parent; k--) hd = hd.parent;
+  return { line: hd.line };
 }
 
 /**
@@ -82,6 +96,7 @@ export function structureTemplate(text, type, { at, from = null, to = null }) {
   const begin = `${indent}#+begin_${type}${bare ? ' ' : ''}`;
   const end = `${indent}#+end_${word}`;
   if (from === null) {
+    if (at > ls(at) && at - ls(at) <= indent.length) at = ls(at); // between the blanks that begin a line the block goes above it (conformance 0.1.257 structure)
     const bol = at === ls(at);
     const eol = at === le(at);
     const ins = `${bol ? '' : '\n'}${begin}\n${end}${eol && at < text.length ? '' : '\n'}`;

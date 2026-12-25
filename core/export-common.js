@@ -454,7 +454,7 @@ export function brokenLink(ctx, path, esc = (x) => x) {
 const INCLUDE = /^([ \t]*)#\+(INCLUDE|SETUPFILE):[ \t]+(?:"([^"]*)"|(\S+))(.*)$/i;
 /** A code line as Org writes it inside a block: a leading * or #+ gets a comma in front, and the exporters take it off again. */
 export const unescapeCode = (l) => l.replace(/^([ \t]*),(,*(?:\*|#\+))/, '$1$2');
-const escapeCode = (l) => l.replace(/^([ \t]*)(,*)(\*|#\+)/, '$1$2,$3');
+export const escapeCode = (l) => l.replace(/^([ \t]*)(,*)(\*|#\+)/, '$1$2,$3');
 
 /** The lines of one included file as :lines, a search option and :only-contents choose them. */
 function includedLines(content, search, props, target) {

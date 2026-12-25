@@ -9,8 +9,11 @@ button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); borde
 button.primary { background: var(--accent); color: var(--accent-fg); }
 button.danger { color: var(--danger); }
 input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; }
-#toolbar button { min-width: 44px; min-height: 44px; padding: 0; font-size: 22px; }
-#toolbar { display: flex; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
+#toolbar button { flex: 0 1 44px; min-width: 40px; min-height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; }
+#toolbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#btn-menu path { stroke-width: 3; }
+@media (max-width: 440px) { #toolbar { justify-content: space-between; } #toolbar .grow { display: none; } } /* a phone: the seven buttons share the row evenly */
+#toolbar { display: flex; gap: clamp(2px, calc((100vw - 330px) / 6), 8px); padding: 8px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
 .grow { flex: 1; }
 #tabs { display: flex; overflow-x: auto; gap: 0; padding: 0; background: var(--bar); border-bottom: 1px solid var(--line); min-height: 46px; }
 .tab { display: inline-flex; align-items: center; gap: 2px; flex: none; border-bottom: 3px solid transparent; padding-left: 14px; }
@@ -101,9 +104,27 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .recent { max-height: 310px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
 .sheet .recent .item.current { background: var(--bar); }
 #outline { flex: 1; min-width: 0; overflow-y: auto; overflow-anchor: none; padding: 6px 0 calc(20px + var(--fold-pad, 0px)); }
+/* The *Buffer List* as rows, over its text, where Emacs's columns do not fit. The text keeps the cursor and the keys. */
+#buflist { display: none; }
+#buflist .items { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 60px; }
+#buflist .brow { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-bottom: 1px solid var(--line); }
+#buflist .brow.cur { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+#buflist .bcrm { flex: none; width: 22px; text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+#buflist .bopen { display: block; flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; overflow-wrap: anywhere; }
+#buflist .bopen b { font-weight: 500; color: var(--accent); }
+#buflist .bopen small { display: block; font-size: 13px; color: var(--muted); }
+#buflist .bmark { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+#buflist .bmark.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 500; }
+#buflist .bbar { flex: none; display: flex; gap: 8px; padding: 8px 10px; background: var(--bar); border-top: 1px solid var(--line); }
+#buflist .bbar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; }
+@media (max-width: 699px) {
+  #buflist:not([hidden]) { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 4; background: var(--bg); }
+  body.buflist #tools { display: none; }
+  main:has(#buflist:not([hidden])) #godbtn { bottom: 72px; }
+}
 #infopane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 #infopane .infoview { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-#infopane[hidden], #outline[hidden], #editor[hidden], #tools[hidden], #back[hidden], #extra[hidden], #backnote[hidden] { display: none; }
+#tabs[hidden], #infopane[hidden], #outline[hidden], #editor[hidden], #tools[hidden], #back[hidden], #extra[hidden], #backnote[hidden] { display: none; }
 #back { position: absolute; left: 10px; bottom: 10px; z-index: 6; height: 36px; min-height: 36px; min-width: 36px; padding: 0; background: var(--bar); }
 #extra { position: absolute; right: 10px; bottom: 10px; z-index: 6; height: 36px; min-height: 36px; min-width: 36px; padding: 0; background: var(--bar); }
 main:has(#infopane:not([hidden])) #back, main:has(#infopane:not([hidden])) #extra { bottom: 70px; }
@@ -134,6 +155,11 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
 #tools button.tool { min-height: 38px; min-width: 38px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
 #tools button[aria-label="Lines and text"] { flex: 1; font-size: 16px; }
+@media (max-width: 389px) { /* a narrow phone: the whole row fits */
+  #tools { gap: clamp(2px, calc((100vw - 300px) / 14), 8px); }
+  #tools button.tool { flex: 1 1 0; min-width: 32px; max-width: 40px; padding: 0; }
+  #tools button.tool[aria-label="Lines and text"] { min-width: 36px; max-width: none; }
+}
 #tools button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 main.nums #editor, main.nums #hl, main.nums #mirror { padding-left: 4em; }
 main.nowrap #hl, main.nowrap #mirror { white-space: pre; overflow-wrap: normal; }
@@ -172,6 +198,8 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .apeekhead { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-neutral); font-size: 13px; font-weight: 500; }
 #layer .sheet.agenda .apeek pre.mono { flex: 1; min-height: 0; margin: 0; padding: 8px 20px; border: 0; border-radius: 0; overflow: auto; touch-action: pan-x pan-y; }
 .aday { padding: 6px 12px; background: var(--bg-neutral); font-weight: 500; font-size: 13px; }
+/* the line between two blocks of the agenda (org-agenda-block-separator): as wide as the screen */
+.asep { padding: 4px 12px; overflow: hidden; white-space: nowrap; font-family: var(--mono, monospace); font-size: 13px; color: var(--muted); }
 .aday.today { color: var(--text-accent); }
 .arow { display: flex; justify-content: flex-start; gap: 1ch; width: 100%; text-align: left; padding: 8px 12px 8px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; align-items: baseline; }
 .acol, .acat, .atime { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: pre; flex: none; }
@@ -203,9 +231,10 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #layer .sheet.agenda .abar:first-child { margin: 0 20px; }
 #findbar.stack { flex-wrap: wrap; }
 #findbar.stack .field { flex: 1 1 100%; }
-#findbar.longprompt .field { flex-wrap: wrap; gap: 0 6px; height: auto; min-height: 36px; padding: 3px 10px; }
-#findbar.longprompt .prompt { flex: 0 1 auto; white-space: normal; }
-#findbar.longprompt input { flex: 1 1 8ch; min-width: 8ch; height: 28px; min-height: 0; }
+#findbar.longprompt .field { display: block; height: auto; min-height: 36px; padding: 6px 10px; line-height: 22px; } /* the prompt runs on, and the answer starts right after it */
+#findbar.longprompt .prompt { white-space: normal; }
+#findbar.longprompt input { display: inline-block; vertical-align: baseline; min-width: 0; height: 22px; min-height: 0; line-height: 22px; }
+#findbar.longprompt input[hidden] { display: none; }
 #findbar.stack button { flex: 1; width: auto; }
 .sheet .filters { display: flex; gap: 8px; flex: none; }
 .sheet .filters > div { flex: 1 1 0; min-width: 0; }
@@ -329,7 +358,7 @@ sup.em-script { top: -0.3em; }
 .info .imenu .item > :first-child { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 .info .imenu .meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); text-align: left; font-size: 12px; }
 .info mark { background: var(--bg-highlight, #ffe58a); color: #1a1a1a; }
-.info .ifoot button { flex: 1; }
+.info .ifoot button { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .sheet .item .grow { flex: 1; display: flex; justify-content: space-between; gap: 12px; background: none; border: 0; text-align: left; padding: 0; }
 
 .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
@@ -339,6 +368,7 @@ sup.em-script { top: -0.3em; }
 
 .abar button[aria-label='Close'], .abar button[aria-label='Close *Info*'], .abar button[aria-label='Close *Help*'] { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
 .sheet .item .tag-init { color: var(--muted); font-size: 11px; border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+.sheet .item .cmdname { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .sheet .item .value { overflow-wrap: anywhere; user-select: text; }
 .sheet textarea.lisp { white-space: pre-wrap; overflow: auto; min-height: 220px; tab-size: 2; }
 .sheet textarea.lisp[wrap=off] { white-space: pre; }
@@ -346,7 +376,7 @@ sup.em-script { top: -0.3em; }
 .sheet .chips .chip:not(.add) { flex: 1; align-items: center; text-align: center; }
 .sheet p.error { color: var(--danger); }
 
-#modeline .clock-string, #modeline .timer-string { cursor: pointer; text-decoration: underline dotted; }
+#modeline .buffer-name, #modeline .clock-string, #modeline .timer-string { cursor: pointer; text-decoration: underline dotted; }
 .sheet .colorrow { display: flex; align-items: center; gap: 8px; padding: 4px 4px; }
 .sheet .colorrow span { flex: 1; min-width: 0; }
 .sheet .colorrow input[type=color] { flex: none; width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
@@ -383,6 +413,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godpad .gd.ext { left: 175px; top: 3px; width: 50px; height: 46px; }
 #godpad .gb.ext.left { left: 76px; top: 0; width: 56px; height: 52px; }
 #godpad .gd.ext.left { left: 79px; top: 3px; width: 50px; height: 46px; }
+#godpad .gb.ext.low { left: 76px; top: 94px; width: 56px; height: 52px; }
+#godpad .gd.ext.low { left: 79px; top: 97px; width: 50px; height: 46px; }
+#godpad .gk.small { font-size: 13px; }
 #godpad [hidden] { display: none; }
 #godpad .gd.arm { left: 128px; top: 3px; width: 48px; height: 140px; }
 #godpad .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }

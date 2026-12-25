@@ -27,6 +27,28 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     const input = h('input', { type: secret ? 'password' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });
     input.value = value;
     const field = h('label', { class: 'field' }, label, input);
+    let asked = prompt; // the whole prompt, also while a narrow screen shows less of it
+    /** The width left after the prompt, on its last line, and how many lines the prompt takes. */
+    const left = () => {
+      const lines = [...label.getClientRects()];
+      const pad = getComputedStyle(field);
+      return { lines: lines.length, room: field.getBoundingClientRect().right - parseFloat(pad.paddingRight) - parseFloat(pad.borderRightWidth) - (lines.at(-1)?.right ?? 0) - 5 };
+    };
+    /**
+     * The answer starts right after the prompt, as in Emacs. Where a prompt with a default leaves no room on its line, the default shows in the empty field instead;
+     * any other long prompt runs on, and an answer too long for what is left after it gets a line of its own.
+     */
+    const fit = () => {
+      label.textContent = asked;
+      input.placeholder = '';
+      if (!root.classList.contains('longprompt')) { input.style.width = ''; return; }
+      input.style.width = '0';
+      let { lines, room } = left();
+      const given = /^(.*?) \(default (.*)\)(:? *)$/.exec(asked);
+      if (given && (lines > 1 || room < 96)) { label.textContent = `${given[1]}${given[3]}`; input.placeholder = given[2]; ({ room } = left()); }
+      input.style.width = `${Math.max(0, room)}px`;
+      if (room < 48 || input.scrollWidth > input.clientWidth + 1) input.style.width = '100%';
+    };
     let items = [];
     let at = 0;
     let listAll = false;
@@ -46,8 +68,8 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     root.onmousedown = keepFocus;
     const self = {
       input,
-      setPrompt(text, failing = false) { label.textContent = text; field.classList.toggle('failing', failing); },
-      setValue(v) { input.value = v; },
+      setPrompt(text, failing = false) { asked = text; field.classList.toggle('failing', failing); fit(); },
+      setValue(v) { input.value = v; fit(); },
       close() {
         if (active !== self) return;
         active = null;
@@ -56,18 +78,19 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         root.replaceChildren();
         list.hidden = true;
         list.replaceChildren();
+        window.removeEventListener('resize', fit);
         restoreFocus();
       },
       chosen: () => items[at] ?? null,
     };
-    input.addEventListener('input', () => { at = 0; listAll = false; showList(); onInput(input.value); });
+    input.addEventListener('input', () => { at = 0; listAll = false; fit(); showList(); onInput(input.value); });
     // History: M-p and the up arrow go to older answers, M-n and the down arrow to newer ones and then to the defaults the question offers.
     // M-r and M-s ask for a regexp and go to the older or newer answer that matches it.
     const past = () => (historyKey ? history.get(historyKey) ?? [] : []);
     let pos = 0; // 0 is what was typed, 1 the newest answer; below 0 the defaults
     let typed = null;
     let searching = null; // { dir, saved, savedPrompt } while the regexp for M-r or M-s is being read
-    const show = (v) => { input.value = v; at = 0; showList(); onInput(v); };
+    const show = (v) => { input.value = v; fit(); at = 0; showList(); onInput(v); };
     const older = () => {
       if (pos >= past().length) { notify('Beginning of history; no preceding item', true); bell(); return; }
       if (pos === 0) typed = input.value;
@@ -117,7 +140,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       else if (alt && e.key === 'n') { e.preventDefault(); newer(); }
       else if (alt && (e.key === 'r' || e.key === 's')) {
         e.preventDefault();
-        searching = { dir: e.key === 'r' ? 1 : -1, saved: input.value, savedPrompt: label.textContent };
+        searching = { dir: e.key === 'r' ? 1 : -1, saved: input.value, savedPrompt: asked };
         self.setPrompt(e.key === 'r' ? 'Previous element matching (regexp): ' : 'Next element matching (regexp): ');
         input.value = '';
       } else if (alt && e.key === '<') { e.preventDefault(); input.setSelectionRange(0, 0); }
@@ -140,6 +163,8 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     root.replaceChildren(field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: b.onclick }, b.label)));
     root.hidden = false;
     active = self;
+    fit();
+    window.addEventListener('resize', fit);
     showList();
     input.focus();
     if (showAll) showList();
@@ -154,7 +179,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * @returns {Promise<string | undefined>}
    */
   /** `key` is a regexp: an answer it matches is taken at once, like a question Emacs reads one key for. */
-  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false, future = [], wordComplete = false }) {
+  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false, future = [], wordComplete = false, select = false }) {
     return new Promise((resolve) => {
       let mb;
       const done = (v) => { mb.remember(v ?? ''); mb.close(); resolve(v); };
@@ -175,6 +200,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
           return false;
         },
       });
+      if (select) mb.input.select(); // the default is replaced by what is typed
     });
   }
 

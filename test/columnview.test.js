@@ -28,7 +28,7 @@ test('allowed values come from the entry, the entries above it, or a #+PROPERTY 
   assert.deepEqual(allowedValues(DOC, 6, 'Effort'), ['0:30', '1:00', '2:00']);
   assert.deepEqual(allowedValues(DOC, 14, 'Effort'), []);
   assert.deepEqual(allowedValues(DOC, 14, 'Cost'), ['1', '2', 'a b']);
-  assert.deepEqual(allowedValues(DOC, 2, 'TODO'), ['TODO', 'DONE']);
+  assert.deepEqual(allowedValues(DOC, 2, 'TODO'), ['TODO', 'DONE', '']);
   assert.deepEqual(allowedValues(DOC, 2, 'ITEM'), []);
 });
 

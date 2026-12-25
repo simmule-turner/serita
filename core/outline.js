@@ -3,6 +3,7 @@
 // under the heading, 'body' hides only its own text and keeps its sub-headings.
 // Every view (Outline, Text) reads this one model; none keeps folding of its own.
 
+import { numberOf } from './editsettings.js';
 import { lastText } from './memo.js';
 import { settingsText } from './setupfile.js';
 import { parseNodes, DEFAULT_TODO } from './parse.js';
@@ -77,11 +78,22 @@ function analyzeText(text, before) {
   });
   for (const h of stack) h.end = nodes.length;
   for (const h of heads) h.bodyEnd = h.children.length ? h.children[0].line : h.end;
+  for (const h of heads) { h.foldEnd = foldEnd(nodes, h.line, h.end); h.foldBodyEnd = foldEnd(nodes, h.line, h.bodyEnd); }
   const fileTags = [...settingsText(text).matchAll(/^#\+FILETAGS:[ \t]*(.*)$/gim)].flatMap((m) => m[1].split(/[:\s]+/).filter(Boolean));
   if (fileTags.length) for (const h of heads) h.fileTags = fileTags;
   const items = listItems(nodes);
   const drawers = drawersOf(nodes);
-  return { heads, items, drawers, foldables: [...heads, ...items, ...drawers].sort((a, b) => a.line - b.line), nodes, total: nodes.length, todo, parsed };
+  const blocks = blocksOf(nodes, text);
+  return { heads, items, drawers, blocks, foldables: [...heads, ...items, ...drawers, ...blocks].sort((a, b) => a.line - b.line), nodes, total: nodes.length, todo, parsed };
+}
+
+/** Where the fold of the lines from a heading to `end` stops: the blank line before the next heading stays on the screen, and two or more all do (org-cycle-separator-lines is 2; conformance 0.1.258, 0.1.259). */
+function foldEnd(nodes, line, end) {
+  if (end >= nodes.length) return end;
+  let e = end;
+  while (e > line + 1 && nodes[e - 1].type === 'blank') e--;
+  if (end - e > 1 && end - e < numberOf('org-cycle-separator-lines', 2)) e = end - 1; // fewer than the setting asks for: one shows
+  return e;
 }
 
 /** Drawers (:PROPERTIES: and the like) that have an :END: before the next heading. They fold like headings do. */
@@ -94,6 +106,28 @@ function drawersOf(nodes) {
     if (end < nodes.length && nodes[end].type === 'drawer-end') {
       out.push({ line: i, level: 0, parent: null, children: [], end: end + 1, bodyEnd: end + 1, isDrawer: true });
       i = end;
+    }
+  }
+  return out;
+}
+
+/** Blocks, and results with what belongs to them: TAB on their first line folds them, as it does a drawer (conformance 0.1.257 tab). */
+function blocksOf(nodes, text) {
+  const out = [];
+  if (!/#\+(?:begin_|results)/i.test(text)) return out;
+  const rows = text.split('\n');
+  const add = (line, end) => { if (end > line + 1) out.push({ line, level: 0, parent: null, children: [], end, bodyEnd: end, isDrawer: true, isBlock: true }); };
+  const open = [];
+  for (let i = 0; i < nodes.length; i++) {
+    if (nodes[i].type === 'headline') open.length = 0;
+    else if (nodes[i].type === 'block-begin') open.push(i);
+    else if (nodes[i].type === 'block-end') { const from = open.pop(); if (from !== undefined) add(from, i + 1); }
+    else if (/^[ \t]*#\+results(?:\[[^\]]*\])?:/i.test(rows[i])) {
+      let end = i + 1;
+      const kind = /^[ \t]*(?::( |$)|\||:results:|#\+begin_)/i.exec(rows[end] ?? '')?.[0].trim().toLowerCase();
+      if (kind === ':' || kind === '|') while (end < nodes.length && (kind === '|' ? /^[ \t]*\|/ : /^[ \t]*:( |$)/).test(rows[end])) end++;
+      else if (kind) { const last = kind === ':results:' ? /^[ \t]*:end:/i : /^[ \t]*#\+end_/i; while (end < nodes.length && !last.test(rows[end])) end++; end++; }
+      add(i, Math.min(end, nodes.length));
     }
   }
   return out;
@@ -118,7 +152,7 @@ function listItems(nodes) {
       const m = nodes[j];
       if (m.type === 'headline') break;
       if (m.type === 'blank') { if (++blank >= 2) break; continue; }
-      if (m.type === 'block-line' || m.type === 'block-end') {
+      if (inBlock || m.type === 'block-line' || m.type === 'block-end') {
         if (!inBlock) break;
         if (m.type === 'block-end') inBlock = false;
         last = j + 1;
@@ -148,8 +182,8 @@ export function hiddenLines(heads, folds) {
   const hidden = new Set();
   for (const h of heads) {
     const how = folds[h.line];
-    if (how === 'all') for (const i of range(h.line + 1, h.end)) hidden.add(i);
-    else if (how === 'body') for (const i of range(h.line + 1, h.bodyEnd)) hidden.add(i);
+    if (how === 'all') for (const i of range(h.line + 1, h.foldEnd ?? h.end)) hidden.add(i);
+    else if (how === 'body') for (const i of range(h.line + 1, h.foldBodyEnd ?? h.bodyEnd)) hidden.add(i);
   }
   for (const [k, how] of Object.entries(folds)) if (how === 'show') hidden.delete(Number(k));
   return hidden;
@@ -161,7 +195,7 @@ export function ellipsisLines(heads, folds) {
   const hidden = hiddenLines(heads, folds);
   for (const h of heads) {
     if (folds[h.line] === 'show' && hidden.has(h.line + 1)) out.add(h.line);
-    if ((folds[h.line] === 'all' && h.end > h.line + 1) || (folds[h.line] === 'body' && h.bodyEnd > h.line + 1)) out.add(h.line);
+    if ((folds[h.line] === 'all' && (h.foldEnd ?? h.end) > h.line + 1) || (folds[h.line] === 'body' && (h.foldBodyEnd ?? h.bodyEnd) > h.line + 1)) out.add(h.line);
   }
   return out;
 }
@@ -229,6 +263,17 @@ export function cycle(heads, folds, line, last = null, { openArchived = false } 
   // An archived tree stays closed: TAB on it says CHILDREN again and shows nothing, and an archived tree under the heading is folded after the cycle
   if (isArchived(h) && order[at] !== 'folded') return { folds: apply('folded'), state: 'children', last: 'folded' };
   return { folds: order[at] === 'folded' ? apply('folded') : foldArchived(heads, apply(order[at]), h), state: order[at] };
+}
+
+/** C-c TAB on a heading: `levels` levels of headings under it show, and no text (org-fold-show-children). */
+export function showChildren(heads, folds, line, levels = 1) {
+  const h = heads.find((x) => x.line === line);
+  if (!h) return null;
+  const f = { ...folds };
+  for (const d of heads) if (d.line >= h.line && d.line < h.end) delete f[d.line];
+  const go = (x, left) => { if (!hasContent(x)) return; f[x.line] = x.children.length && left > 0 ? 'body' : 'all'; if (left > 0) for (const c of x.children) go(c, left - 1); };
+  go(h, levels);
+  return f;
 }
 
 /**

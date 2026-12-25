@@ -270,7 +270,7 @@ await sheet.locator('input').fill('$1+$2');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 await sheet.getByRole('button', { name: 'Close', exact: true }).click();
 await view('Text');
-ok((await value()) === '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | 3 |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'Save writes the #+TBLFM: line and fills the column');
+ok((await value()) === '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'Save writes the #+TBLFM: line and calculates the field, as C-c = does');
 
 // A blank row inserted from the grid is a row, and the menu closes
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| Tea | 10 |\n');

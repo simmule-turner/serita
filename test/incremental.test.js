@@ -27,11 +27,11 @@ test('an edited text read from the earlier result equals reading it from scratch
   }
 });
 
-test('a change inside a block stays block text; a changed block marker is read again', () => {
-  const a = parseNodes('#+begin_src js\n* not a heading\n#+end_src\n');
-  const b = parseNodes('#+begin_src js\n* still not\n#+end_src\n', {}, a);
+test('a change inside a block stays block text; a heading in it ends it; a changed block marker is read again', () => {
+  const a = parseNodes('#+begin_src js\nnot a heading\n#+end_src\n');
+  const b = parseNodes('#+begin_src js\nstill not\n#+end_src\n', {}, a);
   assert.deepEqual(b.nodes.map((n) => n.type), ['block-begin', 'block-line', 'block-end']);
-  const c = parseNodes('#+begin_src js\n* still not\n#+end_src x\n', {}, b);
+  const c = parseNodes('#+begin_src js\n* a heading\n#+end_src\n', {}, b);
   assert.deepEqual(c.nodes.map((n) => n.type), ['text', 'headline', 'text']);
 });
 

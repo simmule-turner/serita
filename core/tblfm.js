@@ -438,7 +438,12 @@ export function recalc(text, line, opts = {}) {
       if (formulas.filter((f) => /^@\+I/.test(f.lhs)).length > 1) throw new Failure('user-error', 'More than one @+I target');
       const ordered = [...formulas].sort((a, b) => (a.lhs < b.lhs ? -1 : a.lhs > b.lhs ? 1 : 0));
       const rows = opts.only ? [opts.only] : opts.only === 0 ? [] : fillRows(m); // C-c * does its row whatever its mark or place
-      try { for (const f of ordered) apply(m, f, rows, opts); } catch (e) { if (!(e instanceof Failure)) throw e; failed = e; if (!e.partial) throw e; } // what was set before the error stays
+      try {
+        for (const f of ordered) {
+          if (/&[-+\d]/.test(f.rhs)) throw new Failure('user-error', 'Formula contains old &row reference, please rewrite using @-syntax');
+          apply(m, f, rows, opts);
+        }
+      } catch (e) { if (!(e instanceof Failure)) throw e; failed = e; if (!e.partial) throw e; } // what was set before the error stays
       // a result holding | is two fields once the line is read again
       return grid.map((r) => (r && r.some((c) => c.includes('|')) ? r.flatMap((c) => c.split('|').map((x) => x.trim())) : r));
     });

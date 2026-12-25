@@ -10,8 +10,9 @@ test('headings know their lines, subtree end and own-text end', () => {
   assert.deepEqual(heads.map((h) => [h.line, h.level, h.end, h.bodyEnd]), [[1, 1, 6, 3], [3, 2, 5, 5], [5, 2, 6, 6], [6, 1, 8, 8]]);
 });
 
-test('a heading inside a block is not a heading', () => {
-  assert.equal(analyze('* A\n#+begin_src\n* not\n#+end_src\n').heads.length, 1);
+test('a line starting with a star in a block is a heading, as in Emacs, and one with a comma is not', () => {
+  assert.equal(analyze('* A\n#+begin_src\n* not\n#+end_src\n').heads.length, 2);
+  assert.equal(analyze('* A\n#+begin_src\n,* not\n#+end_src\n').heads.length, 1);
 });
 
 test('TAB on a heading cycles folded, children, subtree', () => {

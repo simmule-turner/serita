@@ -9,7 +9,7 @@ The #+COLUMNS: line says which columns to show. ITEM is the heading, TODO its ke
 
 The block #+BEGIN: columnview writes the table into the file. :id global takes every heading of the file.
 
-Try it: put the cursor on the #+BEGIN: line and press C-c C-c. To see the columns over the headings instead, press C-c C-x C-c (or run org-columns); tap a cell, then Edit, to change a value, and the sheet offers the allowed values.
+Try it: put the cursor on the #+BEGIN: line and press C-c C-c. To see the columns over the headings instead, press C-c C-x C-c (or run org-columns); tap a cell, then Edit, to change a value, and the sheet offers the allowed values. With a keyboard, move to an Effort with the arrows and press n for the next allowed value, > to widen the column, or M-left to move it.
 
 Before:
 #+begin_src org
@@ -62,3 +62,5 @@ After:
 #+end_src
 
 Add :indent t to indent the item column by level, or :maxlevel 2 to stop at the second level.
+
+C-c C-x C-c on a heading shows that heading and those below it as a table you can edit. Put the cursor above the first heading, or type C-u first, for the whole file. In the agenda the same keys show its entries in columns, with a sum for each day.

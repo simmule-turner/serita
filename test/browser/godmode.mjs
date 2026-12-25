@@ -35,7 +35,7 @@ ok((await value()).startsWith('* Other'), 'g then down is M-down and moves the h
 await page.keyboard.press('c');
 await page.keyboard.press('Escape');
 ok(!(await visible('#godcard')) && (await on()), 'Escape cancels a half-typed sequence and stays on');
-await page.keyboard.press('c'); await page.locator('#godcard button', { hasText: 'C-t' }).first().click();
+await page.keyboard.press('c'); await page.locator('#godcard button', { hasText: /^C-t/ }).first().click();
 ok(/TODO state changed/.test(await bar()), 'tapping a key on the card sends it');
 await page.keyboard.press('Escape');
 ok(!(await on()) && !(await visible('#godpad')), 'Escape again turns it off and the pad goes');

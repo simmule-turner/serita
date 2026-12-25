@@ -2,6 +2,8 @@
 // Pure functions over the text and the offset of point; each returns { text, pos } or { error, pos }. `n` is the numeric prefix argument (null when none).
 import { transposeSubr, deleteChar } from './wordedit.js';
 import { withTags, DEFAULT_TAGS_COLUMN } from './outline-edit.js';
+import { deletedInField } from './table.js';
+import { newLineIndent, spaces, tab, tabLine } from './indentline.js';
 
 const lineStart = (text, p) => text.lastIndexOf('\n', p - 1) + 1;
 const lineEnd = (text, p) => { const e = text.indexOf('\n', p); return e < 0 ? text.length : e; };
@@ -37,11 +39,18 @@ function fixupWhitespace(text, p) {
   return { text: t, pos: a };
 }
 
-/** M-^ (delete-indentation): joins the line with the one before it; with a count, the line with the one after it. */
-export function deleteIndentation(text, p, n = null) {
+/** M-^ (delete-indentation): joins the line with the one before it; with a count, the line with the one after it. A line that joins a headline goes before its tags. */
+export function deleteIndentation(text, p, n = null, column = DEFAULT_TAGS_COLUMN) {
   let s = lineStart(text, p);
   if (n !== null) { const e = text.indexOf('\n', p); s = e < 0 ? text.length : e + 1; }
   if (s === 0 || text[s - 1] !== '\n') return { text, pos: s };
+  const h = headlineParts(text, s - 1);
+  if (h && /^\*+ +\S/.test(h.line)) {
+    const e = text.indexOf('\n', s) < 0 ? text.length : text.indexOf('\n', s);
+    const base = h.line.slice(0, h.tags.length ? h.tagsFrom - h.start : h.line.length).replace(/[ \t]+$/, '');
+    const joined = `${base} ${text.slice(s, e).replace(/^[ \t]+/, '')}`;
+    return { text: text.slice(0, h.start) + (h.tags.length ? withTags(joined, h.tags, column, h.line) : joined) + text.slice(e), pos: h.start + base.length };
+  }
   return fixupWhitespace(cut(text, s - 1, s), s - 1);
 }
 
@@ -115,8 +124,8 @@ function lineMover(getText) {
 export function transposeLines(text, p, count = 1) {
   const n = count ?? 1;
   let t = text;
-  const lastLine = lineEnd(t, p) === t.length;
-  if (n > 0 && lastLine && !t.endsWith('\n')) t += '\n';
+  // forward-line past the end of the text makes the lines that are missing (conformance 0.1.258 swap-lines)
+  if (n > 0) { const breaks = t.split('\n').length - 1; const need = t.slice(0, p).split('\n').length - 1 + n; if (need > breaks) t += '\n'.repeat(need - breaks); }
   return transposeSubr(t, p, n, lineMover(() => t));
 }
 
@@ -142,33 +151,74 @@ export function alignTagsAfterEdit(text, pos, column = DEFAULT_TAGS_COLUMN) {
 /** C-d: deletes the character after point; in a headline the tags are lined up again. */
 export function deleteForward(text, p, n = null, column = DEFAULT_TAGS_COLUMN) {
   const r = deleteChar(text, p, n ?? 1);
-  return r.error ? r : { text: alignTagsAfterEdit(r.text, r.pos, column), pos: r.pos };
+  if (r.error) return r;
+  const t = (n ?? 1) === 1 ? deletedInField(r.text, r.pos, text.slice(p, p + text.length - r.text.length)) : r.text;
+  return { text: alignTagsAfterEdit(t, r.pos, column), pos: r.pos };
 }
 
 /** DEL with a count: the same delete backward, and on a headline the tags stay aligned afterward (org-delete-backward-char). */
 export function deleteBackward(text, p, n = null, column = DEFAULT_TAGS_COLUMN) {
   const r = deleteChar(text, p, -(n ?? 1));
-  return r.error ? r : { text: alignTagsAfterEdit(r.text, r.pos, column), pos: r.pos };
+  if (r.error) return r;
+  const t = (n ?? 1) === 1 ? deletedInField(r.text, r.pos, text.slice(r.pos, p)) : r.text;
+  return { text: alignTagsAfterEdit(t, r.pos, column), pos: r.pos };
 }
 
 /** C-j: a line break at point. In the title of a headline the rest of the title moves to the new line and the tags stay on the headline; elsewhere in a headline the break goes after the headline. The count is ignored. */
 export function newlineAtPoint(text, p, column = DEFAULT_TAGS_COLUMN) {
   const h = headlineParts(text, p);
-  if (h && p >= h.titleFrom && p < h.titleTo) {
-    const head = text.slice(h.start, p).replace(/[ \t]+$/, '');
-    const tail = text.slice(p, h.titleTo);
+  if (h && p >= h.titleFrom && (p < h.titleTo || (p === h.titleTo && h.tags.length))) {
+    const head = h.tags.length ? text.slice(h.start, p).replace(/[ \t]+$/, '') : text.slice(h.start, p);
+    const tail = text.slice(p, h.titleTo).replace(/^[ \t]+/, '');
     const first = h.tags.length ? withTags(head, h.tags, column, h.line) : head;
     return { text: `${text.slice(0, h.start)}${first}\n${tail}${text.slice(h.start + h.line.length)}`, pos: h.start + first.length + 1 };
   }
-  if (h) { const e = lineEnd(text, p); return { text: `${text.slice(0, e)}\n${text.slice(e)}`, pos: e + 1 }; }
+  if (h && p > h.start) { const e = lineEnd(text, p); return { text: `${text.slice(0, e)}\n${text.slice(e)}`, pos: e + 1 }; }
   return { text: text.slice(0, p) + '\n' + text.slice(p), pos: p + 1 };
+}
+
+/**
+ * RET in an Org text: the line breaks at point, the blanks around the break go, and the new line is indented under the text it belongs to, as TAB would do it
+ * (conformance 0.1.258 ret). With a count above one there are only that many line breaks; with 0 the line is indented and point goes to its indentation.
+ */
+export function returnAtPoint(text, p, { n = 1, column = DEFAULT_TAGS_COLUMN, adapt = 'nil' } = {}) {
+  const row = (t, q) => t.slice(0, q).split('\n').length - 1;
+  if (n === 0) {
+    const t = tab(text, lineStart(text, p), { adapt })?.text ?? text;
+    const s = lineStart(t, Math.min(p, t.length));
+    return { text: t, pos: headlineParts(t, s) || tabLine(t, row(t, s), { adapt }) === null ? s : s + /^[ \t]*/.exec(t.slice(s))[0].length };
+  }
+  if (headlineParts(text, p) && p > lineStart(text, p)) {
+    const r = newlineAtPoint(text, p, column);
+    if (n > 1) return { text: r.text.slice(0, r.pos) + '\n'.repeat(n - 1) + r.text.slice(r.pos), pos: r.pos + n - 1 };
+    const s = lineStart(r.text, r.pos - 1);
+    const kept = r.text.slice(s, r.pos - 1).replace(/[ \t]+$/, ''); // the headline that was split does not end in blanks
+    return { text: `${r.text.slice(0, s)}${kept}${r.text.slice(r.pos - 1)}`, pos: s + kept.length + 1 };
+  }
+  if (adapt === 'headline-data' && !/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+\S/.test(text.slice(lineStart(text, p), p))) { const s = lineStart(text, p); const from = text.slice(s, p).trim() === '' ? s : p; return { text: text.slice(0, from) + '\n'.repeat(n) + text.slice(p), pos: from + n }; } // then a new line is never indented
+  if (n > 1) return { text: text.slice(0, p) + '\n'.repeat(n) + text.slice(p), pos: p + n };
+  const left = text.slice(0, p).replace(/[ \t]+$/, '');
+  const lead = /^[ \t]*/.exec(text.slice(p))[0];
+  const right = text.slice(p + lead.length);
+  const t = `${left}\n${right}`;
+  const at = left.length + 1;
+  // the text that moves down goes under what is left of its line; after a line of blanks it goes where TAB puts it
+  const blank = left === '' || left.endsWith('\n');
+  const start = p === lineStart(text, p);
+  const own = blank && start && (!lead || /^(?:[-+*]|\d+[.)])(?:[ \t]|$)/.test(right)) ? tabLine(t, row(t, at), { adapt }) : { indent: newLineIndent(text.slice(0, p), row(t, at), { adapt }) };
+  const keep = start && own?.indent > 0 ? lead : ''; // a line pushed down from its start gets the indentation in front of the one it has (conformance 0.1.259 ret)
+  const ws = own?.indent !== undefined ? spaces(own.indent) + keep : start ? lead : ''; // an item or a heading that moves down keeps the indentation it had
+  return { text: `${left}\n${ws}${right}`, pos: at + (own?.indent !== undefined ? ws.length - keep.length : 0) };
 }
 
 /** M-z (zap-to-char): cuts from point through the `n`-th next occurrence of `ch` (back to it when n is negative). */
 export function zapToChar(text, p, ch, n = 1) {
+  // a small letter also finds its capital, a capital only itself (conformance 0.1.257 zap)
+  const small = ch === ch.toLowerCase() && ch !== ch.toUpperCase();
+  const hay = small ? text.replace(/\p{Lu}/gu, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)) : text;
   let at = p;
   for (let k = 0; k < Math.abs(n); k++) {
-    const i = n > 0 ? text.indexOf(ch, at) : text.lastIndexOf(ch, at - 1);
+    const i = n > 0 ? hay.indexOf(ch, at) : at === 0 ? -1 : hay.lastIndexOf(ch, at - 1);
     if (i < 0) return { error: `Search failed: ${JSON.stringify(ch)}`, pos: p };
     at = n > 0 ? i + ch.length : i;
   }

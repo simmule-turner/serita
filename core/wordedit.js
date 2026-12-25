@@ -2,6 +2,7 @@
 // Pure functions over the text and the offset of point. Each returns { text, pos } (the new text and point), plus `killed` for a kill
 // (and `before` when the killed text goes in front of the kill it joins, as for a backward kill), or { error, pos } when Emacs refuses (point may still have moved).
 import { forwardWord, backwardWord } from './motion.js';
+import { withTags } from './outline-edit.js';
 
 const LETTER = /[\p{L}\p{N}]/u;
 const isWord = (c) => LETTER.test(c);
@@ -39,6 +40,21 @@ export function killWord(text, p, n = 1) {
 }
 
 /** C-k with a count: the rest of the line and its break; a count of n takes n line breaks, and a negative count takes back to the start of the line n lines up. */
+/** C-k in a heading with org-special-ctrl-k: first its text up to the tags, then the tags; at its end nothing. Null at the start of the line and elsewhere, where C-k is as usual. */
+export function headingKill(text, p, column) {
+  const from = text.lastIndexOf('\n', p - 1) + 1;
+  const to = text.indexOf('\n', p) < 0 ? text.length : text.indexOf('\n', p);
+  const row = text.slice(from, to);
+  if (p === from || !/^\*+ /.test(row)) return null;
+  const tags = /[ \t]+:[^\s:]+(?::[^\s:]+)*:[ \t]*$/.exec(row);
+  if (!tags || p - from >= tags.index) return { text: text.slice(0, p) + text.slice(to), pos: p, killed: text.slice(p, to), before: false };
+  const cutTo = from + tags.index;
+  const next = text.slice(0, p) + text.slice(cutTo);
+  const end = next.indexOf('\n', p) < 0 ? next.length : next.indexOf('\n', p);
+  const left = text.slice(from, p);
+  return { text: next.slice(0, from) + withTags(left.trimEnd() === left ? left : `${left.trimEnd()} `, tags[0].trim().slice(1, -1).split(':'), column) + next.slice(end), pos: p, killed: text.slice(p, cutTo), before: false };
+}
+
 export function killLines(text, p, n = null) {
   if (n === null) {
     const e = text.indexOf('\n', p);
@@ -108,10 +124,20 @@ export function swapCharsAt(text, p, mark) {
   return a === b ? { text, pos: p } : { text: swap(text, a, ea, b, eb), pos: p };
 }
 
+/** M-t in Org takes the markup characters into the words (org-transpose-words, conformance 0.1.258): `*one*` is one word there. */
+const ORG_WORD = /[\p{L}\p{N}*/_=~+$]/u;
+function orgWords(text, p, n) {
+  let at = p;
+  for (let k = 0; k < Math.abs(n); k++) {
+    if (n > 0) { while (at < text.length && !ORG_WORD.test(text[at])) at++; while (at < text.length && ORG_WORD.test(text[at])) at++; }
+    else { while (at > 0 && !ORG_WORD.test(text[at - 1])) at--; while (at > 0 && ORG_WORD.test(text[at - 1])) at--; }
+  }
+  return at;
+}
 /** M-t. */
-export function transposeWords(text, p, n = 1) {
+export function transposeWords(text, p, n = 1, { org = false } = {}) {
   if (n === 0) return { error: 'Don’t have two things to transpose', pos: p };
-  return transpose(text, p, n, (q, k) => words(text, q, k));
+  return transpose(text, p, n, (q, k) => (org ? orgWords : words)(text, q, k));
 }
 
 /** M-u, M-l and M-c: the words from point to the n-th one, which point moves past (a negative count changes the words before point and leaves it). */

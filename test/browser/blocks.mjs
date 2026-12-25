@@ -56,7 +56,7 @@ await page.evaluate(() => {
 await page.reload(); await page.waitForSelector('.tab.current');
 await page.click('#editor'); await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
 await page.keyboard.press('f'); await page.waitForSelector('.sheet.agenda');
-const rows = await a.locator('.arow').evaluateAll((els) => els.map((e) => [e.querySelector('.atitle').textContent, e.classList.contains('blocked')]));
+const rows = await a.locator('.arow').evaluateAll((els) => els.map((e) => [e.querySelector('.atitle').textContent, e.classList.contains('blocked')]).filter(([title]) => /^(?:TODO|NEXT)/.test(title))); // a holiday of the day the test runs is not part of it
 ok(JSON.stringify(rows) === JSON.stringify([['TODO Parent', true], ['TODO Child', false], ['NEXT First thing', false]]), `a block lists its own file, and a blocked entry is dimmed ${JSON.stringify(rows)}`);
 ok(/Clock report/.test(await a.innerText()), 'the command shows its clock report');
 await a.locator('.arow').nth(1).click(); await page.waitForTimeout(400);

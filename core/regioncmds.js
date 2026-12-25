@@ -2,6 +2,7 @@
 import { indentOf } from './lisp-indent.js';
 import { columnOf, indentTo } from './plaintext.js';
 import { fillParagraph } from './fill.js';
+import { treeElement } from './orgtree.js';
 import { toggleComment } from './headmotion.js';
 
 const STYLES = {
@@ -139,6 +140,35 @@ export function orgToggleComment(text, pos, todo = null) {
   return { text: r.text, pos: pos > i ? Math.max(i, pos + d) : pos };
 }
 
+/** M-q with a region in Org: each paragraph and table that has text after the start of the region and begins before its end is filled as M-q does it (conformance 0.1.258 fill-region). */
+function fillElements(text, lo, hi, point, how) {
+  let t = text; let at = lo; let pos = null;
+  const left = text.length - hi; // what is after the region stays as it is
+  while (at < t.length - left || (at === lo && lo === hi)) {
+    let x = treeElement(t, at);
+    if (/^(?:root|section)$/.test(x.type)) break;
+    while (/^(?:headline|item|plain-list|drawer|footnote-definition)$/.test(x.type) || (x.type === 'block' && x.children.length)) { // into what holds elements
+      const kid = (x.type === 'headline' ? x.children.flatMap((k) => (k.type === 'section' ? k.children : [k])) : x.children).find((k) => k.end > at);
+      if (!kid) break;
+      x = kid;
+    }
+    const from = Math.max(at, x.begin);
+    if ((x.parent?.type === 'item' && x.parent.children[0] === x ? x.parent.begin : from) >= t.length - left && !(lo === hi)) break;
+    let end = x.end;
+    const body = t.slice(from, end);
+    if (/^(?:paragraph|table|table-row|comment)$/.test(x.type) && body.trim() !== '') {
+      const r = fillParagraph(t, from, { ...how, plain: false });
+      if (at === lo && from === lo) pos = r.pos;
+      end += r.text.length - t.length; t = r.text;
+      if (x.type === 'table-row') end = treeElement(t, Math.min(end, t.length) - 1).parent?.end ?? end;
+    }
+    if (end <= at) break;
+    at = end;
+  }
+  const move = (p) => (p === lo ? pos ?? lo : t.length - left);
+  return { text: t, pos: move(point), mark: move(point === lo ? hi : lo) };
+}
+
 /**
  * M-q on an active region (conformance 0.1.141): each paragraph of the lines it covers (blank lines separate them) is filled, up to where the
  * region ends. In Emacs Lisp only the paragraphs of comments are filled, code and docstrings stay. In Org a paragraph or item the region touches is
@@ -146,29 +176,23 @@ export function orgToggleComment(text, pos, todo = null) {
  */
 export function fillRegion(text, point, mark, { column = 70, justify = false, org = false, lisp = false } = {}) {
   const lo = Math.min(point, mark); const hi = Math.max(point, mark);
+  if (org) return fillElements(text, lo, hi, point, { column, justify });
   const s = span(text, lo, hi);
   const lines = [];
   eachLine(text, s, (ls) => lines.push(ls));
   const rowOf = (ls) => text.slice(ls, lineEnd(text, ls));
-  const BULLET = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]/;
   const groups = [];
   lines.forEach((ls, i) => {
     const row = rowOf(ls);
     if (blank(row)) return;
     const prev = i === 0 ? '' : rowOf(lines[i - 1]);
-    const startsNew = i === 0 || blank(prev) || (org && (/^\*+ /.test(prev) || BULLET.test(row)));
+    const startsNew = i === 0 || blank(prev);
     if (startsNew) groups.push([ls]); else groups[groups.length - 1].push(ls);
   });
   let t = text;
   let delta = 0;
   for (const g of groups.reverse()) {
     const first = g[0];
-    if (org) {
-      if (/^\*+ /.test(rowOf(first))) continue;
-      const r = fillParagraph(t, first, { column, justify, plain: false });
-      delta += r.text.length - t.length; t = r.text;
-      continue;
-    }
     if (lisp && !/^[ \t]*;/.test(rowOf(first))) continue;
     const a = first;
     const b = Math.min(lineEnd(text, g[g.length - 1]), Math.max(s.end, a));

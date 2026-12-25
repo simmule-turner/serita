@@ -25,6 +25,21 @@ export function duplicateLine(text, p) {
 }
 
 /** Removes the whole line with its line break; `killed` is what was removed. */
+/** C-S-DEL with a number: n lines from this one on; 0 empties the line; a negative n takes this line and those above, with the line break before them (conformance 0.1.257 whole-line). */
+export function killWholeLines(text, p, n) {
+  const s = startOf(text, p);
+  const e = endOf(text, p);
+  if (n > 0) {
+    let to = s;
+    for (let i = 0; i < n && to < text.length; i++) { const x = endOf(text, to); to = x < text.length ? x + 1 : x; }
+    return to === s ? null : { text: text.slice(0, s) + text.slice(to), killed: text.slice(s, to), pos: s };
+  }
+  let from = s;
+  for (let i = 1; i < -n && from > 0; i++) from = startOf(text, from - 1);
+  if (n < 0 && from > 0) from--;
+  return { text: text.slice(0, from) + text.slice(e), killed: text.slice(from, e), pos: from };
+}
+
 export function killWholeLine(text, p) {
   const s = startOf(text, p);
   const e = endOf(text, p);

@@ -298,3 +298,62 @@ red pen
 blue ink
 Both: red blue
 #+end_src
+
+* Put lines in a drawer
+C-c C-x d asks for a name and puts a drawer around the lines of the region, or an empty one at the cursor.
+
+Try it: put the cursor at the start of =Called=, press C-SPC, move to the end of the second line and press C-c C-x d (Esc, c x SPC d); type =CALLS= RET.
+
+Before:
+#+begin_src org
+Plumber
+Called Monday
+Called Friday
+Paid
+#+end_src
+
+After:
+#+begin_src org
+Plumber
+:CALLS:
+Called Monday
+Called Friday
+:END:
+Paid
+#+end_src
+
+* Mark words
+M-@ marks to the end of the word, and each further press takes one word more.
+
+Try it: put the cursor before =blue= and press M-@ twice, then C-w.
+
+Before:
+#+begin_src org
+red blue green yellow
+#+end_src
+
+After:
+#+begin_src org
+red  yellow
+#+end_src
+
+* List the lines that match
+M-s o asks for a regexp and lists the lines it matches in the =*Occur*= tab. RET on a line goes to it.
+
+Try it: put the cursor on the first line, press M-s o and type =milk= RET. In the list press C-n twice, then RET, and type =fresh =.
+
+To change many lines at once, go to the *Occur* tab, press e, edit the lines and press C-c C-c. Each change is made in the file as you type.
+
+Before:
+#+begin_src org
+- buy milk
+- buy eggs
+- milk the cow
+#+end_src
+
+After:
+#+begin_src org
+- buy milk
+- buy eggs
+- fresh milk the cow
+#+end_src

@@ -26,7 +26,7 @@ test('a field that does not start with = is left alone', () => assert.equal(eval
 test('a formula can be set, replaced and removed', () => {
   const T = '| a | b | c |\n|---+---+---|\n| 1 | 2 |   |\n#+TBLFM: $3=$1+$2\n';
   const a = setFormula(T, 2, '@3$3', '$1*10');
-  assert.match(a.text, /#\+TBLFM: \$3=\$1\+\$2 :: @3\$3=\$1\*10/);
+  assert.match(a.text, /#\+TBLFM: \$3=\$1\+\$2::@3\$3=\$1\*10/);
   assert.deepEqual(formulasOf(a.text, 2).map((f) => f.lhs), ['$3', '@3$3']);
   assert.equal(setFormula(T, 2, '$3', '').text.includes('#+TBLFM'), false);
   assert.equal(setFormula('| a |\n', 0, '$1', '1+1').text, '| a |\n#+TBLFM: $1=1+1\n');

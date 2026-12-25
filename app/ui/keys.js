@@ -19,7 +19,7 @@ export function chordOf({ key, ctrl = false, meta = false, shift = false }) {
 /**
  * @param {Record<string, string>} bindings  chord or "chord chord" to command name
  */
-export function createKeymap(bindings) {
+export function createKeymap(bindings, extra = () => null) {
   let pending = [];
   return {
     pending: () => pending.join(' '),
@@ -30,9 +30,11 @@ export function createKeymap(bindings) {
     press(chord) {
       if (chord === 'C-g' && pending.length > 0) { pending = []; return { kind: 'none', echo: 'Quit' }; }
       const seq = [...pending, chord].join(' ');
+      const own = extra(seq); // a command, or true for the start of a longer key
+      if (own && own !== true) { pending = []; return { kind: 'run', command: own }; }
       const seqs = Object.keys(bindings); // read each time: a macro bound to a key adds to the table
       if (bindings[seq]) { pending = []; return { kind: 'run', command: bindings[seq] }; }
-      if (seqs.some((s) => s.startsWith(`${seq} `))) { pending = [...pending, chord]; return { kind: 'prefix', echo: `${seq}-` }; }
+      if (own || seqs.some((s) => s.startsWith(`${seq} `))) { pending = [...pending, chord]; return { kind: 'prefix', echo: `${seq}-` }; }
       const had = pending.length > 0;
       pending = [];
       return had ? { kind: 'none', echo: `${seq} is undefined` } : { kind: 'none' };
@@ -43,11 +45,13 @@ export function createKeymap(bindings) {
 /** The keys the Text view answers to, and what each does (the commands are in app/main.js). */
 export const TEXT_KEYS = Object.freeze({
   'C-u': 'universal-argument',
-  'C--': 'negative-argument',
+  'C--': 'negative-argument', 'M--': 'negative-argument',
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, n) => [`M-${n}`, `argument-${n}`])),
   'C-0': 'argument-0', 'C-1': 'argument-1', 'C-2': 'argument-2', 'C-3': 'argument-3', 'C-4': 'argument-4',
   'C-5': 'argument-5', 'C-6': 'argument-6', 'C-7': 'argument-7', 'C-8': 'argument-8', 'C-9': 'argument-9',
   'TAB': 'cycle',
   'C-TAB': 'force-cycle-archived',
+  'C-c C-TAB': 'force-cycle-archived',
   '<backtab>': 'cycle-global',
   'M-<up>': 'move-up',
   'M-<down>': 'move-down',
@@ -79,6 +83,10 @@ export const TEXT_KEYS = Object.freeze({
   'C-c a t': 'agenda-todo',
   'C-c a m': 'agenda-tags',
   'C-c a s': 'agenda-search',
+  'C-c a T': 'agenda-todo-keyword',
+  'C-c a M': 'agenda-tags-todo',
+  'C-c a S': 'agenda-search-todo',
+  'C-c a #': 'agenda-stuck',
   'C-c C-s': 'schedule',
   'C-c C-d': 'deadline',
   'C-c .': 'timestamp',
@@ -190,6 +198,10 @@ export const TEXT_KEYS = Object.freeze({
   'C-x s': 'save-some-buffers',
   'C-x v =': 'vc-diff',
   'M-h': 'mark-element',
+  'M-@': 'mark-word',
+  'M-s o': 'occur',
+  'C-c C-x d': 'insert-drawer',
+  'C-c TAB': 'table-toggle-column-width',
   'C-c @': 'mark-subtree',
   'C-SPC': 'set-mark-command',
   'C-x C-x': 'exchange-point-and-mark',
@@ -236,6 +248,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-c C-x _': 'timer-stop',
   'C-c C-x C-f': 'emphasize',
   'C-c C-x e': 'effort',
+  'C-c C-x E': 'effort-next',
   'C-c c': 'capture',
   'C-c C-w': 'refile', 'C-c M-w': 'refile-copy', 'C-c C-x C-a': 'archive-subtree', 'C-c C-x C-s': 'archive-subtree', 'C-c $': 'archive-subtree', 'C-c C-x A': 'archive-sibling', 'C-c C-x a': 'archive-tag',
   'C-c C-x C-i': 'clock-in',

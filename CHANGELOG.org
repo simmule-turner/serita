@@ -1,5 +1,13 @@
 #+TITLE: Changelog
 
+* 0.17.113
+The toolbar has Agenda and Commands buttons, and tabs can be hidden (Settings, Appearance). The agenda has its own undo, shows its entries in columns with sums for each day, and keeps the highlighted entry when you filter. Column view shows the entry at the cursor and those below it, or the whole file with C-u. Captures file, count and space entries as Emacs does, and C-u goes to a template's target. ~*Occur*~ lines can be edited, the list of tabs has Emacs's keys, and table formulas take B3. A clock running in a subheading is no longer credited to its parent.
+Verified: against Emacs 30.1 (conformance 0.1.260 and 0.1.261), with the unit and browser tests of the changed areas.
+
+* 0.17.112
+Thousands of key presses were compared with Emacs, and tables, lists, code blocks, undo, dates, captures, refiling and the agenda now answer as it does. Every setting has a row in Settings, with an example, and a search there also finds commands. Help on a setting opens ~*Help*~, and Back returns to what you were typing. Each tab keeps its own view and cursor. The agenda has Emacs's menu, refiling takes typed names, and the column view has its keys. ~>~ in the agenda no longer writes ~undefined~ over a plain timestamp, and typing with a sheet open no longer reaches the text behind it.
+Verified: against Emacs 30.1 (conformance 0.1.257 to 0.1.259), with the unit and browser tests of the changed areas.
+
 * 0.17.111
 Typing in the Text view follows Emacs more closely. Moves, typed letters, RET and C-o take a number (C-u 3 C-n), and tags stay lined up while you type a heading. In a search, C-w adds words, DEL takes back a whole step, numbers, whole words and line breaks work, and any other key ends it and does its usual job. The god-mode key follows the cursor. ~%%(diary-lunar-phases)~ puts the moon and its eclipses in the agenda. Exports, sparse trees, bulk actions and M-; in source blocks match Emacs in many more cases.
 Verified: against Emacs 30.1 (conformance 0.1.251 to 0.1.256), with the unit and browser tests of the changed areas.

@@ -38,12 +38,14 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
   const edit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Edit field', title: 'Edit field (C-c `)', hidden: true, onpointerdown: noFocus, onmousedown: noFocus, onclick: () => padKey(place_) }, 'c`'), 180, 6);
   // C-g (quit) sits left of the up arrow, in a block of its own that mirrors the one of c` on the right
   const quit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Quit (C-g)', title: 'Quit (C-g)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => send('C-g') }, 'C-g'), 82, 6);
+  // C-x b (another tab) mirrors C-g under the left arrow; it sends the two keys, so a macro records them
+  const other = at_('gk', h('button', { type: 'button', class: 'gk small', 'aria-label': 'Switch buffer (C-x b)', title: 'Switch buffer (C-x b)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => padKey('buffer') }, 'C-x b'), 82, 98);
   const extBlue = h('span', { class: 'gb ext', hidden: true });
   const extDark = h('span', { class: 'gd ext', hidden: true });
   grip.style.left = '10px'; grip.style.top = '52px';
   pad.replaceChildren(
-    h('span', { class: 'gb ext left' }), extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd ext left' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
-    grip, quit, up, edit, ...keys, down);
+    h('span', { class: 'gb ext left' }), h('span', { class: 'gb ext left low' }), extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd ext left' }), h('span', { class: 'gd ext left low' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
+    grip, quit, up, edit, ...keys, other, down);
   // The pad stays inside what can be seen: with the keyboard open the visible part is shorter, and the pad rests above the keyboard without losing the place the person gave it.
   const bounds = () => { const vv = window.visualViewport; return { w: window.innerWidth, h: vv ? vv.height + vv.offsetTop : window.innerHeight }; };
   const clamp = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
