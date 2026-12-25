@@ -420,9 +420,26 @@ Settings, Emacs, Links and footnotes holds the rest:
 |-----------------+-----------------------------------|
 
 ** Inline images
-In the Outline view a link to an image file, such as ~[[file:diagrams/map.png]]~, shows the picture in place of the link. Tap it to follow the link. Settings, Emacs, Show inline images (~org-startup-with-inline-images~) turns this on for every file; ~#+STARTUP: inlineimages~ or ~noinlineimages~ decides for one file. C-c C-x C-v shows or hides the pictures of the current file, and C-u C-c C-x C-v also shows file links that have a description. The Text view always shows the text as typed.
+In the Outline view a link to an image file, such as ~[[file:diagrams/map.png]]~, shows the picture in place of the link. Tap it to follow the link. The Text view shows the text as typed.
+|-------------------------------+-----------------------------------------------|
+| To show or hide pictures      | Use                                           |
+|-------------------------------+-----------------------------------------------|
+| in every file                 | Settings, Emacs, Show inline images           |
+| in one file                   | ~#+STARTUP: inlineimages~ or ~noinlineimages~ |
+| now                           | C-c C-x C-v                                   |
+| also links with a description | C-u C-c C-x C-v                               |
+|-------------------------------+-----------------------------------------------|
 
-A picture is read from the same GitHub repository or WebDAV folder as the file, relative to the file (~../~ and ~/~ work as in a path). A missing file leaves the link as text and the message line says so. Only bracket links are drawn: ~[[file:a.png]]~ (also with a ~::~ search), and ~[[https://example.org][file:a.png]]~, whose description is the picture; C-u C-c C-x C-v also draws ~[[file:a.png][any text]]~. Pictures are kept for offline use.
+A picture is read from the same GitHub repository or WebDAV folder as the file, relative to the file (~../~ and ~/~ work as in a path), and kept for offline use. When it is missing, the link stays as text and the message line says so.
+
+These links show a picture:
+|---------------------------------------+------------------------|
+| Link                                  | Shown by               |
+|---------------------------------------+------------------------|
+| ~[[file:a.png]]~                      | the setting or the key |
+| ~[[https://example.org][file:a.png]]~ | the setting or the key |
+| ~[[file:a.png][any text]]~            | C-u C-c C-x C-v        |
+|---------------------------------------+------------------------|
 
 Pictures keep their own width, never wider than the screen. Settings, Emacs, Image width (~org-image-actual-width~) changes that:
 |----------+-----------------------------------------------|
@@ -461,11 +478,19 @@ C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A
 
 With ~o~, a text file opens in the app, a picture or PDF in the browser, and anything else is saved. Moving asks before it deletes the original. The heading sheet has an Attach group, and an Attach chip opens the Folder view of a heading tagged ~ATTACH~.
 
-Files go in ~data/8d/e8ca1c-…/~ next to the file, named from the heading's ~ID~ (created on first use, with the ~ATTACH~ tag). A ~DIR~ property names another folder; ~s~ sets it, and the heading is tagged when the first file arrives. Attachments need the file to be on GitHub or WebDAV. A name that is already in the folder is refused with "File already exists". Files over 20 MB ask first; files over 95 MB are refused (Settings, Emacs, Attachments).
+Attachments need the Org file to be on GitHub or WebDAV. The heading's files go in a folder next to it:
+|---------------------+-------------------------------------------------------------|
+| Folder              | Comes from                                                  |
+|---------------------+-------------------------------------------------------------|
+| ~data/8d/e8ca1c-…/~ | the heading's ~ID~, made on first use with the ~ATTACH~ tag |
+| any other           | the heading's ~DIR~ property; ~s~ sets it                   |
+|---------------------+-------------------------------------------------------------|
 
-~[[attachment:report.pdf]]~ links to a file in the entry's folder; ~[[attachment:photo.jpg]]~ shows the picture in the Outline view. The Folder view lists the files: tick some, then Open, Download, Delete, or Copy or Move to another heading.
+A name that is already in the folder is refused with "File already exists". Files over 20 MB ask first and files over 95 MB are refused (Settings, Emacs, Attachments).
 
-Example: put the cursor on a heading, press C-c C-a, then ~a~, and pick a photo; type ~[[attachment:photo.jpg]]~ in the entry.
+~[[attachment:report.pdf]]~ links to a file in the entry's folder; ~[[attachment:photo.jpg]]~ shows the picture in the Outline view. An export writes the path of the file in the entry's folder. The Folder view lists the files: tick some, then Open, Download, Delete, or Copy or Move to another heading.
+
+Example: ~attachments.org~, with a line to try for each key.
 
 ** Narrowing
 C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~. The Narrow button on the tool row, two arrows pointing at a bar, does the same by touch; the arrows then point away, and the button widens.
@@ -478,12 +503,26 @@ Type to search; the match is highlighted. A lowercase query ignores case, and an
 | Button or key         | Does                          |
 |-----------------------+-------------------------------|
 | ▲, ▼                  | previous or next match        |
-| Return                | keeps the cursor on the match |
+| Return                | ends with the cursor after it |
 | ×                     | returns to where you started  |
 | C-s on an empty field | recalls the last search       |
 |-----------------------+-------------------------------|
 
 Past the last match the search fails, and one more press wraps. The prompt says which: ~I-search:~, ~Failing I-search:~ or ~Wrapped I-search:~. In the Outline view the matches are marked in the rows and the view stays where it is.
+
+In the Text view with a keyboard, these also work inside a search. Any other command key, such as C-n, C-a or an arrow, ends the search and then does what it always does.
+|------------+-------------------------------------------|
+| Key        | Does                                      |
+|------------+-------------------------------------------|
+| C-w        | adds the next word or character           |
+| C-M-y      | adds the next character                   |
+| M-s C-e    | adds the rest of the line                 |
+| C-M-w, DEL | takes the last character away             |
+| M-c        | makes upper and lower case count, or not  |
+| M-r        | switches between plain text and regexp    |
+| M-p, M-n   | goes through earlier searches             |
+| M-%, C-M-% | replaces what was searched for            |
+|------------+-------------------------------------------|
 
 Example: ~search-replace.org~.
 
@@ -522,6 +561,18 @@ A sparse tree folds the file down to what matches:
 | C-c / c | changes which dates b, a and D compare |
 | C-c C-c | clears the highlights                  |
 |---------+----------------------------------------|
+
+With a sparse tree showing:
+|--------------+-------------------------------------------------|
+| Key          | Does                                            |
+|--------------+-------------------------------------------------|
+| M-g n, M-g p | goes to the next or previous match              |
+| C-u C-c / r  | adds the matches of another regexp              |
+| C-c C-r      | shows what is around the cursor; C-u shows more |
+| C-c C-c      | takes the marks off                             |
+|--------------+-------------------------------------------------|
+
+~org-show-context-detail~ in the init file sets how much shows around a match. Example: ~dates.org~.
 
 A number before C-c / d sets the days (C-u 30 C-c / d), and C-u alone shows every deadline. b, a and D compare SCHEDULED and DEADLINE until C-c / c picks all timestamps, only scheduled or only deadline; the second date of D is not included. Commands has the same entries.
 
@@ -645,7 +696,10 @@ C-c C-x C-d shows the time clocked under each heading at the end of its line, un
 Example: ~clock-tables.org~.
 
 ** Column view
-~#+BEGIN: columnview~ makes a table of properties, one row per heading. Put the cursor on the line and press C-c C-c (or C-c C-x C-u) to fill it. The columns come from ~:format~, else the COLUMNS property of the heading (or an ancestor), else =#+COLUMNS:=, else Settings or the init file's =org-columns-default-format=. A column reads =%[width]PROPERTY[(title)][{summary}]=, for example =%25ITEM %TODO %Cost{+} %Hours{:}=.
+~#+BEGIN: columnview~ makes a table of properties, one row per heading. Put the cursor on the line and press C-c C-c (or C-c C-x C-u) to fill it.
+
+The columns come from the first of these that is there: ~:format~, the COLUMNS property of the heading or an ancestor, =#+COLUMNS:=, and =org-columns-default-format= in Settings or the init file. A column reads =%[width]PROPERTY[(title)][{summary}]=:
+: #+COLUMNS: %25ITEM %TODO %Cost{+} %Hours{:}
 
 |------------------+--------------------------------------------------------|
 | Parameter        | Sets                                                   |
@@ -692,7 +746,17 @@ C-c C-x e asks for the effort of the heading and sets its ~Effort~ property: ~2:
 Example: ~clocking.org~.
 
 ** Tag inheritance
-Settings, Emacs, Tag inheritance turns inheritance of tags on or off, or limits it to the tags that match a regexp; Tags that are not inherited lists tags that stay on their own heading. Tag searches, the agenda and column views follow them. A ~#+FILETAGS: :work:~ line gives every heading in the file those tags. Searches and views leave out headings that are commented or archived (the ARCHIVE tag), with their subtrees.
+A heading has the tags of the headings above it, and tag searches, the agenda and column views count them.
+|-------------------------------------------+----------------------------------------------|
+| To                                        | Use                                          |
+|-------------------------------------------+----------------------------------------------|
+| turn that off, or limit it to some tags   | Settings, Emacs, Tag inheritance             |
+| keep a tag on its own heading             | Settings, Emacs, Tags that are not inherited |
+| tag every heading of a file               | ~#+FILETAGS: :work:~                         |
+| leave a subtree out of searches and views | the ARCHIVE tag, or C-c ; (COMMENT)          |
+|-------------------------------------------+----------------------------------------------|
+
+Example: ~match-queries.org~.
 
 ** Log settings
 C-c C-z adds a note to the entry: a line ~- Note taken on [time]~ with your text under it, newest first. Serita can also log what happens to a task. Set each in Settings, Emacs, Tasks and logging, or by its variable:
@@ -856,7 +920,26 @@ Custom agenda (~org-agenda~ in the Commands palette) runs a command from ~org-ag
 | org-agenda-skip-function     | which entries to leave out |
 |------------------------------+----------------------------|
 
-A skip function is ~'(org-agenda-skip-entry-if ...)~ or ~'(org-agenda-skip-subtree-if ...)~ with ~todo~, ~scheduled~, ~deadline~, ~timestamp~ or ~regexp~, each also with ~not~ in front. ~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs.
+A skip function is asked about each entry and gives nil to show it, or the position where the view goes on:
+|---------------------------------------------+----------------------------------------|
+| Skip function                               | Leaves out                             |
+|---------------------------------------------+----------------------------------------|
+| '(org-agenda-skip-entry-if CONDITION...)    | the entries that fit                   |
+| '(org-agenda-skip-subtree-if CONDITION...)  | and what is below them                 |
+| 'my-function                                | what a function of your init file says |
+| (lambda () ...)                             | what these forms say                   |
+| '(or (my-function "x") (my-other-function)) | an entry that any of them leaves out   |
+|---------------------------------------------+----------------------------------------|
+
+A condition is ~todo~, ~scheduled~, ~deadline~, ~timestamp~ or ~regexp~, each also with ~not~ in front. In the agenda block a function starts at the line with the date, elsewhere at the heading. ~org-agenda-skip-function-global~ is for every view. This leaves out entries tagged ~someday~ and what is below them:
+#+begin_src emacs-lisp
+(defun my-skip-someday ()
+  (when (member "someday" (org-get-tags)) (save-excursion (org-end-of-subtree t))))
+(setq org-agenda-skip-function-global 'my-skip-someday)
+#+end_src
+Example: ~weekly-review.org~.
+
+~org-agenda-block-separator~ and ~org-agenda-compact-blocks~ work as in Emacs.
 
 A block also takes the variables under [[*Agenda settings][Agenda settings]], and ~org-agenda-prefix-format~, ~org-agenda-sorting-strategy~, ~org-agenda-tags-column~, ~org-agenda-time-grid~, ~org-agenda-current-time-string~ and ~org-agenda-show-current-time-in-grid~. A setting after the list of blocks is for all of them, and a block's own setting wins:
 : (alltodo "" ((org-agenda-max-entries 5) (org-agenda-sorting-strategy '(priority-down))))
@@ -974,15 +1057,22 @@ An entry with no effort stays only for ~>~. The filters show in the title, and C
 Views, Show, Archived entries, adds headings tagged ARCHIVE (Archived trees) and the archive files as well (Trees and archive files). ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads.
 
 Mark turns a tap into a mark, and All and None mark every row or none. Act on N then works on all the marked entries:
-|---------------------------+-------------------------------------------|
-| Action                    | Does                                      |
-|---------------------------+-------------------------------------------|
-| TODO state, tag, priority | sets it; a tag can also be removed        |
-| Schedule, deadline        | sets one date, or ++2d moves each its own |
-| Archive                   | to the archive, or to a sibling heading   |
-| Refile                    | to one target, in the order marked        |
-| Scatter                   | schedules each 1 to N days from today     |
-|---------------------------+-------------------------------------------|
+|------+---------------------+----------------------------------------------------------------|
+| Key  | Action              | Does                                                           |
+|------+---------------------+----------------------------------------------------------------|
+| t    | TODO state          | sets a keyword                                                 |
+| +, - | Add tag, Remove tag | adds or removes a tag                                          |
+|      | Priority            | sets the priority                                              |
+| s, d | Schedule, Deadline  | sets one date, or ++2d moves each its own                      |
+| $    | Archive             | moves them to the archive                                      |
+| A    | Archive to sibling  | moves each under an Archive heading beside it                  |
+| r    | Refile              | to one target, in the order marked                             |
+| S    | Scatter             | schedules each 1 to N days from today                          |
+| f    | Run a function      | runs a function of the init file, or a lambda, at each heading |
+| p    | Keep marks          | leaves the entries marked for the next action                  |
+|------+---------------------+----------------------------------------------------------------|
+
+On a keyboard, B opens the same list. C-u before B makes s and d take the date away, and S use weekdays only. Example: ~weekly-review.org~.
 
 From the Text view:
 |---------+---------------|
@@ -1022,6 +1112,7 @@ Which entries show:
 | org-agenda-max-tags                              | -5                           | at most 5 with tags                 |
 | org-agenda-dim-blocked-tasks                     | 'invisible                   | blocked entries are hidden          |
 | org-agenda-skip-comment-trees                    | nil                          | COMMENT headings show               |
+| org-agenda-skip-function-global                  | 'my-skip-someday             | leaves out what the function says   |
 | org-agenda-skip-scheduled-delay-if-deadline      | t                            | no delay with a deadline            |
 | org-agenda-skip-additional-timestamps-same-entry | t                            | one line a day for timestamps       |
 | org-agenda-max-effort                            | '((todo . 120))              | 2 hours of effort in the TODO list  |
@@ -1109,7 +1200,7 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | M-up, M-down         | moves the line until the next r                                |
 | A                    | adds another view below                                        |
 | C-c C-x <, C-c C-x > | only this subtree; all files again                             |
-| H M S                | holidays, phases of the moon, sunrise and sunset               |
+| H M S                | holidays, phases of the moon and eclipses, sunrise and sunset  |
 | i                    | adds a diary entry for the day                                 |
 |----------------------+----------------------------------------------------------------|
 
@@ -1157,17 +1248,21 @@ These are diary lines (a ~%%(...)~ line in the diary or an agenda file; see Agen
 | Write or run                      | Shows                                  |
 |-----------------------------------+----------------------------------------|
 | %%(diary-sunrise-sunset)          | the sun times of each day              |
+| %%(diary-lunar-phases)            | each phase of the moon, and eclipses   |
 | %%(org-weather)                   | today's weather and forecast           |
 | M-x sunrise-sunset                | today's sun times; C-u asks for a date |
 | M-x calendar-sunrise-sunset-month | the sun times of a month               |
+| M-x lunar-phases                  | the moon and its eclipses, three months |
 | S, or Sun, in the Calendar        | the sun times of the chosen day        |
 | M-x org-weather-refresh           | fetches the forecast now               |
 |-----------------------------------+----------------------------------------|
 
-Sun times and weather need your place, in the init file:
-: (setq calendar-latitude 36.0 calendar-longitude -78.9 calendar-location-name "Durham")
+The phases need no setup and no network. Example: ~diary.org~.
 
-The lines read ~Sunrise 7:04am (EST), sunset 5:01pm (EST) at 36.0N, 78.9W (9:56 hrs daylight)~ and ~Weather: Slight rain, 12(8-16)°C, 1013hPa, 71%, 14km/h, 20m~. ~calendar-time-display-form~ sets how times read, such as ~(24-hours ":" minutes)~, and sun times can differ from Emacs by a minute.
+Sun times and weather need your place, in the init file:
+: (setq calendar-latitude 40.7 calendar-longitude -74.0 calendar-location-name "New York")
+
+The lines read ~Sunrise 6:57am (EST), sunset 4:30pm (EST) at 40.7N, 74.0W (9:33 hrs daylight)~ and ~Weather: Slight rain, 12(8-16)°C, 1013hPa, 71%, 14km/h, 20m~. ~calendar-time-display-form~ sets how times read, such as ~(24-hours ":" minutes)~, and sun times can differ from Emacs by a minute.
 
 For a line of your own, ~solar-sunrise-sunset~, ~solar-time-string~, ~calendar-current-date~ and the usual list and string functions work inside ~%%(...)~.
 
@@ -1195,7 +1290,16 @@ Weather comes from Open-Meteo. A refresh that fails keeps the last forecast.
 
 To show it on today's entry only, define ~(defun today-p () (equal date (calendar-current-date)))~ in the init file and use ~%%(when (today-p) (org-weather))~; functions you define with ~defun~ can be called from diary sexps, and ~date~ is the date being checked.
 
-In an Org file, a timestamp in a heading shows that heading on its day, and ~<%%(...)>~ shows it on each day the sexp holds: in the heading, in the text below it, or after ~SCHEDULED:~ or ~DEADLINE:~ (the agenda says Scheduled: or Deadline:). A time after the sexp, as in ~<%%(diary-float t 4 4) 10:00-11:00>~, gives the entry its time. The entry shows the heading as written, whatever the sexp returns; for a line of computed text, such as sun times, use a ~%%(...)~ line at the left margin.
+In an Org file, a timestamp in a heading shows that heading on its day, and ~<%%(...)>~ shows it on each day the sexp holds:
+|-----------------------------------------+----------------------------|
+| Written                                 | Shows the heading          |
+|-----------------------------------------+----------------------------|
+| in the heading, or in the text below it | on those days              |
+| after ~SCHEDULED:~ or ~DEADLINE:~       | as Scheduled: or Deadline: |
+| ~<%%(diary-float t 4 4) 10:00-11:00>~   | at that time               |
+|-----------------------------------------+----------------------------|
+
+The entry shows the heading as written. For a line of computed text, such as sun times, use a ~%%(...)~ line at the left margin.
 
 Example: ~diary.org~.
 
@@ -1375,7 +1479,36 @@ In the C-c ' buffer, C-c ' again (or Save and return) puts the code back, and C-
 
 Tangling writes the blocks with ~:tangle yes~ to a file beside this one, so ~notes.org~ gives ~notes.el~, or to the name given. ~:comments link~ adds links back to the headings; with them, org-babel-detangle in the tangled file puts your changes back into the blocks.
 
-Emacs Lisp runs in the app's own interpreter: numbers, strings, lists, vectors, hash tables, ~let~, ~defun~, ~lambda~, loops, ~format~ and about two hundred functions. A block can ask about its own buffer and heading, with ~buffer-name~, ~org-get-heading~, ~org-entry-get~ and ~org-entry-put~. A function it does not know is an error that names it. Example: ~babel.org~.
+Emacs Lisp runs in the app's own interpreter: numbers, strings, lists, vectors, hash tables, ~let~, ~defun~, ~lambda~, loops, ~format~ and about two hundred functions. A block can ask about its own buffer and heading. A function it does not know is an error that names it.
+
+~org-map-entries~ calls a function at each heading that fits a match, or at all of them with ~nil~, and gives a list of the results. The scope after the match says where, and ~'archive~ and ~'comment~ after that leave those trees out:
+: (org-map-entries (lambda () (org-get-heading t t t t)) "work/TODO" 'agenda 'archive)
+
+|-----------------------+------------------------------------------|
+| Scope                 | Goes through                             |
+|-----------------------+------------------------------------------|
+| nil                   | the buffer, or its narrowed part         |
+| 'tree                 | the subtree at point                     |
+| 'file                 | the whole buffer                         |
+| 'file-with-archives   | the buffer's file and its archive        |
+| 'agenda               | the agenda files                         |
+| 'agenda-with-archives | the agenda files and their archives      |
+| '("a.org" "b.org")    | these files                              |
+|-----------------------+------------------------------------------|
+
+Files that the function changes open as changed buffers, for you to look at and save. An error leaves every other file as it was. Capture templates can go through files too, in ~%(...)~ and in the function of a ~file+function~ target. Example: ~capture.org~.
+
+|---------------+----------------------------------------------------------------------|
+| To            | Functions                                                            |
+|---------------+----------------------------------------------------------------------|
+| read an entry | org-get-heading, org-get-tags, org-get-todo-state, org-entry-get     |
+| change it     | org-todo, org-set-tags, org-toggle-tag, org-priority, org-entry-put  |
+| plan it       | org-schedule, org-deadline (with the date as an argument)            |
+| edit the tree | org-promote, org-demote, org-cut-subtree, org-move-subtree-up, -down |
+| move          | org-next-visible-heading, org-up-heading-safe, org-end-of-subtree    |
+|---------------+----------------------------------------------------------------------|
+
+The same functions work in the init file's hooks, in exports and in skip functions. Example: ~babel.org~.
 
 ** Encryption
 |---------------------+----------------------------------|
@@ -1394,7 +1527,15 @@ A file whose name ends in .gpg (notes.org.gpg) opens decrypted and asks for the 
 Example: examples/crypt.org.
 
 ** Read-only buffers
-C-x C-q toggles read-only for the buffer (the command read-only-mode). The mode line shows ~%%~ for a read-only buffer, ~%*~ when it has unsaved changes, and ~--~ or ~**~ when it can be edited. A change in a read-only buffer says so and does nothing. A file whose first line is ~# -*- buffer-read-only: t; -*-~ opens read-only, as does one with ~buffer-read-only: t~ in a ~# Local Variables:~ block at its end. The setting belongs to the session.
+C-x C-q (read-only-mode) turns read-only on or off for this session. A change in a read-only buffer does nothing, and the message line says why. The mode line shows the state:
+|------------+--------------------------------|
+| Mode line  | The buffer is                  |
+|------------+--------------------------------|
+| ~--~, ~**~ | open to edits; ~**~ is unsaved |
+| ~%%~, ~%*~ | read-only; ~%*~ is unsaved     |
+|------------+--------------------------------|
+
+A file opens read-only when its first line is ~# -*- buffer-read-only: t; -*-~, or when ~buffer-read-only: t~ is in a ~# Local Variables:~ block at its end.
 
 Example: ~read-only.org~.
 
@@ -1421,6 +1562,7 @@ These lines in the file shape the export, as in Org:
 | Line                               | Sets                              |
 |------------------------------------+-----------------------------------|
 | #+TITLE, #+AUTHOR                  | the title and author              |
+| #+LANGUAGE                         | the language of added words       |
 | #+OPTIONS                          | what is exported (below)          |
 | ~#+SELECT_TAGS~, ~#+EXCLUDE_TAGS~  | which headings go in or stay out  |
 | #+CAPTION                          | the caption of a table or picture |
@@ -1451,7 +1593,8 @@ These lines in the file shape the export, as in Org:
 | print                 | page numbers, print layout          |
 |-----------------------+-------------------------------------|
 
-A vertical bar followed by ~:nil~ leaves tables out. COMMENT headings are never exported. Formulas such as ~\(x^2\)~ are drawn by MathJax when the page is opened online.
+A vertical bar followed by ~:nil~ leaves tables out. COMMENT headings are never exported. Formulas such as ~\(x^2\)~ are drawn by MathJax when the page is opened online. A line of options sets how they look:
+: #+HTML_MATHJAX: scale: 80 align: left indent: 2em tagside: left
 
 ~#+ATTR_LATEX~ takes ~:align~, ~:placement~, ~:width~, ~:environment~ and ~:options~. Source blocks are written as ~verbatim~.
 
@@ -1603,33 +1746,36 @@ General:
 |----------------------------------+-------------------------+-----------------------------|
 
 HTML:
-|----------------------------------------+-------------------------------+------------------------------------|
-| Variable                               | Example                       | Effect                             |
-|----------------------------------------+-------------------------------+------------------------------------|
-| org-html-table-align-individual-fields | nil                           | no class on table fields           |
-| org-html-table-caption-above           | nil                           | captions under tables              |
-| org-html-checkbox-type                 | 'html                         | real check boxes                   |
-| org-html-metadata-timestamp-format     | "%d.%m.%Y"                    | dates as 26.11.2026                |
-| org-html-head-include-default-style    | nil                           | no built-in style                  |
-| org-html-divs                          | '((content "main" "content")) | a main element                     |
-| org-html-doctype                       | "html5"                       | HTML 5                             |
-| org-html-footnote-format               | "<sup>[%s]</sup>"             | [1] as the number                  |
-| org-html-self-link-headlines           | t                             | headings link to themselves        |
-| org-html-link-home                     | "index.html"                  | a HOME link                        |
-| org-html-html5-fancy                   | t                             | aside, section and figure elements |
-| org-html-inline-images                 | nil                           | links in place of images           |
-| org-html-with-latex                    | 'verbatim                     | math as you wrote it               |
-| org-html-postamble                     | "<p>Written by %a</p>"        | your own footer                    |
-| org-html-preamble                      | "<p>%t</p>"                   | your own header                    |
-| org-html-table-row-open-tag            | "<tr class=\"row\">"          | a class on every row               |
-| org-html-container-element             | "section"                     | a section for each top heading     |
-| org-html-table-default-attributes      | '(:border "1" :rules "all")   | thin lines everywhere              |
-| org-html-tag-class-prefix              | "tag-"                        | class tag-work                     |
-| org-html-todo-kwd-class-prefix         | "kw-"                         | class kw-TODO                      |
-| org-html-toplevel-hlevel               | 3                             | top headings are h3                |
-| org-html-link-up                       | "../index.html"               | an UP link                         |
-| org-html-xml-declaration               | ""                            | no first XML line                  |
-|----------------------------------------+-------------------------------+------------------------------------|
+|----------------------------------------+---------------------------------+------------------------------------|
+| Variable                               | Example                         | Effect                             |
+|----------------------------------------+---------------------------------+------------------------------------|
+| org-html-table-align-individual-fields | nil                             | no class on table fields           |
+| org-html-table-caption-above           | nil                             | captions under tables              |
+| org-html-checkbox-type                 | 'html                           | real check boxes                   |
+| org-html-metadata-timestamp-format     | "%d.%m.%Y"                      | dates as 26.11.2026                |
+| org-html-head-include-default-style    | nil                             | no built-in style                  |
+| org-html-divs                          | '((content "main" "content"))   | a main element                     |
+| org-html-doctype                       | "html5"                         | HTML 5                             |
+| org-html-footnote-format               | "<sup>[%s]</sup>"               | [1] as the number                  |
+| org-html-self-link-headlines           | t                               | headings link to themselves        |
+| org-html-link-home                     | "index.html"                    | a HOME link                        |
+| org-html-html5-fancy                   | t                               | aside, section and figure elements |
+| org-html-inline-images                 | nil                             | links in place of images           |
+| org-html-inline-image-rules            | '(("file" . "\\.png\\'"))       | only local PNG files are images    |
+| org-html-with-latex                    | 'verbatim                       | math as you wrote it               |
+| org-html-mathjax-options               | '((scale "0.8") (align "left")) | smaller formulas at the left       |
+| org-html-mathjax-template              | see the manual                  | your own formula scripts           |
+| org-html-postamble                     | "<p>Written by %a</p>"          | your own footer                    |
+| org-html-preamble                      | "<p>%t</p>"                     | your own header                    |
+| org-html-table-row-open-tag            | "<tr class=\"row\">"            | a class on every row               |
+| org-html-container-element             | "section"                       | a section for each top heading     |
+| org-html-table-default-attributes      | '(:border "1" :rules "all")     | thin lines everywhere              |
+| org-html-tag-class-prefix              | "tag-"                          | class tag-work                     |
+| org-html-todo-kwd-class-prefix         | "kw-"                           | class kw-TODO                      |
+| org-html-toplevel-hlevel               | 3                               | top headings are h3                |
+| org-html-link-up                       | "../index.html"                 | an UP link                         |
+| org-html-xml-declaration               | ""                              | no first XML line                  |
+|----------------------------------------+---------------------------------+------------------------------------|
 
 LaTeX:
 |-------------------------------------+----------------------------------+---------------------------------|
@@ -1646,6 +1792,8 @@ LaTeX:
 | org-latex-image-default-height      | "3cm"                            | images 3 cm high                |
 | org-latex-image-default-scale       | "0.7"                            | images at 70%                   |
 | org-latex-image-default-width       | ".5\\linewidth"                  | images half as wide             |
+| org-latex-inline-image-rules        | '(("file" . "\\.pdf\\'"))        | only local PDF files are images |
+| org-latex-inputenc-alist            | '(("utf8" . "utf8x"))            | another encoding name           |
 | org-latex-prefer-user-labels        | t                                | your CUSTOM_ID as the label     |
 | org-latex-minted-options            | see the manual                   | lines around code               |
 | org-latex-hyperref-template         | see the manual                   | your own PDF details            |
@@ -1673,6 +1821,7 @@ A Lisp function can write a part of an export. Put it in the init file or, for a
 | the text before the export                            | org-export-before-processing-functions     |
 | the text once macros and included files are in it     | org-export-before-parsing-functions        |
 | what was written for links, tables, bold and the like | org-export-filter-link-functions and so on |
+| the options of an export                              | org-export-filter-options-functions        |
 | links of a type of your own                           | org-link-set-parameters with :export       |
 | macros in every document                              | org-export-global-macros                   |
 | export variables in one document, with ~#+BIND:~      | org-export-allow-bind-keywords             |
@@ -1721,12 +1870,17 @@ Keys that move the cursor, select text and quit.
 | M-{, M-}     | to the start of this or the next element |
 | C-v, M-v     | a screen down or up                      |
 | M-<, M->     | to the start or end of the text          |
+| C-u 3 M-<    | three tenths of the way into the text    |
 | C-M-f, C-M-b | over a word, string or bracketed group   |
 | C-M-n, C-M-p | over a bracketed group                   |
 | C-M-d, C-M-u | into or out of a group                   |
 |--------------+------------------------------------------|
 
-The text scrolls to keep the cursor in view.
+A number first repeats a move or a typed character: C-u 3 C-n goes down three lines, C-u alone counts as 4, and a negative number goes the other way. With C-a and C-e, C-u 2 is the next line's start or end; with C-v and M-v the number is the lines to scroll.
+
+~(setq org-special-ctrl-a/e t)~ in the init file makes C-a stop at the start of a heading's or item's text, and C-e before the tags; the same key again goes to the edge of the line.
+
+The text scrolls to keep the cursor in view. C-v and M-v move the cursor only when its line leaves the screen.
 |----------------+--------------------------------------------------|
 | Key            | Edits or selects                                 |
 |----------------+--------------------------------------------------|
@@ -1752,8 +1906,8 @@ Keys that delete, swap, wrap and undo text, and the modes a file can be in.
 
 - C-k :: kills to the end of the line, then the line break; consecutive kills join. C-S-DEL kills the whole line, and C-y yanks the latest kill.
 - C-d, M-d, M-DEL :: delete the character at the cursor, cut the word after it, cut the word before it. Cuts in a row join into one kill.
-- C-t, M-t :: swap the characters or the words around the cursor.
-- C-o :: opens a line after the cursor and keeps the cursor where it is.
+- C-t, M-t :: swap the characters or the words around the cursor. C-u 0 C-t swaps the characters at the cursor and the mark.
+- C-o :: opens a line after the cursor and keeps the cursor where it is. A number opens that many, and C-u 3 RET adds three line breaks.
 - M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
 - M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width; on a region, each paragraph in it is wrapped. M-z asks for a character and cuts through it.
 - C-/, C-_, C-x u :: undo; C-? redoes.
@@ -1777,6 +1931,8 @@ In Emacs Lisp:
 |--------------+------------------------------------------|
 
 In an Org buffer the last three work on elements, and C-M-h again, or with a number, takes in the next ones.
+
+M-; works the same in an Emacs Lisp source block of an Org file, and lines the code of the block up two columns in.
 
 *** Headings and subtrees
 Keys that fold, move, copy and create headings. Each works on the subtree under the heading.
@@ -1881,13 +2037,29 @@ Equal entries keep their order, and C-u makes alphabetical sorting case-sensitiv
 Keys for searching, running a command by name and answering one-line questions.
 
 - C-s, C-r :: search forward or backward; again inside the search, the next or previous match; on an empty field, the last search. C-g or the cancel button returns to where you started.
+- C-s RET :: searches once: type the text, then RET.
 - M-x :: runs a command by name. Type any words of the label or name; TAB completes, RET runs.
-- Editing keys :: C-a, C-e, C-k, C-y, M-d and the other editing keys work in the minibuffer as in the text, with the same kill ring.
+- Editing keys :: C-a, C-e, C-k, C-y, M-d and the other editing keys work in the minibuffer as in the text, with the same kill ring. C-x h takes the whole answer, so C-x h C-w clears it, and C-x C-x swaps cursor and mark.
 - M-p, M-n :: go through earlier answers and then the default, as the up and down arrows do. M-r and M-s look for an answer by regexp.
 - SPC, ? :: in M-x, complete the next word and list the matches.
 
+During a search:
+|------------------+------------------------------------------------|
+| Key              | Does                                           |
+|------------------+------------------------------------------------|
+| C-w, C-M-w       | adds the next word or symbol of the text       |
+| C-M-y, M-s C-e   | adds the next character; the rest of the line  |
+| C-j              | adds a line break, shown as ␊                  |
+| DEL              | takes the last step back                       |
+| C-u 3 C-s        | goes three matches on; C-u - C-s goes one back |
+| M-s w, M-s _     | whole words; whole symbols                     |
+| M-s M-<, M-s M-> | the first match; the last one                  |
+| M-e, M-p, M-n    | edits the text or an earlier one; RET goes on  |
+| C-M-i            | completes the text from earlier searches       |
+|------------------+------------------------------------------------|
+
 *** Files, tabs, rectangles, macros and registers
-Keys for the tabs, and for the larger Emacs tools: rectangles, keyboard macros and registers.
+Keys for the tabs, and for the larger Emacs tools: rectangles, keyboard macros and registers. Example: ~editing.org~.
 
 |---------+--------------------------------------|
 | Key     | Does                                 |
@@ -1930,17 +2102,20 @@ Rectangles are the columns between the cursor and the mark:
 |-----------+------------------------|
 
 Registers have a letter or digit for a name, and last until the page is reloaded:
-|-----------+-------------------------------------|
-| Key       | Does                                |
-|-----------+-------------------------------------|
-| C-x r s   | copies the region into one          |
-| C-x r r   | copies the rectangle into one       |
-| C-x r i   | inserts it                          |
-| C-x r SPC | stores the cursor position          |
-| C-x r j   | jumps there, or runs a stored macro |
-| C-x r n   | stores a number                     |
-| C-x r +   | adds to it                          |
-|-----------+-------------------------------------|
+|------------------------+-------------------------------------|
+| Key                    | Does                                |
+|------------------------+-------------------------------------|
+| C-x r s                | copies the region into one          |
+| C-x r r                | copies the rectangle into one       |
+| C-x r i                | inserts it                          |
+| C-x r SPC              | stores the cursor position          |
+| C-x r j                | jumps there, or runs a stored macro |
+| C-x r n                | stores a number                     |
+| C-x r +                | adds to it                          |
+| M-x append-to-register | adds the region to its text         |
+| M-x view-register      | shows it                            |
+| M-x list-registers     | shows them all                      |
+|------------------------+-------------------------------------|
 
 Keyboard macros record what you type, with your answers to questions:
 |-------------+---------------------------------------|
@@ -1953,26 +2128,28 @@ Keyboard macros record what you type, with your answers to questions:
 | C-u 0 C-x e | runs it until it fails                |
 | C-x C-k r   | runs it on each line of the region    |
 | C-x q       | inside a macro, asks whether to go on |
+| C-u C-x q   | lets you type something new each run  |
 |-------------+---------------------------------------|
 
 The other macro keys begin with C-x C-k:
-|----------+----------------------------------------------|
-| Then     | Does                                         |
-|----------+----------------------------------------------|
-| n        | names the last macro, for M-x                |
-| b        | binds it to a key                            |
-| x        | stores it in a register                      |
-| RET      | edits it as text                             |
-| l        | edits the last keys you typed                |
-| C-v      | shows it                                     |
-| C-n, C-p | picks the next or previous of the last eight |
-| C-t      | swaps the last two                           |
-| C-l      | runs the second                              |
-| C-d      | drops the last                               |
-| TAB      | inserts the counter and counts up            |
-| C-c, C-a | sets the counter, or adds to it              |
-| C-f      | sets the counter's format                    |
-|----------+----------------------------------------------|
+|----------+--------------------------------------------------------------|
+| Then     | Does                                                         |
+|----------+--------------------------------------------------------------|
+| n        | names the last macro, for M-x                                |
+| b        | binds it to a key                                            |
+| x        | stores it in a register                                      |
+| RET      | edits it as text                                             |
+| l        | edits the last keys you typed                                |
+| C-v      | shows it                                                     |
+| C-n, C-p | picks the next or previous of the last eight                 |
+| C-t      | swaps the last two                                           |
+| C-l      | runs the second                                              |
+| C-d      | drops the last                                               |
+| TAB      | inserts the counter and counts up                            |
+| C-c, C-a | sets the counter, or adds to it                              |
+| SPC      | edits it key by key (M-x kmacro-step-edit-macro in god-mode) |
+| C-f      | sets the counter's format                                    |
+|----------+--------------------------------------------------------------|
 
 A macro opens for editing in an *Edit Macro* tab, one key per line. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
 
@@ -2010,7 +2187,14 @@ The tinted row is where a command acts: the line at the cursor in the Text view,
 | a table               | c `                | opens the field in a box |
 |-----------------------+--------------------+--------------------------|
 
-A command for a heading, such as a TODO state, acts on the tinted one without asking; on a line of text it takes the heading above. The table keys (see Tables) work on the tinted cell, and going past the first or last row leaves the table. While you are in a table the pad has a ~c`~ key for C-c `.
+A command for a heading, such as a TODO state, acts on the tinted one without asking; on a line of text it takes the heading above. The table keys (see Tables) work on the tinted cell, and going past the first or last row leaves the table. The key at the top right of the pad follows the cursor:
+|-------------------------------------------+-----+-------------------------------------------------------------|
+| On                                        | Key | Does                                                        |
+|-------------------------------------------+-----+-------------------------------------------------------------|
+| a table                                   | c`  | edits the field, C-c `                                      |
+| a heading                                 | ct  | changes the TODO state, C-c C-t                             |
+| a checkbox, a source block or a ~#+~ line | cc  | checks the box, runs the block or applies the line, C-c C-c |
+|-------------------------------------------+-----+-------------------------------------------------------------|
 
 In the Info and Help tabs the keys are Info's: ~n~ and ~p~ move the tinted row, Right follows its link, Left goes back, and ~SPC ]~ and ~SPC [~ turn to the next and previous node.
 
@@ -2056,7 +2240,20 @@ The row under the tabs has:
 | Narrow | the two arrows: narrows, then widens    |
 |--------+-----------------------------------------|
 
-Narrow, the button with two arrows pointing at a bar, narrows to the heading the cursor is in. In the Outline view it takes the marked heading (see Swipe), or one you pick from a list; there the row has undo, redo, the text size and Narrow. Settings, Appearance turns the row on or off for each view. In an Org file long lines run past the edge of the screen, as in Emacs, so tables keep their shape; tap ⏎ to wrap them in this tab. Other files start wrapped. Settings, Emacs, Truncate long lines sets how Org files start, and a file decides for itself with a first line such as ~# -*- truncate-lines: nil; -*-~. Typing within a second is one undo step; each structure edit is its own.
+Settings, Appearance turns the row on or off for each view. In the Outline view it has undo, redo, the text size and Narrow.
+
+Narrow shows only the heading the cursor is in. In the Outline view it takes the marked heading (see Swipe), or one you pick from a list.
+
+Long lines in an Org file run past the edge of the screen, so tables keep their shape; other files start wrapped.
+|-------------------+----------------------------------------------------|
+| To wrap Org files | Use                                                |
+|-------------------+----------------------------------------------------|
+| this tab          | ⏎                                                  |
+| every file        | Settings, Emacs, Truncate long lines               |
+| one file, always  | ~# -*- truncate-lines: nil; -*-~ as its first line |
+|-------------------+----------------------------------------------------|
+
+Typing within a second is one undo step; each structure edit is its own.
 
 ** Mode line
 The mode line shows the state, the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l with ~lexical-binding~).
@@ -2103,7 +2300,15 @@ Open files, the current tab, folds, the view and unsaved edits come back when yo
 The arrow at the bottom left of the text goes back to where you came from: a place you left by tapping a tab, a row of the agenda, Go to line, a search, or M-< and M->. After an agenda row it returns to the agenda. Hold it to see where it would go. C-x C-SPC does the same.
 
 ** Swipe
-Swipe a heading in the Outline view from right to left to fold or unfold it, like TAB. Swipe it from left to right to mark it: a tinted bar stays on the heading until you swipe it again, or swipe another heading to move the mark. The mark is the row god-mode moves, and the heading that Narrow and the commands in Menu, Commands use; it follows edits and goes when its heading is deleted.
+|------------------------+----------------------------------------|
+| Swipe a heading        | Does                                   |
+|------------------------+----------------------------------------|
+| from right to left     | folds or unfolds it, like TAB          |
+| from left to right     | marks it, and again takes the mark off |
+| another, left to right | moves the mark there                   |
+|------------------------+----------------------------------------|
+
+A tinted bar shows the mark. It is the row god-mode moves, and the heading that Narrow and the commands in Menu, Commands use. It follows edits and goes when its heading is deleted.
 
 ** Minibuffer
 A message in the echo area stays until the next command or a tap on its line; an error does too. In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
@@ -2206,7 +2411,17 @@ The settings, including the GitHub token and the WebDAV, calendar and contacts p
 The page runs only its own code: its Content-Security-Policy refuses scripts that come from anywhere else.
 
 ** Info
-Menu, Info opens the manuals in a reader that works like Emacs's Info: this Guide, the Keys manual (every key and command), the Variables manual (every setting, by its Emacs name) and the reader's own manual. It opens in its own tab, ~*Info*~, which is read-only and closes with its ×, and reopens where you left it, also after you restart. A manual is a tree of nodes, each with Next, Prev and Up links and a menu.
+Menu, Info opens the manuals in a reader that works like Emacs's Info, in a read-only tab, ~*Info*~. It reopens where you left it, also after a restart.
+|-----------+----------------------------------|
+| Manual    | Holds                            |
+|-----------+----------------------------------|
+| Guide     | this text                        |
+| Keys      | every key and command            |
+| Variables | every setting, by its Emacs name |
+| Info      | the reader itself                |
+|-----------+----------------------------------|
+
+A manual is a tree of nodes, each with Next, Prev and Up links and a menu.
 
 With Emacs keys on, C-h i opens it and Info's keys work; without them the same moves are buttons, and a swipe turns the node.
 |------------------+-----------------------------------|

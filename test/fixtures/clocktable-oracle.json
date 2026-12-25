@@ -273,12 +273,6 @@
    "expected": "#+BEGIN: clocktable :tstart \"<2026-11-26 Thu 08:10>\" :tend \"<2026-11-26 Thu 09:00>\"\n#+CAPTION: Clock summary at [NOW]\n| Headline     | Time   |      |\n|--------------+--------+------|\n| *Total time* | *0:10* |      |\n|--------------+--------+------|\n| Project A    | 0:10   |      |\n| \\_  Task 2   |        | 0:10 |\n#+END:\n"
   },
   {
-   "id": "x3-ct-46",
-   "question": "clocktable with :lang \"de\"",
-   "begin": "#+BEGIN: clocktable :lang \"de\"",
-   "expected": "#+BEGIN: clocktable :lang \"de\"\n#+CAPTION: Erstellt am [NOW]\n| Kopfzeile      |   Dauer |      |\n|----------------+---------+------|\n| *Gesamtdauer*  | *11:05* |      |\n|----------------+---------+------|\n| Project A      |    6:35 |      |\n| \\_  Task 1     |         | 2:15 |\n| \\_  Task 2     |         | 4:20 |\n| Project B      |    3:00 |      |\n| Project C [[file:x.org][link]] |    1:30 |      |\n#+END:\n"
-  },
-  {
    "id": "x3-ct-47",
    "question": "clocktable with :compact t :maxlevel 1",
    "begin": "#+BEGIN: clocktable :compact t :maxlevel 1",

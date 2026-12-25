@@ -198,7 +198,7 @@ function insertAt(lines, at, add) {
  * @param {string} captured the text of the capture buffer
  * @returns {{ text: string, line: number, clockLine: number | null }} the new document, the line where the new text starts, and the heading a :clock-in clocks (the new entry, or the heading an item went under)
  */
-export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, unchanged = false, date = null } = {}) {
+export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, unchanged = false, date = null, file = null } = {}) {
   let fnLine = -1;
   let dayLine = -1;
   if (tpl.target.kind === 'datetree') {
@@ -214,7 +214,7 @@ export function place(text, tpl, captured, { tagsColumn = DEFAULT_TAGS_COLUMN, u
     text = r.text; dayLine = r.line;
   }
   if (tpl.target.kind === 'function') {
-    const r = tpl.lisp.call(tpl.target.fn, text);
+    const r = tpl.lisp.call(tpl.target.fn, text, 1, { name: file, file });
     text = r.text;
     fnLine = text.slice(0, r.point - 1).split('\n').length - 1;
   }

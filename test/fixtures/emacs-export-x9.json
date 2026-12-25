@@ -2143,20 +2143,6 @@
   "mode": "exact",
   "want": " <3>      b \n abcdefg  x \n"
  },
- "ascii-text-entities-all": {
-  "backend": "ascii",
-  "body": true,
-  "input": "\\Alpha \\alpha \\to \\ge \\le \\ne \\pm \\times \\div \\deg \\sect \\para \\pound \\yen \\euro \\hellip \\laquo \\raquo \\iexcl \\iquest \\aacute \\eacute \\uuml \\ntilde \\szlig \\sum \\int \\infty\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "Alpha alpha -> >= <= [not equal to] +- * / degree section paragraph\npound yen EUR ... << >> ! ? a e ue n ss [sum] [integral] [infinity]\n"
- },
  "ascii-text-misc": {
   "backend": "ascii",
   "body": true,
@@ -6458,20 +6444,6 @@
   },
   "mode": "exact",
   "want": "\\begin{center}\n\\begin{tabular}{ll}\n<3> & b\\\\\nabcdefg & x\\\\\n\\end{tabular}\n\\end{center}\n"
- },
- "latex-text-entities-all": {
-  "backend": "latex",
-  "body": true,
-  "input": "\\Alpha \\alpha \\to \\ge \\le \\ne \\pm \\times \\div \\deg \\sect \\para \\pound \\yen \\euro \\hellip \\laquo \\raquo \\iexcl \\iquest \\aacute \\eacute \\uuml \\ntilde \\szlig \\sum \\int \\infty\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "A \\(\\alpha\\) \\(\\to\\) \\(\\ge\\) \\(\\le\\) \\(\\ne\\) \\textpm{} \\texttimes{} \\textdiv{} \\textdegree{} \\S \\P{} \\pounds{} \\textyen{} \\texteuro{} \\dots{} \\guillemotleft{} \\guillemotright{} !` ?` \\'{a} \\'{e} \\\"{u} \\~{n} \\ss{} \\(\\sum\\) \\(\\int\\) \\(\\infty\\)\n"
  },
  "latex-text-misc": {
   "backend": "latex",

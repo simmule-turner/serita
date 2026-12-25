@@ -2,7 +2,7 @@
 // Each follows the Emacs hook or variable for it: org-timer-done-hook, appt-disp-window-function and org-show-notification-handler.
 // A function set there replaces the default display; a function that does nothing (ignore) omits it.
 
-import { makeLisp } from './elisp.js';
+import { makeLisp, NeedFile } from './elisp.js';
 import { readForms } from './lisp-read.js';
 import { effortMinutes } from './effort.js';
 import { show } from './lisp-lib.js';
@@ -65,8 +65,9 @@ export function effortLeft(effort, clockedMinutes) {
  * functions is the init file's defuns, alerts its hook and handler forms, settings the Settings values (the init file's forms win);
  * scheduled says the device already shows the notification for a timer, an appointment or an Effort at its time, so the default display leaves that out
  */
-export function createAlerts({ functions = '', alerts = '', settings = {}, scheduled = false, onMessage = () => {}, onBeep = () => {}, onNotify = () => {}, onVibrate = () => {} } = {}) {
-  const lisp = makeLisp(readForms(functions), { onMessage, onBeep, onNotify });
+export function createAlerts({ functions = '', alerts = '', settings = {}, scheduled = false, onMessage: say = () => {}, onBeep: sound = () => {}, onNotify: tell = () => {}, onVibrate: shake = () => {} } = {}) {
+  const lisp = makeLisp(readForms(functions), { onMessage: say, onBeep: sound, onNotify: tell });
+  const [onMessage, onBeep, onNotify, onVibrate] = [say, sound, tell, shake].map(lisp.later);
   const run = (text) => { for (const f of readForms(text)) lisp.evaluate(f); };
   const num = (k) => (settings[k] !== undefined && settings[k] !== '' && Number.isFinite(Number(settings[k])) ? settings[k] : null);
   if (num('appt-message-warning-time') !== null) run(`(setq appt-message-warning-time ${num('appt-message-warning-time')})`);
@@ -77,7 +78,7 @@ export function createAlerts({ functions = '', alerts = '', settings = {}, sched
   const errors = [];
   try { run(alerts); } catch (e) { errors.push(e.message); }
   const get = (name, dflt) => { const v = lisp.get(name); return v === undefined ? dflt : v; };
-  const guard = (what, f) => { try { return f(); } catch (e) { onMessage(`Error running ${what}: ${e.cond ? `(${[{ sym: e.cond }, ...(e.data ?? [])].map((x) => show(x, true)).join(' ')})` : e.message}`, true); return undefined; } };
+  const guard = (what, f) => { try { return f(); } catch (e) { if (e instanceof NeedFile) throw e; onMessage(`Error running ${what}: ${e.cond ? `(${[{ sym: e.cond }, ...(e.data ?? [])].map((x) => show(x, true)).join(' ')})` : e.message}`, true); return undefined; } };
   const callable = (f) => f !== null && f !== undefined && typeof f !== 'string' && f !== false;
   const beeps = (n) => { for (let i = 0; i < n; i++) onBeep(); };
   /** Calls the handler org-show-notification-handler names with a string; without one the default shows the string and the device's notification. */
@@ -89,6 +90,7 @@ export function createAlerts({ functions = '', alerts = '', settings = {}, sched
   };
   return {
     errors,
+    hold: () => lisp.hold(),
     /** appt-message-warning-time, in minutes. */
     /** appt-display-interval, in minutes. */
     displayInterval: () => { const n = get('appt-display-interval', 3); return typeof n === 'number' && n > 0 ? n : 3; },

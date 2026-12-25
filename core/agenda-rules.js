@@ -40,6 +40,7 @@ export const RULES = Object.freeze({
   'org-agenda-skip-scheduled-delay-if-deadline': { dflt: null, read: only((v) => nil(v) || yes(v) || int(v) || sym(v, 'post-deadline'), 'nil, t, post-deadline or a number of days') },
   'org-agenda-skip-additional-timestamps-same-entry': bool(null),
   'org-agenda-skip-comment-trees': bool(true),
+  'org-agenda-skip-function-global': { dflt: null, read: (v) => (yes(v) ? null : v) }, // a function or a form, which core/agenda-skip.js runs
   'org-agenda-search-headline-for-time': bool(true),
   'org-agenda-remove-times-when-in-prefix': { dflt: true, read: only((v) => nil(v) || yes(v) || sym(v, 'beg'), 'nil, t or beg') },
   'org-agenda-remove-timeranges-from-blocks': bool(null),

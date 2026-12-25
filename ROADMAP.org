@@ -8,7 +8,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: agenda
 - Source block speed keys that need sessions (l, z), the library of blocks (i) or keys typed into the edit buffer (x).
-- Compare with Emacs: the wording of E, ~, i and C-c C-x <, and the moon's times.
+- The wording of E, ~, i and C-c C-x <, as recorded from Emacs in conformance 0.1.252.
 
 * Phase 9: Native shells
 - iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
@@ -17,13 +17,9 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Reminders on an iPhone arrived only while the PWA was open and in front (tested 2026-12-23). A web page cannot schedule a notification for a closed app without a push server; the Swift shell (Phase 9) can.
 
 * Later: screen and views
-- Emacs keys beyond the heading and movement commands: macro step-edit (C-x C-k SPC), the questions C-x q asks while a macro runs, and repeating C-x C-k C-n, C-x C-k C-p and C-x C-k C-l without the prefix.
 - Large files in the Text view: a 50,000-line file takes about 0.9 s an edit, about half of it the browser's own text-area layout. The Outline view opens and redraws in about 1.3 s because the browser skips the off-screen blocks.
-- Sparse tree by property (C-c / p): Emacs found no match for Effort 2h where the heading has it, and every heading for an empty value; compare in an interactive Emacs.
-- Unresolved in Emacs batch results: TAB on an open drawer line (the first TAB changes nothing, the second folds it), and C-c , SPC, which fails in batch; compare in an interactive Emacs.
 - Search: C-s with the context of the view.
 - C-M-h in Org with a count of 0 or a negative count (C-u 0, C-u -1, C-u -2): the answers of conformance 0.1.154 and 0.1.157 are in hand. A count of 1 or more and a repeated C-M-h are done. For C-u -1, marking the previous element when point is at the start of one fits 381 of 422 answers; the rest (lists with sub-items, headings) follow no rule found yet, and C-u 0 and C-u -2 have no fit.
-- What Emacs does with the folds a search opened when the search is accepted (this build leaves them open and closes them on cancel).
 
 * Later: encryption
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
@@ -31,43 +27,37 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: dates
 - Table sort (C-c ^ f) with a function that closes over variables of an enclosing let: the prompt evaluates it again on every call (the agenda's user-defined key keeps it).
 - Agenda files: a file that cannot be read (batch Emacs crashes, so the wording is unknown).
-- Bulk Schedule and Deadline: the prompt wording and the final message are guesses (Emacs's bulk date prompt does not run in batch mode), and C-u there removing the dates.
-- Agenda: filters by saved views, bulk actions that need a prompt Emacs shows (function), the order of items of equal priority beyond what was recorded.
+- Agenda: filters by saved views, functions that act on the agenda buffer itself (org-hd-marker) in the bulk action f.
 
-
-* Enhancements
-- God-mode pad: a second key beside ~c`~, for example inserting a table row or a horizontal rule line. Which command it should be, and the extra hot keys per mode, are undecided.
-- God-mode pad: SPC (the literal-mode toggle) and C-g (cancel) as pad keys.
 
 * Later: Emacs parity to revisit
-- Check against interactive Emacs, since batch Emacs has no window: C-v and M-v by screen, and C-p on the first line away from column 0.
-- In the minibuffer, C-u and its digits, C-x C-x, M-<, M->, undo and C-q; the minibuffer's own M-p, M-n, M-r and M-s (history) are only partly there. Batch Emacs cannot read the minibuffer from keys, so the oracle can only be asked which commands those keys run there.
+- God-mode: C-x r SPC and C-x C-k SPC cannot be typed, since SPC is literal mode there; the commands run by name.
+- C-x C-k SPC: what C-k and the insert keys keep, beyond the keys recorded.
+- In a search: M-s with SPC, ', i, o and h.
+- To probe: how a RET in an indented paragraph indents the new line, org-special-ctrl-a/e with reversed and in items, and the agenda line of ~%%(diary-lunar-phases)~.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.
-- Org motion and comments: C-M-h in situations beyond the 25 structures probed, and C-u M-; on an empty-region Lisp line (inferred, not probed).
+- Org motion and comments: C-M-h in situations beyond the 25 structures probed.
 
 * Later: links and markup
 - Link types that need other programs (info, gnus, rmail, mhe, bbdb, w3m, eww, bibtex, docview): they are kept and exported, and opening one says it is not supported.
 - ~id:~ links look in the open files and the agenda files; Emacs keeps a database of every file it has seen.
 
 * Later: export settings
-- Exports with functions: ~org-export-filter-parse-tree-functions~, ~org-export-filter-options-functions~ and ~:parse-tree~ in ~info~ work on Emacs's document tree; ~org-map-entries~ and other functions that Serita's Lisp has not got stop a hook by name. Slides, iCalendar and vCard exports run no functions.
-- ~org-html-mathjax-options~, ~org-latex-inputenc-alist~ and the inline image rules.
-- With ~e:nil f:nil~ after a bare ~:nil~ in one OPTIONS line, Emacs still converted entities in HTML and LaTeX; Serita follows each option on its own, which matches the single-option probes.
-- ASCII: a paragraph line that starts with ~*~ keeps its star in Serita; Emacs drops it. Table rule width for ragged tables and the line width with ~\n:t~ differ by a character or two.
+- Exports with functions: ~org-export-filter-parse-tree-functions~ and ~:parse-tree~ in ~info~ work on Emacs's document tree; a function that Serita's Lisp has not got stops a hook by name. Slides, iCalendar and vCard exports run no functions.
 
 * Later: block agendas
-- Custom agenda commands: skip functions other than ~org-agenda-skip-entry-if~ and ~org-agenda-skip-subtree-if~ are not supported in a block (they are an error, never ignored).
+- Skip functions: in the TODO and search views, one that gives a position at or before the entry makes Emacs look at the entry for ever; Serita stops the view with an error that names the function.
+- ~org-map-entries~ over other files: a file that cannot be read is an error, where Emacs asks what to do with an agenda file that does not exist; and an error partway changes no other file, where Emacs keeps the changes made so far.
 
 * Later: round 224 differences (Emacs 30.1)
-- Tags: org-auto-align-tags nil and org-toggle-tag with names that hold odd characters.
-- Sparse trees: org-show-context-detail variants (local, lineage, tree, canonical), org-reveal, narrowing, /DONE with the todo-only form, and an empty match with the todo-only form.
+- Tags: org-toggle-tag with names that hold odd characters.
 
 * Later: round 225 differences (Emacs 30.1)
-- Archive: an entry archived with a new heading of level 2 or more at the end of a file whose last entry it is takes the new heading as a child in Emacs, so the whole entry goes; Serita keeps both. org-archive--compute-location (the inherit "selective" lookup of ARCHIVE) is not a command.
+- org-archive--compute-location (the inherit "selective" lookup of ARCHIVE) is not a command.
 - Fill: a one-line checkbox or description item hangs by the bullet, as conformance 0.1.225, 0.1.226 and 0.1.227 show; the 0.1.224 answers for the same text show no hang and are left out of the tests.
 
 * Later: round 238 differences (Emacs 30.1)
-- Attachment links: Emacs writes the absolute ~file://~ path of the attachment folder in exports; Serita writes the folder as written (a heading's own ~:DIR:~, or the document's folder), since it cannot know the absolute path. Folders named by ~:ID:~ are not resolved yet.
+- Attachment links: Emacs writes the absolute ~file://~ path of the attachment folder in exports; Serita writes the path from the document, since it cannot know the absolute path.
 - Time zones: Emacs applies the current US daylight rule to every year in the solar listing, so equinoxes before 2007 in New York read an hour apart from Serita's, which uses the zone's own history.
 - vCards: org-vcard writes ~N:~ empty, orders properties by hash, adds ~CHARSET~ parameters and imports 2.1 and 4.0 cards as 3.0; Serita keeps its own layout (SPEC, Contacts).
 

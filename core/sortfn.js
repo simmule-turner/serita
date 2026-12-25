@@ -89,11 +89,11 @@ export function userCompare(text, functions = '') {
   const lisp = makeLisp(readForms(functions));
   // The setting's value is evaluated once, as setq does: a closure over a let variable keeps that variable between calls and between agenda rebuilds
   // (conformance 0.1.177: a counter in the let went on counting through the whole sort, and the closure printed as #[(a b) body ((n . 6))]).
-  let fn;
-  try { fn = lisp.evaluateIn([form], new Map()); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
+  const setq = { sym: 'setq' }; const name = { sym: '--f--' }; // a variable, so that holding the interpreter holds the closure's own variables
+  try { lisp.evaluateIn([[setq, name, form]], new Map()); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
   const compare = (a, b) => {
     let r;
-    try { r = lisp.evaluateIn([[FUNCALL, { sym: '--f--' }, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--f--', fn], ['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
+    try { r = lisp.evaluateIn([[FUNCALL, { sym: '--f--' }, { sym: '--a--' }, { sym: '--b--' }]], new Map([['--a--', a], ['--b--', b]])); } catch (e) { if (e instanceof ElispError) throw new Error(errorMessage(e)); throw e; }
     // Emacs 30.1 (conformance 0.1.178): only the whole numbers 1 and -1 order a pair, nil and any other number leave it a tie, anything else is a type error.
     const ask = (fn) => lisp.evaluateIn([[{ sym: fn }, { sym: '--r--' }]], new Map([['--r--', r]]));
     if (!truthy(r)) return 0;
@@ -102,13 +102,16 @@ export function userCompare(text, functions = '') {
     const n = Number(r);
     return n === 1 || n === -1 ? n : 0;
   };
-  compare.value = () => fn;
+  compare.value = () => lisp.get('--f--');
+  compare.hold = () => lisp.hold();
   if (compiled.size >= 8) compiled.delete(compiled.keys().next().value);
   compiled.set(key, compare);
   return compare;
 }
 /** The compare functions made so far, by their text: the closure inside keeps its variables for as long as the setting is the same. */
 const compiled = new Map();
+/** Holds the interpreters of them all, as makeLisp's hold() does. */
+export const sortLisp = { hold() { const all = [...compiled.values()].map((c) => c.hold()); return { keep() { all.forEach((x) => x.keep()); }, discard() { all.forEach((x) => x.discard()); } }; } };
 /** Forgets them (the init file was reloaded: Emacs makes the closures again). */
 export const resetUserCompare = () => compiled.clear();
 

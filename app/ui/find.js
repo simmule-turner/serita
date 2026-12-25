@@ -12,8 +12,8 @@ export const isCaseSensitive = (query) => query !== fold(query);
  * The next match of an Emacs regexp. Forward: the first match starting at or after `from`. Backward: the last match starting before `from`.
  * Throws the regexp's error message when the pattern is not valid.
  */
-function searchRegexp(text, pattern, { from, backward, wrap }) {
-  const re = emacsRegexp(pattern, !hasUpper(pattern));
+function searchRegexp(text, pattern, { from, backward, wrap, asked = null }) {
+  const re = emacsRegexp(pattern, !(asked ?? hasUpper(pattern)));
   const found = (m, wrapped) => (m ? { start: m.index, end: m.index + m[0].length, wrapped } : null);
   if (!backward) {
     re.lastIndex = from;
@@ -36,13 +36,13 @@ function searchRegexp(text, pattern, { from, backward, wrap }) {
  * fails first; with `wrap` it goes on from the other end of the text and says so. Null also when the text does not contain the query.
  * @param {string} text
  * @param {string} query
- * @param {{ from: number, backward?: boolean, wrap?: boolean, regexp?: boolean }} o
+ * @param {{ from: number, backward?: boolean, wrap?: boolean, regexp?: boolean, exact?: boolean | null }} o  `exact` true or false says whether case counts; null goes by the query
  * @returns {{ start: number, end: number, wrapped: boolean } | null}
  */
-export function search(text, query, { from, backward = false, wrap = false, regexp = false }) {
+export function search(text, query, { from, backward = false, wrap = false, regexp = false, exact: asked = null }) {
   if (query === '') return null;
-  if (regexp) return searchRegexp(text, query, { from, backward, wrap });
-  const exact = isCaseSensitive(query);
+  if (regexp) return searchRegexp(text, query, { from, backward, wrap, asked });
+  const exact = asked ?? isCaseSensitive(query);
   const hay = exact ? text : fold(text);
   const q = exact ? query : fold(query);
   const hit = (i, wrapped) => (i < 0 ? null : { start: i, end: i + q.length, wrapped });

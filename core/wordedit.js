@@ -100,6 +100,14 @@ export function transposeChars(text, p, n = null) {
   return { error: at <= 0 || chars(text, at, -1) === null ? START : END, pos: r.pos };
 }
 
+/** C-t with 0: swaps the character at point with the one at the mark. */
+export function swapCharsAt(text, p, mark) {
+  const a = Math.min(p, mark); const b = Math.max(p, mark);
+  const ea = chars(text, a, 1); const eb = chars(text, b, 1);
+  if (ea === null || eb === null) return { error: END, pos: p };
+  return a === b ? { text, pos: p } : { text: swap(text, a, ea, b, eb), pos: p };
+}
+
 /** M-t. */
 export function transposeWords(text, p, n = 1) {
   if (n === 0) return { error: 'Don’t have two things to transpose', pos: p };
@@ -123,6 +131,7 @@ export function caseWords(text, p, n, how) {
 /** C-o: n line breaks at point, which stays before them. */
 export function openLine(text, p, n = 1) {
   if (n < 0) return { error: 'Repetition argument has to be non-negative' };
+  if (n === 0) { const e = text.indexOf('\n', p); return { text, pos: e < 0 ? text.length : e }; } // conformance 0.1.254 mc-193
   return { text: text.slice(0, p) + '\n'.repeat(n) + text.slice(p), pos: p };
 }
 

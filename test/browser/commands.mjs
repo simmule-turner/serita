@@ -45,9 +45,9 @@ await setting({ 'view.emacsKeys': 'true' });
 // Priority prompt (pri-set, pri-clear)
 await at('* TODO A\n', 1); await ctrl('c'); await plain(',');
 ok(await page.locator('#findbar .prompt').textContent() === 'Priority A-C, SPC to remove:', 'C-c , opens the priority prompt in the minibuffer');
-await page.keyboard.type('B'); await page.keyboard.press('Enter');
+await page.keyboard.type('B'); await page.waitForTimeout(100);
 ok((await text()) === '* TODO [#B] A\n', 'the prompt sets [#B]');
-await ctrl('c'); await plain(','); await page.keyboard.type(' '); await page.keyboard.press('Enter');
+await ctrl('c'); await plain(','); await page.keyboard.type(' '); await page.waitForTimeout(100);
 ok((await text()) === '* TODO A\n', 'SPC removes the priority');
 
 // Properties (prop-*)
@@ -89,9 +89,9 @@ ok(await page.locator('#findbar .prompt').textContent() === 'I-search backward:'
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 4; }), 'C-r finds the match before the cursor');
 await page.keyboard.press('Escape');
 
-// Emacs's editing keys work in the minibuffer field: C-a, M-d, C-e, C-y, C-t, M-u, C-SPC with C-w
+// Emacs's editing keys work in the field of a question: C-a, M-d, C-e, C-y, C-t, M-u, C-SPC with C-w
 await at('zzz\n', 1);
-await page.keyboard.press('Control+s'); await page.keyboard.type('abc def');
+await page.keyboard.press('Alt+%'); await page.keyboard.type('abc def');
 await page.keyboard.press('Control+a'); await page.keyboard.press('Alt+d');
 ok(await mini().inputValue() === ' def', 'C-a goes to the start and M-d kills the word after it');
 await page.keyboard.press('Control+e'); await page.keyboard.press('Control+y');
@@ -313,10 +313,10 @@ for (const [src, shown, answer, want] of [
   ok((await page.evaluate(() => document.getElementById('editor').value)).includes(want), `C-u C-c . gives ${want}`);
 }
 
-// A sparse tree keeps the cursor on its text
+// A sparse tree puts the cursor on the title of the first heading (conformance 0.1.252)
 await at('* A\nbody\n* B\nneedle here\n', 4);
 await ctrl('c'); await plain('/'); await plain('r'); await page.keyboard.type('needle'); await page.keyboard.press('Enter');
-ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(0, e.selectionStart).split('\n').pop() === '' && e.value.split('\n')[e.value.slice(0, e.selectionStart).split('\n').length - 1].startsWith('needle'); }), 'after a sparse tree the cursor is still on the matching line');
+ok(await page.evaluate(() => document.getElementById('editor').selectionStart) === 2, 'after a sparse tree the cursor is on the first heading');
 
 // Sparse tree by tag (C-c / m): tags are inherited, so work shows Sub two but not the body lines
 await at('* A :work:\nbody\n** B\nnote\n* C\nother\n', 1);
@@ -541,11 +541,11 @@ ok((await prompt()) === 'Wrapped I-search:' && (await sel()) === '0-3', 'a furth
 await page.keyboard.press('Escape');
 await page.evaluate(() => document.getElementById('editor').setSelectionRange(12, 12));
 await page.keyboard.press('Control+r'); await page.keyboard.type('one'); await page.keyboard.press('Control+s'); await page.keyboard.press('Enter');
-ok((await sel()) === '8-11', 'C-r then C-s keeps the current match');
+ok((await sel()) === '11-11', 'C-r then C-s keeps the current match, with the cursor after it and nothing selected');
 await page.evaluate(() => document.getElementById('editor').setSelectionRange(0, 0));
 await page.keyboard.press('Control+s'); await page.keyboard.type('two'); await page.keyboard.press('Enter');
 await page.keyboard.press('Control+s'); await page.keyboard.press('Control+s'); await page.keyboard.press('Enter');
-ok((await sel()) === '12-15', 'C-s with an empty field recalls the last search and finds the next match');
+ok((await sel()) === '15-15', 'C-s with an empty field recalls the last search and finds the next match');
 await at('foo bar baz\n', 1);
 await page.evaluate(() => document.getElementById('editor').setSelectionRange(8, 8));
 await page.keyboard.press('Alt+ArrowLeft');
@@ -864,10 +864,10 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   // An extra-menu row that goes to a heading keeps the Outline view and brings that heading into view
   const p4 = await (await browser.newContext({ viewport: { width: 393, height: 500 } })).newPage();
   await p4.goto(`${base}/`); await p4.waitForSelector('.tab.current');
-  const initText = `(defun go (file path) (find-file file) (goto-char (org-find-olp (cons file path))))\n(easy-menu-define m nil "Menu" '("Menu" ["Current" (go "local:j.org" (list "Bag" "Track" (format-time-string "%Y-%m")))]))\n`;
+  const initText = `(defun go (file path) (find-file file) (goto-char (org-find-olp (cons file path))))\n(easy-menu-define m nil "Menu" '("Menu" ["Current" (go "local:j.org" (list "Lists" "Track" (format-time-string "%Y-%m")))]))\n`;
   const filler = Array.from({ length: 40 }, (_, i) => `* Filler ${i}\ntext\n`).join('');
   const now = new Date(); const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const journal = `#+STARTUP: overview\n${filler}* Bag\n** Track\n*** ${ym}\ntarget body\n*** 1999-01\nold body\n** Side\nside body\n`;
+  const journal = `#+STARTUP: overview\n${filler}* Lists\n** Track\n*** ${ym}\ntarget body\n*** 1999-01\nold body\n** Side\nside body\n`;
   await p4.evaluate(async ([init, j]) => {
     await new Promise((res, rej) => { const r = indexedDB.open('serita-local', 1); r.onsuccess = () => { const x = r.result.transaction('files', 'readwrite'); x.objectStore('files').put({ text: init, version: 'v1' }, 'init.el'); x.objectStore('files').put({ text: j, version: 'v1' }, 'j.org'); x.oncomplete = res; x.onerror = rej; }; r.onerror = rej; });
     localStorage.setItem('serita.settings', JSON.stringify({ 'serita-init-file': 'local:init.el', 'view.mode': 'outline' }));

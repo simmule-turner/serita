@@ -136,7 +136,7 @@ export function alignTagsAfterEdit(text, pos, column = DEFAULT_TAGS_COLUMN) {
   const h = headlineParts(text, pos);
   if (!h || !h.tags.length || pos >= h.tagsFrom) return text;
   const base = h.line.slice(0, h.tagsFrom - h.start).replace(/[ \t]+$/, '');
-  return text.slice(0, h.start) + withTags(base, h.tags, column) + text.slice(h.start + h.line.length);
+  return text.slice(0, h.start) + withTags(base, h.tags, column, h.line) + text.slice(h.start + h.line.length);
 }
 
 /** C-d: deletes the character after point; in a headline the tags are lined up again. */
@@ -157,7 +157,7 @@ export function newlineAtPoint(text, p, column = DEFAULT_TAGS_COLUMN) {
   if (h && p >= h.titleFrom && p < h.titleTo) {
     const head = text.slice(h.start, p).replace(/[ \t]+$/, '');
     const tail = text.slice(p, h.titleTo);
-    const first = h.tags.length ? withTags(head, h.tags, column) : head;
+    const first = h.tags.length ? withTags(head, h.tags, column, h.line) : head;
     return { text: `${text.slice(0, h.start)}${first}\n${tail}${text.slice(h.start + h.line.length)}`, pos: h.start + first.length + 1 };
   }
   if (h) { const e = lineEnd(text, p); return { text: `${text.slice(0, e)}\n${text.slice(e)}`, pos: e + 1 }; }

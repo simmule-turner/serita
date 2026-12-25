@@ -160,12 +160,13 @@ function steps(unit, from, to, wstart, mstart) {
 
 // ---- the words of the table -----------------------------------------------------------------------------------------------------
 
+// The English words are what Emacs writes and what a later update looks for; the others are our own translations.
 const WORDS = {
   en: { file: 'File', level: 'L', timestamp: 'Timestamp', headline: 'Headline', time: 'Time', all: 'ALL', total: 'Total time', fileTime: 'File time', caption: 'Clock summary at' },
-  de: { headline: 'Kopfzeile', time: 'Dauer', total: 'Gesamtdauer', caption: 'Erstellt am' },
-  fr: { headline: 'En-tête', time: 'Durée', total: 'Durée totale', caption: 'Horodatage sommaire à' },
-  es: { headline: 'Tarea', time: 'Duración', total: 'Duración total', caption: 'Generado el' },
-  nl: { headline: 'Rubriek', time: 'Duur', total: 'Totale duur', caption: 'Klok overzicht op' },
+  de: { file: 'Datei', timestamp: 'Zeitstempel', headline: 'Überschrift', time: 'Zeit', all: 'ALLE', total: 'Gesamtzeit', fileTime: 'Zeit der Datei', caption: 'Zeitübersicht vom' },
+  fr: { file: 'Fichier', timestamp: 'Date et heure', headline: 'Titre', time: 'Temps', all: 'TOUS', total: 'Temps total', fileTime: 'Temps du fichier', caption: 'Relevé des temps du' },
+  es: { file: 'Archivo', timestamp: 'Fecha y hora', headline: 'Título', time: 'Tiempo', all: 'TODOS', total: 'Tiempo total', fileTime: 'Tiempo del archivo', caption: 'Resumen de tiempos del' },
+  nl: { file: 'Bestand', timestamp: 'Tijdstempel', headline: 'Kop', time: 'Tijd', all: 'ALLE', total: 'Totale tijd', fileTime: 'Tijd van bestand', caption: 'Tijdoverzicht van' },
 };
 const wordsFor = (lang) => ({ ...WORDS.en, ...(WORDS[lang] ?? {}) });
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, cpSync, existsSync, readFileSync, renameSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -72,4 +72,103 @@ test('the commit-msg hook refuses a commit when the git name or email is unset',
   const r = spawnSync('sh', [hook, msg], { cwd: dir, env, encoding: 'utf8' });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /user\.name/);
+});
+
+// ---- push-release: a throwaway repository with a remote, and small zips ----
+const write = (dir, files) => { for (const [name, text] of Object.entries(files)) { mkdirSync(join(dir, name, '..'), { recursive: true }); writeFileSync(join(dir, name), text); } };
+const pkg = (version, name = 'serita') => JSON.stringify({ name, version });
+function releaseZip(version, files, name = `serita-v${version}.zip`) {
+  const dir = mkdtempSync(join(tmpdir(), 'serita-zip-'));
+  write(join(dir, 'in'), { 'package.json': pkg(version), ...files });
+  execFileSync('zip', ['-qr', join(dir, name), '.'], { cwd: join(dir, 'in') });
+  return join(dir, name);
+}
+function repository(files = { 'package.json': pkg('1.0.0'), 'a.txt': 'one\n', 'old.txt': 'old\n' }) {
+  const top = mkdtempSync(join(tmpdir(), 'serita-git-'));
+  const dir = join(top, 'my repo');
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  execFileSync('git', ['init', '-q', '--bare', join(top, 'origin.git')]);
+  execFileSync('git', ['init', '-q', '-b', 'main', dir], { stdio: 'ignore' });
+  git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.org'); git('config', 'commit.gpgsign', 'false'); git('config', 'core.hooksPath', '/dev/null');
+  git('remote', 'add', 'origin', join(top, 'origin.git'));
+  write(dir, files); git('add', '-A'); git('commit', '-q', '-m', 'start'); git('push', '-q', '-u', 'origin', 'main');
+  return { top, dir, git, state: () => git('rev-parse', 'HEAD') + git('status', '--porcelain') };
+}
+const push = (...args) => { const r = spawnSync('node', [join(root, 'tools/push-release.mjs'), ...args], { encoding: 'utf8', cwd: tmpdir() }); return { status: r.status, out: r.stdout, err: r.stderr }; };
+
+test('push-release commits the files of the zip as its version, signed off, and pushes', () => {
+  const { dir, git } = repository();
+  write(dir, { 'mine.txt': 'mine\n', '.gitignore': '' });
+  git('add', '.gitignore'); git('commit', '-q', '-m', 'ignore');
+  const zip = releaseZip('1.1.0', { 'a.txt': 'two\n', 'b/[c] d.txt': 'new\n' });
+  const r = push(zip, dir);
+  assert.equal(r.status, 0, r.err);
+  assert.equal(git('log', '-1', '--format=%B').trim(), 'Serita 1.1.0\n\nSigned-off-by: Test <test@example.org>');
+  assert.equal(git('rev-parse', 'HEAD'), git('rev-parse', 'origin/main'));
+  assert.deepEqual(git('show', '--name-status', '--format=', '-z', 'HEAD').split('\0').filter(Boolean), ['M', 'a.txt', 'A', 'b/[c] d.txt', 'M', 'package.json']);
+  assert.equal(git('status', '--porcelain'), '?? mine.txt\n');
+  assert.match(r.out, /Not in the release, and kept[^\n]*\n {2}\.gitignore\n {2}old\.txt/);
+  assert.match(push(zip, dir).out, /Nothing to commit: the repository has Serita 1\.1\.0 already/);
+  assert.equal(git('rev-list', '--count', 'HEAD').trim(), '3');
+});
+
+test('push-release --dry-run shows the commands and the files, and changes nothing', () => {
+  const { dir, state } = repository();
+  const before = state();
+  const r = push('--dry-run', releaseZip('1.1.0', { 'a.txt': 'two\n', 'b.txt': 'new\n' }), dir);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /Serita 1\.0\.0 -> 1\.1\.0/); assert.match(r.out, /New \(1\)\n {2}b\.txt/); assert.match(r.out, /Changed \(2\)\n {2}a\.txt\n {2}package\.json/);
+  assert.match(r.out, /Would run:\n {2}unzip -qo .*\n {2}git -C '.*my repo' add .*\n {2}git -C '.*my repo' commit -s -m 'Serita 1\.1\.0'\n {2}git -C '.*my repo' push\n$/);
+  assert.equal(state(), before); assert.equal(readFileSync(join(dir, 'a.txt'), 'utf8'), 'one\n'); assert.ok(!existsSync(join(dir, 'b.txt')));
+});
+
+test('push-release --delete removes what the release does not have, and no file git does not know', () => {
+  const { dir, git } = repository();
+  write(dir, { 'mine.txt': 'mine\n' });
+  const zip = releaseZip('1.1.0', { 'a.txt': 'one\n' });
+  assert.match(push('--dry-run', '--delete', zip, dir).out, /Removed \(1\)\n {2}old\.txt[\s\S]* rm -q /);
+  assert.equal(push('--delete', zip, dir).status, 0);
+  assert.equal(git('ls-files'), 'a.txt\npackage.json\n'); assert.ok(!existsSync(join(dir, 'old.txt'))); assert.ok(existsSync(join(dir, 'mine.txt')));
+});
+
+test('push-release stops before it changes anything', () => {
+  const good = releaseZip('1.1.0', { 'a.txt': 'two\n', 'new.txt': 'new\n' });
+  const cases = [
+    [/changes that are not committed:\n {2}.*a\.txt/, good, (d) => write(d, { 'a.txt': 'edited\n' })],
+    [/1 file of yours that git does not have would be overwritten:\n {2}new\.txt/, good, (d) => write(d, { 'new.txt': 'mine\n' })],
+    [/holds version 1\.1\.0/, releaseZip('1.1.0', {}, 'serita-v1.2.0.zip')],
+    [/is not a Serita release/, releaseZip('1.1.0', { 'package.json': pkg('1.1.0', 'other') })],
+    [/looks like a key or a password: x\/serita\.jks/, releaseZip('1.1.0', { 'x/serita.jks': 'k' })],
+    [/a file of git itself: \.git\//, releaseZip('1.1.0', { '.git/config': 'x' })],
+    [/is not a file/, '/no/such.zip'],
+  ];
+  for (const [message, zip, prepare] of cases) {
+    const { dir, state } = repository(); prepare?.(dir);
+    const before = state(); const r = push(zip, dir);
+    assert.equal(r.status, 1); assert.match(r.err, message); assert.doesNotMatch(r.err, /\n\s+at /); assert.equal(state(), before);
+  }
+  assert.match(push(good, mkdtempSync(join(tmpdir(), 'plain-'))).err, /is not a git directory/);
+  assert.match(push(good, repository({ 'package.json': pkg('1.0.0', 'other') }).dir).err, /the repository of other, not of Serita/);
+  assert.match(push(good, repository({ 'notes.txt': 'x' }).dir).err, /is not a repository of Serita/);
+  assert.match(push('--force', good).err, /--force is not an option\nUsage:/);
+  assert.match(push().err, /^Usage:/);
+});
+
+test('push-release does not write through a link, or take one from the zip', () => {
+  const { top, dir, git, state } = repository();
+  mkdirSync(join(top, 'elsewhere')); symlinkSync(join(top, 'elsewhere'), join(dir, 'b')); git('add', 'b'); git('commit', '-q', '-m', 'link');
+  const before = state();
+  assert.match(push(releaseZip('1.1.0', { 'b/c.txt': 'x' }), dir).err, /b is a link in/);
+  assert.equal(state(), before); assert.ok(!existsSync(join(top, 'elsewhere/c.txt')));
+  const z = mkdtempSync(join(tmpdir(), 'serita-zip-')); write(z, { 'package.json': pkg('1.1.0') }); symlinkSync('/etc/hosts', join(z, 'l'));
+  execFileSync('zip', ['-qry', 'r.zip', 'package.json', 'l'], { cwd: z });
+  assert.match(push(join(z, 'r.zip'), dir).err, /The zip holds a link: l/);
+});
+
+test('push-release says how to go on when the push fails', () => {
+  const { top, dir, git } = repository();
+  renameSync(join(top, 'origin.git'), join(top, 'gone.git'));
+  const r = push(releaseZip('1.1.0', { 'a.txt': 'two\n' }), dir);
+  assert.equal(r.status, 1); assert.match(r.err, /The commit is made, and not pushed\..*git -C '.*my repo' push/);
+  assert.match(git('log', '-1', '--format=%s'), /^Serita 1\.1\.0/);
 });

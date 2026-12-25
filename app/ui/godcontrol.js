@@ -16,14 +16,14 @@ const echo = (pend) => `${pend}-`; // the keys typed so far, as Emacs shows a pr
  *   ignores: (e: KeyboardEvent) => boolean, onKeyboardChange?: () => void,
  * }} deps  `targets` are all the targets, `current` the one for the view in front, `busy` says a prompt of Describe key has the pad's keys.
  */
-export function createGodControl({ els, store, targets, current, label, settings, message, busy, ignores, inTable, editField }) {
+export function createGodControl({ els, store, targets, current, label, settings, message, busy, ignores, place, editField }) {
   const god = createGod();
   const { editor, input } = els;
   let soft = false; // the on-screen keyboard is wanted while the pad is shown
   const showCard = (next) => screen.cardFor(settings.card() ? next : []);
   const paint = () => { for (const t of targets()) t.paint(god.state().on); refresh(); };
-  /** The c` key of the pad shows while god-mode is on and the cursor, or the tint, is in a table. */
-  const refresh = () => screen.cellKey(god.state().on && Boolean(inTable?.()));
+  /** The pad's key that follows the cursor, or the tint: what it is while god-mode is on. */
+  const refresh = () => screen.placeKey(god.state().on ? place?.() ?? null : null);
 
   const screen = createGodScreen({
     card: els.card, button: els.button, pad: els.pad, store, label,
@@ -31,7 +31,13 @@ export function createGodControl({ els, store, targets, current, label, settings
     toggle: () => setOn(!god.state().on),
     press: (key, shift) => press(key, shift),
     toggleKeyboard: () => toggleKeyboard(),
-    editField: () => { god.cancel(); screen.armed(false); current().reset(); return editField?.(); },
+    padKey: async (at) => {
+      god.cancel(); screen.armed(false); screen.cardFor([]); current().reset();
+      if (at === 'table') { await editField?.(); return; }
+      const t = current();
+      await t.chord('C-c', ''); await t.chord(at === 'heading' ? 'C-t' : 'C-c', 'C-c'); // the same keys as typed, so a macro records them
+      refresh();
+    },
   });
 
   /** God-mode is off (turned off here, or by Esc in the rules): clear what it showed and what it had half typed. */

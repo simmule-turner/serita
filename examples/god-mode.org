@@ -51,7 +51,7 @@ stuvwx
 ** Review :meeting:
 Press =C-c C-x /= and match =work=: both headings above are found, because =work= stands for =office= and =meeting=. =C-c C-x q= turns that off and on.
 
-Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =C-x r SPC= then =p= stores a position; =C-x r j= then =p= comes back to it.
+Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =M-x point-to-register RET= then =p= stores a position (=C-x r SPC=, but =SPC= is literal mode here); =C-x r j= then =p= comes back to it. =M-x list-registers= shows what you stored, and =M-x append-to-register= adds more words to =a=.
 
 * Listing the tabs
 Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=.
@@ -80,7 +80,16 @@ A new macro pushes the last one onto a ring of eight. Each of these follows =C-x
 | =l=          | edits the last keys you typed                |
 |--------------+----------------------------------------------|
 
-=C-x r j a= runs the macro in register =a=. In the text of a macro, one key per line, =C-c C-q= adds a key (try =C-b=) and =C-c C-c= makes the text the macro. =C-x q= works only inside a macro.
+=C-x r j= then =a= runs the macro in register =a=. In the text of a macro, one key per line, =C-c C-q= adds a key (try =C-b=) and =C-c C-c= makes the text the macro. =C-x q= inside a macro makes it ask whether to go on; ~editing.org~ has an example.
+
+* The key that follows the cursor
+Turn god-mode on and move over these lines with the pad's arrows; the key at its top right changes. On the heading below it is ct, on the box cc, on the block cc, in the table c`.
+** TODO Try the key
+- [ ] a box to check
+#+begin_src emacs-lisp
+(+ 1 2)
+#+end_src
+| a cell | another |
 
 * Folding and tables in the Outline view
 In the Outline view turn god-mode on and press Down to the =:PROPERTIES:= line below: Left folds the drawer and Right opens it again. The same keys fold a list item with a sublist. Then press Down onto a table row:

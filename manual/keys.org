@@ -14,7 +14,8 @@ Folding is the same in the Outline and Text views.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.
 - org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in; the mode line says Narrow. The Text view only.
 - widen :: ~C-x n w~ shows the whole buffer again.
-- org-sparse-tree :: shows only the lines that match a regexp, and the headings above them.
+- org-sparse-tree :: shows only the lines that match a regexp, and the headings above them. With C-u the matches are added to the tree that is showing.
+- org-reveal :: C-c C-r shows what is around the cursor after a sparse tree: its headings, their text and the headings beside them. C-u C-c C-r shows the text above too, and C-u C-u C-c C-r the whole subtree of the heading above.
 - org-sparse-tree (p) :: ~C-c / p~ asks for a property and a value and shows the entries whose property has exactly that value; a value in braces is a regexp, and an empty value finds entries without the property.
 - org-match-sparse-tree :: ~C-c / m~ or ~C-c \~ shows the headings whose tags or properties match a query.
 - org-show-todo-tree :: shows the entries that are not done, or only those with the keyword you give.
@@ -68,7 +69,7 @@ Folding is the same in the Outline and Text views.
 - org-toggle-timestamp-type :: changes the timestamp at the cursor between active and inactive.
 - org-evaluate-time-range :: C-c C-y says how long a range of two timestamps, such as ~<2026-11-26 Thu>--<2026-11-29 Sun>~, lasts.
 - org-timestamp-inactive :: inserts an inactive timestamp, in square brackets, which the agenda ignores.
-- org-priority :: sets the priority cookie of the heading.
+- org-priority :: C-c , asks for one key: a priority, or SPC to remove it.
 - org-priority-up :: raises the priority of the heading.
 - org-priority-down :: lowers the priority of the heading.
 - org-set-effort :: sets the Effort property of the entry.
@@ -112,7 +113,7 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-babel-open-src-block-result :: shows the result of the block at the cursor in a buffer of its own, and runs the block first when it has none.
 - org-babel-view-src-block-info :: shows the language, the name and the header arguments of the block at the cursor.
 - org-babel-sha1-hash :: shows the hash that ~:cache yes~ compares.
-- org-babel-insert-header-arg :: asks for a header argument and its value, and adds them to the first line of the block.
+- org-babel-insert-header-arg :: asks for a header argument, then for its value, and writes both on the block's first line.
 - org-babel-tangle-file :: tangles a file you name, without opening it.
 - org-babel-describe-bindings :: lists the keys a source block takes as speed keys, to pick one.
 - org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
@@ -173,9 +174,10 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-agenda :: in the Commands palette (Custom agenda); asks for one of the commands of ~org-agenda-custom-commands~ by its key and shows its blocks (agenda, todo, alltodo, tags, tags-todo, search and stuck) in one view, each under its header. ~org-agenda-block-separator~, ~org-agenda-compact-blocks~, ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~, ~org-agenda-use-time-grid~ and ~org-agenda-skip-function~ are read, and so are the variables of the Agenda entries, Agenda line, Agenda opening and Agenda TODO list settings, ~org-agenda-prefix-format~, ~org-agenda-sorting-strategy~, ~org-agenda-tags-column~, ~org-agenda-time-grid~, ~org-agenda-current-time-string~ and ~org-agenda-show-current-time-in-grid~. ~org-agenda-files~ gives a block its own files. ~org-agenda-start-with-log-mode~, ~org-agenda-start-with-clockreport-mode~ and ~org-agenda-tags-column~ count in the settings of the command and not in those of one block, as in Emacs. A setting of a block wins over the same one of the command. The skip function is ~'(org-agenda-skip-entry-if CONDITION...)~ or ~'(org-agenda-skip-subtree-if CONDITION...)~; a condition is ~todo~ (alone it skips nothing; with ~'todo~, ~'done~, ~'any~ or a list of keywords, which Emacs reads only when it is the last condition and the only todo or nottodo), ~nottodo~, ~scheduled~, ~notscheduled~, ~deadline~, ~notdeadline~, ~timestamp~, ~nottimestamp~, ~regexp~ or ~notregexp~ with a string. It is asked about each entry the block would list; the subtree form looks at the whole subtree and a skipped subtree hides everything below it. A stuck block lists the projects ~org-stuck-projects~ describes, a list of a match, the TODO keywords and tags that keep a project moving, and a regexp that does the same (default ~("+LEVEL=2/-DONE" ("TODO" "NEXT" "NEXTACTION") nil "")~); a project is stuck when nothing in its subtree, its own heading included, holds one of them. A keyword counts as the text it is at the start of a heading, with case, and ~"*"~ stands for every open state. The tags are those a heading carries itself. A skip function does not act on a stuck block, and an ~org-stuck-projects~ with no keywords, tags or regexp is an error. In the agenda, Views, Stuck projects lists them without a custom command (Emacs's ~#~).
 - org-agenda-set-restriction-lock :: limits the agenda to the subtree at the cursor; with a prefix argument, to this file.
 - org-agenda-remove-restriction-lock :: lets the agenda cover all agenda files again.
+- org-agenda-bulk-action :: B in the agenda acts on the marked entries, or on the current one when none is marked: t, +, -, s, d, $, A, r, S, or f for a function. p keeps the marks for the next action. With C-u before B, s and d take the date away and S uses weekdays only.
 - org-agenda-diary-entry :: asks what kind of entry to make (this day, every week, month or year, an anniversary, up to another day, every few days) and adds it at the end of the diary file.
 - list-holidays :: lists the holidays of three months.
-- lunar-phases :: lists the phases of the moon of three months, in the time of the device.
+- lunar-phases :: lists the phases of the moon of three months, in the time of the device, and marks the eclipses of the sun and the moon.
 - org-todo-list :: shows every unfinished entry of the agenda files.
 - org-tags-view :: shows the entries whose tags or properties match a query.
 - org-search-view :: shows the entries whose text matches the words you type.
@@ -198,6 +200,8 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - query-replace :: replaces text one match at a time, asking for each.
 - query-replace-regexp :: replaces matches of a regexp one at a time.
 - goto-line :: moves to a line by its number.
+- next-error :: M-g n goes to the next match of the sparse tree that is showing; a number goes that many on.
+- previous-error :: M-g p goes to the match before.
 - pop-global-mark :: goes back to the place you were before the last jump.
 
 * Links and footnotes
@@ -248,15 +252,15 @@ Emacs's own keys, in the Text view.
 - call-last-kbd-macro :: runs the last macro; a number says how many times, 0 until it fails.
 - apply-macro-to-region-lines :: C-x C-k r runs the macro at the start of each line that begins inside the region.
 - kmacro-insert-counter :: C-x C-k TAB inserts the macro counter (0 at first) and adds 1 to it; a number adds that instead, and C-u inserts the previous value without changing it. Inside a macro each run inserts the next number.
-- kmacro-set-counter :: C-x C-k C-c sets the macro counter to the number given, or asks.
+- kmacro-set-counter :: C-x C-k C-c sets the macro counter to the number given, or asks. Before a macro it gives the number that macro starts from.
 - kmacro-add-counter :: C-x C-k C-a adds the number given, or asks, to the macro counter.
 - kmacro-set-format :: C-x C-k C-f sets how the counter is written: %d, %03d, x%02d- and so on; an empty answer goes back to %d.
-- kmacro-cycle-ring-next :: C-x C-k C-n makes the macro at the end of the ring the last one and puts the old last one at the front; the echo area shows it as Macro [counter]: keys. With an empty ring it says Only one keyboard macro defined.
+- kmacro-cycle-ring-next :: C-x C-k C-n makes the macro at the end of the ring the last one and puts the old last one at the front; the echo area shows it as Macro: keys, with the counter in brackets when it is not 0. With an empty ring it says Only one keyboard macro defined. After it, C-n, C-p, C-l, C-k and C-v alone go on without the prefix.
 - kmacro-cycle-ring-previous :: C-x C-k C-p does the same the other way round.
 - kmacro-swap-ring :: C-x C-k C-t swaps the last macro and the first one on the ring.
 - kmacro-delete-ring-head :: C-x C-k C-d drops the last macro and takes the first one on the ring; when the ring is empty it leaves an empty macro and says Keyboard macro ring is now empty.
 - kmacro-view-macro :: shows the last macro and the counter in the echo area.
-- kmacro-view-macro-repeat :: C-x C-k C-v is the same.
+- kmacro-view-macro-repeat :: C-x C-k C-v is the same; C-v again shows the older macros one by one.
 - kmacro-view-ring-2nd :: shows the first macro on the ring, as 2nd macro.
 - kmacro-call-ring-2nd :: runs the first macro on the ring as many times as the count says, and leaves the ring as it is.
 - kmacro-call-ring-2nd-repeat :: C-x C-k C-l is the same.
@@ -269,7 +273,10 @@ Emacs's own keys, in the Text view.
 - kmacro-bind-to-key :: C-x C-k b asks for a key and binds the last macro to it. A digit is bound as C-x C-k and the digit; a key that already runs a command asks "Bind anyway?"; a plain letter is refused, since it would take over typing.
 - kmacro-edit-lossage :: C-x C-k l opens the last keys you typed (up to 300: commands, arrow keys, typed text and Backspace or Delete) in the *Edit Macro* tab; C-c C-c makes them the last macro.
 - kmacro-to-register :: C-x C-k x asks for a register; C-x r j on it runs the macro.
-- kbd-macro-query :: C-x q; outside a macro it says Not defining or executing kbd macro.
+- kbd-macro-query :: C-x q while recording marks a place where the macro asks whether to go on each time it runs: y or SPC goes on, n or DEL leaves out the rest of that run, RET or q ends the macro, C-l moves the text to the middle and C-r lets you edit until C-M-c. C-u C-x q marks a place where you type something different in each run, ended by C-M-c.
+- kmacro-step-edit-macro :: C-x C-k SPC goes through the last macro key by key. For each, y or SPC runs it, n, d or DEL leaves it out, f keeps it without running it, and TAB runs the same command on. i puts keys in before it, a after it, A at the end and r in its place, until C-j; I and R take one key. ! or c runs the rest, C-k leaves out the rest, q changes nothing, and ? lists these.
+- exit-recursive-edit :: C-M-c ends what you type inside a macro, and the macro goes on.
+- abort-recursive-edit :: C-] ends it and stops the macro.
 - quoted-insert :: C-q inserts the next key as it is: C-q C-a inserts the character 1, C-q TAB a tab. Octal digits insert a character by number (C-q 1 0 1 inserts A, after three digits or any other key); the key that ends the number is typed as usual. C-u 3 C-q repeats the character. C-q RET inserts a newline.
 - recenter-top-bottom :: C-l scrolls so the cursor line is in the middle of the screen; pressed again it goes to the top, then the bottom. With a number, C-u 3 C-l puts the line three lines from the top, and a negative number counts from the bottom.
 - move-to-window-line-top-bottom :: M-r moves the cursor to the middle line of the screen, then the top line, then the bottom line. With a number it goes to that screen line (negative counts from the bottom).
@@ -277,11 +284,15 @@ Emacs's own keys, in the Text view.
 - org-toggle-tags-groups :: C-c C-x q turns tag groups on or off. With groups on, a tag that names a group in a #+TAGS line such as [ work : office meeting ] also matches the tags in it when you search by tag (sparse tree, tags view).
 - copy-to-register :: C-x r s asks for a register (one letter or digit) and puts the region in it; with C-u the region is cut.
 - copy-rectangle-to-register :: C-x r r puts the rectangle in a register; with C-u it is cut.
-- insert-register :: C-x r i inserts a register's text, number or rectangle at the cursor with the cursor before it and the mark after (C-u swaps them).
-- point-to-register :: C-x r SPC stores the cursor position.
-- jump-to-register :: C-x r j goes back to a stored position, in whichever tab it was.
+- insert-register :: C-x r i inserts a register's text, number or rectangle at the cursor, with the cursor after it and the mark before (C-u swaps them). A stored position goes in as its number, and a macro runs.
+- point-to-register :: C-x r SPC stores the cursor position, which moves with the text around it.
+- jump-to-register :: C-x r j goes back to a stored position, in whichever tab it was, and sets the mark where you came from. When the tab was closed it asks whether to open the file again.
 - number-to-register :: C-x r n stores the number given with C-u (0 without one).
-- increment-register :: C-x r + adds the number given with C-u (1 without one) to a number register, or adds the region to a text register.
+- increment-register :: C-x r + adds the number given with C-u (1 without one) to a number register, or adds the region to a text register (with C-u the region is cut).
+- append-to-register :: adds the region to the end of a register's text; with C-u the region is cut.
+- prepend-to-register :: adds the region to the start of a register's text; with C-u the region is cut.
+- view-register :: shows what a register holds in the echo area, or in the read-only *Output* tab when it is long.
+- list-registers :: opens the *Output* tab with every register and the start of what it holds.
 - string-rectangle :: C-x r t asks for a string and replaces the rectangle on every line with it; short lines are padded with spaces first.
 - copy-rectangle-as-kill :: C-x r M-w keeps the rectangle without changing the text.
 - yank-rectangle :: C-x r y pastes the kept rectangle with its upper left corner at the cursor, adding lines at the end when it needs them.
@@ -346,24 +357,24 @@ Emacs's own keys, in the Text view.
 - org-mark-element :: selects the paragraph, block, list item or other element at the cursor, or the whole subtree on a heading.
 - kill-region :: cuts the region.
 - kill-ring-save :: copies the region.
-- next-line :: moves down a line.
-- previous-line :: moves up a line.
-- forward-char :: moves one character forward.
-- backward-char :: moves one character back.
+- next-line :: moves down a line, or as many as the number before it.
+- previous-line :: moves up a line, or as many as the number before it.
+- forward-char :: moves one character forward, or as many as the number before it.
+- backward-char :: moves one character back, or as many as the number before it.
 - forward-word :: moves forward a word.
 - backward-word :: moves back a word.
 - move-beginning-of-line :: moves to the start of the line.
 - org-beginning-of-line :: the command C-a is bound to in an Org buffer; it does what move-beginning-of-line does here.
 - move-end-of-line :: moves to the end of the line.
 - org-end-of-line :: the command C-e is bound to in an Org buffer; it does what move-end-of-line does here.
-- beginning-of-buffer :: moves to the start of the document.
+- beginning-of-buffer :: moves to the start of the document. With a number, that many tenths of the way into it: C-u 5 M-< is halfway.
 - end-of-buffer :: moves to the end of the document.
-- scroll-up-command :: scrolls down a page.
-- scroll-down-command :: scrolls up a page.
+- scroll-up-command :: moves the text up a screen, less two lines, or as many lines as the number before it; the cursor stays on its text while that shows.
+- scroll-down-command :: moves the text down a screen, less two lines, or as many lines as the number before it.
 - keyboard-quit :: stops what is in progress: a prompt, a prefix or a selection.
 
 * Prefix arguments and M-x
-In the minibuffer, the field of Find, M-x and the other one-line questions, C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c and C-SPC edit the text of the field as they do in the Text view, and share its kill ring.
+In the minibuffer, the field of Find, M-x and the other one-line questions, C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/ (undo), C-q and C-u with a number edit the text of the field as they do in the Text view, and share its kill ring.
 - universal-argument :: begins a prefix argument; each C-u multiplies by four, and digits give a number.
 - negative-argument :: makes the prefix argument negative.
 - digit-argument :: adds a digit to the prefix argument (C-0 to C-9).
@@ -386,7 +397,7 @@ A file opens in the mode its name gives: .org is Org, .txt, .text and README are
 - end-of-defun :: C-M-e moves to the end of the defun at or after the cursor.
 - mark-defun :: C-M-h selects the defun around the cursor (in an Org buffer, the element and the blank line before it).
 - indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).
-- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40. With a region it comments the lines (or uncomments them when they are all comments), and C-u M-; uncomments. In an Org buffer it opens a "# " line above, fills a blank line with "# ", goes to the text of a comment, and on a heading toggles COMMENT. Text and plain buffers say there is no comment syntax.
+- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40. With a region it comments the lines (or uncomments them when they are all comments), and C-u M-; uncomments. In an Org buffer it opens a "# " line above, fills a blank line with "# ", goes to the text of a comment, and on a heading toggles COMMENT; in an Emacs Lisp source block it does what it does in Emacs Lisp. Text and plain buffers say there is no comment syntax.
 - transpose-sexps :: C-M-t swaps the expression before point with the one after it (outside Org).
 In an Emacs Lisp buffer TAB indents the line as Lisp (forms line up under their first argument, a body is indented two, tab characters fill the indentation) and highlights the code as Emacs does; RET starts the new line indented; DEL on a tab turns it into spaces and deletes one column.
 In the plain modes TAB lines up with the next word on the line above, or goes to the next tab stop (tab characters, width 8), and RET starts a line indented like the one above; C-j starts one with no indentation.

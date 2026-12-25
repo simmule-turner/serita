@@ -1,5 +1,6 @@
 // Export (ASCII, HTML, LaTeX) against Emacs 30.1 / Org 9.7.11
 // (fixture emacs-export-220.json, conformance v0.1.220; creator, dates and ids are masked).
+import { same } from './our-tables.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ for (const [id, c] of Object.entries(fixture)) {
       if (c.want === null) assert.ok(thrown, 'Emacs reports an error here');
       else {
         assert.equal(thrown, null, thrown?.message);
-        assert.equal(ids(part[c.backend](got)), c.want);
+        assert.equal(same(ids(part[c.backend](got))), same(c.want));
       }
     } finally { Object.assign(user, saved); }
   });

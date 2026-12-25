@@ -1,0 +1,203 @@
+{
+ "docs": {
+  "id": "* Pic\n:PROPERTIES:\n:ID:       8de8ca1c-c362-4f3a-8b2d-1111\n:END:\n[[attachment:pic.png]]\n\nSee [[attachment:pic.png][the picture]] and [[attachment:note.org::*Head][a note]] and [[attachment:note.org]] and [[attachment:none.txt]].\n** Child\n[[attachment:pic.png]]\n",
+  "dir": "* Own\n:PROPERTIES:\n:DIR:      own\n:END:\n[[attachment:pic.png]] and [[attachment:x.txt][text]].\n** Child\n[[attachment:x.txt]]\n",
+  "both": "* Both\n:PROPERTIES:\n:ID:       8de8ca1c-c362-4f3a-8b2d-1111\n:DIR:      own\n:END:\n[[attachment:x.txt]] and [[attachment:pic.png]]\n",
+  "none": "* None\n[[attachment:x.txt]] and [[attachment:x.txt][text]]\n",
+  "ts": "* Stamp\n:PROPERTIES:\n:ID:       20261126T0800\n:END:\n[[attachment:log.txt]]\n* Stamp two\n:PROPERTIES:\n:ID:       20261126T0801\n:END:\n[[attachment:ts.txt]]\n",
+  "new": "* No folder\n:PROPERTIES:\n:ID:       aaaaaaaa-c362-4f3a-8b2d-1111\n:END:\n[[attachment:x.txt]] and [[attachment:pic.png][p]]\n",
+  "fdir": "#+PROPERTY: DIR own\n* File\n[[attachment:x.txt]]\n",
+  "before": ":PROPERTIES:\n:ID:       8de8ca1c-c362-4f3a-8b2d-1111\n:END:\n[[attachment:pic.png]]\n* Head\n[[attachment:pic.png]]\n",
+  "block": "* Block\n:PROPERTIES:\n:ID:       8de8ca1c-c362-4f3a-8b2d-1111\n:END:\n#+CAPTION: Cap\n#+NAME: fig\n#+ATTR_HTML: :width 100\n#+ATTR_LATEX: :width 3cm\n[[attachment:pic.png]]\n\n| [[attachment:x.txt]] | a |\n\n- item [[attachment:pic.png][p]]\n\n#+begin_example\n[[attachment:pic.png]]\n#+end_example\n\n[[https://orgmode.org][file:x.png]] [[https://orgmode.org][attachment:pic.png]]\n",
+  "sub": "* Sub\n:PROPERTIES:\n:ID:       8de8ca1c-c362-4f3a-8b2d-1111\n:END:\n[[attachment:sub/pic.png]] [[attachment:../x.txt]] [[attachment:a b.txt]] [[attachment:pic.png::5]]\n"
+ },
+ "files": [
+  "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+  "data/8d/e8ca1c-c362-4f3a-8b2d-1111/note.org",
+  "data/20/261126T0800/log.txt",
+  "data/202611/26T0801/ts.txt",
+  "own/x.txt",
+  "own/pic.png",
+  "att/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+  "x.txt"
+ ],
+ "rows": [
+  {
+   "doc": "id",
+   "want": [
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/note.org",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/note.org",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/none.txt",
+    "pic.png"
+   ]
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "x.txt"
+   ]
+  },
+  {
+   "doc": "both",
+   "want": [
+    "own/x.txt",
+    "own/pic.png"
+   ]
+  },
+  {
+   "doc": "none",
+   "want": [
+    "x.txt",
+    "x.txt"
+   ]
+  },
+  {
+   "doc": "ts",
+   "want": [
+    "data/20/261126T0800/log.txt",
+    "data/202611/26T0801/ts.txt"
+   ]
+  },
+  {
+   "doc": "new",
+   "want": [
+    "x.txt",
+    "pic.png"
+   ]
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "x.txt"
+   ]
+  },
+  {
+   "doc": "before",
+   "want": [
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+    "pic.png"
+   ]
+  },
+  {
+   "doc": "block",
+   "want": [
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/x.txt",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png"
+   ]
+  },
+  {
+   "doc": "sub",
+   "want": [
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/sub/pic.png",
+    "data/8d/x.txt",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/a b.txt",
+    "data/8d/e8ca1c-c362-4f3a-8b2d-1111/pic.png"
+   ]
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-id-dir": "att/"
+   }
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-id-dir": "att/"
+   }
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "own/x.txt"
+   ],
+   "set": {
+    "org-attach-use-inheritance": "t"
+   }
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "own/x.txt"
+   ],
+   "set": {
+    "org-attach-use-inheritance": "t"
+   }
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-use-inheritance": "nil"
+   }
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-use-inheritance": "nil"
+   }
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "own/x.txt"
+   ],
+   "set": {
+    "org-use-property-inheritance": "t"
+   }
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "own/x.txt"
+   ],
+   "set": {
+    "org-use-property-inheritance": "t"
+   }
+  },
+  {
+   "doc": "dir",
+   "want": [
+    "own/pic.png",
+    "own/x.txt",
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-dir-relative": "t"
+   }
+  },
+  {
+   "doc": "fdir",
+   "want": [
+    "x.txt"
+   ],
+   "set": {
+    "org-attach-dir-relative": "t"
+   }
+  }
+ ]
+}

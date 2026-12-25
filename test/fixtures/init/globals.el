@@ -15,8 +15,8 @@
       org-use-sub-superscripts '{}
       org-weather-refresh-interval 2
       org-tags-column 0
-      calendar-latitude 35.994        ; Durham, NC
-      calendar-longitude -78.8986
+      calendar-latitude 40.7128       ; New York, NY
+      calendar-longitude -74.0060
       org-startup-indented t
       org-xx-extensions 'on
       org-xx-startup-with-show-photos t)
@@ -26,8 +26,8 @@
         "j;📔 Journal"
         "c;✅ Checklist"
         "-----"
-        "t;⭐ Tracking"
-        "[\"🛍️ Bag - lists and notes\", \"❤️ Health\", \"🏩 Tracking\", \"%<%Y-%m>\"];👁 Current"
+        "t;⭐ Readings"
+        "[\"📦 Lists\", \"🏡 House\", \"📈 Readings\", \"%<%Y-%m>\"];👁 Current"
         "-----"
         "'calendar;🗓️ Calendar"
         "v;📇 vCard"))

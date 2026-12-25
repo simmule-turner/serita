@@ -47,7 +47,7 @@ if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'
 await page.fill('#editor', '* Head\nbody\n' + T);
 await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
 await page.click('#godbtn');
-ok(await key.isHidden(), 'the c` key is hidden on a heading');
+ok(await key.isHidden(), 'the c` key is not shown on a heading');
 for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
 ok(await key.isVisible(), 'the c` key shows when the tint is on a table cell');
 await page.waitForTimeout(300);

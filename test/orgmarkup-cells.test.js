@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { same } from './our-tables.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { exportRows } from '../core/tblexport.js';
@@ -14,7 +15,7 @@ for (const [format, entries] of Object.entries(fixture)) {
       const error = /^ERR \((?:user-)?error "((?:[^"\\]|\\.)*)"/.exec(out);
       // Emacs's html translator fails on a footnote with an internal message of its own; the other formats say the footnote is not defined
       if (error) return assert.throws(() => exportRows([[cell]], format), (e) => (format === 'html' && cell === '[fn:1]') || e.message === error[1].split('\n')[0].replace(/\\"/g, '"'));
-      assert.equal(exportRows([[cell]], format).replace(/\n/g, '\\n'), out);
+      assert.equal(same(exportRows([[cell]], format).replace(/\n/g, '\\n')), same(out));
     });
   }
 }

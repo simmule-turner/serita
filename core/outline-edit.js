@@ -2,6 +2,7 @@
 // { text, line, remap } where `remap` moves a fold's line number to its place in the new text
 // (null when the line is gone). Errors carry the message Emacs shows.
 
+import { swidth } from './width.js';
 import { stepCode } from './priority.js';
 import { splitLines, TAGS } from './parse.js';
 import { analyze } from './outline.js';
@@ -154,7 +155,7 @@ export function cycleTodo(text, line, dir = 1, column = DEFAULT_TAGS_COLUMN, to 
   const m = /^(\*+ +)(?:(\S+)(?: +|$))?/.exec(t);
   const rest = h.todo === null ? t.slice(m[1].length) : t.slice(m[0].length);
   const changed = m[1] + (next === null ? '' : `${next}${rest === '' ? '' : ' '}`) + rest;
-  lines[line] = { ...lines[line], text: h.tags.length ? withTags(changed.replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, ''), h.tags, column) : changed };
+  lines[line] = { ...lines[line], text: h.tags.length ? withTags(changed.replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, ''), h.tags, column, t) : changed };
   return { text: updateAncestors(join(lines), line), line, remap: same, state: next };
 }
 
@@ -186,7 +187,7 @@ export function setPriority(text, line, priority, column = DEFAULT_TAGS_COLUMN) 
   const { h } = headOf(text, line);
   const lines = splitLines(text);
   const base = `${'*'.repeat(h.level)} ${h.todo ? `${h.todo} ` : ''}${priority ? `[#${priority}] ` : ''}${h.comment ? 'COMMENT ' : ''}${h.title}`.trimEnd();
-  lines[line] = { ...lines[line], text: withTags(base, h.tags, column) };
+  lines[line] = { ...lines[line], text: withTags(base, h.tags, column, lines[line].text) };
   return { text: join(lines), line, remap: same };
 }
 
@@ -202,11 +203,15 @@ const oneLine = (s) => s.replace(/\s*[\r\n]+\s*/g, ' ').trim();
  * A headline's text with its tags aligned to `column`: a negative number is the column the line ends at, a positive one the column
  * the tags start at, and 0 puts them one space after the title. There is always at least one space.
  */
-export function withTags(base, tags, column) {
+/** As a tags column: org-auto-align-tags is nil, so tags keep the space they had in the line `was`, and new ones follow one space (conformance 0.1.251 at-*). */
+export const KEEP_TAGS = 'keep';
+export function withTags(base, tags, column, was = '') {
   const tagText = tags.length ? `:${tags.join(':')}:` : '';
   if (tagText === '') return base;
   base = base.replace(/[ \t]+$/, '');
-  const pad = column < 0 ? -column - base.length - tagText.length : column > 0 ? column - base.length : 1;
+  if (column === KEEP_TAGS) return `${base}${/(\s+):[^\s:]+(?::[^\s:]+)*:\s*$/.exec(was)?.[1] ?? ' '}${tagText}`;
+  if (!/^:[\p{L}\p{N}_@#%:]*:$/u.test(tagText)) return `${base} ${tagText}`; // a word that cannot be a tag is not lined up (conformance 0.1.254 tg-*)
+  const pad = column < 0 ? -column - swidth(base) - swidth(tagText) : column > 0 ? column - swidth(base) : 1;
   return base + ' '.repeat(Math.max(1, pad)) + tagText;
 }
 
@@ -214,7 +219,7 @@ export function withTags(base, tags, column) {
 export function setTags(text, line, tags, column = DEFAULT_TAGS_COLUMN) {
   headOf(text, line);
   const lines = splitLines(text);
-  lines[line] = { ...lines[line], text: withTags(lines[line].text.replace(new RegExp(TAGS.source, 'u'), ''), tags, column) };
+  lines[line] = { ...lines[line], text: withTags(lines[line].text.replace(new RegExp(TAGS.source, 'u'), ''), tags, column, lines[line].text) };
   return { text: join(lines), line, remap: same };
 }
 
@@ -223,7 +228,7 @@ export function setTitle(text, line, title, column = DEFAULT_TAGS_COLUMN) {
   const { h } = headOf(text, line);
   const lines = splitLines(text);
   const base = `${'*'.repeat(h.level)} ${h.todo ? `${h.todo} ` : ''}${h.priority ? `[#${h.priority}] ` : ''}${h.comment ? 'COMMENT ' : ''}${oneLine(title)}`;
-  lines[line] = { ...lines[line], text: withTags(base, h.tags, column) };
+  lines[line] = { ...lines[line], text: withTags(base, h.tags, column, lines[line].text) };
   return { text: join(lines), line, remap: same };
 }
 
@@ -551,7 +556,7 @@ function todoCount(h, doneStates, provide, recursive) {
 /** A heading line's tags back at the tags column after its cookie changed its length. */
 function retag(t, column) {
   const m = /^(\*+ .*?)\s+(:[^\s:]+(?::[^\s:]+)*:)\s*$/.exec(t);
-  return m ? withTags(m[1], m[2].slice(1, -1).split(':'), column) : t;
+  return m ? withTags(m[1], m[2].slice(1, -1).split(':'), column, t) : t;
 }
 
 /**

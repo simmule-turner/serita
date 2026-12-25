@@ -1,8 +1,10 @@
 #+TITLE: Editing headings, lists and tables
 # CC0 1.0: public domain.
 
-A cookbook for the edits you make all day: change a heading's level, move it, tick a box, sort a list, tidy a table.
-Each section shows the text before the key and after it. In every Before the cursor is on the third line, or on the first line where the section says so.
+A cookbook for the edits you make all day: change a heading's level, move it, tick a box, sort a list, tidy a table, move a column of text, repeat an edit.
+Each section shows the text before the key and after it. In the Before of the heading sections the cursor is on the third line; the other sections say where it goes.
+
+C-x on a keyboard stays cut, so keys that start with C-x are typed in god-mode: Esc turns it on, x is C-x, and Esc again goes back to typing. The last sections give those keys in brackets; ~god-mode.org~ has more.
 
 * Promote a heading
 The heading moves one level up and keeps its place in the text, so the headings after it become its children.
@@ -124,4 +126,175 @@ After:
 |--------+-----|
 | Coffee |   2 |
 | Tea    |  10 |
+#+end_src
+
+* Copy a column of text
+A rectangle is the block of columns between the mark and the cursor. C-x r k cuts it, C-x r M-w copies it, and C-x r y pastes it with its top left corner at the cursor.
+
+Try it: put the cursor before =red= on the first line and press C-SPC; move to the end of =green= on the last line and press C-x r k (Esc, x r k). Go to the start of the first line and press C-x r y (x r y, then Esc).
+
+Before:
+#+begin_src org
+pen   red
+book  blue
+lamp  green
+#+end_src
+
+After:
+#+begin_src org
+red  pen   
+blue book  
+greenlamp  
+#+end_src
+
+* Put the same text on several lines
+C-x r t asks for a text and puts it in place of the rectangle on every line. With no columns between the mark and the cursor, it goes in front.
+
+Try it: put the cursor at the start of the first line and press C-SPC; move to the start of the last line, press C-x r t (Esc, x r t), type =- [ ] = with a space at the end, and press RET.
+
+Before:
+#+begin_src org
+milk
+bread
+apples
+#+end_src
+
+After:
+#+begin_src org
+- [ ] milk
+- [ ] bread
+- [ ] apples
+#+end_src
+
+* Repeat an edit with a keyboard macro
+C-x ( starts recording what you type and C-x ) ends it. C-x e runs it again.
+
+Try it: at the start of the first line press C-x ( (Esc, x (, Esc) and type =* TODO =; then press C-n, C-a and C-x ) (Esc, n a x )). Now C-x e does the second line and C-x e again the third (x e, x e). C-u 3 C-x e does three at once (u 3 x e).
+
+Before:
+#+begin_src org
+Call Ann
+Pay the rent
+Book a room
+#+end_src
+
+After:
+#+begin_src org
+,* TODO Call Ann
+,* TODO Pay the rent
+,* TODO Book a room
+#+end_src
+
+* Count with a macro
+A macro has a counter, 0 at first. C-x C-k TAB inserts it and adds one.
+
+Try it: at the start of the first line press C-x ( (Esc, x (, Esc), type =img-=, press C-x C-k TAB (Esc, x k Tab, Esc), type =.jpg =, then press C-n, C-a and C-x ) (Esc, n a x )). C-u 2 C-x e does the other two lines (u 2 x e).
+
+Before:
+#+begin_src org
+The beach
+The harbor
+The tower
+#+end_src
+
+After:
+#+begin_src org
+img-0.jpg The beach
+img-1.jpg The harbor
+img-2.jpg The tower
+#+end_src
+
+* Keep text in a register
+A register is a place with a letter for a name. C-x r s stores the selected text in it and C-x r i inserts it, as often as you like, whatever you cut in between.
+
+Try it: select =ann@example.com= on the first line and press C-x r s, then a (Esc, x r s a). Go to the end of each of the next two lines and press C-x r i, then a (Esc, x r i a).
+
+Before:
+#+begin_src org
+ann@example.com
+From: 
+Reply to: 
+#+end_src
+
+After:
+#+begin_src org
+ann@example.com
+From: ann@example.com
+Reply to: ann@example.com
+#+end_src
+
+* Come back to a place
+A register also holds a place: point-to-register stores it and C-x r j goes back to it, from any tab, also when the text before it has changed. In god-mode SPC has another use, so type the name of the first one.
+
+Try it: put the cursor on =Total=, press M-x, type =point-to-register= RET, then p. Press M-< to go to the top and type =Draft =; C-x r j, then p (Esc, x r j p), is back at =Total=. Type =Grand =.
+
+Before:
+#+begin_src org
+Budget
+Rent 900
+Total 900
+#+end_src
+
+After:
+#+begin_src org
+Draft Budget
+Rent 900
+Grand Total 900
+#+end_src
+
+* Let a macro ask before each change
+C-x q while recording marks the place where the macro asks whether to go on: y goes on, n leaves out the rest of that run, and q ends the macro.
+
+Try it: at the start of the first line press C-x ( (Esc, x (, Esc); press C-x q (Esc, x SPC q, Esc), type =DONE =, then C-n, C-a and C-x ) (Esc, n a x )). C-u 2 C-x e (u 2 x e) asks twice: answer y, then n.
+
+Before:
+#+begin_src org
+wash the car
+call Ann
+pay the rent
+#+end_src
+
+After:
+#+begin_src org
+DONE wash the car
+DONE call Ann
+pay the rent
+#+end_src
+
+* Correct a macro step by step
+kmacro-step-edit-macro goes through the last macro one key at a time: y runs the key, n leaves it out, i puts keys in before it. What is left is the new macro.
+
+Try it: record a macro on the first line that types =ab=, then C-n and C-a. Press M-x, type =kmacro-step-edit-macro= RET, and answer y, n, y, y. C-x e (Esc, x e) then runs the corrected macro.
+
+Before:
+#+begin_src org
+1
+2
+3
+#+end_src
+
+After:
+#+begin_src org
+ab1
+a2
+a3
+#+end_src
+
+* Collect pieces in one register
+append-to-register adds the selected text to a register that has some.
+
+Try it: select =red = with its space on the first line and press C-x r s, then a (Esc, x r s a). Select =blue= on the second line, press M-x, type =append-to-register= RET, then a. Go to the end of the last line and press C-x r i, then a (Esc, x r i a).
+
+Before:
+#+begin_src org
+red pen
+blue ink
+Both: 
+#+end_src
+
+After:
+#+begin_src org
+red pen
+blue ink
+Both: red blue
 #+end_src

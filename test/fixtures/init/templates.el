@@ -58,7 +58,7 @@ A heading that has to be created goes first among its siblings (newest on top) w
 
 (defun my-journal-target ()
   "The day of today in the month of today in the journal."
-  (my-olp-target (list "📔 Journal - journal and diary"
+  (my-olp-target (list "📔 Journal"
                        (format-time-string "%Y-%m %b")
                        (format-time-string "%Y-%m-%d"))))
 
@@ -69,12 +69,12 @@ A heading that has to be created goes first among its siblings (newest on top) w
 ; ========
 
 
-; Tracking
-(defun my-tracking-target ()
-  "Find or create Bag > Health > Tracking > this month and leave point on that heading.
+; Readings
+(defun my-readings-target ()
+  "Find or create Lists > House > Readings > this month and leave point on that heading.
 A new heading goes first among its siblings; a new month also gets the plot, the table and its formulas."
   (let ((level 1) (start (point-min)) (end (point-max)))
-    (dolist (name (list "🛍️ Bag - lists and notes" "❤️ Health" "🏩 Tracking" (format-time-string "%Y-%m")))
+    (dolist (name (list "📦 Lists" "🏡 House" "📈 Readings" (format-time-string "%Y-%m")))
       (goto-char start)
       (if (re-search-forward (format "^\\*\\{%d\\} %s[ \t]*$" level (regexp-quote name)) end t)
           (setq start (1+ (match-end 0)))
@@ -83,7 +83,7 @@ A new heading goes first among its siblings; a new month also gets the plot, the
         (unless (bolp) (insert "\n"))
         (insert (make-string level ?*) " " name "\n")
         (when (= level 4)
-          (insert "#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n"
+          (insert "#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n"
                   "#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n"))
         (setq start (save-excursion (re-search-backward (format "^\\*\\{%d\\} " level)) (forward-line 1) (point))))
       (goto-char start)
@@ -92,17 +92,17 @@ A new heading goes first among its siblings; a new month also gets the plot, the
     (goto-char start) (forward-line -1) (beginning-of-line)))
 
 (add-to-list 'org-capture-templates
-  '("t" "Tracking" table-line (file+function "github:home.org" my-tracking-target)
+  '("t" "Readings" table-line (file+function "github:home.org" my-readings-target)
      "| | %<%Y-%m-%d> | %<%H%M> ||"))
 ; ========
 
 
 (add-to-list 'org-capture-templates
-  '("m" "Meeting" plain (file+olp "github:home.org" "📥 Inbox - unprocessed" "Meeting Notes")
+  '("m" "Meeting" plain (file+olp "github:home.org" "📥 Inbox" "Meeting Notes")
      "* %^{Meeting Title} :meeting:\n:PROPERTIES:\n:CREATED: %U\n:END:\n** Attendees\n- %?\n** Notes\n- \n** Action Items\n*** TODO [#A] %^{Top Priority Task}"
      :prepend t))
 
 (add-to-list 'org-capture-templates
-  '("w" "Web page or text" plain (file+headline "github:home.org" "📥 Inbox - unprocessed")
+  '("w" "Web page or text" plain (file+headline "github:home.org" "📥 Inbox")
     "* %a%^{Title (leave blank for a web page)}\n:PROPERTIES:\n:CREATED: %U\n:END:\n  %i\n  %?"
     :empty-lines 1))

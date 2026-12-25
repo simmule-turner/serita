@@ -2,8 +2,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
-const ROOTS = ['core', 'app', 'shells', 'tools', 'test'];
-const EXT = new Set(['.js', '.mjs', '.css', '.html', '.kt', '.swift', '.json']);
+const ROOTS = ['core', 'app', 'shells', 'tools', 'test', 'examples', 'manual'];
+const EXT = new Set(['.js', '.mjs', '.css', '.html', '.kt', '.swift', '.json', '.txt', '.org', '.el']);
 const patterns = readFileSync('tools/denylist.txt', 'utf8')
   .split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().toLowerCase());
 

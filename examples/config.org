@@ -171,6 +171,43 @@ org-agenda-sorting-strategy orders the lines of each view; try ~(setq org-agenda
 The words are event-if-todo, event-if-todo-not-done and event-if-not-todo. For example: ~(setq org-icalendar-use-deadline '(event-if-not-todo todo-due) org-icalendar-exclude-tags '("private"))~. Then use Export, Format, iCalendar or iCalendar, agenda files.
 ** Archive and refile options
 org-archive-mark-done is nil, t or a done keyword; org-archive-save-context-info lists the properties kept on an archived entry; org-refile-allow-creating-parent-nodes is nil, confirm or t; org-agenda-use-time-grid is on unless set to nil.
+** Refile order, stamps and states
+#+begin_src emacs-lisp
+(setq org-refile-use-cache t
+      org-reverse-note-order t
+      org-log-done-with-time nil
+      org-log-states-order-reversed nil
+      org-todo-repeat-to-state "NEXT"
+      org-todo-state-tags-triggers '(("DONE" ("wait") ("done" . t)) (todo ("open" . t)))
+      org-treat-S-cursor-todo-selection-as-state-change nil
+      org-time-stamp-rounding-minutes '(0 15)
+      org-table-copy-increment nil
+      org-table-tab-jumps-over-hlines nil)
+#+end_src
+|---------------------------------------------------+---------------------------------------------------|
+| Setting                                           | What the line above does                          |
+|---------------------------------------------------+---------------------------------------------------|
+| org-refile-use-cache                              | keeps the target list until Clear refile cache    |
+| org-reverse-note-order                            | a refiled entry goes first under its new parent   |
+| org-log-done-with-time                            | CLOSED: has the date only                         |
+| org-log-states-order-reversed                     | new log lines go after the older ones             |
+| org-todo-repeat-to-state                          | a repeating task goes back to NEXT                |
+| org-todo-state-tags-triggers                      | DONE takes the tag wait away and adds done        |
+| org-treat-S-cursor-todo-selection-as-state-change | S-left and S-right pick a keyword and log nothing |
+| org-time-stamp-rounding-minutes                   | S-up and S-down move the minutes by 15            |
+| org-table-copy-increment                          | S-RET copies 3 as 3, not as 4                     |
+| org-table-tab-jumps-over-hlines                   | TAB in the last field before a rule adds a row    |
+|---------------------------------------------------+---------------------------------------------------|
+
+** Alerts of your own
+These go in the init file; ~alerts.org~ has more. The first shows an appointment in the echo area, the second a timer that ended, and the hook runs before that.
+#+begin_src emacs-lisp
+(setq appt-display-format 'window
+      appt-disp-window-function (lambda (minutes time text) (message "In %s minutes: %s" minutes text))
+      org-show-notification-handler (lambda (text) (message "%s" text)))
+(add-hook 'org-timer-done-hook (lambda () (message "The timer is done")))
+#+end_src
+
 ** Stars and indentation
 calendar-latitude, calendar-longitude and calendar-location-name give the place for %%(diary-sunrise-sunset) (see examples/diary.org).
 calendar-time-display-form sets how those times read, for example '(24-hours ":" minutes).
@@ -244,6 +281,26 @@ serita-offline-files lists the files kept offline (storage names, separated by s
 
 ** Holidays
 calendar-holidays lists general, christian and solar (empty means all, nil means none), diary-show-holidays-flag is t to show holidays in the agenda, and holiday-local-holidays holds your own holiday forms. To list every Christian holiday (Epiphany, Pascha, Ascension and the rest), use (setq calendar-christian-all-holidays-flag t) in the init file.
+
+Each category can be left out by itself, and a flag lists every day of its calendar and not only the main ones:
+#+begin_src emacs-lisp
+(setq holiday-bahai-holidays nil
+      holiday-islamic-holidays nil
+      calendar-hebrew-all-holidays-flag t
+      calendar-chinese-all-holidays-flag t)
+#+end_src
+|----------------------------+--------------------------------------+--------------------------------------|
+| Set to nil to leave out    | Set to t for the full list           | Which adds                           |
+|----------------------------+--------------------------------------+--------------------------------------|
+| holiday-general-holidays   |                                      |                                      |
+| holiday-christian-holidays | calendar-christian-all-holidays-flag | Epiphany, Pascha, Ascension          |
+| holiday-hebrew-holidays    | calendar-hebrew-all-holidays-flag    | the fasts, special Sabbaths, Purim   |
+| holiday-islamic-holidays   | calendar-islamic-all-holidays-flag   | the festivals and special nights     |
+| holiday-bahai-holidays     | calendar-bahai-all-holidays-flag     | all the days of Ridvan, the Covenant |
+| holiday-oriental-holidays  | calendar-chinese-all-holidays-flag   | Lantern, Qingming, Dragon Boat       |
+| holiday-solar-holidays     |                                      |                                      |
+|----------------------------+--------------------------------------+--------------------------------------|
+
 ** Agenda line format
 Settings, Emacs, Agenda line format takes org-agenda-prefix-format and org-agenda-category-icon-alist, as init.el sets them:
 : (setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))
@@ -363,6 +420,9 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-html-html5-fancy t
       org-html-prefer-user-labels t
       org-html-inline-images nil
+      org-html-inline-image-rules '(("file" . "\\.png\\'") ("https" . "\\.png\\'"))
+      org-html-mathjax-options '((scale "0.8") (align "left") (tagside "left"))
+      org-html-mathjax-template "<script async src=\"%PATH\"></script>"
       org-html-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "<aside><b>%s</b>%s</aside>" title (or contents "")))
       org-html-with-latex 'verbatim
       org-html-meta-tags '(("name" "robots" "noindex"))
@@ -388,6 +448,8 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-latex-tables-booktabs t
       org-latex-caption-above '(table src-block)
       org-latex-images-centered nil
+      org-latex-inline-image-rules '(("file" . "\\.\\(?:pdf\\|png\\)\\'"))
+      org-latex-inputenc-alist '(("utf8" . "utf8x"))
       org-latex-tables-centered nil
       org-latex-default-class "report"
       org-latex-classes '(("article" "\\documentclass[11pt]{article}" ("\\section{%s}" . "\\section*{%s}")) ("letter" "\\documentclass{scrlttr2}" ("\\section{%s}" . "\\section*{%s}")))
@@ -424,6 +486,15 @@ Each line sets one thing for every export; keep the ones you want. The manual sa
       org-latex-title-command "\\begin{titlepage}\\maketitle\\end{titlepage}")
 #+end_src
 
+** Functions before and after an export
+The first adds a line to the options before the file is read, the second a last line to the text, the link filter changes what a link became, and the options filter leaves the date out. A filter has the name of what it changes: ~org-export-filter-TYPE-functions~, such as ~org-export-filter-bold-functions~ or ~org-export-filter-headline-functions~. ~export.org~ has more.
+#+begin_src emacs-lisp
+(add-hook 'org-export-before-processing-functions (lambda (backend) (insert "#+OPTIONS: toc:nil\n")))
+(add-hook 'org-export-before-parsing-functions (lambda (backend) (goto-char (point-max)) (insert "The end.\n")))
+(add-to-list 'org-export-filter-link-functions (lambda (text backend info) (concat text "*")))
+(add-to-list 'org-export-filter-options-functions (lambda (options backend) (plist-put options :with-date nil)))
+#+end_src
+
 ** Agenda settings
 Each line sets one thing; keep the ones you want. The README says what each does.
 #+begin_src emacs-lisp
@@ -437,6 +508,7 @@ Each line sets one thing; keep the ones you want. The README says what each does
       org-agenda-skip-deadline-prewarning-if-scheduled 'pre-scheduled
       org-agenda-dim-blocked-tasks 'invisible
       org-agenda-skip-comment-trees nil
+      org-agenda-skip-function-global '(org-agenda-skip-entry-if 'regexp ":someday:")
       org-agenda-skip-scheduled-delay-if-deadline t
       org-agenda-skip-additional-timestamps-same-entry t
       org-agenda-max-effort '((todo . 120))
@@ -515,6 +587,9 @@ org-modules lists the modules that are on; add org-habit with ~(setq org-modules
 |-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | org-archive-sibling-heading | names the heading C-c C-x A (org-archive-to-archive-sibling) files entries under: (setq org-archive-sibling-heading "Done stuff") makes a "Done stuff" heading tagged ARCHIVE instead of "Archive"                                                                                                                                                                                                                                                                        |
 | org-occur-case-fold-search  | t, nil or smart: (setq org-occur-case-fold-search 'smart) makes C-c / r match case only when the regexp has a capital letter                                                                                                                                                                                                                                                                                                                                              |
+| org-show-context-detail     | what shows around a match of a sparse tree: (setq org-show-context-detail '((occur-tree . lineage) (default . ancestors))) also shows the headings beside each match of C-c / r                                                                                                                                                                                                                                                                                           |
+| org-auto-align-tags         | t, or nil: (setq org-auto-align-tags nil) leaves the tags of a heading where they are when the heading changes                                                                                                                                                                                                                                                                                                                                                            |
+| org-special-ctrl-a/e        | t, reversed or nil: (setq org-special-ctrl-a/e t) stops C-a at the start of a heading's text and C-e before its tags; again goes to the edge of the line                                                                                                                                                                                                                                                                                                                  |
 | org-columns-default-format  | the format of a column view without a COLUMNS property: (setq org-columns-default-format "%25ITEM %TODO %3PRIORITY %TAGS"), and org-columns-skip-archived-trees t leaves archived trees out of it. org-agenda-custom-commands, org-agenda-block-separator and org-agenda-compact-blocks set the Custom agenda command: see weekly-review.org for a command and its blocks; (setq org-agenda-block-separator ?-) draws the line between blocks with -, and nil draws none. |
 |-----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 

@@ -1,0 +1,2859 @@
+[
+{
+"id": "mc-42",
+"question": "C-n with 9, no newline at the end, from 8:3",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend",
+"line": 8,
+"col": 3,
+"keys": "C-u 9 C-n",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend",
+"hidden": [],
+"line": 8,
+"col": 3,
+"errors": [
+"End of buffer"
+]
+}
+},
+{
+"id": "mc-43",
+"question": "C-a with 1, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 1 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-44",
+"question": "C-a with 1, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 1 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-45",
+"question": "C-e with 1, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 1 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 14,
+"errors": []
+}
+},
+{
+"id": "mc-46",
+"question": "C-e with 1, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 1 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 26,
+"errors": []
+}
+},
+{
+"id": "mc-47",
+"question": "C-a with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 4,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-48",
+"question": "C-a with 2, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 2 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-49",
+"question": "C-e with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 4,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "mc-50",
+"question": "C-e with 2, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 2 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 14,
+"errors": []
+}
+},
+{
+"id": "mc-51",
+"question": "C-a with 4, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-52",
+"question": "C-a with 4, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 5,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-53",
+"question": "C-e with 4, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 6,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "mc-54",
+"question": "C-e with 4, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 5,
+"col": 23,
+"errors": []
+}
+},
+{
+"id": "mc-55",
+"question": "C-a with 9, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 9 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 9,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-56",
+"question": "C-a with 9, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 9 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 9,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-57",
+"question": "C-e with 9, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 9 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 9,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-58",
+"question": "C-e with 9, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 9 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 9,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-59",
+"question": "C-a with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-60",
+"question": "C-a with 0, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 0 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-61",
+"question": "C-e with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 26,
+"errors": []
+}
+},
+{
+"id": "mc-62",
+"question": "C-e with 0, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u 0 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-63",
+"question": "C-a with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-64",
+"question": "C-a with -, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-65",
+"question": "C-e with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-66",
+"question": "C-e with -, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-67",
+"question": "C-a with -2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - 2 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-68",
+"question": "C-a with -2, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - 2 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-69",
+"question": "C-e with -2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - 2 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-70",
+"question": "C-e with -2, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - 2 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-71",
+"question": "C-a with -9, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - 9 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-72",
+"question": "C-a with -9, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - 9 C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-73",
+"question": "C-e with -9, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - 9 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-74",
+"question": "C-e with -9, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-u - 9 C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 1,
+"col": 27,
+"errors": []
+}
+},
+{
+"id": "mc-75",
+"question": "C-a twice on a heading, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-a C-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-76",
+"question": "C-a with 2, special, from 1:3",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 1,
+"col": 3,
+"keys": "C-u 2 C-a",
+"before": "(setq org-special-ctrl-a/e t)",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "mc-77",
+"question": "C-a with 2 in a folded file, from 1:3",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 1,
+"col": 3,
+"keys": "C-u 2 C-a",
+"before": "(org-overview)",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [
+3,
+4,
+5,
+6,
+7,
+8
+],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-78",
+"question": "C-e twice on a heading, from 2:9",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 2,
+"col": 9,
+"keys": "C-e C-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 26,
+"errors": []
+}
+},
+{
+"id": "mc-79",
+"question": "C-e with 2, special, from 1:3",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 1,
+"col": 3,
+"keys": "C-u 2 C-e",
+"before": "(setq org-special-ctrl-a/e t)",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 20,
+"errors": []
+}
+},
+{
+"id": "mc-80",
+"question": "C-e with 2 in a folded file, from 1:3",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 1,
+"col": 3,
+"keys": "C-u 2 C-e",
+"before": "(org-overview)",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [
+3,
+4,
+5,
+6,
+7,
+8
+],
+"line": 2,
+"col": 26,
+"errors": []
+}
+},
+{
+"id": "mc-81",
+"question": "M-a with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-82",
+"question": "M-e with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 6,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "mc-83",
+"question": "M-f with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-f",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 14,
+"errors": []
+}
+},
+{
+"id": "mc-84",
+"question": "M-b with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-b",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 2,
+"col": 22,
+"errors": []
+}
+},
+{
+"id": "mc-85",
+"question": "M-{ with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-{",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-86",
+"question": "M-} with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-}",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-87",
+"question": "M-m with 2, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 2 M-m",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-88",
+"question": "M-a with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "mc-89",
+"question": "M-e with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "mc-90",
+"question": "M-f with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-f",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "mc-91",
+"question": "M-b with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-b",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "mc-92",
+"question": "M-{ with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-{",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-93",
+"question": "M-} with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-}",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-94",
+"question": "M-m with 0, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u 0 M-m",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-95",
+"question": "M-a with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - M-a",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 5,
+"col": 23,
+"errors": []
+}
+},
+{
+"id": "mc-96",
+"question": "M-e with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - M-e",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-97",
+"question": "M-f with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - M-f",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "mc-98",
+"question": "M-b with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - M-b",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 9,
+"errors": []
+}
+},
+{
+"id": "mc-99",
+"question": "M-{ with -, from 3:5",
+"input": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"line": 3,
+"col": 5,
+"keys": "C-u - M-{",
+"emacs": {
+"text": "abcdef one two. Three four.\n* TODO [#A] Head one :tag:\nbody line here\nx\n  indented text goes on\n** Sub two\nlast body line\nend\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-00",
+"question": "step edit: y y C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC y y C-k",
+"emacs": {
+"text": "abca\nabb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "se-01",
+"question": "step edit: n C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC n C-k",
+"emacs": {
+"text": "abca\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-02",
+"question": "step edit: d y C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC d y C-k",
+"emacs": {
+"text": "abca\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-03",
+"question": "step edit: i \"Z\" C-j C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC i \"Z\" C-j C-k",
+"emacs": {
+"text": "abca\nab\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-04",
+"question": "step edit: I \"Z\" C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC I \"Z\" C-k",
+"emacs": {
+"text": "abca\nab\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-05",
+"question": "step edit: r \"Z\" C-j C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC r \"Z\" C-j C-k",
+"emacs": {
+"text": "abca\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-06",
+"question": "step edit: R \"Z\" C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC R \"Z\" C-k",
+"emacs": {
+"text": "abca\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-07",
+"question": "step edit: a \"Z\" C-j C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC a \"Z\" C-j C-k",
+"emacs": {
+"text": "abca\nabb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "se-08",
+"question": "step edit: f C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC f C-k",
+"emacs": {
+"text": "abca\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-09",
+"question": "step edit: y C-u 2 y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC y C-u 2 y y y y",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-10",
+"question": "step edit: C-u 2 y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC C-u 2 y y y y",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-11",
+"question": "step edit: C-u 2 n y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC C-u 2 n y y y",
+"emacs": {
+"text": "abca\nbcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "se-12",
+"question": "step edit: ? y y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC ? y y y y y",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-13",
+"question": "step edit: C-l y y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC C-l y y y y y",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-14",
+"question": "step edit: SPC SPC SPC SPC SPC",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC SPC SPC SPC SPC SPC",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-15",
+"question": "step edit: DEL y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC DEL y y y y",
+"emacs": {
+"text": "abca\nbcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-16",
+"question": "step edit: TAB y y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC TAB y y y y y",
+"emacs": {
+"text": "abca\nabcb\nyyyc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "se-17",
+"question": "step edit: RET",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC RET",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-18",
+"question": "step edit: ! ",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC ! ",
+"emacs": {
+"text": "abca\nabcb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-19",
+"question": "step edit: A \"Z\" RET y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC A \"Z\" RET y y y",
+"emacs": {
+"text": "abca\nabcb\n\nyyyc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 4,
+"col": 3,
+"errors": [
+"Keyboard macro terminated by a command ringing the bell"
+]
+}
+},
+{
+"id": "se-20",
+"question": "step edit: i C-n C-j y y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC i C-n C-j y y y y y",
+"emacs": {
+"text": "abca\nb\nabcc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 4,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "se-21",
+"question": "step edit: y i \"Z\" C-n C-j y y y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"abc\" C-n C-a C-x ) C-x C-k SPC y i \"Z\" C-n C-j y y y y",
+"emacs": {
+"text": "abca\nabb\ncbc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 4,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-00",
+"question": "alpha, then | C-s \"alpha\" C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-01",
+"question": "alpha, then | C-s \"alpha\" C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 16,
+"errors": []
+}
+},
+{
+"id": "sk-02",
+"question": "alpha, then | C-s \"alpha\" C-w C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 17,
+"errors": []
+}
+},
+{
+"id": "sk-03",
+"question": "alpha, then | C-s \"alpha\" C-w C-w C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w C-w C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 23,
+"errors": []
+}
+},
+{
+"id": "sk-04",
+"question": "alpha, then | C-s \"alpha\" C-u 3 C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u 3 C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 17,
+"errors": []
+}
+},
+{
+"id": "sk-05",
+"question": "alpha, then | C-s \"alpha\" C-M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 6,
+"errors": []
+}
+},
+{
+"id": "sk-06",
+"question": "alpha, then | C-s \"alpha\" C-u 3 C-M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u 3 C-M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 8,
+"errors": []
+}
+},
+{
+"id": "sk-07",
+"question": "alpha, then | C-s \"alpha\" M-s C-e RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s C-e RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 28,
+"errors": []
+}
+},
+{
+"id": "sk-08",
+"question": "alpha, then | C-s \"alpha\" M-s C-e M-s C-e RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s C-e M-s C-e RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 19,
+"errors": []
+}
+},
+{
+"id": "sk-09",
+"question": "alpha, then | C-s \"alpha\" C-M-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-M-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 16,
+"errors": []
+}
+},
+{
+"id": "sk-10",
+"question": "alpha, then | C-s \"alpha\" C-u 2 C-M-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u 2 C-M-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 17,
+"errors": []
+}
+},
+{
+"id": "sk-11",
+"question": "alpha, then | C-s \"alpha\" C-w C-M-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w C-M-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 16,
+"errors": []
+}
+},
+{
+"id": "sk-12",
+"question": "alpha, then | C-s \"alpha\" C-w DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w DEL RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-13",
+"question": "alpha, then | C-s \"alpha\" C-w C-w DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w C-w DEL RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-14",
+"question": "alpha, then | C-s \"alpha\" C-s DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-s DEL RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-15",
+"question": "alpha, then | C-s \"alpha\" DEL DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" DEL DEL RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sk-16",
+"question": "alpha, then | C-s \"alpha\" M-DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-DEL RET",
+"emacs": {
+"text": "* One\n\nBeta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-17",
+"question": "alpha, then | C-s \"alpha\" C-w M-DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w M-DEL RET",
+"emacs": {
+"text": "* One\nalpha\n-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-18",
+"question": "alpha, then | C-s \"alpha\" M-c RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-c RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-19",
+"question": "alpha, then | C-s \"alpha\" M-c M-c RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-c M-c RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-20",
+"question": "alpha, then | C-s \"alpha\" M-c C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-c C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-21",
+"question": "alpha, then | C-s \"alpha\" M-s c C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s c C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-22",
+"question": "alpha, then | C-s \"alpha\" M-r RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-r RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-23",
+"question": "alpha, then | C-s \"alpha\" M-s r RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s r RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-24",
+"question": "alpha, then | C-s \"alpha\" C-j \"beta\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-j \"beta\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-25",
+"question": "alpha, then | C-s \"alpha\" C-j RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-j RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-26",
+"question": "alpha, then | C-s \"alpha\" M-s SPC RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s SPC RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-27",
+"question": "alpha, then | C-s \"alpha\" M-s _ C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s _ C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-28",
+"question": "alpha, then | C-s \"alpha\" M-s w C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s w C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-29",
+"question": "alpha, then | C-s \"alpha\" M-s ' RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s ' RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-30",
+"question": "alpha, then | C-s \"alpha\" M-s i C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s i C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-31",
+"question": "alpha, then | C-s \"alpha\" M-s o RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s o RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-32",
+"question": "alpha, then | C-s \"alpha\" M-s M-> RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s M-> RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-33",
+"question": "alpha, then | C-s \"alpha\" M-s M-< RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s M-< RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-34",
+"question": "alpha, then | C-s \"alpha\" C-u 2 C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u 2 C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 4,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-35",
+"question": "alpha, then | C-s \"alpha\" C-u - C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u - C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-36",
+"question": "alpha, then | C-s \"alpha\" C-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": [
+"Kill ring is empty"
+]
+}
+},
+{
+"id": "sk-37",
+"question": "alpha, then | C-s \"alpha\" M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": [
+"Kill ring is empty"
+]
+}
+},
+{
+"id": "sk-38",
+"question": "alpha, then | C-s \"alpha\" M-p RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-p RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-39",
+"question": "alpha, then | C-s \"alpha\" M-e \"x\" RET RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-e \"x\" RET RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-40",
+"question": "alpha, then | C-s \"alpha\" M-e C-f RET RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-e C-f RET RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 6,
+"errors": []
+}
+},
+{
+"id": "sk-41",
+"question": "alpha, then | C-s \"alpha\" C-q C-j \"g\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-q C-j \"g\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-42",
+"question": "alpha, then | C-s \"alpha\" C-h RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-h RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": [
+"Info file ‘emacs’ does not exist; consider installing it"
+]
+}
+},
+{
+"id": "sk-43",
+"question": "alpha, then | C-s \"alpha\" C-l RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-l RET",
+"emacs": {
+"text": "* One\nalpha\nBeta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-44",
+"question": "alpha, then | C-s \"alpha\" C-M-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-M-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-45",
+"question": "alpha, then | C-s \"alpha\" C-M-r RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-M-r RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-46",
+"question": "at the start of a line | C-s C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 2,
+"col": 0,
+"keys": "C-s C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-47",
+"question": "backward | C-r \"alpha\" C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 7,
+"col": 0,
+"keys": "C-r \"alpha\" C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-48",
+"question": "at the end of a line | C-s \"here\" C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"here\" C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 6,
+"errors": []
+}
+},
+{
+"id": "sk-49",
+"question": "at the start of a line | C-s C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 2,
+"col": 0,
+"keys": "C-s C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-50",
+"question": "backward | C-r \"alpha\" C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 7,
+"col": 0,
+"keys": "C-r \"alpha\" C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-51",
+"question": "at the end of a line | C-s \"here\" C-w C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"here\" C-w C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-52",
+"question": "at the start of a line | C-s C-M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 2,
+"col": 0,
+"keys": "C-s C-M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sk-53",
+"question": "backward | C-r \"alpha\" C-M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 7,
+"col": 0,
+"keys": "C-r \"alpha\" C-M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-54",
+"question": "at the end of a line | C-s \"here\" C-M-y RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"here\" C-M-y RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-55",
+"question": "at the start of a line | C-s M-s C-e RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 2,
+"col": 0,
+"keys": "C-s M-s C-e RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 28,
+"errors": []
+}
+},
+{
+"id": "sk-56",
+"question": "backward | C-r \"alpha\" M-s C-e RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 7,
+"col": 0,
+"keys": "C-r \"alpha\" M-s C-e RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-57",
+"question": "at the end of a line | C-s \"here\" M-s C-e RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"here\" M-s C-e RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 19,
+"errors": []
+}
+},
+{
+"id": "sk-58",
+"question": "search | C-s \"a b\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"a b\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 7,
+"errors": []
+}
+},
+{
+"id": "sk-59",
+"question": "search | C-s \"gamma  delta\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"gamma  delta\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 16,
+"errors": []
+}
+},
+{
+"id": "sk-60",
+"question": "search | C-s \"gamma, delta\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"gamma, delta\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 23,
+"errors": []
+}
+},
+{
+"id": "sk-61",
+"question": "search | C-s \"beta gamma\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"beta gamma\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-62",
+"question": "search | C-s \"beta\" C-q C-j \"gamma\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"beta\" C-q C-j \"gamma\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 7,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-63",
+"question": "search | C-s M-s SPC \"a b\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s M-s SPC \"a b\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 7,
+"errors": []
+}
+},
+{
+"id": "sk-64",
+"question": "search | C-s \"alphz\" DEL RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alphz\" DEL RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sk-65",
+"question": "search | C-s \"alphz\" C-g RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alphz\" C-g RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sk-66",
+"question": "search | C-s \"alphz\" C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alphz\" C-w RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sk-67",
+"question": "search | C-s \"alphz\" C-s C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alphz\" C-s C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sk-68",
+"question": "search | C-s RET \"beta\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s RET \"beta\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-69",
+"question": "search | C-r RET \"beta\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-r RET \"beta\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-70",
+"question": "search | C-s C-j RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s C-j RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-71",
+"question": "search | C-s M-c \"alpha\" C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s M-c \"alpha\" C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-72",
+"question": "search | C-s \"Alpha\" M-c RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"Alpha\" M-c RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sk-73",
+"question": "search | C-M-s \"al.*a\" M-c C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-M-s \"al.*a\" M-c C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-74",
+"question": "search | C-M-s \"\\_<alpha\\_>\" C-s C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-M-s \"\\_<alpha\\_>\" C-s C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-75",
+"question": "search | C-s \"beta\" M-% \"Z\" RET ! ",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"beta\" M-% \"Z\" RET ! ",
+"emacs": {
+"text": "* One\nalpha Z-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA Z\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 7,
+"errors": []
+}
+},
+{
+"id": "sk-76",
+"question": "ended by | C-s \"alpha\" C-n",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-n",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-77",
+"question": "ended by | C-s \"alpha\" C-a",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-a",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-78",
+"question": "ended by | C-s \"alpha\" C-k",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-k",
+"emacs": {
+"text": "* One\nalpha\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-79",
+"question": "ended by | C-s \"alpha\" C-d",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-d",
+"emacs": {
+"text": "* One\nalphaBeta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-80",
+"question": "ended by | C-s \"alpha\" TAB",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" TAB",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-81",
+"question": "ended by | C-s \"alpha\" S-TAB",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" S-TAB",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-82",
+"question": "ended by | C-s \"alpha\" M-RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-RET",
+"emacs": {
+"text": "* One\nalpha\n*  Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sk-83",
+"question": "ended by | C-s \"alpha\" C-SPC C-n",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-SPC C-n",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-84",
+"question": "ended by | C-s \"alpha\" C-x C-x",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-x C-x",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-85",
+"question": "ended by | C-s \"alpha\" C-x h",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-x h",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-86",
+"question": "ended by | C-s \"alpha\" C-u 2 C-n",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-u 2 C-n",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 4,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-87",
+"question": "ended by | C-s \"alpha\" M-< ",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-< ",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-88",
+"question": "ended by | C-s \"alpha\" C-/",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-/",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": [
+"No further undo information"
+]
+}
+},
+{
+"id": "sk-89",
+"question": "ended by | C-s \"alpha\" C-t",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-t",
+"emacs": {
+"text": "* One\nalph aBeta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 6,
+"errors": []
+}
+},
+{
+"id": "sk-90",
+"question": "ended by | C-s \"alpha\" M-t",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-t",
+"emacs": {
+"text": "* One\nBeta alpha-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-91",
+"question": "ended by | C-s \"alpha\" M-w",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-w",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-92",
+"question": "ended by | C-s \"alpha\" C-o",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-o",
+"emacs": {
+"text": "* One\nalpha\n Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-93",
+"question": "ended by | C-s \"alpha\" RET C-x C-x",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" RET C-x C-x",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-94",
+"question": "ended by | C-s \"alpha\" C-c C-t",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-c C-t",
+"emacs": {
+"text": "* TODO One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-95",
+"question": "ended by | C-s \"alpha\" C-c C-n",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-c C-n",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 5,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sk-96",
+"question": "ended by | C-s \"alpha\" M-x \"forward-char\" RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-x \"forward-char\" RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 6,
+"errors": []
+}
+},
+{
+"id": "sk-97",
+"question": "ended by | C-s \"alpha\" ESC ESC ESC",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" ESC ESC ESC",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": [
+"Quit"
+]
+}
+},
+{
+"id": "sk-98",
+"question": "history | C-s \"alpha\" C-s RET C-s C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-s RET C-s C-s RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 4,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-99",
+"question": "history | C-s \"alpha\" RET C-s M-p RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" RET C-s M-p RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-100",
+"question": "history | C-s \"alpha\" RET C-s \"beta\" RET C-s M-p M-p RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" RET C-s \"beta\" RET C-s M-p M-p RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-101",
+"question": "history | C-s \"alpha\" RET C-s \"beta\" RET C-s M-p M-p M-n RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" RET C-s \"beta\" RET C-s M-p M-p M-n RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-102",
+"question": "history | C-s \"alpha\" RET C-s \"al\" ESC TAB RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" RET C-s \"al\" ESC TAB RET",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-103",
+"question": "in a folded file | C-s \"alpha\" C-n",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-n",
+"before": "(org-overview)",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-104",
+"question": "in a folded file | C-s \"alpha\" C-w RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" C-w RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 2,
+"col": 10,
+"errors": []
+}
+},
+{
+"id": "sk-105",
+"question": "in a folded file | C-s \"alpha\" M-s i C-s RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s i C-s RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+},
+{
+"id": "sk-106",
+"question": "in a folded file | C-s \"alpha\" M-s M-> RET",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-s M-> RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 6,
+"col": 5,
+"errors": []
+}
+},
+{
+"id": "sk-107",
+"question": "in a folded file | C-s \"alpha\" M-% \"Z\" RET y q",
+"input": "* One\nalpha Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"alpha\" M-% \"Z\" RET y q",
+"before": "(org-overview)",
+"emacs": {
+"text": "* One\nZ Beta-gamma, delta here\nsecond alpha_x line\nalphabet soup\n** Two\nALPHA beta\ngamma\n  delta end\n",
+"hidden": [],
+"line": 3,
+"col": 12,
+"errors": []
+}
+}
+]

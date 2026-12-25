@@ -53,7 +53,7 @@ export function moveVertical(v, p, dir, goal, rowStarts = (s) => [s]) {
     return { pos: land(rowStarts(ns, ne), 0, ne), goal: col, error: null };
   }
   if (at > 0) return { pos: land(rows, at - 1, le), goal: col, error: null };
-  if (ls === 0) return { pos: ls, goal: col, error: 'beginning-of-buffer' };
+  if (ls === 0) return { pos: p, goal: col, error: 'beginning-of-buffer' }; // the cursor stays where it is (conformance 0.1.251 sc-20)
   const pe = ls - 1;
   const ps = lineStart(v, pe);
   const prs = rowStarts(ps, pe);

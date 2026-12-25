@@ -1,6 +1,7 @@
 // Custom agenda commands (org-agenda-custom-commands): several agenda, TODO, tags and search blocks in one view.
 // Written from the Org manual and results recorded from Emacs 30.1 (conformance 0.1.223, 435 probes); no Emacs or Org source was read.
 
+import { SKIPS, lispSkip, skipConditions } from './agenda-skip.js';
 import { readForms, isSym } from './lisp-read.js';
 import { DEFAULT_RULES, RULES, readRule, weekStart } from './agenda-rules.js';
 import { logSpec } from './agenda-log.js';
@@ -41,32 +42,16 @@ function valueOf(x) {
 export const readValue = (text) => valueOf(readForms(text)[0]);
 
 const unquote = (x) => (x && typeof x === 'object' && 'quote' in x ? x.quote : Array.isArray(x) && isSym(x[0], 'quote') ? x[1] : x);
-const SKIPS = { 'org-agenda-skip-entry-if': 'entry', 'org-agenda-skip-subtree-if': 'subtree' };
-const CONDITIONS = new Set(['todo', 'nottodo', 'scheduled', 'notscheduled', 'deadline', 'notdeadline', 'timestamp', 'nottimestamp', 'regexp', 'notregexp']);
-
-/** The skip function of a setting: '(org-agenda-skip-entry-if CONDITION...) or '(org-agenda-skip-subtree-if CONDITION...), as { which, conditions }. */
+/**
+ * The skip function of a setting. '(org-agenda-skip-entry-if CONDITION...) and '(org-agenda-skip-subtree-if CONDITION...) are read as { which, conditions };
+ * any other value is Lisp that runs at each entry, as { form }.
+ */
 function skipOf(raw, where) {
   const f = unquote(raw);
-  const name = Array.isArray(f) && isSym(f[0]) ? f[0].sym : null;
-  if (!SKIPS[name]) throw new Error(`${where}: org-agenda-skip-function is supported as '(org-agenda-skip-entry-if ...) or '(org-agenda-skip-subtree-if ...)`);
-  const items = f.slice(1).map(unquote);
-  const conditions = [];
-  for (let i = 0; i < items.length; i++) {
-    const kind = isSym(items[i]) ? items[i].sym : null;
-    if (!CONDITIONS.has(kind)) throw new Error(`${where}: ${kind ?? 'that'} is not a condition of ${name} this agenda has`);
-    if (kind === 'regexp' || kind === 'notregexp') {
-      if (typeof items[i + 1] !== 'string') throw new Error(`${where}: ${kind} takes a string`);
-      conditions.push({ kind, arg: items[++i] });
-    } else if (kind === 'todo' || kind === 'nottodo') {
-      const next = items[i + 1];
-      if (isSym(next) && ['todo', 'done', 'any'].includes(next.sym)) conditions.push({ kind, arg: items[++i].sym });
-      else if (Array.isArray(next) && next.every((w) => typeof w === 'string')) conditions.push({ kind, arg: items[++i] });
-      else conditions.push({ kind });
-    } else conditions.push({ kind });
-  }
-  // as Emacs 30.1 reads them, the argument of todo or nottodo counts only when it is the last condition and the only todo or nottodo
-  conditions.forEach((c, k) => { if ((c.kind === 'todo' || c.kind === 'nottodo') && (k < conditions.length - 1 || conditions.filter((x) => x.kind === 'todo' || x.kind === 'nottodo').length > 1)) delete c.arg; });
-  return { which: SKIPS[name], conditions };
+  if (f === null) return null;
+  const name = Array.isArray(f) && f !== raw && isSym(f[0]) ? f[0].sym : null;
+  if (!SKIPS[name]) return { form: raw };
+  return { which: SKIPS[name], conditions: skipConditions(f.slice(1), name, where) };
 }
 
 /** Emacs 30.1 takes these in the settings of one block and gives them no effect there; in the settings of the whole command they count (conformance round 246). */
@@ -179,7 +164,7 @@ export function runCommand(command, env) {
     const files = all.map((f, k) => ((names ? names.includes(f.name) : k < env.files.length) ? f : { ...f, text: '' }));
     const compact = s('org-agenda-compact-blocks') === true;
     const sk = b.settings.has('org-agenda-skip-function') ? b.settings.get('org-agenda-skip-function') : command.settings.get('org-agenda-skip-function');
-    const skip = sk ? skipFunction(sk.which, sk.conditions, b.type === 'tags' || b.type === 'tags-todo') : null;
+    const skip = sk?.form !== undefined ? lispSkip(sk.form, { fold: b.type === 'tags' || b.type === 'tags-todo' }) : sk ? skipFunction(sk.which, sk.conditions, b.type === 'tags' || b.type === 'tags-todo') : null;
     const override = s('org-agenda-overriding-header');
     const o = optionsFor(env.agendaOpts ?? {}, own, env);
     let view;

@@ -45,7 +45,11 @@ Write each after %%, with its text: (diary-hebrew-birthday 1 1 2000) followed by
 %%(org-contacts-anniversaries)
 * Sunrise and sunset
 %%(diary-sunrise-sunset)
-Set calendar-latitude and calendar-longitude in the init file (for example =(setq calendar-latitude 35.994 calendar-longitude -78.8986)=), and every day of the agenda shows its sunrise and sunset.
+Set calendar-latitude and calendar-longitude in the init file (for example =(setq calendar-latitude 40.7128 calendar-longitude -74.0060)=), and every day of the agenda shows its sunrise and sunset.
+
+* Phases of the moon and eclipses
+%%(diary-lunar-phases)
+Each phase shows on its day, such as New Moon 10:56am (EST) ** Solar Eclipse ** on February 6, 2027. To see it only when the phase is today, with today-p from the init file (below): =%%(when (today-p) (diary-lunar-phases))=.
 
 * Weather
 %%(org-weather)

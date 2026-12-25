@@ -2,7 +2,7 @@
 // The text and name rules are in core/attach.js; this file asks the questions and does the storage work.
 // `ctx` is what main.js lends: the buffer, prompts, storage, and a way to open a file as a buffer.
 
-import { attachConfig, attachProps, prepare, idFolders, folderName, insideName, dirProblem, safeFileName, baseName, attachmentLink, linkName, appendToBody, relName } from '../../core/attach.js';
+import { attachConfig, attachProps, prepare, idFolders, fileProps, folderName, insideName, dirProblem, safeFileName, baseName, attachmentLink, linkName, appendToBody, relName } from '../../core/attach.js';
 import { parseName } from '../../core/names.js';
 import { analyze } from '../../core/outline.js';
 import { scanLine } from '../../core/links.js';
@@ -511,26 +511,45 @@ export function createAttach(ctx) {
     return p.dir ? folderName(p.dir.value, ctx.bufferName()) : (known.get(p.id?.value) ?? '');
   };
 
+  /**
+   * The folder an export looks in for the attachments of the entry at `line` (null: the text before the first heading): its DIR, or a folder of
+   * its ID that has files; null when it has neither, and undefined when the storage cannot list folders and only an ID names one.
+   */
+  async function folderFor(text, line) {
+    const c = cfg();
+    const b = ctx.bufferName();
+    const p = line === null ? { id: null, dir: null } : attachProps(text, line, { inherit: c.inherit });
+    const top = fileProps(text, line === null ? null : c.inherit);
+    const dir = p.dir?.value ?? (p.id ? undefined : top('DIR'));
+    if (dir !== undefined) return dirProblem(dir) ? undefined : folderName(dir, b);
+    const id = p.id?.value ?? top('ID');
+    if (id === undefined) return null;
+    if (!['github', 'webdav'].includes(parseName(b).provider)) return undefined;
+    for (const o of idFolders(id, c.idDir, c.layouts)) { const name = folderName(o, b); if ((await listFolder(name)).length) return name; }
+    return null;
+  }
+
   /** The text with each [[attachment:NAME]] written as a [[file:…]] link to the file, relative to the buffer, for export. */
   async function expandLinks(text) {
     if (!text.includes('attachment:')) return text;
     const lines = text.split('\n');
     const heads = analyze(text).heads;
     const folders = new Map();
+    let block = null;
     for (let i = 0; i < lines.length; i++) {
-      if (!lines[i].includes('attachment:')) continue;
-      const hd = heads.filter((x) => x.line <= i).pop();
-      if (!hd) continue;
-      if (!folders.has(hd.line)) folders.set(hd.line, await folderOf(hd.line).catch(() => null));
-      const folder = folders.get(hd.line);
-      if (!folder) continue;
+      const b = /^[ \t]*#\+(begin|end)_(\S+)/i.exec(lines[i]);
+      if (b) { if (block === null && /^begin$/i.test(b[1]) && /^(?:src|example|export|comment)$/i.test(b[2])) block = b[2].toLowerCase(); else if (/^end$/i.test(b[1]) && b[2].toLowerCase() === block) block = null; continue; }
+      if (block !== null || !lines[i].includes('attachment:')) continue;
+      const line = heads.filter((x) => x.line <= i).pop()?.line ?? null;
+      if (!folders.has(line)) folders.set(line, await folderFor(text, line));
+      if (folders.get(line) === undefined) continue;
+      const folder = folders.get(line);
       const objs = scanLine(lines[i]).filter((o) => o.type === 'attachment' && o.kind === 'bracket').reverse();
       for (const o of objs) {
         const { name, search } = linkName(o.path);
-        const inside = insideName(name);
-        if (!inside) continue;
-        const path = relName(`${folder}/${inside}`, ctx.bufferName());
-        const link = `[[file:${path}${search ? `::${search}` : ''}]${o.desc === undefined ? '' : `[${o.desc}]`}]`;
+        if (!name || /[\u0000-\u001f\\]/.test(name) || /^[/~]/.test(name)) continue;
+        const target = folder === null ? folderName(name, ctx.bufferName()) : folderName(`/${parseName(folder).path}/${name}`, folder); // without a folder the file is beside the document, as in Emacs
+        const link = `[[file:${relName(target, ctx.bufferName())}${search ? `::${search}` : ''}]${o.desc === undefined ? '' : `[${o.desc}]`}]`;
         lines[i] = lines[i].slice(0, o.start) + link + lines[i].slice(o.end);
       }
     }

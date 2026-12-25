@@ -125,3 +125,13 @@ export function stepsOf(tokens, { press, reset }, before = []) {
   }
   return steps;
 }
+
+/** The steps of a macro one key at a time, for step-editing: typed text by letter, repeated deletions apart. */
+export const singleSteps = (steps) => steps.flatMap((s) => (s.k === 'ins' ? [...s.text].map((c) => ({ ...s, text: c })) : s.k === 'del' ? Array.from({ length: Math.abs(s.n) }, () => ({ ...s, n: Math.sign(s.n) })) : [s]));
+
+/** The reverse: letters typed in a row are one step again. */
+export function joinSteps(steps) {
+  const out = [];
+  for (const s of steps) { const last = out.at(-1); if (s.k === 'ins' && last?.k === 'ins' && !last.answers && !s.answers) last.text += s.text; else out.push({ ...s }); }
+  return out;
+}

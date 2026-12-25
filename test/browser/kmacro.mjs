@@ -85,17 +85,17 @@ await fresh();
 await god('x', '(', 'f', 'x', ')'); await settle();           // A = C-f
 await god('x', '(', 'n', 'x', ')'); await settle();           // B = C-n; A is on the ring
 await mx('kmacro-view-macro');
-ok(/^Last macro \[0\]: C-n$/.test(await msg()), `view-macro names the last macro and the counter (${await msg()})`);
+ok(/^Last macro: C-n$/.test(await msg()), `view-macro names the last macro and the counter (${await msg()})`);
 await mx('kmacro-view-ring-2nd');
-ok(/^2nd macro \[0\]: C-f$/.test(await msg()), `view-ring-2nd names the next one (${await msg()})`);
+ok(/^2nd macro: C-f$/.test(await msg()), `view-ring-2nd names the next one (${await msg()})`);
 await mx('kmacro-swap-ring');
-ok(/^Macro \[0\]: C-f$/.test(await msg()), `swap makes the second macro last (${await msg()})`);
+ok(/^Macro: C-f$/.test(await msg()), `swap makes the second macro last (${await msg()})`);
 await mx('kmacro-cycle-ring-previous');
-ok(/^Macro \[0\]: C-n$/.test(await msg()), `cycle-previous brings the other one back (${await msg()})`);
+ok(/^Macro: C-n$/.test(await msg()), `cycle-previous brings the other one back (${await msg()})`);
 await mx('kmacro-delete-ring-head');
-ok(/^Macro \[0\]: $/.test(await msg()), `delete-ring-head drops the last macro and takes the head of the ring, here the empty one the first start pushed (${await msg()})`);
+ok(/^Macro: $/.test(await msg()), `delete-ring-head drops the last macro and takes the head of the ring, here the empty one the first start pushed (${await msg()})`);
 await mx('kmacro-delete-ring-head');
-ok(/^Macro \[0\]: C-f$/.test(await msg()), `and the next (${await msg()})`);
+ok(/^Macro: C-f$/.test(await msg()), `and the next (${await msg()})`);
 await mx('kmacro-cycle-ring-previous');
 ok(/^Only one keyboard macro defined\.$/.test(await msg()), `an empty ring says so (${await msg()})`);
 await mx('kmacro-delete-ring-head');
@@ -107,7 +107,7 @@ await fresh();
 await god('x', '(', 'f', 'x', ')'); await settle();
 await god('x', '(', 'x', ')'); await settle();
 await mx('kmacro-view-macro');
-ok(/^Last macro \[0\]: C-f$/.test(await msg()), `an empty macro leaves the last one as it was (${await msg()})`);
+ok(/^Last macro: C-f$/.test(await msg()), `an empty macro leaves the last one as it was (${await msg()})`);
 // a name makes a command: M-x runs it
 await mx('kmacro-name-last-macro');
 await page.keyboard.type('forward-one'); await page.keyboard.press('Enter'); await settle();

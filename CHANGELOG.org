@@ -1,5 +1,21 @@
 #+TITLE: Changelog
 
+* 0.17.111
+Typing in the Text view follows Emacs more closely. Moves, typed letters, RET and C-o take a number (C-u 3 C-n), and tags stay lined up while you type a heading. In a search, C-w adds words, DEL takes back a whole step, numbers, whole words and line breaks work, and any other key ends it and does its usual job. The god-mode key follows the cursor. ~%%(diary-lunar-phases)~ puts the moon and its eclipses in the agenda. Exports, sparse trees, bulk actions and M-; in source blocks match Emacs in many more cases.
+Verified: against Emacs 30.1 (conformance 0.1.251 to 0.1.256), with the unit and browser tests of the changed areas.
+
+* 0.17.110
+The names of symbols (~\alpha~) and the words an export adds in 30 languages are now made from public standards and our own translations, so nothing in them comes from Emacs. A few symbols follow Unicode where Emacs differs, and more languages are complete. Captions in HTML follow ~#+LANGUAGE:~. A position kept in a register moves with its text, and a register takes its letter without RET, both as in Emacs. The examples show macros, rectangles, registers, noweb, languages and symbols, each key of the attachment and Babel menus, and every setting.
+Verified: with the unit and browser tests of the changed areas.
+
+* 0.17.109
+~org-map-entries~ goes through other files as in Emacs: the agenda files, their archives, or a list of files. It works in source blocks, exports, hooks, skip functions and capture templates, so a capture can list every open task. Files it changes open as changed buffers for you to save, and an error leaves the other files as they were. A skip function that would keep the TODO or search view at one entry for ever is now an error that names it. A capture target written without its storage no longer opens a second copy of an open file. ~tools/push-release.mjs~ puts a release zip into the repository.
+Verified: against Emacs 30.1 (conformance 0.1.250), with the unit and browser tests of the changed areas.
+
+* 0.17.107
+Your own Lisp functions can decide what the agenda leaves out, in one block, one command or every view (~org-agenda-skip-function-global~), as in Emacs. ~org-map-entries~ and the functions that read, change and move entries work in Lisp, so a hook can go through the headings before an export. Exports link attachments in the folder of an entry's ~:ID:~ when it exists, and beside the document otherwise, as Emacs does; before, a link could point to a folder that was not there. A subtree skipped by keyword now counts the headings below, and ~%%(...)~ lines show their heading's tags.
+Verified: against Emacs 30.1 (conformance 0.1.248 and 0.1.250), with the unit and browser tests of the changed areas.
+
 * 0.17.106
 Lisp functions work in exports, as in Emacs: a function can write headings, drawers, inline tasks, table row tags, page headers and footers, and LaTeX heading commands. Export filters, the hooks before an export, link types with their own export function, macros for every document and ~#+BIND:~ lines (off unless you allow them) work too, from the init file or Settings, Emacs. Text for one format (~@@html:…@@~) stays out of the others, titles with markup show it in HTML, and adding a LaTeX class in the init file keeps the built-in ones.
 Verified: against Emacs 30.1 (conformance 0.1.247), with the unit and browser tests of the changed areas.

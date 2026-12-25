@@ -266,6 +266,8 @@ export function commentKill(text, pos) {
  */
 export function orgComment(text, pos) {
   const ls = lineStart(text, pos);
+  const own = editLispBlock(text, [pos], commentDwim);
+  if (own) return own;
   const line = text.slice(ls, lineEnd(text, pos));
   const mark = /^([ \t]*)#(?: |$)/.exec(line);
   if (mark) {
@@ -273,32 +275,53 @@ export function orgComment(text, pos) {
     return { text, pos: ls + mark[0].length }; // an existing comment: point goes to its text
   }
   if (line.trim() === '') return { text: `${text.slice(0, ls)}# ${text.slice(ls + line.length)}`, pos: ls + 2 };
-  if (inLispBlock(text, ls)) {
-    const r = commentDwim(text, pos);
-    if (/^[ \t]/.test(line)) return r;
-    return { text: `${r.text.slice(0, ls)}  ${r.text.slice(ls)}`, pos: r.pos + 2 };
-  }
   const prev = ls === 0 ? '' : text.slice(lineStart(text, ls - 1), ls - 1);
   const item = /^[ \t]*(?:[-+*]|\d+[.)])[ \t]+/.exec(prev);
   const ind = /^\*+ /.test(prev) ? '' : item ? ' '.repeat(columnOf(item[0])) : /^[ \t]*/.exec(prev)[0];
   return { text: `${text.slice(0, ls)}${ind}# \n${text.slice(ls)}`, pos: ls + ind.length + 2 };
 }
 
-/** The line is inside a #+BEGIN_SRC emacs-lisp block. */
-function inLispBlock(text, ls) {
-  const before = text.slice(0, ls).split('\n');
-  for (let i = before.length - 1; i >= 0; i--) {
-    if (/^[ \t]*#\+END_SRC/i.test(before[i])) return false;
-    const m = /^[ \t]*#\+BEGIN_SRC[ \t]+(\S+)/i.exec(before[i]);
-    if (m) return /^(emacs-lisp|elisp)$/i.test(m[1]);
-  }
-  return false;
+/** The Emacs Lisp source block that holds every one of these places in its code: its lines as [first, after the last] and the indentation of its #+BEGIN_SRC; null when there is none. */
+function lispBlockAt(rows, at) {
+  const lo = Math.min(...at); const hi = Math.max(...at);
+  let b = lo; while (b >= 0 && !/^[ \t]*#\+(?:BEGIN|END)_SRC\b/i.test(rows[b])) b--;
+  const m = /^([ \t]*)#\+BEGIN_SRC[ \t]+(\S+)/i.exec(rows[b] ?? '');
+  if (!m || b === lo || !/^(?:emacs-lisp|elisp)$/i.test(m[2])) return null;
+  let e = b + 1; while (e < rows.length && !/^[ \t]*#\+END_SRC\b/i.test(rows[e])) e++;
+  return e < rows.length && hi < e ? { from: b + 1, to: e, margin: m[1] } : null;
+}
+/**
+ * Runs an Emacs Lisp editing command on the code of the source block that holds the places, as Emacs does in an edit buffer: the code without its
+ * common indentation, put back two columns in from the block (org-edit-src-content-indentation; conformance 0.1.254 cm-*). Null outside such a block.
+ * @param {string} text  @param {number[]} places  point, and the mark when there is a region
+ * @param {(code: string, ...places: number[]) => { text: string, pos: number, mark?: number, error?: string }} fn
+ */
+export function editLispBlock(text, places, fn) {
+  const rows = text.split('\n');
+  const spot = (t, p) => { const before = t.slice(0, p).split('\n'); return [before.length - 1, before.at(-1).length]; };
+  const at = places.map((p) => spot(text, p));
+  const block = lispBlockAt(rows, at.map(([r]) => r));
+  if (!block) return null;
+  const body = rows.slice(block.from, block.to);
+  const common = Math.min(...body.filter((x) => x.trim()).map((x) => /^[ \t]*/.exec(x)[0].length), Infinity);
+  const cut = common === Infinity ? 0 : common;
+  const code = body.map((x) => (x.trim() ? x.slice(cut) : x));
+  const offset = (ls, r, c) => ls.slice(0, r).reduce((n, x) => n + x.length + 1, 0) + c;
+  const r = fn(code.join('\n'), ...at.map(([row, col]) => offset(code, row - block.from, Math.min(code[row - block.from].length, Math.max(0, col - (body[row - block.from].trim() ? cut : 0))))));
+  if (r.error) return r;
+  if (places.length === 1 && r.text === code.join('\n')) return { text, pos: places[0] };
+  const lines = r.text.split('\n');
+  const out = lines.map((x) => (x.trim() ? `${block.margin}  ${x}` : x));
+  const whole = [...rows.slice(0, block.from), ...out, ...rows.slice(block.to)];
+  const back = (p) => { const [row, col] = spot(r.text, p); return offset(whole, block.from + row, col === 0 || !lines[row].trim() ? col : col + block.margin.length + 2); };
+  return { text: whole.join('\n'), pos: back(r.pos), ...(r.mark === undefined ? {} : { mark: back(r.mark) }) };
 }
 
 /** C-u M-; in an Org buffer: the comment of the line is removed, and the line is left empty. */
 export function orgCommentKill(text, pos) {
   const ls = lineStart(text, pos);
   const le = lineEnd(text, pos);
+  if (text.slice(ls, le).trim() === '') return editLispBlock(text, [pos], commentRaw) ?? { text: `${text.slice(0, ls)}# ${text.slice(le)}`, pos: ls + 2 }; // on an empty line C-u starts a comment too (conformance 0.1.254 cm-*)
   if (!/^[ \t]*#(?: |$)/.test(text.slice(ls, le))) return { text, pos };
   return { text: text.slice(0, ls) + text.slice(le), pos: ls };
 }

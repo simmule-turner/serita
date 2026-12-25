@@ -31,6 +31,7 @@ export const AGENDA_ROWS = Object.freeze([
   ['Agenda entries', 'Most TODO entries', 'org-agenda-max-todos', 'nil', NO_LIMIT, 'limit maximum'],
   ['Agenda entries', 'Scheduled delay days', 'org-scheduled-delay-days', '0', null, 'later'],
   ['Agenda entries', 'Scheduled, if deadline shows', 'org-agenda-skip-scheduled-if-deadline-is-shown', 'nil', [['nil', 'Shown'], ['t', 'Hidden'], ["'not-today", 'On its day'], ["'repeated-after-deadline", 'No repeats after']], 'twice'],
+  ['Agenda entries', 'Skip function', 'org-agenda-skip-function-global', 'nil', [['nil', 'None']], 'lisp hide leave out'],
   ['Agenda entries', 'Tag search: below a match', 'org-tags-match-list-sublevels', 't', [['t', 'Shown'], ["'indented", 'With dots'], ['nil', 'Hidden']], 'sublevels children inherited'],
   ['Agenda line', 'AM and PM', 'org-agenda-timegrid-use-ampm', 'nil', ON_OFF, '12 hour clock time'],
   ['Agenda line', 'Date line', 'org-agenda-format-date', "'org-agenda-format-date-aligned", [["'org-agenda-format-date-aligned", 'Aligned'], ['"%Y-%m-%d %a"', '2026-11-26 Thu']], 'day heading format'],

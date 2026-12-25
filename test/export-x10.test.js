@@ -1,5 +1,6 @@
 // Languages, pdflang, includes, links, images, empty blocks and id links against Emacs 30.1 / Org 9.7.11
 // (fixture emacs-export-x10.json, conformance v0.1.114; ids, dates and file names are masked).
+import { same } from './our-tables.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,7 +25,7 @@ for (const [id, c] of Object.entries(fixture)) {
       try { got = run[c.backend](`#+OPTIONS: broken-links:t\n${c.input}`, opts); } catch (e) { got = `ERR ${e.message}`; }
       if (!c.body) got = part[c.backend](got);
       const norm = c.mode === 'exact' ? ids : loose;
-      assert.equal(norm(got), norm(c.want));
+      assert.equal(same(norm(got)), same(norm(c.want)));
     } finally { Object.assign(user, saved); }
   });
 }

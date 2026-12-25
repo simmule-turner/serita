@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeLisp } from '../core/elisp.js';
 import { blocks, executeBlock, executeCall, sha1, cacheInput, headerArgs, resultLines, tangle, writeBack, removeResult, executeInline, prepareExport, executeRange } from '../core/babel.js';
+import { createLispFiles } from '../core/lisp-files.js';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/oracle/babel.json', import.meta.url), 'utf8'));
 const ctx = () => ({ lisp: makeLisp([]), ask: async () => true, confirm: true, buffer: { name: 'FILE.org', file: 'FILE.org', modified: false } });
@@ -112,12 +113,12 @@ test('examples/babel.org: the moon block gives the oracle times, and the rest of
   const b = blocks(t).find((x) => x.name === 'moon');
   const lisp = makeLisp([]);
   const times = async (lat, lng, date, tz) => {
-    const t2 = t.replace(':var lat=35.99 :var lng=-78.9 :var date="2026-12-03" :var tz=-5', `:var lat=${lat} :var lng=${lng} :var date="${date}" :var tz=${tz}`);
+    const t2 = t.replace(':var lat=40.71 :var lng=-74.01 :var date="2026-12-03" :var tz=-5', `:var lat=${lat} :var lng=${lng} :var date="${date}" :var tz=${tz}`);
     return (await executeBlock(t2, b.begin, { lisp, ask: async () => true, confirm: true })).value;
   };
-  assert.deepEqual(await times(35.99, -78.9, '2026-12-03', -5), ['01:56', '13:44']);
-  assert.deepEqual(await times(35.99, -78.9, '2026-06-21', -4), ['13:02', '00:53']);
-  assert.deepEqual(await times(35.99, -78.9, '2026-12-04', -5), ['03:00', '14:11']);
+  // New York: PyEphem 4.2.1 gives these times, and the block's short formulas come within six minutes of them
+  const minutes = (x) => +x.slice(0, 2) * 60 + +x.slice(3);
+  for (const [day, tz, theirs] of [['2026-12-03', -5, ['01:42', '13:14']], ['2026-06-21', -4, ['12:49', '00:29']], ['2026-12-04', -5, ['02:47', '13:38']]]) (await times(40.71, -74.01, day, tz)).forEach((x, i) => assert.ok(Math.abs(minutes(x) - minutes(theirs[i])) <= 6, `${day}: ${x} and ${theirs[i]}`));
   assert.deepEqual(await times(51.5, -0.12, '2026-12-03', 0), ['01:35', '13:09']);
   assert.deepEqual(await times(-33.87, 151.21, '2026-12-03', 11), ['01:51', '14:28']);
   assert.deepEqual(await times(64.15, -21.94, '2026-06-21', 0), ['12:58', '01:23']);
@@ -125,9 +126,10 @@ test('examples/babel.org: the moon block gives the oracle times, and the rest of
   assert.deepEqual(await times(35.68, 139.69, '2026-12-03', 9), ['00:43', '12:54']);
   assert.deepEqual(await times(69.65, 18.96, '2026-12-03', 1), ['01:31', '12:19']);
   assert.deepEqual(await times(69.65, 18.96, '2026-06-21', 2), ['11:57', '00:54']);
-  const all = await executeRange(t, 0, Infinity, ctx());
+  const agendaFiles = createLispFiles({ agenda: ['local:p.org'], texts: new Map([['local:p.org', '* TODO Pay\nDEADLINE: <2026-12-24 Thu>\n* WAIT Reply\n#+TODO: TODO WAIT | DONE\n']]) }); // for the blocks that go through the agenda files
+  const all = await executeRange(t, 0, Infinity, { ...ctx(), files: agendaFiles });
   assert.deepEqual(all.messages, []);
   assert.match(all.text, /#\+RESULTS:\n: 25\.75\n/);
-  assert.match(all.text, /#\+RESULTS: moon\n\| 01:56 \| 13:44 \|\n/);
+  assert.match(all.text, /#\+RESULTS: moon\n\| 01:39 \| 13:19 \|\n/);
   assert.match(all.text, /#\+CALL: double\(n=21\)\n\n#\+RESULTS:\n: 42\n/);
 });

@@ -5,7 +5,7 @@
 import { makeLisp } from './elisp.js';
 import { readForms, isSym } from './lisp-read.js';
 import { errorMessage, show } from './lisp-lib.js';
-import { EXPORT_VARS, ExportError, readExportVar } from './export-vars.js';
+import { EXPORT_VARS, ExportError, OPTION_VARS, optionWord, readExportVar } from './export-vars.js';
 import { EXPORT_ROWS } from './export-rows.js';
 
 /** What a filter can be set for: org-export-filter-KIND-functions. */
@@ -14,13 +14,13 @@ export const FILTER_KINDS = Object.freeze(['body', 'bold', 'center-block', 'cloc
   'quote-block', 'radio-target', 'section', 'special-block', 'src-block', 'statistics-cookie', 'strike-through', 'subscript', 'superscript', 'table', 'table-cell', 'table-row', 'target', 'timestamp', 'underline', 'verbatim', 'verse-block']);
 /** The filters Emacs has too but never calls. */
 const IDLE_KINDS = ['diary-sexp', 'dynamic-block', 'footnote-definition', 'babel-call', 'inline-babel-call'];
-/** The filters that change Emacs's own document tree or its options, which Serita does not have. */
-const TREE_KINDS = ['parse-tree', 'options'];
+/** The filter that changes Emacs's own document tree, which Serita does not have, and the one that changes the options (optionChanges). */
+const OTHER_KINDS = ['parse-tree', 'options'];
 const filterVar = (kind) => `org-export-filter-${kind}-functions`;
 const PROCESSING = ['org-export-before-processing-functions', 'org-export-before-processing-hook'];
 const PARSING = ['org-export-before-parsing-functions', 'org-export-before-parsing-hook'];
 /** The variables that are lists of functions: the init file or a #+BIND: line sets them, and an export reads them. */
-export const EXPORT_HOOKS = new Set([...PROCESSING, ...PARSING, ...[...FILTER_KINDS, ...IDLE_KINDS, ...TREE_KINDS].map(filterVar)]);
+export const EXPORT_HOOKS = new Set([...PROCESSING, ...PARSING, ...[...FILTER_KINDS, ...IDLE_KINDS, ...OTHER_KINDS].map(filterVar)]);
 
 const DAY = /^(?:[<[])(\d{4}-\d\d-\d\d)/;
 /** Emacs's own functions of one text, which are an error where a function gets more. */
@@ -32,6 +32,11 @@ const textOf = (v) => (typeof v === 'string' ? v : v === null || v === undefined
 const list = (v) => (v === null || v === undefined ? [] : Array.isArray(v) && !v.vector && !isSym(v[0], 'lambda') && !isSym(v[0], 'function') ? v : [v]);
 /** The names of settings that differ in `info` from the variable's own. */
 const INFO_NAMES = { 'org-html-container-element': ':html-container', 'org-html-table-default-attributes': ':html-table-attributes', 'org-export-default-language': null };
+
+const infoName = (name) => INFO_NAMES[name] ?? `:${name.slice(4)}`;
+/** What `info` calls the option variables: the name -> the word #+OPTIONS: has for it. */
+const OPTION_INFO = Object.freeze(Object.fromEntries(Object.entries(OPTION_VARS).map(([name, [word]]) => [{ 'org-export-with-sub-superscripts': ':with-sub-superscript', 'org-export-with-section-numbers': ':section-numbers' }[name] ?? `:${name.slice('org-export-'.length)}`, word])));
+const same = (a, b) => a === b || show(a, true) === show(b, true);
 
 /**
  * One export's Lisp: the init file's functions and forms run once, and every function an export calls runs in the same interpreter.
@@ -86,6 +91,7 @@ export function createExportLisp({ functions = '', forms = '' } = {}) {
     return Array.isArray(data) ? data.map(dataText).join('') : typed('stringp', data);
   }
   let known = null;
+  const changed = new Map(); // what the options filters made different in `info`
   /** The plist functions get: the document's keywords and every export setting. Emacs's document tree (:parse-tree) is not in it. */
   function info() {
     if (known) return known;
@@ -109,10 +115,10 @@ export function createExportLisp({ functions = '', forms = '' } = {}) {
     put(':with-properties', bool(o.prop)); put(':with-tasks', bool(o.tasks));
     for (const [, , name, dflt] of EXPORT_ROWS) {
       if (!name.startsWith(`org-${state.backend}-`)) continue;
-      const own = INFO_NAMES[name] ?? `:${name.slice(4)}`;
-      put(own, guard(() => start().evaluate(readForms(vars.source?.[name] ?? dflt, { integers: true })[0])));
+      put(infoName(name), guard(() => start().evaluate(readForms(vars.source?.[name] ?? dflt, { integers: true })[0])));
     }
     for (const kind of FILTER_KINDS) put(`:filter-${kind}`, value(filterVar(kind)));
+    for (const [k, v] of changed) { const at = out.findIndex((x, i) => i % 2 === 0 && x.sym === k); if (at < 0) put(k, v); else out[at + 1] = v; }
     known = out;
     return out;
   }
@@ -130,12 +136,47 @@ export function createExportLisp({ functions = '', forms = '' } = {}) {
   };
 
   const self = {
+    /** Keeps the state as makeLisp's hold() does; the functions made from settings are made again after a discard. */
+    hold() {
+      const was = lisp; const held = lisp?.hold(); const kept = [new Map(links), new Map(bound)];
+      return {
+        keep() { held?.keep(); },
+        discard() { held?.discard(); lisp = was; known = null; filters.clear(); made.clear(); [links, bound].forEach((x, i) => { x.clear(); for (const [k, v] of kept[i]) x.set(k, v); }); },
+      };
+    },
     /** The export begins: which backend it is for. */
-    begin(name) { state.backend = name; known = null; filters.clear(); bound.clear(); made.clear(); },
+    begin(name) { state.backend = name; known = null; filters.clear(); bound.clear(); made.clear(); changed.clear(); },
+    /**
+     * Runs org-export-filter-options-functions, each with the options and the backend; one that gives nil leaves them as they were. Gives null when there are none,
+     * else what they changed: the words of an #+OPTIONS: line, the variables, and set(o) for the rest.
+     */
+    optionChanges({ o, vars, user, email, body }) {
+      if (!filterOf('options').length) return null;
+      Object.assign(state, { o, vars, render: null, user, email, body, date: typeof o.date === 'string' && o.date !== '' ? [o.date] : null }); known = null;
+      const was = new Map(); const first = info();
+      for (let i = 0; i < first.length; i += 2) was.set(first[i].sym, first[i + 1]);
+      let now = [...first];
+      for (const fn of filterOf('options')) { const r = run(fn, [now, backend()]); if (r !== null && r !== undefined && r !== false) now = Array.isArray(r) ? r : typed('listp', r); }
+      const seen = new Set();
+      for (let i = 0; i < now.length; i += 2) { const k = now[i]?.sym; const v = now[i + 1] === undefined || now[i + 1] === false ? null : now[i + 1]; if (!k || seen.has(k)) continue; seen.add(k); if (!was.has(k) || !same(was.get(k), v)) changed.set(k, v); }
+      const words = []; const own = { ...vars, source: { ...vars.source } };
+      for (const [k, v] of changed) if (k in OPTION_INFO) words.push(`${OPTION_INFO[k]}:${optionWord(v)}`);
+      for (const [, , name] of EXPORT_ROWS) if (name.startsWith(`org-${state.backend}-`) && changed.has(infoName(name))) { own[name] = readExportVar(name, changed.get(infoName(name))); own.source[name] = show([{ sym: 'quote' }, changed.get(infoName(name))], true); }
+      const text = (k) => { const v = changed.get(k); return typeof v === 'string' ? v : (v ?? []).map(textOf).join(''); };
+      return {
+        words, vars: own,
+        set(s) {
+          for (const [k, name] of [[':title', 'title'], [':author', 'author'], [':email', 'email'], [':date', 'date']]) if (changed.has(k)) { s[name] = text(k); s.raw = { ...s.raw, [name]: s[name] }; }
+          for (const [k, name] of [[':subtitle', 'subtitle'], [':creator', 'creatorText'], [':description', 'description'], [':keywords', 'keywordList']]) if (changed.has(k)) { s[name] = text(k); if (s.raw?.[name] !== undefined) s.raw = { ...s.raw, [name]: s[name] }; }
+          if (changed.has(':language')) s.keywords.LANGUAGE = text(':language');
+          for (const [k, name] of [[':select-tags', 'selectTags'], [':exclude-tags', 'excludeTags']]) if (changed.has(k)) s[name] = changed.get(k) ?? [];
+        },
+      };
+    },
     /** What `info` holds, once the document's settings are read. render writes Org text for the backend. */
     document({ o, vars, render, user, email, body }) {
       Object.assign(state, { o, vars, render, user, email, body, date: typeof o.date === 'string' && o.date !== '' ? [o.date] : null }); known = null;
-      for (const kind of TREE_KINDS) if (list(value(filterVar(kind))).length) fail(kind === 'options' ? 'org-export-filter-options-functions is not supported: use #+OPTIONS: or the export settings' : 'org-export-filter-parse-tree-functions works on Emacs’s own document tree, which Serita does not have');
+      if (list(value(filterVar('parse-tree'))).length) fail('org-export-filter-parse-tree-functions works on Emacs’s own document tree, which Serita does not have');
     },
     /** A #+BIND: line: a variable's value for this export; gives back whether the variable is one that exports read. */
     bind(name, form) { bound.set(name, form && form.quote !== undefined ? form.quote : form); },

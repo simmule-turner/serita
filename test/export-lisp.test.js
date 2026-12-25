@@ -54,8 +54,21 @@ test('preamble, postamble and meta tags take functions', () => {
 
 test('what an export cannot do with Lisp stops it by name', () => {
   assert.throws(() => withSettings('(org-export-filter-parse-tree-functions (list (lambda (tree b i) tree)))', 'html', 'x\n'), /org-export-filter-parse-tree-functions/);
-  assert.throws(() => withSettings('(org-export-filter-options-functions (list (lambda (o b) o)))', 'html', 'x\n'), /org-export-filter-options-functions/);
-  assert.throws(() => withSettings('(org-export-before-parsing-hook (list (lambda (b) (org-map-entries (lambda () nil)))))', 'html', 'x\n'), /org-map-entries/);
+  assert.throws(() => withSettings('(org-export-before-parsing-hook (list (lambda (b) (org-publish-all))))', 'html', 'x\n'), /org-publish-all/);
+});
+
+test('an options filter changes the title, the options and the export variables, and the functions after it see that', () => {
+  const out = withSettings('(org-export-filter-options-functions (list (lambda (o b) (plist-put (plist-put (plist-put o :title "New") :with-todo-keywords nil) :html-container "section")))) (org-html-format-headline-function (lambda (todo type pri text tags info) (concat text "/" (plist-get info :title))))', 'html', '#+TITLE: Old\n* TODO One\n');
+  assert.match(out, /<section id="outline-container/);
+  assert.doesNotMatch(out, /TODO/);
+  assert.match(out, /One\/New/);
+});
+
+test('a function before an export goes through the headings', () => {
+  const hook = '(org-export-before-processing-functions (list (lambda (b) (org-map-entries (lambda () (let ((e (org-entry-get nil "EFFORT"))) (when e (org-edit-headline (format "%s (%s)" (org-get-heading t t t t) e)))))))))';
+  const out = withSettings(hook, 'ascii', '* One\n:PROPERTIES:\n:EFFORT: 1:00\n:END:\n* Two\n');
+  assert.match(out, /One \(1:00\)/);
+  assert.match(out, /Two\n/);
 });
 
 test('a function before an export works on the part that is exported', () => {

@@ -70,6 +70,11 @@ export function newline(text, pos) {
   return { text: t.slice(0, ls) + ws + t.slice(end), pos: ls + ws.length };
 }
 
+/** A line break that takes the blanks around the cursor with it. */
+export function newlineTrimmed(text, pos) {
+  const left = text.slice(0, pos).replace(/[ \t]+$/, '');
+  return { text: `${left}\n${text.slice(pos).replace(/^[ \t]+/, '')}`, pos: left.length + 1 };
+}
 /** C-j: a bare newline. */
 export const newlineOnly = (text, pos) => ({ text: `${text.slice(0, pos)}\n${text.slice(pos)}`, pos: pos + 1 });
 

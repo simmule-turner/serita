@@ -1,15 +1,15 @@
-// Sunrise and sunset against the times Emacs 30.1 gave (conformance v0.1.80 and v0.1.81: sun-*, sn-*). Within a minute is as close as the method gets.
+// Sunrise and sunset in the forms Emacs 30.1 gives (conformance v0.1.80 and v0.1.81: sun-*, sn-*), with times for New York from an ephemeris (see the fixture).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { sunriseSunset } from '../core/solar.js';
 
 const F = JSON.parse(fs.readFileSync(new URL('./fixtures/emacs-sunrise.json', import.meta.url)));
-const here = { lat: 35.994, lon: -78.8986 };
+const here = { lat: 40.7128, lon: -74.006 };
 const ny = (y, m, d) => (m > 3 && m < 11 || (m === 3 && d >= 8) ? { offset: -4, name: 'EDT' } : { offset: -5, name: 'EST' });
 const minutes = (s) => { const m = /^(\d+):(\d\d)(am|pm)$/.exec(s); return ((+m[1] % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + +m[2]; };
 
-test('times fall within a minute of Emacs on 13 dates', () => {
+test('times fall within a minute of the ephemeris on 13 dates', () => {
   for (const c of F.dates) {
     const s = sunriseSunset({ y: 2026, m: c.m, d: c.d }, { ...here, zone: ny });
     const [, rise, set] = /Sunrise (\S+) \(\w+\), sunset (\S+) \(/.exec(s);
@@ -34,7 +34,7 @@ test('a day with no sunrise or sunset says how long the sun is up', () => {
 });
 
 test('a place name replaces the coordinates', () => {
-  assert.match(sunriseSunset({ y: 2026, m: 11, d: 26 }, { ...here, zone: ny, place: 'Durham' }), / at Durham \(/);
+  assert.match(sunriseSunset({ y: 2026, m: 11, d: 26 }, { ...here, zone: ny, place: 'New York' }), / at New York \(/);
 });
 
 import { diaryEntries } from '../core/diary.js';
@@ -44,10 +44,10 @@ test('the diary sexp diary-sunrise-sunset gives the sentence for each day, and n
   const run = () => diaryEntries('%%(diary-sunrise-sunset)\n', { y: 2026, m: 11, d: 26 }, 2).map((e) => e.text);
   Object.assign(where, { lat: null, lon: null, name: null });
   assert.deepEqual(run(), []);
-  Object.assign(where, { lat: 35.994, lon: -78.8986, name: 'Durham' });
+  Object.assign(where, { lat: 40.7128, lon: -74.006, name: 'New York' });
   const t = run();
   assert.equal(t.length, 2);
-  assert.match(t[0], /^Sunrise \d+:\d\dam \(\w+\), sunset \d+:\d\dpm \(\w+\) at Durham \(\d+:\d\d hrs daylight\)$/);
+  assert.match(t[0], /^Sunrise \d+:\d\dam \(\w+\), sunset \d+:\d\dpm \(\w+\) at New York \(\d+:\d\d hrs daylight\)$/);
   Object.assign(where, { lat: null, lon: null, name: null });
 });
 
@@ -66,7 +66,7 @@ test('calendar-time-display-form shapes the times (Emacs: sun-h24, sun-h12ampm)'
 
 test('the sexps solar-sunrise-sunset, solar-time-string, let, apply, format and when build a custom line', () => {
   process.env.TZ = 'America/New_York';
-  Object.assign(where, { lat: 35.994, lon: -78.8986, name: 'Durham', form: null });
+  Object.assign(where, { lat: 40.7128, lon: -74.006, name: 'New York', form: null });
   now.date = () => new Date(2026, 10, 26, 9);
   const entry = '%%(when (equal date (calendar-current-date)) (let ((l (solar-sunrise-sunset date))) (format "Sun times: 🌅 %s | 🌇 %s | ⌛ %s" (apply \'solar-time-string (car l)) (apply \'solar-time-string (cadr l)) (nth 2 l))))\n';
   const t = diaryEntries(entry, { y: 2026, m: 11, d: 25 }, 3).map((e) => [e.d, e.text]);
@@ -74,7 +74,7 @@ test('the sexps solar-sunrise-sunset, solar-time-string, let, apply, format and 
   assert.equal(t[0][0], 26);
   assert.match(t[0][1], /^Sun times: 🌅 \d+:\d\dam \(\w+\) \| 🌇 \d+:\d\dpm \(\w+\) \| ⌛ \d+:\d\d$/);
   where.form = readForms('(24-hours ":" minutes)')[0];
-  assert.match(diaryEntries(entry, { y: 2026, m: 11, d: 26 }, 1)[0].text, /^Sun times: 🌅 07:0\d \| 🌇 17:0\d \| ⌛ 9:5\d$/);
+  assert.match(diaryEntries(entry, { y: 2026, m: 11, d: 26 }, 1)[0].text, /^Sun times: 🌅 06:5\d \| 🌇 16:3\d \| ⌛ 9:3\d$/);
   now.date = () => new Date();
   Object.assign(where, { lat: null, lon: null, name: null, form: null });
 });
@@ -100,7 +100,7 @@ test('the month list has the lines Emacs shows (calendar-sunrise-sunset-month), 
   for (const c of M) {
     where.form = c.form ? readForms(c.form)[0] : null;
     const mine = monthSunTimes({ y: c.y, m: c.m }, { ...here, zone: ny, place: c.place }).split('\n');
-    const theirs = c.text.replace(/ at nil:/, ` at ${c.place ?? '36.0N, 78.9W'}:`).split('\n');
+    const theirs = c.text.replace(/ at nil:/, ` at ${c.place ?? '40.7N, 74.0W'}:`).split('\n');
     assert.equal(mine.length, theirs.length, c.id);
     mine.forEach((l, i) => {
       const t = (x) => x.replace(/\d{1,2}:\d\d/g, 'T');

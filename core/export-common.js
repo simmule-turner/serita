@@ -39,10 +39,9 @@ export function exportSettings(text) {
       const strip = (s) => s.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/\(.*\)$/, ''));
       if (done === undefined) { const all = strip(open); kw.todoOpen.push(...all.slice(0, -1)); kw.todoDone.push(...all.slice(-1)); } else { kw.todoOpen.push(...strip(open)); kw.todoDone.push(...strip(done)); }
     } else if (k === 'OPTIONS') {
-      for (const w of v.match(/(?:[^\s(]|\((?:[^)"]|"[^"]*")*\))+/g) ?? []) {
-        const mm = /^(\\n|[^:\s]+|'|<|:):(.*)$/.exec(w);
-        if (!mm) continue;
-        const [, key, val] = mm;
+      // each option runs up to the first colon after it starts, so a bare ":nil" takes the option after it with it, as in Emacs (conformance 0.1.254 xo-*)
+      for (const [, name, value] of v.matchAll(/(.+?):(\((?:[^)"]|"[^"]*")*\)|\S*)[ \t]*/g)) {
+        const key = name.trim(); const val = value;
         const on = val !== 'nil';
         const names = () => [...val.matchAll(/"([^"]*)"/g)].map((x) => x[1]);
         if (key === 'tasks') o.tasks = val === 'nil' ? false : val === 't' ? true : val === 'todo' || val === 'done' ? val : names();
@@ -194,7 +193,7 @@ export function parseElements(lines, st) {
         if (isBlank(l)) { blank++; if (blank >= 2) break; if (cur) cur.lines.push(l); i++; continue; }
         const b = BULLET.exec(l);
         const ind = indentOf(l);
-        if (ind < base || (ind === base && !b) || (/^\*+[ \t]/.test(l) && ind === 0 && !st.inItem)) break;
+        if (ind < base || (ind === base && !b) || ((/^\*+[ \t]/.test(l) || l === '*') && !st.inItem)) break;
         if (ind === base && b && !(b[2] === '*' && ind === 0 && !st.inItem)) { cur = { bullet: b[2], text: l.slice(b[0].length), lines: [], width: b[0].length, blankBefore: blank }; items.push(cur); blank = 0; i++; continue; }
         if (!cur) break;
         blank = 0; cur.lines.push(l); i++;
@@ -217,7 +216,7 @@ export function parseElements(lines, st) {
     const para = [];
     while (i < lines.length && !isBlank(lines[i])) {
       const l = lines[i];
-      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || CLOCK_LINE.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*#( |$)/.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0)) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
+      if (para.length && (HEADING.test(l) || KEYWORD.test(l) || CLOCK_LINE.test(l) || (BLOCK_BEGIN.test(l) && hasEnd(lines, i, BLOCK_BEGIN.exec(l)[1])) || TABLE_LINE.test(l) || /^[ \t]*#( |$)/.test(l) || /^[ \t]*-{5,}[ \t]*$/.test(l) || (BULLET.exec(l) && !(BULLET.exec(l)[2] === '*' && indentOf(l) === 0 && !st.inItem && l !== '*')) || /^\[fn:[^\]\s]+\]/.test(l) || /^[ \t]*:( |$)/.test(l) || /^[ \t]*\\begin\{/.test(l) || (/^[ \t]*:[A-Za-z0-9_-]+:[ \t]*$/.test(l) && !/^[ \t]*:END:/i.test(l) && lines.slice(i + 1).some((x) => /^[ \t]*:END:[ \t]*$/i.test(x))))) break;
       para.push(l); i++;
     }
     const left = keptStamps(para.join('\n'), st.o?.['<']);
@@ -390,6 +389,13 @@ export function coderefText(ctx, path) {
 
 export const IMAGE = /\.(?:png|jpe?g|gif|svg|webp|bmp|tiff?|xbm|xpm)$/i;
 export const isImageUrl = (p) => IMAGE.test(p.replace(/[?#].*$/s, ''));
+/** Whether a link is shown as an image under the rules of org-html-inline-image-rules or org-latex-inline-image-rules; with none, a file that is an image is (conformance 0.1.252). */
+export const isInlineImage = (rules, type, path) => (rules.length ? rules.some(([t, re]) => t === type && new RegExp(re.source, re.flags.replace('g', '')).test(path)) : type === 'file' && isImageUrl(path));
+/** The image that a link's description names (a file: or http: link and nothing else), as { type, path }; null when it names none. */
+export function shownImage(rules, desc) {
+  const m = /^(file|https?):(\S+)$/.exec(desc ?? '');
+  return m && isInlineImage(rules, m[1], m[2]) ? { type: m[1], path: m[2], src: m[1] === 'file' ? m[2] : desc } : null;
+}
 
 export { ExportError };
 
@@ -595,11 +601,19 @@ function checkBabelCalls(lines) {
 }
 
 export function loadDocument(text, opts = {}) {
+  const read = (vars, more = '') => {
+    const own = text + more;
+    const s = exportSettings(optionLine(vars) + own);
+    s.keywords.LANGUAGE ??= vars['org-export-default-language'];
+    s.v = vars; // the org-html-, org-latex- and org-ascii- variables (core/export-vars.js)
+    if (opts.backend === 'html' && !/^[ \t]*#\+OPTIONS:.*(?:^|\s)tex:/im.test(own)) { const w = s.v['org-html-with-latex']; s.tex = w !== 'nil'; s.texVerbatim = w === 'verbatim'; }
+    return s;
+  };
   const vars = opts.vars ?? DEFAULT_EXPORT_VARS;
-  const o = exportSettings(optionLine(vars) + text);
-  o.keywords.LANGUAGE ??= vars['org-export-default-language'];
-  o.v = vars; // the org-html-, org-latex- and org-ascii- variables (core/export-vars.js)
-  if (opts.backend === 'html' && !/^[ \t]*#\+OPTIONS:.*(?:^|\s)tex:/im.test(text)) { const w = o.v['org-html-with-latex']; o.tex = w !== 'nil'; o.texVerbatim = w === 'verbatim'; }
+  let o = read(vars);
+  o.inputFile = (opts.base ?? '').replace(/^.*\//, '');
+  const change = opts.lisp?.optionChanges({ o, vars, user: opts.user, email: opts.email, body: opts.body }); // org-export-filter-options-functions
+  if (change) { o = read(change.vars, change.words.length ? `\n#+OPTIONS: ${change.words.join(' ')}` : ''); change.set(o); }
   o.labelFormat = opts.coderefLabelFormat ?? '(ref:%s)'; o.report = opts.report; o.now = opts.now; o.modified = opts.modified; o.inputFile = (opts.base ?? '').replace(/^.*\//, ''); o.base = opts.base ?? ''; o.readFile = opts.readFile;
   o.noMacros = Boolean(opts.noMacros); o.lisp = opts.lisp ?? null;
   const ctx = makeContext(o, null);

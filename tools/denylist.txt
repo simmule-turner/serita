@@ -10,3 +10,9 @@ SPDX-License-Identifier: AGPL
 SPDX-License-Identifier: GFDL
 Free Software Foundation
 gnu.org/licenses
+# Documentation strings and Org's own style sheet, which Emacs can print in an answer
+arglist:
+Intended only for interactive use
+(fn ARG
+pre.src-
+org-babel-shell-names

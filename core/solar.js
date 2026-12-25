@@ -41,7 +41,7 @@ function deltaT(y) {
 
 // Sunrise and sunset for diary-sunrise-sunset. The position of the sun is the published low-precision method of the NOAA solar calculator
 // (equation of time and declination from the Julian century); the zenith angle, 90.6 degrees, was fitted to times Emacs 30.1 gave for
-// 35.994N 78.8986W on 13 dates of 2026 (conformance v0.1.81, sn-minutes), where it falls within a minute of Emacs, not always on it.
+// one place on 13 dates of 2026 (conformance v0.1.81, sn-minutes), where it falls within a minute of Emacs, not always on it.
 
 const deg = (r) => (r * 180) / Math.PI;
 const jdOf = (y, m, d) => { if (m <= 2) { y -= 1; m += 12; } const a = Math.floor(y / 100); return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + (2 - a + Math.floor(a / 4)) - 1524.5; };
@@ -111,7 +111,7 @@ export function timeString(hours, zone = null) {
 const hm = (min) => `${Math.floor(Math.round(min) / 60)}:${String(Math.round(min) % 60).padStart(2, '0')}`;
 
 /**
- * The text of diary-sunrise-sunset for a date: "Sunrise 7:04am (EST), sunset 5:01pm (EST) at 36.0N, 78.9W (9:56 hrs daylight)".
+ * The text of diary-sunrise-sunset for a date: "Sunrise 6:57am (EST), sunset 4:30pm (EST) at 40.7N, 74.0W (9:33 hrs daylight)".
  * `zone(y, m, d)` gives { offset (hours east of UTC), name }; `place` replaces the coordinates as the name of the location.
  * @returns {string}
  */
@@ -130,7 +130,7 @@ export function sunriseSunset({ y, m, d }, { lat, lon, zone, place = null, omitP
   return `Sunrise ${timeString(rise / 60, z.name)}, sunset ${timeString(set / 60, z.name)}${where} (${hm(s - r)} hrs daylight)`;
 }
 
-/** calendar-location-name: the given name, else the coordinates as "36.0N, 78.9W". */
+/** calendar-location-name: the given name, else the coordinates as "40.7N, 74.0W". */
 export const placeName = (lat, lon, place = null) => place ?? `${Math.abs(lat).toFixed(1)}${lat > 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}${lon > 0 ? 'E' : 'W'}`;
 
 const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

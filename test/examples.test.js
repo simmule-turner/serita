@@ -1,4 +1,5 @@
 // The example files: each loads and parses, says what it claims, and the settings example covers every setting.
+import { createLispFiles, tryLisp } from '../core/lisp-files.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -52,6 +53,14 @@ test('the settings example forms are ones the app accepts', () => {
   assert.deepEqual(parseStringList(/setq org-agenda-files '(\([^)]*\))/.exec(block(t, 'Agenda files'))[1]), ['capture.org', 'weekly-review.org', 'project.org']);
   assert.equal(parseTemplates(block(t, 'Capture templates')).length, 9);
   assert.equal(parseRefileSettings(block(t, 'Refile targets')).outline, true);
+});
+
+test('the capture template with Lisp lists the open tasks of the agenda files', async () => {
+  const code = /\(defun my-open-tasks[\s\S]*?(?=#\+end_src)/.exec(read('capture.org'))[0];
+  const [tpl] = parseTemplates(code);
+  const files = createLispFiles({ agenda: ['local:a.org', 'local:b.org'], read: async (n) => ({ 'local:a.org': '* TODO Sand\n* DONE Buy\n', 'local:b.org': '* Note\n** TODO Dig\n' })[n] ?? null });
+  const e = await tryLisp(files, [tpl.lisp], () => expand(tpl.template, { answers: [], now: new Date(Date.UTC(2026, 11, 24, 9, 0)), lisp: tpl.lisp }));
+  assert.equal(e.text, '* Plan for <2026-12-24 Thu>\n- [ ] Sand\n- [ ] Dig\n\n');
 });
 
 test('each capture template files into capture.org', () => {
@@ -134,4 +143,48 @@ test('alerts.org: its Lisp runs, its hooks and handlers do what it says, and its
   a.effortReached('Write the report', '0:02');
   assert.equal(log.filter((l) => l === 'beep').length, 4); // org-clock-sound t, then the handler's own two
   assert.ok(log.some((l) => l.startsWith('note:Effort reached|Task ‘Write the report’ should be finished by now. (0:02)')));
+});
+
+test('config.org: the settings for stamps, states, holidays, alerts and export functions run in an init file', async () => {
+  const { loadInit } = await import('../core/init.js');
+  const t = read('config.org');
+  const run = async (heading) => loadInit({ file: 'local:init.el', read: async () => block(t, heading), trusted: async () => true });
+  for (const h of ['Refile order, stamps and states', 'Alerts of your own', 'Holidays', 'Functions before and after an export']) {
+    const r = await run(h);
+    assert.deepEqual(r.report.filter((x) => x.kind !== 'set'), [], h);
+  }
+  const s = (await run('Refile order, stamps and states')).settings;
+  assert.equal(s['org-todo-repeat-to-state'], 'NEXT');
+  assert.equal(String(s['org-time-stamp-rounding-minutes']), '15');
+  assert.equal((await run('Holidays')).settings['calendar-holidays'], 'general christian hebrew chinese solar all-hebrew all-chinese');
+});
+
+test('config.org names every setting of the Variables manual', () => {
+  const names = [...readFileSync(new URL('../manual/variables.org', import.meta.url), 'utf8').matchAll(/^\*\* (\S+)/gm)].map((m) => m[1]);
+  const t = read('config.org');
+  assert.deepEqual(names.filter((n) => !t.includes(n)), []);
+});
+
+test('babel.org: a block takes the code of another by name', async () => {
+  const { executeBlock, blocks } = await import('../core/babel.js');
+  const { makeLisp } = await import('../core/elisp.js');
+  const t = read('babel.org');
+  const bill = blocks(t).find((x) => x.name === 'bill');
+  assert.equal((await executeBlock(t, bill.begin, { lisp: makeLisp([]), ask: async () => true, confirm: true })).value.f, 60);
+});
+
+test('export.org: the table of symbols and the table of languages say what the exports write', async () => {
+  const { ENTITIES } = await import('../core/entities.js');
+  const { translate } = await import('../core/dictionary.js');
+  const t = read('export.org');
+  let n = 0;
+  for (const row of t.matchAll(/^\| (~\\[^|]*?) *\| ([^|]*?) *\| ([^|]*?) *\|$/gm)) {
+    const names = [...row[1].matchAll(/\\([a-z0-9]+)/g)].map((m) => m[1]);
+    assert.equal(names.map((k) => ENTITIES[k].utf8).join(', '), row[2]);
+    assert.equal(names.map((k) => ENTITIES[k].ascii).join(', '), row[3]);
+    n += names.length;
+  }
+  assert.ok(n >= 15);
+  for (const code of ['de', 'es', 'fr', 'it', 'nl', 'pt_BR', 'ru', 'ja']) { assert.ok(t.includes(` ${code} `), code); assert.notEqual(translate('Table of Contents', code, 'html'), 'Table of Contents', code); }
+  assert.equal(translate('Table of Contents', 'fr', 'html'), 'Table des matières');
 });

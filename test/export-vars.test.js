@@ -1,5 +1,6 @@
 // The export variables against Emacs 30.1 / Org 9.7.11 (fixture export-vars-220.json, conformance v0.1.220: one document exported with one
 // variable set at a time). The answers name each case but not the value it set; the values here are the ones that give Emacs's text.
+import { same } from './our-tables.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ const go = (backend, text, vars = {}) => {
   try { return run[backend](text, { user: 'Test User', email: 'test@example.org', now: new Date(Date.UTC(2026, 10, 26, 9, 30)), base: 'x.org', vars: exportVars((n) => vars[n]) }); } finally { Object.assign(user, saved); }
 };
 
-for (const [id, c] of Object.entries(cases)) test(`export variable: ${id}`, () => assert.equal(ids(part[c.backend](go(c.backend, base[`ks-${c.backend}`].text, c.vars))), c.want));
+for (const [id, c] of Object.entries(cases)) test(`export variable: ${id}`, () => assert.equal(same(ids(part[c.backend](go(c.backend, base[`ks-${c.backend}`].text, c.vars)))), same(c.want)));
 
 test('the page around the text: preamble, postamble, links, document type, style and first line', () => {
   const page = (vars) => go('html', '#+TITLE: T\n#+AUTHOR: A\nx\n', vars);

@@ -2,7 +2,7 @@
 // Written from the Emacs manual's description of sparse trees and observed Emacs results; no Emacs source was read.
 
 import { emacsRegexp } from './regexp.js';
-import { sparseFolds } from './outline.js';
+import { sparseFolds, CONTEXT_DETAILS } from './outline.js';
 import { propertiesOf } from './properties.js';
 import { inheritsProperty, propertyValue } from './property-get.js';
 import { tagsOf as inheritedTagsOf } from './inherit.js';
@@ -92,13 +92,31 @@ export function matcher(expr, a, { groups = null } = {}) {
   };
 }
 
+const isIn = (within, n) => !within || (n >= within.from && n < within.to);
+/**
+ * The folds of a sparse tree. A narrowed buffer (`within`: the lines from `from` up to `to`) changes only its own part, and the folds of the rest (`folds`) stay. An archived
+ * subtree stays closed even when the match is in it, and the property drawer at the top of the file closes (conformance 0.1.253).
+ */
+function treeFolds(text, a, shown, { detail, base = null, within = null, folds = {}, matched = shown }) {
+  const heads = !within ? a.heads : a.heads.filter((h) => isIn(within, h.line)).map((h) => (h.line === within.from ? { ...h, parent: null } : h));
+  if (within) for (const h of heads) if (h.parent?.line === within.from) h.parent = heads[0];
+  const archived = heads.filter((h) => h.tags?.includes('ARCHIVE') && h.end > h.line + 1);
+  const closed = (n) => archived.find((h) => h.line < n && n < h.end);
+  const out = sparseFolds(heads, [...new Set(shown.map((n) => closed(n)?.line ?? n))].sort((x, y) => x - y), { detail, base });
+  for (const h of archived) { for (const k of Object.keys(out)) if (Number(k) > h.line && Number(k) < h.end) delete out[k]; if (out[h.line] === undefined || h.parent === null) out[h.line] = 'all'; }
+  if (within) return { ...Object.fromEntries(Object.entries(folds).filter(([k]) => !isIn(within, Number(k)))), ...out };
+  const rows = text.split('\n');
+  for (const d of a.drawers) if (d.line < (a.heads[0]?.line ?? Infinity) && /^[ \t]*:PROPERTIES:/i.test(rows[d.line]) && !matched.some((n) => n > d.line && n < d.end)) out[d.line] = 'all';
+  return out;
+}
+
 /**
  * @param {string} text
  * @param {{ heads: any[], todo: { open: string[], done: string[] } }} a the analysis of the text
  * @param {{ kind: 'regexp' | 'match' | 'todo' | 'todo-keyword', arg?: string }} how
  * @returns {{ lines: number[], ranges: { line: number, from: number, to: number }[], folds: object }}
  */
-export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
+export function sparseTree(text, a, { kind, arg = '', caseFold = true, detail = 'ancestors', base = null, within = null, folds = {} }) {
   // org-occur-case-fold-search: true ignores case, false does not, 'smart ignores it when the regexp has no capital
   const fold = caseFold === 'smart' ? !/(?:^|[^\\])[A-Z]|\[:upper:\]/.test(arg) : caseFold !== false;
   let lines;
@@ -117,8 +135,11 @@ export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
     lines = a.heads.filter((h) => h.todo && !a.todo.done.includes(h.todo)).map((h) => h.line);
   } else {
     const wanted = arg.split('|').map((x) => x.trim()).filter(Boolean);
-    lines = a.heads.filter((h) => h.todo && wanted.includes(h.todo)).map((h) => h.line);
+    // a word that is not a TODO keyword of the file is found too, where the keyword goes (conformance 0.1.251 sp-13)
+    const rows0 = text.split('\n');
+    lines = a.heads.filter((h) => wanted.includes(h.todo ?? /^\*+ +(\S+)/.exec(rows0[h.line])?.[1])).map((h) => h.line);
   }
+  lines = lines.filter((n) => isIn(within, n));
   // What Emacs highlights: the text a regexp matched, or the TODO keyword of each entry; a tag or property match highlights nothing.
   const ranges = [];
   const rows = text.split('\n');
@@ -129,10 +150,10 @@ export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
     for (const m of text.matchAll(re)) {
       if (m[0] === '') continue;
       const end = m.index + m[0].length;
-      for (let line = lineOf(m.index); line <= lineOf(end - 1); line++) ranges.push({ line, from: Math.max(m.index, starts[line]) - starts[line], to: Math.min(end, starts[line] + rows[line].length) - starts[line] });
+      for (let line = lineOf(m.index); line <= lineOf(end - 1); line++) if (isIn(within, line)) ranges.push({ line, from: Math.max(m.index, starts[line]) - starts[line], to: Math.min(end, starts[line] + rows[line].length) - starts[line] });
     }
   } else if (kind === 'todo' || kind === 'todo-keyword') {
-    for (const line of lines) { const m = /^\*+ +/.exec(rows[line]); const k = a.heads.find((h) => h.line === line).todo; ranges.push({ line, from: m[0].length, to: m[0].length + k.length }); }
+    for (const line of lines) { const m = /^\*+ +/.exec(rows[line]); const k = a.heads.find((h) => h.line === line).todo ?? /^\*+ +(\S+)/.exec(rows[line])[1]; ranges.push({ line, from: m[0].length, to: m[0].length + k.length }); }
   }
   // a regexp reveals the whole text of the entry it matched in, as Emacs does (v0.1.224); the other kinds show the heading
   let shown = lines;
@@ -147,7 +168,7 @@ export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
     }
     shown = [...set].sort((x, y) => x - y);
   }
-  return { lines, ranges, folds: sparseFolds(a.heads, shown) };
+  return { lines, ranges, folds: treeFolds(text, a, shown, { detail, base, within, folds, matched: lines }) };
 }
 
 /**
@@ -157,13 +178,14 @@ export function sparseTree(text, a, { kind, arg = '', caseFold = true }) {
  * text, heading included, but not the SCHEDULED, DEADLINE and CLOSED stamps), 'scheduled' or 'deadline'.
  * @returns {{ lines: number[], count: number, folds: object }}
  */
-export function dateSparse(text, a, { mode, from, to = null, type = null }) {
+export function dateSparse(text, a, { mode, from, to = null, type = null, detail = 'ancestors', within = null, folds = {} }) {
   const rows = text.split('\n');
   const keep = [];
   let count = 0;
   const inRange = (d) => (mode === 'before' ? d < from : mode === 'after' ? d >= from : d >= from && d < to);
   const planning = type === 'scheduled' ? /SCHEDULED:\s*<(\d{4}-\d\d-\d\d)/g : type === 'deadline' ? /DEADLINE:\s*<(\d{4}-\d\d-\d\d)/g : /(?:DEADLINE|SCHEDULED):\s*<(\d{4}-\d\d-\d\d)/g;
   for (const [k, h] of a.heads.entries()) {
+    if (!isIn(within, h.line)) continue;
     let hit = 0;
     let at = h.line + 1;
     if (type === 'all') {
@@ -179,14 +201,14 @@ export function dateSparse(text, a, { mode, from, to = null, type = null }) {
     }
     if (hit) { count += hit; keep.push(at); }
   }
-  return { lines: keep, count, folds: sparseFolds(a.heads, withBodies(a, keep)) };
+  return { lines: keep, count, folds: treeFolds(text, a, withBodies(a, keep), { detail, within, folds }) };
 }
 
 /** Emacs reveals the whole text of an entry a date matched, not only the line that matched (v0.1.89 sp3-*). */
 function withBodies(a, lines) {
   const out = new Set(lines);
   for (const line of lines) {
-    const h = a.heads.find((x) => x.line <= line && line < x.end);
+    const h = a.heads.findLast((x) => x.line <= line && line < x.end); // the entry itself, not a heading above it
     const next = a.heads.find((x) => x.line > h.line);
     for (let n = h.line + 1; n < (next ? next.line : Infinity) && n < h.end; n++) out.add(n);
   }
@@ -198,17 +220,28 @@ function withBodies(a, lines) {
  * warning period is not used; the count is of deadline stamps.
  * @returns {{ lines: number[], count: number, folds: object }}
  */
-export function deadlineSparse(text, a, { days = 14, today }) {
+export function deadlineSparse(text, a, { days = 14, today, detail = 'ancestors', within = null, folds = {} }) {
   const rows = text.split('\n');
   const [y, m, d] = today.split('-').map(Number);
   const limit = new Date(Date.UTC(y, m - 1, d + days + 2)).toISOString().slice(0, 10); // Emacs counts a deadline up to `days` + 2 away as within `days`, at any hour (v0.1.89 dd-*, v0.1.90 dw-*)
   const keep = [];
   let count = 0;
   for (const h of a.heads) {
+    if (!isIn(within, h.line)) continue;
     if (h.todo && a.todo.done.includes(h.todo)) continue;
     const row = rows[h.line + 1] ?? '';
     const hit = [...row.matchAll(/DEADLINE:\s*<(\d{4}-\d\d-\d\d)/g)].filter((x) => x[1] <= limit).length;
     if (hit) { count += hit; keep.push(h.line + 1); }
   }
-  return { lines: keep, count, folds: sparseFolds(a.heads, keep) };
+  return { lines: keep, count, folds: treeFolds(text, a, withBodies(a, keep), { detail, within, folds }) };
+}
+
+/**
+ * The detail org-show-context-detail gives a kind of command ('occur-tree', 'tags-tree'), from the value as the init file wrote it: one detail for
+ * all, or a list of (KIND . DETAIL) pairs with (default . DETAIL).
+ */
+export function contextDetail(value, kind) {
+  const at = (k) => new RegExp(`\\(\\s*${k}\\s+\\.\\s+([a-z-]+)\\s*\\)`).exec(value ?? '')?.[1];
+  const found = /^[a-z-]+$/.test(value ?? '') ? value : at(kind) ?? at('default');
+  return CONTEXT_DETAILS.includes(found) ? found : 'ancestors';
 }

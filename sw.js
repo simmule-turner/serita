@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.106';
+const VERSION = '0.17.111';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -64,6 +64,7 @@ const FILES = [
   'core/fill.js',
   'core/tabkey.js',
   'core/tempo.js',
+  'core/textchange.js',
   'core/memo.js',
   'core/wordedit.js',
   'core/dabbrev.js',
@@ -99,12 +100,15 @@ const FILES = [
   'core/agenda-extra.js',
   'core/agenda-keys.js',
   'core/moon.js',
+  'core/lineedge.js',
+  'core/width.js',
   'core/agenda-log.js',
   'core/agenda-rows.js',
   'core/agenda-rules.js',
   'core/diary.js',
   'core/contacts.js',
   'core/contactbook.js',
+  'core/agenda-skip.js',
   'core/agenda-sort.js',
   'core/habit.js',
   'core/priority.js',
@@ -120,7 +124,6 @@ const FILES = [
   'core/export-ascii.js',
   'core/export-rows.js',
   'core/export-vars.js',
-  'core/entities-ascii.js',
   'core/dictionary.js',
   'core/export-slides.js',
   'core/export-ics.js',
@@ -193,8 +196,10 @@ const FILES = [
   'core/lisp-lib.js',
   'core/lisp-font.js',
   'core/lisp-indent.js',
+  'core/lisp-files.js',
   'core/lisp-forms.js',
   'core/lisp-more.js',
+  'core/lisp-org.js',
   'core/lisp-pp.js',
   'core/sync.js',
   'core/sync-agenda.js',

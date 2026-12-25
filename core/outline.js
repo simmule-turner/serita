@@ -401,21 +401,66 @@ export function revealMatch(heads, folds, line) {
   return f;
 }
 
+/** The details org-show-context-detail names. */
+export const CONTEXT_DETAILS = ['minimal', 'local', 'ancestors', 'ancestors-full', 'lineage', 'tree', 'canonical'];
+
 /**
- * A sparse tree: everything folded to the top level, except the given lines and the headings above them, which stay visible.
- * Replaces the folds. Lines before the first heading are left alone.
+ * The lines that show around `line` besides itself, for a detail of org-show-context-detail (conformance 0.1.251 cx-*).
+ * @param {Head[]} heads headings only
+ * @returns {number[]}
+ */
+export function contextLines(heads, line, detail) {
+  let k = -1;
+  heads.forEach((x, i) => { if (x.line <= line && line < x.end) k = i; });
+  if (k < 0) return [];
+  const h = heads[k];
+  const out = [h.line];
+  const inside = line > h.line;
+  if (inside) out.push(...range(h.line + 1, heads[k + 1]?.line ?? h.end)); // the match is in an entry: all of its text
+  const above = []; for (let a = h.parent; a; a = a.parent) above.push(a);
+  if (!['minimal', 'local'].includes(detail)) out.push(...above.map((a) => a.line));
+  if (detail === 'ancestors-full') out.push(...range(h.line, h.end));
+  if (['local', 'lineage', 'tree', 'canonical'].includes(detail) && inside && heads[k + 1]) out.push(heads[k + 1].line);
+  if (['lineage', 'tree', 'canonical'].includes(detail)) out.push(...(h.parent?.children ?? []).map((c) => c.line));
+  if (['tree', 'canonical'].includes(detail)) out.push(...above.flatMap((a) => a.children.map((c) => c.line)));
+  if (detail === 'canonical') { out.push(...h.children.map((c) => c.line)); for (const a of above) out.push(...range(a.line + 1, a.children[0]?.line ?? a.end)); }
+  return [...new Set(out)];
+}
+
+/** The folds with these lines shown and nothing else changed. */
+export function withShown(heads, folds, lines) {
+  const hidden = hiddenLines(heads, folds);
+  const f = { ...folds };
+  for (const n of lines) if (hidden.has(n)) f[n] = 'show';
+  return f;
+}
+
+/** C-c C-r: the lines around `line` that Emacs opens; `how` is 'lineage', 'canonical' (C-u) or 'parent' (C-u C-u: the whole subtree of the heading above). */
+export function revealContext(heads, line, how) {
+  if (how !== 'parent') return [line, ...contextLines(heads, line, how)];
+  let h = null;
+  for (const x of heads) if (x.line <= line && line < x.end) h = x;
+  const top = h?.parent ?? h;
+  return top ? range(top.line, top.end) : [line];
+}
+
+/**
+ * A sparse tree: everything folded to the top level, except the given lines and what `detail` shows around them (the headings above them, unless the
+ * setting says otherwise). Replaces the folds, or adds to `base`. Lines before the first heading are left alone.
  * @param {Head[]} heads headings only
  * @param {number[]} lines the lines that matched
  */
-export function sparseFolds(heads, lines) {
-  const folds = {};
-  for (const h of heads) if (!h.parent && hasContent(h)) folds[h.line] = 'all';
-  for (const line of lines) {
+export function sparseFolds(heads, lines, { detail = 'ancestors', base = null } = {}) {
+  const folds = { ...base };
+  if (base === null) for (const h of heads) if (!h.parent && hasContent(h)) folds[h.line] = 'all';
+  const shown = lines.filter((n) => heads.some((x) => x.line <= n && n < x.end));
+  if (detail !== 'ancestors') return withShown(heads, folds, shown.flatMap((n) => [n, ...contextLines(heads, n, detail)]));
+  const more = {};
+  for (const line of shown) {
     let h = null;
     for (const x of heads) if (x.line <= line && line < x.end) h = x;
-    if (!h) continue;
-    if (h.line !== line) folds[line] = 'show';
-    for (let a = h; a; a = a.parent) if (a.parent) folds[a.line] = 'show';
+    if (h.line !== line) more[line] = 'show';
+    for (let a = h; a; a = a.parent) if (a.parent) more[a.line] = 'show';
   }
-  return folds;
+  return base === null ? { ...folds, ...more } : withShown(heads, folds, Object.keys(more).map(Number));
 }

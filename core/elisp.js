@@ -3,6 +3,7 @@
 // conditionals, format, searching and inserting. A function or form it does not have is an error that names it.
 // Written from the Emacs Lisp manual's description; no Emacs source was read.
 
+import { changedSpan } from './textchange.js';
 import { isSym, readForms } from './lisp-read.js';
 import { emacsRegexp, hasUpper } from './regexp.js';
 import { analyze } from './outline.js';
@@ -10,6 +11,8 @@ import { Flo, isFlo, isInt, norm, ElispError } from './lisp-num.js';
 import { followCase } from './replace.js';
 import { makeLib, show, format, fail, truthy, datum, errorMessage, eq, cons, car, cdr, CONSTANTS, Pair } from './lisp-lib.js';
 import { installForms } from './lisp-forms.js';
+import { orgLib } from './lisp-org.js';
+import { copyOf, lispFiles, lispFileName, NeedFile } from './lisp-files.js';
 import { moreLib, timeSeconds } from './lisp-more.js';
 import { pretty as ppText } from './lisp-pp.js';
 import { propertiesOf, setProperty, deleteProperty } from './properties.js';
@@ -17,8 +20,7 @@ import { propertyValue } from './property-get.js';
 import { tagsOf } from './inherit.js';
 
 export { ElispError };
-/** find-file for a file whose text the caller has not given yet; the caller reads it and runs the form again. */
-export class NeedFile extends Error { constructor(file) { super(`Need ${file}`); this.file = file; } }
+export { NeedFile };
 const bad = (m) => { throw new ElispError(m); };
 const sym = (x) => (isSym(x) ? x.sym : null);
 const two = (n) => String(n).padStart(2, '0');
@@ -51,7 +53,10 @@ const regexpQuote = (s) => s.replace(/[[*.\\?+^$]/g, (c) => `\\${c}`);
 /** The local date and time as a Date whose UTC fields hold them. */
 const localNow = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds())); };
 
-export function makeLisp(forms, { now = localNow, files = new Map(), onMessage = () => {}, onBeep = () => {}, onNotify = () => {} } = {}) {
+export function makeLisp(forms, { now = localNow, files = new Map(), onMessage: say = () => {}, onBeep: sound = () => {}, onNotify: tell = () => {} } = {}) {
+  let waiting = null; // while the interpreter is held, what it says and sounds waits here
+  const later = (f) => (...args) => { if (waiting) waiting.push(() => f(...args)); else f(...args); };
+  const [onMessage, onBeep, onNotify] = [say, sound, tell].map(later);
   const defs = new Map();
   let visiting = null; // the file find-file opened
   for (const f of forms) if (Array.isArray(f) && sym(f[0]) === 'defun') defs.set(sym(f[1]), { params: f[2].map(sym), body: f.slice(3) });
@@ -66,8 +71,8 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   const macros = new Map(); // defmacro
   const PLACES = {}; // setf places that forms.js adds
   const specials = new Map(); // variables bound dynamically by let (case-fold-search)
-  const DYNAMIC = new Set(['case-fold-search']);
-  const dynamic = (n) => (specials.has(n) ? specials.get(n) : globals.get(n));
+  const DYNAMIC = new Set(['case-fold-search', 'org-agenda-files']);
+  const dynamic = (n) => (specials.has(n) ? specials.get(n) : globals.has(n) || n !== 'org-agenda-files' ? globals.get(n) : lispFiles()?.agenda);
 
   const at = (p) => buf.text.length + 1 < p || p < 1 ? bad('args-out-of-range') : p - 1;
   const lineStart = (p) => buf.text.lastIndexOf('\n', p - 2) + 2;
@@ -84,9 +89,8 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   /** Replaces the buffer's text by `text`, keeping point and the saved positions where the unchanged text around the change puts them. */
   const replaceText = (text) => {
     const old = buf.text;
-    let a = 0; while (a < old.length && a < text.length && old[a] === text[a]) a++;
-    let b = 0; while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
-    edit(a + 1, old.length - b + 1, text.slice(a, text.length - b));
+    const { from: a, oldEnd, newEnd } = changedSpan(old, text);
+    edit(a + 1, oldEnd + 1, text.slice(a, newEnd));
     if (a + 1 < buf.pt) buf.pt = Math.min(Math.max(buf.pt + text.length - old.length, a + 1), text.length + 1);
   };
 
@@ -182,15 +186,25 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
       const h = headingAt(pom ?? buf.pt); // none before the first heading: the file's own properties
       const name = str(property).toUpperCase();
       if (name === 'PRIORITY' && h?.priority) return h.priority;
+      const made = h ? org.special(h, name) : undefined;
+      if (made !== undefined) return made;
       if (['TODO', 'PRIORITY', 'ITEM', 'TAGS', 'ALLTAGS', 'CATEGORY', 'FILE', 'BLOCKED', 'CLOSED', 'DEADLINE', 'SCHEDULED', 'TIMESTAMP', 'TIMESTAMP_IA', 'LEVEL', 'CLOCKSUM', 'ANYTIME'].includes(name)) bad(`error org-entry-get: the special property ${name} is not supported`);
       const v = propertyValue(buf.text, h, name, inherit === null ? false : sym(inherit) === 'selective' ? 'selective' : true);
       return v === null || (v === 'nil' && !truthy(literalNil)) ? null : v;
     },
     'org-entry-properties': (pom, which = null) => {
-      if (typeof which !== 'string') bad('error org-entry-properties: only one named property is supported');
+      if (typeof which !== 'string') {
+        const x = headingAt(typeof pom === 'number' ? pom : buf.pt);
+        if (!x) return null;
+        const list = propertiesOf(buf.text, x.line).map(([k, v]) => new Pair(k.toUpperCase(), v)).reverse(); // the last line of the drawer first
+        const has = (k) => list.some((p) => p.car === k);
+        if (sym(which) !== 'standard') for (const k of ['ITEM', 'TODO', 'PRIORITY', 'TAGS', 'ALLTAGS', 'SCHEDULED', 'DEADLINE', 'CLOSED', 'TIMESTAMP', 'TIMESTAMP_IA', 'BLOCKED']) { const v = org.special(x, k); if (v !== null && v !== '' && !has(k)) list.push(new Pair(k, v)); }
+        if (!has('CATEGORY')) list.unshift(new Pair('CATEGORY', org.special(x, 'CATEGORY')));
+        return list;
+      }
       const h = headingAt(typeof pom === 'number' ? pom : buf.pt);
       const found = h ? propertiesOf(buf.text, h.line).find(([k]) => k.toUpperCase() === which.toUpperCase()) : null;
-      return found ? [new Pair(found[0], found[1])] : null;
+      return found ? [new Pair(found[0].toUpperCase(), found[1])] : null;
     },
     'org-entry-put': (pom, property, value) => { const h = headingAt(typeof pom === 'number' ? pom : buf.pt); if (!h) bad('error Before first headline at position 1'); replaceText(setProperty(buf.text, h.line, str(property), value === null ? '' : str(value)).text); return null; },
     'org-entry-delete': (pom, property) => {
@@ -431,7 +445,11 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   class Throw { constructor(tag, value) { this.tag = tag; this.value = value; } }
   SPECIAL.catch = (a, env) => { const tag = ev(a[0], env); catches.push(tag); try { return evalBody(a.slice(1), env); } catch (e) { if (e instanceof Throw && eq(e.tag, tag)) return e.value; throw e; } finally { catches.pop(); } };
   FUNCS.throw = (tag, value) => { if (!catches.some((t) => eq(t, tag))) fail('no-catch', tag, value); throw new Throw(tag, value); };
-  SPECIAL['unwind-protect'] = (a, env) => { try { return ev(a[0], env); } finally { evalBody(a.slice(1), env); } };
+  SPECIAL['unwind-protect'] = (a, env) => { 
+    let v; // not a finally: a run that stops to read a file is taken back, so nothing of it is cleaned up
+    try { v = ev(a[0], env); } catch (e) { if (!(e instanceof NeedFile)) evalBody(a.slice(1), env); throw e; }
+    evalBody(a.slice(1), env); return v;
+  };
   SPECIAL['with-current-buffer'] = (a, env) => { const b = ev(a[0], env); const name = b && b.buffer !== undefined ? b.buffer : b; if (name !== (info.name ?? '*scratch*')) bad(`error Buffer ${typeof name === 'string' ? name : show(name)} does not exist`); return evalBody(a.slice(1), env); };
   SPECIAL['with-output-to-string'] = (a, env) => { outputs.push(''); try { evalBody(a, env); } catch (e) { outputs.pop(); throw e; } return outputs.pop(); };
   SPECIAL['named-let'] = (a, env) => {
@@ -467,6 +485,50 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
   Object.assign(FUNCS, moreLib({ callFn: (f, a) => callFn(f, a), now, folding: () => folding() }));
   installForms({ SPECIAL, FUNCS, PLACES, ev, evalBody, callFn, globals, defs, over, macros, lookup, placeOf, tick: () => { if (++steps > 200000) bad('error Too many steps'); } });
 
+  const enter = (text, pt, { name = null, file = null, modified = false, readOnly = false } = {}) => {
+    const path = file !== null && !file.startsWith('/') ? `/${file}` : file;
+    buf = { text, pt }; info = { name, file: path, own: file === null ? null : lispFileName(file), modified, readOnly, text0: text, obj: null }; match = null;
+    globals.set('buffer-file-name', path); globals.set('major-mode', { sym: 'org-mode' }); globals.set('org-version', ORG_VERSION);
+    globals.set('default-directory', path === null ? '/' : path.slice(0, path.lastIndexOf('/') + 1)); globals.set('buffer-read-only', readOnly ? true : null); narrow = null;
+    for (const [n, v] of Object.entries(org.vars())) globals.set(n, v);
+  };
+  /** Runs `f` in the whole of another file: in this buffer when it holds that file, else in a buffer of its own, whose text goes back to the files of the run. */
+  const visitFile = (name, f) => {
+    const kept = { buf, info, match, narrow, marks: [...markers], globals: ['buffer-file-name', 'default-directory', 'buffer-read-only', ...Object.keys(org.vars())].map((n) => [n, globals.get(n)]) };
+    if (name === null || name === kept.info.own) { narrow = null; try { return f(); } finally { narrow = kept.narrow; } }
+    const text = lispFiles().text(name);
+    markers.clear();
+    enter(text, 1, { name, file: name });
+    try { const r = f(); if (buf.text !== text) lispFiles().write(name, buf.text); return r; } finally {
+      ({ buf, info, match, narrow } = kept);
+      markers.clear(); for (const m of kept.marks) markers.add(m);
+      for (const [n, v] of kept.globals) globals.set(n, v);
+    }
+  };
+
+  const org = orgLib({
+    visit: visitFile, fileNamed: (n) => lispFileName(str(n), info.own), ownFile: () => info.own ?? null, files: () => lispFiles(),
+    text: () => buf.text, pt: () => buf.pt, go: (p) => { buf.pt = p; match = null; }, replace: (t) => replaceText(t), edit,
+    call: (f, args) => callFn(f, args), run: (form) => ev(form, null), isFn: (x) => truthy(FUNCS.functionp(x)), truthy, fail, show: (x) => show(x, true),
+    message: (t) => onMessage(t), now: () => (typeof now === 'function' ? now() : now), narrowed: () => narrow, name: () => info.name ?? '*scratch*',
+    get: (name) => dynamic(name), set: (name, value) => globals.set(name, value), tick: () => { if (++steps > 200000) bad('error Too many steps'); },
+    keep: (f) => { const m = { p: buf.pt }; markers.add(m); try { return f(); } finally { markers.delete(m); buf.pt = Math.min(m.p, buf.text.length + 1); } },
+    mark: (p) => { const m = { p }; markers.add(m); return m; }, unmark: (m) => markers.delete(m),
+  });
+  for (const [name, f] of Object.entries(org.functions)) FUNCS[name] = f;
+  // of the things thing-at-point knows, those the functions of the manual and the wiki ask for
+  const THINGS = { line: /[^\n]*\n?/y, word: /[\p{L}\p{N}]+/gu, symbol: /[\p{L}\p{N}_*+\-/<>=!?$%&~^:.@{}|]+/gu, number: /-?\d+(?:\.\d+)?/g };
+  Object.assign(FUNCS, { 'thing-at-point': (thing) => {
+    const what = thing?.sym;
+    if (!Object.hasOwn(THINGS, what)) throw new Error(`thing-at-point has no ${what} here`);
+    const at = buf.pt - 1, from = buf.text.lastIndexOf('\n', at - 1) + 1, re = THINGS[what];
+    if (what === 'line') { re.lastIndex = from; return re.exec(buf.text)[0]; }
+    const nl = buf.text.indexOf('\n', from);
+    const m = [...buf.text.slice(from, nl < 0 ? undefined : nl).matchAll(re)].find((x) => from + x.index <= at && at <= from + x.index + x[0].length);
+    return m ? (what === 'number' ? Number(m[0]) : m[0]) : null;
+  }, 'erase-buffer': () => { narrow = null; edit(1, buf.text.length + 1, ''); buf.pt = 1; return null; }, 'looking-at-p': (p) => { const m = match; const r = FUNCS['looking-at'](p); match = m; return r; }, 'point-at-eol': FUNCS['line-end-position'], 'pos-eol': FUNCS['line-end-position'], 'point-at-bol': FUNCS['line-beginning-position'], 'pos-bol': FUNCS['line-beginning-position'], 'buffer-file-name': () => globals.get('buffer-file-name') ?? null, 'buffer-narrowed-p': () => (narrow ? true : null),
+    'org-narrow-to-subtree': () => { const p = FUNCS['org-entry-beginning-position'](); const back = buf.pt; buf.pt = p; const e = FUNCS['org-end-of-subtree'](true, true); buf.pt = back; narrow = [p, e]; return null; } });
+
   let depth = 0;
   /** Runs `f`, turning a JavaScript stack overflow into Emacs's nesting error. */
   const guard = (f) => { try { return f(); } catch (e) { if (e instanceof RangeError) return fail('excessive-lisp-nesting', 1601); throw e; } };
@@ -482,6 +544,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
       if (e) return e.vars.get(n);
       if (globals.has(n)) return globals.get(n);
       if (n === 'nil') return null;
+      if (n === 'org-agenda-files' && lispFiles()) return lispFiles().agenda;
       return fail('void-variable', form);
     }
     if (form.quote !== undefined) return datum(form.quote);
@@ -508,6 +571,22 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
 
   return {
     has: (name) => defs.has(name),
+    /** A function of the caller's that speaks or sounds, in turn with what Lisp says while the interpreter is held. */
+    later,
+    /** Keeps the state as it is now: keep() goes on from what was done since, and discard() undoes it all. */
+    hold() {
+      const kept = copyOf({ sets: [defs, globals, over, macros, specials, markers, FEATURES], buf, info, match, matchString, narrow, visiting });
+      const outer = waiting;
+      const mine = waiting = [];
+      return {
+        keep() { waiting = outer; for (const f of mine) if (outer) outer.push(f); else f(); },
+        discard() {
+          waiting = outer;
+          [defs, globals, over, macros, specials, markers, FEATURES].forEach((x, i) => { x.clear(); for (const v of kept.sets[i]) if (x instanceof Map) x.set(...v); else x.add(v); });
+          ({ buf, info, match, matchString, narrow, visiting } = kept);
+        },
+      };
+    },
     /** Evaluates one top-level form (setq, defun, add-to-list and the rest) with variables kept between calls. */
     evaluate(form) { steps = 0; depth = 0; return guard(() => ev(form, null)); },
     /** Evaluates forms in order with `vars` (a Map of name to value) bound; the value of the last. Definitions and globals persist. */
@@ -515,12 +594,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     /** Runs a form in a buffer that find-file may switch; returns its value and the file and point it ended at. May throw NeedFile. */
     run(form) { steps = 0; depth = 0; visiting = null; buf = { text: '', pt: 1 }; match = null; const value = guard(() => ev(form, null)); return { value, file: visiting, point: buf.pt, text: buf.text }; },
     /** Puts the document in the buffer a block runs in: its text, the point (1-based), the buffer's name and file, and whether it is modified. */
-    setBuffer(text, pt, { name = null, file = null, modified = false, readOnly = false } = {}) {
-      const path = file !== null && !file.startsWith('/') ? `/${file}` : file;
-      buf = { text, pt }; info = { name, file: path, modified, readOnly, text0: text, obj: null }; match = null;
-      globals.set('buffer-file-name', path); globals.set('major-mode', { sym: 'org-mode' }); globals.set('org-version', ORG_VERSION);
-      globals.set('default-directory', path === null ? '/' : path.slice(0, path.lastIndexOf('/') + 1)); globals.set('buffer-read-only', readOnly ? true : null);
-    },
+    setBuffer: enter,
     /** The text of the buffer a block ran in, as the block left it. */
     bufferText: () => buf.text,
     /** The value of a global variable, or undefined when nothing has set it. */
@@ -532,12 +606,15 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage =
     goto(pt) { buf.pt = pt; match = null; },
     /** Calls a function value (a symbol, a lambda or a defun's name) with arguments; throws what the function throws. */
     funcall(fn, args = []) { steps = 0; depth = 0; return guard(() => callFn(fn, args)); },
+    /** Calls a function from inside one that is already running. */
+    inner: (fn, args = []) => callFn(fn, args),
+    point: () => buf.pt,
     /** Runs the functions of a hook variable in order, each with ARGS. */
     runHook(name, args = []) { steps = 0; depth = 0; return guard(() => runHook(name, args)); },
     /** Runs the function NAME (no arguments) in a buffer; returns the new text and where point is, 1-based. */
-    call(name, text, pt = 1) {
+    call(name, text, pt = 1, where = {}) {
       if (!defs.has(name)) bad(`void-function ${name}`);
-      buf = { text, pt }; match = null; steps = 0;
+      enter(text, pt, where); match = null; steps = 0;
       evalBody([[{ sym: name }]], null);
       return { text: buf.text, point: buf.pt };
     },

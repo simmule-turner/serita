@@ -10,7 +10,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
-const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
+const btn = (n) => sheet.getByRole('button', { name: new RegExp(`^${n}(?: \\S)?$`) });
 await page.fill('#editor', '#+TODO: TODO(t!) NEXT | DONE(d!)\n* TODO One\n* TODO Two\n* NEXT Three\n');
 await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('b.org'); await btn('Save').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));

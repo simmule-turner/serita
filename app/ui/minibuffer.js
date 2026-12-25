@@ -1,7 +1,7 @@
 // The minibuffer: one line at the bottom of the screen where Emacs asks its questions. A field with the prompt inside it, buttons
 // on the right, and a short list of completions that sits above the god-mode pad. Find and every other one-line question use it.
 // Keys in the field: RET accepts, C-g or Escape cancels, TAB completes, up and down choose a completion, M-p and M-n go through
-// earlier answers. With Emacs keys on, the editing keys of the Text view (C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC)
+// earlier answers. With Emacs keys on, the editing keys of the Text view (C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/, C-q and C-u)
 // work in the field too.
 
 import { h } from './dom.js';
@@ -20,7 +20,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * `complete(text)` gives [{ label, value, hint? }]; the list follows the text.
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
     onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
@@ -103,6 +103,8 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         }
         return;
       }
+      if (before(e)) { e.preventDefault(); e.stopPropagation(); return; } // the search takes its own keys, and the ones that end it, before the field does
+      if (fieldKeys.waiting?.(input) && fieldKeys(e, input)) { e.preventDefault(); e.stopPropagation(); return; } // C-q and C-u take the next key, RET too
       if (onKey(e)) return;
       if (fieldKeys(e, input)) { e.preventDefault(); return; }
       const alt = e.altKey && !e.ctrlKey && !e.metaKey;
@@ -141,6 +143,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     showList();
     input.focus();
     if (showAll) showList();
+    self.past = past;
     self.remember = (v) => { if (historyKey && v !== '') history.set(historyKey, [...(history.get(historyKey) ?? []), v].slice(-50)); };
     return self;
   }
@@ -175,5 +178,32 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     });
   }
 
-  return { open, ask, active: () => active };
+  /**
+   * Asks for one key, as Emacs's one-key questions do. Resolves with its name ('a', 'SPC', 'RET', 'DEL', 'TAB', 'C-l'), or null for C-g and Escape.
+   * The accept button is RET.
+   * @returns {Promise<string | null>}
+   */
+  function readKey({ prompt }) {
+    return new Promise((resolve) => {
+      let mb;
+      const done = (k) => { mb.close(); resolve(k); };
+      const NAMES = { Enter: 'RET', Backspace: 'DEL', Tab: 'TAB', ' ': 'SPC' };
+      mb = open({
+        prompt, longPrompt: prompt.length > 24,
+        onInput: (t) => { const c = [...t][0]; if (c) done(c === ' ' ? 'SPC' : c); }, // an on-screen keyboard types the letter
+        buttons: [{ label: '✓', aria: 'Accept', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', onclick: () => { bell(); done(null); } }],
+        onKey(e) {
+          if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'].includes(e.key)) return true;
+          if (!NAMES[e.key] && e.key !== 'Escape' && [...e.key].length !== 1) return false; // the key an on-screen keyboard reports has no name; its letter comes as input
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { bell(); done(null); return true; }
+          done(`${e.ctrlKey ? 'C-' : ''}${e.altKey || e.metaKey ? 'M-' : ''}${NAMES[e.key] ?? e.key}`);
+          return true;
+        },
+      });
+    });
+  }
+
+  return { open, ask, readKey, active: () => active };
 }

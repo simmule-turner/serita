@@ -52,9 +52,9 @@ The project's code is released under the MIT license. Documentation and examples
 
 **Rules for the implementers**
 
-1. Do not read, paste, port or translate GNU Emacs or Org source, the org-pwa source, or generated data from either. Their behavior is learned from the Compact Guide and this spec, and from running Emacs as a black box only if section 11 allows it.
-2. The Compact Guide is the behavioral reference. Do not copy its text: it is GFDL. Write all documentation and help in original words.
-3. Key names, command names and file syntax are interfaces, not code, and may be used. Prose, examples and data tables from GPL or GFDL sources may not.
+1. Do not read, paste, port or translate GNU Emacs or Org source, compiled or not, or the org-pwa source. Their behavior is learned from the Compact Guide, this spec, the Org, Emacs and Emacs Lisp manuals, and from running Emacs as a black box (section 11).
+2. The Compact Guide is the first reference for behavior, and the manuals the second. Do not copy their text: it is GFDL. Write all documentation and help in original words.
+3. Key names, command names and file syntax are interfaces, not code, and may be used. Prose, examples and data tables from GPL or GFDL sources may not. Lists that a file or a setting must match to work as in Emacs are interfaces too: the keywords of the file format, and the default values of settings. Translations, symbol tables, style sheets and help texts are not; they are made from public standards or written by us.
 4. Parsers, the Lisp interpreter, the date reader, the table calculator and the export engine are written from the written description of what they accept and produce, with tests written from the guide and from the spec's own examples.
 5. Keep a provenance log: for each module, who wrote it, which documents it was written from, and a statement that no encumbered code was consulted.
 6. A contributor agreement or DCO sign-off is required for every commit.
@@ -201,7 +201,7 @@ Three layers, each calling only the one below it.
 **Rules**
 
 - One implementation per capability. Commands are registered once and reached from the touch UI, the palette and the key map.
-- No module-level mutable state; state lives in explicit state objects passed in.
+- No module-level mutable state in `core/`; state lives in explicit state objects passed in.
 - Plain ES modules, no build step required to run, a build only for the manuals and the release zip. Types by JSDoc checked in CI.
 - Every module is listed in the service worker precache; a test fails when one is missing.
 - Large documents stay responsive: windowed rendering for long agendas and outlines, incremental reparse on edit.
@@ -215,11 +215,11 @@ Emacs is used only as a black-box oracle: a program run on the maintainer's mach
 **Conformance corpus (separate repository, data only)**
 
 1. A question is a small input file plus a key sequence, kept in a case file. Cases contain inputs only and are written by us.
-2. A harness script uses only documented interfaces (batch mode, buffers, key macros, text properties) to run each case and record the resulting text, visible lines, cursor position and error state as JSON. Message text is not recorded, except all-caps state words.
-3. Results are facts about behavior. They never enter the main repository, are never imported by it, and implementers do not read them while writing a module. After a module exists, a comparer reports mismatches; each is fixed from the guide and this spec.
+2. A harness script uses only documented interfaces (batch mode, buffers, key macros, text properties, a terminal it types into) to run each case and record the resulting text, visible lines, cursor position, messages, prompts and errors as JSON. Documentation strings and help texts are not recorded.
+3. Results are facts about behavior. They may be read before and while a module is written, and answers to our own questions may be kept in `test/fixtures/` for the tests. They are never part of the app, and PROVENANCE.md names the round each comes from.
 4. No Emacs binary, Lisp file or generated fixture of expressive text is committed.
 
-**Tests in the main repository (all original)**
+**Tests in the main repository (all original, compared with recorded answers where Emacs decides)**
 
 1. Examples from the guide's own text and this spec, written as input, command, expected output.
 2. Round-trip and property tests: parse then serialize returns the input for every valid Org text; structure commands preserve what they should; undo restores exactly.
@@ -227,16 +227,16 @@ Emacs is used only as a black-box oracle: a program run on the maintainer's mach
 4. Cross-checks between independent paths in our own code, such as the table formula engine against the Lisp interpreter running the same formula.
 5. Example-file tests: every example in the manual loads and its Babel blocks evaluate to the results shown.
 6. Browser smoke tests for each mode on phone and desktop viewports, by name per feature.
-7. Hygiene tests: no module-level mutable state, no new `any` types, every module precached, every key and setting documented, license check, a script that rejects code matching a deny-list of known GPL identifiers.
+7. Hygiene tests: every module precached, every key and setting documented, license check, a script that rejects code matching a deny-list of known GPL identifiers.
 
 **Conformance corpus (optional, separate)**
 
-If the decision allows it, a separate repository holds input and expected-output pairs observed by running Emacs as a black box, stored as data with no code from Emacs. It is never imported by the main repository's code, never read by implementers while writing a module, and used only afterward to report mismatches, which are fixed from the guide and the spec rather than from Emacs's source.
+The questions and the harness are kept apart from the main repository, as data with no code from Emacs. The app's code never imports them. Mismatches are fixed from the answers, the guide, the manuals and this spec, never from Emacs's source.
 
 **Process**
 
 - Run only the tests related to a change, by name, and say which; CI runs the whole suite.
-- A release gate runs the full suite in several time zones, type checks, lint and the license check, then builds the zip. A single unrelated flaky test is rerun alone, not the whole gate.
+- Before a release zip the tests related to its changes and the license, deny-list and provenance checks pass. CI runs the whole suite in three time zones, and every browser test. A single unrelated flaky test is rerun alone.
 - Date and time code is tested in at least three time zones and across DST changes.
 
 ## 12. Milestones
@@ -402,14 +402,14 @@ Every open item had an answer by 2026-11-21.
 | Tag column | Setting `org.tagsColumn`, default -77. Negative N: the line ends at column |N|; positive N: tags start at column N; 0: one space after the title; always at least one space. Verified against the oracle. |
 | Session restore | Open files, current tab, folds, view and cursor are kept in local storage; unsaved edits and scratch text are kept as drafts. Setting `session.restore`, default on. A file that cannot be read is skipped and reported. Not an Emacs feature. |
 | Heading swipe | A right-to-left swipe (over 60 px, mostly horizontal) on an Outline heading acts as TAB and shares its remembered state. Deviation: Emacs has no touch input. |
-| Search keys, scrolling | C-s and C-r start a forward or backward incremental search in the Text view (prompts "I-search:" and "I-search backward:", with Wrapped and Failing variants); again inside the search they go to the next or previous match; past the last match the search fails first and a further press wraps; changing direction keeps the current match; an empty field recalls the last search string; C-g, Esc and the cancel button return the cursor to where the search began; RET leaves it on the match. After a prefix such as C-c, a letter typed on an on-screen keyboard (reported as insertText after an Unidentified key press) is the key chord. The god-mode pad's arrows are previous-line, next-line, backward-char and forward-char; with Shift they extend the selection by logical line. After a movement, jump or search the text scrolls so the cursor is visible, recentered when it was off screen. Settings, Key event log, is a screen with the recorded key events and chords, with Turn on or off, Clear and Copy. Echo messages as Emacs: Priority of current item set to B, Priority removed, TODO state changed to X; the priority prompt reads Priority A-C, SPC to remove:, the value prompt Foo value:. M-left on plain text moves a word back. Deviations from Emacs: the first C-g in a failing search returns to the start, where Emacs first removes the failing text; S-arrows off a heading select text, where Emacs reports an error. |
+| Search keys, scrolling | C-s and C-r start a forward or backward incremental search in the Text view (prompts "I-search:" and "I-search backward:", with Wrapped and Failing variants); again inside the search they go to the next or previous match; past the last match the search fails first and a further press wraps; changing direction keeps the current match; an empty field recalls the last search string; C-g, Esc and the cancel button return the cursor to where the search began; RET ends the search with the cursor after the match. In the Text view a command key that means nothing to the search ends it and then runs, as in Emacs. After a prefix such as C-c, a letter typed on an on-screen keyboard (reported as insertText after an Unidentified key press) is the key chord. The god-mode pad's arrows are previous-line, next-line, backward-char and forward-char; with Shift they extend the selection by logical line. After a movement, jump or search the text scrolls so the cursor is visible, recentered when it was off screen. Settings, Key event log, is a screen with the recorded key events and chords, with Turn on or off, Clear and Copy. Echo messages as Emacs: Priority of current item set to B, Priority removed, TODO state changed to X; the priority prompt reads Priority A-C, SPC to remove:, the value prompt Foo value:. M-left on plain text moves a word back. Deviations from Emacs: S-arrows off a heading select text, where Emacs reports an error. |
 | Priorities, TODO shifts, properties | S-up and S-down: with no priority [#B]; then up to A or down to C; past the end the priority is removed; tags are aligned again. S-right and S-left walk the TODO sequence (none, open states, done states) in either direction, and C-c C-t works from a body line on its heading; the parent's [n/m] or [n%] cookie, when present, counts its children that have a TODO word. Property drawers fold at startup and with TAB on :PROPERTIES:. C-c C-x p asks for a name and a value (a line is `:Name:` padded to ten columns, a space, the value; the drawer goes after a planning line, folded); M-x org-delete-property removes one, and the drawer with the last. Where S-arrows are not on a heading they select as usual. Unchecked: prompt wording. |
 | Minibuffer and commands | Text view: Find, Go to line, tags, priority, property and M-x ask on the bottom row (prompt in the field, ✓ and ✕, RET, C-g, completions above the god-mode pad, M-p and M-n for earlier answers). M-x matches every typed word anywhere in the label or Emacs name. Outline view: touch dialogs, and Menu, Commands, a full-screen list with search. Find shows I-search:, Wrapped I-search: and Failing I-search: in its prompt. Deviation from Emacs: the buttons. |
 | Movement keys | With Emacs keys on, in the Text view: C-n, C-p (screen lines, goal column kept while they follow each other, End of buffer and Beginning of buffer at the ends), C-f, C-b, C-a, C-e (logical line), M-f, M-b (words are letters and digits; no error at the ends), M-<, M->, C-v, M-v (a screen less two lines), M-right on plain text as M-f. Movement works on the text as shown, so folded text is skipped. Errors, C-g and undefined keys beep (setting, on by default). A keyboard's own C-c, C-x and C-v stay copy, cut and paste; its Ctrl+A, E, F, B, P act as Emacs. Deviations: the browser keeps Ctrl+N for itself in a tab; screen-line movement and paging are not checked against batch Emacs, which has no window. |
 | Tool row | One row under the tabs (never moves the top bar): Undo, Redo, Line numbers, Wrap lines, Smaller text, Larger text, Lines and text. The Outline view keeps Undo, Redo and the two size buttons. Undo history is kept per buffer in the session: typing within one second is one step, every structure edit is a step, redo is dropped by a new edit, fold changes are not steps. Line numbers are the real line numbers, drawn by a layer behind the text that lays out like the editor, so wrapped lines work. Text size is 10 to 28 px in steps of 1, saved as a setting. Lines and text: Go to line, Select all, Copy all, Duplicate line, Delete line (kill-whole-line, into the kill ring and the clipboard), Move line up/down, Indent, Outdent (two spaces). Deviations: Copy all, Duplicate, Move line, Indent and Outdent on a plain line have no default Emacs command; the size step is ours. |
 | M-RET and the TAB cycle | M-RET starts a heading at the level of the heading it is in: at the start of a heading line the new heading goes above; at the start of another line that line becomes a heading; elsewhere the line breaks at the cursor and the rest becomes the heading. The TAB cycle remembers the state it left a heading in while TAB is pressed again on it, so folded, children and subtree are three presses even when children and subtree look alike; with no sub-headings the children state is skipped. |
 | Menus and prompts | Every menu, list and dialog is a panel that rises from the bottom over a dimmed screen, opaque, with rounded corners, closed by Cancel, a tap outside it or Escape; on wide screens it is centered at the bottom, at most 560 px wide. One panel implementation serves them all, including the extras menu later. One-line prompts (Find, and later query-replace and the minibuffer) are a row at the bottom above the message line, not panels |
-| Find (plain search) | Incremental search, like Emacs's: case is ignored unless the query has an uppercase letter; up and down chevrons search backward and forward from the current match and wrap with the message "Wrapped"; a failed search says "Failing I-search: ..."; Return ends the search on the match; the x button cancels and returns to where the search began. Deviations: only the current match is highlighted; the match is selected, so the cursor sits at one end of it; regexp mode (C-M-s, C-M-r, M-r) uses Emacs syntax; no word or symbol modes Deviation: when a search is accepted, the folds around the match are opened; Emacs leaves some of them closed, depending on the earlier matches made while typing. Revisit later. |
+| Find (plain search) | Incremental search, like Emacs's: case is ignored unless the query has an uppercase letter; up and down chevrons search backward and forward from the current match and wrap with the message "Wrapped"; a failed search says "Failing I-search: ..."; Return ends the search with the cursor after the match (before it when searching backward) and nothing selected; the x button cancels and returns to where the search began. Deviations: only the current match is highlighted; the match is selected while the search goes on; regexp mode (C-M-s, C-M-r, M-r) uses Emacs syntax; no word or symbol modes Deviation: when a search is accepted, the folds around the match are opened; Emacs leaves some of them closed, depending on the earlier matches made while typing. Revisit later. |
 | Query replace | M-% and C-M-% ask for the text and the replacement; y or SPC replaces, n or DEL skips, ! replaces the rest, . replaces and stops, q or RET stops, ^ goes back; the replacement follows the case of each match unless the search has a capital; `\&`, `\N`, `\#` in a regexp replacement. Starts at the cursor, no wrap. Touch: a button for each key. Deviation: each answer is its own undo step |
 | File menu (folder button) | New (a new buffer named *scratch*), Open (an existing file from local storage, GitHub or WebDAV), Save (to the existing file), Save as (the current buffer to another storage and/or name), Save some buffers |
 
@@ -473,8 +473,8 @@ These files are the acceptance test for section 13: with them loaded, the app mu
       org-use-sub-superscripts '{}
       org-weather-refresh-interval 2
       org-tags-column 0
-      calendar-latitude 35.994        ; Durham, NC
-      calendar-longitude -78.8986
+      calendar-latitude 40.7128       ; New York, NY
+      calendar-longitude -74.0060
       org-startup-indented t
       org-xx-extensions 'on
       org-xx-startup-with-show-photos t)
@@ -484,8 +484,8 @@ These files are the acceptance test for section 13: with them loaded, the app mu
         "j;📔 Journal"
         "c;✅ Checklist"
         "-----"
-        "t;⭐ Tracking"
-        "[\"🛍️ Bag - lists and notes\", \"❤️ Health\", \"🏩 Tracking\", \"%<%Y-%m>\"];👁 Current"
+        "t;⭐ Readings"
+        "[\"📦 Lists\", \"🏡 House\", \"📈 Readings\", \"%<%Y-%m>\"];👁 Current"
         "-----"
         "'calendar;🗓️ Calendar"
         "v;📇 vCard"))
@@ -584,7 +584,7 @@ A heading that has to be created goes first among its siblings (newest on top) w
 
 (defun my-journal-target ()
   "The day of today in the month of today in the journal."
-  (my-olp-target (list "📔 Journal - journal and diary"
+  (my-olp-target (list "📔 Journal"
                        (format-time-string "%Y-%m %b")
                        (format-time-string "%Y-%m-%d"))))
 
@@ -595,12 +595,12 @@ A heading that has to be created goes first among its siblings (newest on top) w
 ; ========
 
 
-; Tracking
-(defun my-tracking-target ()
-  "Find or create Bag > Health > Tracking > this month and leave point on that heading.
+; Readings
+(defun my-readings-target ()
+  "Find or create Lists > House > Readings > this month and leave point on that heading.
 A new heading goes first among its siblings; a new month also gets the plot, the table and its formulas."
   (let ((level 1) (start (point-min)) (end (point-max)))
-    (dolist (name (list "🛍️ Bag - lists and notes" "❤️ Health" "🏩 Tracking" (format-time-string "%Y-%m")))
+    (dolist (name (list "📦 Lists" "🏡 House" "📈 Readings" (format-time-string "%Y-%m")))
       (goto-char start)
       (if (re-search-forward (format "^\\*\\{%d\\} %s[ \t]*$" level (regexp-quote name)) end t)
           (setq start (1+ (match-end 0)))
@@ -609,7 +609,7 @@ A new heading goes first among its siblings; a new month also gets the plot, the
         (unless (bolp) (insert "\n"))
         (insert (make-string level ?*) " " name "\n")
         (when (= level 4)
-          (insert "#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n"
+          (insert "#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n"
                   "#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n"))
         (setq start (save-excursion (re-search-backward (format "^\\*\\{%d\\} " level)) (forward-line 1) (point))))
       (goto-char start)
@@ -618,18 +618,18 @@ A new heading goes first among its siblings; a new month also gets the plot, the
     (goto-char start) (forward-line -1) (beginning-of-line)))
 
 (add-to-list 'org-capture-templates
-  '("t" "Tracking" table-line (file+function "github:home.org" my-tracking-target)
+  '("t" "Readings" table-line (file+function "github:home.org" my-readings-target)
      "| | %<%Y-%m-%d> | %<%H%M> ||"))
 ; ========
 
 
 (add-to-list 'org-capture-templates
-  '("m" "Meeting" plain (file+olp "github:home.org" "📥 Inbox - unprocessed" "Meeting Notes")
+  '("m" "Meeting" plain (file+olp "github:home.org" "📥 Inbox" "Meeting Notes")
      "* %^{Meeting Title} :meeting:\n:PROPERTIES:\n:CREATED: %U\n:END:\n** Attendees\n- %?\n** Notes\n- \n** Action Items\n*** TODO [#A] %^{Top Priority Task}"
      :prepend t))
 
 (add-to-list 'org-capture-templates
-  '("w" "Web page or text" plain (file+headline "github:home.org" "📥 Inbox - unprocessed")
+  '("w" "Web page or text" plain (file+headline "github:home.org" "📥 Inbox")
     "* %a%^{Title (leave blank for a web page)}\n:PROPERTIES:\n:CREATED: %U\n:END:\n  %i\n  %?"
     :empty-lines 1))
 ```

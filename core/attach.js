@@ -4,7 +4,7 @@
 
 import { splitLines } from './parse.js';
 import { analyze } from './outline.js';
-import { propertiesOf, setProperty, drawerOf, headOf } from './properties.js';
+import { propertiesOf, setProperty, drawerOf, fileDrawerOf, headOf } from './properties.js';
 import { inheritsProperty } from './property-get.js';
 import { setTags } from './outline-edit.js';
 import { parseName, formatName } from './names.js';
@@ -126,6 +126,21 @@ export function attachProps(text, line, { inherit = false } = {}) {
     return null;
   };
   return { id: find('ID'), dir: find('DIR'), tagged: (h.tags ?? []).includes('ATTACH') };
+}
+
+/**
+ * The properties an entry can take from the file: a function from a name to its value, or undefined. The drawer at the top of the file and #+PROPERTY
+ * lines count for a heading that inherits the property; the text before the first heading (`inherit` null) has the drawer as its own.
+ */
+export function fileProps(text, inherit) {
+  const lines = splitLines(text);
+  const { begin, end } = fileDrawerOf(lines);
+  const own = begin === null ? [] : lines.slice(begin + 1, end).map((l) => /^[ \t]*:([^\s:]+):[ \t]+(\S.*?)[ \t]*$/.exec(l.text)).filter(Boolean);
+  return (name) => {
+    if (inherit === false || (inherit === 'selective' && !inheritsProperty(name))) return undefined;
+    const found = own.find((m) => m[1].toUpperCase() === name)?.[2];
+    return found ?? (inherit ? new RegExp(`^#\\+PROPERTY:[ \\t]+${name}[ \\t]+(\\S.*?)[ \\t]*$`, 'im').exec(text)?.[1] : undefined);
+  };
 }
 
 /** The heading with an ID (the new one when it had none) and the tag. `tag` is org-attach-auto-tag, null for none. */

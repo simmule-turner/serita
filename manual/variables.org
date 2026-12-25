@@ -26,7 +26,7 @@ Which holiday categories the Calendar lists: ~general~, ~christian~, ~hebrew~, ~
 ** calendar-latitude
 The latitude, in degrees, for sunrise and sunset. Set it in the init file. Needed by ~%%(diary-sunrise-sunset)~ and ~sunrise-sunset~.
 ** calendar-location-name
-The name of the place for sunrise and sunset, such as Durham, NC. Set it in the init file.
+The name of the place for sunrise and sunset, such as New York, NY. Set it in the init file.
 ** calendar-longitude
 The longitude, in degrees, for sunrise and sunset. West is negative. Set it in the init file.
 ** calendar-time-display-form
@@ -105,6 +105,8 @@ t gives no early warning of a deadline when the entry is scheduled; ~pre-schedul
 How an entry shows that an open child, an earlier entry under an ~:ORDERED:~ heading or an open checkbox blocks: t dims it, ~invisible~ hides it, nil shows it as any other. It counts with ~org-enforce-todo-dependencies~ or ~org-enforce-todo-checkbox-dependencies~ on. Default t. Settings: Blocked entries. In the init file: ~(setq org-agenda-dim-blocked-tasks 'invisible)~.
 ** org-agenda-skip-comment-trees
 nil shows headings that start with COMMENT, and those below them. Default t. Settings: COMMENT trees. In the init file: ~(setq org-agenda-skip-comment-trees nil)~.
+** org-agenda-skip-function-global
+A function, or a quoted form, that every agenda view asks about each entry: nil shows it, a position leaves it out with everything before that position. ~org-agenda-skip-function~ in a custom agenda command does the same for one block or command. Default nil. Settings: Skip function. In the init file: ~(setq org-agenda-skip-function-global 'my-skip-someday)~.
 ** org-agenda-skip-scheduled-delay-if-deadline
 t ignores the delay of a scheduled date (~--2d~) when the entry has a deadline. ~post-deadline~ and a number do the same. Default nil. Settings: Delay, if a deadline. In the init file: ~(setq org-agenda-skip-scheduled-delay-if-deadline t)~.
 ** org-agenda-skip-additional-timestamps-same-entry
@@ -208,7 +210,7 @@ The files the agenda reads, as storage names. A name that ends in / is a folder 
 ** org-agenda-prefix-format
 The start of each agenda line: ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs, ~%T~ last tag. Settings: Agenda line format.
 ** org-agenda-sorting-strategy
-How each view orders its lines: a list such as ~((agenda priority-down time-up) (todo category-up))~, one item for each of agenda, todo, tags and search. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in ~-up~ or ~-down~, and ~category-keep~. Lines the keys leave tied stay in the order the files give them. Settings: Agenda sorting.
+How each view orders its lines: a list such as ~((agenda priority-down time-up) (todo category-up))~, one item for each of agenda, todo, tags and search. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in ~-up~ or ~-down~, and ~category-keep~. ~nil~ sorts nothing. Lines the keys leave tied stay in the order the files give them. Settings: Agenda sorting.
 ** org-agenda-show-current-time-in-grid
 ~t~ shows a line for the current time among the grid's hours. Default: ~t~. Settings: Current time in grid.
 ** org-agenda-use-time-grid
@@ -323,6 +325,8 @@ Packages added to every LaTeX export, after the default packages and before any 
 Functions that change the text just before it is read, after included files, code results and macros are in it. Each gets the backend: ~html~, ~latex~ or ~ascii~. ~org-export-before-parsing-hook~ does the same. In the init file: ~(add-hook 'org-export-before-parsing-functions (lambda (backend) (goto-char (point-max)) (insert "The end.\n")))~.
 ** org-export-before-processing-functions
 Functions that change the text before anything else happens to it, so a macro, an ~#+INCLUDE:~ or an ~#+OPTIONS:~ line they add counts. Each gets the backend: ~html~, ~latex~ or ~ascii~. ~org-export-before-processing-hook~ does the same. In the init file: ~(add-hook 'org-export-before-processing-functions (lambda (backend) (insert "#+OPTIONS: toc:nil\n")))~.
+** org-export-filter-options-functions
+Functions that change the options of an export before it starts. Each gets the options as a property list and the backend, and gives the list to use; nil leaves it as it was. In the init file: ~(add-to-list 'org-export-filter-options-functions (lambda (options backend) (plist-put options :section-numbers nil)))~.
 ** org-export-filter-TYPE-functions
 Functions that change what an export wrote for one kind of element or object: ~org-export-filter-link-functions~ for links, and in the same way body, bold, center-block, clock, code, drawer, entity, example-block, export-block, export-snippet, final-output, fixed-width, footnote-reference, headline, horizontal-rule, inline-src-block, inlinetask, italic, item, keyword, latex-environment, latex-fragment, line-break, node-property, paragraph, plain-list, plain-text, planning, property-drawer, quote-block, radio-target, section, special-block, src-block, statistics-cookie, strike-through, subscript, superscript, table, table-cell, table-row, target, timestamp, underline, verbatim and verse-block. Each function gets the text, the backend and the export's settings, and gives the new text, or nil to leave it. In the init file: ~(add-to-list 'org-export-filter-bold-functions (lambda (text backend info) (when (eq backend 'html) (concat "<mark>" text "</mark>"))))~.
 * Export: ASCII
@@ -483,10 +487,16 @@ t writes blocks such as ~#+BEGIN_aside~, figures and the contents as HTML 5 elem
 t makes ids from ~#+NAME:~, targets and the ID property instead of generated ones. Values: ~t~, ~nil~. Default: ~nil~. Settings: Ids from my names. In the init file: ~(setq org-html-prefer-user-labels t)~.
 ** org-html-inline-images
 nil writes a link to an image instead of the image. Values: ~t~, ~nil~. Default: ~t~. Settings: Images. In the init file: ~(setq org-html-inline-images nil)~.
+** org-html-inline-image-rules
+Which links are images: a list of a link type and an Emacs regexp for the address, in which case does not matter. nil shows only links to image files on the device. Default: ~file~, ~http~ and ~https~ links that end in .avif, .gif, .jpg, .jpeg, .png, .svg or .webp. Settings: Image rules. In the init file: ~(setq org-html-inline-image-rules '(("file" . "\\.png\\'")))~.
 ** org-html-format-inlinetask-function
 The function that writes an inline task. It gets the TODO word, ~todo~ or ~done~, the priority as a character, the title, the tags, the text (nil when there is none) and the export's settings. Default: ~'org-html-format-inlinetask-default-function~. Settings: Inline task function. In the init file: ~(setq org-html-format-inlinetask-function (lambda (todo type priority title tags contents info) (format "<aside><b>%s</b>%s</aside>" title (or contents ""))))~.
 ** org-html-with-latex
 What becomes of LaTeX math. ~tex:~ in ~#+OPTIONS:~ replaces it. Values: ~t~, ~verbatim~, ~nil~. Default: ~t~. Settings: Math. In the init file: ~(setq org-html-with-latex 'verbatim)~.
+** org-html-mathjax-options
+How MathJax shows the formulas of a page. The options are path (the address of the script), scale (~0.8~, ~80~ or ~80%~), align (~left~, ~center~, ~right~), indent, font, overflow, tags (~ams~, ~all~, ~none~: which equations get a number), tagside, tagindent and multlinewidth; font and overflow need MathJax 4, so give its path with them. A line such as ~#+HTML_MATHJAX: scale: 80 align: left~ sets them for one document. Default: the ones shown in Settings. Settings: Math options. In the init file: ~(setq org-html-mathjax-options '((scale "0.8") (align "left")))~.
+** org-html-mathjax-template
+The HTML that loads MathJax, on a page with formulas. ~%PATH~, ~%SCALE~, ~%ALIGN~ and so on stand for the options. Default: the one shown in Settings. Settings: Math scripts. In the init file: ~(setq org-html-mathjax-template "<script async src=\"%PATH\"></script>")~.
 ** org-html-meta-tags
 The meta tags of the head: a list of (label identity content), or a function of the export's settings that gives one. Default: ~'org-html-meta-tags-default~. Settings: Meta tags. In the init file: ~(setq org-html-meta-tags '(("name" "robots" "noindex")))~.
 ** org-html-postamble
@@ -533,6 +543,10 @@ What surrounds an active timestamp. Default: ~"\\textit{%s}"~. Settings: Active 
 t draws table rules with the booktabs package, which you add to LaTeX packages. Values: ~t~, ~nil~. Default: ~nil~. Settings: Booktabs rules. In the init file: ~(setq org-latex-tables-booktabs t)~.
 ** org-latex-caption-above
 What has its caption above: a list of table, image, src-block and special-block, or t for all. Values: ~(table)~, ~t~, ~nil~. Default: ~'(table)~. Settings: Captions. In the init file: ~(setq org-latex-caption-above '(table src-block))~.
+** org-latex-inline-image-rules
+Which links are images, as in ~org-html-inline-image-rules~. A web image stops the export, since LaTeX cannot fetch it; leave ~https~ out of the rules to write its address instead. Default: ~file~ and ~https~ links that end as an image, a PDF, a PostScript file, .tikz or .pgf. Settings: Image rules. In the init file: ~(setq org-latex-inline-image-rules '(("file" . "\\.\\(?:pdf\\|png\\)\\'")))~.
+** org-latex-inputenc-alist
+Other names for the encoding in the line that loads inputenc. ~AUTO~ there is utf8. Default: ~nil~. Settings: Input encodings. In the init file: ~(setq org-latex-inputenc-alist '(("utf8" . "utf8x")))~.
 ** org-latex-images-centered
 nil leaves images at the left. Values: ~t~, ~nil~. Default: ~t~. Settings: Center images. In the init file: ~(setq org-latex-images-centered nil)~.
 ** org-latex-tables-centered
@@ -643,6 +657,12 @@ What TAB does in text that is not a heading or an item: ~t~ indents the line, ~n
 ~t~ lets S-left and S-right select text where Org has no use for them. Default: ~nil~. Settings: Shift-selection.
 ** org-yank-folded-subtrees
 ~t~ leaves a pasted subtree of several lines folded when it goes in at the start of a line and is deeper than the heading above it; ~nil~ leaves it open. Default: ~t~. Settings: Fold a pasted subtree.
+** org-auto-align-tags
+~t~ moves the tags of a heading back to the tags column when the heading changes; ~nil~ leaves them where they are, and new tags follow one space. Default: ~t~. Set it in the init file.
+** org-show-context-detail
+What shows around a match of a sparse tree: ~minimal~, ~local~, ~ancestors~, ~ancestors-full~, ~lineage~, ~tree~ or ~canonical~, each showing more than the one before. A list sets it for ~occur-tree~ (C-c / r, t, d, b, a and D), ~tags-tree~ (C-c / m and p) and ~default~. Default: ~ancestors~. Set it in the init file.
+** org-special-ctrl-a/e
+~t~ makes C-a stop at the start of a heading's or list item's text, and C-e at the end of a heading's title before its tags; the key again goes to the edge of the line. ~reversed~ goes to the edge first. A pair such as ~(t . reversed)~ sets C-a and C-e apart. Default: ~nil~. Set it in the init file.
 ** org-tags-column
 The column the tags of a heading are aligned to; negative aligns the last character. Settings: Tag column.
 * Links and footnotes

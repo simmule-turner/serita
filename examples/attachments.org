@@ -15,8 +15,32 @@ This heading already has its folder, data/meeting-notes (the DIR property), with
 
 A picture shows in the Outline view: [[attachment:whiteboard.jpg]]
 
+Menu, Export writes both links with the path of the folder, data/meeting-notes/agenda.pdf, so the page finds the files beside it.
+
 * Keys in the menu
-a attach files, c copy, m move, l link, p photo or video, r record audio, u from a URL, n new text file, b attach a buffer, O open in the app, o open, x download, f Folder view, d delete one, D delete all, s set DIR, S unset DIR, z sync the tag.
+Press C-c C-a on Meeting notes, then a key:
+|-----+-------------------------+--------------------------------------------------|
+| Key | Does                    | Try                                              |
+|-----+-------------------------+--------------------------------------------------|
+| a   | attaches files          | pick a photo; a link to it can go in the text    |
+| c   | copies a file in        | the original stays where it was                  |
+| m   | moves a file in         | it asks before it deletes the original           |
+| l   | links to a file         | the file stays outside the folder                |
+| p   | takes a photo or video  | the whiteboard after a meeting                   |
+| r   | records audio           | a spoken note                                    |
+| u   | fetches from a URL      | https://orgmode.org/ when the site allows it     |
+| n   | makes a new text file   | todo.txt: type, then C-x C-s creates it          |
+| b   | attaches an open buffer | another tab, under a name you give               |
+| o   | opens one               | agenda.pdf in the browser's viewer               |
+| O   | opens one in the app    | todo.txt in a tab                                |
+| x   | downloads one           | whiteboard.jpg                                   |
+| f   | opens the Folder view   | tick two files, then Copy to another heading     |
+| d   | deletes one             | todo.txt                                         |
+| D   | deletes all             | the whole folder; it asks first                  |
+| s   | sets DIR                | data/other for a folder of your choice           |
+| S   | unsets DIR              | asks what to do with the files                   |
+| z   | syncs the tag           | after files were added or removed outside Serita |
+|-----+-------------------------+--------------------------------------------------|
 
 * A heading with its own folder
 :PROPERTIES:

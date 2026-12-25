@@ -14,7 +14,7 @@ const MENU = `(defun my-goto-olp (file &rest path) (find-file file) (goto-char (
     ("Submenu"
      ["Upper" upcase-region :enable (use-region-p)]
      ["Gone" nil :visible nil])
-    ["Current" (my-goto-olp "home.org" "Bag" "Health" (format-time-string "%Y-%m"))]))`;
+    ["Current" (my-goto-olp "home.org" "Lists" "House" (format-time-string "%Y-%m"))]))`;
 
 test('easy-menu-define: rows, separators, submenus and keywords', () => {
   const { items } = parseExtraMenu(MENU);
@@ -31,10 +31,10 @@ test('a menu without a name is an error', () => {
 test('a function that opens a file and finds an outline path: find-file asks for the file, then the point is the heading', () => {
   const { forms } = parseExtraMenu(MENU);
   const files = new Map();
-  const form = readForms('(my-goto-olp "home.org" "Bag" "Health" (format-time-string "%Y-%m"))')[0];
+  const form = readForms('(my-goto-olp "home.org" "Lists" "House" (format-time-string "%Y-%m"))')[0];
   let r;
   for (let i = 0; i < 3 && !r; i++) {
-    try { r = makeLisp(forms, { files, now: new Date(Date.UTC(2026, 10, 26)) }).run(form); } catch (e) { if (e instanceof NeedFile) files.set(e.file, '* Bag\n** Health\n*** 2026-10\n*** 2026-11\n'); else throw e; }
+    try { r = makeLisp(forms, { files, now: new Date(Date.UTC(2026, 10, 26)) }).run(form); } catch (e) { if (e instanceof NeedFile) files.set(e.file, '* Lists\n** House\n*** 2026-10\n*** 2026-11\n'); else throw e; }
   }
   assert.equal(r.file, 'home.org');
   assert.equal(r.text.slice(r.point - 1).split('\n')[0], '*** 2026-11');
@@ -42,8 +42,8 @@ test('a function that opens a file and finds an outline path: find-file asks for
 
 test('a missing outline path names the level', () => {
   const { forms } = parseExtraMenu(MENU);
-  const files = new Map([['home.org', '* Bag\n']]);
-  assert.throws(() => makeLisp(forms, { files }).run(readForms('(my-goto-olp "home.org" "Bag" "Health")')[0]), /Heading not found on level 2: Health/);
+  const files = new Map([['home.org', '* Lists\n']]);
+  assert.throws(() => makeLisp(forms, { files }).run(readForms('(my-goto-olp "home.org" "Lists" "House")')[0]), /Heading not found on level 2: House/);
 });
 
 test('capture menu: groups, members and keys', () => {

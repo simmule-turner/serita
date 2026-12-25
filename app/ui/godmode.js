@@ -5,7 +5,7 @@ import { h } from './dom.js';
 /**
  * @param {{ card: HTMLElement, button: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
  */
-export function createGodScreen({ card, button, pad, store, label, send, toggle, press, toggleKeyboard, editField }) {
+export function createGodScreen({ card, button, pad, store, label, send, toggle, press, toggleKeyboard, padKey }) {
   const noFocus = (e) => e.preventDefault(); // pressing here must not open or close the on-screen keyboard
   button.onpointerdown = noFocus;
   button.onmousedown = noFocus;
@@ -31,8 +31,11 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
     at_('gk', kbd, 36, 52), at_('gk', key('Tab', 'Tab'), 71, 52), at_('gk', key('←', 'ArrowLeft', 'Left'), 108, 52), at_('gk', key('→', 'ArrowRight', 'Right'), 153, 52), at_('gk', sBtn, 198, 52), at_('gk', gBtn, 234, 52),
   ];
   keys[0].classList.add('w32'); keys[1].classList.add('w33'); keys[4].classList.add('w32'); keys[5].classList.add('w32');
-  // c` (edit the field): one tap for the C-c ` that takes several on a phone; the pad shows it only while the cursor is in a table
-  const edit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Edit field', title: 'Edit field (C-c `)', hidden: true, onpointerdown: noFocus, onmousedown: noFocus, onclick: () => editField?.() }, 'c`'), 180, 6);
+  // One key that follows the cursor: c` (edit the field) in a table, ct (the TODO state) on a heading, cc (C-c C-c) on a checkbox, a source block or a #+ line. It is one tap
+  // for a sequence that takes several on a phone, and is hidden anywhere else.
+  const PLACES = { table: ['c`', 'Edit field', 'Edit field (C-c `)'], heading: ['ct', 'TODO state', 'TODO state (C-c C-t)'], act: ['cc', 'Act on this line', 'Act on this line (C-c C-c)'] };
+  let place_ = null;
+  const edit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Edit field', title: 'Edit field (C-c `)', hidden: true, onpointerdown: noFocus, onmousedown: noFocus, onclick: () => padKey(place_) }, 'c`'), 180, 6);
   // C-g (quit) sits left of the up arrow, in a block of its own that mirrors the one of c` on the right
   const quit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Quit (C-g)', title: 'Quit (C-g)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => send('C-g') }, 'C-g'), 82, 6);
   const extBlue = h('span', { class: 'gb ext', hidden: true });
@@ -76,8 +79,14 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
       if (!on) { card.hidden = true; setShift(false); } else requestAnimationFrame(layout);
       gBtn.classList.remove('on');
     },
-    /** The c` key and the corner it sits in show while the cursor is in a table. */
-    cellKey(on) { edit.hidden = extBlue.hidden = extDark.hidden = !on; },
+    /** The key for the place of the cursor ('table', 'heading' or 'act'), and the corner it sits in; null hides both. */
+    placeKey(place) {
+      edit.hidden = extBlue.hidden = extDark.hidden = place === null;
+      if (place === null || place === place_) return;
+      place_ = place;
+      const [text, name, title] = PLACES[place];
+      edit.textContent = text; edit.setAttribute('aria-label', name); edit.title = title;
+    },
     /** g on the pad lights while Meta is waiting for the next key. */
     armed(on) { gBtn.classList.toggle('on', on); },
     showButton(show) { button.hidden = !show; },

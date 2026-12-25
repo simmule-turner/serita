@@ -3,6 +3,7 @@
 // the text carry the file, the line and the parts, so a screen can draw them as rows. No DOM here.
 // Written from the Org manual's description and observed Emacs results; no Emacs or Org source was read.
 
+import { lispSkip } from './agenda-skip.js';
 import { prioRank } from './priority.js';
 import { emacsRegexp } from './regexp.js';
 import { sortItems, usesDefault, keysFor } from './agenda-sort.js';
@@ -96,8 +97,12 @@ const KIND_RANK = { scheduled: 0, deadline: 1, range: 1.5, stamp: 2 };
 const urgency = (e) => (e.kind === 'scheduled' ? e.late + 1 : e.kind === 'deadline' && e.late > 0 ? e.late / (e.late + 1) : e.late);
 const prioOf = (e) => prioRank(e.priority);
 
+/** org-agenda-skip-function-global as a function of a heading, or null. */
+const globalSkip = (rules, tags = false) => (rules['org-agenda-skip-function-global'] ? lispSkip(rules['org-agenda-skip-function-global'], { value: true, fold: tags }) : null);
+
 /** Every heading of every file as the pieces the views use. */
-function headings(files, archived = false, skip = null, want = () => true, rules = DEFAULT_RULES) {
+function headings(files, archived = false, skip = null, want = () => true, rules = DEFAULT_RULES, tags = false) {
+  const everywhere = globalSkip(rules, tags);
   const comments = !rules['org-agenda-skip-comment-trees'];
   const out = [];
   files.forEach((f, fi) => {
@@ -114,9 +119,10 @@ function headings(files, archived = false, skip = null, want = () => true, rules
       if (skipped || h.line < skipUntil || (f.within && (h.line < f.within.from || h.line >= f.within.to))) continue; // org-agenda-set-restriction-lock
       const own = [];
       for (let i = h.line + 1; i < h.bodyEnd; i++) own.push(lines[i].text);
-      const hd = { file: fi, category: categoryOf(h), line: h.line, h: h.comment ? Object.assign(Object.create(h), { title: `COMMENT ${h.title}`.trimEnd() }) : h, a, own, text: f.text, lines, order: out.length };
-      const what = skip && want(hd) ? skip(hd) : null;
-      if (what === 'subtree') skipUntil = h.end;
+      const hd = { file: fi, category: categoryOf(h), line: h.line, h: h.comment ? Object.assign(Object.create(h), { title: `COMMENT ${h.title}`.trimEnd() }) : h, a, own, text: f.text, lines, order: out.length, name: f.name };
+      const asked = (everywhere || skip) && want(hd);
+      const what = (asked && everywhere ? everywhere(hd) : null) ?? (asked && skip ? skip(hd) : null);
+      if (what === 'subtree') skipUntil = h.end; else if (typeof what === 'number') skipUntil = what;
       if (what) continue;
       out.push(hd);
     }
@@ -230,15 +236,16 @@ export function skipFunction(which, conditions, fold = true) {
   const region = (hd) => hd.lines.slice(hd.line, which === 'subtree' ? hd.h.end : hd.h.bodyEnd).map((l) => l.text).join('\n');
   const has = (re) => (hd) => re.test(region(hd));
   const tests = conditions.map(({ kind, arg }) => {
-    const todo = (hd) => {
-      const kw = hd.h.todo;
+    const keyword = (h, hd) => {
+      const kw = h.todo;
       if (!kw) return false;
       if (arg === undefined) return false;
-      if (arg === 'todo') return !done(hd);
-      if (arg === 'done') return done(hd);
+      if (arg === 'todo' || arg === 'done') return hd.a.todo.done.includes(kw) === (arg === 'done');
       if (arg === 'any') return true;
       return arg.includes(kw);
     };
+    // of a subtree, every heading in it counts, as the region Emacs searches (0.1.250 sk-05)
+    const todo = (hd) => (which === 'subtree' ? hd.a.heads.filter((h) => h.line >= hd.line && h.line < hd.h.end) : [hd.h]).some((h) => keyword(h, hd));
     if (kind === 'todo') return todo;
     if (kind === 'nottodo') return (hd) => !todo(hd);
     const re = { scheduled: /SCHEDULED:[ \t]*[<[]/, deadline: /DEADLINE:[ \t]*[<[]/, timestamp: /[<[]\d{4}-\d\d-\d\d/ }[kind.replace(/^not/, '')];
@@ -312,7 +319,18 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
       }
     }
   };
-  const heads = headings(files, archived, skip, (hd) => hd.own.some((l) => /<(?:[^>]*\d{4}-\d\d-\d\d|%%\()/.test(l)) || /<\d{4}-\d\d-\d\d/.test(hd.lines[hd.line].text), rules); // the function is asked at each heading that holds a date
+  // Lisp of the user's own runs at the line that puts the entry in the agenda, once for each kind of line
+  const asks = [globalSkip(rules), skip?.lisp ? skip : null].filter(Boolean);
+  const plain = asks.length ? { ...rules, 'org-agenda-skip-function-global': null } : rules;
+  const left = (hd, kind, line) => asks.some((f) => f(hd, kind, line, Math.max(0, kind === 'stamp' ? hd.lines[line].text.search(/<(?:\d{4}-|%%)/) : 0)) !== null);
+  const leftOut = (hd, kind) => {
+    if (!asks.length) return false;
+    if (kind !== 'stamp') return left(hd, kind, hd.line + 1);
+    const from = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? 2 : 1;
+    for (let l = hd.line; l < hd.h.bodyEnd; l = l === hd.line ? hd.line + from : l + 1) if (/<\d{4}-\d\d-\d\d|<%%\(/.test(hd.lines[l].text)) return left(hd, kind, l);
+    return false;
+  };
+  const heads = headings(files, archived, skip?.lisp ? null : skip, (hd) => hd.own.some((l) => /<(?:[^>]*\d{4}-\d\d-\d\d|%%\()/.test(l)) || /<\d{4}-\d\d-\d\d/.test(hd.lines[hd.line].text), plain); // the function is asked at each heading that holds a date
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
     const planned = [...plan.matchAll(PLAN)].map((m) => ({ word: m[1], st: parseStamp(m[2]) })).filter((x) => x.st?.active);
@@ -330,6 +348,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
     const dueOn = new Set(); // the days this heading's deadline shows on
     const putDue = (d, e) => { if (wantsKind(rules, 'deadline', !!e.time)) dueOn.add(key(d)); put(d, e); };
     for (const { word, st: given } of [...planned].sort((x, y) => (x.word === 'DEADLINE' ? 0 : 1) - (y.word === 'DEADLINE' ? 0 : 1))) {
+      if (leftOut(hd, word)) continue;
       const st = latest(hd, given);
       if (word === 'SCHEDULED') {
         if (done(hd) && rules['org-agenda-skip-scheduled-if-done']) continue;
@@ -368,6 +387,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
     }
     if (rules['org-agenda-include-inactive-timestamps']) inactive(hd, plan ? 1 : 0);
     if (done(hd) && rules['org-agenda-skip-timestamp-if-done']) continue;
+    if (leftOut(hd, 'stamp')) continue;
     const stamped = new Set(); // org-agenda-skip-additional-timestamps-same-entry: an entry shows once a day for its plain timestamps
     const another = (d) => !(rules['org-agenda-skip-additional-timestamps-same-entry'] && stamped.has(key(d))) && !!stamped.add(key(d));
     // A timestamp in the headline shows the heading on its day, with the stamp taken out of the text.
@@ -431,9 +451,12 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
   // Sexp lines (%%(...)) in the agenda files show on their day with the file's category, with no time or label
   files.forEach((f, i) => {
     if (!f.text.includes('%%(')) return;
+    const every = headings(files, archived, null, () => true, plain).filter((x) => x.file === i);
     for (const e of diaryEntries(f.text, { y: from.getUTCFullYear(), m: from.getUTCMonth() + 1, d: from.getUTCDate() }, days, { sexpOnly: true })) {
       if (f.within && (e.line < f.within.from || e.line >= f.within.to)) continue;
-      for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: i, line: e.line, category: f.category, todo: null, priority: null, title: l.text, tags: [], itags: [], effort: null, text: l.text, done: false, kind: 'sexp', label: '', clock: l.time ? timeLabel(l) : '', late: 0, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
+      const hd = every.filter((x) => x.file === i && x.line < e.line).pop();
+      if (hd && left(hd, 'sexp', e.line)) continue;
+      for (const l of agendaLines(e.text)) put(utc(e.y, e.m, e.d), { file: i, line: e.line, category: hd?.category ?? f.category, todo: null, priority: null, title: l.text, tags: hd ? base(hd).tags : [], itags: hd ? base(hd).itags : [], effort: null, text: l.text, done: false, kind: 'sexp', label: '', clock: l.time ? timeLabel(l) : '', late: 0, time: l.time, quiet: e.quiet, birthday: isBirthday(l.text) });
     }
   });
   // <%%(sexp)> timestamps in a headline, a body line or after SCHEDULED/DEADLINE show the heading on each day the sexp holds.
@@ -455,6 +478,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
   };
   for (const hd of heads) {
     const plan = hd.own.length && /^\s*(?:CLOSED|DEADLINE|SCHEDULED):/.test(hd.own[0]) ? hd.own[0] : '';
+    if (!asks.length || !hd.text.includes('<%%(')) { /* nothing to ask, or nothing to show */ } else if (sexpStamps(plan).length ? leftOut(hd, /DEADLINE:\s*<%%/.test(plan) ? 'DEADLINE' : 'SCHEDULED') : leftOut(hd, 'stamp')) continue;
     const head = sexpStamps(hd.h.title);
     let shown = hd.h.title;
     for (const st of [...head].reverse()) { const c = clockOf(st.rest); if (c) shown = shown.slice(0, st.start) + shown.slice(st.start, st.end).replace(c.text, '') + shown.slice(st.end); }
@@ -496,7 +520,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
     }
   }
   // Log mode: what was closed, clocked and changed state on each day (org-agenda-log-mode-items)
-  if (log) for (const hd of headings(files, archived, skip, () => true, rules)) for (const e of logEntries(hd.own, log)) byDay.get(key(e.date))?.push({ ...(e.note ? titled(hd, `${hd.h.title} - ${e.note}`) : base(hd)), ...e, ts: e.date, clock: e.time ? timeLabel(e) : '', late: 1e5 }); // a log entry with no time of day comes before the other untimed ones
+  if (log) for (const hd of headings(files, archived, skip?.lisp ? null : skip, () => true, plain).filter((x) => !asks.length || !logEntries(x.own, log).length || !left(x, 'log', x.line + 1))) for (const e of logEntries(hd.own, log)) byDay.get(key(e.date))?.push({ ...(e.note ? titled(hd, `${hd.h.title} - ${e.note}`) : base(hd)), ...e, ts: e.date, clock: e.time ? timeLabel(e) : '', late: 1e5 }); // a log entry with no time of day comes before the other untimed ones
   const lines = [];
   const weeks = (a, b) => `W${two(weekOf(a))}-W${two(weekOf(b))}`;
   const name = typeof span === 'number' ? ({ 1: 'Day', 7: 'Week', 14: 'Fortnight' }[span] ?? `${span} days`) : span[0].toUpperCase() + span.slice(1);
@@ -587,7 +611,7 @@ export function tagsView(files, { match, todoOnly = false, filter = null, prefix
   const fits = (hd) => !(todoOnly && (!hd.h.todo || done(hd) || (rules['org-agenda-tags-todo-honor-ignore-options'] && ignored(planDays(hd, today, rules), rules)))) && matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category);
   const below = rules['org-tags-match-list-sublevels'];
   const covered = new Map();
-  for (const hd of headings(files, archived, skip, fits, rules)) {
+  for (const hd of headings(files, archived, skip, fits, rules, true)) {
     if (!fits(hd)) continue;
     if (!below && hd.line < (covered.get(hd.file) ?? 0)) continue; // org-tags-match-list-sublevels nil: nothing below a heading that is listed
     covered.set(hd.file, Math.max(covered.get(hd.file) ?? 0, hd.h.end));
@@ -615,7 +639,7 @@ export function stuckView(files, { spec = DEFAULT_STUCK, filter = null, prefix =
   if (!words.length && !tagList.length && !regexp) throw new Error('Missing information to identify unstuck projects');
   const rx = regexp ? emacsRegexp(regexp, false) : null;
   const found = [];
-  for (const hd of headings(files, archived, null, () => true, rules)) {
+  for (const hd of headings(files, archived, null, () => true, rules, true)) {
     if (!matcher(match, hd.a)(hd.h, files[hd.file].text, hd.category)) continue;
     const inside = hd.a.heads.filter((x) => x.line >= hd.h.line && x.line < hd.h.end);
     // a keyword counts as the text it is, at the start of a heading: "*" stands for every open state of the file

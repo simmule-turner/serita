@@ -2,6 +2,7 @@
 // C-c ' edit buffer and the export preparation. The work itself is core/babel.js; this wires it to the buffer, the sheets and storage.
 import * as babel from '../../core/babel.js';
 import { makeLisp } from '../../core/elisp.js';
+import { mapsEntries } from '../../core/lisp-files.js';
 import { indentOf } from '../../core/lisp-indent.js';
 
 const PREVIEW_LINES = 6;
@@ -25,9 +26,11 @@ export function createBabel(d) {
       h('div', { class: 'row' }, h('button', { onclick: () => close(false) }, 'No'), h('button', { class: 'primary', onclick: () => close(true) }, 'Yes')));
   }).then((v) => v === true);
 
-  const ctx = () => { const b = currentBuffer(); return { lisp, ask, confirm: setting('org-confirm-babel-evaluate') !== 'nil', buffer: { name: b.title ?? null, file: b.name ?? null, modified: Boolean(b.dirty), readOnly: Boolean(b.readOnly) } }; };
+  const ctx = () => { const b = currentBuffer(); return { lisp, files: reach, ask, confirm: setting('org-confirm-babel-evaluate') !== 'nil', buffer: { name: b.title ?? null, file: b.name ?? null, modified: Boolean(b.dirty), readOnly: Boolean(b.readOnly) } }; };
   const apply = (b, r) => { if (r.message) message(r.message); if (r.text !== undefined && r.text !== b.text) session.apply(b.id, { text: r.text }); };
-  const guard = async (b, f) => { try { apply(b, await f()); return true; } catch (e) { failure(e); return true; } };
+  let reach = null; // the files Lisp can go through, while a command runs
+  let maps = false; // whether a block has called org-map-entries: a function defined then can be called by any later one
+  const guard = async (b, f) => { try { maps ||= mapsEntries(b.text); apply(b, await d.runLisp(maps ? `org-map-entries\n${b.text}` : '', async (files) => { reach = files; try { lisp.setBuffer(b.text, d.cursorOffset() + 1, ctx().buffer); return await f(); } finally { reach = null; } })); return true; } catch (e) { failure(e); return true; } };
 
   /** C-c C-c: runs what is at the cursor. Resolves to false when there is nothing to run there (the key then does what it did before). */
   function ctrlCC() {
@@ -287,12 +290,12 @@ export function createBabel(d) {
     return out;
   }
   /** The text an export reads: blocks marked :exports both or results are run (after the question) and their results written in. */
-  async function prepareExport(text, origin = []) {
+  async function prepareExport(text, origin = [], files = null) {
     if (!/#\+(?:begin_src|call:)|src_|call_/i.test(text)) { origin.length = 0; text.split('\n').forEach((_, i) => origin.push(i)); return text; }
     let memo = { text: null, set: null };
     const skip = (t, i) => { if (memo.text !== t) memo = { text: t, set: noexport(t) }; return memo.set.has(i); };
-    return babel.prepareExport(text, ctx(), skip, origin);
+    return babel.prepareExport(text, { ...ctx(), files }, skip, origin);
   }
 
-  return { gotoBlock, gotoResult, checkBlock, openResult, viewInfo, showHash, insertHeaderArg, tangleFile, ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, detangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
+  return { mapsEntries: () => maps, gotoBlock, gotoResult, checkBlock, openResult, viewInfo, showHash, insertHeaderArg, tangleFile, ctrlCC, executeBlock, executeBuffer, executeSubtree, removeResult, expand, demarcate, tab, tangle, detangle, editSpecial, inEdit, finishEdit, abandonEdit, forget, edits: editIds, prepareExport };
 }

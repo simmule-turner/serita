@@ -4,6 +4,7 @@ import { diaryFunctions } from './calendars.js';
 import { readForms, isSym } from './lisp-read.js';
 import { emacsRegexp } from './regexp.js';
 import { weather, weatherLine } from './weather.js';
+import { phaseOn } from './moon.js';
 import { sunriseSunset, sunTimes, timeString, localZone, where } from './solar.js';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -232,6 +233,7 @@ export function ev(form, date, env = new Map()) {
     case 'solar-sunrise-sunset-string': { const [m, dd, yy] = val(0); return where.lat === null || where.lon === null ? null : sunriseSunset({ y: yy, m, d: dd }, { lat: where.lat, lon: where.lon, zone: localZone, place: where.name }); }
     case 'solar-time-string': return timeString(val(0), val(1));
     case 'org-weather': return weather.snapshot && absDay(y, mo, d) === absDay(now.date().getFullYear(), now.date().getMonth() + 1, now.date().getDate()) ? weatherLine(weather.snapshot, weather.options) : null;
+    case 'diary-lunar-phases': return phaseOn({ y, m: mo, d });
     case 'diary-sunrise-sunset': return where.lat === null || where.lon === null ? null : sunriseSunset({ y, m: mo, d }, { lat: where.lat, lon: where.lon, zone: localZone, place: where.name });
     case 'diary-remind': {
       const inner = unquote(args[0]); const days = val(1);

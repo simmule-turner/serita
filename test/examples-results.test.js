@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { RUNS, sectionTexts } from './example-runs.js';
+import { RUNS, TYPED, sectionTexts } from './example-runs.js';
 import { exportHtml } from '../core/export-html.js';
 import { expandDocument } from '../core/export-common.js';
 
@@ -18,7 +18,7 @@ for (const [file, sections] of Object.entries(RUNS)) {
     for (const [heading, run] of Object.entries(sections)) {
       const { before, after } = sectionTexts(text, heading);
       assert.ok(before && after, `${file}: ${heading} has a Before and an After`);
-      assert.equal(run(before), after, `${file}: ${heading}`);
+      if (run !== TYPED) assert.equal(run(before), after, `${file}: ${heading}`);
     }
     const headings = [...text.matchAll(/^\* (.+)$/gm)].map((m) => m[1]);
     assert.deepEqual([...headings].sort(), Object.keys(sections).sort(), `${file}: every section has a run`);

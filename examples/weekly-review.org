@@ -25,6 +25,8 @@ In the agenda, Mark some entries, then Act on N:
 - Schedule :: gives them all one date; ~++1w~ moves each entry's own date a week later.
 - Archive to sibling :: moves each under an Archive heading beside it.
 - Refile :: moves them all under one heading you choose.
+- Keep marks :: leaves them marked for another action.
+- Run a function :: runs a function at each heading. Type ~(lambda () (org-set-property "Reviewed" "yes"))~ to give each a property.
 * The agenda's other keys
 Put the cursor on Plan the week and press C-c C-x <, then C-c a a: only that task shows. C-c C-x > lifts the limit. In the agenda:
 |--------+-------------------------------------------------|
@@ -35,7 +37,7 @@ Put the cursor on Plan the week and press C-c C-x <, then C-c a a: only that tas
 | F      | a pane shows each entry in its file; o closes it |
 | A t    | adds the TODO list below the agenda             |
 | M-down | moves the line down until you press r           |
-| H, M   | the holidays, and the phases of the moon        |
+| H, M   | the holidays, and the moon with its eclipses    |
 | i w    | adds a weekly diary entry (needs a diary file)  |
 |--------+-------------------------------------------------|
 
@@ -76,6 +78,21 @@ Here the TODO block shows only entries without a schedule:
       '(("u" "Unscheduled"
          ((todo "TODO" ((org-agenda-skip-function '(org-agenda-skip-entry-if 'scheduled 'deadline)))))))))
 #+end_src
+A function of your own can decide too. It gives nil to show an entry, or the position where the view goes on. This one, from the init file, shows only the first open task of each project:
+#+begin_src emacs-lisp
+(defun my-skip-all-but-first ()
+  "Leave an entry out when an earlier one beside it is still open."
+  (let ((open nil) (end (save-excursion (org-end-of-subtree t))))
+    (save-excursion
+      (while (org-goto-sibling t)
+        (when (equal (org-get-todo-state) "TODO") (setq open t))))
+    (when open end)))
+(setq org-agenda-custom-commands
+      '(("1" "First tasks"
+         ((todo "TODO" ((org-agenda-skip-function 'my-skip-all-but-first)))))))
+#+end_src
+To leave entries out of every view, set ~org-agenda-skip-function-global~ to the function.
+
 A stuck block lists the projects that have no next action. ~org-stuck-projects~ says what a project is and what keeps it moving: a match, the TODO keywords, the tags and a regexp. Here every heading tagged PROJECT is one, and a NEXT item anywhere below it keeps it off the list:
 #+begin_src emacs-lisp
 (setq org-stuck-projects '("+PROJECT/-DONE" ("NEXT") nil ""))

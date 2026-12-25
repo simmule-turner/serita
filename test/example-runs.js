@@ -72,6 +72,9 @@ const holidays = (which) => (text) => {
 
 const datetree = (opts, date) => (text) => ensureDay(text, date, opts).text;
 
+/** Sections that are typed key by key in a browser instead (test/browser/editing-keys.mjs). */
+export const TYPED = 'typed in the browser';
+
 export const RUNS = {
   'todo-states.org': {
     'A repeating task': done(),
@@ -103,6 +106,15 @@ export const RUNS = {
     'A keyword': match('/NEXT'),
   },
   'editing.org': {
+    'Copy a column of text': TYPED,
+    'Put the same text on several lines': TYPED,
+    'Repeat an edit with a keyboard macro': TYPED,
+    'Count with a macro': TYPED,
+    'Keep text in a register': TYPED,
+    'Come back to a place': TYPED,
+    'Let a macro ask before each change': TYPED,
+    'Correct a macro step by step': TYPED,
+    'Collect pieces in one register': TYPED,
     'Promote a heading': (t) => textOf(changeLevel(t, 2, -1, true)),
     'Demote a heading': (t) => textOf(changeLevel(t, 2, 1, true)),
     'Move a subtree up': (t) => textOf(moveSubtree(t, 2, -1)),

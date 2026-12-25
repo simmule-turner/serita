@@ -110,6 +110,8 @@ function items(x) {
 const listItems = (x) => (x === null || (Array.isArray(x) && !x.vector) ? x ?? [] : wrongType('listp', x));
 const intArg = (x) => (isInt(x) ? Number(x) : wrongType('integerp', x));
 const numArg = (x) => (isNum(x) ? x : wrongType('number-or-marker-p', x));
+/** A string, or a symbol, which counts as its name: nil is "nil". */
+const nameArg = (x) => (x === null ? 'nil' : x === true ? 't' : isSym(x) ? x.sym : strArg(x));
 const strArg = (x) => (typeof x === 'string' ? x : wrongType('stringp', x));
 const fromSeqLike = (like, a) => (isVec(like) ? vec(a) : typeof like === 'string' ? String.fromCodePoint(...a) : nilIf(a));
 
@@ -333,7 +335,7 @@ export function makeLib({ callFn, folding }) {
     string: (...c) => String.fromCodePoint(...c.map(intArg)), 'char-to-string': (c) => String.fromCodePoint(intArg(c)), 'string-to-char': (s) => (strArg(s) === '' ? 0 : s.codePointAt(0)), 'make-string': (n, c) => String.fromCodePoint(intArg(c)).repeat(intArg(n)),
     'string-to-list': (s) => nilIf(chars(strArg(s))), 'string-to-vector': (s) => vec(chars(strArg(s))),
     upcase: caseOf((s) => s.toUpperCase()), downcase: caseOf((s) => s.toLowerCase()), capitalize: caseOf(capitalize), 'upcase-initials': caseOf((s) => s.replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (all, p, c) => p + c.toUpperCase())),
-    'string=': (a, b) => strArg(a) === strArg(b), 'string-equal': (a, b) => strArg(a) === strArg(b), 'string<': (a, b) => strArg(a) < strArg(b), 'string-lessp': (a, b) => strArg(a) < strArg(b), 'string>': (a, b) => { const y = strArg(b); return strArg(a) > y; }, 'string-greaterp': (a, b) => { const y = strArg(b); return strArg(a) > y; }, // string> is string< with the arguments turned round, so a wrong second argument is the one that is named
+    'string=': (a, b) => nameArg(a) === nameArg(b), 'string-equal': (a, b) => nameArg(a) === nameArg(b), 'string<': (a, b) => strArg(a) < strArg(b), 'string-lessp': (a, b) => strArg(a) < strArg(b), 'string>': (a, b) => { const y = strArg(b); return strArg(a) > y; }, 'string-greaterp': (a, b) => { const y = strArg(b); return strArg(a) > y; }, // string> is string< with the arguments turned round, so a wrong second argument is the one that is named
     'string-equal-ignore-case': (a, b) => strArg(a).toLowerCase() === strArg(b).toLowerCase(), 'char-equal': (a, b) => String.fromCodePoint(a).toLowerCase() === String.fromCodePoint(b).toLowerCase(),
     'string-prefix-p': (p, t, ic) => (truthy(ic) ? strArg(t).toLowerCase().startsWith(strArg(p).toLowerCase()) : strArg(t).startsWith(strArg(p))), 'string-suffix-p': (p, t, ic) => (truthy(ic) ? strArg(t).toLowerCase().endsWith(strArg(p).toLowerCase()) : strArg(t).endsWith(strArg(p))),
     'string-search': (needle, hay, start = 0) => { const i = strArg(hay).indexOf(strArg(needle), start ?? 0); return i < 0 ? null : [...hay.slice(0, i)].length; },

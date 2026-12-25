@@ -13,6 +13,18 @@ To save a web page from your phone, share it to Serita in the browser and use a 
 | Date | Item |
 |------+------|
 
+* Lisp in a template
+A function of your init file can look in other files. This template starts a weekly plan with every open task of the agenda files, each with a check box:
+#+begin_src emacs-lisp
+(defun my-open-tasks ()
+  (mapconcat (lambda (title) (concat "- [ ] " title))
+             (org-map-entries (lambda () (org-get-heading t t t t)) "/!" 'agenda)
+             "\n"))
+(setq org-capture-templates
+      '(("p" "Weekly plan" entry (file+headline "capture.org" "Inbox")
+         "* Plan for %t\n%(my-open-tasks)\n%?")))
+#+end_src
+
 * Date trees and clocks
 In config.org, the group "w" has Meeting, which files under today's year, month and day headings (made when missing, in order) and clocks while you write it (~:clock-in t~), and Weekly note, which files under ISO week headings. Press C-c c, then w, then m. The headings below are what a meeting captured on 2026-11-26 leaves.
 

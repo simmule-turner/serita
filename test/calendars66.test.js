@@ -28,9 +28,10 @@ for (const s of [...fx.sweeps, ...fx67.sweeps]) {
 }
 
 test('Sabbath candle lighting at a place is eighteen minutes before sunset', () => {
-  Object.assign(where, { lat: 35.994, lon: -78.8986, name: 'Durham' });
+  Object.assign(where, { lat: 40.7128, lon: -74.006, name: 'New York' });
   try {
     assert.deepEqual(run(fx.candles.call, 'x', fx.candles.start, fx.candles.days, fx.candles.step), fx.candles.expect);
+    assert.deepEqual(run(fx.candles.call, 'x', [6, 19, 2026], 1, 1), [[6, 19, 2026, '8:11pm (EDT) Sabbath candle lighting']]); // conformance 0.1.252 ny-00
   } finally {
     Object.assign(where, { lat: null, lon: null, name: null });
   }

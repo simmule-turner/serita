@@ -43,6 +43,48 @@ Plain text export (Format, Plain text) draws the table below with dashes[fn:1] a
 
 [fn:1] Footnotes come at the end.
 
+* Language
+~#+LANGUAGE:~ sets the language of the words an export adds: Table of Contents, Table 1, Figure 1, Footnotes. Put it at the top of the file:
+#+begin_example
+,#+LANGUAGE: fr
+#+end_example
+Exported with that line, the table below is headed /Tableau 1 :/ and the contents /Table des matières/. Settings, Emacs, Export: General, Language sets it for every file (~org-export-default-language~).
+
+#+CAPTION: Prices
+| Item  | Price |
+|-------+-------|
+| Apple |  0.40 |
+
+|----------+------+-------+-----------|
+| Language | Code | Code  | Language  |
+|----------+------+-------+-----------|
+| German   | de   | nl    | Dutch     |
+| Spanish  | es   | pt_BR | Brazilian |
+| French   | fr   | ru    | Russian   |
+| Italian  | it   | ja    | Japanese  |
+|----------+------+-------+-----------|
+
+Plain text in ASCII has no letters for Russian or Japanese, so those exports use the English words; choose UTF-8 on the Export sheet for them.
+
+* Symbols
+A name after a backslash is a symbol in every format: \alpha \rarr \beta, 20 \deg{}C, \copy 2026. Put ~{}~ after the name when a letter follows it. With Show scripts and entities on (Settings, Appearance), the Outline view draws them too.
+
+|---------------------+---------+-----------------|
+| Write               | Page    | ASCII           |
+|---------------------+---------+-----------------|
+| ~\alpha~, ~\beta~   | α, β    | alpha, beta     |
+| ~\rarr~, ~\larr~    | →, ←    | ->, <-          |
+| ~\le~, ~\ge~, ~\ne~ | ≤, ≥, ≠ | <=, >=, !=      |
+| ~\plusmn~, ~\times~ | ±, ×    | +/-, *          |
+| ~\deg~              | °       | degree          |
+| ~\copy~, ~\euro~    | ©, €    | (c), EUR        |
+| ~\hellip~, ~\mdash~ | …, —    | ..., --         |
+| ~\frac12~, ~\infin~ | ½, ∞    | 1/2, [infinity] |
+| ~\check~            | ✓       | [check mark]    |
+|---------------------+---------+-----------------|
+
+~#+OPTIONS: e:nil~ leaves the names as you typed them.
+
 * Included file
 The #+INCLUDE keyword reads a file saved beside this one. Save a file named parts.org next to your copy of this one, and add this line where its text should appear:
 #+begin_example
@@ -70,6 +112,23 @@ Export, Format, HTML, then Page numbers for printing: On, and open the file in a
 #+begin_example
 #+HTML_HEAD: <style>body { max-width: 40em }</style>
 #+end_example
+
+* Formulas on a web page :noexport:
+Put this at the top of the file and export to HTML: \[ a^2 + b^2 = c^2 \] shows at 80% size, two ems from the left.
+#+begin_example
+#+HTML_MATHJAX: scale: 80 align: left indent: 2em
+#+end_example
+For every file, in the init file:
+#+begin_src emacs-lisp
+(setq org-html-mathjax-options '((scale "0.8") (align "left") (indent "2em")))
+#+end_src
+
+* Options set by a function :noexport:
+In the init file, this leaves the heading numbers out of every LaTeX export:
+#+begin_src emacs-lisp
+(add-to-list 'org-export-filter-options-functions
+             (lambda (options backend) (when (eq backend 'latex) (plist-put options :section-numbers nil))))
+#+end_src
 
 * Options and abbreviations
 #+LINK: gh https://github.com/%s
@@ -161,6 +220,17 @@ These go in the init file; run its Reload to use them. The first writes the TODO
           (lambda (backend) (goto-char (point-max)) (insert "\nWritten by {{{author}}}.\n")))
 (org-link-set-parameters "yt" :export
   (lambda (path desc backend) (format "<a href=\"https://youtu.be/%s\">%s</a>" path (or desc path))))
+#+end_src
+
+This one goes through the headings before the export and puts the effort of each task after its title:
+#+begin_src emacs-lisp
+(add-hook 'org-export-before-processing-functions
+          (lambda (backend)
+            (org-map-entries
+             (lambda ()
+               (let ((effort (org-entry-get nil "EFFORT")))
+                 (when effort
+                   (org-edit-headline (format "%s (%s)" (org-get-heading t t t t) effort))))))))
 #+end_src
 
 ** Inline tasks

@@ -2,8 +2,8 @@
 // exportAscii(text, options) returns the text for one buffer; `body: true` leaves out the title block, the table of contents and the creator line.
 // options.charset is 'ascii' (the default), 'latin1' or 'utf-8'.
 
+import { isWide, swidth } from './width.js';
 import { ENTITIES } from './entities.js';
-import { ASCII_ENTITIES } from './entities-ascii.js';
 import { scanLine, unescapeLink } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { translate } from './dictionary.js';
@@ -40,17 +40,11 @@ const CHARSETS = {
 const entity = (name, cs) => {
   const e = ENTITIES[name];
   if (!e) return null;
-  if (cs === 'utf-8') return e.utf8;
-  const a = ASCII_ENTITIES[name];
-  return a ? (cs === 'latin1' ? a[1] : a[0]) : e.utf8;
+  return cs === 'utf-8' ? e.utf8 : cs === 'latin1' ? e.latin1 : e.ascii;
 };
 
 // ---- Widths and filling -------------------------------------------------------------------------------------------------------
 
-const WIDE = [[0x1100, 0x115f], [0x2e80, 0xa4cf], [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xfe30, 0xfe6f], [0xff00, 0xff60], [0xffe0, 0xffe6], [0x1f300, 0x1f64f], [0x20000, 0x3fffd]];
-const isWide = (cp) => WIDE.some(([a, b]) => cp >= a && cp <= b);
-/** The columns a text takes: Chinese, Japanese and Korean characters take two. */
-const swidth = (s) => { let w = 0; for (const c of s) { const cp = c.codePointAt(0); w += isWide(cp) ? 2 : (cp >= 0x300 && cp <= 0x36f ? 0 : 1); } return w; };
 
 /** The pieces of a word a line may be broken between: a wide character stands alone. */
 const pieces = (word) => {
@@ -64,7 +58,7 @@ const pieces = (word) => {
 };
 
 /** Fills text to `width` columns; a line break in the text stays one. No line ends after a period with a single space behind it: it would look like the end of a sentence (conformance 0.1.220). */
-function fill(text, full, hang = 0) {
+function fill(text, full, hang = 0, first = 0) {
   text = text.replace(/\u0003/g, ' ');
   const out = [];
   for (const seg of text.split(HARD)) {
@@ -78,7 +72,7 @@ function fill(text, full, hang = 0) {
       pieces(word).forEach((p, k) => {
         const pw = swidth(p);
         const sp = k === 0 && line !== '' ? gap : 0;
-        const width = out.length ? full - hang : full;
+        const width = out.length ? full - hang : full - first;
         if (line !== '' && lw + sp + pw > width) {
           if (k === 0 && keep > 0) { out.push(line.slice(0, keep - 1)); line = `${line.slice(keep)} ${p}`; } else { out.push(line); line = p; }
           lw = swidth(line);
@@ -396,10 +390,10 @@ function renderItems(el, ctx, width) {
       const inner = renderElements(els, ctx, width - bullet.length);
       if (box && els[0]?.type === 'paragraph' && ctx.filters) inner[0] = box + (inner[0] ?? '');
       if (box && !(els[0]?.type === 'paragraph')) inner.unshift(box.trimEnd());
-      lines = inner.length ? inner.map((l, k) => (k === 0 ? bullet + l : (l === '' ? l : spaces(bullet.length) + l))) : [bullet.trimEnd()];
+      lines = inner.length ? inner.map((l, k) => (k === 0 ? bullet + l : (l === '' ? l : spaces(bullet.length) + l))) : [bullet];
     }
     ctx.itemPad = before;
-    lines[lines.length - 1] = lines[lines.length - 1].replace(/ +$/, '');
+    if (lines.length > 1 || described || els.some((e) => e.type !== 'paragraph' || e.lines.some((l) => l.trim() !== ''))) lines[lines.length - 1] = lines[lines.length - 1].replace(/ +$/, ''); // an empty item keeps the space after its bullet
     const blank = idx < el.items.length - 1 ? it.post ?? 0 : 0;
     if (ctx.filters) whole += throughText(ctx, 'item', lines, blank);
     else { out.push(...lines); for (let k = 0; k < blank; k++) out.push(''); }
@@ -479,7 +473,8 @@ function renderElement(el, ctx, siblings, k, width) {
         return [...indentLines(fill(start, width - extra), extra), ...(more.length ? fill(more.join(HARD), width) : [])].map(own).map(spaced);
       }
       const hang = !ctx.o.nl && lines.length > 1 ? lead(lines[1]) : 0; // the lines after the first are set in as the second line of the source is
-      return fill(text, width, hang).map((l, n) => (n && hang ? spaces(hang) + l : l)).map(own).map(spaced);
+      const first = ctx.o.nl ? 0 : lead(lines[0]); // a first line that is set in more than the others keeps its spaces (conformance 0.1.252)
+      return fill(text, width, hang, first).map((l, n) => (n && hang ? spaces(hang) + l : n === 0 && first && l !== '' ? spaces(first) + l : l)).map(own).map(spaced);
     }
     case 'list': { const margin = ctx.itemPad === undefined ? ctx.o.v['org-ascii-list-margin'] : 0; return indentLines(renderItems(el, ctx, width - margin), margin); } // only the outermost list takes the margin
     case 'inlinetask': {

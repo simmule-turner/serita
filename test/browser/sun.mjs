@@ -15,16 +15,16 @@ const setting = async (s) => { await page.evaluate((v) => localStorage.setItem('
 const command = async (name) => { await page.click('#btn-menu'); await sheet.getByRole('button', { name: /Commands/ }).click(); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
 const said = () => page.locator('#message').innerText();
 
-await setting({ 'calendar-latitude': '35.994', 'calendar-longitude': '-78.8986', 'calendar-location-name': 'Durham' });
+await setting({ 'calendar-latitude': '40.7128', 'calendar-longitude': '-74.006', 'calendar-location-name': 'New York' });
 await command('sunrise-sunset');
 await page.waitForFunction(() => /^Sunrise/.test(document.getElementById('message').innerText));
-ok(/^Sunrise \d+:\d\d[ap]m \(E[SD]T\), sunset \d+:\d\d[ap]m \(E[SD]T\) at Durham \(\d+:\d\d hrs daylight\)$/.test(await said()), 'M-x sunrise-sunset says today\'s times');
+ok(/^Sunrise \d+:\d\d[ap]m \(E[SD]T\), sunset \d+:\d\d[ap]m \(E[SD]T\) at New York \(\d+:\d\d hrs daylight\)$/.test(await said()), 'M-x sunrise-sunset says today\'s times');
 
 await command('calendar-sunrise-sunset-month');
 await sheet.locator('textarea').waitFor();
 const title = await sheet.locator('h2').innerText();
 const lines = (await sheet.locator('textarea').inputValue()).split('\n');
-ok(/^Sunrise\/sunset times for \w+ \d{4} at Durham:$/.test(title), 'the month sheet has the heading as its title');
+ok(/^Sunrise\/sunset times for \w+ \d{4} at New York:$/.test(title), 'the month sheet has the heading as its title');
 ok(lines.length >= 28 && /^\w{3} {1,2}1: Sunrise \d+:\d\d[ap]m \(E[SD]T\), sunset \d+:\d\d[ap]m \(E[SD]T\) \(\d+:\d\d hrs daylight\)$/.test(lines[0]), 'one line a day, without the place');
 await btn('Copy').click();
 await page.waitForFunction(() => document.getElementById('message').innerText.trim() !== '');
@@ -36,16 +36,16 @@ await command('sunrise-sunset');
 await page.waitForFunction(() => /calendar-latitude/.test(document.getElementById('message').innerText));
 ok(/Set calendar-latitude and calendar-longitude/.test(await said()), 'without a place it says how to set one');
 
-await setting({ 'calendar-latitude': '35.994', 'calendar-longitude': '-78.8986' });
+await setting({ 'calendar-latitude': '40.7128', 'calendar-longitude': '-74.006' });
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Calendar', exact: true }).click().catch(async () => { await sheet.getByRole('button', { name: /Commands/ }).click(); await page.keyboard.type('calendar'); await page.keyboard.press('Enter'); });
 await page.locator('.sheet.calendar').waitFor();
 await page.keyboard.press('Shift+S');
 await page.waitForFunction(() => /^\w{3} \d+, \d{4}: Sunrise/.test(document.getElementById('message').innerText));
-ok(/^\w{3} \d+, \d{4}: Sunrise .* at 36\.0N, 78\.9W /.test(await said()), 'S in the Calendar says the times of the chosen day, starting with its date');
+ok(/^\w{3} \d+, \d{4}: Sunrise .* at 40\.7N, 74\.0W /.test(await said()), 'S in the Calendar says the times of the chosen day, starting with its date');
 
 await page.locator('.sheet.calendar').getByRole('button', { name: 'Sun', exact: true }).click();
 await page.waitForFunction(() => /^\w{3} \d+, \d{4}: Sunrise/.test(document.getElementById('message').innerText));
-ok(/^\w{3} \d+, \d{4}: Sunrise .* at 36\.0N, 78\.9W /.test(await said()), 'the Sun button in the Calendar says the same');
+ok(/^\w{3} \d+, \d{4}: Sunrise .* at 40\.7N, 74\.0W /.test(await said()), 'the Sun button in the Calendar says the same');
 const clear = await page.evaluate(() => { const r = document.getElementById('message').getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.id === 'message'; });
 ok(clear, 'the message is not under the dimming layer in the Calendar');
 const names = await page.locator('.sheet.calendar .abar:last-child button').allInnerTexts();

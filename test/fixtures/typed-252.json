@@ -1,0 +1,1299 @@
+[
+{
+"id": "kc-b00",
+"question": "counter set, the old macro run, then a new macro",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( C-x C-k TAB SPC C-n C-a C-x ) C-u 6 C-x C-k C-c C-x e C-x ( C-x C-k TAB SPC C-n C-a C-x ) C-x e",
+"emacs": {
+"text": "0 a\n6 b\n0 c\n1 d\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 5,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "kc-b01",
+"question": "counter set twice before the macro",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-u 6 C-x C-k C-c C-u 8 C-x C-k C-c C-x ( C-x C-k TAB SPC C-n C-a C-x ) C-x e",
+"emacs": {
+"text": "8 a\n9 b\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "kc-b02",
+"question": "added to with an answer",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( C-x C-k TAB SPC C-n C-a C-x ) C-x C-k C-a 4 RET C-x e",
+"emacs": {
+"text": "0 a\n5 b\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "kc-b03",
+"question": "an empty format",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x C-k C-f RET C-x ( C-x C-k TAB SPC C-n C-a C-x )",
+"emacs": {
+"text": "0 a\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "kq-b00",
+"question": "C-r, then C-] in it",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"x\" C-x q \"y\" C-n C-a C-x ) C-x e C-r \"z\" C-]",
+"emacs": {
+"text": "xya\nxzb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 2,
+"errors": [
+"Quit"
+]
+}
+},
+{
+"id": "kq-b01",
+"question": "C-M-c outside",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-M-c",
+"emacs": {
+"text": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": [
+"No recursive edit is in progress"
+]
+}
+},
+{
+"id": "kq-b02",
+"question": "C-] outside",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-]",
+"emacs": {
+"text": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": [
+"No recursive edit is in progress"
+]
+}
+},
+{
+"id": "kr-b00",
+"question": "three macros: C-v four times",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"1\" C-x ) C-x ( \"2\" C-x ) C-x ( \"3\" C-x ) C-x C-k C-v C-v C-v C-v",
+"emacs": {
+"text": "123a\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "kr-b01",
+"question": "three macros: C-v C-v C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"1\" C-x ) C-x ( \"2\" C-x ) C-x ( \"3\" C-x ) C-x C-k C-v C-v C-k",
+"emacs": {
+"text": "1232a\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 1,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "kr-b02",
+"question": "three macros: C-n, a letter, C-n",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"1\" C-x ) C-x ( \"2\" C-x ) C-x ( \"3\" C-x ) C-x C-k C-n \"z\" C-n",
+"emacs": {
+"text": "123za\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "ks-b00",
+"question": "step edit: i, Z, C-j, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC i \"Z\" C-j y y y y",
+"emacs": {
+"text": "aba\naabb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b01",
+"question": "step edit: I, Z, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC I \"Z\" y y y y",
+"emacs": {
+"text": "aba\naabb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b02",
+"question": "step edit: a, Z, C-j, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC a \"Z\" C-j y y y",
+"emacs": {
+"text": "aba\nabbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b03",
+"question": "step edit: A, Z, C-j",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC A \"Z\" C-j",
+"emacs": {
+"text": "aba\nabb\n\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 4,
+"col": 0,
+"errors": [
+"Keyboard macro terminated by a command ringing the bell"
+]
+}
+},
+{
+"id": "ks-b04",
+"question": "step edit: r, Z, C-j, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC r \"Z\" C-j y y y",
+"emacs": {
+"text": "aba\nbbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b05",
+"question": "step edit: R, Z, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC R \"Z\" y y y",
+"emacs": {
+"text": "aba\nbbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b06",
+"question": "step edit: f, then on",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC f y y y",
+"emacs": {
+"text": "aba\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b07",
+"question": "step edit: y, then C-k",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC y C-k",
+"emacs": {
+"text": "aba\nab\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "ks-b08",
+"question": "step edit: C-k at once",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC C-k",
+"emacs": {
+"text": "aba\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b09",
+"question": "step edit: y, then q",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC y q",
+"emacs": {
+"text": "aba\nab\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 2,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "ks-b10",
+"question": "step edit: n, then !",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC n !",
+"emacs": {
+"text": "aba\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b11",
+"question": "step edit: n, then c",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC n c",
+"emacs": {
+"text": "aba\nbb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b12",
+"question": "step edit: d d y y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC d d y y",
+"emacs": {
+"text": "aba\nb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "ks-b13",
+"question": "step edit: an undefined key, then y",
+"input": "a\nb\nc\nd\ne\nf\ng\nh\n",
+"line": 1,
+"col": 0,
+"keys": "C-x ( \"ab\" C-n C-a C-x ) C-x C-k SPC z y y y y",
+"emacs": {
+"text": "aba\nabb\nc\nd\ne\nf\ng\nh\n",
+"hidden": [],
+"line": 3,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "rg-b00",
+"question": "append to a number register",
+"input": "one two\n",
+"line": 1,
+"col": 0,
+"keys": "C-u 5 C-x r n a C-SPC M-f M-x \"append-to-register\" RET a",
+"emacs": {
+"text": "one two\n",
+"hidden": [],
+"line": 1,
+"col": 3,
+"errors": [
+"Register does not contain text"
+]
+}
+},
+{
+"id": "rg-b01",
+"question": "append to an empty register",
+"input": "one two\n",
+"line": 1,
+"col": 0,
+"keys": "C-SPC M-f M-x \"append-to-register\" RET a",
+"emacs": {
+"text": "one two\n",
+"hidden": [],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "rg-b02",
+"question": "C-u append cuts",
+"input": "one two\n",
+"line": 1,
+"col": 0,
+"keys": "C-SPC M-f C-u M-x \"append-to-register\" RET a",
+"emacs": {
+"text": " two\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "rg-b03",
+"question": "view an empty register",
+"input": "one\n",
+"line": 1,
+"col": 0,
+"keys": "M-x \"view-register\" RET z",
+"emacs": {
+"text": "one\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "rg-b04",
+"question": "list-registers with none",
+"input": "one\n",
+"line": 1,
+"col": 0,
+"keys": "M-x \"list-registers\" RET",
+"emacs": {
+"text": "one\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sp-b00",
+"question": "the cursor after C-c / r from line 1, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b01",
+"question": "the cursor after C-c / t from line 1, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b02",
+"question": "the cursor after C-c / m from line 1, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sp-b03",
+"question": "the cursor after C-c / r from line 1, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b04",
+"question": "the cursor after C-c / t from line 1, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b05",
+"question": "the cursor after C-c / m from line 1, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 1,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sp-b06",
+"question": "the cursor after C-c / r from line 1, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 2,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b07",
+"question": "the cursor after C-c / t from line 1, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 2,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b08",
+"question": "the cursor after C-c / m from line 1, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 2,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b09",
+"question": "the cursor after C-c / r from line 6, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 6,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b10",
+"question": "the cursor after C-c / t from line 6, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 6,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b11",
+"question": "the cursor after C-c / m from line 6, column 1",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 6,
+"col": 1,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 6,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sp-b12",
+"question": "the cursor after C-c / r from line 7, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b13",
+"question": "the cursor after C-c / t from line 7, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b14",
+"question": "the cursor after C-c / m from line 7, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 0,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 7,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sp-b15",
+"question": "the cursor after C-c / r from line 7, column 4",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 4,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b16",
+"question": "the cursor after C-c / t from line 7, column 4",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 4,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b17",
+"question": "the cursor after C-c / m from line 7, column 4",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 7,
+"col": 4,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 7,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sp-b18",
+"question": "the cursor after C-c / r from line 12, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 12,
+"col": 2,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b19",
+"question": "the cursor after C-c / t from line 12, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 12,
+"col": 2,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b20",
+"question": "the cursor after C-c / m from line 12, column 2",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 12,
+"col": 2,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 12,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b21",
+"question": "the cursor after C-c / r from line 13, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 13,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b22",
+"question": "the cursor after C-c / t from line 13, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 13,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b23",
+"question": "the cursor after C-c / m from line 13, column 0",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 13,
+"col": 0,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 13,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sp-b24",
+"question": "the cursor after C-c / r from line 15, column 3",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 15,
+"col": 3,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b25",
+"question": "the cursor after C-c / t from line 15, column 3",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 15,
+"col": 3,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+13,
+14,
+15,
+17,
+18,
+19
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sp-b26",
+"question": "the cursor after C-c / m from line 15, column 3",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 15,
+"col": 3,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+2,
+3,
+4,
+5,
+6,
+8,
+9,
+10,
+11,
+12,
+14,
+15,
+17,
+18,
+19
+],
+"line": 15,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sp-b27",
+"question": "M-g n three times",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET M-< M-g n M-g n M-g n",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 15,
+"col": 0,
+"errors": [
+"No more matches"
+]
+}
+},
+{
+"id": "sp-b28",
+"question": "M-g n twice, M-g p twice",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET M-< M-g n M-g n M-g p M-g p",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [
+8,
+9,
+10,
+11,
+12,
+17,
+18,
+19
+],
+"line": 6,
+"col": 0,
+"errors": [
+"No more matches"
+]
+}
+},
+{
+"id": "sp-b29",
+"question": "M-g n with no tree",
+"input": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"line": 1,
+"col": 0,
+"keys": "M-g n",
+"emacs": {
+"text": "* A\n:PROPERTIES:\n:Effort: 2h\n:Who: Ann\n:END:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n:PROPERTIES:\n:Who:\n:END:\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": [
+"No more matches"
+]
+}
+}
+]

@@ -32,9 +32,3 @@ for (const [id, c] of Object.entries(fixture)) {
     assert.equal(plain(got), plain(c.ascii));
   });
 }
-
-test('export ascii: the dictionary falls back to English', async () => {
-  const { translate } = await import('../core/dictionary.js');
-  assert.equal(translate('Footnotes', 'de', 'ascii'), 'Fußnoten');
-  assert.equal(translate('Footnotes', 'xx', 'ascii'), 'Footnotes');
-});

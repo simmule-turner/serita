@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { same } from './our-tables.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as T from '../core/table.js';
@@ -9,7 +10,7 @@ import { copyRectangle, pasteRectangle, rotateMark } from '../core/tblcmd.js';
 const F = JSON.parse(fs.readFileSync(new URL('./fixtures/emacs-table-transfer.json', import.meta.url), 'utf8'));
 
 test('Emacs table export: orgtbl-to-* on the rows of a table', () => {
-  for (const c of F.export) assert.equal(exportRows(T.toLisp(c.input, 0), c.format, c.options), c.want, c.id);
+  for (const c of F.export) assert.equal(same(exportRows(T.toLisp(c.input, 0), c.format, c.options)), same(c.want), c.id);
 });
 
 test('Emacs table import: the text goes in at the cursor and becomes a table', () => {

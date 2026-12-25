@@ -3,6 +3,7 @@
 
 import { readForms, isSym } from './lisp-read.js';
 import { show } from './lisp-lib.js';
+import { emacsRegexp } from './regexp.js';
 
 export class ExportError extends Error {}
 
@@ -44,6 +45,22 @@ const charLists = (v, takes) => {
 const langs = (dflt) => ({ dflt, read: (v) => (v === null ? {} : Object.fromEntries(pairs(v, 'a list such as ((python "Python"))').map(([k, x]) => [k, typeof x === 'string' ? x : fail('a language and its name, such as (python "Python")')]))) });
 const options = { dflt: [], read: (v) => (v === null ? [] : Array.isArray(v) ? v.map((p) => (Array.isArray(p) && typeof p[0] === 'string' ? [p[0], p.tail ?? p[1] ?? ''] : fail('pairs such as ("frame" "lines")'))) : fail('a list such as (("frame" "lines"))')) };
 const byLanguage = (dflt) => ({ dflt, read: (v) => (v === null ? [] : pairs(v, 'a list such as (("en" "text"))').map(([l, x]) => [l, typeof x === 'string' ? x : fail('a language and a text')])) });
+/** Rules that say which links are images: a list of a link type and a regexp for its path, in which case does not matter (conformance 0.1.252). */
+const imageRules = (dflt) => ({ dflt: dflt.map(([t, re]) => [t, emacsRegexp(re, true)]), read: (v) => (v === null ? [] : pairs(v, 'a list such as (("file" . "\\\\.png\\\\\'"))').map(([t, re]) => (typeof t === 'string' && typeof re === 'string' ? [t, emacsRegexp(re, true)] : fail('a link type and a regexp')))) });
+const HTML_IMAGES = "\\.\\(?:avif\\|gif\\|jpe?g\\|png\\|svg\\|webp\\)\\'";
+const LATEX_IMAGES = "\\.\\(?:bmp\\|e?ps\\|gif\\|jpe?g\\|pdf\\|pgf\\|png\\|svg\\|tiff?\\|tikz\\|webp\\)\\'";
+/** The options of the formula script, with the values Emacs has (conformance 0.1.252); #+HTML_MATHJAX: sets the same ones. */
+export const MATHJAX_OPTIONS = Object.freeze({ path: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js', scale: '1.0', align: 'center', indent: '0em', font: 'mathjax-modern', overflow: 'overflow', tags: 'ams', multlinewidth: '85%', tagindent: '.8em', tagside: 'right' });
+// The configuration block of MathJax's own documentation (docs.mathjax.org, options of the TeX input and of the output)
+const MATHJAX_TEMPLATE = `<script>
+window.MathJax = {
+  tex: { tags: '%TAGS', tagSide: '%TAGSIDE', tagIndent: '%TAGINDENT', ams: { multlineWidth: '%MULTLINEWIDTH' } },
+  chtml: { scale: %SCALE, displayAlign: '%ALIGN', displayIndent: '%INDENT' },
+  svg: { scale: %SCALE, displayAlign: '%ALIGN', displayIndent: '%INDENT' },
+  output: { font: '%FONT', displayOverflow: '%OVERFLOW' }
+};
+</script>
+<script async="async" src="%PATH"></script>`;
 const sections = (...names) => names.map((n) => [`\\${n}{%s}`, `\\${n}*{%s}`]);
 // the classes and their headline commands (the Org manual names the three classes; the commands are those of LaTeX)
 const DEFAULT_CLASSES = [['article', '\\documentclass[11pt]{article}', ...sections('section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph')],
@@ -63,7 +80,7 @@ export const OPTION_VARS = Object.freeze({
   'org-export-with-clocks': ['c', 'nil'], 'org-export-with-timestamps': ['<', 't'], 'org-export-with-title': ['title', 't'], 'org-export-with-toc': ['toc', 't'], 'org-export-with-todo-keywords': ['todo', 't'],
 });
 /** A value as the word #+OPTIONS: has for it. */
-const optionWord = (v) => (v === null ? 'nil' : v === true ? 't' : Number.isInteger(v) ? String(v) : isSym(v) ? v.sym : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) && v.length ? `(${v.map(optionWord).join(' ')})` : fail('t, nil, a number, a symbol or a list of strings'));
+export const optionWord = (v) => (v === null ? 'nil' : v === true ? 't' : Number.isInteger(v) ? String(v) : isSym(v) ? v.sym : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) && v.length ? `(${v.map(optionWord).join(' ')})` : fail('t, nil, a number, a symbol or a list of strings'));
 /** The line that stands for the option variables that are set, before the text of the document, whose own #+OPTIONS: win; '' when none is. */
 export function optionLine(v) {
   const words = Object.entries(OPTION_VARS).filter(([name]) => v[name] !== null && v[name] !== undefined).map(([name, [key]]) => `${key}:${v[name]}`);
@@ -93,6 +110,9 @@ export const EXPORT_VARS = Object.freeze({
   'org-html-footnotes-section': text('<div id="footnotes">\n<h2 class="footnotes">%s: </h2>\n<div id="text-footnotes">\n%s\n</div>\n</div>', 'a string with two %s'),
   'org-html-head-include-default-style': on,
   'org-html-inline-images': on,
+  'org-html-inline-image-rules': imageRules(['file', 'http', 'https'].map((t) => [t, HTML_IMAGES])),
+  'org-html-mathjax-options': { dflt: { ...MATHJAX_OPTIONS }, read: (v) => (v === null ? {} : Object.fromEntries(pairs(v, 'a list such as ((scale "0.8") (align "left"))').map(([k, x]) => [String(k), typeof x === 'string' ? x : Number.isFinite(x) ? String(x) : fail('an option and a string, such as (scale "0.8")')]))) },
+  'org-html-mathjax-template': text(MATHJAX_TEMPLATE),
   'org-html-link-home': text(''),
   'org-html-link-up': text(''),
   'org-html-postamble': { dflt: 'auto', read: (v) => (v === null || v === true ? v : isSym(v) && v.sym === 'auto' ? 'auto' : typeof v === 'string' ? v : exportFunction(v) ?? fail('nil, t, auto, a string or a function')) },
@@ -147,6 +167,8 @@ export const EXPORT_VARS = Object.freeze({
   'org-latex-image-default-option': text(''),
   'org-latex-image-default-scale': { dflt: '', read: (v) => (v === null ? '' : typeof v === 'string' ? v : fail('a string such as "0.7"')) },
   'org-latex-images-centered': on,
+  'org-latex-inline-image-rules': imageRules(['file', 'https'].map((t) => [t, LATEX_IMAGES])),
+  'org-latex-inputenc-alist': { dflt: [], read: (v) => (v === null ? [] : pairs(v, 'a list such as (("utf8" . "utf8x"))').map(([a, b]) => (typeof a === 'string' && typeof b === 'string' ? [a, b] : fail('pairs of strings')))) },
   'org-latex-listings-langs': langs({ python: 'Python', 'emacs-lisp': 'Lisp', lisp: 'Lisp', clojure: 'Lisp', c: 'C', html: 'HTML', xml: 'XML', sql: 'SQL', sqlite: 'sql', perl: 'Perl', cperl: 'Perl', ruby: 'Ruby', R: 'r', ocaml: '{[Objective]Caml}', caml: 'Caml', makefile: 'make', latex: '{[LaTeX]TeX}', tex: 'TeX', gnuplot: 'Gnuplot' }),
   'org-latex-listings-options': options,
   'org-latex-minted-langs': langs({ 'emacs-lisp': 'common-lisp', C: 'c', 'C++': 'c++', D: 'd', cperl: 'perl', R: 'r', caml: 'ocaml' }),
@@ -204,5 +226,16 @@ export const DEFAULT_EXPORT_VARS = Object.freeze(exportVars());
 
 /** Puts values in the %s places of a format, one after the other; %% is a percent sign. */
 export const fillIn = (format, ...values) => { let i = 0; return format.replace(/%%|%s/g, (m) => (m === '%%' ? '%' : String(values[i++] ?? ''))); };
+/** The scripts that show the formulas of a page: the template with the options in it, the document's own #+HTML_MATHJAX: lines last. */
+export function mathjaxScript(v, lines = []) {
+  const set = { ...MATHJAX_OPTIONS };
+  const put = (k, x) => { if (k in MATHJAX_OPTIONS) set[k] = k === 'scale' ? mathScale(x) : k === 'font' && x === 'TeX' ? 'mathjax-tex' : x; };
+  for (const [k, x] of Object.entries(v['org-html-mathjax-options'])) put(k, x);
+  for (const l of lines) for (const m of l.matchAll(/(?:^|\s)([a-z]+):[ \t]+(\S+)/g)) put(m[1], m[2]);
+  return v['org-html-mathjax-template'].replace(/%([A-Z]+)/g, (m, k) => set[k.toLowerCase()] ?? m);
+}
+/** A size as MathJax takes it: 80 and 80% are 0.8 (conformance 0.1.252). */
+const mathScale = (x) => { const n = parseFloat(x); return Number.isFinite(n) && (/%$/.test(x) || n >= 10) ? String(n / 100) : x; };
+
 /** Puts named values in a format: %a, %t and so on; a letter that has none stays. */
 export const fillNamed = (format, values) => format.replace(/%([%A-Za-z])/g, (m, c) => (c === '%' ? '%' : values[c] ?? m));

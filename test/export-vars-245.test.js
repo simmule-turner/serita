@@ -1,5 +1,6 @@
 // Every export variable against Emacs 30.1 / Org 9.7.11 (fixtures export-vars-245.json and export-vars-246.json, conformance v0.1.245 and v0.1.246): [the values, backend, document,
 // body only, the lines Emacs wrote]. What names the program or the moment of the export is left out, and so is Serita's own style sheet.
+import { same } from './our-tables.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ for (const { docs, lines, cases } of fixtures) for (const [set, backend, doc, bo
     try {
       const vars = Object.fromEntries((readForms(`(${set})`, { integers: true })[0] ?? []).map(([name, v]) => [name.sym, printLisp(v?.quote !== undefined ? v.quote : v ?? null)]));
       const text = numbered(run[backend](docs[doc], { user: 'Test User', email: 'test@example.org', now: new Date(2026, 11, 24, 1, 18), body, charset: vars['org-ascii-charset'], packages: vars['org-latex-packages-alist']?.slice(1, -1), vars: exportVars((n) => vars[n]) }));
-      assert.equal((body ? text : page(text)).trimEnd(), want.map((i) => lines[i]).join('\n'));
+      assert.equal(same((body ? text : page(text)).trimEnd()), same(want.map((i) => lines[i]).join('\n')));
     } finally { Object.assign(user, saved); }
   });
 }

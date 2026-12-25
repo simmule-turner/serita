@@ -1,0 +1,3843 @@
+[
+{
+"id": "fo-00",
+"question": "in an overview: search, one match, RET",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"cat\" RET",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+7
+],
+"line": 2,
+"col": 7,
+"errors": []
+}
+},
+{
+"id": "fo-01",
+"question": "in an overview: search, two matches, RET",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"cat\" C-s RET",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+7
+],
+"line": 5,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "fo-02",
+"question": "in an overview: search, three matches, RET",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"cat\" C-s C-s RET",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+2,
+3,
+4,
+5
+],
+"line": 7,
+"col": 8,
+"errors": []
+}
+},
+{
+"id": "fo-03",
+"question": "in an overview: search, three matches, C-g",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"cat\" C-s C-s C-g",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+2,
+3,
+4,
+5,
+7
+],
+"line": 1,
+"col": 0,
+"errors": [
+"Quit"
+]
+}
+},
+{
+"id": "fo-04",
+"question": "in an overview: search, two matches, back, RET",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "C-s \"cat\" C-s C-r C-r RET",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+7
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "fo-05",
+"question": "in an overview: replace all",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "M-% \"cat\" RET \"dog\" RET !",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none dog\ntwo\n** A1\ndog three\n* B\nfour dog\n",
+"hidden": [
+2,
+3,
+4,
+5
+],
+"line": 7,
+"col": 8,
+"errors": []
+}
+},
+{
+"id": "fo-06",
+"question": "in an overview: replace the first, quit",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "M-% \"cat\" RET \"dog\" RET y q",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none dog\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+7
+],
+"line": 5,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "fo-07",
+"question": "in an overview: skip the first, replace the second, quit",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "M-% \"cat\" RET \"dog\" RET n y q",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ndog three\n* B\nfour cat\n",
+"hidden": [
+2,
+3,
+4,
+5
+],
+"line": 7,
+"col": 8,
+"errors": []
+}
+},
+{
+"id": "fo-08",
+"question": "in an overview: replace the second and stop",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "M-% \"cat\" RET \"dog\" RET n .",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ndog three\n* B\nfour cat\n",
+"hidden": [
+7
+],
+"line": 5,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "fo-09",
+"question": "in an overview: skip all",
+"input": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"line": 1,
+"col": 0,
+"keys": "M-% \"cat\" RET \"dog\" RET n n n",
+"before": "(progn (org-overview) (goto-char (point-min)))",
+"emacs": {
+"text": "* A\none cat\ntwo\n** A1\ncat three\n* B\nfour cat\n",
+"hidden": [
+2,
+3,
+4,
+5
+],
+"line": 7,
+"col": 8,
+"errors": []
+}
+},
+{
+"id": "sc-00",
+"question": "starts with a heading: the cursor after C-c / r from the first line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-01",
+"question": "starts with a heading: the cursor after C-c / r from the last line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-02",
+"question": "starts with a heading: the cursor after C-c / r from line 2",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-03",
+"question": "starts with a heading: the cursor after C-c / r with no match from the first line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-04",
+"question": "starts with a heading: the cursor after C-c / t from the first line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-05",
+"question": "starts with a heading: the cursor after C-c / t from the last line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-06",
+"question": "starts with a heading: the cursor after C-c / t from line 2",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-07",
+"question": "starts with a heading: the cursor after C-c / d from the first line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-08",
+"question": "starts with a heading: the cursor after C-c / b from the first line",
+"input": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-09",
+"question": "starts with text: the cursor after C-c / r from the first line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-10",
+"question": "starts with text: the cursor after C-c / r from the last line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-100",
+"question": "first heading empty: the cursor after C-c / r from the last line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-101",
+"question": "first heading empty: the cursor after C-c / r from line 2",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-102",
+"question": "first heading empty: the cursor after C-c / r with no match from the first line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-103",
+"question": "first heading empty: the cursor after C-c / t from the first line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-104",
+"question": "first heading empty: the cursor after C-c / t from the last line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-105",
+"question": "first heading empty: the cursor after C-c / t from line 2",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-106",
+"question": "first heading empty: the cursor after C-c / d from the first line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-107",
+"question": "first heading empty: the cursor after C-c / b from the first line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-108",
+"question": "first heading a COMMENT: the cursor after C-c / r from the first line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-109",
+"question": "first heading a COMMENT: the cursor after C-c / r from the last line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-11",
+"question": "starts with text: the cursor after C-c / r from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-110",
+"question": "first heading a COMMENT: the cursor after C-c / r from line 2",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-111",
+"question": "first heading a COMMENT: the cursor after C-c / r with no match from the first line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-112",
+"question": "first heading a COMMENT: the cursor after C-c / t from the first line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-113",
+"question": "first heading a COMMENT: the cursor after C-c / t from the last line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-114",
+"question": "first heading a COMMENT: the cursor after C-c / t from line 2",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-115",
+"question": "first heading a COMMENT: the cursor after C-c / d from the first line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-116",
+"question": "first heading a COMMENT: the cursor after C-c / b from the first line",
+"input": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text\n* COMMENT A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-117",
+"question": "first heading archived: the cursor after C-c / r from the first line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-118",
+"question": "first heading archived: the cursor after C-c / r from the last line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-119",
+"question": "first heading archived: the cursor after C-c / r from line 2",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-12",
+"question": "starts with text: the cursor after C-c / r with no match from the first line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-120",
+"question": "first heading archived: the cursor after C-c / r with no match from the first line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-121",
+"question": "first heading archived: the cursor after C-c / t from the first line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-122",
+"question": "first heading archived: the cursor after C-c / t from the last line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-123",
+"question": "first heading archived: the cursor after C-c / t from line 2",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-124",
+"question": "first heading archived: the cursor after C-c / d from the first line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-125",
+"question": "first heading archived: the cursor after C-c / b from the first line",
+"input": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text\n* A :ARCHIVE:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-126",
+"question": "first heading long: the cursor after C-c / r from the first line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-127",
+"question": "first heading long: the cursor after C-c / r from the last line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-128",
+"question": "first heading long: the cursor after C-c / r from line 2",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-129",
+"question": "first heading long: the cursor after C-c / r with no match from the first line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-13",
+"question": "starts with text: the cursor after C-c / t from the first line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-130",
+"question": "first heading long: the cursor after C-c / t from the first line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-131",
+"question": "first heading long: the cursor after C-c / t from the last line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-132",
+"question": "first heading long: the cursor after C-c / t from line 2",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-133",
+"question": "first heading long: the cursor after C-c / d from the first line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-134",
+"question": "first heading long: the cursor after C-c / b from the first line",
+"input": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text text text text text text text text text text text text text text text text text text text text text text text text text text text text text text \n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-135",
+"question": "no heading: the cursor after C-c / r from the first line",
+"input": "one\nred\nthree\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-136",
+"question": "no heading: the cursor after C-c / r from the last line",
+"input": "one\nred\nthree\n",
+"line": 3,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-137",
+"question": "no heading: the cursor after C-c / r from line 2",
+"input": "one\nred\nthree\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-138",
+"question": "no heading: the cursor after C-c / r with no match from the first line",
+"input": "one\nred\nthree\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-139",
+"question": "no heading: the cursor after C-c / t from the first line",
+"input": "one\nred\nthree\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-14",
+"question": "starts with text: the cursor after C-c / t from the last line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-140",
+"question": "no heading: the cursor after C-c / t from the last line",
+"input": "one\nred\nthree\n",
+"line": 3,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-141",
+"question": "no heading: the cursor after C-c / t from line 2",
+"input": "one\nred\nthree\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-142",
+"question": "no heading: the cursor after C-c / d from the first line",
+"input": "one\nred\nthree\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-143",
+"question": "no heading: the cursor after C-c / b from the first line",
+"input": "one\nred\nthree\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "one\nred\nthree\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-144",
+"question": "only text, then one heading at the end: the cursor after C-c / r from the first line",
+"input": "red\nx\n* A",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-145",
+"question": "only text, then one heading at the end: the cursor after C-c / r from the last line",
+"input": "red\nx\n* A",
+"line": 3,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-146",
+"question": "only text, then one heading at the end: the cursor after C-c / r from line 2",
+"input": "red\nx\n* A",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-147",
+"question": "only text, then one heading at the end: the cursor after C-c / r with no match from the first line",
+"input": "red\nx\n* A",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-148",
+"question": "only text, then one heading at the end: the cursor after C-c / t from the first line",
+"input": "red\nx\n* A",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-149",
+"question": "only text, then one heading at the end: the cursor after C-c / t from the last line",
+"input": "red\nx\n* A",
+"line": 3,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-15",
+"question": "starts with text: the cursor after C-c / t from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-150",
+"question": "only text, then one heading at the end: the cursor after C-c / t from line 2",
+"input": "red\nx\n* A",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-151",
+"question": "only text, then one heading at the end: the cursor after C-c / d from the first line",
+"input": "red\nx\n* A",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-152",
+"question": "only text, then one heading at the end: the cursor after C-c / b from the first line",
+"input": "red\nx\n* A",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "red\nx\n* A",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-153",
+"question": "starts with text: the cursor after C-c / T from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / T \"NEXT\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-154",
+"question": "starts with text: the cursor after C-c / T from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / T \"NEXT\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-155",
+"question": "starts with text: the cursor after C-c / T from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / T \"NEXT\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-156",
+"question": "starts with text: the cursor after C-c / a from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / a \"2026-11-25\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-157",
+"question": "starts with text: the cursor after C-c / a from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / a \"2026-11-25\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-158",
+"question": "starts with text: the cursor after C-c / a from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / a \"2026-11-25\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-159",
+"question": "starts with text: the cursor after C-c / D from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / D \"2026-11-01\" RET \"2026-12-31\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-16",
+"question": "starts with text: the cursor after C-c / d from the first line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-160",
+"question": "starts with text: the cursor after C-c / D from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / D \"2026-11-01\" RET \"2026-12-31\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-161",
+"question": "starts with text: the cursor after C-c / D from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / D \"2026-11-01\" RET \"2026-12-31\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-162",
+"question": "starts with text: the cursor after C-c / m from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-163",
+"question": "starts with text: the cursor after C-c / m from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 2,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-164",
+"question": "starts with text: the cursor after C-c / m from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / m \"work\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+9,
+10
+],
+"line": 9,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sc-165",
+"question": "starts with text: the cursor after C-c / p from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / p \"Who\" RET \"Ann\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-166",
+"question": "starts with text: the cursor after C-c / p from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / p \"Who\" RET \"Ann\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 2,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-167",
+"question": "starts with text: the cursor after C-c / p from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / p \"Who\" RET \"Ann\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 9,
+"col": 1,
+"errors": []
+}
+},
+{
+"id": "sc-168",
+"question": "starts with text: the cursor after C-c / C-u r after r from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET M-> C-u C-c / r \"blue\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-169",
+"question": "starts with text: the cursor after C-c / C-u r after r from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / r \"red\" RET M-> C-u C-c / r \"blue\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-17",
+"question": "starts with text: the cursor after C-c / b from the first line",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-170",
+"question": "starts with text: the cursor after C-c / C-u r after r from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET M-> C-u C-c / r \"blue\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-171",
+"question": "starts with text: the cursor after C-c / r from an overview from line 1",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-172",
+"question": "starts with text: the cursor after C-c / r from an overview from line 2",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 3,
+"keys": "C-c / r \"red\" RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-173",
+"question": "starts with text: the cursor after C-c / r from an overview from line 9",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"before": "(org-overview)",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-174",
+"question": "narrowed to the second heading: C-c / r",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / r \"red\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-175",
+"question": "narrowed to the second heading, then widened: C-c / r",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / r \"red\" RET C-x n w",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-176",
+"question": "narrowed to the second heading: C-c / t",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / t",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7,
+8,
+9,
+10
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-177",
+"question": "narrowed to the second heading, then widened: C-c / t",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / t C-x n w",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7,
+8,
+9,
+10
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-178",
+"question": "narrowed to the second heading: C-c / m",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / m \"work\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7,
+9,
+10
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-179",
+"question": "narrowed to the second heading, then widened: C-c / m",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 5,
+"col": 2,
+"keys": "C-x n s C-c / m \"work\" RET C-x n w",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7,
+9,
+10
+],
+"line": 5,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-18",
+"question": "starts with text that matches: the cursor after C-c / r from the first line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-180",
+"question": "match /DONE",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m \"/DONE\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-181",
+"question": "match /!DONE",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m \"/!DONE\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-182",
+"question": "match /!",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m \"/!\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-183",
+"question": "match an empty match",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / m RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [],
+"line": 1,
+"col": 0,
+"errors": [
+"Invalid match tag: \"\""
+]
+}
+},
+{
+"id": "sc-184",
+"question": "match C-u, /DONE",
+"input": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-u C-c / m \"/DONE\" RET",
+"emacs": {
+"text": "some text\nmore text\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 1,
+"col": 0,
+"errors": []
+}
+},
+{
+"id": "sc-19",
+"question": "starts with text that matches: the cursor after C-c / r from the last line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-20",
+"question": "starts with text that matches: the cursor after C-c / r from line 2",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-21",
+"question": "starts with text that matches: the cursor after C-c / r with no match from the first line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-22",
+"question": "starts with text that matches: the cursor after C-c / t from the first line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-23",
+"question": "starts with text that matches: the cursor after C-c / t from the last line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-24",
+"question": "starts with text that matches: the cursor after C-c / t from line 2",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-25",
+"question": "starts with text that matches: the cursor after C-c / d from the first line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-26",
+"question": "starts with text that matches: the cursor after C-c / b from the first line",
+"input": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "red text\nmore\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-27",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / r from the first line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-28",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / r from the last line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 12,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-29",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / r from line 2",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-30",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / r with no match from the first line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+7,
+8,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-31",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / t from the first line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+7,
+8,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-32",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / t from the last line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 12,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+7,
+8,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-33",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / t from line 2",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+7,
+8,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-34",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / d from the first line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-35",
+"question": "starts with #+TITLE and a blank line: the cursor after C-c / b from the first line",
+"input": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "#+TITLE: T\n#+TODO: TODO NEXT | DONE\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-36",
+"question": "starts with blank lines: the cursor after C-c / r from the first line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-37",
+"question": "starts with blank lines: the cursor after C-c / r from the last line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-38",
+"question": "starts with blank lines: the cursor after C-c / r from line 2",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+6,
+7
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-39",
+"question": "starts with blank lines: the cursor after C-c / r with no match from the first line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-40",
+"question": "starts with blank lines: the cursor after C-c / t from the first line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-41",
+"question": "starts with blank lines: the cursor after C-c / t from the last line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 11,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-42",
+"question": "starts with blank lines: the cursor after C-c / t from line 2",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+6,
+7,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-43",
+"question": "starts with blank lines: the cursor after C-c / d from the first line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-44",
+"question": "starts with blank lines: the cursor after C-c / b from the first line",
+"input": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "\n\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+8,
+9,
+10
+],
+"line": 3,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-45",
+"question": "starts with a property drawer: the cursor after C-c / r from the first line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-46",
+"question": "starts with a property drawer: the cursor after C-c / r from the last line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 12,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-47",
+"question": "starts with a property drawer: the cursor after C-c / r from line 2",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+7,
+8
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-48",
+"question": "starts with a property drawer: the cursor after C-c / r with no match from the first line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+7,
+8,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-49",
+"question": "starts with a property drawer: the cursor after C-c / t from the first line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+7,
+8,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-50",
+"question": "starts with a property drawer: the cursor after C-c / t from the last line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 12,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+7,
+8,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-51",
+"question": "starts with a property drawer: the cursor after C-c / t from line 2",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+7,
+8,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-52",
+"question": "starts with a property drawer: the cursor after C-c / d from the first line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-53",
+"question": "starts with a property drawer: the cursor after C-c / b from the first line",
+"input": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": ":PROPERTIES:\n:Who: Ann\n:END:\n* A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+3,
+5,
+9,
+10,
+11
+],
+"line": 4,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-54",
+"question": "first heading of level 2: the cursor after C-c / r from the first line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-55",
+"question": "first heading of level 2: the cursor after C-c / r from the last line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-56",
+"question": "first heading of level 2: the cursor after C-c / r from line 2",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-57",
+"question": "first heading of level 2: the cursor after C-c / r with no match from the first line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-58",
+"question": "first heading of level 2: the cursor after C-c / t from the first line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-59",
+"question": "first heading of level 2: the cursor after C-c / t from the last line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-60",
+"question": "first heading of level 2: the cursor after C-c / t from line 2",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-61",
+"question": "first heading of level 2: the cursor after C-c / d from the first line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-62",
+"question": "first heading of level 2: the cursor after C-c / b from the first line",
+"input": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "** A\nred\n** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n*** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n** DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-63",
+"question": "text, first heading of level 3: the cursor after C-c / r from the first line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-64",
+"question": "text, first heading of level 3: the cursor after C-c / r from the last line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-65",
+"question": "text, first heading of level 3: the cursor after C-c / r from line 2",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-66",
+"question": "text, first heading of level 3: the cursor after C-c / r with no match from the first line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-67",
+"question": "text, first heading of level 3: the cursor after C-c / t from the first line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-68",
+"question": "text, first heading of level 3: the cursor after C-c / t from the last line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-69",
+"question": "text, first heading of level 3: the cursor after C-c / t from line 2",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-70",
+"question": "text, first heading of level 3: the cursor after C-c / d from the first line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-71",
+"question": "text, first heading of level 3: the cursor after C-c / b from the first line",
+"input": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text\n*** A\nred\n*** TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n**** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n*** DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 4,
+"errors": []
+}
+},
+{
+"id": "sc-72",
+"question": "first heading of level 2, then level 1: the cursor after C-c / r from the first line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-73",
+"question": "first heading of level 2, then level 1: the cursor after C-c / r from the last line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-74",
+"question": "first heading of level 2, then level 1: the cursor after C-c / r from line 2",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-75",
+"question": "first heading of level 2, then level 1: the cursor after C-c / r with no match from the first line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-76",
+"question": "first heading of level 2, then level 1: the cursor after C-c / t from the first line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-77",
+"question": "first heading of level 2, then level 1: the cursor after C-c / t from the last line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-78",
+"question": "first heading of level 2, then level 1: the cursor after C-c / t from line 2",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-79",
+"question": "first heading of level 2, then level 1: the cursor after C-c / d from the first line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-80",
+"question": "first heading of level 2, then level 1: the cursor after C-c / b from the first line",
+"input": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "** A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 3,
+"errors": []
+}
+},
+{
+"id": "sc-81",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / r from the first line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-82",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / r from the last line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-83",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / r from line 2",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+4,
+5
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-84",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / r with no match from the first line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-85",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / t from the first line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-86",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / t from the last line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 9,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-87",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / t from line 2",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+4,
+5,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-88",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / d from the first line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-89",
+"question": "first heading with TODO, priority and tags: the cursor after C-c / b from the first line",
+"input": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "* TODO [#A] A   :x:\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+2,
+6,
+7,
+8
+],
+"line": 1,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-90",
+"question": "first heading with spaces after the star: the cursor after C-c / r from the first line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-91",
+"question": "first heading with spaces after the star: the cursor after C-c / r from the last line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-92",
+"question": "first heading with spaces after the star: the cursor after C-c / r from line 2",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-93",
+"question": "first heading with spaces after the star: the cursor after C-c / r with no match from the first line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"zzz\" RET",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-94",
+"question": "first heading with spaces after the star: the cursor after C-c / t from the first line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-95",
+"question": "first heading with spaces after the star: the cursor after C-c / t from the last line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 10,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-96",
+"question": "first heading with spaces after the star: the cursor after C-c / t from line 2",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 2,
+"col": 1,
+"keys": "C-c / t",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+5,
+6,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-97",
+"question": "first heading with spaces after the star: the cursor after C-c / d from the first line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / d",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-98",
+"question": "first heading with spaces after the star: the cursor after C-c / b from the first line",
+"input": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / b \"2026-11-25\" RET",
+"emacs": {
+"text": "text\n*    A\nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+3,
+7,
+8,
+9
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+},
+{
+"id": "sc-99",
+"question": "first heading empty: the cursor after C-c / r from the first line",
+"input": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"line": 1,
+"col": 0,
+"keys": "C-c / r \"red\" RET",
+"emacs": {
+"text": "text\n* \nred\n* TODO B :work:\nDEADLINE: <2026-11-20 Fri>\nblue\n** NEXT C\nSCHEDULED: <2026-12-01 Tue>\nred too\n* DONE D :home:\n",
+"hidden": [
+5,
+6
+],
+"line": 2,
+"col": 2,
+"errors": []
+}
+}
+]

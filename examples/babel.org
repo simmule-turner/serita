@@ -42,7 +42,7 @@ C-c C-c on the next line runs the block above with n=21; an inline call works th
 * Moonrise and moonset
 The block takes a latitude, a longitude, a date, and the time zone offset in hours; it gives the local times of moonrise and moonset ("none" when the moon does not rise or set that day). Change the values and press C-c C-c again.
 #+NAME: moon
-#+begin_src emacs-lisp :var lat=35.99 :var lng=-78.9 :var date="2026-12-03" :var tz=-5
+#+begin_src emacs-lisp :var lat=40.71 :var lng=-74.01 :var date="2026-12-03" :var tz=-5
 (let* ((rad (/ float-pi 180.0)))
   (defun moon-days (date tz h)
     (let* ((y (string-to-number (substring date 0 4)))
@@ -110,6 +110,28 @@ C-c C-v d with the cursor on the line (setq y (* x 2)) splits the block there in
 (+ x y)
 #+end_src
 
+* Blocks made of other blocks (noweb)
+With ~:noweb yes~, ~<<name>>~ stands for the code of the block with that name. Run the second block: it defines the function of the first and calls it. C-c C-v v shows the code with the reference filled in.
+#+NAME: tax
+#+begin_src emacs-lisp
+(defun with-tax (price) (* price 1.2))
+#+end_src
+
+#+NAME: bill
+#+begin_src emacs-lisp :noweb yes
+<<tax>>
+(with-tax 50)
+#+end_src
+
+|--------------------+-----------------------------------------|
+| Header argument    | Fills in the references                 |
+|--------------------+-----------------------------------------|
+| ~:noweb yes~       | when the block runs, tangles or exports |
+| ~:noweb tangle~    | only when it tangles                    |
+| ~:noweb no-export~ | everywhere but in an export             |
+| ~:noweb-ref name~  | adds this block to that name            |
+|--------------------+-----------------------------------------|
+
 * Look at a block
 In any block above, C-c C-v I shows its header arguments and C-c C-v o opens its result. C-c C-v g goes to a block by name; type its first letters. C-c C-v j adds a header argument, such as :results and output, and C-c C-v c says when one is misspelled.
 
@@ -127,6 +149,45 @@ A block can also change its own entry: this one sets a property, then reads it b
 (org-entry-put nil "SEEN" "yes")
 (org-entry-get nil "SEEN")
 #+end_src
+
+* Every heading of a file
+org-map-entries calls a function at each heading that fits a match. This lists the headings that have an OWNER, with its name:
+#+begin_src emacs-lisp
+(org-map-entries (lambda () (list (org-get-heading t t t t) (org-entry-get nil "OWNER"))) "OWNER={.}")
+#+end_src
+
+With 'agenda it goes through the agenda files. This lists every open task that has a deadline, with the file it is in:
+#+begin_src emacs-lisp
+(org-map-entries (lambda () (list (org-get-heading t t t t) (org-entry-get nil "DEADLINE") (file-name-nondirectory (buffer-file-name))))
+                 "DEADLINE<>\"\"/!" 'agenda)
+#+end_src
+It can change them too. This tags every WAIT entry of the agenda files; each changed file opens as a changed buffer, and saving it is up to you:
+#+begin_src emacs-lisp
+(length (org-map-entries (lambda () (org-toggle-tag "waiting" 'on)) "TODO=\"WAIT\"" 'agenda))
+#+end_src
+
+* The keys, one by one
+Each line can be tried in this file, in the Text view.
+|-----------+---------------------------+------------------------------------------------------|
+| Key       | Does                      | Try                                                  |
+|-----------+---------------------------+------------------------------------------------------|
+| C-c C-c   | runs a block or call      | on ~(+ 1 2)~: the result is 3                        |
+| C-c '     | edits a block by itself   | on ~(+ 1 2)~: change 2 to 5, then C-c '              |
+| C-c C-o   | opens the result          | on ~(+ 1 2)~ after a run                             |
+| C-c C-v b | runs every block          | anywhere                                             |
+| C-c C-v s | runs a heading's blocks   | under Calling a block                                |
+| C-c C-v k | removes a result          | on a block with a result; C-u first: all of them     |
+| C-c C-v v | shows the code as it runs | on the block ~bill~: ~<<tax>>~ is filled in          |
+| C-c C-v I | shows the arguments       | on the block ~moon~                                  |
+| C-c C-v j | adds a header argument    | on ~(+ 1 2)~: :results, then output                  |
+| C-c C-v c | checks the arguments      | type ~:result output~ on a block: it is misspelled   |
+| C-c C-v g | goes to a block           | type mo, then RET, for ~moon~                        |
+| C-c C-v r | goes to a result          | type the name of a block that has run                |
+| C-c C-v d | splits or makes a block   | with the cursor in the block of Expand and demarcate |
+| C-c C-v t | tangles                   | writes babel.el                                      |
+| C-c C-v f | tangles another file      | asks for its name                                    |
+| C-c C-v h | lists these keys          | anywhere                                             |
+|-----------+---------------------------+------------------------------------------------------|
 
 * Template keys
 With org-tempo in Settings, Emacs, Org modules, type <s at the start of a line and press TAB (the Tab key, or Tab on the god-mode pad): the line becomes a source block and the cursor waits after "src " for the language. <q, <e, <v, <c and <C give quote, example, verse, center and comment blocks; <A, <H, <L, <i and <I give #+ascii:, #+html:, #+latex:, #+index: and #+include: lines.

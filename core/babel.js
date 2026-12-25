@@ -3,6 +3,7 @@
 // what the app owns (the confirmation sheet, the interpreter instance, writing files) comes in through the `ctx` argument.
 // Written from the Org manual and from behavior observed in Emacs 30.1 / Org 9.7.11; no Emacs source was read.
 
+import { copyOf, tryLisp } from './lisp-files.js';
 import { indentLisp, indentOf } from './lisp-indent.js';
 import { settingsText } from './setupfile.js';
 import { readForms, sym } from './lisp-read.js';
@@ -259,7 +260,7 @@ async function resolveVar(text, expr, ctx, depth) {
   if (e === 'nil') return null;
   if (e === 't') return true;
   if (/^["'(?[`]/.test(e)) {
-    try { return ctx.lisp.evaluateIn(readForms(e, { floats: true })); } catch (err) { fail(err instanceof BabelError ? err.message : errorMessage(err)); }
+    try { return await tryLisp(ctx.files, [ctx.lisp], () => ctx.lisp.evaluateIn(readForms(e, { floats: true }))); } catch (err) { fail(err instanceof BabelError ? err.message : errorMessage(err)); }
   }
   const m = /^([^\s[(]+)(?:\[([^\]]*)\])?(?:\((.*)\))?$/s.exec(e);
   if (!m) fail(`Reference ‘${e}’ not found in this buffer`);
@@ -382,7 +383,7 @@ async function runBlock(text, b, ctx, over = {}) {
     let forms;
     try { forms = readForms(body, { floats: true }); } catch (e) { fail(errorMessage(e)); }
     if (w.output) forms = [[sym('with-output-to-string'), ...forms]];
-    try { value = ctx.lisp.evaluateIn(forms, new Map(vars)); if (value === false) value = null; } catch (e) { fail(e instanceof BabelError ? e.message : errorMessage(e)); }
+    try { value = await tryLisp(ctx.files, [ctx.lisp], () => ctx.lisp.evaluateIn(copyOf(forms), copyOf(new Map(vars)))); if (value === false) value = null; } catch (e) { fail(e instanceof BabelError ? e.message : errorMessage(e)); }
   }
   return { value, params, vars, back, body, lang };
 }

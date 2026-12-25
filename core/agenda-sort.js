@@ -26,12 +26,13 @@ export const usesDefault = (strategy) => !strategy;
  * @returns {Record<string, string[]> | null} null when the text is empty
  */
 export function parseStrategy(text) {
-  if (!text || !text.trim() || text.trim() === 'nil') return null;
+  if (!text || !text.trim()) return null;
   return strategyOf(readForms(text)[0]);
 }
 /** The strategy of a Lisp value: a list for each view, or one list of keys for every view. */
 export function strategyOf(form) {
   if (form && form.quote !== undefined) form = form.quote;
+  if (form === null || (isSym(form) && form.sym === 'nil') || (Array.isArray(form) && !form.length)) return Object.fromEntries(VIEWS.map((v) => [v, ['category-keep']])); // nil sorts nothing (conformance 0.1.254 ao-*)
   if (!Array.isArray(form)) throw new Error('Expected a list such as ((agenda priority-down))');
   if (form.length && form.every((k) => isSym(k))) return strategyOf(VIEWS.map((v) => [{ sym: v }, ...form]));
   const out = {};

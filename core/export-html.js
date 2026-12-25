@@ -5,11 +5,13 @@
 import { ENTITIES } from './entities.js';
 import { scanLine } from './links.js';
 import { translate } from './dictionary.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, formatTime, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isImageUrl, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, headArgs, LEFT_OUT, filteredObject, through } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, formatTime, coderefText, ExportError, HEADING, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, indentOf, isBlank, isInlineImage, shownImage, brokenLink, expandDocument, resolveFrom, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, headArgs, LEFT_OUT, filteredObject, through } from './export-common.js';
 export { ExportError, exportSettings } from './export-common.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
-import { fillIn, fillNamed } from './export-vars.js';
+import { fillIn, fillNamed, mathjaxScript } from './export-vars.js';
 
+/** The words before a caption, with their number, in the document's language. */
+const numbered = (key, n, ctx) => translate(key, (ctx.o.keywords?.LANGUAGE ?? 'en').trim(), 'html').replace('%d', n);
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const NBSP = '&#xa0;';
 /** A planning line, with p:t. */
@@ -142,11 +144,13 @@ function linkHtml(l, text, ctx) {
   // a description that opens another bracket link is shown as text, with nothing in it made a link
   const render = () => { if (!withDesc) return null; const was = ctx.inDesc; ctx.inDesc = l.desc.includes('[['); try { return inline(l.desc, ctx); } finally { ctx.inDesc = was; } };
   const images = ctx.o.v['org-html-inline-images'];
+  const rules = ctx.o.v['org-html-inline-image-rules'];
+  const shown = shownImage(rules, l.desc);
   const imgOf = (src) => { const pa = ctx.pAttr ?? {}; return `<img src="${escapeHtml(src)}" alt="${escapeHtml(pa.alt ?? src.replace(/^.*\//, ''))}"${attrString(pa, ['alt'])}${/\.svg$/i.test(src) && !pa.class ? ' class="org-svg"' : ''}${end(ctx)}`; };
   if (type === 'http' || type === 'https' || type === 'ftp') {
     const url = `${type}:${path}`.replace(/ /g, '%20').replace(/"/g, '%22').replace(/\[/g, '%5B').replace(/\]/g, '%5D').replace(/[{}^\\|]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-    if (images && !withDesc && isImageUrl(path)) return imgOf(url);
-    if (images && withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(url)}">${imgOf(l.desc.slice(5))}</a>`;
+    if (images && !withDesc && isInlineImage(rules, type, path)) return imgOf(url);
+    if (images && shown) return `<a href="${escapeHtml(url)}">${imgOf(shown.src)}</a>`;
     return `<a href="${escapeHtml(url)}"${attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(url)}</a>`;
   }
   if (type === 'mailto') { const addr = path.replace(/ /g, '%20'); return `<a href="mailto:${escapeHtml(addr)}">${withDesc ? render() : escapeHtml(`mailto:${addr}`)}</a>`; }
@@ -169,8 +173,8 @@ function linkHtml(l, text, ctx) {
     } else if (l.search !== undefined && l.search !== '') return brokenLink(ctx, `No match for fuzzy expression: ${l.search}`, escapeHtml);
     else if (/\.org$/i.test(href)) href = href.replace(/\.org$/i, '.html');
     if (href.startsWith('//')) href = `file:${href}`; else if (href.startsWith('/')) href = `file://${href}`;
-    if (images && !withDesc && isImageUrl(href)) return imgOf(href);
-    if (images && withDesc && /^file:[^\s]+$/.test(l.desc) && isImageUrl(l.desc)) return `<a href="${escapeHtml(href)}">${imgOf(l.desc.slice(5))}</a>`;
+    if (images && !withDesc && isInlineImage(rules, type, href)) return imgOf(href);
+    if (images && shown) return `<a href="${escapeHtml(href)}">${imgOf(shown.src)}</a>`;
     return `<a href="${escapeHtml(href)}"${images ? '' : attrString(ctx.pAttr ?? {})}>${withDesc ? render() : escapeHtml(href)}</a>`;
   }
   // internal links
@@ -304,7 +308,7 @@ function renderTable(el, ctx) {
   const caption = el.aff.caption;
   const id = a.id ? ` id="${escapeHtml(a.id)}"` : el.aff.name ? ` id="${elementId(el, '', ctx)}"` : '';
   let out = `<table${id}${v['org-html-table-default-attributes'].map(([k, x]) => ` ${k}="${a[k] ?? x}"`).join('')}${attrString(a, ['id', ...v['org-html-table-default-attributes'].map(([k]) => k)])}>\n`;
-  out += caption ? `<caption class="t-${v['org-html-table-caption-above'] ? 'above' : 'bottom'}"><span class="table-number">Table ${++ctx.counters.table}:</span> ${inline(caption, ctx)}</caption>` : '';
+  out += caption ? `<caption class="t-${v['org-html-table-caption-above'] ? 'above' : 'bottom'}"><span class="table-number">${numbered('Table %d:', ++ctx.counters.table, ctx)}</span> ${inline(caption, ctx)}</caption>` : '';
   const columns = [[]];
   align.forEach((x, j) => { if (j && starts.has(j)) columns.push([]); columns[columns.length - 1].push(`<col  class="org-${x}"${end(ctx)}`); });
   out += `\n\n${columns.map((g) => `<colgroup>\n${g.join('\n\n')}\n</colgroup>\n`).join('\n')}`;
@@ -330,7 +334,9 @@ function renderItems(el, ctx, depth) {
     const strip = it.width;
     const rest = it.lines.map((l) => l.slice(Math.min(indentOf(l), el.base + strip)));
     const bodyLines = [text, ...rest];
+    const wasItem = ctx.inItem; ctx.inItem = true; // inside an item an indented star is a bullet
     const els = parseElements(bodyLines, ctx);
+    ctx.inItem = wasItem;
     let inner = '';
     els.forEach((e, k) => {
       // the first paragraph of an item goes without <p> only when nothing but a list follows it
@@ -377,7 +383,7 @@ function renderBlock(el, ctx, siblings, k) {
     let out = '';
     if (exp === 'code' || exp === 'both') {
       const id = el.aff.name ? ` id="${elementId(el, '', ctx)}"` : '';
-      const cap = el.aff.caption ? `<label class="org-src-name"><span class="listing-number">Listing ${++ctx.counters.listing}: </span>${inline(el.aff.caption, ctx)}</label>` : '';
+      const cap = el.aff.caption ? `<label class="org-src-name"><span class="listing-number">${numbered('Listing %d:', ++ctx.counters.listing, ctx)} </span>${inline(el.aff.caption, ctx)}</label>` : '';
       out += textArea(body, el) ?? `<div class="org-src-container">\n${cap}<pre class="src src-${lang ? escapeHtml(lang) : 'nil'}${id ? '' : ''}"${id}>${srcCode(body, args, ctx)}</pre>\n</div>`;
     }
     if (resultsEl && (exp === 'both' || exp === 'results')) { resultsEl.keep = true; }
@@ -405,15 +411,16 @@ function renderElement(el, ctx, siblings = [], k = 0) {
       const only = scanLine(text.trim()).filter((o) => o.kind === 'bracket');
       if (only.length === 1 && only[0].start === 0 && only[0].end === text.trim().length) {
         const l = only[0];
-        const shown = l.desc !== undefined && /^file:\S+$/.test(l.desc) && isImageUrl(l.desc) ? l.desc.slice(5) : null; // a link that shows an image is a figure too
-        const isImg = (shown !== null && ctx.o.v['org-html-inline-images']) || (l.type === 'file' && l.desc === undefined && isImageUrl(l.path)) || ((l.type === 'http' || l.type === 'https') && l.desc === undefined && isImageUrl(l.path));
+        const rules = ctx.o.v['org-html-inline-image-rules'];
+        const shown = shownImage(rules, l.desc)?.src ?? null; // a link that shows an image is a figure too
+        const isImg = (shown !== null && ctx.o.v['org-html-inline-images']) || (l.desc === undefined && isInlineImage(rules, l.type, l.path));
         if (isImg) {
           const to = l.type === 'file' ? l.path : `${l.type}:${l.path}`;
           const src = shown ?? to;
           const alt = a.alt ?? src.replace(/^.*\//, '');
           const image = !ctx.o.v['org-html-inline-images'] ? `<a href="${escapeHtml(src)}"${attrString(a)}>${escapeHtml(src)}</a>` : `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${attrString(a, ['alt'])}${/\.svg$/i.test(src) && !a.class ? ' class="org-svg"' : ''}${end(ctx)}`;
           const img = shown === null ? image : `<a href="${escapeHtml(to)}">${image}</a>`;
-          const cap = el.aff.caption ? `<p><span class="figure-number">Figure ${++ctx.counters.figure}: </span>${inline(el.aff.caption, ctx)}</p>\n` : '';
+          const cap = el.aff.caption ? `<p><span class="figure-number">${numbered('Figure %d:', ++ctx.counters.figure, ctx)} </span>${inline(el.aff.caption, ctx)}</p>\n` : '';
           const figId = elementId(el, `fig:${src}`, ctx);
           if (isFancy(ctx.o)) return `\n<figure id="${figId}">\n${img}\n${cap ? `\n${cap.replace(/^<p>/, '<figcaption>').replace(/<\/p>\n$/, '</figcaption>\n')}` : ''}</figure>`;
           return `\n<div id="${figId}" class="figure">\n<p>${img}${ctx.o.nl ? `<br${end(ctx)}` : ''}\n</p>\n${cap}</div>`;
@@ -435,7 +442,7 @@ function renderElement(el, ctx, siblings = [], k = 0) {
     case 'propdrawer': return el.lines.join('\n');
     case 'drawer': { if (!drawerShown(el.name, ctx.o)) return null; let inner = renderElements(parseElements(el.lines, ctx), ctx).replace(/\n+$/, ''); const fn = ctx.o.v['org-html-format-drawer-function']; if (fn.fn) inner = ctx.lisp.text(fn, el.name, inner === '' ? null : `${inner}\n`).replace(/\n+$/, ''); return inner === '' ? null : inner; }
     case 'hr': return `<hr${end(ctx)}`;
-    case 'latex-env': { if (!ctx.o.tex) return null; if (ctx.o.texVerbatim) return escapeHtml(el.lines.join('\n')); const t = el.aff.name && EQUATION.test(el.lines[0]) ? ctx.targets.get(el.aff.name.toLowerCase()) : null; return (t ? [el.lines[0], `\\label{${t.id}}`, ...el.lines.slice(1)] : el.lines).join('\n'); }
+    case 'latex-env': { if (!ctx.o.tex) return null; if (ctx.o.texVerbatim) return escapeHtml(el.lines.join('\n')); ctx.formulas = true; const t = el.aff.name && EQUATION.test(el.lines[0]) ? ctx.targets.get(el.aff.name.toLowerCase()) : null; return (t ? [el.lines[0], `\\label{${t.id}}`, ...el.lines.slice(1)] : el.lines).join('\n'); }
     case 'keyword': return el.key === 'html' ? el.value : null;
     default: return null;
   }
@@ -514,7 +521,7 @@ function htmlDocument(text, opts) {
           const t = e.lines.join('\n').trim();
           const only = scanLine(t).filter((x) => x.kind === 'bracket');
           const l = only[0];
-          if (only.length === 1 && l.start === 0 && l.end === t.length && l.desc === undefined && isImageUrl(l.path) && ['file', 'http', 'https'].includes(l.type)) kind = 'figure';
+          if (only.length === 1 && l.start === 0 && l.end === t.length && l.desc === undefined && isInlineImage(o.v['org-html-inline-image-rules'], l.type, l.path)) kind = 'figure';
         }
         if (kind && e.aff?.caption) {
           const n = ++count[kind];
@@ -649,7 +656,6 @@ function htmlDocument(text, opts) {
 }
 
 // The page draws formulas with MathJax when it is online; without it the LaTeX shows as written.
-const MATHJAX = '<script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>\n';
 
 /** The meta tags of org-html-meta-tags: a list of (LABEL IDENTITY CONTENT), or a function that gives one. */
 function ownTags(value, ctx) {
@@ -676,25 +682,26 @@ function page(inner, o, opts, text, ctx) {
   const say = (x) => inline(x, ctx);
   const style = o.htmlOpts['html-style'] === false || (o.htmlOpts['html-style'] === undefined && !v['org-html-head-include-default-style']) ? '' : `<style type="text/css">
 body { font-family: sans-serif; line-height: 1.5; }
-#content { max-width: 60em; margin: auto; padding: 0 1em; }
-.title { text-align: center; }
-.todo { font-family: monospace; color: red; }
-.done { font-family: monospace; color: green; }
-.priority { font-family: monospace; color: orange; }
-.tag { background-color: #eee; font-family: monospace; padding: 2px; font-size: 80%; font-weight: normal; }
-.timestamp { color: #bebebe; }
-.timestamp-kwd { color: #5f9ea0; }
-.org-right { text-align: right; } .org-left { text-align: left; } .org-center { text-align: center; }
-.underline { text-decoration: underline; }
-pre { border: 1px solid #e6e6e6; border-radius: 3px; background-color: #f2f2f2; padding: 8pt; font-family: monospace; overflow: auto; }
-table { border-collapse: collapse; }
-td, th { vertical-align: top; }
-dt { font-weight: bold; }
-.footpara { display: inline; }
-.footdef { margin-bottom: 1em; }
-.figure { padding: 1em; }
-.figure p { text-align: center; }
+#content { margin: auto; padding: 0 1em; max-width: 60em; }
 img { max-width: 100%; }
+.title, .figure p, .org-center { text-align: center; }
+.org-left { text-align: left; }
+.org-right { text-align: right; }
+.figure { padding: 1em; }
+.todo, .done, .priority, .tag { font-family: monospace; }
+.todo { color: red; }
+.done { color: green; }
+.priority { color: orange; }
+.tag { padding: 2px; font-size: 80%; font-weight: normal; background: #eee; }
+.timestamp { color: rgb(190, 190, 190); }
+.timestamp-kwd { color: cadetblue; }
+.underline { text-decoration: underline; }
+pre { overflow: auto; padding: 8pt; border: 1px solid #e6e6e6; border-radius: 3px; background: #f2f2f2; font-family: monospace; }
+table { border-collapse: collapse; }
+tr > * { vertical-align: top; }
+dt { font-weight: bold; }
+.footdef { margin-bottom: 1em; }
+.footpara { display: inline; }
 </style>`;
   // Emacs builds the head from org-html-head (the setting, or the #+HTML_HEAD lines instead of it) and then #+HTML_HEAD_EXTRA.
   const print = opts.print || o.print;
@@ -747,7 +754,7 @@ ${root}
 ${/^x?html5$/.test(o.doctype) ? '<meta charset="utf-8" />' : '<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />'}
 ${view ? `<meta name="viewport" content="${escapeHtml(view)}" />\n` : ''}<title>${escapeHtml(title)}</title>
 ${metaTags}${style}
-${headBlock ? `${headBlock}\n` : ''}${o.tex && /\\[(\[]/.test(inner) ? MATHJAX : ''}
+${headBlock ? `${headBlock}\n` : ''}${o.tex && (ctx.formulas || /\\[(\[]/.test(inner)) ? `${mathjaxScript(v, headLines(text, 'HTML_MATHJAX'))}\n` : ''}
 </head>
 <body>
 ${homeUp}${before}<${mainTag} id="${escapeHtml(mainId)}" class="${escapeHtml(v['org-html-content-class'])}">

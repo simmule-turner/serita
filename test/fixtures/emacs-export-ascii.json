@@ -103,14 +103,6 @@
   "opts": ":ascii-charset utf-8",
   "ascii": "α β → © ×   \\ldots → ± °\n"
  },
- "a-entities": {
-  "input": "\\alpha \\beta \\rarr \\copy \\times \\nbsp \\ldots \\to \\pm \\deg\n",
-  "sub": false,
-  "vis": false,
-  "body": true,
-  "opts": "",
-  "ascii": "alpha beta -> (c) * \\ldots -> +- degree\n"
- },
  "a-example": {
   "input": "#+begin_example\n  a < b\nline\n#+end_example\n: fixed\n",
   "sub": false,
@@ -1940,14 +1932,6 @@
   "opts": "",
   "ascii": "alphabeta \\alphabeta alpha_1 a\\\\b\n"
  },
- "u-entities-more-latin": {
-  "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
-  "sub": false,
-  "vis": false,
-  "body": true,
-  "opts": ":ascii-charset latin1",
-  "ascii": "Alpha [sum] [infinity] [not equal to] <= >= <- => EUR £ \\ss ö hbar -- -\n« [checkmark] * :-) ¡\n"
- },
  "u-entities-more-utf": {
   "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
   "sub": false,
@@ -1955,14 +1939,6 @@
   "body": true,
   "opts": ":ascii-charset utf-8",
   "ascii": "Α ∑ ∞ ≠ ≤ ≥ ← ⇒ € £ \\ss ö ℏ — – « ✓ ⋆ ☺ ¡\n"
- },
- "u-entities-more": {
-  "input": "\\Alpha \\sum \\infty \\ne \\le \\ge \\larr \\Rightarrow \\euro \\pound \\ss \\ouml \\hbar \\mdash \\ndash \\laquo \\check \\star \\smiley \\iexcl\n",
-  "sub": false,
-  "vis": false,
-  "body": true,
-  "opts": "",
-  "ascii": "Alpha [sum] [infinity] [not equal to] <= >= <- => EUR pound \\ss oe hbar\n-- - << [checkmark] * :-) !\n"
  },
  "u-example": {
   "input": "#+begin_example\na\n#+end_example\n#+begin_src sh\nls\n#+end_src\n: fixed\n",
@@ -2410,126 +2386,6 @@
   "opts": ":ascii-charset utf-8",
   "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nTable of Contents\n─────────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Table 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n─────────\n\n[1] d\n"
  },
- "g-es-a": {
-  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": "",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nIndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabla 1 Cap\n\n  ,----\n  | ls\n  `----\n  Listado de programa 1 Code\n\n\n[x] Vea seccion 1\n\n[t] See table 1\n\n[c] Vea seccion 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de pagina\n______________________\n\n[1] d\n"
- },
- "g-es-l": {
-  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset latin1",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nÍndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabla 1 Cap\n\n  ,----\n  | ls\n  `----\n  Listado de programa 1 Code\n\n\n[x] Vea sección 1\n\n[t] See table 1\n\n[c] Vea sección 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de página\n______________________\n\n[1] d\n"
- },
- "g-es-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: es\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nÍndice\n──────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabla 1 Cap\n\n  ┌────\n  │ ls\n  └────\n  Listado de programa 1 Code\n\n\n[x] Vea sección 1\n\n[t] See table 1\n\n[c] Vea sección 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nNotas al pie de página\n──────────────────────\n\n[1] d\n"
- },
- "g-fr-a": {
-  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": "",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nSommaire\n________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tableau 1 : Cap\n\n  ,----\n  | ls\n  `----\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n____________________\n\n[1] d\n"
- },
- "g-fr-l": {
-  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset latin1",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable des matières\n__________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tableau 1 : Cap\n\n  ,----\n  | ls\n  `----\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n____________________\n\n[1] d\n"
- },
- "g-fr-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: fr\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nTable des matières\n──────────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tableau 1 : Cap\n\n  ┌────\n  │ ls\n  └────\n  Programme 1 : Code\n\n\n[x] cf. section 1\n\n[t] cf. tableau 1\n\n[c] cf. section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] cf. figure (2)\n\n\n\nNotes de bas de page\n────────────────────\n\n[1] d\n"
- },
- "g-ja-a": {
-  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": "",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n目次\n____\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  表1: Cap\n\n  ,----\n  | ls\n  `----\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n____\n\n[1] d\n"
- },
- "g-ja-l": {
-  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset latin1",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\n目次\n____\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  表1: Cap\n\n  ,----\n  | ls\n  `----\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n____\n\n[1] d\n"
- },
- "g-ja-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: ja\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\n目次\n────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  表1: Cap\n\n  ┌────\n  │ ls\n  └────\n  ソースコード1: Code\n\n\n[x] セクション 1 を参照\n\n[t] See table 1\n\n[c] セクション 2 を参照\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n────\n\n[1] d\n"
- },
- "g-nl-a": {
-  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": "",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nInhoudsopgave\n_____________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabel 1: Cap\n\n  ,----\n  | ls\n  `----\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n_________\n\n[1] d\n"
- },
- "g-nl-l": {
-  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset latin1",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nInhoudsopgave\n_____________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabel 1: Cap\n\n  ,----\n  | ls\n  `----\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n_________\n\n[1] d\n"
- },
- "g-nl-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: nl\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nInhoudsopgave\n─────────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabel 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Programma 1: Code\n\n\n[x] Zie sectie 1\n\n[t] Zie tabel 1\n\n[c] Zie sectie 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] Zie figuur (2)\n\n\n\nVoetnoten\n─────────\n\n[1] d\n"
- },
- "g-pt_BR-a": {
-  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": "",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nIndice\n______\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabela 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listagem 1: Code\n\n\n[x] Veja a secao 1\n\n[t] Veja a tabela 1\n\n[c] Veja a secao 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodape\n_______________\n\n[1] d\n"
- },
- "g-pt_BR-l": {
-  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset latin1",
-  "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Tabela 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listagem 1: Code\n\n\n[x] Veja a seção 1\n\n[t] Veja a tabela 1\n\n[c] Veja a seção 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodapé\n_______________\n\n[1] d\n"
- },
- "g-pt_BR-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: pt_BR\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nÍndice\n──────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Tabela 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listagem 1: Code\n\n\n[x] Veja a seção 1\n\n[t] Veja a tabela 1\n\n[c] Veja a seção 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] Veja a figura (2)\n\n\n\nNotas de Rodapé\n───────────────\n\n[1] d\n"
- },
  "g-ru-a": {
   "input": "#+TITLE: T\n#+LANGUAGE: ru\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
   "sub": false,
@@ -2546,14 +2402,6 @@
   "opts": ":ascii-charset latin1",
   "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
  },
- "g-ru-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: ru\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nСодержание\n──────────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Таблица 1.: Cap\n\n  ┌────\n  │ ls\n  └────\n  Распечатка 1.: Code\n\n\n[x] См. раздел 1\n\n[t] See table 1\n\n[c] См. раздел 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nСноски\n──────\n\n[1] d\n"
- },
  "g-uk-a": {
   "input": "#+TITLE: T\n#+LANGUAGE: uk\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
   "sub": false,
@@ -2569,14 +2417,6 @@
   "body": false,
   "opts": ":ascii-charset latin1",
   "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
- },
- "g-uk-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: uk\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\nЗміст\n─────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  Table 1: Cap\n\n  ┌────\n  │ ls\n  └────\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nПримітки\n────────\n\n[1] d\n"
  },
  "g-xx-a": {
   "input": "#+TITLE: T\n#+LANGUAGE: xx\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
@@ -2617,14 +2457,6 @@
   "body": false,
   "opts": ":ascii-charset latin1",
   "ascii": "                            _______________\n\n                                   T\n\n                             simmuleturner\n                            _______________\n\n\nTable of Contents\n_________________\n\n1. A\n2. B\n\n\n1 A\n===\n\n  See [x] and [t] and [c] note[1]\n\n   a \n  Table 1: Cap\n\n  ,----\n  | ls\n  `----\n  Listing 1: Code\n\n\n[x] See section 1\n\n[t] See table 1\n\n[c] See section 2\n\n\n2 B\n===\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\nFootnotes\n_________\n\n[1] d\n"
- },
- "g-zh-CN-u": {
-  "input": "#+TITLE: T\n#+LANGUAGE: zh-CN\n* A\nSee [[*A][x]] and [[tbl][t]] and [[#c][c]] note[fn:1]\n\n#+NAME: tbl\n#+CAPTION: Cap\n| a |\n\n#+CAPTION: Code\n#+begin_src sh\nls\n#+end_src\n\n[fn:1] d\n* B\n:PROPERTIES:\n:CUSTOM_ID: c\n:END:\n<<tg>> [[tg][z]]\n",
-  "sub": false,
-  "vis": false,
-  "body": false,
-  "opts": ":ascii-charset utf-8",
-  "ascii": "                            ━━━━━━━━━━━━━━━\n                                   T\n\n                             simmuleturner\n                            ━━━━━━━━━━━━━━━\n\n\n目录\n────\n\n1. A\n2. B\n\n\n1 A\n═══\n\n  See [x] and [t] and [c] note[1]\n\n  ━━━\n   a \n  ━━━\n  表1 Cap\n\n  ┌────\n  │ ls\n  └────\n  代码1 Code\n\n\n[x] 参见第1节\n\n[t] See table 1\n\n[c] 参见第2节\n\n\n2 B\n═══\n\n  [z]\n\n\n[z] See figure (2)\n\n\n\n脚注\n────\n\n[1] d\n"
  },
  "h-l1-deep": {
   "input": "* A\n** B\n*** C\n**** D\n***** E\n",

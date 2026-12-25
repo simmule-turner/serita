@@ -78,13 +78,30 @@ function backwardOne(t, p) {
   return m ? m.end : parTextBeg;
 }
 
+/** With a number M-e stops at the end of the heading next to the text, below its last line or above its first (conformance 0.1.254 mc-103, 0.1.256 mc-82); null when there is none. */
+function besideHeading(t, p, down) {
+  if (down) {
+    const next = lineEnd(t, p) + 1;
+    return p === next - 1 && p > lineStart(t, p) && !HEADING.test(t.slice(lineStart(t, p), p)) && HEADING.test(t.slice(next, next + 80)) ? lineEnd(t, next) : null;
+  }
+  return p > 0 && t[p - 1] === '\n' && !HEADING.test(t.slice(p, p + 80)) && HEADING.test(t.slice(lineStart(t, p - 1), p)) ? p - 1 : null;
+}
 export function forwardSentence(text, p, n = 1, { plain = false } = {}) {
   let at = p;
   plainMode = plain;
-  try { for (let k = 0; k < Math.abs(n); k++) at = n > 0 ? forwardOne(text, at) : backwardOne(text, at); } finally { plainMode = false; }
+  try { for (let k = 0; k < Math.abs(n); k++) at = (k > 0 && !plain ? besideHeading(text, at, n > 0) : null) ?? (n > 0 ? forwardOne(text, at) : backwardOne(text, at)); } finally { plainMode = false; }
   return { text, pos: at };
 }
-export const backwardSentence = (text, p, n = 1, o) => forwardSentence(text, p, -n, o);
+/** M-a. With a number in Org it stays in the paragraph it starts in, either way (conformance 0.1.254 mc-102, mc-109). */
+export function backwardSentence(text, p, n = 1, o = {}) {
+  const from = lineStart(text, p);
+  if (o.plain || n === 1 || isSeparator(text, from)) return forwardSentence(text, p, -n, o);
+  let lo = from; while (lo > 0 && !isSeparator(text, lineStart(text, lo - 1))) lo = lineStart(text, lo - 1);
+  let hi = from; while (hi < text.length && !isSeparator(text, hi)) hi = Math.min(lineEnd(text, hi) + 1, text.length);
+  let at = p;
+  for (let k = 0; k < Math.abs(n); k++) at = Math.min(hi, Math.max(lo, forwardSentence(text, at, n > 0 ? -1 : 1).pos));
+  return { text, pos: at };
+}
 
 /** The end of the property drawer when `p` is on one of its property lines, else null. */
 export function propertyDrawerEnd(text, p) {

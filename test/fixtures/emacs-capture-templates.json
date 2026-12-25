@@ -6,37 +6,37 @@
   "input": "",
   "typed": "milk",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- milk\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- milk\n",
   "error": false
  },
  {
   "id": "c-01",
   "now": "2026-11-26 12:48",
   "tpl": "c",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- [ ] one\n- [X] two\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- [ ] one\n- [X] two\n",
   "typed": "milk",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- [ ] one\n- [X] two\n- milk\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- [ ] one\n- [X] two\n- milk\n",
   "error": false
  },
  {
   "id": "c-02",
   "now": "2026-11-26 12:48",
   "tpl": "c",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- one\n- two\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- one\n- two\n",
   "typed": "milk",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- one\n- two\n- milk\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- one\n- two\n- milk\n",
   "error": false
  },
  {
   "id": "c-03",
   "now": "2026-11-26 12:48",
   "tpl": "c",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\ntext\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\ntext\n",
   "typed": "milk",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\ntext\n- milk\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\ntext\n- milk\n",
   "error": false
  },
  {
@@ -46,93 +46,93 @@
   "input": "",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n",
   "error": false
  },
  {
   "id": "j-01",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n",
+  "input": "* 📔 Journal\n",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n",
   "error": false
  },
  {
   "id": "j-02",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-20\n- old\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-20\n- old\n",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n*** 2026-11-20\n- old\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 12:48 - note\n*** 2026-11-20\n- old\n",
   "error": false
  },
  {
   "id": "j-03",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 10:00 - second\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 10:00 - second\n",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 10:00 - second\n- 12:48 - note\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 10:00 - second\n- 12:48 - note\n",
   "error": false
  },
  {
   "id": "j-04",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\nSome text\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\nSome text\n",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\nSome text\n- 12:48 - note\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\nSome text\n- 12:48 - note\n",
   "error": false
  },
  {
   "id": "j-05",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n*** 2026-11-25\n- 08:00 - older\n* Other\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n*** 2026-11-25\n- 08:00 - older\n* Other\n",
   "typed": "note",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 12:48 - note\n*** 2026-11-25\n- 08:00 - older\n* Other\n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 12:48 - note\n*** 2026-11-25\n- 08:00 - older\n* Other\n",
   "error": false
  },
  {
   "id": "j-06",
   "now": "2026-11-26 12:48",
   "tpl": "j",
-  "input": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n",
+  "input": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n",
   "typed": "",
   "answers": [],
-  "text": "* 📔 Journal - journal and diary\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 12:48 - \n",
+  "text": "* 📔 Journal\n** 2026-11 Nov\n*** 2026-11-26\n- 09:00 - first\n- 12:48 - \n",
   "error": false
  },
  {
   "id": "m-00",
   "now": "2026-11-26 12:48",
   "tpl": "m",
-  "input": "* 📥 Inbox - unprocessed\n** Meeting Notes\n*** Old meeting\n",
+  "input": "* 📥 Inbox\n** Meeting Notes\n*** Old meeting\n",
   "typed": "",
   "answers": [
    "Standup",
    "Ship it"
   ],
-  "text": "* 📥 Inbox - unprocessed\n** Meeting Notes\n* Standup :meeting:\n:PROPERTIES:\n:CREATED: [2026-11-26 Thu 12:48]\n:END:\n** Attendees\n- \n** Notes\n- \n** Action Items\n*** TODO [#A] Ship it\n*** Old meeting\n",
+  "text": "* 📥 Inbox\n** Meeting Notes\n* Standup :meeting:\n:PROPERTIES:\n:CREATED: [2026-11-26 Thu 12:48]\n:END:\n** Attendees\n- \n** Notes\n- \n** Action Items\n*** TODO [#A] Ship it\n*** Old meeting\n",
   "error": false
  },
  {
   "id": "m-01",
   "now": "2026-11-26 12:48",
   "tpl": "m",
-  "input": "* 📥 Inbox - unprocessed\n** Meeting Notes\n",
+  "input": "* 📥 Inbox\n** Meeting Notes\n",
   "typed": "",
   "answers": [
    "Standup",
    "Ship it"
   ],
-  "text": "* 📥 Inbox - unprocessed\n** Meeting Notes\n* Standup :meeting:\n:PROPERTIES:\n:CREATED: [2026-11-26 Thu 12:48]\n:END:\n** Attendees\n- \n** Notes\n- \n** Action Items\n*** TODO [#A] Ship it\n",
+  "text": "* 📥 Inbox\n** Meeting Notes\n* Standup :meeting:\n:PROPERTIES:\n:CREATED: [2026-11-26 Thu 12:48]\n:END:\n** Attendees\n- \n** Notes\n- \n** Action Items\n*** TODO [#A] Ship it\n",
   "error": false
  },
  {
@@ -142,7 +142,7 @@
   "input": "",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n",
   "error": false
  },
  {
@@ -152,67 +152,67 @@
   "input": "* Other\nbody\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\nbody\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\nbody\n",
   "error": false
  },
  {
   "id": "t-02",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\ntext\n* Other\n",
+  "input": "* 📦 Lists\ntext\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\ntext\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "text": "* 📦 Lists\ntext\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "error": false
  },
  {
   "id": "t-03",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n* Other\n",
+  "input": "* 📦 Lists\n** 🏡 House\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "error": false
  },
  {
   "id": "t-04",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-10\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-10-30 | 0900 | |\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-10\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-10-30 | 0900 | |\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n**** 2026-10\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-10-30 | 0900 | |\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-26 | 1248 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n**** 2026-10\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-10-30 | 0900 | |\n",
   "error": false
  },
  {
   "id": "t-05",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n* Other\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |   |\n|---+------------+------+---|\n| 1 | 2026-11-26 | 1248 |   |\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n* Other\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |   |\n|---+------------+------+---|\n| 1 | 2026-11-26 | 1248 |   |\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n* Other\n",
   "error": false
  },
  {
   "id": "t-06",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\nnotes\n* Other\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\nnotes\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\nnotes\n|   |            |      |   |\n|---+------------+------+---|\n|   | 2026-11-26 | 1248 |   |\n* Other\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\nnotes\n|   |            |      |   |\n|---+------------+------+---|\n|   | 2026-11-26 | 1248 |   |\n* Other\n",
   "error": false
  },
  {
   "id": "t-07",
   "now": "2026-11-26 12:48",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n**** 2026-10\nold\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n**** 2026-10\nold\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |   |\n|---+------------+------+---|\n| 1 | 2026-11-26 | 1248 |   |\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n**** 2026-10\nold\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |   |\n|---+------------+------+---|\n| 1 | 2026-11-26 | 1248 |   |\n#+TBLFM: $1=@#-1\n| | 2026-11-25 | 0900 | |\n**** 2026-10\nold\n",
   "error": false
  },
  {
@@ -229,16 +229,16 @@
    "555-1",
    "555-2",
    "1 Main St",
-   "Durham",
-   "NC",
-   "27701",
+   "New York",
+   "NY",
+   "10001",
    "USA",
    "1990-01-02",
    "a note",
    "Acme",
    "Dev"
   ],
-  "text": "* New\n** Ann Lee                                                           :friend:\nBEGIN:VCARD\nVERSION:3.0\nFN:Ann Lee\nN:Lee;Ann;;;\nEMAIL:ann@example.org\nTEL;TYPE=voice:555-1\nTEL;TYPE=cell:555-2\nADR;TYPE=home:;;1 Main St;Durham;NC;27701;USA\nBDAY:1990-01-02\nNOTE:a note\nORG:Acme\nTITLE:Dev\nEND:VCARD\n\n\n",
+  "text": "* New\n** Ann Lee                                                           :friend:\nBEGIN:VCARD\nVERSION:3.0\nFN:Ann Lee\nN:Lee;Ann;;;\nEMAIL:ann@example.org\nTEL;TYPE=voice:555-1\nTEL;TYPE=cell:555-2\nADR;TYPE=home:;;1 Main St;New York;NY;10001;USA\nBDAY:1990-01-02\nNOTE:a note\nORG:Acme\nTITLE:Dev\nEND:VCARD\n\n\n",
   "error": false
  },
  {
@@ -333,9 +333,9 @@
    "555-1",
    "555-2",
    "1 Main St",
-   "Durham",
-   "NC",
-   "27701",
+   "New York",
+   "NY",
+   "10001",
    "USA",
    "1990-01-02",
    "a note",
@@ -653,40 +653,40 @@
   "id": "t-08",
   "now": "2026-11-26 12:59",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n| | 2026-11-24 | 0830 | |\n| | 2026-11-25 | 2355 | |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |\n|---|\n| | 2026-11-24 | 0830 | |\n| | 2026-11-25 | 2355 | |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-24 | 0830 |  9 |\n| 2 | 2026-11-25 | 2355 |  0 |\n| 3 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n|   |            |      |    |\n|---+------------+------+----|\n| 1 | 2026-11-24 | 0830 |  9 |\n| 2 | 2026-11-25 | 2355 |  0 |\n| 3 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "error": false
  },
  {
   "id": "t-09",
   "now": "2026-11-26 12:59",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n| 1 | 2026-11-24 | 0830 | 99 |\n| 2 | 2026-11-25 | 0900 | 99 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n| 1 | 2026-11-24 | 0830 | 99 |\n| 2 | 2026-11-25 | 0900 | 99 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n| 0 | 2026-11-24 | 0830 |  9 |\n| 1 | 2026-11-25 | 0900 |  9 |\n| 2 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n| 0 | 2026-11-24 | 0830 |  9 |\n| 1 | 2026-11-25 | 0900 |  9 |\n| 2 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n* Other\n",
   "error": false
  },
  {
   "id": "t-10",
   "now": "2026-11-26 12:59",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n| a | b | c | d |\n|---+---+---+---|\n| | 2026-11-24 | 0830 | |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n\ntext after\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n| a | b | c | d |\n|---+---+---+---|\n| | 2026-11-24 | 0830 | |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n\ntext after\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n#+PLOT: title:\"Tracking\" ind:4 deps:1 with:points ticks:6\n| a |          b |    c |  d |\n|---+------------+------+----|\n| 1 | 2026-11-24 | 0830 |  9 |\n| 2 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n\ntext after\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n#+PLOT: title:\"Readings\" ind:4 deps:1 with:points ticks:6\n| a |          b |    c |  d |\n|---+------------+------+----|\n| 1 | 2026-11-24 | 0830 |  9 |\n| 2 | 2026-11-26 | 1259 | 13 |\n#+TBLFM: $1=@#-1 :: $4=if(round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60) == 24, 0, round(trunc($3/100) + 100*($3/100 - trunc($3/100)) / 60))\n\ntext after\n",
   "error": false
  },
  {
   "id": "t-11",
   "now": "2026-11-26 12:59",
   "tpl": "t",
-  "input": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n| a | b |\n#+TBLFM: $1=$$bad(\n",
+  "input": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n| a | b |\n#+TBLFM: $1=$$bad(\n",
   "typed": "",
   "answers": [],
-  "text": "* 🛍️ Bag - lists and notes\n** ❤️ Health\n*** 🏩 Tracking\n**** 2026-11\n| #ERROR |          b |      |   |\n| #ERROR | 2026-11-26 | 1259 |   |\n#+TBLFM: $1=$$bad(\n",
+  "text": "* 📦 Lists\n** 🏡 House\n*** 📈 Readings\n**** 2026-11\n| #ERROR |          b |      |   |\n| #ERROR | 2026-11-26 | 1259 |   |\n#+TBLFM: $1=$$bad(\n",
   "error": false
  }
 ]

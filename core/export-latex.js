@@ -8,7 +8,7 @@ import { scanLine } from './links.js';
 import { literalOverPlain, scanEmphasis } from './emphasis.js';
 import { fillIn, fillNamed } from './export-vars.js';
 import { LEFT_OUT, headArgs } from './export-common.js';
-import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isImageUrl, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, filteredObject, through } from './export-common.js';
+import { dropSpecialColumn, expandAbbrev, drawerShown, exportedProperties, codeLines, dedent, coderefText, ExportError, KEYWORD, NUMBER, TS_RE, attrsOf, expandMacros, isBlank, isInlineImage, shownImage, brokenLink, expandDocument, loadDocument, unescapeCode, parseElements, refOf, resolveAttachments, planningParts, withSnippets, elementKind, exportWith, filteredObject, through } from './export-common.js';
 
 export { ExportError };
 
@@ -199,7 +199,6 @@ function imageCmd(path, attr, v, float) {
   }
   return `\\includegraphics${args}{${path}}`;
 }
-const isLatexImage = (path) => isImageUrl(path) || /\.(?:pdf|e?ps|tikz|pgf)$/i.test(path);
 
 const capCmd = (el, ctx, label = '') => `\\caption${el.aff.shortCaption !== undefined ? `[${inline(el.aff.shortCaption, ctx)}]` : ''}{${label}${inline(el.aff.caption, ctx)}}`;
 
@@ -214,13 +213,14 @@ function linkLatex(l, ctx) {
   const type = l.type;
   if (ctx.lisp) { const own = ctx.lisp.link(type, l.path ?? '', () => (l.desc !== undefined ? inline(l.desc, ctx) : null)); if (own !== null) { ctx.kept = own === ''; return own; } }
   const wasDesc = ctx.inDesc; ctx.inDesc = (l.desc ?? '').includes('[[');
-  const pic = l.desc !== undefined ? /^file:(\S+)$/.exec(l.desc) : null;
-  const desc = pic && isLatexImage(pic[1]) ? inlineImage(pic[1], undefined, ctx.o.v, '', true) : l.desc !== undefined ? inline(l.desc, ctx) : null;
+  const rules = ctx.o.v['org-latex-inline-image-rules'];
+  const pic = shownImage(rules, l.desc);
+  const desc = pic?.type === 'file' ? inlineImage(pic.path, undefined, ctx.o.v, '', true) : l.desc !== undefined ? inline(l.desc, ctx) : null;
   ctx.inDesc = wasDesc;
   const path = l.path ?? '';
   if (type === 'http' || type === 'https' || type === 'ftp') {
     const url = `${type}:${path}`.replace(/([#%&_{}$~^\\])/g, '\\$1');
-    if (desc === null && isImageUrl(path) && type !== 'http') throw new ExportError(`The remote resource "${type}:${path}" is considered unsafe, and will not be downloaded`);
+    if (desc === null && isInlineImage(rules, type, path)) throw new ExportError(`The remote resource "${type}:${path}" is considered unsafe, and will not be downloaded`);
     return desc === null ? `\\url{${url}}` : `\\href{${url}}{${desc}}`;
   }
   if (type === 'mailto') return desc === null ? `\\url{mailto:${path}}` : `\\href{mailto:${path}}{${desc}}`;
@@ -232,7 +232,7 @@ function linkLatex(l, ctx) {
   if (type === 'file') {
     let file = path.replace(/^file:/, '');
     if (file.startsWith('//')) file = `file:${file}`; else if (file.startsWith('/')) file = `file://${file}`;
-    if (desc === null && isLatexImage(file)) return inlineImage(path.replace(/^file:/, ''), ctx.attr, ctx.o.v, ctx.capCmd);
+    if (desc === null && isInlineImage(rules, type, file)) return inlineImage(path.replace(/^file:/, ''), ctx.attr, ctx.o.v, ctx.capCmd);
     return desc === null ? `\\url{${file}}` : `\\href{${file}}{${desc}}`;
   }
   if (type === 'fuzzy' && /^\(.+\)$/.test(path)) { const ref = coderefText(ctx, path); return ref ? (desc ?? ref.text) : brokenLink(ctx, path, (t) => `{[}${esc(t.slice(1))}`); }
@@ -447,7 +447,9 @@ function renderItems(el, ctx, depth) {
     let term = null;
     if (!el.ordered && (m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(text))) { term = inline(m[1], ctx); text = m[2] ?? ''; }
     const rest = it.lines.map((l) => l.slice(Math.min(l.match(/^[ \t]*/)[0].length, el.base + it.width)));
+    const wasItem = ctx.inItem; ctx.inItem = true; // inside an item an indented star is a bullet
     const els = parseElements([text, ...rest], ctx);
+    ctx.inItem = wasItem;
     let inner = '';
     els.forEach((e, k) => {
       const h = renderElement(e, ctx, els, k, depth + 1, true);
@@ -564,11 +566,11 @@ function figure(el, ctx, l) {
   return `\\begin{${env}}${a.placement ?? place}\n${withCaption(cap, `${centered ? '\\centering\n' : ''}${image}`, above('image', ctx))}\n\\end{${env}}`;
 }
 
-function imageOnly(text) {
+function imageOnly(text, rules) {
   const only = scanLine(text.trim()).filter((o) => o.kind === 'bracket');
   if (only.length !== 1 || only[0].start !== 0 || only[0].end !== text.trim().length) return null;
   const l = only[0];
-  return l.desc === undefined && isLatexImage(l.path) && (l.type === 'file' || l.type === 'http' || l.type === 'https') ? l : null;
+  return l.desc === undefined && isInlineImage(rules, l.type, l.path) ? l : null;
 }
 
 /** A LaTeX environment for math that has a #+NAME: gets its label on the line after \\begin. */
@@ -579,7 +581,7 @@ function renderElement(el, ctx, siblings = [], k = 0, depth = 0, inItem = false)
   switch (el.type) {
     case 'paragraph': {
       const text = dedent(el.lines).join('\n');
-      const img = el.aff.caption || /:float\s/.test(el.aff.attr_latex ?? '') ? imageOnly(text) : null;
+      const img = el.aff.caption || /:float\s/.test(el.aff.attr_latex ?? '') ? imageOnly(text, ctx.o.v['org-latex-inline-image-rules']) : null;
       if (img) return figure(el, ctx, img);
       ctx.attr = el.aff.attr_latex;
       ctx.capCmd = el.aff.caption ? capCmd(el, ctx) : undefined;
@@ -644,6 +646,8 @@ function latexKeywords(text, v) {
 }
 
 // The print layout: page margins, a font with the arrows and symbols, wrapped code, breakable URLs (compile with xelatex or lualatex).
+/** The option of the inputenc package: AUTO is utf8, which every file here is in, and org-latex-inputenc-alist gives another name for one (conformance 0.1.252). */
+const withEncoding = (names, preamble) => preamble.replace(/(\\usepackage\[)([^\]]*)(\]\{inputenc\})/g, (m, a, option, b) => { const own = option === 'AUTO' ? 'utf8' : option; return a + (names.find(([k]) => k === own)?.[1] ?? own) + b; });
 /** The lines org-latex-packages-alist adds after the default packages: a string as it is, a cell as \\usepackage[options]{package}, left out when its compilers list does not name the compiler. */
 function packageLines(list, compiler) {
   let out = '';
@@ -659,8 +663,8 @@ const PRINT_SETUP = '\\usepackage{array}\n\\usepackage{xurl}\n\\usepackage{fvext
 
 /** @param {string} text @param {{ body?: boolean, subtree?: number | null, visible?: Set<number> | null, user?: string, now?: Date }} [opts] */
 /** The language name hyperref gets for #+LANGUAGE (Emacs 30.1 results: de gives German; the others are not recorded and give English). */
-// hyperref's pdflang: Org's own names for these codes, else the code with a capital first letter (zh-CN is Zh-Cn)
-const PDF_LANGUAGES = { en: 'English', 'en-gb': 'English', ar: 'Arabic', ca: 'Catalan', cs: 'Czech', da: 'Danish', de: 'German', el: 'Greek', es: 'Spanish', 'es-mx': 'Spanish', fi: 'Finnish', fr: 'French', he: 'Hebrew', hu: 'Magyar', it: 'Italian', nb: 'Norwegian Bokmål', nl: 'Dutch', pl: 'Polish', 'pt-br': 'Portuges', pt: 'Portuges', ro: 'Romanian', ru: 'Russian', sk: 'Slovak', sl: 'Slovene', sv: 'Swedish', tr: 'Turkish', uk: 'Ukrainian' };
+// hyperref's pdflang: the English names of ISO 639, else the code with a capital first letter (zh-CN is Zh-Cn)
+const PDF_LANGUAGES = { en: 'English', 'en-gb': 'English', ar: 'Arabic', ca: 'Catalan', cs: 'Czech', da: 'Danish', de: 'German', el: 'Greek', es: 'Spanish', 'es-mx': 'Spanish', fi: 'Finnish', fr: 'French', he: 'Hebrew', hu: 'Hungarian', it: 'Italian', nb: 'Norwegian Bokmål', nl: 'Dutch', pl: 'Polish', 'pt-br': 'Portuguese', pt: 'Portuguese', ro: 'Romanian', ru: 'Russian', sk: 'Slovak', sl: 'Slovenian', sv: 'Swedish', tr: 'Turkish', uk: 'Ukrainian' };
 const pdfLanguage = (l) => { const k = (l ?? 'en').trim(); return PDF_LANGUAGES[k] ?? (k === '' ? 'English' : k.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase())); };
 
 export const exportLatex = (text, opts = {}) => exportWith('latex', text, opts, latexDocument);
@@ -681,7 +685,7 @@ function latexDocument(text, opts) {
     for (const e of parseElements(lns, ctx)) {
       if (e.type === 'fndef') ctx.defs.set(e.label, { els: parseElements(e.lines, ctx) });
       if (!e.aff?.name) continue;
-      const kind = e.type === 'table' ? 'tab' : e.type === 'block' && e.kind === 'src' ? 'lst' : e.type === 'paragraph' && imageOnly(e.lines.join('\n')) ? 'fig' : e.type === 'latex-env' && MATH_ENV.test(e.lines[0]) ? 'eq' : '';
+      const kind = e.type === 'table' ? 'tab' : e.type === 'block' && e.kind === 'src' ? 'lst' : e.type === 'paragraph' && imageOnly(e.lines.join('\n'), o.v['org-latex-inline-image-rules']) ? 'fig' : e.type === 'latex-env' && MATH_ENV.test(e.lines[0]) ? 'eq' : '';
       ctx.named.set(e.aff.name.toLowerCase(), kind);
     }
     for (const l of lns) if (!/^\[fn:/.test(l)) for (const m of l.matchAll(/\[fn:([^\]\s:]+)[\]:]/g)) ctx.fnCount.set(m[1], (ctx.fnCount.get(m[1]) ?? 0) + 1);
@@ -809,7 +813,7 @@ function latexDocument(text, opts) {
   const hyper = template === null ? '' : fillNamed(template, values);
   const lines = [...kw.headers, ...kw.extra].map((x) => `${x}\n`).join('');
   const own = kw.options === null ? theClass[1] : theClass[1].replace(/\\documentclass(?:\[[^\]]*\])?/, () => `\\documentclass${kw.options}`);
-  const preamble = classHeader(own, [['DEFAULT-PACKAGES', packages], ['PACKAGES', packageLines(readForms(opts.packages ?? ''), kw.compiler)], ['EXTRA', `${ctx.print ? PRINT_SETUP : ''}${lines}`]]);
+  const preamble = withEncoding(v['org-latex-inputenc-alist'], classHeader(own, [['DEFAULT-PACKAGES', packages], ['PACKAGES', packageLines(readForms(opts.packages ?? ''), kw.compiler)], ['EXTRA', `${ctx.print ? PRINT_SETUP : ''}${lines}`]]));
   const sub2 = o.subtitle && sub === null ? fillIn(v['org-latex-subtitle-format'], inline(o.raw?.subtitle ?? o.subtitle, ctx)) : '';
   const apart = v['org-latex-subtitle-separate'];
   return `% Created ${stamp}

@@ -1,0 +1,725 @@
+{
+ "source": "Emacs 30.1 / Org 9.7.11, conformance 0.1.252: MathJax options, inputenc, image rules, the options filter and small rules of paragraphs",
+ "cases": [
+  {
+   "id": "ex-00",
+   "question": "MathJax: the defaults",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-01",
+   "question": "MathJax: scale 0.8 in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'scale org-html-mathjax-options) '(\"0.8\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-02",
+   "question": "MathJax: #+HTML_MATHJAX: scale: 0.8",
+   "input": "#+HTML_MATHJAX: scale: 0.8\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-03",
+   "question": "MathJax: scale 80 in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'scale org-html-mathjax-options) '(\"80\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-04",
+   "question": "MathJax: #+HTML_MATHJAX: scale: 80",
+   "input": "#+HTML_MATHJAX: scale: 80\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-05",
+   "question": "MathJax: scale 80% in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'scale org-html-mathjax-options) '(\"80%\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-06",
+   "question": "MathJax: #+HTML_MATHJAX: scale: 80%",
+   "input": "#+HTML_MATHJAX: scale: 80%\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.8 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-07",
+   "question": "MathJax: align left in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'align org-html-mathjax-options) '(\"left\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=left indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-08",
+   "question": "MathJax: #+HTML_MATHJAX: align: left",
+   "input": "#+HTML_MATHJAX: align: left\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=left indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-09",
+   "question": "MathJax: indent 5em in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'indent org-html-mathjax-options) '(\"5em\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=5em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-10",
+   "question": "MathJax: #+HTML_MATHJAX: indent: 5em",
+   "input": "#+HTML_MATHJAX: indent: 5em\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=5em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-11",
+   "question": "MathJax: font mathjax-tex in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'font org-html-mathjax-options) '(\"mathjax-tex\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-tex overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-12",
+   "question": "MathJax: #+HTML_MATHJAX: font: mathjax-tex",
+   "input": "#+HTML_MATHJAX: font: mathjax-tex\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-tex overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-13",
+   "question": "MathJax: font TeX in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'font org-html-mathjax-options) '(\"TeX\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-tex overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-14",
+   "question": "MathJax: #+HTML_MATHJAX: font: TeX",
+   "input": "#+HTML_MATHJAX: font: TeX\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-tex overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-15",
+   "question": "MathJax: overflow linebreak in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'overflow org-html-mathjax-options) '(\"linebreak\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=linebreak tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-16",
+   "question": "MathJax: #+HTML_MATHJAX: overflow: linebreak",
+   "input": "#+HTML_MATHJAX: overflow: linebreak\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=linebreak tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-17",
+   "question": "MathJax: tags all in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'tags org-html-mathjax-options) '(\"all\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=all lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-18",
+   "question": "MathJax: #+HTML_MATHJAX: tags: all",
+   "input": "#+HTML_MATHJAX: tags: all\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=all lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-19",
+   "question": "MathJax: tagindent 1em in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'tagindent org-html-mathjax-options) '(\"1em\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=1em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-20",
+   "question": "MathJax: #+HTML_MATHJAX: tagindent: 1em",
+   "input": "#+HTML_MATHJAX: tagindent: 1em\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=1em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-21",
+   "question": "MathJax: tagside left in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'tagside org-html-mathjax-options) '(\"left\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=left auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-22",
+   "question": "MathJax: #+HTML_MATHJAX: tagside: left",
+   "input": "#+HTML_MATHJAX: tagside: left\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=left auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-23",
+   "question": "MathJax: multlinewidth 85% in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'multlinewidth org-html-mathjax-options) '(\"85%\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-24",
+   "question": "MathJax: #+HTML_MATHJAX: multlinewidth: 85%",
+   "input": "#+HTML_MATHJAX: multlinewidth: 85%\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-25",
+   "question": "MathJax: linebreaks t in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'linebreaks org-html-mathjax-options) '(\"t\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-26",
+   "question": "MathJax: #+HTML_MATHJAX: linebreaks: t",
+   "input": "#+HTML_MATHJAX: linebreaks: t\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-27",
+   "question": "MathJax: autonumber AMS in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'autonumber org-html-mathjax-options) '(\"AMS\"))",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-28",
+   "question": "MathJax: #+HTML_MATHJAX: autonumber: AMS",
+   "input": "#+HTML_MATHJAX: autonumber: AMS\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-29",
+   "question": "MathJax: path https://example.org/m.js in org-html-mathjax-options",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setf (alist-get 'path org-html-mathjax-options) '(\"https://example.org/m.js\"))",
+   "emacs": "MATH path=https://example.org/m.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-30",
+   "question": "MathJax: #+HTML_MATHJAX: path: https://example.org/m.js",
+   "input": "#+HTML_MATHJAX: path: https://example.org/m.js\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://example.org/m.js scale=1.0 align=center indent=0em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-31",
+   "question": "MathJax: two options in one line",
+   "input": "#+HTML_MATHJAX: align: left indent: 5em scale: 0.9\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": "MATH path=https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js scale=0.9 align=left indent=5em font=mathjax-modern overflow=overflow tags=ams lw=%LINEBREAKS mlw=85% tagindent=.8em tagside=right auto=%AUTONUMBER"
+  },
+  {
+   "id": "ex-32",
+   "question": "MathJax: a page without formulas",
+   "input": "text\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": ""
+  },
+  {
+   "id": "ex-33",
+   "question": "MathJax: tex:nil",
+   "input": "#+OPTIONS: tex:nil\n$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "",
+   "emacs": ""
+  },
+  {
+   "id": "ex-34",
+   "question": "inputenc: the default",
+   "input": "a\n",
+   "backend": "latex",
+   "body": false,
+   "set": "",
+   "emacs": "\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}"
+  },
+  {
+   "id": "ex-35",
+   "question": "inputenc: utf8 as utf8x",
+   "input": "a\n",
+   "backend": "latex",
+   "body": false,
+   "set": "(setq org-latex-inputenc-alist '((\"utf8\" . \"utf8x\")))",
+   "emacs": "\\usepackage[utf8x]{inputenc}\n\\usepackage[T1]{fontenc}"
+  },
+  {
+   "id": "ex-36",
+   "question": "inputenc: AUTO",
+   "input": "a\n",
+   "backend": "latex",
+   "body": false,
+   "set": "(setq org-latex-default-packages-alist '((\"AUTO\" \"inputenc\" t)))",
+   "emacs": "\\usepackage[utf8]{inputenc}"
+  },
+  {
+   "id": "ex-37",
+   "question": "inputenc: AUTO with utf8 as utf8x",
+   "input": "a\n",
+   "backend": "latex",
+   "body": false,
+   "set": "(setq org-latex-default-packages-alist '((\"AUTO\" \"inputenc\" t)) org-latex-inputenc-alist '((\"utf8\" . \"utf8x\")))",
+   "emacs": "\\usepackage[utf8x]{inputenc}"
+  },
+  {
+   "id": "ex-38",
+   "question": "inputenc: AUTO in a latin-1 buffer",
+   "input": "a\n",
+   "backend": "latex",
+   "body": false,
+   "set": "(progn (setq org-latex-default-packages-alist '((\"AUTO\" \"inputenc\" t))) (set-buffer-file-coding-system 'latin-1))",
+   "emacs": "\\usepackage[latin1]{inputenc}"
+  },
+  {
+   "id": "ex-39",
+   "question": "inputenc: LATEX_HEADER with AUTO",
+   "input": "#+LATEX_HEADER: \\usepackage[AUTO]{inputenc}\na\n",
+   "backend": "latex",
+   "body": false,
+   "set": "(setq org-latex-default-packages-alist nil org-latex-inputenc-alist '((\"utf8\" . \"utf8x\")))",
+   "emacs": "\\usepackage[utf8x]{inputenc}"
+  },
+  {
+   "id": "ex-40",
+   "question": "images: which endings are images in html",
+   "input": "[[file:a.png]]\n\n[[https://example.org/a.png]]\n\n[[file:a.PNG]]\n\n[[https://example.org/a.PNG]]\n\n[[file:a.jpg]]\n\n[[https://example.org/a.jpg]]\n\n[[file:a.jpeg]]\n\n[[https://example.org/a.jpeg]]\n\n[[file:a.gif]]\n\n[[https://example.org/a.gif]]\n\n[[file:a.svg]]\n\n[[https://example.org/a.svg]]\n\n[[file:a.webp]]\n\n[[https://example.org/a.webp]]\n\n[[file:a.avif]]\n\n[[https://example.org/a.avif]]\n\n[[file:a.bmp]]\n\n[[https://example.org/a.bmp]]\n\n[[file:a.tif]]\n\n[[https://example.org/a.tif]]\n\n[[file:a.tiff]]\n\n[[https://example.org/a.tiff]]\n\n[[file:a.ico]]\n\n[[https://example.org/a.ico]]\n\n[[file:a.pdf]]\n\n[[https://example.org/a.pdf]]\n\n[[file:a.ps]]\n\n[[https://example.org/a.ps]]\n\n[[file:a.eps]]\n\n[[https://example.org/a.eps]]\n\n[[file:a.tikz]]\n\n[[https://example.org/a.tikz]]\n\n[[file:a.pgf]]\n\n[[https://example.org/a.pgf]]\n\n[[file:a.mp4]]\n\n[[https://example.org/a.mp4]]\n\n[[file:a.txt]]\n\n[[https://example.org/a.txt]]\n\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.png\" alt=\"a.png\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.png\" alt=\"a.png\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.PNG\" alt=\"a.PNG\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.PNG\" alt=\"a.PNG\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.jpg\" alt=\"a.jpg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.jpg\" alt=\"a.jpg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.jpeg\" alt=\"a.jpeg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.jpeg\" alt=\"a.jpeg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.gif\" alt=\"a.gif\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.gif\" alt=\"a.gif\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.svg\" alt=\"a.svg\" class=\"org-svg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.svg\" alt=\"a.svg\" class=\"org-svg\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.webp\" alt=\"a.webp\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.webp\" alt=\"a.webp\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.avif\" alt=\"a.avif\" />\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"https://example.org/a.avif\" alt=\"a.avif\" />\n</p>\n</div>\n\n<p>\n<a href=\"a.bmp\">a.bmp</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.bmp\">https://example.org/a.bmp</a>\n</p>\n\n<p>\n<a href=\"a.tif\">a.tif</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.tif\">https://example.org/a.tif</a>\n</p>\n\n<p>\n<a href=\"a.tiff\">a.tiff</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.tiff\">https://example.org/a.tiff</a>\n</p>\n\n<p>\n<a href=\"a.ico\">a.ico</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.ico\">https://example.org/a.ico</a>\n</p>\n\n<p>\n<a href=\"a.pdf\">a.pdf</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.pdf\">https://example.org/a.pdf</a>\n</p>\n\n<p>\n<a href=\"a.ps\">a.ps</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.ps\">https://example.org/a.ps</a>\n</p>\n\n<p>\n<a href=\"a.eps\">a.eps</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.eps\">https://example.org/a.eps</a>\n</p>\n\n<p>\n<a href=\"a.tikz\">a.tikz</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.tikz\">https://example.org/a.tikz</a>\n</p>\n\n<p>\n<a href=\"a.pgf\">a.pgf</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.pgf\">https://example.org/a.pgf</a>\n</p>\n\n<p>\n<a href=\"a.mp4\">a.mp4</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.mp4\">https://example.org/a.mp4</a>\n</p>\n\n<p>\n<a href=\"a.txt\">a.txt</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.txt\">https://example.org/a.txt</a>\n</p>\n"
+  },
+  {
+   "id": "ex-41",
+   "question": "images: a rule of our own in html",
+   "input": "[[file:a.xyz]]\n\n[[file:a.png]]\n\n[[https://example.org/a.xyz]]\n\n[[file:a.xyz][words]]\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-html-inline-image-rules '((\"file\" . \"\\\\.xyz\\\\'\")))",
+   "emacs": "\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.xyz\" alt=\"a.xyz\" />\n</p>\n</div>\n\n<p>\n<a href=\"a.png\">a.png</a>\n</p>\n\n<p>\n<a href=\"https://example.org/a.xyz\">https://example.org/a.xyz</a>\n</p>\n\n<p>\n<a href=\"a.xyz\">words</a>\n</p>\n"
+  },
+  {
+   "id": "ex-42",
+   "question": "images: no rules in html",
+   "input": "[[file:a.png]]\n\n[[https://example.org/a.png]]\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-html-inline-image-rules nil)",
+   "emacs": "\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"a.png\" alt=\"a.png\" />\n</p>\n</div>\n\n<p>\n<a href=\"https://example.org/a.png\">https://example.org/a.png</a>\n</p>\n"
+  },
+  {
+   "id": "ex-43",
+   "question": "images: which endings are images in latex",
+   "input": "[[file:a.png]]\n\n[[https://example.org/a.png]]\n\n[[file:a.PNG]]\n\n[[https://example.org/a.PNG]]\n\n[[file:a.jpg]]\n\n[[https://example.org/a.jpg]]\n\n[[file:a.jpeg]]\n\n[[https://example.org/a.jpeg]]\n\n[[file:a.gif]]\n\n[[https://example.org/a.gif]]\n\n[[file:a.svg]]\n\n[[https://example.org/a.svg]]\n\n[[file:a.webp]]\n\n[[https://example.org/a.webp]]\n\n[[file:a.avif]]\n\n[[https://example.org/a.avif]]\n\n[[file:a.bmp]]\n\n[[https://example.org/a.bmp]]\n\n[[file:a.tif]]\n\n[[https://example.org/a.tif]]\n\n[[file:a.tiff]]\n\n[[https://example.org/a.tiff]]\n\n[[file:a.ico]]\n\n[[https://example.org/a.ico]]\n\n[[file:a.pdf]]\n\n[[https://example.org/a.pdf]]\n\n[[file:a.ps]]\n\n[[https://example.org/a.ps]]\n\n[[file:a.eps]]\n\n[[https://example.org/a.eps]]\n\n[[file:a.tikz]]\n\n[[https://example.org/a.tikz]]\n\n[[file:a.pgf]]\n\n[[https://example.org/a.pgf]]\n\n[[file:a.mp4]]\n\n[[https://example.org/a.mp4]]\n\n[[file:a.txt]]\n\n[[https://example.org/a.txt]]\n\n",
+   "backend": "latex",
+   "body": true,
+   "set": "",
+   "emacs": "The remote resource \"https://example.org/a.png\" is considered unsafe, and will not be downloaded"
+  },
+  {
+   "id": "ex-44",
+   "question": "images: a rule of our own in latex",
+   "input": "[[file:a.xyz]]\n\n[[file:a.png]]\n\n[[https://example.org/a.xyz]]\n\n[[file:a.xyz][words]]\n",
+   "backend": "latex",
+   "body": true,
+   "set": "(setq org-latex-inline-image-rules '((\"file\" . \"\\\\.xyz\\\\'\")))",
+   "emacs": "\\begin{center}\n\\includegraphics[width=.9\\linewidth]{a.xyz}\n\\end{center}\n\n\\url{a.png}\n\n\\url{https://example.org/a.xyz}\n\n\\href{a.xyz}{words}\n"
+  },
+  {
+   "id": "ex-45",
+   "question": "images: no rules in latex",
+   "input": "[[file:a.png]]\n\n[[https://example.org/a.png]]\n",
+   "backend": "latex",
+   "body": true,
+   "set": "(setq org-latex-inline-image-rules nil)",
+   "emacs": "\\begin{center}\n\\includegraphics[width=.9\\linewidth]{a.png}\n\\end{center}\n\n\\url{https://example.org/a.png}\n"
+  },
+  {
+   "id": "ex-46",
+   "question": "images: a link that shows an image, in html",
+   "input": "[[https://example.org][file:a.png]]\n\n[[https://example.org][https://example.org/a.png]]\n\n[[file:b.txt][file:a.svg]]\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "\n<div id=\"ID\" class=\"figure\">\n<p><a href=\"https://example.org\"><img src=\"a.png\" alt=\"a.png\" /></a>\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><a href=\"https://example.org\"><img src=\"https://example.org/a.png\" alt=\"a.png\" /></a>\n</p>\n</div>\n\n\n<div id=\"ID\" class=\"figure\">\n<p><a href=\"b.txt\"><img src=\"a.svg\" alt=\"a.svg\" class=\"org-svg\" /></a>\n</p>\n</div>\n"
+  },
+  {
+   "id": "ex-47",
+   "question": "images: org-html-inline-images nil",
+   "input": "[[file:a.png]]\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-html-inline-images nil)",
+   "emacs": "\n<div id=\"ID\" class=\"figure\">\n<p><a href=\"a.png\">a.png</a>\n</p>\n</div>\n"
+  },
+  {
+   "id": "ex-48",
+   "question": "images: attachment and id links in html",
+   "input": "* H\n:PROPERTIES:\n:DIR: d\n:END:\n[[attachment:a.png]]\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n\n<div id=\"ID\" class=\"figure\">\n<p><img src=\"file:///tmp/a.png\" alt=\"a.png\" />\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-49",
+   "question": "options filter: toc on",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (plist-put o :with-toc t))))",
+   "emacs": "<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#ID\">1. H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></a>\n<ul>\n<li><a href=\"#ID\">1.1. Sub</a></li>\n</ul>\n</li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-3\">\n<h3 id=\"ID\"><span class=\"section-number-3\">1.1.</span> Sub</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n<p>\nmore\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-50",
+   "question": "options filter: no section numbers",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (plist-put o :section-numbers nil))))",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\">H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-ID\">\n<p>\ntext\n</p>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-3\">\n<h3 id=\"ID\">Sub</h3>\n<div class=\"outline-text-3\" id=\"text-ID\">\n<p>\nmore\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-51",
+   "question": "options filter: no tags",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (plist-put o :with-tags nil))))",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> H</h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-3\">\n<h3 id=\"ID\"><span class=\"section-number-3\">1.1.</span> Sub</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n<p>\nmore\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-52",
+   "question": "options filter: headline levels 1",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (plist-put o :headline-levels 1))))",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n<ol class=\"org-ol\">\n<li><a id=\"ID\"></a>Sub<br />\n<div class=\"outline-text-3\" id=\"text-1-1\">\n<p>\nmore\n</p>\n</div>\n</li>\n</ol>\n</div>\n"
+  },
+  {
+   "id": "ex-53",
+   "question": "options filter: nil returned",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) nil)))",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-3\">\n<h3 id=\"ID\"><span class=\"section-number-3\">1.1.</span> Sub</h3>\n<div class=\"outline-text-3\" id=\"text-1-1\">\n<p>\nmore\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-54",
+   "question": "options filter: an error",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (error \"boom\"))))",
+   "emacs": "boom"
+  },
+  {
+   "id": "ex-55",
+   "question": "options filter: two, and what they get",
+   "input": "#+TITLE: T\n* H :x:\ntext\n** Sub\nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "(setq org-export-filter-options-functions (list (lambda (o b) (plist-put o :xx (list b (plist-get o :section-numbers) (plist-get o :title)))) (lambda (o b) (plist-put o :section-numbers (null (plist-get o :xx))))))",
+   "emacs": "<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\">H&#xa0;&#xa0;&#xa0;<span class=\"tag\"><span class=\"x\">x</span></span></h2>\n<div class=\"outline-text-2\" id=\"text-ID\">\n<p>\ntext\n</p>\n</div>\n<div id=\"outline-container-ID\" class=\"outline-3\">\n<h3 id=\"ID\">Sub</h3>\n<div class=\"outline-text-3\" id=\"text-ID\">\n<p>\nmore\n</p>\n</div>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-56",
+   "question": "text: * alone on a line, between two, in ascii",
+   "input": "one\n*\ntwo\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one\n* two\n"
+  },
+  {
+   "id": "ex-57",
+   "question": "text: * alone on a line, between two, in html",
+   "input": "one\n*\ntwo\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n</p>\n<p>\n*\ntwo\n</p>\n"
+  },
+  {
+   "id": "ex-58",
+   "question": "text: * alone, last, in ascii",
+   "input": "one\n*\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one\n*\n"
+  },
+  {
+   "id": "ex-59",
+   "question": "text: * alone, last, in html",
+   "input": "one\n*\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n</p>\n<p>\n*\n</p>\n"
+  },
+  {
+   "id": "ex-60",
+   "question": "text: * alone, first, in ascii",
+   "input": "*\none\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "* one\n"
+  },
+  {
+   "id": "ex-61",
+   "question": "text: * alone, first, in html",
+   "input": "*\none\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\n*\none\n</p>\n"
+  },
+  {
+   "id": "ex-62",
+   "question": "text: - alone, in ascii",
+   "input": "one\n-\ntwo\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one\n- \ntwo\n"
+  },
+  {
+   "id": "ex-63",
+   "question": "text: - alone, in html",
+   "input": "one\n-\ntwo\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n</p>\n<ul class=\"org-ul\">\n<li></li>\n</ul>\n<p>\ntwo\n</p>\n"
+  },
+  {
+   "id": "ex-64",
+   "question": "text: two stars alone, in ascii",
+   "input": "one\n**\ntwo\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one ** two\n"
+  },
+  {
+   "id": "ex-65",
+   "question": "text: two stars alone, in html",
+   "input": "one\n**\ntwo\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n**\ntwo\n</p>\n"
+  },
+  {
+   "id": "ex-66",
+   "question": "text: * with spaces after, in ascii",
+   "input": "one\n*  \ntwo\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one\n\n\n1 \n==\n\n  two\n"
+  },
+  {
+   "id": "ex-67",
+   "question": "text: * with spaces after, in html",
+   "input": "one\n*  \ntwo\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n</p>\n<div id=\"outline-container-ID\" class=\"outline-2\">\n<h2 id=\"ID\"><span class=\"section-number-2\">1.</span> </h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntwo\n</p>\n</div>\n</div>\n"
+  },
+  {
+   "id": "ex-68",
+   "question": "text: * indented alone, in ascii",
+   "input": "one\n  *\ntwo\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one\n* \ntwo\n"
+  },
+  {
+   "id": "ex-69",
+   "question": "text: * indented alone, in html",
+   "input": "one\n  *\ntwo\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none\n</p>\n<ul class=\"org-ul\">\n<li></li>\n</ul>\n<p>\ntwo\n</p>\n"
+  },
+  {
+   "id": "ex-70",
+   "question": "text: a paragraph that starts with a space, in ascii",
+   "input": " one two\nthree\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": " one two three\n"
+  },
+  {
+   "id": "ex-71",
+   "question": "text: a paragraph that starts with a space, in html",
+   "input": " one two\nthree\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\n one two\nthree\n</p>\n"
+  },
+  {
+   "id": "ex-72",
+   "question": "text: a paragraph with every line indented, in ascii",
+   "input": "  one two\n  three\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "one two three\n"
+  },
+  {
+   "id": "ex-73",
+   "question": "text: a paragraph with every line indented, in html",
+   "input": "  one two\n  three\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\none two\nthree\n</p>\n"
+  },
+  {
+   "id": "ex-74",
+   "question": "text: a first line indented and long, in ascii",
+   "input": "   word word word word word word word word word word word word word word word word word word word word \nmore\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "   word word word word word word word word word word word word word word\nword word word word word word more\n"
+  },
+  {
+   "id": "ex-75",
+   "question": "text: a first line indented and long, in html",
+   "input": "   word word word word word word word word word word word word word word word word word word word word \nmore\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<p>\n   word word word word word word word word word word word word word word word word word word word word \nmore\n</p>\n"
+  },
+  {
+   "id": "ex-76",
+   "question": "text: * alone in an item, in ascii",
+   "input": "- one\n  *\n  two\n",
+   "backend": "ascii",
+   "body": true,
+   "set": "",
+   "emacs": "- one\n  * \n  two\n"
+  },
+  {
+   "id": "ex-77",
+   "question": "text: * alone in an item, in html",
+   "input": "- one\n  *\n  two\n",
+   "backend": "html",
+   "body": true,
+   "set": "",
+   "emacs": "<ul class=\"org-ul\">\n<li><p>\none\n</p>\n<ul class=\"org-ul\">\n<li></li>\n</ul>\n<p>\ntwo\n</p></li>\n</ul>\n"
+  },
+  {
+   "id": "ex-78",
+   "question": "MathJax: a template with %PATH",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setq org-html-mathjax-template \"MATH %PATH\\n\")",
+   "emacs": "MATH https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+  },
+  {
+   "id": "ex-79",
+   "question": "MathJax: a template with %PATH %SCALE",
+   "input": "$a$ and \\(b\\)\n",
+   "backend": "html",
+   "body": false,
+   "set": "(setq org-html-mathjax-template \"MATH %PATH %SCALE\\n\")",
+   "emacs": "MATH https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js 1.0"
+  }
+ ]
+}

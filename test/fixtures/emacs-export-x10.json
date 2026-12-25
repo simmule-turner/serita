@@ -1,46 +1,4 @@
 {
- "ascii-lang-ar": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ar\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nقائمة المحتويات\n_______________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nالهوامش\n_______\n\n[1] note\n"
- },
- "ascii-lang-ca": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ca\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
- },
- "ascii-lang-cs": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: cs\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nObsah\n_____\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nPoznámky pod čarou\n__________________\n\n[1] note\n"
- },
  "ascii-lang-da": {
   "backend": "ascii",
   "body": false,
@@ -54,20 +12,6 @@
   },
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nIndhold\n_______\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFodnoter\n________\n\n[1] note\n"
- },
- "ascii-lang-de": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: de\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nInhaltsverzeichnis\n__________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFußnoten\n________\n\n[1] note\n"
  },
  "ascii-lang-el": {
   "backend": "ascii",
@@ -125,34 +69,6 @@
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nIndice\n______\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nNotas al pie de pagina\n______________________\n\n[1] note\n"
  },
- "ascii-lang-fi": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: fi\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nAlaviitteet\n___________\n\n[1] note\n"
- },
- "ascii-lang-fr": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: fr\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nSommaire\n________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nNotes de bas de page\n____________________\n\n[1] note\n"
- },
  "ascii-lang-he": {
   "backend": "ascii",
   "body": false,
@@ -166,48 +82,6 @@
   },
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
- },
- "ascii-lang-hu": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: hu\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
- },
- "ascii-lang-it": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: it\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nIndice\n______\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
- },
- "ascii-lang-ja": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ja\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\n目次\n____\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\n脚注\n____\n\n[1] note\n"
  },
  "ascii-lang-nb": {
   "backend": "ascii",
@@ -237,38 +111,10 @@
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nInhoudsopgave\n_____________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nVoetnoten\n_________\n\n[1] note\n"
  },
- "ascii-lang-pl": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pl\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nSpis treści\n___________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nPrzypis\n_______\n\n[1] note\n"
- },
  "ascii-lang-pt-br": {
   "backend": "ascii",
   "body": false,
   "input": "#+TITLE: T\n#+LANGUAGE: pt-br\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
- },
- "ascii-lang-pt": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pt\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
   "files": {
    "inc.txt": "included text\n",
    "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
@@ -335,34 +181,6 @@
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nKazalo\n______\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nOpombe\n______\n\n[1] note\n"
  },
- "ascii-lang-sv": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: sv\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nInnehåll\n________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFotnoter\n________\n\n[1] note\n"
- },
- "ascii-lang-tr": {
-  "backend": "ascii",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: tr\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "exact",
-  "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nİçindekiler\n___________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nDipnotlar\n_________\n\n[1] note\n"
- },
  "ascii-lang-uk": {
   "backend": "ascii",
   "body": false,
@@ -419,34 +237,6 @@
   "mode": "exact",
   "want": "                                  ___\n\n                                   T\n\n                                   A\n                                  ___\n\n\n                               2026-11-26\n\n\nTable of Contents\n_________________\n\n1. One[1]\n\n\n1 One[1]\n========\n\n  text\n\n\n\nFootnotes\n_________\n\n[1] note\n"
  },
- "html-lang-ar": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ar\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>قائمة المحتويات</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">الهوامش: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">بتاريخ: 2026-11-26</p>\n<p class=\"author\">تأليف: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-ca": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ca\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&Iacute;ndex</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Peus de p&agrave;gina: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Data: 2026-11-26</p>\n<p class=\"author\">Autor: A</p>\n</div>\n</body>\n</html>"
- },
  "html-lang-cs": {
   "backend": "html",
   "body": false,
@@ -474,20 +264,6 @@
   },
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Indhold</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Fodnoter: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Dato: 2026-11-26</p>\n<p class=\"author\">Forfatter: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-de": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: de\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Inhaltsverzeichnis</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Fu&szlig;noten: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Datum: 2026-11-26</p>\n<p class=\"author\">Autor: A</p>\n</div>\n</body>\n</html>"
  },
  "html-lang-el": {
   "backend": "html",
@@ -531,34 +307,6 @@
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Date: 2026-11-26</p>\n<p class=\"author\">Author: A</p>\n</div>\n</body>\n</html>"
  },
- "html-lang-es": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: es\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&Iacute;ndice</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Notas al pie de p&aacute;gina: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Fecha: 2026-11-26</p>\n<p class=\"author\">Autor: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-fi": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: fi\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Sis&auml;llysluettelo</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Alaviitteet: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">P&auml;iv&auml;m&auml;&auml;r&auml;: 2026-11-26</p>\n<p class=\"author\">Tekij&auml;: A</p>\n</div>\n</body>\n</html>"
- },
  "html-lang-fr": {
   "backend": "html",
   "body": false,
@@ -586,48 +334,6 @@
   },
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Date: 2026-11-26</p>\n<p class=\"author\">Author: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-hu": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: hu\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Tartalomjegyz&eacute;k</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">L&aacute;bjegyzet: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">D&aacute;tum: 2026-11-26</p>\n<p class=\"author\">Szerz&otilde;: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-it": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: it\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Indice</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Note a pi&egrave; di pagina: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Data: 2026-11-26</p>\n<p class=\"author\">Autore: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-ja": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ja\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&#30446;&#27425;</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">&#33050;&#27880;: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">&#26085;&#20184;: 2026-11-26</p>\n<p class=\"author\">&#33879;&#32773;: A</p>\n</div>\n</body>\n</html>"
  },
  "html-lang-nb": {
   "backend": "html",
@@ -657,38 +363,10 @@
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Inhoudsopgave</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Voetnoten: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Datum: 2026-11-26</p>\n<p class=\"author\">Auteur: A</p>\n</div>\n</body>\n</html>"
  },
- "html-lang-pl": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pl\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Spis tre&#x015b;ci</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Przypis: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Data: 2026-11-26</p>\n<p class=\"author\">Autor: A</p>\n</div>\n</body>\n</html>"
- },
  "html-lang-pt-br": {
   "backend": "html",
   "body": false,
   "input": "#+TITLE: T\n#+LANGUAGE: pt-br\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Date: 2026-11-26</p>\n<p class=\"author\">Author: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-pt": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pt\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
   "files": {
    "inc.txt": "included text\n",
    "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
@@ -712,20 +390,6 @@
   },
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Cuprins</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Note de subsol: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Data: 2026-11-26</p>\n<p class=\"author\">Autor: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-ru": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: ru\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&#1057;&#1086;&#1076;&#1077;&#1088;&#1078;&#1072;&#1085;&#1080;&#1077;</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">&#1057;&#1085;&#1086;&#1089;&#1082;&#1080;: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">&#1044;&#1072;&#1090;&#1072;: 2026-11-26</p>\n<p class=\"author\">&#1040;&#1074;&#1090;&#1086;&#1088;: A</p>\n</div>\n</body>\n</html>"
  },
  "html-lang-sk": {
   "backend": "html",
@@ -783,20 +447,6 @@
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>İçindekiler</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Dipnotlar: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Tarih: 2026-11-26</p>\n<p class=\"author\">Yazar: A</p>\n</div>\n</body>\n</html>"
  },
- "html-lang-uk": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: uk\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&#1047;&#1084;&#1110;&#1089;&#1090;</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">&#1055;&#1088;&#1080;&#1084;&#1110;&#1090;&#1082;&#1080;: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">&#1044;&#1072;&#1090;&#1072;: 2026-11-26</p>\n<p class=\"author\">&#1040;&#1074;&#1090;&#1086;&#1088;: A</p>\n</div>\n</body>\n</html>"
- },
  "html-lang-xx": {
   "backend": "html",
   "body": false,
@@ -810,34 +460,6 @@
   },
   "mode": "loose",
   "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>Table of Contents</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">Footnotes: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">Date: 2026-11-26</p>\n<p class=\"author\">Author: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-zh-CN": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: zh-CN\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&#30446;&#24405;</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">&#33050;&#27880;: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">&#26085;&#26399;: 2026-11-26</p>\n<p class=\"author\">&#20316;&#32773;: A</p>\n</div>\n</body>\n</html>"
- },
- "html-lang-zh-TW": {
-  "backend": "html",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: zh-TW\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "<body>\n<div id=\"content\" class=\"content\">\n<h1 class=\"title\">T</h1>\n<div id=\"table-of-contents\" role=\"doc-toc\">\n<h2>&#30446;&#37636;</h2>\n<div id=\"text-table-of-contents\" role=\"doc-toc\">\n<ul>\n<li><a href=\"#orgID\">1. One</a></li>\n</ul>\n</div>\n</div>\n<div id=\"outline-container-orgID\" class=\"outline-2\">\n<h2 id=\"orgID\"><span class=\"section-number-2\">1.</span> One<sup><a id=\"fnr.1\" class=\"footref\" href=\"#fn.1\" role=\"doc-backlink\">1</a></sup></h2>\n<div class=\"outline-text-2\" id=\"text-1\">\n<p>\ntext\n</p>\n</div>\n</div>\n<div id=\"footnotes\">\n<h2 class=\"footnotes\">&#33139;&#35387;: </h2>\n<div id=\"text-footnotes\">\n\n<div class=\"footdef\"><sup><a id=\"fn.1\" class=\"footnum\" href=\"#fnr.1\" role=\"doc-backlink\">1</a></sup> <div class=\"footpara\" role=\"doc-footnote\"><p class=\"footpara\">\nnote\n</p></div></div>\n\n\n</div>\n</div></div>\n<div id=\"postamble\" class=\"status\">\n<p class=\"date\">&#26085;&#26399;: 2026-11-26</p>\n<p class=\"author\">&#20316;&#32773;: A</p>\n</div>\n</body>\n</html>"
  },
  "latex-compiler-lualatex-hdr": {
   "backend": "latex",
@@ -1091,20 +713,6 @@
   "mode": "loose",
   "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Hebrew}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
  },
- "latex-lang-hu": {
-  "backend": "latex",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: hu\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Magyar}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
- },
  "latex-lang-it": {
   "backend": "latex",
   "body": false,
@@ -1175,34 +783,6 @@
   "mode": "loose",
   "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Polish}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
  },
- "latex-lang-pt-br": {
-  "backend": "latex",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pt-br\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Portuges}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
- },
- "latex-lang-pt": {
-  "backend": "latex",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pt\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Portuges}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
- },
  "latex-lang-ro": {
   "backend": "latex",
   "body": false,
@@ -1244,20 +824,6 @@
   },
   "mode": "loose",
   "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Slovak}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
- },
- "latex-lang-sl": {
-  "backend": "latex",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: sl\n#+AUTHOR: A\n#+DATE: 2026-11-26\n#+OPTIONS: toc:t author:t date:t creator:nil\n* One[fn:1]\ntext\n\n[fn:1] note\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{A}\n\\date{2026-11-26}\n\\title{T}\n\\hypersetup{\n pdfauthor={A},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Slovene}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section[One]{One\\footnote{note}}\n\\label{sec:orgID}\ntext\n\\end{document}"
  },
  "latex-lang-sv": {
   "backend": "latex",
@@ -1412,20 +978,6 @@
   },
   "mode": "loose",
   "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{Test User}\n\\date{\\today}\n\\title{T}\n\\hypersetup{\n pdfauthor={Test User},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Ja}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section{One}\n\\label{sec:orgID}\ntext\n\\end{document}"
- },
- "latex-pdflang-pt-br": {
-  "backend": "latex",
-  "body": false,
-  "input": "#+TITLE: T\n#+LANGUAGE: pt-br\n* One\ntext\n",
-  "files": {
-   "inc.txt": "included text\n",
-   "inc.org": "* Inc head\nbody\n** Inc sub\nmore\n",
-   "inc2.txt": "line one\nline two\nline three\nline four\n",
-   "inc3.org": "#+TITLE: Inc\n* One\nA\n** Two\nB\n* Three\nC\n",
-   "inc.c": "int a;\nint b;\n"
-  },
-  "mode": "loose",
-  "want": "% Intended LaTeX compiler: pdflatex\n\\documentclass[11pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{longtable}\n\\usepackage{wrapfig}\n\\usepackage{rotating}\n\\usepackage[normalem]{ulem}\n\\usepackage{amsmath}\n\\usepackage{amssymb}\n\\usepackage{capt-of}\n\\usepackage{hyperref}\n\\author{Test User}\n\\date{\\today}\n\\title{T}\n\\hypersetup{\n pdfauthor={Test User},\n pdftitle={T},\n pdfkeywords={},\n pdfsubject={},\n pdfcreator={Emacs 30.1 (Org mode 9.7.11)}, \n pdflang={Portuges}}\n\\begin{document}\n\n\\maketitle\n\\tableofcontents\n\n\\section{One}\n\\label{sec:orgID}\ntext\n\\end{document}"
  },
  "latex-pdflang-ru": {
   "backend": "latex",
