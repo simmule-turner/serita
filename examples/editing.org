@@ -185,6 +185,25 @@ After:
 ,* TODO Book a room
 #+end_src
 
+* Search in a macro
+The keys of a search are part of a macro. C-u 0 C-x e runs it until the search finds no more.
+
+Try it: put the cursor at the start of the first line and press C-x ( C-s apple RET ! C-x ): that puts ! after the first apple. C-u 0 C-x e does the same for every apple after it. C-x C-k RET shows the macro as text, where the letters after C-s can be changed to search for another word.
+
+Before:
+#+begin_src org
+- one apple
+- a green apple
+- the last apple
+#+end_src
+
+After:
+#+begin_src org
+- one apple!
+- a green apple!
+- the last apple!
+#+end_src
+
 * Count with a macro
 A macro has a counter, 0 at first. C-x C-k TAB inserts it and adds one.
 

@@ -513,9 +513,20 @@ Type to search; the match is highlighted. A lowercase query ignores case, and an
 | C-s on an empty field | recalls the last search       |
 |-----------------------+-------------------------------|
 
+These keys start a search of another kind:
+|----------------+--------------------------------------------|
+| Key            | Searches for                               |
+|----------------+--------------------------------------------|
+| C-u C-s        | an Emacs regexp, as C-M-s                  |
+| M-s w          | whole words, whatever stands between them  |
+| M-s _          | a whole symbol                             |
+| M-s .          | the symbol at the cursor                   |
+| M-s M-.        | the region, address or word at the cursor  |
+|----------------+--------------------------------------------|
+
 Past the last match the search fails, and one more press wraps. The prompt says which: ~I-search:~, ~Failing I-search:~ or ~Wrapped I-search:~. In the Outline view the matches are marked in the rows and the view stays where it is.
 
-In the Text view with a keyboard, these also work inside a search. Any other command key, such as C-n, C-a or an arrow, ends the search and then does what it always does.
+In the Text view with a keyboard, these also work inside a search. Any other command key, such as C-n, C-a or an arrow, ends the search and then does what it always does. So do C-v and C-x with god-mode on; with it off, a held Ctrl+X and Ctrl+V cut and paste.
 |------------+-------------------------------------------|
 | Key        | Does                                      |
 |------------+-------------------------------------------|
@@ -531,8 +542,8 @@ In the Text view with a keyboard, these also work inside a search. Any other com
 | M-s h r    | keeps the matches highlighted             |
 | M-r        | switches between plain text and regexp    |
 | M-p, M-n   | goes through earlier searches             |
-| C-M-z      | adds the text up to a character you type  |
-| M-s M-.    | searches for the symbol at the cursor     |
+| C-M-z      | adds the text before a character you type |
+| M-s M-.    | searches for what is at the cursor        |
 | M-%, C-M-% | replaces what was searched for            |
 |------------+-------------------------------------------|
 
@@ -575,7 +586,7 @@ M-% replaces text, and C-M-% a regexp, where ~\&~ is the match, ~\1~ a group and
 | q, RET | stops                                    |
 |--------+------------------------------------------|
 
-After C-w or C-r, C-M-c goes on replacing and C-] ends it. Any other key ends the replacement and does what it does in the text. C-x C-x goes back to where the replacement began.
+Every key has a button. After C-w or C-r, edit the text, then tap Go on (C-M-c) or End (C-]). Any other key ends the replacement and does what it does in the text. C-x C-x goes back to where the replacement began.
 
 In a regexp replacement ~\?~ asks what to put in at each match.
 
@@ -1009,7 +1020,15 @@ A block also takes the variables under [[*Agenda settings][Agenda settings]], an
 ~org-agenda-files~ gives a block its own files. Log mode, the clock report and the tags column count only after the list of blocks, as in Emacs:
 : ("p" "Plans" ((todo "" ((org-agenda-files '("plans.org")))) (agenda "")) ((org-agenda-start-with-log-mode t)))
 
- Marking and Filter act on the entries of all the blocks.
+Marking and Filter act on the entries of all the blocks. The date keys act on the agenda block that the highlighted entry is in, and the others stay as they are:
+|------------------------+-----------------------------------------------|
+| Key                    | Does                                          |
+|------------------------+-----------------------------------------------|
+| f b . j                | moves that block to other dates               |
+| d w y, v t, v m, v SPC | changes how many days it shows                |
+| l R D G [ !            | turn on or off in every agenda block          |
+| r, g                   | make the view again; g moves the blocks back  |
+|------------------------+-----------------------------------------------|
 
 ** Agenda
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else. Tap a day to list its entries; Agenda opens that day in the agenda.
@@ -1272,7 +1291,7 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | d w y                | day, week, year; v t and v m for two weeks and a month         |
 | l R                  | log mode; clock report                                         |
 | D G [ !              | diary, time grid, inactive timestamps, deadlines               |
-| r g                  | makes the agenda again                                         |
+| r g                  | makes the agenda again; g as its command says                  |
 | s c k q              | save, calendar, capture, close                                 |
 | C-/                  | undoes the last change made from the agenda                    |
 | C-c C-x C-c          | shows the entries in columns; e changes a value, q goes back   |
@@ -2003,7 +2022,7 @@ Keys that delete, swap, wrap and undo text, and the modes a file can be in.
 - C-o :: opens a line after the cursor and keeps the cursor where it is. A number opens that many, and C-u 3 RET adds three line breaks.
 - M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
 - M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width; on a region, each paragraph in it is wrapped. M-z asks for a character and cuts through it.
-- C-/, C-_, C-x u :: undo; C-? redoes.
+- C-/, C-_, C-x u :: undo. Press them again to go further back; after any other key, even a move of the cursor, they do again what you undid. C-? or C-M-_ redoes. The Undo button only goes back, and the Redo button forward.
 - C-x z :: repeats the last command; z again repeats it once more.
 - M-/, C-M-/ :: complete the word before the cursor from the words of the text. M-/ again takes the next one, and C-M-/ completes what they all share.
 - C-x C-o, C-x C-t, C-j :: delete blank lines around the cursor; swap the line with the one above; insert a line break (in a heading's title the rest of the title moves down and the tags stay).
@@ -2222,12 +2241,13 @@ Registers have a letter or digit for a name, and last until the page is reloaded
 | M-x list-registers     | shows them all                      |
 |------------------------+-------------------------------------|
 
-Keyboard macros record what you type, with your answers to questions:
+Keyboard macros record what you type, with your answers to questions and the keys of a search or a query replace. ~C-x ( C-s foo RET ! C-x )~ records one that puts ! after the next foo, and ~C-u 0 C-x e~ does the rest:
 |-------------+---------------------------------------|
 | Key         | Does                                  |
 |-------------+---------------------------------------|
 | C-x (, F3   | starts recording                      |
 | C-x ), F4   | ends it                               |
+| C-g         | drops it; the last macro stays        |
 | C-x e, F4   | runs the last macro                   |
 | C-u 3 C-x e | runs it three times                   |
 | C-u 0 C-x e | runs it until it fails                |
@@ -2256,14 +2276,18 @@ The other macro keys begin with C-x C-k:
 | C-f      | sets the counter's format                                    |
 |----------+--------------------------------------------------------------|
 
-A macro opens for editing in an *Edit Macro* tab, one key per line. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
+A macro opens for editing in an *Edit Macro* tab, one key per line, with what you typed in searches and questions. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
 
 ** God-mode
-God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off, as does opening a panel, Find or M-x. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
+God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
 
 A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a keyboard; drag it by its grip. ~C-g~ quits, and ~C-x b~ switches to another tab. A card lists the keys that can come next, and a tap sends one. Settings, Emacs, Keys and editing, Card of next keys turns the card off.
 
-God-mode stays on until ~g~ or Esc ends it. A sheet or a question, such as the one of C-x b, puts the pad away while it is open; when it closes the pad is back, in whichever tab you are.
+God-mode stays on until the ~g~ button or Esc ends it. A sheet puts the pad away while it is open; when it closes the pad is back, in whichever tab you are.
+
+God-mode also works in a search and in a question such as the one of M-x: SPC, the text, then SPC, and the letters are Control keys again. The echo area shows /literal/ while text is typed. The pad's space key (␣) types a space. For example, ~s SPC foo SPC s s RET~ goes to the third foo, and ~g x SPC org-agenda SPC RET~ runs a command. A question with one-key answers, such as query replace, takes y, n and ! directly.
+
+Settings, Appearance, Pad opacity lets the text show through the pad.
 
 |---------------------+----------------------------------------------|
 | Type                | Gives                                        |
@@ -2360,7 +2384,7 @@ Long lines in an Org file run past the edge of the screen, so tables keep their 
 | one file, always  | ~# -*- truncate-lines: nil; -*-~ as its first line |
 |-------------------+----------------------------------------------------|
 
-Typing within a second is one undo step; each structure edit is its own.
+What you type in one go is one undo step, up to about twenty characters; a line break, a move of the cursor or a command starts a new one. A keyboard macro is undone as a whole.
 
 ** Mode line
 The mode line shows the state, the file, and its mode in parentheses: ~(Org)~, ~(Text)~, ~(Fundamental)~ or ~(ELisp/d)~ (/l with ~lexical-binding~). Tap the file name to switch to another tab (C-x b), which also works with the tabs hidden.
@@ -2388,6 +2412,7 @@ Menu, Settings, Appearance shows a sample that changes as you step:
 | Font                      | monospace, another, or one on your device |
 | Font size                 | 6 to 32, as A− and A+ do                  |
 | Paragraph spacing         | 0 to 32 px (Outline view)                 |
+| Pad opacity               | 40 to 100% (the god-mode pad)             |
 | Light colors, Dark colors | a color for each part; Reset              |
 | Show tabs                 | on or off                                 |
 | Tool row                  | on or off for each view                   |

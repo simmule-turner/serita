@@ -105,3 +105,12 @@ test('the iCalendar variables of an init file become settings', async () => {
   assert.equal(r.settings['org-icalendar-include-sexps'], 'nil');
   assert.equal(r.settings['org-icalendar-exclude-tags'], 'private x');
 });
+
+test('how solid the god-mode pad is: a whole number from 40 to 100', async () => {
+  assert.equal((await run({ 'local:init.el': '(setq serita-god-pad-opacity 70)' })).settings['serita-god-pad-opacity'], '70');
+  for (const bad of ['30', '101', '"70"', 'nil']) {
+    const r = await run({ 'local:init.el': `(setq serita-god-pad-opacity ${bad})` });
+    assert.equal(r.settings['serita-god-pad-opacity'], undefined, bad);
+    assert.ok(r.report.some((x) => x.kind === 'error' || /40 to 100/.test(JSON.stringify(x))), bad);
+  }
+});

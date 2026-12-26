@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.115
+God-mode now works in searches and questions, with the same keys as the text; SPC starts and ends plain typing. The pad stays up for them, has a key for a space, and can be made see-through (Settings, Appearance, Pad opacity). Undo puts the cursor where Emacs does, and undo after another command redoes. Keyboard macros keep what you type in searches, query replace and other questions, C-g drops a recording, and the macro editor shows those keys. Agenda keys work in views with several blocks, and query replace has a button for each key.
+Verified: against Emacs 30.1 (conformance 0.1.263), with the unit and browser tests of the changed areas.
+
 * 0.17.114
 God-mode stays on through pop-ups and questions, and the on-screen keyboard no longer goes away while query replace asks. Query replace has the rest of Emacs's keys (undo, edit the replacement, edit by hand). Agenda views can be written to files (C-x C-w, C-c a e), ~?~ shows the note of a flagged entry, and commands can start with a filter. M-s h highlights text, and searches can ignore spaces and accents. Selections, folded headings, lists and new drawers follow Emacs more closely, and typing over a selection with a folded heading in it leaves no hidden lines behind.
 Verified: against Emacs 30.1 (conformance 0.1.262), with the unit and browser tests of the changed areas.

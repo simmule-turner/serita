@@ -259,6 +259,7 @@ const SIMPLE = {
   'org-link-search-must-match-exact-headline': ['org-link-search-must-match-exact-headline', word],
   'org-link-keep-stored-after-insertion': ['org-link-keep-stored-after-insertion', bool],
   'serita-contact-photos': ['serita-contact-photos', bool],
+  'serita-god-pad-opacity': ['serita-god-pad-opacity', (x) => { if (!Number.isInteger(x) || x < 40 || x > 100) throw new Error('Expected a whole number from 40 to 100'); return String(x); }],
   'serita-agenda-search-context': ['serita-agenda-search-context', bool],
   'org-id-link-to-org-use-id': ['org-id-link-to-org-use-id', word],
   'org-footnote-auto-label': ['org-footnote-auto-label', word],

@@ -3,11 +3,17 @@
 
 export const HEADER = ';; Keyboard Macro Editor.  Press C-c C-c to finish; press C-x k RET to cancel.';
 
+const typed = (c) => (c === ' ' ? 'SPC' : c === '\n' ? 'RET' : c === '\t' ? 'TAB' : c);
+/**
+ * The keys that give an answer kept in a step: a text is typed and ends with RET, { key, value } is one key, { keys } are those of a search or a query replace,
+ * and { secret, value } (a passphrase) shows nothing.
+ */
+export const answerKeys = (a) => (typeof a === 'string' ? [...[...a].map(typed), 'RET'] : a.keys ?? (a.key !== undefined ? [a.key] : []));
+
 /** One key (or key sequence) per entry: the units a macro's steps are written as. `step` is the index of the step the unit came from. */
 export function unitsOf(steps) {
   const out = [];
   const add = (key, step) => out.push({ key, step });
-  const typed = (c) => (c === ' ' ? 'SPC' : c === '\n' ? 'RET' : c === '\t' ? 'TAB' : c);
   steps.forEach((s, i) => {
     if (s.k === 'chords') add(s.chords.join(' '), i);
     else if (s.k === 'nav') add(s.chord, i);
@@ -15,6 +21,7 @@ export function unitsOf(steps) {
     else if (s.k === 'del') for (let n = 0; n < Math.abs(s.n); n++) add(s.n < 0 ? 'DEL' : '<deletechar>', i);
     else if (s.k === 'fn') add(s.name === 'newline' ? 'RET' : 'M-RET', i);
     else if (s.k === 'cmd') { add('M-x', i); for (const c of s.name) add(typed(c), i); add('RET', i); }
+    for (const a of s.answers ?? []) for (const key of answerKeys(a)) add(key, i);
   });
   return out;
 }
@@ -80,22 +87,66 @@ export function parseEdit(text) {
 
 const NAV = new Set(['<left>', '<right>', '<up>', '<down>']);
 
+/** The answers that begin at token i, in the form the old ones have, and the token after them; null when the keys there do not have it. */
+function readAnswers(old, tokens, i) {
+  const answers = [];
+  let at = i;
+  for (const a of old) {
+    if (typeof a === 'string') {
+      let text = '';
+      while (tokens[at] === 'SPC' || (tokens[at] ?? '').length === 1) { text += tokens[at] === 'SPC' ? ' ' : tokens[at]; at++; }
+      if (tokens[at++] !== 'RET') return null;
+      answers.push(text);
+    } else if (a.keys) {
+      let n = a.keys.length;
+      if (a.keys.some((k, m) => tokens[at + m] !== k)) { // another text in a search that RET ends
+        n = tokens.indexOf('RET', at) - at + 1;
+        const own = (k) => [...k].length === 1 || ['RET', 'SPC', 'DEL', 'C-s', 'C-r', 'C-w'].includes(k) || a.keys.includes(k);
+        if (a.keys.at(-1) !== 'RET' || n < 1 || !tokens.slice(at, at + n).every(own)) return null;
+      }
+      answers.push({ keys: tokens.slice(at, at + n) });
+      at += n;
+    } else if (a.key !== undefined) {
+      const t = tokens[at++];
+      if (t === a.key) answers.push({ ...a });
+      else if (a.value === a.key && t?.length === 1) answers.push({ key: t, value: t });
+      else return null;
+    } else answers.push({ ...a });
+  }
+  return { answers, next: at };
+}
+
 /**
  * The steps of a macro from its key tokens. `press(chord)` follows a key through the key table ('prefix', 'run' or 'none') and `reset()` forgets a half-typed sequence.
- * `before` is the steps the macro had: a key that asked a question keeps the answers it was recorded with.
+ * `before` is the steps the macro had: the keys after one that asked a question are read as its answers where they have the same form. Otherwise they are steps of their own,
+ * and a question that opens while the macro plays takes them.
  */
 export function stepsOf(tokens, { press, reset }, before = []) {
   const steps = [];
   const plain = (c) => (c === 'SPC' ? ' ' : c === 'TAB' ? '\t' : c.length === 1 ? c : null);
   const ins = (text) => { const last = steps.at(-1); if (last?.k === 'ins') last.text += text; else steps.push({ k: 'ins', text }); };
   let seq = [];
-  const flush = () => { if (seq.length > 0) steps.push({ k: 'chords', chords: seq }); seq = []; reset(); };
-  for (let i = 0; i < tokens.length; i++) {
+  // The step of `before` with the same key, from the one after the last that was found
+  const sig = (s) => (s.k === 'chords' ? (s.chords.join(' ') === 'M-x' && typeof s.answers?.[0] === 'string' ? `M-x ${s.answers[0]}` : s.chords.join(' ')) : s.k === 'cmd' ? `M-x ${s.name}` : null);
+  let from = 0;
+  let i = 0;
+  const push = (s) => {
+    steps.push(s);
+    const key = sig(s);
+    const at = before.findIndex((b, j) => j >= from && sig(b) === key);
+    if (at < 0) return;
+    from = at + 1;
+    const old = before[at].k === 'chords' && s.k === 'cmd' ? before[at].answers.slice(1) : before[at].answers ?? [];
+    const read = old.length ? readAnswers(old, tokens, i + 1) : null;
+    if (read) { s.answers = read.answers; i = read.next - 1; }
+  };
+  const flush = () => { if (seq.length > 0) push({ k: 'chords', chords: seq }); seq = []; reset(); };
+  for (i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     if (seq.length === 0 && t === 'M-x') {
       const end = tokens.indexOf('RET', i + 1);
       const name = tokens.slice(i + 1, end < 0 ? i + 1 : end).map(plain);
-      if (end > 0 && name.length > 0 && name.every((c) => c !== null)) { steps.push({ k: 'cmd', name: name.join('') }); i = end; continue; }
+      if (end > 0 && name.length > 0 && name.every((c) => c !== null)) { i = end; push({ k: 'cmd', name: name.join('') }); continue; }
     }
     if (seq.length === 0 && (t === 'DEL' || t === '<deletechar>' || t === 'RET' || t === 'M-RET' || NAV.has(t))) { // the keys the editor handles itself
       if (t === 'DEL') steps.push({ k: 'del', n: -1 });
@@ -113,16 +164,6 @@ export function stepsOf(tokens, { press, reset }, before = []) {
     else steps.push({ k: 'chords', chords: [t] });
   }
   flush();
-  const sig = (s) => (s.k === 'chords' ? s.chords.join(' ') : s.k === 'cmd' ? `M-x ${s.name}` : null);
-  let from = 0;
-  for (const s of steps) {
-    const key = sig(s);
-    if (key === null) continue;
-    const at = before.findIndex((b, j) => j >= from && sig(b) === key);
-    if (at < 0) continue;
-    if (before[at].answers) s.answers = [...before[at].answers];
-    from = at + 1;
-  }
   return steps;
 }
 

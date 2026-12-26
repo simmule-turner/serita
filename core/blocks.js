@@ -130,7 +130,7 @@ export function parseCommands(text) {
     if (typeof key !== 'string') throw new Error('A custom agenda command starts with its key, a string');
     const where = `Command ${key}`;
     if (Array.isArray(c[2]) && !isSym(c[2][0])) return { key, description: description || '', blocks: c[2].map((b) => blockOf(b, where)), settings: settingsOf(c[3], where), files: written(c[4], where) };
-    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map(), files: written(c[5], where) };
+    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map([...settingsOf(c[4], where)].filter(([name]) => Object.hasOwn(PRESETS, name))), files: written(c[5], where) };
     throw new Error(`${where}: the third element is a block type or a list of blocks`);
   });
 }
@@ -157,7 +157,7 @@ function optionsFor(o, own, env) {
   const rules = { ...(o.rules ?? DEFAULT_RULES), ...Object.fromEntries(set.map((n) => [n, own(n)])) };
   const out = { ...o, rules };
   if (set.includes('org-agenda-skip-archived-trees')) out.archived = !rules['org-agenda-skip-archived-trees'];
-  if (set.some((n) => /-log-mode/.test(n))) out.log = logSpec(own('org-agenda-start-with-log-mode') === undefined ? env.log ?? null : rules['org-agenda-start-with-log-mode'], rules);
+  if (set.some((n) => /-log-mode/.test(n))) out.log = logSpec(own('org-agenda-start-with-log-mode') === undefined || env.modes?.log ? env.log ?? null : rules['org-agenda-start-with-log-mode'], rules);
   out.prefix = { formats: DEFAULT_FORMATS, icons: [], ...o.prefix, rules };
   if (line['org-agenda-prefix-format'] !== undefined) out.prefix.formats = { ...out.prefix.formats, ...line['org-agenda-prefix-format'] };
   if (line['org-agenda-tags-column'] !== undefined) out.prefix.tagsColumn = line['org-agenda-tags-column'];
@@ -170,7 +170,8 @@ function optionsFor(o, own, env) {
 
 /**
  * One command as text and as blocks. `env`: { files, today, now, agendaOpts (the options every view takes), compact, separator, header }.
- * `log` is the value log mode is on with. `extra` are the files only a block's org-agenda-files names; a view's entries count in files followed by extra.
+ * `log` is the value log mode is on with. `places` says where agenda blocks were moved to, by the number of the block: { span, anchor }; `modes` holds what a key turned on
+ * or off for all of them, which counts over the settings: { grid, report } as true or false, and log as true when `log` is what the key set. `extra` are the files only a block's org-agenda-files names; a view's entries count in files followed by extra.
  * `nameOf(name)` is the name a file of the list has in `files` and `extra`;
  * with `restricted` (the agenda is limited to one file) the lists of files do not count.
  * @returns {{ text: string, blocks: { header: string | null, kind: string, view: object, prefix: object, rules: object }[] }}
@@ -190,17 +191,20 @@ export function runCommand(command, env) {
     const override = s('org-agenda-overriding-header');
     const o = optionsFor(env.agendaOpts ?? {}, own, env);
     let view;
+    let span = null;
+    let start = null;
     let head;
     let body;
     const prefix = o.prefix;
     if (b.type === 'agenda') {
+      const place = env.places?.get(i);
       const sp = own('org-agenda-span');
-      const span = sp === undefined ? (o.span ?? 'week') : typeof sp === 'number' ? sp : { day: 1, week: 'week', fortnight: 14, month: 'month', year: 'year' }[sp?.sym];
+      span = place ? place.span : sp === undefined ? (o.span ?? 'week') : typeof sp === 'number' ? sp : { day: 1, week: 'week', fortnight: 14, month: 'month', year: 'year' }[sp?.sym];
       if (span === undefined) throw new Error(`org-agenda-span ${JSON.stringify(sp)} is not a span`);
       const given = startOf(own('org-agenda-start-day'), env.today);
-      const weekly = span === 'week' || span === 14;
-      const start = given ?? (weekly ? weekStart(env.today, o.rules ?? DEFAULT_RULES) : env.today);
-      const grid = own('org-agenda-use-time-grid') === undefined ? o.timeGrid : own('org-agenda-use-time-grid') !== null;
+      const weekly = span === 'week' || span === 14 || span === 'fortnight';
+      start = place ? (weekly ? weekStart(place.anchor, o.rules ?? DEFAULT_RULES) : place.anchor) : given ?? (weekly ? weekStart(env.today, o.rules ?? DEFAULT_RULES) : env.today);
+      const grid = (env.modes?.grid ?? null) !== null ? env.modes.grid : own('org-agenda-use-time-grid') === undefined ? o.timeGrid : own('org-agenda-use-time-grid') !== null;
       view = agenda(files, { ...o, start, span, today: env.today, now: env.now, timeGrid: grid, skip });
       const lines = view.text.split('\n');
       head = lines[0];
@@ -225,8 +229,8 @@ export function runCommand(command, env) {
     if (i > 0 && sep !== null) text += `\n${sep}\n`;
     const block = `${first}${body}`;
     text += block.endsWith('\n') || block === '' ? block : `${block}\n`;
-    const report = b.type === 'agenda' && own('org-agenda-start-with-clockreport-mode') === true;
-    out.push({ separator: i > 0 ? sep : null, header, kind: b.type, view, prefix, report, rules: o.rules ?? DEFAULT_RULES });
+    const report = b.type === 'agenda' && (env.modes?.report ?? own('org-agenda-start-with-clockreport-mode') === true);
+    out.push({ separator: i > 0 ? sep : null, header, kind: b.type, view, prefix, report, span, start, rules: o.rules ?? DEFAULT_RULES });
   });
   return { text, blocks: out };
 }

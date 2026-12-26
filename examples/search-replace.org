@@ -12,6 +12,7 @@ Try it:
 - [ ] Press C-s, type fox, then M-s o: the lines that match are listed; Enter goes to one.
 - [ ] Press C-s, type fox, then M-s h r and Enter: every fox stays highlighted. M-s h u and Enter takes that away.
 - [ ] Press M-%, type dog, then cat, and answer y, n, ! or q for each match.
+- [ ] Put the cursor on fox and press M-s . to find the whole word. M-s w starts a search for whole words, and C-u C-s one for a regexp.
 - [ ] Press C-M-s and type [0-9]+-[0-9]+-[0-9]+ to find both dates.
 
 * Agenda search and Save some buffers

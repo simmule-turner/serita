@@ -5,7 +5,7 @@ import { h } from './dom.js';
 /**
  * @param {{ card: HTMLElement, button: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
  */
-export function createGodScreen({ card, button, pad, store, label, send, toggle, press, toggleKeyboard, padKey }) {
+export function createGodScreen({ card, button, pad, store, label, send, toggle, press, space, toggleKeyboard, padKey }) {
   const noFocus = (e) => e.preventDefault(); // pressing here must not open or close the on-screen keyboard
   button.onpointerdown = noFocus;
   button.onmousedown = noFocus;
@@ -40,14 +40,19 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
   const quit = at_('gk', h('button', { type: 'button', class: 'gk', 'aria-label': 'Quit (C-g)', title: 'Quit (C-g)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => send('C-g') }, 'C-g'), 82, 6);
   // C-x b (another tab) mirrors C-g under the left arrow; it sends the two keys, so a macro records them
   const other = at_('gk', h('button', { type: 'button', class: 'gk small', 'aria-label': 'Switch buffer (C-x b)', title: 'Switch buffer (C-x b)', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => padKey('buffer') }, 'C-x b'), 82, 98);
+  // A space sits right of the down arrow: SPC turns literal mode on and off, so text needs a key of its own for it
+  const blank = h('button', { type: 'button', class: 'gk icon', 'aria-label': 'Space', title: 'Space', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => { space(); setShift(false); } });
+  blank.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v5h16v-5"/></svg>';
+  at_('gk', blank, 180, 98);
   const extBlue = h('span', { class: 'gb ext', hidden: true });
   const extDark = h('span', { class: 'gd ext', hidden: true });
   grip.style.left = '10px'; grip.style.top = '52px';
+  // The shapes are one layer, so that with Pad opacity under 100% the places where they overlap are not darker
   pad.replaceChildren(
-    h('span', { class: 'gb ext left' }), h('span', { class: 'gb ext left low' }), extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd ext left' }), h('span', { class: 'gd ext left low' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' }),
-    grip, quit, up, edit, ...keys, other, down);
+    h('div', { class: 'shapes' }, h('span', { class: 'gb ext left' }), h('span', { class: 'gb ext left low' }), h('span', { class: 'gb ext low right' }), extBlue, h('span', { class: 'gb arm' }), h('span', { class: 'gb row' }), h('span', { class: 'gd ext left' }), h('span', { class: 'gd ext left low' }), h('span', { class: 'gd ext low right' }), extDark, h('span', { class: 'gd arm' }), h('span', { class: 'gd row' })),
+    grip, quit, up, edit, ...keys, other, down, blank);
   // The pad stays inside what can be seen: with the keyboard open the visible part is shorter, and the pad rests above the keyboard without losing the place the person gave it.
-  const bounds = () => { const vv = window.visualViewport; return { w: window.innerWidth, h: vv ? vv.height + vv.offsetTop : window.innerHeight }; };
+  const bounds = () => { const vv = window.visualViewport; const h_ = vv ? vv.height + vv.offsetTop : window.innerHeight; const row = document.getElementById('findbar'); return { w: window.innerWidth, h: row && !row.hidden ? Math.min(h_, row.getBoundingClientRect().top) : h_ }; }; // and it does not cover a question
   const clamp = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
   const layout = () => {
     if (pad.hidden) return;
@@ -93,5 +98,7 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
     /** g on the pad lights while Meta is waiting for the next key. */
     armed(on) { gBtn.classList.toggle('on', on); },
     showButton(show) { button.hidden = !show; },
+    /** Puts the pad where it fits now: a question opened or closed. */
+    layout: () => requestAnimationFrame(layout),
   };
 }

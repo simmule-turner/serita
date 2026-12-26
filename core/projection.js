@@ -95,14 +95,14 @@ export function lineAt({ segs }, p) {
 export const touchedCut = ({ segs }, from, to) => segs.some((s) => s.cut && from === s.pv + s.pre + s.textLen && to === from + 1);
 
 /**
- * If an edit of the shown text touches a "..." (or the line break after it), the heading it belongs to.
+ * If an edit of the shown text touches a "..." (or the line break after it) or adds text right before it, the heading it belongs to.
  * Such an edit opens the fold first, so nothing is changed in text the person cannot see.
  */
 export function touchedFold({ segs }, from, to, insert) {
   for (const s of segs) {
     if (s.dots === 0 || s.cut) continue;
     const a = s.pv + s.pre + s.textLen;
-    if ((from < a + s.dots + 1 && to > a) || (insert.includes('\n') && from >= a && from <= a + s.dots)) return s.line;
+    if ((from < a + s.dots + 1 && to > a) || (insert !== '' && from >= a && from <= a + s.dots)) return s.line;
   }
   return null;
 }

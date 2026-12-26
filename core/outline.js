@@ -446,6 +446,26 @@ export function revealMatch(heads, folds, line) {
   return f;
 }
 
+/**
+ * What stays open when a search ends on `line`: a match in a heading opens the fold from that heading on, one in the text of an entry from the heading
+ * above that entry's. Of what stands before, only the headings on the way down show (conformance 0.1.263 is-fold).
+ */
+export function keepMatch(heads, folds, line) {
+  const f = revealMatch(heads, folds, line);
+  const opened = heads.filter((h) => folds[h.line] === 'all' && f[h.line] === undefined);
+  if (!opened.length) return f;
+  const top = opened[0]; // the outermost: the folds inside it are one with it
+  const own = heads.filter((h) => h.tags && h.line <= line && line < h.end).pop();
+  if (!top.tags || !own) return f;
+  const from = own.line === line ? own : own.parent ?? own;
+  if (from.line <= top.line) return f;
+  for (const h of opened) if (h !== top) delete f[h.line];
+  f[top.line] = 'all';
+  for (const h of heads) if (h.tags && h.line > top.line && h.line < from.line && from.line < h.end) f[h.line] = 'show';
+  for (const i of range(from.line, top.end)) f[i] = 'show';
+  return f;
+}
+
 /** The details org-show-context-detail names. */
 export const CONTEXT_DETAILS = ['minimal', 'local', 'ancestors', 'ancestors-full', 'lineage', 'tree', 'canonical'];
 

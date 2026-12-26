@@ -21,7 +21,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * With `onChar(key)` the field takes one key at a time and stays empty: an on-screen keyboard, which sends text and not keys, stays up and types the answers.
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, onChar = null, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, rows = false, god = {}, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, onChar = null, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
     onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
@@ -69,13 +69,15 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     root.onmousedown = keepFocus;
     const self = {
       input,
+      /** What god-mode has to know (app/ui/godtargets.js): `direct` when one key is the answer, else the keys that come after a prefix, what is pending, and whether the next key is taken as typed. */
+      god: { direct: onChar !== null, keys: {}, pending: () => '', raw: () => false, ...god },
       setPrompt(text, failing = false) { asked = text; field.classList.toggle('failing', failing); fit(); },
       setValue(v) { input.value = v; fit(); },
       close() {
         if (active !== self) return;
         active = null;
         root.hidden = true;
-        root.classList.remove('stack', 'longprompt');
+        root.classList.remove('stack', 'rows', 'longprompt');
         root.replaceChildren();
         list.hidden = true;
         list.replaceChildren();
@@ -168,6 +170,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       }
     });
     root.classList.toggle('stack', stack);
+    root.classList.toggle('rows', rows);
     root.classList.toggle('longprompt', longPrompt);
     root.replaceChildren(field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: b.onclick }, b.label)));
     root.hidden = false;
@@ -199,7 +202,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         done(require && pick && !complete(text).some((c) => c.value === text) ? pick.value : text);
       };
       mb = open({
-        prompt, value, complete, historyKey, inputMode, secret, showAll, future, wordComplete: wordComplete && complete !== null, longPrompt: prompt.length > 24,
+        prompt, value, complete, historyKey, inputMode, secret, showAll, future, god: { direct: key !== null }, wordComplete: wordComplete && complete !== null, longPrompt: prompt.length > 24,
         onInput: (t) => { if (key?.test(t)) done(t); },
         buttons: [{ label: '✓', aria: 'Accept', onclick: accept }, { label: '✕', aria: 'Cancel', onclick: cancel }],
         onPick: complete && !fill ? (it) => done(it.value) : null,
@@ -224,7 +227,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       const done = (k) => { mb.close(); resolve(k); };
       const NAMES = { Enter: 'RET', Backspace: 'DEL', Tab: 'TAB', ' ': 'SPC' };
       mb = open({
-        prompt, longPrompt: prompt.length > 24,
+        prompt, longPrompt: prompt.length > 24, god: { direct: true },
         onInput: (t) => { const c = [...t][0]; if (c) done(c === ' ' ? 'SPC' : c); }, // an on-screen keyboard types the letter
         buttons: [{ label: '✓', aria: 'Accept', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', onclick: () => { bell(); done(null); } }],
         onKey(e) {

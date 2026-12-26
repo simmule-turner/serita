@@ -32,10 +32,12 @@ export async function start() {
     await context.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI} ${e.sample ?? ''}`)));
     context.on('console', (m) => { if (m.text().startsWith('CSP violation')) { console.log(`FAIL  csp: ${m.text()}`); process.exitCode = 1; } });
     await context.route(/open-meteo\.com/, (route) => route.abort()); // no test depends on a live forecast service; weather.mjs answers it itself
-    // God-mode comes back when a sheet or a question closes (godstay.mjs). Most tests use it for one sequence at a time and go on typing text, so for them the returning pad is put away at once.
+    // God-mode goes on in a question and comes back when a sheet closes (godstay.mjs, godask.mjs). Most tests use it for one sequence at a time and go on typing text, so for them it is turned off as soon as a question opens or a sheet closes.
     if (!godStays) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
       const pad = document.getElementById('godpad'); const button = document.getElementById('godbtn'); let waits = false;
       if (pad) new MutationObserver(() => { if (pad.hidden) waits = button.getAttribute('aria-pressed') === 'true'; else if (waits) { waits = false; button.click(); } }).observe(pad, { attributes: true, attributeFilter: ['hidden'] });
+      const row = document.getElementById('findbar');
+      if (row && pad) new MutationObserver(() => { if (!row.hidden && !pad.hidden) button.click(); }).observe(row, { attributes: true, attributeFilter: ['hidden'] });
     }));
     if (!firstRun) await context.addInitScript(() => { try { localStorage.setItem('serita.samples', 'seen'); } catch { /* unavailable */ } });
     return context;

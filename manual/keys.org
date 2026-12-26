@@ -204,6 +204,10 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - isearch-backward :: searches backward as you type.
 - isearch-forward-regexp :: searches forward with an Emacs regexp.
 - isearch-backward-regexp :: searches backward with an Emacs regexp.
+- isearch-forward-word :: M-s w searches for whole words, whatever stands between them.
+- isearch-forward-symbol :: M-s _ searches for a whole symbol.
+- isearch-forward-symbol-at-point :: M-s . searches for the symbol at the cursor.
+- isearch-forward-thing-at-point :: M-s M-. searches for the region, or the address, symbol or expression at the cursor.
 - query-replace :: replaces text one match at a time, asking for each. y replaces, n skips, ! replaces the rest, a comma replaces and stays, ^ goes back, u undoes, e edits the replacement, and C-w or C-r lets you edit the text until C-M-c.
 - query-replace-regexp :: replaces matches of a regexp one at a time, with the same keys; ~\?~ in the replacement asks at each match.
 - goto-line :: moves to a line by its number.
@@ -251,9 +255,9 @@ Emacs's own keys, in the Text view.
 - clear-rectangle :: C-x r c blanks the rectangle with spaces.
 - open-rectangle :: C-x r o shifts the text of the rectangle right by its width.
 - rectangle-number-lines :: C-x r N puts 1, 2, 3 in front of the rectangle's lines.
-- kmacro-start-macro :: C-x ( starts recording the keys you press as a keyboard macro; the keys also run as you press them. C-u C-x ( runs the last macro and then adds to it; C-u C-u C-x ( adds without running it first; a number sets the macro counter.
-- kmacro-end-macro :: C-x ) stops recording. A macro with nothing in it is ignored. With a number the macro runs that many times more.
-- kmacro-end-and-call-macro :: C-x e ends the macro if one is being recorded, then runs it. C-u 3 C-x e runs it three times, and C-u 0 C-x e until it fails (the end of the buffer, say), keeping what it did; pressing e again runs it once more.
+- kmacro-start-macro :: C-x ( starts recording the keys you press as a keyboard macro, those of a search or a question too; the keys also run as you press them. C-u C-x ( runs the last macro and then adds to it; C-u C-u C-x ( adds without running it first; a number sets the macro counter.
+- kmacro-end-macro :: C-x ) stops recording; C-g drops what was recorded, and the last macro stays. A macro with nothing in it is ignored. With a number the macro runs that many times more.
+- kmacro-end-and-call-macro :: C-x e ends the macro if one is being recorded, then runs it. C-u 3 C-x e runs it three times, and C-u 0 C-x e until it fails (the end of the buffer or a search that finds nothing, say), keeping what it did; pressing e again runs it once more.
 - kmacro-end-or-call-macro :: F4 or C-x C-k C-k ends the macro if one is being recorded, else runs it.
 - kmacro-start-macro-or-insert-counter :: F3 starts recording, or inserts the macro counter while recording.
 - call-last-kbd-macro :: runs the last macro; a number says how many times, 0 until it fails.
@@ -272,7 +276,7 @@ Emacs's own keys, in the Text view.
 - kmacro-call-ring-2nd :: runs the first macro on the ring as many times as the count says, and leaves the ring as it is.
 - kmacro-call-ring-2nd-repeat :: C-x C-k C-l is the same.
 - kmacro-name-last-macro :: C-x C-k n asks for a name; M-x with that name then runs the macro for the rest of the session.
-- kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;. A key repeated is written 2*C-f. Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were. C-x k RET closes the tab and leaves the macro as it was. Long lines wrap or not as the wrap setting says.
+- kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;. What you typed in a search or a question follows the key that opened it, so ~f o o RET~ after C-s can become ~b a r RET~. A key repeated is written 2*C-f. Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were. C-x k RET closes the tab and leaves the macro as it was. Long lines wrap or not as the wrap setting says.
 - kmacro-edit-macro-repeat :: C-x C-k C-e is the same.
 - edit-kbd-macro :: C-x C-k e asks which macro to edit: C-x e for the last one, or the name of a macro you named.
 - edmacro-finish-edit :: C-c C-c in the *Edit Macro* tab. A Command: line with another name makes the text a macro of that name; a Key: line with a key, such as M-j or C-c a, binds the macro to it.
@@ -400,7 +404,7 @@ In the minibuffer, the field of Find, M-x and the other one-line questions, C-a,
 - execute-extended-command :: asks for a command by name, with completion.
 
 * God-mode
-- god-mode :: Esc or the g button turns it on and off. A plain key is Control (~c t~ is C-c C-t), ~g~ puts Meta on the next key (~g x~ is M-x), ~G~ is Control and Meta, SPC switches literal mode (~c SPC a a~ is C-c a a), and arrows, Tab and Return are never controlled. A card under the top bar lists the keys that can come next and a tap sends one; Esc cancels a half-typed sequence. ~/~ is undo and ~f /~ is redo.
+- god-mode :: Esc or the g button turns it on and off. A plain key is Control (~c t~ is C-c C-t), ~g~ puts Meta on the next key (~g x~ is M-x), ~G~ is Control and Meta, SPC switches literal mode (~c SPC a a~ is C-c a a), and arrows, Tab and Return are never controlled. A card under the top bar lists the keys that can come next and a tap sends one; Esc cancels a half-typed sequence. ~/~ is undo and ~f /~ is redo. A search or a question reads its keys the same way: ~s SPC foo SPC s RET~ searches for foo and goes to the second match, and the pad's space key types a space.
 - describe-mode :: ~C-h m~ opens Info.
 
 * Modes

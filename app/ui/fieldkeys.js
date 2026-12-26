@@ -97,6 +97,9 @@ export function createFieldKeys({ killRing, enabled, say, beep }) {
   handle.waiting = (input) => { const st = states.get(input); return !!st && enabled() && (st.quote !== null || st.arg !== null || st.prefix); };
   /** Whether C-q waits for the character to type. */
   handle.quoting = (input) => enabled() && (states.get(input)?.quote ?? null) !== null;
+  /** Whether C-x waits for its second key, and whether C-u waits for more of its number. */
+  handle.prefixed = (input) => enabled() && !!states.get(input)?.prefix;
+  handle.counting = (input) => enabled() && (states.get(input)?.arg ?? null) !== null;
   /** The C-u typed in the field, for a command that runs outside it: null, { list: n } or { num: n }. It is used up. */
   handle.takeArg = (input) => { const st = states.get(input); const a = st?.arg ?? null; if (a) st.arg = null; return a === null ? null : a.digits === '' && a.sign > 0 ? { list: a.n } : { num: a.n * a.sign }; };
   return handle;

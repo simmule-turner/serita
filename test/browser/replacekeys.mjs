@@ -42,4 +42,18 @@ await key('Alt+Shift+%'); await soft('foo'); await key('Enter'); await soft('cat
 ok(await field() === 'true,false,text,', `after both answers the field still takes text (${await field()})`);
 await soft('y', 'DEL', '!'); ok(await text() === 'say cat Foo cat cat\n', `letters typed by it answer (${await text()})`);
 ok(await page.locator('#godpad').isVisible(), 'and god-mode is back when it ends');
+// Every key has a button: two rows of seven, all the same size; while the text is edited by hand a line with two buttons takes their place.
+await key('Escape');
+await begin('foo', 'cat');
+const boxes = await page.evaluate(() => [...document.querySelectorAll('#findbar button')].map((b) => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.width), Math.round(r.height), Math.round(r.top)]; }));
+ok(boxes.map((b) => b[0]).join(' ') === 'y n ! . ^ q ? , u U e E C-w C-r' && new Set(boxes.map((b) => b.slice(1, 3).join())).size === 1 && boxes.slice(0, 7).every((b) => b[3] === boxes[0][3]) && boxes.slice(7).every((b) => b[3] === boxes[7][3] && b[3] > boxes[0][3]), `two rows of seven equal buttons (${JSON.stringify(boxes)})`);
+const tap = async (label, bar = '#findbar') => { await page.locator(`${bar} button`, { hasText: label }).filter({ hasText: new RegExp(`^${label.replace(/[.^?()[\]\\!]/g, '\\$&')}$`) }).click(); await page.waitForTimeout(60); };
+await tap(','); ok(await text() === 'say cat Foo foo\n' && await page.locator('#findbar').isVisible(), ', replaces and stays');
+await tap('u'); ok(await text() === 'say foo Foo foo\n', 'u undoes it');
+await tap('?'); ok(/^y or SPC replaces/.test(await msg()), '? lists the keys');
+await tap('E'); ok(await prompt() === 'Edit replacement string (exact case): ', 'E asks for the replacement'); await key('Escape');
+await tap('C-w');
+ok(await page.locator('#editbar').isVisible() && await page.locator('#findbar').isHidden() && await page.evaluate(() => document.activeElement.id) === 'editor', 'C-w puts the line of the edit by hand there, and the text keeps the keyboard');
+await page.keyboard.type('owl'); await tap('Go on (C-M-c)', '#editbar'); ok(/^Query replacing foo with /.test(await prompt()) && await page.locator('#editbar').isHidden(), 'Go on asks about the next match');
+await tap('C-r'); await tap('End (C-])', '#editbar'); ok(await page.locator('#editbar').isHidden() && await page.locator('#findbar').isHidden() && await text() === 'say owl Foo foo\n', `End ends it (${await text()})`);
 await close(); process.exit(failed ? 1 : 0);

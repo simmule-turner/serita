@@ -213,7 +213,7 @@ export function returnAtPoint(text, p, { n = 1, column = DEFAULT_TAGS_COLUMN, ad
   const blank = left === '' || left.endsWith('\n');
   const start = p === lineStart(text, p);
   const own = blank && start && (!lead || /^(?:[-+*]|\d+[.)])(?:[ \t]|$)/.test(right)) ? tabLine(t, row(t, at), { adapt }) : { indent: newLineIndent(text.slice(0, p), row(t, at), { adapt }) };
-  const keep = start && own?.indent > 0 ? lead : ''; // a line pushed down from its start gets the indentation in front of the one it has (conformance 0.1.259 ret)
+  const keep = own?.indent > 0 && (start || !/^:(?: |$)/.test(right)) ? lead : ''; // the indentation goes in front of the blanks after the cursor, except on a line of fixed-width text (conformance 0.1.259 ret, 0.1.263)
   const ws = own?.indent !== undefined ? spaces(own.indent) + keep : start ? lead : ''; // an item or a heading that moves down keeps the indentation it had
   return { text: `${left}\n${ws}${right}`, pos: at + (own?.indent !== undefined ? ws.length - keep.length : 0) };
 }

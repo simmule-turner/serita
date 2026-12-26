@@ -80,7 +80,10 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #srcbar[hidden] { display: none; }
 #srcbar button { flex: 1; height: 36px; }
 #findbar[hidden], #completions[hidden] { display: none; }
-#findbar:not([hidden]) + #message { display: none; }
+/* While a question is asked it is the last line, right above the on-screen keyboard; a message goes over it, and an empty one takes no room. */
+#findbar, #editbar { order: 1; }
+body:has(#findbar:not([hidden]), #editbar:not([hidden])) #message:empty { display: none; }
+html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 #findbar .field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 #findbar .field.failing { border-color: var(--danger); }
 #findbar .prompt { flex: none; color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -89,7 +92,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #findbar button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 8px; flex: none; }
 #completions { display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--panel); max-height: min(36vh, 15rem); overflow-y: auto; }
 /* The editor sits above its background layers (z-index 1), so every bar around it is raised above it, with a background of its own: the editor's text never shows through them */
-#tools, #findbar, #completions, #modeline, #message { position: relative; z-index: 2; }
+#tools, #findbar, #editbar, #completions, #modeline, #message { position: relative; z-index: 2; }
 #message { background: var(--bg); }
 #completions .choice { display: flex; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 15px; }
 #completions .choice.on { background: var(--accent); color: var(--accent-fg); }
@@ -243,6 +246,11 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #findbar.longprompt .prompt { white-space: normal; }
 #findbar.longprompt input { display: inline-block; vertical-align: baseline; min-width: 0; height: 22px; min-height: 0; line-height: 22px; }
 #findbar.stack button { flex: 1; width: auto; }
+#findbar.rows button { flex: 1 0 calc((100% - 6 * 8px) / 7); } /* the fourteen keys of query replace, seven in a row */
+#editbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 9px; border-top: 1px solid var(--line); background: var(--panel); } /* while text is edited by hand in the middle of a query replace */
+#editbar[hidden], #findbar:not([hidden]) ~ #editbar { display: none; }
+#editbar .prompt { flex: 1 1 100%; color: var(--muted); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
+#editbar button { flex: 1 1 0; height: 36px; min-height: 0; padding: 0; border-radius: 8px; }
 .sheet .filters { display: flex; gap: 8px; flex: none; }
 .sheet .filters > div { flex: 1 1 0; min-width: 0; }
 .sheet pre.debuglogtext { margin: 0; flex: none; height: 30vh; min-height: 120px; max-height: none; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 11px/1.3 monospace; white-space: pre; user-select: text; }
@@ -411,25 +419,31 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #godinput { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 #godpad[hidden] { display: none; }
 #godpad { position: fixed; z-index: 7; width: 272px; height: 146px; }
-#godpad > span { position: absolute; display: block; }
-#godpad .gb { background: #185FA5; border-radius: 16px; box-shadow: 0 0 10px 2px rgba(24, 95, 165, 0.7); }
-#godpad .gb.arm { left: 125px; top: 0; width: 54px; height: 146px; }
-#godpad .gb.row { left: 0; top: 46px; width: 272px; height: 54px; }
-#godpad .gd { background: #121212; border-radius: 13px; }
-#godpad .gb.ext { left: 172px; top: 0; width: 56px; height: 52px; }
-#godpad .gd.ext { left: 175px; top: 3px; width: 50px; height: 46px; }
-#godpad .gb.ext.left { left: 76px; top: 0; width: 56px; height: 52px; }
-#godpad .gd.ext.left { left: 79px; top: 3px; width: 50px; height: 46px; }
-#godpad .gb.ext.low { left: 76px; top: 94px; width: 56px; height: 52px; }
-#godpad .gd.ext.low { left: 79px; top: 97px; width: 50px; height: 46px; }
-#godpad .gk.small { font-size: 13px; }
-#godpad [hidden] { display: none; }
-#godpad .gd.arm { left: 128px; top: 3px; width: 48px; height: 140px; }
-#godpad .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }
-#godpad .gk { position: absolute; width: 42px; height: 42px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #555; border-radius: 9px; background: #1c1c1c; color: #fff; font-size: 17px; line-height: 1; }
-#godpad .gk.w32 { width: 32px; } #godpad .gk.w33 { width: 33px; }
-#godpad .gk.on { border-color: #78aeed; box-shadow: inset 0 0 0 1px #78aeed; color: #78aeed; font-weight: 500; }
-#godpad .ggrip { width: 22px; height: 42px; display: flex; align-items: center; justify-content: center; color: #888; touch-action: none; cursor: grab; font-size: 16px; }
+.sample.pad { position: relative; min-height: 158px; overflow: hidden; }
+.sample.pad > .padview { position: absolute; left: 50%; top: 6px; margin-left: -136px; width: 272px; height: 146px; }
+.padview .shapes { position: absolute; inset: 0; opacity: var(--pad, 1); }
+.padview span { position: absolute; display: block; }
+.padview .gb { background: #185FA5; border-radius: 16px; box-shadow: 0 0 10px 2px rgba(24, 95, 165, 0.7); }
+.padview .gb.arm { left: 125px; top: 0; width: 54px; height: 146px; }
+.padview .gb.row { left: 0; top: 46px; width: 272px; height: 54px; }
+.padview .gd { background: #121212; border-radius: 13px; }
+.padview .gb.ext { left: 172px; top: 0; width: 56px; height: 52px; }
+.padview .gd.ext { left: 175px; top: 3px; width: 50px; height: 46px; }
+.padview .gb.ext.left { left: 76px; top: 0; width: 56px; height: 52px; }
+.padview .gd.ext.left { left: 79px; top: 3px; width: 50px; height: 46px; }
+.padview .gb.ext.low { left: 76px; top: 94px; width: 56px; height: 52px; }
+.padview .gd.ext.low { left: 79px; top: 97px; width: 50px; height: 46px; }
+.padview .gb.ext.low.right { left: 172px; }
+.padview .gd.ext.low.right { left: 175px; }
+.padview .gk.small { font-size: 13px; }
+.padview .gk.icon { display: flex; align-items: center; justify-content: center; }
+.padview [hidden] { display: none; }
+.padview .gd.arm { left: 128px; top: 3px; width: 48px; height: 140px; }
+.padview .gd.row { left: 3px; top: 49px; width: 266px; height: 48px; }
+.padview .gk { position: absolute; width: 42px; height: 42px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #555; border-radius: 9px; background: rgba(28, 28, 28, var(--pad, 1)); color: #fff; font-size: 17px; line-height: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.padview .gk.w32 { width: 32px; } .padview .gk.w33 { width: 33px; }
+.padview .gk.on { border-color: #78aeed; box-shadow: inset 0 0 0 1px #78aeed; color: #78aeed; font-weight: 500; }
+.padview .ggrip { width: 22px; height: 42px; display: flex; align-items: center; justify-content: center; color: #888; touch-action: none; cursor: grab; font-size: 16px; }
 
 /* God-mode shows where you are: the line of the cursor in the Text view, the current heading in the Outline view. */
 #godline { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 4px solid var(--accent); }

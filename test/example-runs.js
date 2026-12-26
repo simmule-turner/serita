@@ -109,6 +109,7 @@ export const RUNS = {
     'Copy a column of text': TYPED,
     'Put the same text on several lines': TYPED,
     'Repeat an edit with a keyboard macro': TYPED,
+    'Search in a macro': TYPED,
     'Count with a macro': TYPED,
     'Keep text in a register': TYPED,
     'Come back to a place': TYPED,

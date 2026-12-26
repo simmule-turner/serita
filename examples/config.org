@@ -19,6 +19,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - view.lineNumbers :: line numbers in the Text view.
 - view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
 - org-table-widget-font-size, org-table-widget-row-spacing :: the font size (6 to 32; empty is Auto, one pixel under the text size) and the row spacing (0 to 16) of a table in the Outline view; Settings, Appearance shows a sample of each.
+- serita-god-pad-opacity :: how solid the god-mode pad is, 40 to 100 percent (100); ~(setq serita-god-pad-opacity 70)~ in the init file.
 - view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
 - view.tabs :: the row of tabs (on); ~false~ hides it.
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.

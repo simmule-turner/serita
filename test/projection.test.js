@@ -32,7 +32,8 @@ test('a range crossing a fold takes the hidden text with it', () => {
 test('an edit touching "..." or the break after it names the heading to open', () => {
   assert.equal(touchedFold(p, 12, 15, ''), 2);
   assert.equal(touchedFold(p, 12, 12, '\n'), 2);
-  assert.equal(touchedFold(p, 12, 12, 'x'), null);
+  assert.equal(touchedFold(p, 12, 12, 'x'), 2); // text added right before it opens the heading too (conformance 0.1.263)
+  assert.equal(touchedFold(p, 11, 11, 'x'), null);
   assert.equal(touchedFold(p, 11, 12, ''), null);
 });
 

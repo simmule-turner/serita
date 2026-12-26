@@ -53,6 +53,14 @@ await page.keyboard.type('recenter-t');
 await page.keyboard.press(' ');
 ok((await field.inputValue()) === 'recenter-top-', `SPC completes up to the end of the next word (${await field.inputValue()})`);
 await page.keyboard.press('Escape');
+// with the on-screen keyboard up (html.keyboard) the question touches it but for 3px, whether or not there is a message
+await mx();
+const under = () => page.evaluate(() => { document.documentElement.classList.add('keyboard'); const b = document.getElementById('findbar'); const f = [...b.children].filter((x) => x.offsetHeight).at(-1).getBoundingClientRect(); return [Math.round(innerHeight - b.getBoundingClientRect().bottom), Math.round(innerHeight - f.bottom)].join(); });
+await page.evaluate(() => { document.getElementById('message').textContent = ''; });
+ok(await under() === '0,3', `nothing is between a question and the on-screen keyboard (${await under()})`);
+await page.evaluate(() => { document.getElementById('message').textContent = 'A message'; });
+ok(await under() === '0,3' && await page.evaluate(() => document.getElementById('message').getBoundingClientRect().bottom <= document.getElementById('findbar').getBoundingClientRect().top), 'a message goes over the question');
+await page.keyboard.press('Escape');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

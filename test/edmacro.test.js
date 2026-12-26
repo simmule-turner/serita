@@ -23,6 +23,21 @@ test('an edited macro takes the keys written; answers stay with the key that was
   assert.deepEqual(back(text, before), [{ k: 'chords', chords: ['C-e'] }, { k: 'chords', chords: ['M-%'], answers: ['a', 'b'] }]);
 });
 
+test('the keys that answered a question are in the text and are read back as answers', () => {
+  const before = [{ k: 'chords', chords: ['C-s'], answers: [{ keys: ['f', 'o', 'o', 'C-s', 'RET'] }] }, { k: 'ins', text: '!' }, { k: 'chords', chords: ['M-%'], answers: ['a b', 'c', { keys: ['y', 'n', 'RET'] }] },
+    { k: 'chords', chords: ['M-z'], answers: [{ key: ',', value: ',' }] }, { k: 'chords', chords: ['M-x'], answers: ['goto-line', '3'] }];
+  const text = formatEdit(before, nameOf);
+  assert.match(text, /Original keys: C-s f 2\*o C-s RET ! M-% a SPC b RET c RET y n RET M-z , M-x g o t o - l i n e RET 3 RET\n/);
+  const read = back(text, before);
+  assert.deepEqual(read.slice(0, 4), before.slice(0, 4));
+  assert.deepEqual(read[4], { k: 'cmd', name: 'goto-line', answers: ['3'] });
+  const other = back(text.replace('\nf\t\t\t;; self-insert-command\n2*o', '\nb\na\nr'), before);
+  const plain = back(text.replace('\nf\n2*o', '\nb\na\nr'), before);
+  assert.deepEqual([other, plain].find((x) => x[0].answers[0].keys[0] === 'b')[0].answers, [{ keys: ['b', 'a', 'r', 'C-s', 'RET'] }]);
+  // keys in another form are steps of their own, and the question takes them while the macro plays
+  assert.deepEqual(back('Macro:\n\nC-s\nx\nC-f\n', before), [{ k: 'chords', chords: ['C-s'] }, { k: 'ins', text: 'x' }, { k: 'chords', chords: ['C-f'] }]);
+});
+
 test('comments, blank lines and the header are ignored; Command and Key are read', () => {
   const read = parseEdit(';; x\nCommand: shout\nKey: none\n\nMacro:\n\nC-a ;; one\n3*x\n');
   assert.equal(read.command, 'shout');

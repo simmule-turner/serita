@@ -53,6 +53,7 @@ Put this in the init file, then press C-c a d, or run Agenda menu from the Comma
           (todo "TODO" ((org-agenda-overriding-header "To do"))))
          ((org-agenda-block-separator ?-)))))
 #+end_src
+In that view the date keys act on the block you are in: press n, then f for the next day; the tasks below stay. g brings today back.
 A block takes the agenda settings too. Here the days show with am and pm and without finished entries, and the task list holds the five most urgent:
 #+begin_src emacs-lisp
 (setq org-agenda-custom-commands

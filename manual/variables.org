@@ -773,6 +773,8 @@ The width of inline pictures: a number of pixels, ~nil~ to use ~#+ATTR_ORG: :wid
 ~t~ draws a contact's PHOTO, ICON or AVATAR on its card; a picture at a web address also needs ~org-display-remote-inline-images~. Default: ~t~. Settings: Contact photos.
 ** serita-agenda-search-context
 ~t~ lists, under each match of the agenda search, the body lines that matched, with the matched words marked; the entries and their order are the same. Default: ~nil~, as in Emacs. Settings: Search shows body lines.
+** serita-god-pad-opacity
+How solid the god-mode pad is, in percent, 40 to 100. Default: 100. Settings: Pad opacity. In the init file: ~(setq serita-god-pad-opacity 70)~.
 ** serita-init-file
 The init file Serita reads, as a storage name. Settings: Init file.
 ** serita-offline-files

@@ -234,3 +234,41 @@ export function createInfoTarget({ kind, reader, message, beep }) {
   };
   return target;
 }
+
+/** The keys that follow C-x in a question. */
+const FIELD_KEYS = { 'C-x h': 'mark-whole-buffer', 'C-x C-x': 'exchange-point-and-mark' };
+const KEY_NAMES = { RET: 'Enter', TAB: 'Tab', DEL: 'Backspace', ESC: 'Escape', SPC: ' ', ...ARROW_KEYS };
+
+/**
+ * A search or a question at the bottom: a chord goes to its field as the key press a keyboard with Ctrl and Alt would send, so the field's own keys
+ * answer it. `mb` is the open question (app/ui/minibuffer.js), `sending(fn)` runs fn while god-mode lets key presses through.
+ */
+export function createFieldTarget({ mb, fieldKeys, sending, message, beep }) {
+  const { input, god } = mb;
+  const free = (key, mods = {}) => input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ctrlKey: false, altKey: false, shiftKey: false, ...mods }));
+  const type = (text) => document.execCommand('insertText', false, text);
+  const send = (chord) => sending(() => {
+    const m = /^((?:[CMS]-)*)(.+)$/s.exec(chord);
+    const mods = { ctrlKey: m[1].includes('C-'), altKey: m[1].includes('M-'), shiftKey: m[1].includes('S-') };
+    const key = KEY_NAMES[m[2]] ?? m[2];
+    if (mods.ctrlKey && !mods.altKey && /^[\d-]$/.test(key)) { if (!fieldKeys.counting(input)) free('u', { ctrlKey: true }); free(key); return; } // C-3 is the number 3
+    if (!free(key, mods)) return;
+    if (!mods.ctrlKey && !mods.altKey) {
+      if (key.length === 1) type(key);
+      else if (key === 'Backspace' && input.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }))) document.execCommand('delete');
+      else if (key === 'ArrowLeft' || key === 'ArrowRight') free(key === 'ArrowLeft' ? 'b' : 'f', { ctrlKey: true });
+      return;
+    }
+    message(`${chord} is undefined`, true); beep();
+  });
+  return {
+    id: 'field', input, direct: god.direct,
+    keys: { ...FIELD_KEYS, ...god.keys },
+    pending: () => god.pending() || (fieldKeys.prefixed(input) ? 'C-x' : ''),
+    raw: () => god.raw() || fieldKeys.quoting(input),
+    reset() {}, enter() {}, paint() {}, head: () => null,
+    arrow: send, chord: send,
+    /** A space, which literal mode does not take as its own key. */
+    space: () => sending(() => { input.focus({ preventScroll: true }); type(' '); }),
+  };
+}

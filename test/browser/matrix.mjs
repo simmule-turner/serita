@@ -8,10 +8,11 @@ import { loadInit } from '../../core/init.js';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/matrix-app.json', import.meta.url), 'utf8'));
 const more = JSON.parse(readFileSync(new URL('../fixtures/matrix-keys.json', import.meta.url), 'utf8')); // selections, folds, searches and query replace, with marks set by C-SPC (conformance 0.1.262)
+const undo = JSON.parse(readFileSync(new URL('../fixtures/matrix-undo.json', import.meta.url), 'utf8')); // searches and undo (conformance 0.1.263)
 const args = process.argv.slice(2);
 const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
 const read = (f) => f.cases.map((c) => ({ ...c, input: f.docs[c.doc], want: c.text === undefined ? f.docs[c.doc] : f.texts[c.text] }));
-const cases = [...read(fx), ...read(more)].filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
+const cases = [...read(fx), ...read(more), ...read(undo)].filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
 const PER_PAGE = 40;
 
 /** Runs in the page: types the keys of each case and gives back what the text area holds. A case that leaves a sheet, a field or a mode behind ends the list, and a new page goes on. */
@@ -32,7 +33,7 @@ const inPage = async ([list, bindings]) => {
     if (free && !c && !m && document.activeElement && 'value' in document.activeElement) {
       if ([...key].length === 1) document.execCommand('insertText', false, key);
       else if (key === 'Enter' && document.activeElement === ed) document.execCommand('insertText', false, '\n');
-      else if (key === 'Backspace') document.execCommand('delete');
+      else if (key === 'Backspace' && document.activeElement.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }))) document.execCommand('delete'); // a script's delete sends no beforeinput of its own
     }
     target.dispatchEvent(new KeyboardEvent('keyup', { key, ctrlKey: c, altKey: m, shiftKey: s, bubbles: true }));
     await tick(3);
@@ -46,7 +47,7 @@ const inPage = async ([list, bindings]) => {
   for (const c of list) {
     const r = { id: c.id }; errors.length = 0;
     try {
-      const load = async (t) => { ed.focus(); ed.value = t; ed.setSelectionRange(0, 0); ed.dispatchEvent(new Event('input')); await tick(2); window.__skew += 5000; };
+      const load = async (t) => { ed.focus(); ed.value = t; ed.setSelectionRange(0, 0); ed.dispatchEvent(new Event('input')); await tick(2); window.__forgetUndo(); window.__skew += 5000; };
       const at = async (l, k) => { ed.focus(); const rows = ed.value.split('\n'); const row = Array.from(rows[l - 1] ?? ''); const o = rows.slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + row.slice(0, k).join('').length; ed.setSelectionRange(o, o); document.dispatchEvent(new Event('selectionchange')); await tick(2); };
       const answers = [...(c.answers ?? [])];
       const answer = async () => { for (let i = 0; i < 6; i++) { if (field() && !oneKey()) break; await new Promise((ok) => setTimeout(ok, 1)); } while (answers.length && field() && !oneKey()) { const a = answers.shift(); for (const k of a.split(' ')) for (const ch of (/^(?:RET|TAB|SPC|[CMS]-.+|<.+>)$/.test(k) ? [k] : [...k])) await press(ch); await new Promise((ok) => setTimeout(ok, 4)); } };
@@ -118,6 +119,10 @@ async function page(k, list) {
       localStorage.setItem('serita.settings', JSON.stringify({ ...init, 'view.mode': 'text', 'view.emacsKeys': 'true' }));
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__kills.push(t); }, readText: async () => '' } });
     }, inits.get(k));
+    // Undo starts at the text a case begins with: the page gets a way to forget what was there before
+    const patched = async (file, change) => ctx.route(`**/${file}`, async (r) => r.fulfill({ contentType: 'text/javascript', body: change(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')) }));
+    await patched('app/ui/session.js', (t) => t.replace('    joinLast(id) {', '    forgetUndo(id) { replace(id, { undo: [], redo: [], group: false }); },\n    joinLast(id) {'));
+    await patched('app/main.js', (t) => `${t}\nwindow.__forgetUndo = () => session.forgetUndo(currentBuffer().id);`);
     const p = await ctx.newPage();
     await p.goto(`${base}/`); await p.waitForSelector('.tab.current');
     return await p.evaluate(`(${inPage})([${JSON.stringify(list)}, new Set(${JSON.stringify(Object.keys(TEXT_KEYS))})])`);

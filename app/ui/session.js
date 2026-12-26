@@ -5,7 +5,7 @@
 //   saved    the text last known to be in storage (the base of a three-way merge)
 //   version  the version token of that text, or null while the file has not been saved yet
 //   folds    what is folded (see core/outline.js); every view reads it, none keeps its own
-//   undo, redo  earlier and later texts; typing within a second joins one step, other edits are steps of their own
+//   undo, redo  earlier and later texts; what is typed in one go joins one step, other edits are steps of their own
 
 import { canonicalName } from '../../core/names.js';
 import { chooseMode } from '../../core/modes.js';
@@ -101,14 +101,16 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     for (const [from, to, insert] of steps) { cur = cur.slice(0, from) + insert + cur.slice(to); list.unshift(cur); }
     return list;
   };
-  /** The patch with the undo history updated: the text before the edit is kept, and redo is dropped. `group` joins quick typing into one step. */
+  /** The patch with the undo history updated: the text before the edit is kept, and redo is dropped, or kept as undo steps after an undo by key. `group` joins edits made within a second into one step, and 'join' puts this one in the step before it. */
   const record = (b, patch, group) => {
     if (patch.text === b.text) return patch;
     const now = Date.now();
-    const join = group && b.group && now - b.at < 1000 && b.undo.length > 0;
+    const join = b.undo.length > 0 && (group === 'join' || (group === true && b.group === true && now - b.at < 1000));
     if (!join) onEdit(b, patch.text);
-    return { ...patch, undo: join ? b.undo : [...b.undo, b.text].slice(-HISTORY), redo: [], group, at: now };
+    return { ...patch, undo: join ? b.undo : [...(b.keep ? walked(b) : b.undo), b.text].slice(-HISTORY), redo: [], group, at: now, keep: false };
   };
+  /** The undo list with the steps that were undone, there and back, at its end: undoing goes through them again, as in Emacs. */
+  const walked = (b) => { const r = [...b.redo].reverse(); return r.length ? [...b.undo, b.text, ...r, ...r.slice(0, -1).reverse()] : b.undo; };
   /** Moves one step along `from` (undo or redo); the other list gets the text we leave. Returns where the cursor goes, or null when there is no step. */
   const step = (id, from, to) => {
     const b = writable(id);
@@ -255,16 +257,23 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return { opened: ids.length, skipped };
     },
 
-    /** Typing: quick changes join one undo step. */
-    setText(id, text) { const b = writable(id); replace(id, record(b, retext(b, text), true)); changed(); },
+    /** Typing. `join` says whether it belongs to the undo step before it; without it, changes within a second do. */
+    setText(id, text, join = null) { const b = writable(id); replace(id, record(b, retext(b, text), join === null ? true : join ? 'join' : false)); changed(); },
 
     /** @returns {number|null} where the cursor goes (an offset in the text), or null when there is nothing to undo */
-    undo(id) { return step(id, 'undo', 'redo'); },
+    /** `keep`: what is undone stays in the history when an edit follows. */
+    undo(id, { keep = false } = {}) { const p = step(id, 'undo', 'redo'); replace(id, { keep }); return p; },
+    /** Turns what was undone into undo steps, so that undo does it again. Returns how many steps that is. */
+    turnBack(id) { const b = writable(id); const n = b.redo.length; if (n) replace(id, { undo: walked(b).slice(-HISTORY), redo: [], group: false }); return n; },
     redo(id) { return step(id, 'redo', 'undo'); },
 
-    /** Takes the result of a structure edit (core/outline-edit.js); folds move with the lines. */
+    /** How many undo steps there are, for joinFrom. */
+    depth(id) { return find(id).undo.length; },
+    /** Makes the edits since there were `depth` steps, when the text was `text`, one undo step. */
+    joinFrom(id, depth, text) { const b = find(id); const i = b.undo.indexOf(text, b.undo.length < HISTORY ? depth : 0); if (i >= 0) replace(id, { undo: b.undo.slice(0, i + 1) }); },
     /** Makes the last edit one undo step with the one before it. */
     joinLast(id) { const b = find(id); if (b.undo.length > 1) replace(id, { ...b, undo: b.undo.slice(0, -1) }); },
+    /** Takes the result of a structure edit (core/outline-edit.js); folds move with the lines. */
     apply(id, result) { const b = writable(id); replace(id, record(b, retext(b, result.text, result.remap), false)); changed(); },
 
     /** C-x C-q: read-only or not; returns the new state. */

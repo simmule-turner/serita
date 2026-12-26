@@ -152,6 +152,40 @@ test('quick typing is one undo step, other edits are their own', () => {
   assert.equal(s.undo(a), null);
 });
 
+test('the caller says which typing belongs together, and joinFrom makes several edits one step', () => {
+  const { s } = make();
+  const a = s.newScratch();
+  const text = () => s.state().buffers[0].text;
+  s.setText(a, 'a', false); s.setText(a, 'ab', true); s.setText(a, 'ab\n', false);
+  s.undo(a); assert.equal(text(), 'ab');
+  s.undo(a); assert.equal(text(), '');
+  s.setText(a, 'one', false);
+  const depth = s.depth(a);
+  for (const t of ['one two', 'one', 'one three']) s.apply(a, { text: t });
+  s.joinFrom(a, depth, 'one');
+  s.undo(a); assert.equal(text(), 'one');
+  s.undo(a); assert.equal(text(), '');
+  s.joinFrom(a, s.depth(a), text()); // nothing was edited: nothing changes
+  assert.equal(s.undo(a), null);
+});
+
+test('turnBack makes undone steps undo steps, and an edit after an undo that keeps them loses nothing', () => {
+  const { s } = make();
+  const a = s.newScratch();
+  const text = () => s.state().buffers[0].text;
+  const back = () => { const out = []; while (s.undo(a) !== null) out.push(text()); return out; };
+  for (const t of ['1', '2', '3']) s.apply(a, { text: t });
+  s.undo(a); s.undo(a); assert.equal(text(), '1');
+  assert.equal(s.turnBack(a), 2);
+  assert.deepEqual(back(), ['2', '3', '2', '1', '']);
+  const b = s.newScratch(); s.select(b);
+  const now = () => s.state().buffers.find((x) => x.id === b).text;
+  for (const t of ['1', '2']) s.apply(b, { text: t });
+  s.undo(b, { keep: true }); s.apply(b, { text: 'new' });
+  const seen = []; while (s.undo(b) !== null) seen.push(now());
+  assert.deepEqual(seen, ['1', '2', '1', '']);
+});
+
 test('restore reopens files and scratch drafts, keeps unsaved edits and the current tab, and reports unreadable files', async () => {
   const { app, s } = make();
   await app.storage.write('local:a.org', '* One\nbody\n');
