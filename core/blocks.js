@@ -8,6 +8,7 @@ import { logSpec } from './agenda-log.js';
 import { strategyOf } from './agenda-sort.js';
 import { formatsOf, DEFAULT_FORMATS } from './prefix.js';
 import { gridOf } from './timegrid.js';
+import { parseEffort } from './agenda-filter.js';
 import { agenda, todoList, tagsView, searchView, stuckView, entryText, skipFunction } from './agenda.js';
 
 const TYPES = new Set(['agenda', 'alltodo', 'todo', 'tags', 'tags-todo', 'search', 'stuck']);
@@ -64,6 +65,19 @@ function filesOf(v, where) {
   return list;
 }
 
+const PRESETS = { 'org-agenda-tag-filter-preset': 'tags', 'org-agenda-category-filter-preset': 'category', 'org-agenda-regexp-filter-preset': 'regexp', 'org-agenda-effort-filter-preset': 'effort' };
+/** The filter `f` with the presets of a command under it: they stay while the view's own filter changes (the Org manual, "Filtering/limiting agenda items"). */
+export function withPresets(f, command) {
+  const out = { ...f };
+  for (const [name, kind] of Object.entries(PRESETS)) {
+    const list = command.settings.get(name) ?? [];
+    if (!list.length) continue;
+    if (kind === 'effort') out.effort = f.effort ?? parseEffort(list[0]);
+    else out[kind] = [...list.map((t) => (/^[+-]/.test(t) ? { sign: t[0], value: t.slice(1) } : { sign: '+', value: t })), ...f[kind]];
+  }
+  return out;
+}
+
 /** Every file that the blocks of a command name in org-agenda-files. */
 export const filesNamed = (command) => [...new Set([command, ...command.blocks].flatMap((b) => b.settings.get('org-agenda-files') ?? []))];
 
@@ -74,6 +88,13 @@ function settingsOf(list, where, block = false) {
     const name = item[0].sym;
     if (block && IGNORED.has(name)) continue;
     if (name === 'org-agenda-files') { out.set(name, filesOf(unquote(item[1] ?? null), where)); continue; }
+    if (Object.hasOwn(PRESETS, name)) { // a preset filters the whole view, so it counts in the settings of the command only
+      const list = unquote(item[1] ?? null) ?? [];
+      if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) throw new Error(`${where}: ${name} is a list of strings`);
+      if (name.includes('effort')) list.forEach(parseEffort);
+      if (!block) out.set(name, list);
+      continue;
+    }
     const read = isRule(name) ? (v) => readRule(name, v) : LINE[name];
     if (!read && !SETTINGS.has(name)) throw new Error(`${where}: ${name} is not supported in a custom agenda command`);
     if (!read) { out.set(name, name === 'org-agenda-skip-function' ? skipOf(item[1], where) : valueOf(item[1])); continue; }
@@ -88,8 +109,8 @@ const blockOf = (form, where) => {
 };
 
 /**
- * The commands that the text sets `org-agenda-custom-commands` to: { key, description, blocks, settings }.
- * A command is (key description type match settings), one block, or (key description (block ...) settings), several.
+ * The commands that the text sets `org-agenda-custom-commands` to: { key, description, blocks, settings, files }.
+ * A command is (key description type match settings files), one block, or (key description (block ...) settings files), several. `files` are the names C-c a e writes its view to.
  */
 export function parseCommands(text) {
   let list = [];
@@ -103,12 +124,13 @@ export function parseCommands(text) {
       }
     }
   }
+  const written = (x, where) => { const v = unquote(x ?? null) ?? []; const l = typeof v === 'string' ? [v] : v; if (!Array.isArray(l) || !l.every((f) => typeof f === 'string')) throw new Error(`${where}: the files are a list of file names`); return l; };
   return list.filter(Array.isArray).map((c) => {
     const [key, description] = c;
     if (typeof key !== 'string') throw new Error('A custom agenda command starts with its key, a string');
     const where = `Command ${key}`;
-    if (Array.isArray(c[2]) && !isSym(c[2][0])) return { key, description: description || '', blocks: c[2].map((b) => blockOf(b, where)), settings: settingsOf(c[3], where) };
-    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map() };
+    if (Array.isArray(c[2]) && !isSym(c[2][0])) return { key, description: description || '', blocks: c[2].map((b) => blockOf(b, where)), settings: settingsOf(c[3], where), files: written(c[4], where) };
+    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map(), files: written(c[5], where) };
     throw new Error(`${where}: the third element is a block type or a list of blocks`);
   });
 }

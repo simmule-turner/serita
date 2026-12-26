@@ -95,6 +95,10 @@ export function structureTemplate(text, type, { at, from = null, to = null }) {
   const indent = /^[ \t]*/.exec(text.slice(ls(start), le(start)))[0];
   const begin = `${indent}#+begin_${type}${bare ? ' ' : ''}`;
   const end = `${indent}#+end_${word}`;
+  if (from !== null) { // an end in the blanks that begin a line is the start of the line; lines of code that Org would read get a comma (conformance 0.1.262 t00819 to t00822)
+    if (text.slice(ls(to), to).trim() === '') to = Math.max(from, ls(to));
+  }
+  const safe = (part) => (/^(?:src|example|export)$/.test(word) ? part.replace(/^([ \t]*)(,*(?:\*|#\+))/gm, '$1,$2') : part);
   if (from === null) {
     if (at > ls(at) && at - ls(at) <= indent.length) at = ls(at); // between the blanks that begin a line the block goes above it (conformance 0.1.257 structure)
     const bol = at === ls(at);
@@ -107,7 +111,7 @@ export function structureTemplate(text, type, { at, from = null, to = null }) {
   const prefix = bol ? '' : '\n';
   const at2 = to === ls(to) ? to : le(to);
   const tail = to === ls(to) ? `${end}\n` : `\n${end}`;
-  const out = text.slice(0, from) + prefix + begin + '\n' + text.slice(from, at2) + tail + text.slice(at2);
+  const out = text.slice(0, from) + prefix + begin + '\n' + safe(text.slice(from, at2)) + tail + text.slice(at2);
   const head = from + prefix.length + begin.length;
   return { text: out, point: bare ? head : head + 1 + (bol ? indent.length : 0) };
 }

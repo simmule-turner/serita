@@ -7,6 +7,7 @@ import { start, godKeys } from './harness.mjs';
 const CASES = ['251', '252', '253', '254', '256'].flatMap((n) => JSON.parse(readFileSync(new URL(`../fixtures/typed-${n}.json`, import.meta.url), 'utf8')));
 // Differences that are meant, or that wait: id, and why.
 const KNOWN = {
+  'sk-31': 'M-s o shows its list in the one window there is, as M-s o does outside a search',
   'cx-14': 'the cursor starts in hidden text; core/outline.js is tested on it', 'cx-15': 'as cx-14', 'cx-16': 'as cx-14', 'rg-07': 'Serita has no sort-lines', 'rg-10': 'switch-to-buffer makes no new buffer', 'rg-11': 'the case closes a tab under the name f.org', 'rg-12': 'the case closes a tab under the name f.org',
   'rg-13': 'set up by a Lisp form', 'rg-14': 'the lines outside the narrowed part are not in the editor', 'rg-16': 'one window', 'rg-48': 'the driver has no é key', 'rg-61': 'list-registers opens a tab',
   'sf-09': 'the terminal has no S-TAB', 'pr-10': 'set up by a Lisp form',

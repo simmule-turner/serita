@@ -138,6 +138,7 @@ await setting({ 'view.emacsKeys': 'true', 'org-log-note-clock-out': 't' });
 await at('* TODO a\n', 1);
 await ctrl('c'); await ctrl('x'); await ctrl('i');
 await ctrl('c'); await ctrl('x'); await ctrl('o'); await saveNote('stopped');
+for (const k of ['Escape', 'u', 'u', 'u', 'Tab', 'Escape']) await page.keyboard.press(k); // C-u C-u C-u TAB opens the new drawer, which starts folded
 ok((await norm()).replace(/=>  0:0\d/, '=>  0:00') === '* TODO a\n:LOGBOOK:\nCLOCK: [T]--[T] =>  0:00\n- stopped\n:END:\n', 'a clock-out note goes under the clock line');
 
 // C-u C-c C-s and C-u C-c C-d take the date away and log it (Emacs: ds-*); a log mark on any keyword makes leaving done drop CLOSED

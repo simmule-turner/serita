@@ -12,7 +12,9 @@ await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const setting = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify(v)), s); await page.reload(); await page.waitForSelector('.tab.current'); };
-const outlineOf = async (text) => { await page.fill('#editor', text); await page.click('#btn-view'); await btn('Outline').click(); };
+// each tab keeps its own view over a reload, so a test asks for the view it needs
+const view = async (name) => { if ((await page.locator(name === 'Text' ? '#editor' : '#outline').isVisible())) return; await page.click('#btn-view'); await btn(name).click(); };
+const outlineOf = async (text) => { await view('Text'); await page.fill('#editor', text); await page.click('#btn-view'); await btn('Outline').click(); };
 const SRC = '* A\nx_{1} y_2 z^{3} \\alpha a_b\n';
 
 await setting({});
@@ -20,22 +22,23 @@ await outlineOf(SRC);
 ok((await page.locator('#outline sub, #outline sup').count()) === 0 && /\\alpha/.test(await page.locator('#outline').innerText()), 'by default the Outline shows the text as typed, as Emacs does');
 
 await setting({ 'org-pretty-entities': 't' });
-await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+await view('Outline');
 let t = await page.locator('#outline').innerText();
 ok((await page.locator('#outline sub').count()) === 3 && (await page.locator('#outline sup').count()) === 1 && /x1 y2 z3 α ab/.test(t.replace(/\s+/g, ' ')), 'with org-pretty-entities t, _ and ^ scripts are lowered or raised, their markers and braces hidden, and \\alpha is α');
 
 await setting({ 'org-pretty-entities': 't', 'org-use-sub-superscripts': '{}' });
-await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+await view('Outline');
 t = await page.locator('#outline').innerText();
 ok((await page.locator('#outline sub').count()) === 1 && (await page.locator('#outline sup').count()) === 1 && /y_2/.test(t) && /a_b/.test(t), 'with {} only the braced scripts are drawn');
 
 await setting({ 'org-pretty-entities': 't', 'org-pretty-entities-include-sub-superscripts': 'nil' });
-await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+await view('Outline');
 t = await page.locator('#outline').innerText();
 ok((await page.locator('#outline sub, #outline sup').count()) === 0 && /x_\{1\}/.test(t) && /α/.test(t), 'without scripts the entities still draw');
 
 // C-c / c cycles the date type for the next C-c / b, and the sparse menu stays open for it (sp2-*)
 await setting({ 'view.mode': 'text' });
+await view('Text');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-20 Fri>\n* b\nDEADLINE: <2026-11-22 Sun>\n');
 const { ctrl, meta, plain } = godKeys(page);
@@ -63,7 +66,7 @@ await setting({});
 await outlineOf(EMPH);
 ok((await page.locator('#outline').innerText()).includes('*clinic*') && (await page.locator('#outline').innerText()).includes('/it/'), 'by default the Outline keeps the emphasis markers, as Emacs does');
 await setting({ 'org-hide-emphasis-markers': 't' });
-await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+await view('Outline');
 {
   const o = (await page.locator('#outline').innerText()).replace(/\s+/g, ' ');
   ok(/Call clinic now/.test(o) && /item it and code and tilde and under/.test(o), 'with org-hide-emphasis-markers t the Outline draws the styled text without its markers');
@@ -71,9 +74,9 @@ await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
 }
 {
   // a heading that starts with emphasis keeps the space after it (a flex title dropped the spaces next to an element)
-  await page.click('#btn-view'); await btn('Text').click().catch(() => {});
+  await view('Text');
   await page.fill('#editor', '* *2026 10* 34\n* a *b* c\n');
-  await page.click('#btn-view'); await btn('Outline').click().catch(() => {});
+  await view('Outline');
   const titles = await page.locator('#outline .ol-head .title').evaluateAll((els) => els.map((e) => e.innerText));
   ok(titles.join('|') === '2026 10 34|a b c', `spaces next to emphasis in a heading stay (${titles.join('|')})`);
 }

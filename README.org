@@ -503,7 +503,7 @@ C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outl
 Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
 
 ** Find
-Type to search; the match is highlighted. A lowercase query ignores case, and an uppercase letter makes it exact.
+Type to search; the match is highlighted. A lowercase query ignores case, and an uppercase letter makes it exact. A space matches any run of spaces.
 |-----------------------+-------------------------------|
 | Button or key         | Does                          |
 |-----------------------+-------------------------------|
@@ -522,30 +522,62 @@ In the Text view with a keyboard, these also work inside a search. Any other com
 | C-w        | adds the next word or character           |
 | C-M-y      | adds the next character                   |
 | M-s C-e    | adds the rest of the line                 |
-| C-M-w, DEL | takes the last character away             |
+| C-M-d, DEL | takes the last character or step away     |
 | M-c        | makes upper and lower case count, or not  |
+| M-s SPC    | matches spaces exactly, or loosely        |
+| M-s '      | matches accented letters too, or not      |
+| M-s i      | passes over folded text, or not           |
+| M-s o      | lists the lines that match                |
+| M-s h r    | keeps the matches highlighted             |
 | M-r        | switches between plain text and regexp    |
 | M-p, M-n   | goes through earlier searches             |
+| C-M-z      | adds the text up to a character you type  |
+| M-s M-.    | searches for the symbol at the cursor     |
 | M-%, C-M-% | replaces what was searched for            |
 |------------+-------------------------------------------|
 
 Example: ~search-replace.org~.
+
+** Highlighting
+M-s h keeps matches in color while you edit, in both views:
+|---------+-----------------------------------|
+| Key     | Highlights                        |
+|---------+-----------------------------------|
+| M-s h r | what a regexp matches             |
+| M-s h l | the lines a regexp matches        |
+| M-s h p | a phrase                          |
+| M-s h . | the symbol at the cursor          |
+| M-s h u | removes a pattern                 |
+|---------+-----------------------------------|
+
+The colors are ~hi-yellow~, ~hi-pink~, ~hi-green~, ~hi-blue~, ~hi-salmon~ and ~hi-aquamarine~; RET takes the next one. Example: M-s h r ~TODO~ RET RET.
 
 ** Regexp search
 C-M-s and C-M-r search forward and backward for an Emacs regexp; M-r inside a search switches between plain and regexp. The prompt reads ~Regexp I-search:~.
 
 ** Replace
 M-% replaces text, and C-M-% a regexp, where ~\&~ is the match, ~\1~ a group and ~\#~ the count, from the cursor on or in the region. Answer each match, by key or button:
-|--------+-----------------------------|
-| Key    | Does                        |
-|--------+-----------------------------|
-| y, SPC | replaces                    |
-| n, DEL | skips                       |
-| !      | replaces the rest           |
-| .      | replaces this one and stops |
-| ^      | goes back                   |
-| q, RET | stops                       |
-|--------+-----------------------------|
+|--------+------------------------------------------|
+| Key    | Does                                     |
+|--------+------------------------------------------|
+| y, SPC | replaces                                 |
+| n, DEL | skips                                    |
+| !      | replaces the rest                        |
+| .      | replaces this one and stops              |
+| ,      | replaces and stays, to see the result    |
+| ^      | goes back to the match before            |
+| u, U   | undoes the last replacement, or all      |
+| e      | edits the replacement                    |
+| E      | the same, in the case you type           |
+| C-w    | deletes the match and lets you edit      |
+| C-r    | lets you edit at the match               |
+| ?      | lists the keys                           |
+| q, RET | stops                                    |
+|--------+------------------------------------------|
+
+After C-w or C-r, C-M-c goes on replacing and C-] ends it. Any other key ends the replacement and does what it does in the text. C-x C-x goes back to where the replacement began.
+
+In a regexp replacement ~\?~ asks what to put in at each match.
 
 A replacement follows the case of the match unless the search has a capital. Example: M-% ~cat~ RET ~dog~ RET, then ~!~.
 
@@ -929,7 +961,7 @@ Settings, Emacs, Agenda files shows the list and adds files from any storage. A 
 
 Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
 
-Agenda menu (~org-agenda~ in the Commands palette) lists the views and your commands from ~org-agenda-custom-commands~ in the init file; tap one or type its key. C-c a and the key runs one at once.
+Agenda menu (~org-agenda~ in the Commands palette) lists the views and your commands from ~org-agenda-custom-commands~ in the init file; tap one or type its key. C-c a and the key runs one at once. ~/~ lists the lines a regexp matches in all agenda files, ~?~ the entries tagged FLAGGED, and ~C~ opens the setting for your commands.
 |-----------------+--------------------------------|
 | Block           | Shows                          |
 |-----------------+--------------------------------|
@@ -1115,9 +1147,23 @@ From the Text view:
 | C-c a M | a tags match, TODO only      |
 | C-c a s | a search                     |
 | C-c a S | a search, TODO only          |
+| C-c a / | lines a regexp matches       |
+| C-c a ? | entries tagged FLAGGED       |
 | C-c a # | the stuck projects           |
+| C-c a C | the setting for your views   |
+| C-c a e | writes your views to files   |
 | C-c a n | the agenda and the TODO list |
 |---------+------------------------------|
+
+C-x C-w in the agenda writes the view to a file. The name says how: ~week.org~ gets the entries themselves, ~week.ics~ a calendar, and any other name the text of the view. C-c a e does the same for each of your commands that names its files. A file that exists is replaced only after you say so.
+#+begin_example
+(setq org-agenda-custom-commands
+      '(("w" "Week" agenda "" nil ("week.txt" "week.ics"))))
+#+end_example
+
+A command can start with a filter: ~((org-agenda-tag-filter-preset '("-errand")))~ in its settings leaves out what is tagged errand, and stays while you add other filters. ~org-agenda-category-filter-preset~, ~org-agenda-effort-filter-preset~ and ~org-agenda-regexp-filter-preset~ do the same.
+
+~?~ on an entry tagged FLAGGED shows its note, the property THEFLAGGINGNOTE, and copies it. ~?~ again removes the tag and the note.
 
 Example: ~weekly-review.org~.
 
@@ -2216,6 +2262,8 @@ A macro opens for editing in an *Edit Macro* tab, one key per line. C-c C-c ther
 God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off, as does opening a panel, Find or M-x. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
 
 A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a keyboard; drag it by its grip. ~C-g~ quits, and ~C-x b~ switches to another tab. A card lists the keys that can come next, and a tap sends one. Settings, Emacs, Keys and editing, Card of next keys turns the card off.
+
+God-mode stays on until ~g~ or Esc ends it. A sheet or a question, such as the one of C-x b, puts the pad away while it is open; when it closes the pad is back, in whichever tab you are.
 
 |---------------------+----------------------------------------------|
 | Type                | Gives                                        |

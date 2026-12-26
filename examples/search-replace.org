@@ -9,6 +9,8 @@ Try it:
 - [ ] Press C-s and type fox. Each C-s goes to the next match.
 - [ ] Press C-s, type fox, then C-w twice: each adds the next word. DEL takes one back.
 - [ ] Press C-s, type fox, then M-s w: only whole words match. M-s M-> goes to the last one.
+- [ ] Press C-s, type fox, then M-s o: the lines that match are listed; Enter goes to one.
+- [ ] Press C-s, type fox, then M-s h r and Enter: every fox stays highlighted. M-s h u and Enter takes that away.
 - [ ] Press M-%, type dog, then cat, and answer y, n, ! or q for each match.
 - [ ] Press C-M-s and type [0-9]+-[0-9]+-[0-9]+ to find both dates.
 

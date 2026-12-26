@@ -54,6 +54,13 @@ export function deleteIndentation(text, p, n = null, column = DEFAULT_TAGS_COLUM
   return fixupWhitespace(cut(text, s - 1, s), s - 1);
 }
 
+/** M-^ with a region: its lines become one, and point goes to where the first two met. */
+export function joinRegion(text, beg, end) {
+  let t = text; let p = end;
+  for (let s = lineStart(t, p); s > beg; s = lineStart(t, p)) { const r = fixupWhitespace(cut(t, s - 1, s), s - 1); t = r.text; p = r.pos; }
+  return { text: t, pos: p };
+}
+
 /** M-\ (delete-horizontal-space): the spaces and tabs around point; with a count, only those before it. */
 export function deleteHorizontalSpace(text, p, n = null) {
   const [a, b] = blanksAround(text, p);

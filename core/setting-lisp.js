@@ -166,10 +166,11 @@ const ROWS = {
   // Rows whose setting holds several setq forms as text
   refile: ['org-refile-targets', 'org-refile-use-outline-path', 'org-reverse-note-order', 'org-refile-use-cache', 'org-refile-keep'],
   'agenda-prefix': ['org-agenda-prefix-format', 'org-agenda-category-icon-alist'],
+  'agenda-commands': ['org-agenda-custom-commands'],
   'capture-templates': ['org-capture-templates'],
   holidays: ['holiday-general-holidays', 'holiday-christian-holidays', 'holiday-hebrew-holidays', 'holiday-islamic-holidays', 'holiday-bahai-holidays', 'holiday-oriental-holidays', 'holiday-solar-holidays', 'calendar-christian-all-holidays-flag', 'calendar-hebrew-all-holidays-flag', 'calendar-islamic-all-holidays-flag', 'calendar-bahai-all-holidays-flag', 'calendar-chinese-all-holidays-flag'],
 };
-const GROUPED = { refile: 'org-refile-settings', 'agenda-prefix': 'org-agenda-prefix-settings', 'capture-templates': 'org-capture-templates', holidays: 'calendar-holidays' };
+const GROUPED = { refile: 'org-refile-settings', 'agenda-prefix': 'org-agenda-prefix-settings', 'agenda-commands': 'org-agenda-custom-commands', 'capture-templates': 'org-capture-templates', holidays: 'calendar-holidays' };
 const KINDS = ['general', 'christian', 'hebrew', 'islamic', 'bahai', 'chinese', 'solar'];
 const KIND_VARIABLE = { general: 'holiday-general-holidays', christian: 'holiday-christian-holidays', hebrew: 'holiday-hebrew-holidays', islamic: 'holiday-islamic-holidays', bahai: 'holiday-bahai-holidays', chinese: 'holiday-oriental-holidays', solar: 'holiday-solar-holidays' };
 const FLAG_VARIABLE = { christian: 'calendar-christian-all-holidays-flag', hebrew: 'calendar-hebrew-all-holidays-flag', islamic: 'calendar-islamic-all-holidays-flag', bahai: 'calendar-bahai-all-holidays-flag', chinese: 'calendar-chinese-all-holidays-flag' };

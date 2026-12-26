@@ -74,9 +74,10 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
       card.replaceChildren(...next.map((e) => h('button', { type: 'button', onclick: () => send(e.chord) },
         h('span', { class: 'k' }, e.chord), h('span', { class: 'c' }, e.command ? label(e.command) : '…'))));
     },
-    setOn(on) {
-      button.classList.toggle('on', on);
-      button.setAttribute('aria-pressed', String(on));
+    /** `held`: a sheet or a question has the keys, so the pad is away, and the g button still says god-mode is on. */
+    setOn(on, held = false) {
+      button.classList.toggle('on', on || held);
+      button.setAttribute('aria-pressed', String(on || held));
       pad.hidden = !on;
       if (!on) { card.hidden = true; setShift(false); } else requestAnimationFrame(layout);
       gBtn.classList.remove('on');

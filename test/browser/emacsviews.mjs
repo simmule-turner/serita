@@ -60,7 +60,7 @@ await page.fill('#editor', DOC); await god('x', 's'); await pause(400);
 const rows = () => page.evaluate(() => [...document.querySelectorAll('.arow')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
 await page.keyboard.press('Alt+x'); await page.keyboard.type('org-agenda'); await page.keyboard.press('ArrowDown'); for (let i = 0; i < 12 && !/Agenda menu/.test(await page.locator('#completions .on, #completions .current, #completions [aria-selected="true"]').first().innerText().catch(() => '')); i++) await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Enter'); await pause(300);
-ok((await top().locator('.item .meta').allInnerTexts()).join('') === 'atTmMsS#n<', `the menu has Emacs's keys (${(await top().locator('.item .meta').allInnerTexts()).join('')})`);
+ok((await top().locator('.item .meta').allInnerTexts()).join('') === 'atTmMsS/?#Cen<', `the menu has Emacs's keys (${(await top().locator('.item .meta').allInnerTexts()).join('')})`);
 await page.keyboard.press('t'); await pause(500);
 ok((await rows()).some((r) => /TODO Inner :one::$/.test(r)), `inherited tags show, two colons after them (${await rows()})`);
 await page.keyboard.press('p'); ok(await msg() === 'Beginning of buffer', 'p with nothing above');

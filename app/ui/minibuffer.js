@@ -18,9 +18,10 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
   /**
    * Opens the minibuffer. `onInput(text)` is called as the text changes. `buttons` are { label, aria, onclick }.
    * `complete(text)` gives [{ label, value, hint? }]; the list follows the text.
+   * With `onChar(key)` the field takes one key at a time and stays empty: an on-screen keyboard, which sends text and not keys, stays up and types the answers.
    * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, onChar = null, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
     onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
@@ -83,6 +84,13 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       },
       chosen: () => items[at] ?? null,
     };
+    if (onChar) {
+      input.addEventListener('beforeinput', (e) => {
+        const key = /^delete/.test(e.inputType) ? 'Backspace' : /^insert(?:LineBreak|Paragraph)$/.test(e.inputType) ? 'Enter' : null;
+        if (key) { e.preventDefault(); onChar(key); }
+      });
+      input.addEventListener('input', (e) => { e.stopImmediatePropagation(); const c = [...input.value].at(-1); input.value = ''; if (c) onChar(c); }); // the last one: a keyboard that composes words sends the earlier ones again
+    }
     input.addEventListener('input', () => { at = 0; listAll = false; fit(); showList(); onInput(input.value); });
     // History: M-p and the up arrow go to older answers, M-n and the down arrow to newer ones and then to the defaults the question offers.
     // M-r and M-s ask for a regexp and go to the older or newer answer that matches it.
@@ -128,6 +136,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       }
       if (before(e)) { e.preventDefault(); e.stopPropagation(); return; } // the search takes its own keys, and the ones that end it, before the field does
       if (fieldKeys.waiting?.(input) && fieldKeys(e, input)) { e.preventDefault(); e.stopPropagation(); return; } // C-q and C-u take the next key, RET too
+      if (onChar && (e.isComposing || ['Unidentified', 'Process', 'Dead'].includes(e.key))) return; // the letter comes as input
       if (onKey(e)) return;
       if (fieldKeys(e, input)) { e.preventDefault(); return; }
       const alt = e.altKey && !e.ctrlKey && !e.metaKey;
@@ -209,7 +218,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * The accept button is RET.
    * @returns {Promise<string | null>}
    */
-  function readKey({ prompt }) {
+  function readKey({ prompt, arrows = false }) {
     return new Promise((resolve) => {
       let mb;
       const done = (k) => { mb.close(); resolve(k); };
@@ -220,6 +229,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         buttons: [{ label: '✓', aria: 'Accept', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', onclick: () => { bell(); done(null); } }],
         onKey(e) {
           if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'].includes(e.key)) return true;
+          if (arrows && /^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); done(`${e.shiftKey ? 'S-' : ''}${e.key}`); return true; }
           if (!NAMES[e.key] && e.key !== 'Escape' && [...e.key].length !== 1) return false; // the key an on-screen keyboard reports has no name; its letter comes as input
           e.preventDefault();
           e.stopPropagation();

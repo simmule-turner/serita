@@ -161,7 +161,7 @@ export function insertItem(text, line, col, { box = false } = {}) {
     if (after === '' && line === it.line && gap) { lines.splice(at, 0, { text: '', eol: '\n' }); at += 1; } // an item with sub-items that a blank line follows: the new item comes after a blank line (conformance 0.1.213)
     lines.splice(at, 0, { text: head + mark + tag + after, eol });
   }
-  const out = repairLines(join(lines), at);
+  const out = splitLines(settleListStates(join(repairLines(join(lines), at)), it.line)); // also when the new item is inside a block of the old one (conformance 0.1.262 t01921)
   if (box) { const c = splitLines(settleSection(join(out), at)); out.splice(0, out.length, ...c); } // a new box counts the cookies of the section again (conformance 0.1.213)
   const t = out[at].text;
   const m = info(t);
@@ -205,8 +205,8 @@ function makeItems(text, from, to, todo) {
  * on a line of text or a heading it makes an item; on a region it makes every line an item. A blank line is left alone.
  * @param {{ region?: [number, number], which?: number | 'previous' }} opts
  */
-export function ctrlCMinus(text, line, col, { region = null, which, given = false, todo = { open: ['TODO'], done: ['DONE'] } } = {}) {
-  if (region) { const lines = makeItems(text, region[0], region[1], todo); return { text: join(lines), line, col }; }
+export function ctrlCMinus(text, line, col, { region = null, which, given = false, one = false, todo = { open: ['TODO'], done: ['DONE'] } } = {}) {
+  if (region) return toggleRegion(text, line, col, region, { todo, one });
   const a = analyze(text);
   const it = itemAt(a, line);
   if (it && it.line !== line) return { error: 'Not at an item', text, line, col };
@@ -235,18 +235,34 @@ export function ctrlCMinus(text, line, col, { region = null, which, given = fals
   return { text: join(lines), line, col: track(col, k, k, 2) };
 }
 
+/** The rows of a region that hold text, from the first one with something of it in the region. */
+function regionRows(lines, region) {
+  const rows = [];
+  for (let n = region[0] + (region.past ? 1 : 0); n < region[1] && n < lines.length; n++) if (lines[n].text.trim() !== '') rows.push(n);
+  return rows;
+}
+
+/**
+ * C-c - on a region (conformance 0.1.262 t00736 to t00745): where it begins with an item, its items become text; where it begins with text, each line but a
+ * heading becomes an item, or with C-u the first one does and the others go under it. Where it begins with a heading, headings and text become items.
+ */
+function toggleRegion(text, line, col, region, { todo, one = false }) {
+  const lines = splitLines(text);
+  const rows = regionRows(lines, region);
+  if (!rows.length) return { text, line, col };
+  const old = lines[line]?.text ?? '';
+  const head = (n) => /^\*+ /.test(lines[n].text);
+  if (head(rows[0])) return { text: join(makeItems(text, rows[0], region[1], todo)), line, col };
+  if (info(lines[rows[0]].text)) for (const n of rows) { const m = info(lines[n].text); if (m && !head(n)) lines[n] = { ...lines[n], text: ' '.repeat(m.indent) + lines[n].text.slice(m.bulletEnd) }; }
+  else rows.forEach((n, i) => { if (head(n)) return; const t = lines[n].text; const k = one && i > 0 ? 0 : indentOf(t); if (one || !info(t)) lines[n] = { ...lines[n], text: t.slice(0, k) + (one && i > 0 ? '  ' : '- ') + t.slice(k) }; });
+  return { text: join(lines), line, col: moved(old, lines[line]?.text ?? '', col) };
+}
+/** Where a column of a line is after the start of the line changed. */
+const moved = (old, now, col) => (old === now || col < indentOf(old) ? col : Math.max(0, col + now.length - old.length));
+
 /** org-toggle-item: an item becomes a line of text, a line of text becomes an item; a region does the same for each line. */
 export function toggleItem(text, line, col, { region = null } = {}) {
-  if (region) {
-    const lines = splitLines(text);
-    const rows = [];
-    for (let n = region[0]; n < region[1] && n < lines.length; n++) if (lines[n].text.trim() !== '') rows.push(n);
-    if (rows.length && rows.every((n) => info(lines[n].text))) {
-      for (const n of rows) { const m = info(lines[n].text); lines[n] = { ...lines[n], text: ' '.repeat(m.indent) + lines[n].text.slice(m.bulletEnd) }; }
-      return { text: join(lines), line, col };
-    }
-    return { text: join(makeItems(text, region[0], region[1], { open: [], done: [] })), line, col };
-  }
+  if (region) return toggleRegion(text, line, col, region, { todo: { open: [], done: [] } });
   const lines = splitLines(text);
   const t = lines[line]?.text ?? '';
   // a heading becomes an item with the stars replaced by a bullet (Emacs 30.1, conformance 0.1.224)
@@ -260,18 +276,40 @@ export function toggleItem(text, line, col, { region = null } = {}) {
   return ctrlCMinus(text, line, col);
 }
 
+/**
+ * C-c * on a region (conformance 0.1.262 t00739 to t00749): the kind of its first line decides. Headings lose their stars; items become headings, or lines of
+ * text do, and lines of another kind stay. With C-u the headings are on the level of the one above, and of lines of text only the first is changed.
+ */
+function headingRegion(text, line, col, region, same) {
+  const kind = (t) => (/^\*+ /.test(t) ? 'heading' : info(t) ? 'item' : 'text');
+  const rows = regionRows(splitLines(text), region);
+  if (!rows.length) return { text, line, col };
+  const first = kind(splitLines(text)[rows[0]].text);
+  let t = text; let at = { line, col };
+  for (const n of (same && first === 'text' ? rows.slice(0, 1) : rows).reverse()) { // from the end, so a new heading does not lower the ones after it
+    if (kind(splitLines(t)[n].text) !== first) continue;
+    const r = toggleHeading(t, n, n === line ? at.col : 0, { same });
+    const more = splitLines(r.text).length - splitLines(t).length;
+    t = r.text;
+    if (n === line) at = { line, col: r.col }; else if (n < at.line) at.line += more;
+  }
+  return { text: t, line: at.line, col: at.col };
+}
+
 /** org-toggle-heading: an item or a line of text becomes a heading one level below the heading above; a heading becomes text. */
-export function toggleHeading(text, line, col) {
+export function toggleHeading(text, line, col, { region = null, same = false } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
+  if (region) return headingRegion(text, line, col, region, same);
   const t = lines[line]?.text ?? '';
   const stars = /^(\*+) /.exec(t);
   if (stars) { lines[line] = { ...lines[line], text: t.slice(stars[0].length) }; return { text: join(lines), line, col: Math.max(0, col - stars[0].length) }; }
   if (t.trim() === '' || /^[ \t]*#(?:[ \t]|$)/.test(t)) return { text, line, col }; // a comment stays one
   const above = [...a.heads].reverse().find((h) => h.line < line);
-  const mark = '*'.repeat(levelBelow(above?.level ?? 0)) + ' ';
+  const mark = '*'.repeat(same ? above?.level ?? 0 : levelBelow(above?.level ?? 0)) + ' ';
   const m = info(t);
-  if (m) { // a checkbox becomes the TODO state, and a counter goes
+  if (m) { // a checkbox becomes the TODO state, and a counter goes; C-u changes nothing about an item (conformance 0.1.262 t01090)
+    const mark = '*'.repeat(levelBelow(above?.level ?? 0)) + ' ';
     const box = m.box === null ? '' : `${m.box === 'X' ? a.todo.done[0] : a.todo.open[0]} `;
     const rest = t.slice(m.textStart ?? m.bulletEnd).replace(/^\[@[^\]]*\][ \t]*/, '');
     const last = /^[ \t]*(?::END:|#\+end_\S+)[ \t]*$/i.test(lines[line + 1]?.text ?? '');
@@ -341,7 +379,7 @@ export function boxesOver(text, line, col, { list = null, region = null }) {
   for (let n = from; n < to && n < lines.length; n++) if (!/^\*+[ \t]/.test(lines[n].text) && info(lines[n].text)) rows.push(n);
   if (!rows.length) return { error: region ? 'Not at an item or heading, and no active region' : 'No item in subtree' };
   const first = info(lines[rows[0]].text);
-  const firstBoxed = rows.map((n) => info(lines[n].text)).find((m) => m.box !== null) ?? null;
+  const firstBoxed = region ? first : rows.map((n) => info(lines[n].text)).find((m) => m.box !== null) ?? null; // in a region the first item decides, box or not (conformance 0.1.262 t00750, t00751)
   const set = (t, m, state) => `${t.slice(0, m.boxAt + 1)}${state}${t.slice(m.boxAt + 2)}`;
   for (const n of rows) {
     const t = lines[n].text;
@@ -352,7 +390,7 @@ export function boxesOver(text, line, col, { list = null, region = null }) {
       if (first.box !== null) { if (m.box !== null) next = t.slice(0, m.boxAt) + t.slice(m.textStart); }
       else if (m.box !== null) next = set(t, m, ' ');
       else { const p = m.bulletEnd + (m.counter !== null ? t.slice(m.bulletEnd).search(/\]/) + 2 : 0); next = t.slice(0, p) + '[ ] ' + t.slice(p); }
-    } else if (m.box !== null) next = set(t, m, firstBoxed.box === 'X' ? ' ' : 'X');
+    } else if (m.box !== null) next = set(t, m, firstBoxed?.box === 'X' ? ' ' : 'X');
     lines[n] = { ...lines[n], text: next };
   }
   let out = settleSection(join(lines), rows[0]);

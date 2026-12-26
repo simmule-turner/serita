@@ -1,14 +1,14 @@
 // Who gets a key press. One listener at the top of the document decides, in this order: a sheet, a question or a field that has taken the keys
 // gets them untouched; otherwise god-mode, when it is on, reads the key; otherwise the view in front answers to it with its own keys.
-// Nothing else listens for keys at the document to guess what god-mode is doing, and nothing calls god-mode off by hand: a sheet or a question
-// that opens calls takeKeys().
+// Nothing else listens for keys at the document to guess what god-mode is doing: a sheet or a question that opens calls takeKeys(), and when the last
+// one closes giveKeys() gives them back.
 
 /**
  * @param {{ overlay: () => boolean, view: () => ({ nativeKey?: (e: KeyboardEvent) => void } | null) }} deps
  *   `overlay` says a sheet, the minibuffer or a field other than the editor has the keys; `view` is the view in front.
  */
 export function createKeyRouter({ overlay, view }) {
-  /** @type {{ active(): boolean, ignores(e: KeyboardEvent): boolean, key(e: KeyboardEvent): void, canEnter(): boolean, enter(): void, end(): void } | null} */
+  /** @type {{ active(): boolean, ignores(e: KeyboardEvent): boolean, key(e: KeyboardEvent): void, canEnter(): boolean, enter(): void, hold(): void, release(): void, settle(): void } | null} */
   let god = null;
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   /** A command that is reading keys (C-q reads the character to insert): while it is set, every key press goes to it, before god-mode and the views. */
@@ -36,8 +36,10 @@ export function createKeyRouter({ overlay, view }) {
     attach(g) { god = g; },
     /** Sends the next key presses to `fn` until it is cleared with read(null). */
     read(fn) { reader = fn; },
-    /** A sheet, a question or a prompt opens and takes the keys, so god-mode ends. */
-    takeKeys() { god?.end(); },
+    /** A sheet, a question or a prompt opens and takes the keys: god-mode waits. */
+    takeKeys() { god?.hold(); },
+    /** One closed: god-mode goes on, unless another is open or opens at once, as in a chain of sheets. */
+    giveKeys() { if (overlay()) return; god?.release(); setTimeout(() => { if (!overlay()) god?.settle(); }, 0); },
     overlay,
   };
 }

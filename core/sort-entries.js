@@ -28,7 +28,10 @@ export function sortEntries(text, line, type, { property = null, withCase = fals
   let entries; let head = null;
   if (range) {
     const first = a.heads.find((x) => x.line >= range.from && x.line < range.to);
-    if (!first) return { error: 'Region contains no headline' };
+    if (!first) { // nothing to sort: the cursor goes on to the next heading (conformance 0.1.262 t00760 to t00775)
+      const next = a.heads.find((x) => x.line >= range.to);
+      return next ? { text, line: next.line, messages: ['Sorting entries...done'] } : { error: 'Region contains no headline' };
+    }
     entries = a.heads.filter((x) => x.level === first.level && x.line >= first.line && x.line < range.to);
   } else {
     head = [...a.heads].reverse().find((x) => x.line <= line);

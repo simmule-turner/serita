@@ -42,7 +42,7 @@ export function project(text, hidden, dots, { hideStars = false, indent = false,
     }
     full += l.text.length + l.eol.length;
   });
-  return { value, segs };
+  return { value, segs, size: full, open: /\n$/.test(value) };
 }
 
 function segAt(segs, key, p) {
@@ -57,18 +57,31 @@ function segAt(segs, key, p) {
 }
 
 /** An offset in the shown text to the same place in the real text. Inside "..." it is the end of the heading's text. */
-export function toFull({ segs }, p) {
+export function toFull({ segs, size, open }, p) {
   const s = segAt(segs, 'pv', p);
   if (!s) return 0;
   const off = p - s.pv - s.pre;
   if (off < 0) return s.full;
   if (off <= s.textLen) return s.full + off;
   if (off <= s.textLen + s.dots) return s.full + s.textLen;
+  if (open && s.dots && !s.cut && s === segs.at(-1)) return size; // after the line break of a folded last line: the end of the text, past what is hidden (conformance 0.1.262 t02091, t02104)
   return s.full + off - s.dots;
 }
 
+/**
+ * Where an edit of the shown text from `from` to `to` ends in the real text. One that takes a line's text and its whole "..." away takes away what is hidden too,
+ * as a region over folded text does in Emacs.
+ */
+export function editEnd(proj, from, to) {
+  const s = segAt(proj.segs, 'pv', to);
+  if (!s || s.cut || !s.dots || to !== s.pv + s.pre + s.textLen + s.dots || from >= s.pv + s.pre + s.textLen) return toFull(proj, to);
+  const next = proj.segs[proj.segs.indexOf(s) + 1];
+  return next ? next.full - 1 : proj.size - (proj.open ? 1 : 0);
+}
+
 /** An offset in the real text to the shown text. A place inside folded text becomes the end of the heading above it. */
-export function toShown({ segs }, f) {
+export function toShown({ value, segs, size, open }, f) {
+  if (open && f === size) return value.length;
   const s = segAt(segs, 'full', f);
   return s ? s.pv + s.pre + Math.min(f - s.full, s.textLen + (s.dots === 0 ? 1 : 0)) : 0; // the line after the last line break is empty and has no segment: the place after the break is the end of the shown text
 }

@@ -8,6 +8,25 @@ const fold = (s) => Array.from(s, (c) => { const l = c.toLowerCase(); return l.l
 
 export const isCaseSensitive = (query) => query !== fold(query);
 
+/** Whether the query is looked for as a regexp, because its spaces or letters stand for more than themselves. */
+export const isLoose = (query, { lax, folding }) => folding || (lax && /[ \t]/.test(query));
+
+const quoted = (s) => s.replace(/[\\.*+?[^$]/g, '\\$&');
+const bare = (c) => c.normalize('NFKD').replace(/\p{M}/gu, '');
+const QUOTES = { "'": '‘’‚‛', '"': '“”„‟«»', '`': '‘‛' };
+/** The Emacs regexp a plain query stands for: its spaces as any run of spaces and tabs (lax), its letters with or without accents (folding, for the letters of `text`). */
+export function looseRegexp(query, text, { lax, folding }) {
+  const plain = folding && bare(query) === query; // a query that has an accent itself is looked for as it is
+  const others = plain ? [...new Set(text)].filter((c) => c > '\u007f') : [];
+  const like = isCaseSensitive(query) ? (o, c) => bare(o) === c : (o, c) => bare(o).toLowerCase() === c.toLowerCase();
+  const one = (c) => {
+    if (!plain) return quoted(c);
+    const same = others.filter((o) => like(o, c) || (QUOTES[c] ?? '').includes(o));
+    return `${same.length ? `\\(?:${[quoted(c), ...same].join('\\|')}\\)` : quoted(c)}${/\p{L}/u.test(c) && others.some((o) => /\p{M}/u.test(o)) ? '[\u0300-\u036f]*' : ''}`;
+  };
+  return query.split(/([ \t]+)/).map((part) => (lax && /^[ \t]/.test(part) ? '[ \t]+' : [...part].map(one).join(''))).join('');
+}
+
 /**
  * The next match of an Emacs regexp. Forward: the first match starting at or after `from`. Backward: the last match starting before `from`.
  * Throws the regexp's error message when the pattern is not valid.
@@ -34,13 +53,15 @@ function searchRegexp(text, pattern, { from, backward, wrap, asked = null }) {
  * Finds the next match. Forward: the first match starting at or after `from`.
  * Backward: the last match ending at or before `from`. When there is none, the result is null, as in Emacs where the search
  * fails first; with `wrap` it goes on from the other end of the text and says so. Null also when the text does not contain the query.
+ * With `lax`, spaces and tabs in the query match any run of them; with `folding`, a letter matches the same letter with an accent.
  * @param {string} text
  * @param {string} query
- * @param {{ from: number, backward?: boolean, wrap?: boolean, regexp?: boolean, exact?: boolean | null }} o  `exact` true or false says whether case counts; null goes by the query
+ * @param {{ from: number, backward?: boolean, wrap?: boolean, regexp?: boolean, exact?: boolean | null, lax?: boolean, folding?: boolean }} o  `exact` true or false says whether case counts; null goes by the query
  * @returns {{ start: number, end: number, wrapped: boolean } | null}
  */
-export function search(text, query, { from, backward = false, wrap = false, regexp = false, exact: asked = null }) {
+export function search(text, query, { from, backward = false, wrap = false, regexp = false, exact: asked = null, lax = false, folding = false }) {
   if (query === '') return null;
+  if (!regexp && isLoose(query, { lax, folding })) return searchRegexp(text, looseRegexp(query, text, { lax, folding }), { from, backward, wrap, asked: asked ?? isCaseSensitive(query) });
   if (regexp) return searchRegexp(text, query, { from, backward, wrap, asked });
   const exact = asked ?? isCaseSensitive(query);
   const hay = exact ? text : fold(text);

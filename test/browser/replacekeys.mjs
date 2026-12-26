@@ -1,0 +1,45 @@
+// The keys of query replace that open a question or leave it (conformance 0.1.262 t00546 to t00695), in headless Chrome.
+import { start } from './harness.mjs';
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}replacekeys: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, godStays: true })).newPage();
+page.setDefaultTimeout(6000);
+page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
+await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+const text = () => page.inputValue('#editor');
+const msg = () => page.locator('#message').textContent();
+const prompt = () => page.locator('#findbar .prompt').textContent();
+const key = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await page.waitForTimeout(40); } };
+const begin = async (from, to, chord = 'Alt+Shift+%') => {
+  await page.fill('#editor', 'say foo Foo foo\n'); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(1, 1); });
+  await key(chord); await page.keyboard.type(from); await key('Enter'); await page.keyboard.type(to); await key('Enter');
+};
+await begin('foo', 'cat');
+await key('y'); ok(await prompt() === 'Query replacing foo with Cat: (? for help)', `the question shows the replacement in the case of the match (${await prompt()})`);
+await key('Shift+E'); ok(await prompt() === 'Edit replacement string (exact case): ', 'E asks for a new replacement');
+await page.keyboard.type('s'); await key('Enter'); ok(await text() === 'say cat cats foo\n', `and uses it as it is written (${await text()})`);
+await key('u'); ok(await text() === 'say cat Foo foo\n' && await msg() === 'Undid 1 replacement', 'u takes it back');
+await key('Shift+?'); ok(/^y or SPC replaces/.test(await msg()), '? lists the keys');
+await key('Control+w'); ok(await page.locator('#findbar').isHidden() && await text() === 'say cat  foo\n', 'C-w deletes the match and lets the text be edited');
+await page.keyboard.type('bird'); await key('Control+Alt+c'); ok(/^Query replacing foo with /.test(await prompt()), 'C-M-c goes on');
+await key('!'); ok(await text() === 'say cat bird cats\n', `with the rest (${await text()})`);
+await key('Escape', 'x', 'x'); const sel = await page.evaluate(() => { const e = document.getElementById('editor'); return [e.selectionStart, e.selectionEnd, e.selectionDirection].join(); });
+ok(sel.startsWith('1,'), `C-x C-x goes back to where it began (${sel}, ${await msg()})`);
+await key('Escape');
+await begin('foo', 'cat'); await key('n', 'x');
+ok(await text() === 'say foo Foox foo\n' && await page.locator('#findbar').isHidden(), `another key ends it and is typed (${await text()})`);
+await begin('fo\\(o\\)', '<\\?>', 'Control+Alt+Shift+%'); await key('y');
+ok(await prompt() === 'Edit replacement string: ', '\\? asks at the match'); await page.keyboard.type('!'); await key('Enter');
+ok(await text() === 'say <>! Foo foo\n', `and puts the answer in (${await text()})`); await key('q');
+// An on-screen keyboard sends text and not keys; it stays up from the questions to the matches, also in god-mode.
+const field = () => page.evaluate(() => { const e = document.activeElement; return [e.closest('#findbar') !== null, e.readOnly, e.inputMode, e.value].join(); });
+const soft = async (...cs) => { for (const c of cs) { await page.evaluate((x) => { const e = document.activeElement; if (x === 'DEL') e.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true })); else document.execCommand('insertText', false, x); }, c); await page.waitForTimeout(40); } };
+await page.fill('#editor', 'say foo Foo foo foo\n'); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
+if (!(await page.locator('#godpad').isVisible())) await key('Escape');
+await key('Alt+Shift+%'); await soft('foo'); await key('Enter'); await soft('cat'); await key('Enter');
+ok(await field() === 'true,false,text,', `after both answers the field still takes text (${await field()})`);
+await soft('y', 'DEL', '!'); ok(await text() === 'say cat Foo cat cat\n', `letters typed by it answer (${await text()})`);
+ok(await page.locator('#godpad').isVisible(), 'and god-mode is back when it ends');
+await close(); process.exit(failed ? 1 : 0);

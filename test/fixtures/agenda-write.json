@@ -1,0 +1,152 @@
+{
+ "about": "Agenda views that Emacs 30.1 with Org 9.7.11 wrote to files, and entries it unflagged, recorded in conformance 0.1.262. No Emacs or Org source was read.",
+ "write": [
+  {
+   "id": "t00006",
+   "view": "a",
+   "name": "v.txt",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "10 days-agenda (W52-W53):\nFriday     25 December 2026\n  f:          10:00...... Scheduled:  TODO [#B] First                                   :proj::one:\n  f:          Sched. 3x:  TODO Late                                                          :home:\n  f:          In   2 d.:  TODO Second                                                       :proj::\n  g:          In   3 d.:  TODO Away                                                          :home:\nSaturday   26 December 2026\n  f:          14:00-15:00 Meeting\n  g:          Scheduled:  TODO there proj                                                    :far::\nSunday     27 December 2026\n  f:          Deadline:   TODO Second                                                       :proj::\nMonday     28 December 2026 W53\n  g:          Deadline:   TODO Away                                                          :home:\nTuesday    29 December 2026\nWednesday  30 December 2026\nThursday   31 December 2026\nFriday      1 January 2027\n  f:          10:00...... Scheduled:  TODO [#B] First                                   :proj::one:\nSaturday    2 January 2027\nSunday      3 January 2027\n"
+  },
+  {
+   "id": "t00008",
+   "view": "a",
+   "name": "v.org",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "* TODO [#B] First                                                       :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n"
+  },
+  {
+   "id": "t00009",
+   "view": "a",
+   "name": "v.ics",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:OrgMode\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nDTSTART:20261225T100000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:First\nDESCRIPTION:Some text here.  Second line of it.\nCATEGORIES:one,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDTSTART;VALUE=DATE:20261222\nSUMMARY:Late\nDESCRIPTION:• ☐ box\nCATEGORIES:home,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDUE;VALUE=DATE:20261227\nSUMMARY:Second\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDUE;VALUE=DATE:20261228\nSUMMARY:Away\nCATEGORIES:home,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VEVENT\nDTSTART:20261226T140000\nDTEND:20261226T150000\nSUMMARY:Meeting\nDESCRIPTION:<2026-12-26 Sat 14:00-15:00> Bring the papers.\nCATEGORIES:???\nEND:VEVENT\nBEGIN:VTODO\nDTSTART;VALUE=DATE:20261226\nSUMMARY:there proj\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+  },
+  {
+   "id": "t00010",
+   "view": "t",
+   "name": "v.txt",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "Global list of TODO items of type: ALL\nPress ‘N r’ (e.g. ‘0 r’) to search again: (0)[ALL] (1)DONE (2)TODO\n  f:          TODO [#A] Last\n  f:          TODO [#B] First                                                           :proj::one:\n  f:          TODO Second                                                                   :proj::\n  f:          TODO Late                                                                      :home:\n  g:          TODO there proj                                                                :far::\n  g:          TODO Away                                                                      :home:\n"
+  },
+  {
+   "id": "t00012",
+   "view": "t",
+   "name": "v.org",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "* TODO [#A] Last\n* TODO [#B] First                                                       :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n* TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+  },
+  {
+   "id": "t00013",
+   "view": "t",
+   "name": "v.ics",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:OrgMode\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nSUMMARY:Last\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:1\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDTSTART:20261225T100000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:First\nDESCRIPTION:Some text here.  Second line of it.\nCATEGORIES:one,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDUE;VALUE=DATE:20261227\nSUMMARY:Second\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDTSTART;VALUE=DATE:20261222\nSUMMARY:Late\nDESCRIPTION:• ☐ box\nCATEGORIES:home,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDTSTART;VALUE=DATE:20261226\nSUMMARY:there proj\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDUE;VALUE=DATE:20261228\nSUMMARY:Away\nCATEGORIES:home,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+  },
+  {
+   "id": "t00014",
+   "view": "m",
+   "name": "v.txt",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "Headlines with TAGS match: proj\nPress ‘C-u r’ to search again\n  f:          Project [1/3]                                                                  :proj:\n  f:          TODO [#B] First                                                           :proj::one:\n  f:          TODO Second                                                                   :proj::\n  f:          DONE Third                                                                    :proj::\n"
+  },
+  {
+   "id": "t00016",
+   "view": "m",
+   "name": "v.org",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "* Project [1/3] :proj:\n* TODO [#B] First                                                       :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n* TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n* DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n"
+  },
+  {
+   "id": "t00017",
+   "view": "m",
+   "name": "v.ics",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:OrgMode\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nDTSTART:20261225T100000\nRRULE:FREQ=WEEKLY;INTERVAL=1\nSUMMARY:First\nDESCRIPTION:Some text here.  Second line of it.\nCATEGORIES:one,???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nDUE;VALUE=DATE:20261227\nSUMMARY:Second\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nBEGIN:VTODO\nSUMMARY:Third\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:COMPLETED\nEND:VTODO\nEND:VCALENDAR\n"
+  },
+  {
+   "id": "t00018",
+   "view": "s",
+   "name": "v.txt",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "Search words: proj\nPress ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search\n  f:          Project [1/3]                                                                  :proj:\n  g:          TODO there proj                                                                :far::\n"
+  },
+  {
+   "id": "t00020",
+   "view": "s",
+   "name": "v.org",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "* Project [1/3] :proj:\n* TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n"
+  },
+  {
+   "id": "t00021",
+   "view": "s",
+   "name": "v.ics",
+   "files": {
+    "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+    "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+   },
+   "want": "BEGIN:VCALENDAR\nVERSION:2.0\nX-WR-CALNAME:OrgMode\nX-WR-CALDESC:\nCALSCALE:GREGORIAN\nBEGIN:VTODO\nDTSTART;VALUE=DATE:20261226\nSUMMARY:there proj\nCATEGORIES:???\nSEQUENCE:1\nPRIORITY:5\nSTATUS:NEEDS-ACTION\nEND:VTODO\nEND:VCALENDAR\n"
+  }
+ ],
+ "flag": [
+  {
+   "id": "t00055",
+   "line": 0,
+   "text": "* TODO One :FLAGGED:\n:PROPERTIES:\n:THEFLAGGINGNOTE: call them\\nand ask\n:END:\nbody\n* TODO Two :FLAGGED:work:\n* TODO Three\n:PROPERTIES:\n:THEFLAGGINGNOTE: note only\n:END:\n",
+   "want": "* TODO One\nbody\n* TODO Two :FLAGGED:work:\n* TODO Three\n:PROPERTIES:\n:THEFLAGGINGNOTE: note only\n:END:\n"
+  },
+  {
+   "id": "t00056",
+   "line": 6,
+   "text": "* TODO One :FLAGGED:\n:PROPERTIES:\n:THEFLAGGINGNOTE: call them\\nand ask\n:END:\nbody\n* TODO Two :FLAGGED:work:\n* TODO Three\n:PROPERTIES:\n:THEFLAGGINGNOTE: note only\n:END:\n",
+   "want": "* TODO One :FLAGGED:\n:PROPERTIES:\n:THEFLAGGINGNOTE: call them\\nand ask\n:END:\nbody\n* TODO Two :FLAGGED:work:\n* TODO Three\n"
+  },
+  {
+   "id": "t00069",
+   "line": 5,
+   "text": "* TODO One :FLAGGED:\n:PROPERTIES:\n:THEFLAGGINGNOTE: call them\\nand ask\n:END:\nbody\n* TODO Two :FLAGGED:work:\n* TODO Three\n:PROPERTIES:\n:THEFLAGGINGNOTE: note only\n:END:\n",
+   "want": "* TODO One :FLAGGED:\n:PROPERTIES:\n:THEFLAGGINGNOTE: call them\\nand ask\n:END:\nbody\n* TODO Two                                                             :work:\n* TODO Three\n:PROPERTIES:\n:THEFLAGGINGNOTE: note only\n:END:\n"
+  }
+ ],
+ "store": {
+  "files": {
+   "f": "* Project [1/3] :proj:\n** TODO [#B] First :one:\nSCHEDULED: <2026-12-25 Fri 10:00 +1w>\n:PROPERTIES:\n:Effort:   0:30\n:Effort_ALL: 0:15 0:30 1:00\n:END:\nSome text here.\nSecond line of it.\n** TODO Second\nDEADLINE: <2026-12-27 Sun -3d>\n** DONE Third\nCLOSED: [2026-12-24 Thu 12:00]\n* Meeting\n<2026-12-26 Sat 14:00-15:00>\nBring the papers.\n* TODO Late :home:\nSCHEDULED: <2026-12-22 Tue>\n- [ ] box\n* TODO [#A] Last\n",
+   "g": "* Far [0/1] :far:\n** TODO there proj\nSCHEDULED: <2026-12-26 Sat>\n* TODO Away :home:\nDEADLINE: <2026-12-28 Mon>\n"
+  },
+  "want": "10 days-agenda (W52-W53):\nFriday     25 December 2026\n  f:          10:00...... Scheduled:  TODO [#B] First                                   :proj::one:\n  f:          Sched. 3x:  TODO Late                                                          :home:\n  f:          In   2 d.:  TODO Second                                                       :proj::\n  g:          In   3 d.:  TODO Away                                                          :home:\nSaturday   26 December 2026\n  f:          14:00-15:00 Meeting\n  g:          Scheduled:  TODO there proj                                                    :far::\nSunday     27 December 2026\n  f:          Deadline:   TODO Second                                                       :proj::\nMonday     28 December 2026 W53\n  g:          Deadline:   TODO Away                                                          :home:\nTuesday    29 December 2026\nWednesday  30 December 2026\nThursday   31 December 2026\nFriday      1 January 2027\n  f:          10:00...... Scheduled:  TODO [#B] First                                   :proj::one:\nSaturday    2 January 2027\nSunday      3 January 2027\n"
+ }
+}

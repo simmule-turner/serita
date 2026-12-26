@@ -36,6 +36,7 @@ const EXEMPT = {
   'up-heading': 'moves the cursor',
   'timer-start': 'no heading',
   'table-next-row': 'in the Outline view it is a table command; only RET in the Text view looks at the text around the cursor',
+  'indent-region': 'needs a region, which only the Text view has',
   refile: 'its own code takes the current heading (the focus), and asks which one when there is none',
   shiftmetaup: 'in the Outline view it is the table command Delete row, not a heading command',
   shiftmetadown: 'in the Outline view it is the table command Insert row, not a heading command',

@@ -98,3 +98,17 @@ A stuck block lists the projects that have no next action. ~org-stuck-projects~ 
 (setq org-stuck-projects '("+PROJECT/-DONE" ("NEXT") nil ""))
 (setq org-agenda-custom-commands '(("s" "Stuck projects" ((stuck "")))))
 #+end_src
+
+C-c a e writes views to files. The last item of a command names them; ~.org~ gets the entries, ~.ics~ a calendar, and other names the text. To keep a copy of the week and of the open tasks:
+#+begin_src emacs-lisp
+(setq org-agenda-custom-commands
+      '(("w" "Week" agenda "" nil ("week.txt" "week.ics"))
+        ("o" "Open tasks" ((alltodo "")) nil ("open.org"))))
+#+end_src
+C-x C-w in the agenda writes the view on the screen.
+
+A command can open with a filter. This one leaves out what is tagged errand:
+#+begin_src emacs-lisp
+(setq org-agenda-custom-commands
+      '(("d" "At the desk" ((alltodo "")) ((org-agenda-tag-filter-preset '("-errand"))))))
+#+end_src

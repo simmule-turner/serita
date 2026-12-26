@@ -209,6 +209,8 @@ The files the agenda reads, as storage names. A name that ends in / is a folder 
 ~t~ includes the diary file's entries in the agenda, with the category Diary. Default: ~nil~. Settings: Diary in the agenda.
 ** org-agenda-prefix-format
 The start of each agenda line: ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs, ~%T~ last tag. Settings: Agenda line format. In the init file: ~(setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))~.
+** org-agenda-custom-commands
+Your own commands for the agenda menu, each with a key, a description and one view or several blocks, then settings and the files C-c a e writes the view to. Default: ~n~, the agenda and the TODO list. Settings: Agenda commands, which C-c a C opens. In the init file: ~(setq org-agenda-custom-commands '(("w" "Waiting" todo "WAITING")))~.
 ** org-agenda-sorting-strategy
 How each view orders its lines: a list such as ~((agenda priority-down time-up) (todo category-up))~, one item for each of agenda, todo, tags and search. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in ~-up~ or ~-down~, and ~category-keep~. ~nil~ sorts nothing. Lines the keys leave tied stay in the order the files give them. Settings: Agenda sorting.
 ** org-agenda-show-current-time-in-grid

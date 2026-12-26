@@ -1,0 +1,53 @@
+// God-mode stays on until it is dismissed: a sheet or a question puts the pad away while it is open, and it is back when they close, in headless Chrome.
+import { start } from './harness.mjs';
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godstay: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 800 }, hasTouch: true, godStays: true })).newPage();
+page.setDefaultTimeout(6000);
+page.on('pageerror', (e) => ok(false, `no page error: ${e.message}`));
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
+const pad = page.locator('#godpad'); const up = async () => { await page.waitForTimeout(80); return pad.isVisible(); };
+const tab = () => page.locator('.tab.current .title').innerText();
+const padKey = (name) => pad.getByRole('button', { name, exact: true }).click();
+const dismiss = async () => { await page.click('#godbtn'); await page.waitForTimeout(50); };
+await page.fill('#editor', '* TODO one\nbody\n* two\n');
+await page.evaluate(() => document.getElementById('editor').setSelectionRange(2, 2));
+await page.click('#godbtn'); ok(await up(), 'g shows the pad');
+const spot = await pad.boundingBox();
+
+// C-x b: cancelled, then answered
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input');
+ok(!(await up()), 'the pad is away while C-x b asks'); ok((await page.getAttribute('#godbtn', 'aria-pressed')) === 'true', 'and the g button still says god-mode is on');
+await page.keyboard.press('Escape'); ok(await up(), 'cancelled: the pad is back');
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input'); await page.keyboard.type('notes'); await page.keyboard.press('Enter');
+await page.waitForTimeout(200); if (await page.locator('.sheet').count()) await page.keyboard.press('Escape');
+ok(await up(), `answered: the pad is back (${await tab()})`);
+const again = await pad.boundingBox(); ok(Math.abs(again.x - spot.x) < 1 && Math.abs(again.y - spot.y) < 1, 'where it was');
+ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'none'), 'the on-screen keyboard stays down');
+await page.keyboard.press('n'); ok((await page.inputValue('#editor')).indexOf('n* TODO') < 0, 'and a key is a god-mode key');
+
+// a sheet, and a chain of sheets
+await page.click('#btn-menu'); await page.waitForSelector('.sheet'); ok(!(await up()), 'the pad is away under the menu');
+await page.locator('.sheet').getByRole('button', { name: 'Settings', exact: true }).click(); await page.waitForTimeout(100); ok(!(await up()), 'and under the next sheet');
+await page.locator('.sheet').last().getByRole('button', { name: 'Dismiss' }).click(); ok(await up(), 'dismissed: the pad is back');
+await page.click('#btn-agenda'); await page.waitForSelector('.sheet'); await page.keyboard.press('t'); await page.waitForSelector('.agenda'); ok(!(await up()), 'the agenda has the keys');
+await page.keyboard.press('q'); ok(await up(), 'q in the agenda: the pad is back');
+
+// with the on-screen keyboard asked for
+await padKey('Show or hide the keyboard'); ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'text'), 'the pad raises the keyboard');
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input'); await page.keyboard.press('Escape'); await up();
+ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'text' && document.activeElement.id === 'editor'), 'and it is still up after a question');
+await padKey('Show or hide the keyboard');
+
+// the Outline view keeps its row
+await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Outline', exact: true }).click(); ok(await up(), 'the pad is there in the Outline view');
+await padKey('Down'); const row = () => page.evaluate(() => document.querySelector('.godcur')?.dataset.line); const line = await row();
+await page.click('#btn-menu'); await page.waitForSelector('.sheet'); await page.keyboard.press('Escape'); await up(); ok(line !== undefined && (await row()) === line, `and its row is the same after a sheet (${line})`);
+
+// dismissed
+await dismiss(); ok(!(await up()), 'g puts it away');
+await page.click('#btn-menu'); await page.waitForSelector('.sheet'); await page.keyboard.press('Escape'); ok(!(await up()), 'and a sheet does not bring it back');
+await close();
+process.exit(failed ? 1 : 0);

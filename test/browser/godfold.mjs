@@ -4,7 +4,7 @@ import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godfold: ${m}`); if (!c) failed++; };
-const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, godStays: true })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
@@ -27,6 +27,7 @@ await page.waitForTimeout(200);
 ok(!(await rows()).includes('- child'), 'Left folds a list item with a sublist');
 // A table: RET edits the cell under the tint, TAB goes to the next cell
 await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.click('#godbtn'); // god-mode reads what is typed, so the text is filled in without it
 await page.fill('#editor', '| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n');
 await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
 if (!(await page.locator('#godpad').isVisible())) await page.click('#godbtn');

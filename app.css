@@ -100,6 +100,14 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 #mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: break-word; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); padding: 10px 12px; }
 #hl { position: absolute; inset: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; padding: 10px 12px; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 #hl mark { background: var(--hit); color: transparent; }
+:root { --hi-yellow:#fff176; --hi-pink:#ffc0cb; --hi-green:#a5f0a5; --hi-blue:#b3e5fc; --hi-salmon:#ffc3a0; --hi-aquamarine:#a7ffeb; }
+:root[data-theme="dark"] { --hi-yellow:#6b6000; --hi-pink:#7a3048; --hi-green:#1f5f1f; --hi-blue:#1f4f78; --hi-salmon:#7a4020; --hi-aquamarine:#0f6058; }
+.hi-yellow { background: var(--hi-yellow); }
+.hi-pink { background: var(--hi-pink); }
+.hi-green { background: var(--hi-green); }
+.hi-blue { background: var(--hi-blue); }
+.hi-salmon { background: var(--hi-salmon); }
+.hi-aquamarine { background: var(--hi-aquamarine); }
 #hl mark.region { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .sheet .recent { max-height: 310px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
 .sheet .recent .item.current { background: var(--bar); }
@@ -234,7 +242,6 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #findbar.longprompt .field { display: block; height: auto; min-height: 36px; padding: 6px 10px; line-height: 22px; } /* the prompt runs on, and the answer starts right after it */
 #findbar.longprompt .prompt { white-space: normal; }
 #findbar.longprompt input { display: inline-block; vertical-align: baseline; min-width: 0; height: 22px; min-height: 0; line-height: 22px; }
-#findbar.longprompt input[hidden] { display: none; }
 #findbar.stack button { flex: 1; width: auto; }
 .sheet .filters { display: flex; gap: 8px; flex: none; }
 .sheet .filters > div { flex: 1 1 0; min-width: 0; }
@@ -567,3 +574,4 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #layer .sheet.calendar .abar { padding: 6px 0; }
 #layer .sheet.agenda .abar button { padding: 0 8px; }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
+#findbar input.away { position: absolute; width: 1px !important; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }

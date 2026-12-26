@@ -32,8 +32,9 @@ r = await run(...S, 'Enter'); ok(r.message === 'Mark saved where search started'
 const stays = async (keys, query, what) => { const x = await run(...S, ...keys); ok(x.query === query, `${keys.join(' ')} ${what} (${JSON.stringify(x.query)})`); return x; };
 await stays(['Control+w'], 'alpha beta', 'adds the next word, in lowercase'); await stays(['Control+w', 'Backspace'], 'alpha', 'DEL takes the whole word back'); await stays(['Control+u', '2', 'Control+w'], 'alpha beta-gamma', 'takes a number');
 await stays(['Control+Alt+y'], 'alpha ', 'adds one character'); await stays(['Alt+s', 'Control+e'], 'alpha beta-gamma here', 'adds the rest of the line'); await stays(['Control+Alt+w'], 'alpha beta-gamma', 'adds the next symbol'); await stays(['Control+j', '"x'], 'alpha␊x', 'puts a line break in');
-r = await run('Control+s', '"beta', 'Alt+c', 'Control+s'); ok(/^Case|^Failing/.test(r.message + r.prompt), 'M-c makes case count');
-r = await run('Control+s', '"beta', 'Alt+c'); await page.keyboard.press('Enter'); ok((await page.evaluate(() => document.getElementById('editor').selectionStart)) === DOC.indexOf('beta again') + 4, 'with M-c, beta is not Beta');
+r = await run('Control+s', '"beta', 'Alt+c'); ok(r.message === 'Case counts', `M-c makes case count (${r.message})`);
+r = await run('Control+s', '"beta', 'Alt+c', 'Enter'); ok(r.at === '2:10', `M-c alone stays on the match shown, as in Emacs (conformance sk-72, s02796) (${r.at})`);
+r = await run('Control+s', '"beta', 'Alt+c', 'Control+s', 'Enter'); ok(r.at === '4:4', `and the next C-s finds beta, not Beta (${r.at})`);
 r = await run('Control+s', '"alp', 'Alt+r'); ok(/Regexp I-search/.test(r.prompt), 'M-r switches to a regexp');
 r = await run('Control+s', '"beta', 'Alt+%'); ok(/^Query replace beta with:/.test(r.prompt), `M-% replaces what was searched for (${r.prompt})`); await page.keyboard.press('Escape');
 await run(...S, 'Enter'); r = await run('Control+s', 'Alt+p'); ok(r.query === 'alpha', 'M-p brings an earlier search back');

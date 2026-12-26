@@ -9,6 +9,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: agenda
 - Keeping several agendas open at once (~*~ in the agenda menu, org-agenda-sticky).
 - Source block speed keys that need sessions (l, z), the library of blocks (i) or keys typed into the edit buffer (x).
+- Agenda views written as HTML, PDF or PostScript pages (Emacs needs the htmlize package for them).
 - The wording of ~, i and C-c C-x <, as recorded from Emacs in conformance 0.1.252.
 
 * Phase 9: Native shells
@@ -33,7 +34,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 * Later: Emacs parity to revisit
 - God-mode: C-x r SPC and C-x C-k SPC cannot be typed, since SPC is literal mode there; the commands run by name.
 - C-x C-k SPC: what C-k and the insert keys keep, beyond the keys recorded.
-- In a search: M-s with SPC, ', i, o and h.
+- Highlighting (M-s h): the prompts, the order of the colors, and M-s h w and M-s h f, after conformance 0.1.262.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.
 - Org motion and comments: C-M-h in situations beyond the 25 structures probed.
 

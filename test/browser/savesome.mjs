@@ -35,12 +35,13 @@ for (const view of ['text', 'outline']) {
   ok(await page.locator('#layer .scrim').count() === 0, `${view}: nothing dims the screen`);
   await ans('C-h').click();
   ok(/^y save, n skip/.test(await prompt()) && await page.locator('#findbar .prompt').isVisible(), `${view}: C-h lists the keys in the minibuffer`);
-  ok(await page.locator('#findbar input').isHidden(), `${view}: the empty input row is hidden while the keys show`);
+  ok(await page.evaluate(() => { const i = document.querySelector('#findbar input'); return i.offsetHeight <= 1 && document.activeElement === i && !i.readOnly; }), `${view}: the empty input row is out of sight while the keys show, and keeps the on-screen keyboard`);
   await ans('C-h').click();
   ok((await prompt()).startsWith('y save') , `${view}: C-h again keeps the list`);
   await ans('d').click(); await page.waitForTimeout(100);
   ok((await prompt()) === 'Save d.txt?' && await page.locator('#findbar input').isVisible(), `${view}: the next answer brings the question back`);
-  await ans('n').click(); await page.waitForTimeout(100);
+  await page.evaluate(() => { document.querySelector('#findbar input').focus(); document.execCommand('insertText', false, 'n'); }); await page.waitForTimeout(100);
+  ok(await page.locator('#findbar').isHidden(), `${view}: a letter from an on-screen keyboard answers`);
   await page.click('#btn-files'); await btn('Save some buffers').click(); await asking();
   await ans('d').click(); await page.waitForTimeout(150);
   ok((await title()) === '*Diff*' && (await prompt()) === 'Save d.txt?', `${view}: d shows the diff and the question stays`);

@@ -330,13 +330,23 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       const b = find(id);
       if (!overwrite && name !== b.name) {
         const there = await app.storage.read(name);
-        // the device's save dialog creates the file it returns: an empty one made in the last few seconds is that new file
-        const fresh = there && there.text === '' && name.startsWith('device:') && Date.now() - Number(String(there.version).split(':')[0]) < NEW_FILE_MS;
+        const fresh = justMade(name, there);
         if (there && !fresh) return { status: 'exists', size: new TextEncoder().encode(there.text).length, theirsVersion: there.version };
         return write(b, name, fresh ? there.version : undefined);
       }
       const there = name === b.name ? null : await app.storage.read(name);
       return write(b, name, name === b.name ? b.version ?? undefined : there?.version);
+    },
+
+    /** Writes a text that has no buffer to a file. Without overwrite, an existing file is reported, not replaced. An open, unchanged copy of the file is read again. */
+    async put(name, text, { overwrite = false } = {}) {
+      name = canonicalName(name);
+      const there = await app.storage.read(name);
+      if (there && !overwrite && !justMade(name, there)) return { status: 'exists' };
+      const r = await app.storage.write(name, text, there ? { baseVersion: there.version } : undefined);
+      if (!r.ok) return { status: 'conflict' };
+      await session.refresh(name);
+      return { status: 'saved' };
     },
 
     /**
@@ -393,6 +403,9 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return true;
     },
   };
+
+  /** The device's save dialog creates the file it returns: an empty one made in the last few seconds is that new file. */
+  const justMade = (name, there) => !!there && there.text === '' && name.startsWith('device:') && Date.now() - Number(String(there.version).split(':')[0]) < NEW_FILE_MS;
 
   async function write(b, name, baseVersion) {
     const r = await app.storage.write(name, b.text, baseVersion === undefined ? undefined : { baseVersion });

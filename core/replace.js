@@ -33,66 +33,88 @@ export function followCase(replacement, found) {
   return replacement;
 }
 
+/** Whether a regexp replacement has \?, which asks for the replacement at each match. */
+export const asksEach = (template) => /^(?:[^\\]|\\[^?])*\\\?/.test(template);
+
 /**
  * Starts a replace from `at`, up to `end` when there is one (a region). `words` takes whole words only (C-u), `back` goes backward (C-u -). `regexp` means from is an Emacs regexp and to may use \& \N \#.
- * Answers go to `answer(key)`: 'y' or ' ' replaces this match, 'n' or DEL skips it, '!' replaces all that are left,
- * '.' replaces this one and stops, 'q' or RET stops, '^' goes back one match.
- * @returns {{ text: string, match: {start: number, end: number} | null, count: number, point: number, done: boolean, answer: (key: string) => void }}
+ * Answers go to `answer(key)`: 'y' or ' ' replaces this match, 'n' or DEL skips it, '!' replaces all that are left, ',' replaces it and stays,
+ * '.' replaces this one and stops, 'q' or RET stops, '^' goes back to the match before (a replaced one stays replaced), 'u' undoes the last replacement
+ * and goes back to it, 'U' undoes them all (conformance 0.1.262 t00546 to t00695). `say` is what an answer has to say, `shown` what the match would become.
+ * `edit(to, exact)` takes a new replacement, uses it on this match (`exact`: in the case it is written in) and goes on; `replaceWith(t, key)` answers `key` with `t` for this
+ * match only; `cut()` deletes the match and `resume(text, at)` goes on after the text was edited by hand.
  */
 export function startReplace(text, { from, to, regexp = false, at = 0, end = null, words = false, back = false }) {
   const fold = !hasUpper(from);
   const re = regexp ? emacsRegexp(from, fold) : new RegExp(escapeLiteral(from), `gmu${fold ? 'i' : ''}`);
   const whole = (m) => !words || !(/[\p{L}\p{N}]/u.test(s.text[m.index - 1] ?? ' ') || /[\p{L}\p{N}]/u.test(s.text[m.index + m[0].length] ?? ' '));
-  const s = { text, match: null, count: 0, point: at, done: false };
+  const s = { text, match: null, count: 0, point: at, done: false, say: null, shown: '', to };
   let pos = back && end !== null ? end : at;
   let found = null;
+  let was = null; // the text that the match shown had before it was replaced; null while it is not
+  let seen = []; // the matches answered so far, the last one last: { from the start or, going backward, from the end; length; found; was }
+  let empty = null; // where an empty match was answered last
   const left = end === null ? null : text.length - end; // what is after the region stays
-  const history = [];
   /** Backward: the last match that ends at or before `pos`, no further back than where the region starts. */
   const findBack = () => {
     found = null;
     const low = end === null ? 0 : at;
     re.lastIndex = low;
     for (let m = re.exec(s.text); m && m.index + m[0].length <= pos; m = re.exec(s.text)) { if (whole(m)) found = m; re.lastIndex = m.index + 1; }
-    if (!found) { s.match = null; s.done = true; return; }
-    s.match = { start: found.index, end: found.index + found[0].length };
-    s.point = s.match.start;
   };
-  const find = () => {
-    if (back) { findBack(); return; }
+  const findOn = () => {
     re.lastIndex = pos;
     found = re.exec(s.text);
     while (found && !whole(found)) { re.lastIndex = found.index + 1; found = re.exec(s.text); }
-    if (found && found[0] === '' && found.index === pos && history.length && history.at(-1).emptyAt === pos) { re.lastIndex = pos + 1; found = re.exec(s.text); }
+    if (found && found[0] === '' && found.index === pos && empty === pos) { re.lastIndex = pos + 1; found = re.exec(s.text); }
     if (found && left !== null && found.index + found[0].length > s.text.length - left) found = null;
+  };
+  const turned = (exact = false) => { const r = regexp ? expand(s.to, found, s.count) : s.to; return fold && !exact ? followCase(r, found[0]) : r; };
+  const place = (start, stop) => { s.match = { start, end: stop }; s.point = back ? start : stop; s.shown = s.to; if (was === null) try { s.shown = turned(); } catch { /* an escape that is wrong is reported when it is used */ } };
+  const find = () => {
+    was = null;
+    if (back) findBack(); else findOn();
     if (!found) { s.match = null; s.done = true; return; }
-    s.match = { start: found.index, end: found.index + found[0].length };
-    s.point = s.match.end;
+    place(found.index, found.index + found[0].length);
   };
-  const replace = () => {
-    let r = regexp ? expand(to, found, s.count) : to;
-    if (fold) r = followCase(r, found[0]);
+  const replace = (r) => {
     s.text = s.text.slice(0, s.match.start) + r + s.text.slice(s.match.end);
-    s.count++;
-    pos = back ? s.match.start : s.match.start + r.length;
-    s.point = pos;
-    if (found[0] === '') pos += back ? -1 : 1;
+    if (was === null) { was = found[0]; s.count++; }
+    s.match = { start: s.match.start, end: s.match.start + r.length };
+    s.point = back ? s.match.start : s.match.end;
   };
-  const remember = () => history.push({ text: s.text, pos, count: s.count, point: s.point, match: s.match, found, done: s.done });
-  find();
-  s.answer = (key) => {
+  /** Leaves the match shown for the next one. */
+  const next = () => {
+    const size = s.match.end - s.match.start;
+    seen.push({ at: back ? s.text.length - s.match.start : s.match.start, size, found, was });
+    pos = back ? s.match.start : s.match.end;
+    if (found[0] === '') { empty = back ? null : pos; if (back || size === 0) pos += back ? -1 : 1; }
+    find();
+  };
+  const goBack = () => { const h = seen.pop(); found = h.found; was = h.was; const start = back ? s.text.length - h.at : h.at; place(start, start + h.size); };
+  const undo = () => { const old = was; was = null; s.text = s.text.slice(0, s.match.start) + old + s.text.slice(s.match.end); s.count--; place(s.match.start, s.match.start + old.length); };
+  const go = (key, r) => {
+    s.say = null;
     if (s.done) return;
-    remember();
-    if (key === 'y' || key === ' ') { replace(); find(); }
-    else if (key === 'n' || key === 'Backspace' || key === 'Delete') { pos = back ? s.match.start : s.match.end + (found[0] === '' ? 1 : 0); find(); }
-    else if (key === '!') { while (!s.done) { replace(); find(); } }
-    else if (key === '.') { replace(); s.match = null; s.done = true; }
+    if (key === 'y' || key === ' ') { if (was === null) replace(r()); next(); }
+    else if (key === 'n' || key === 'Backspace' || key === 'Delete') next();
+    else if (key === ',') { if (was === null) replace(r()); }
+    else if (key === '!') { while (!s.done) { if (was === null) replace(r()); next(); } }
+    else if (key === '.') { if (was === null) replace(r()); s.match = null; s.done = true; }
     else if (key === 'q' || key === 'Enter') s.done = true;
-    else if (key === '^') {
-      history.pop();
-      const h = history.pop();
-      if (h) { s.text = h.text; pos = h.pos; s.count = h.count; s.point = h.point; s.match = h.match; found = h.found; s.done = h.done; }
+    else if (key === '^') { if (seen.length) goBack(); else s.say = 'No previous match'; }
+    else if (key === 'u' || key === 'U') {
+      const hits = seen.filter((h) => h.was !== null).length + (was === null ? 0 : 1);
+      if (!hits) { s.say = 'Nothing to undo'; return; }
+      for (let n = key === 'u' ? 1 : hits; n > 0; n--) { while (was === null) goBack(); undo(); }
+      s.say = `Undid ${key === 'u' ? 1 : hits} replacement${key === 'u' || hits === 1 ? '' : 's'}`;
     }
   };
+  s.answer = (key) => go(key, turned);
+  s.replaceWith = (t, key = 'y') => go(key, () => t);
+  s.edit = (t, exact = false) => { s.to = t; if (s.done) return; replace(turned(exact)); next(); };
+  s.cut = () => { replace(''); };
+  s.resume = (t, p) => { s.text = t; s.done = false; seen = []; pos = p; find(); };
+  find();
   return s;
 }

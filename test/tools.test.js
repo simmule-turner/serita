@@ -100,7 +100,7 @@ test('push-release commits the files of the zip as its version, signed off, and 
   const { dir, git } = repository();
   write(dir, { 'mine.txt': 'mine\n', '.gitignore': '' });
   git('add', '.gitignore'); git('commit', '-q', '-m', 'ignore');
-  const zip = releaseZip('1.1.0', { 'a.txt': 'two\n', 'b/[c] d.txt': 'new\n' });
+  const zip = releaseZip('1.1.0', { 'a.txt': 'second\n', 'b/[c] d.txt': 'new\n' });
   const r = push(zip, dir);
   assert.equal(r.status, 0, r.err);
   assert.equal(git('log', '-1', '--format=%B').trim(), 'Serita 1.1.0\n\nSigned-off-by: Test <test@example.org>');
@@ -115,7 +115,7 @@ test('push-release commits the files of the zip as its version, signed off, and 
 test('push-release --dry-run shows the commands and the files, and changes nothing', () => {
   const { dir, state } = repository();
   const before = state();
-  const r = push('--dry-run', releaseZip('1.1.0', { 'a.txt': 'two\n', 'b.txt': 'new\n' }), dir);
+  const r = push('--dry-run', releaseZip('1.1.0', { 'a.txt': 'second\n', 'b.txt': 'new\n' }), dir);
   assert.equal(r.status, 0, r.err);
   assert.match(r.out, /Serita 1\.0\.0 -> 1\.1\.0/); assert.match(r.out, /New \(1\)\n {2}b\.txt/); assert.match(r.out, /Changed \(2\)\n {2}a\.txt\n {2}package\.json/);
   assert.match(r.out, /Would run:\n {2}unzip -qo .*\n {2}git -C '.*my repo' add .*\n {2}git -C '.*my repo' commit -s -m 'Serita 1\.1\.0'\n {2}git -C '.*my repo' push\n$/);
@@ -132,7 +132,7 @@ test('push-release --delete removes what the release does not have, and no file 
 });
 
 test('push-release stops before it changes anything', () => {
-  const good = releaseZip('1.1.0', { 'a.txt': 'two\n', 'new.txt': 'new\n' });
+  const good = releaseZip('1.1.0', { 'a.txt': 'second\n', 'new.txt': 'new\n' });
   const cases = [
     [/changes that are not committed:\n {2}.*a\.txt/, good, (d) => write(d, { 'a.txt': 'edited\n' })],
     [/1 file of yours that git does not have would be overwritten:\n {2}new\.txt/, good, (d) => write(d, { 'new.txt': 'mine\n' })],
@@ -168,7 +168,7 @@ test('push-release does not write through a link, or take one from the zip', () 
 test('push-release says how to go on when the push fails', () => {
   const { top, dir, git } = repository();
   renameSync(join(top, 'origin.git'), join(top, 'gone.git'));
-  const r = push(releaseZip('1.1.0', { 'a.txt': 'two\n' }), dir);
+  const r = push(releaseZip('1.1.0', { 'a.txt': 'second\n' }), dir);
   assert.equal(r.status, 1); assert.match(r.err, /The commit is made, and not pushed\..*git -C '.*my repo' push/);
   assert.match(git('log', '-1', '--format=%s'), /^Serita 1\.1\.0/);
 });

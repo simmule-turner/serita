@@ -122,7 +122,8 @@ export function uncommentRegion(text, beg, end, point, mark, mode, n = null) {
  * comments is uncommented and any other is commented; N semicolons are used to comment, and N ≤ 0 uncomments.
  */
 export function commentOrUncomment(text, point, mark, mode, arg = null) {
-  const beg = Math.min(point, mark); const end = Math.max(point, mark);
+  let beg = Math.min(point, mark); const end = Math.max(point, mark);
+  if (/^[ \t]*\n[^]/.test(text.slice(beg, end))) beg = text.indexOf('\n', beg) + 1; // a region that begins after the text of a line begins with the next one
   if (arg?.list) return uncommentRegion(text, beg, end, point, mark, mode, arg.list);
   if (arg?.num !== undefined && arg.num <= 0) return uncommentRegion(text, beg, end, point, mark, mode, arg.num < 0 ? -1 : null);
   if (allComments(text, beg, end, mode)) return uncommentRegion(text, beg, end, point, mark, mode, arg?.num ?? null);
@@ -203,4 +204,22 @@ export function fillRegion(text, point, mark, { column = 70, justify = false, or
   }
   const move = (p) => (p >= s.end ? p + delta : p);
   return { text: t, pos: move(point), mark: move(mark) };
+}
+
+/** C-x TAB with a number: the lines that begin in the region move by n columns; blank lines stay. */
+export function indentRigidly(text, point, mark, n) {
+  const beg = Math.min(point, mark); const end = Math.max(point, mark);
+  const edits = [];
+  for (let ls = beg === 0 || text[beg - 1] === '\n' ? beg : text.indexOf('\n', beg) + 1; ls > 0 || (ls === 0 && beg === 0); ) {
+    if (ls >= end) break;
+    const e = text.indexOf('\n', ls) < 0 ? text.length : text.indexOf('\n', ls);
+    const lead = /^[ \t]*/.exec(text.slice(ls, e))[0];
+    if (ls + lead.length < e) edits.push({ ls, del: lead.length, put: ' '.repeat(Math.max(0, columnOf(lead) + n)) });
+    if (e >= text.length) break;
+    ls = e + 1;
+  }
+  const move = (p) => { let d = 0; for (const x of edits) { if (p > x.ls) d += p >= x.ls + x.del ? x.put.length - x.del : 0; } return p + d; };
+  let out = text;
+  for (const x of [...edits].reverse()) out = out.slice(0, x.ls) + x.put + out.slice(x.ls + x.del);
+  return { text: out, pos: move(point), mark: move(mark) };
 }

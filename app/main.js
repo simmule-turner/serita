@@ -9,7 +9,7 @@ import { createSession, ReadOnlyError } from './ui/session.js';
 import { moveMarker } from '../core/textchange.js';
 import { createConfig } from './ui/config.js';
 import { createProviders } from './ui/providers.js';
-import { isCaseSensitive, search } from './ui/find.js';
+import { isCaseSensitive, isLoose, looseRegexp, search } from './ui/find.js';
 import { createRecent } from './ui/recent.js';
 import { children, parentDir } from './storage/browse.js';
 import { formatName, parseName, LETTER_OF } from '../core/names.js';
@@ -58,13 +58,13 @@ import { isSecureUrl } from './storage/secure-url.js';
 import { dragEntry, diaryLine, entryTextLines, limitRange } from '../core/agenda-extra.js';
 import { moonPhases, phaseLine } from '../core/moon.js';
 import { innerEdge, pickEdge, specialEdges } from '../core/lineedge.js';
-import { filesNamed, parseCommands, runCommand as runAgendaCommand, readValue, startOf } from '../core/blocks.js';
+import { filesNamed, parseCommands, runCommand as runAgendaCommand, readValue, startOf, withPresets } from '../core/blocks.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
 import * as rect from '../core/rect.js';
 import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile } from '../core/diffmode.js';
-import { startReplace } from '../core/replace.js';
+import { asksEach, startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse, contextDetail } from '../core/sparse.js';
 import { formatCounter, lineStartsIn } from '../core/kmacro.js';
 import { formatEdit, parseEdit, parseKeys, keyLine, stepsOf, unitsOf, singleSteps, joinSteps } from '../core/edmacro.js';
@@ -74,7 +74,7 @@ import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClos
 import { createMinibuffer } from './ui/minibuffer.js';
 import { complete as dabbrevComplete, expand as dabbrevExpand } from '../core/dabbrev.js';
 import { caseWords, headingKill, killLines, killWord, openLine, swapCharsAt, transposeChars, transposeWords, yankText } from '../core/wordedit.js';
-import { alignTagsAfterEdit, backToIndentation, deleteBlankLines, deleteBackward, deleteForward, deleteHorizontalSpace, deleteIndentation, justOneSpace, newlineAtPoint, transposeLines, zapToChar, returnAtPoint } from '../core/spacekeys.js';
+import { alignTagsAfterEdit, backToIndentation, deleteBlankLines, deleteBackward, deleteForward, deleteHorizontalSpace, deleteIndentation, joinRegion, justOneSpace, newlineAtPoint, transposeLines, zapToChar, returnAtPoint } from '../core/spacekeys.js';
 import { backwardList, backwardSexp, backwardUpList, downList, forwardList, forwardSexp, killSexp, markSexp, transposeElement } from '../core/sexpkeys.js';
 import { backwardElement, backwardSentence, forwardElement, forwardSentence } from '../core/motionkeys.js';
 import { fillParagraph } from '../core/fill.js';
@@ -98,6 +98,7 @@ import { loadInit, printLisp, settingKey } from '../core/init.js';
 import { createAlerts, apptEntries, apptTimes, effortLeft, effortText } from '../core/alerts.js';
 import { rowShows, rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { AGENDA_ROWS, rowId } from '../core/agenda-rows.js';
+import { FLAG_NOTE, unflag, viewFile } from '../core/agenda-write.js';
 import { EXPORT_ROWS } from '../core/export-rows.js';
 import { EDIT_ROWS } from '../core/edit-rows.js';
 import { createExportLisp } from '../core/export-lisp.js';
@@ -109,9 +110,10 @@ import { createBabel } from './ui/babel.js';
 import * as plot from '../core/plot.js';
 import { editSettingsFrom, isOn as settingOn, maySplit } from '../core/editsettings.js';
 import { hashComment } from '../core/pyindent.js';
-import { occur } from '../core/occur.js';
+import { occurIn } from '../core/occur.js';
+import { HI_FACES, hiPattern, hiRanges, nextFace, phraseRegexp, symbolAt } from '../core/hilock.js';
 import { insertDrawer } from '../core/drawer.js';
-import { lineAt, project, toFull, toShown, touchedCut, touchedFold } from '../core/projection.js';
+import { editEnd, lineAt, project, toFull, toShown, touchedCut, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
 import { createImages } from './ui/images.js';
 import { exportHtml, exportSettings as documentExportSettings } from '../core/export-html.js';
@@ -132,7 +134,7 @@ import { DEFAULT_GRID, DEFAULT_NOW, parseTimeGrid } from '../core/timegrid.js';
 import { attrWidth, drawWidth, imageName, imageTarget, isImagePath, parseActualWidth, startupImages } from '../core/images.js';
 import * as plain from '../core/plaintext.js';
 import * as defun from '../core/defun.js';
-import { commentOrUncomment, fillRegion, hasCommentSyntax, orgToggleComment } from '../core/regioncmds.js';
+import { commentOrUncomment, fillRegion, hasCommentSyntax, indentRigidly, orgToggleComment } from '../core/regioncmds.js';
 import * as lispMode from '../core/lisp-mode.js';
 import { TEXT_KEYS, chordOf, createKeymap } from './ui/keys.js';
 import { ORG_ONLY, PALETTE, emacsName } from './ui/palette.js';
@@ -1012,9 +1014,10 @@ function render() {
     const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: shown.mode === 'org' && hideStars(), indent: shown.mode === 'org' && indentOn(shown), cuts: shown.mode === 'org' ? columnCuts(shown) : null });
     cur = { id: shown.id, a, proj };
     if (editor.value !== proj.value || spot) {
+      const way = editor.selectionDirection; // the cursor stays at its end of the selection
       if (editor.value !== proj.value) editor.value = proj.value;
       const sel = pendingSel !== null ? { start: pendingSel, end: pendingSel } : before ?? spot;
-      if (sel) editor.setSelectionRange(toShown(proj, sel.start), toShown(proj, sel.end));
+      if (sel) editor.setSelectionRange(toShown(proj, sel.start), toShown(proj, sel.end), way);
     }
     pendingSel = null;
     if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, narrow: narrowRange(shown.id, a), tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: numbered.has(shown.id) }, on: outlineOn });
@@ -1025,6 +1028,7 @@ function render() {
   }
   renderTools(mode);
   paintOverlay();
+  paintOutlineHi();
   paintOutlineHit();
   godControl.paint();
   renderModeLine();
@@ -1079,13 +1083,19 @@ editor.addEventListener('input', (e) => {
   const back = d.from + d.insert.length - editor.selectionStart;
   const alike = back > 0 && editor.selectionStart === editor.selectionEnd && /^(.)\1*$/.test(editor.value.slice(editor.selectionStart, d.from + d.insert.length) + (d.insert || b.text.slice(from, from + 1)));
   pendingSel = from + d.insert.length - (alike ? back : 0);
-  let typed = b.text.slice(0, from) + d.insert + b.text.slice(toFull(cur.proj, d.to));
+  let typed = b.text.slice(0, from) + d.insert + b.text.slice(editEnd(cur.proj, d.from, d.to));
   const fresh = fieldFresh?.text === b.text && fieldFresh.at === pendingSel - 1 && e.inputType === 'insertText' && e.data?.length === 1 && e.data !== '|' && setting('org-table-auto-blank-field') !== 'nil' ? table.replacedField(typed, pendingSel) : null;
   fieldFresh = null;
-  if (fresh) { typed = fresh.text; pendingSel = fresh.pos; } else typed = tagsAfterTyping(typed, pendingSel, e, b.text.slice(from, toFull(cur.proj, d.to)));
+  if (fresh) { typed = fresh.text; pendingSel = fresh.pos; } else typed = tagsAfterTyping(typed, pendingSel, e, b.text.slice(from, editEnd(cur.proj, d.from, d.to)));
   markFollows(b.text, typed);
   session.setText(b.id, typed);
-  if (open !== null) { const folds = { ...currentBuffer().folds }; delete folds[open]; session.setFolds(b.id, folds); }
+  if (open !== null) { // the heading shows its text, and what is under it stays folded, as Emacs's reveal leaves it (conformance 0.1.262 t01967, t02010)
+    const now = currentBuffer();
+    const at = analyze(now.text).foldables; const h = at.find((x) => x.line === open && !x.isDrawer);
+    const folds = { ...now.folds }; delete folds[open];
+    if (h) for (const x of [...h.children ?? [], ...at.filter((d) => d.isDrawer && d.line > h.line && d.line < h.bodyEnd)]) if (x.end > x.line + 1) folds[x.line] ??= 'all';
+    session.setFolds(b.id, folds);
+  }
 });
 editor.addEventListener('click', () => { lastCycle = null; });
 document.addEventListener('selectionchange', () => { if (bufferListDrawn !== null) paintBufferList(); if (tagsDue) alignDueTags(); if (document.activeElement === editor && regionForPaint()) paintOverlay(); });
@@ -1326,13 +1336,88 @@ function editorCols() {
 }
 /** The keys and elements of the rows paintOverlay drew last. */
 let overlay = { keys: [], nodes: [] };
+/** Hi Lock (M-s h): the patterns kept highlighted in each buffer. */
+const hiLocks = new Map();
+const hiNow = () => hiLocks.get(shownId) ?? [];
+/** Puts the face of each range on the text of an element; the ranges count from the start of its text. */
+function paintFaces(el, ranges) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  for (let n = walker.nextNode(), at = 0; n; at += n.data.length, n = walker.nextNode()) nodes.push([n, at]);
+  for (const [n, at] of nodes) {
+    const here = ranges.filter((r) => r.from < at + n.data.length && r.to > at);
+    if (!here.length) continue;
+    const parts = [];
+    let pos = 0;
+    for (const r of here) {
+      const a = Math.max(0, r.from - at); const z = Math.min(n.data.length, r.to - at);
+      parts.push(n.data.slice(pos, a), h('span', { class: `hi ${r.face}` }, n.data.slice(a, z)));
+      pos = z;
+    }
+    n.replaceWith(...parts, n.data.slice(pos));
+  }
+}
+let outlineHi = false; // whether the rows of the Outline view have faces on them
+function paintOutlineHi() {
+  const root = $('outline');
+  if (outlineHi) { for (const e of [...root.querySelectorAll('span.hi')]) e.replaceWith(...e.childNodes); root.normalize(); }
+  outlineHi = hiNow().length > 0 && viewMode() === 'outline';
+  if (outlineHi) for (const row of root.querySelectorAll('[data-line]')) if (!row.querySelector('[data-line]')) paintFaces(row, hiRanges(row.textContent, hiNow()));
+}
+/** After the patterns changed: both views draw them. */
+function hiChanged(list) {
+  if (list.length) hiLocks.set(shownId, list); else hiLocks.delete(shownId);
+  if (viewMode() === 'outline') { paintOutlineHi(); return; }
+  overlay = { keys: [], nodes: [] };
+  paintOverlay();
+}
+/** Asks for a face and keeps the pattern highlighted. */
+async function hiLight(regexp, how = {}) {
+  const dflt = nextFace(hiNow());
+  const typed = await askText({ prompt: `Highlight using face (default ${dflt}): `, title: 'Highlight', help: 'The color of the matches.', ok: 'Highlight', future: [dflt], showAll: true, wordComplete: true, complete: (t) => HI_FACES.filter((f) => f.includes(t.toLowerCase())).map((f) => ({ label: f, value: f })) });
+  if (typed === undefined) return;
+  const face = typed.trim() === '' ? dflt : typed.trim();
+  if (!HI_FACES.includes(face)) { message(`No such face: ${face}`, true); beep(); return; }
+  hiAdd(regexp, { ...how, face });
+}
+function hiAdd(regexp, how) {
+  try { const p = hiPattern(regexp, how); if (!hiNow().some((x) => x.regexp === p.regexp)) hiChanged([...hiNow(), p]); /* a pattern asked for again keeps its color (conformance 0.1.262 t00103) */ } catch (e) { failure(e); }
+}
+const HI_ASKS = { regexp: ['Regexp to highlight: ', 'Highlight a regexp', 'An Emacs regexp.'], lines: ['Regexp to highlight line: ', 'Highlight matching lines', 'An Emacs regexp; the whole line of a match is highlighted.'], phrase: ['Phrase to highlight: ', 'Highlight a phrase', 'Spaces match line breaks too, and a small first letter matches a capital.'] };
+async function hiAsk(kind) {
+  const [prompt, title, help] = HI_ASKS[kind];
+  const last = kind === 'phrase' ? null : hiNow().at(-1)?.regexp ?? null;
+  const answer = await askText({ prompt: last === null ? prompt : prompt.replace(': ', ` (default ${last}): `), title, help, ok: 'Next', historyKey: 'regexp', future: last === null ? [] : [last] });
+  const typed = answer === '' ? last : answer;
+  if (!typed) return;
+  if (kind === 'phrase') await hiLight(phraseRegexp(typed), { name: typed, fold: false }); else await hiLight(typed, { lines: kind === 'lines' });
+}
+/** M-s h .: the symbol at the cursor gets the next color, without a question. */
+function hiSymbol() {
+  const s = symbolAt(currentBuffer().text, cursorOffset());
+  if (s === null) { message('No symbol at point', true); beep(); return; }
+  hiAdd(`\\_<${s.replace(/[\\.*+?[^$]/g, '\\$&')}\\_>`, { face: nextFace(hiNow()) });
+}
+/** M-s h u: takes one pattern away; the last one asked for is the default. C-u takes them all. */
+async function hiRemove() {
+  const list = hiNow();
+  if (arg?.list && list.length) { hiChanged([]); return; }
+  if (!list.length) { message('No highlighting to remove', true); beep(); return; }
+  const last = list.at(-1).name;
+  const typed = await askText({ prompt: `Regexp to unhighlight (default ${last}): `, title: 'Remove highlighting', help: 'The pattern to take away.', ok: 'Remove', future: [last], showAll: true, complete: (t) => [...list].reverse().filter((p) => p.name.includes(t)).map((p) => ({ label: p.name, value: p.name, hint: p.face })) });
+  if (typed === undefined) return;
+  const name = typed === '' ? last : typed;
+  if (!list.some((p) => p.name === name)) { message(`Not highlighted: ${name}`, true); beep(); return; }
+  hiChanged(list.filter((p) => p.name !== name));
+}
 function paintOverlay() {
   const hl = $('hl');
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
   const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : bufferMode() === 'diff' ? diffLayer(editor.value) : { rows: new Map(), colored: false };
   $('main').classList.toggle('colored', layer.colored);
   const marked = marksNow();
-  if (!cur || editor.hidden || (!hit && marked.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  const faces = !cur || editor.hidden ? [] : hiRanges(editor.value, hiNow());
+  if (!cur || editor.hidden || (!hit && marked.length === 0 && faces.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   const value = editor.value;
   const markup = org ? value : '';
   const emph = emphasisOf(markup);
@@ -1393,12 +1478,15 @@ function paintOverlay() {
     }
     const total = clocks?.get(lineAt(cur.proj, starts[row]));
     if (total && text.length + 12 <= total.cols) kids.push(h('span', { class: 'clock-total', style: `left:${text.length - 1}ch` }, total.display));
-    return h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(numbered ? { 'data-n': String(numbers[row]) } : {}) }, ...kids);
+    const el = h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(numbered ? { 'data-n': String(numbers[row]) } : {}) }, ...kids);
+    const lit = faces.filter((r) => r.from < at && r.to > start);
+    if (lit.length) paintFaces(el, lit.map((r) => ({ ...r, from: r.from - start, to: Math.min(r.to, at - 1) - start })));
+    return el;
   };
   // Drawing every line of a large file on each key costs seconds; only the rows between the unchanged top and bottom are redrawn.
   // A search highlight or marks need the row's place in the whole text, so they redraw everything.
   const before = overlay;
-  const whole = span || marked.length > 0 || before.nodes.length === 0 || before.nodes.length !== hl.children.length;
+  const whole = span || marked.length > 0 || faces.length > 0 || before.nodes.length === 0 || before.nodes.length !== hl.children.length;
   let top = 0;
   let bottom = 0;
   if (!whole) {
@@ -1600,7 +1688,7 @@ function askSave(b, onDiff) {
     let mb;
     const bar = $('findbar');
     const ask = `Save ${b.title}?`;
-    const unhelp = () => { if (!helping) return; helping = false; mb.setPrompt(ask); bar.classList.remove('longprompt'); mb.input.hidden = false; };
+    const unhelp = () => { if (!helping) return; helping = false; mb.setPrompt(ask); bar.classList.remove('longprompt'); mb.input.classList.remove('away'); };
     const done = (v) => { if (viewing) session.setReadOnly(b.id, readOnly); mb.close(); resolve(v); };
     const press = (key) => {
       if (key !== 'C-h') unhelp();
@@ -1611,23 +1699,23 @@ function askSave(b, onDiff) {
       else if (key === 'q') done('quit');
       else if (key === 'd') onDiff();
       else if (key === 'C-r') { viewing = true; session.setReadOnly(b.id, true); session.select(b.id); }
-      else if (key === 'C-h') { helping = true; mb.setPrompt('y save, n skip, ! save all, . save this and stop, q stop, d diff, C-r view the buffer, C-h this help'); bar.classList.add('longprompt'); mb.input.hidden = true; }
+      else if (key === 'C-h') { helping = true; mb.setPrompt('y save, n skip, ! save all, . save this and stop, q stop, d diff, C-r view the buffer, C-h this help'); bar.classList.add('longprompt'); mb.input.classList.add('away'); /* out of sight, but it keeps the focus and with it the on-screen keyboard */ }
     };
+    const take = (typed) => { const key = { Y: 'y', N: 'n', '?': 'C-h' }[typed] ?? typed; if (['y', 'n', '!', '.', 'q', 'd', 'C-h'].includes(key)) press(key); };
     const keys = [['y', 'y'], ['n', 'n'], ['!', '!'], ['.', '.'], ['q', 'q'], ['d', 'd'], ['C-r', 'C-r'], ['C-h', 'C-h']];
     mb = mini.open({
       stack: true,
       prompt: ask,
       buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, onclick: () => press(key) })),
+      onChar: (c) => take(c),
       onKey(e) {
         e.preventDefault();
         if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.stopPropagation(); done('quit'); return true; }
         if (e.ctrlKey && !e.altKey && !e.metaKey) { if (e.key === 'r' || e.key === 'h') press(`C-${e.key}`); return true; }
-        const key = e.key === 'Y' ? 'y' : e.key === 'N' ? 'n' : e.key === '?' ? 'C-h' : e.key;
-        if (['y', 'n', '!', '.', 'q', 'd'].includes(key) || key === 'C-h') press(key);
+        take(e.key);
         return true;
       },
     });
-    mb.input.readOnly = true;
   });
 }
 
@@ -1781,7 +1869,7 @@ const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
-function browse({ mode, suggested = '', current = null }) {
+function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as' }) {
   // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
   const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
   const usable = wanted in providers;
@@ -1841,7 +1929,7 @@ function browse({ mode, suggested = '', current = null }) {
     }
     function layout() {
       put(sheet, 
-        h('h2', {}, mode === 'open' ? 'Open' : 'Save as'),
+        h('h2', {}, title),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: change }, storage, h('span', { class: 'meta' }, 'Change'))),
         provider === 'device' ? (mode === 'open'
           ? h('div', { class: 'list' }, h('button', { class: 'item', onclick: async () => { try { const path = await providers.device.pickOpen(); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); } } }, h('span', {}, 'Choose a file…'), h('span', { class: 'meta' }, 'dialog')))
@@ -1926,11 +2014,15 @@ async function queryReplace(regexp = false, preset = null) {
   const to = await mini.ask({ prompt: `${lead} ${from} with:`, historyKey: 'replace-to' });
   if (to === undefined) return;
   let s;
-  try { s = startReplace(currentBuffer().text, { from, to, regexp, words, back, at: region ? Math.min(region.point, region.mark) : cursorOffset(), end: region ? Math.max(region.point, region.mark) : null }); if (region) markOf().active = false; } catch (e) { failure(e); return; }
+  const begin = region ? (back ? Math.max : Math.min)(region.point, region.mark) : cursorOffset();
+  try { s = startReplace(currentBuffer().text, { from, to, regexp, words, back, at: region ? Math.min(region.point, region.mark) : begin, end: region ? Math.max(region.point, region.mark) : null }); } catch (e) { failure(e); return; }
+  if (region) markOf().active = false;
+  pushMark(begin); // C-x C-x goes back to where the replacement began (conformance 0.1.262 t00546 to t00695)
   const b0 = currentBuffer();
   if (occurs) occurs.refused = null;
+  let mb = null;
   const finish = () => {
-    mb.close();
+    mb?.close();
     if (occurs?.refused && isOccur(currentBuffer())) message(occurs.refused, true); // the title or a line number was in it: nothing was replaced
     else if (s.count === 0 && !s.match) message(`No match for ${from}`);
     else message(`Replaced ${s.count} occurrence${s.count === 1 ? '' : 's'}`);
@@ -1947,29 +2039,86 @@ async function queryReplace(regexp = false, preset = null) {
     const opened = revealMatch(cur.a.foldables, peeked, s.text.slice(0, at).split('\n').length - 1);
     if (JSON.stringify(opened) !== JSON.stringify(peeked)) session.setFolds(b.id, opened);
     if (s.done) { finish(); placeOffset(s.point); return; }
+    mb.setPrompt(asking());
     const start = toShown(cur.proj, s.match.start);
     editor.setSelectionRange(start, start);
     showCaret(start);
     hit = { start, end: start + (s.match.end - s.match.start) };
     paintOverlay();
     renderModeLine();
+    if (s.say) message(s.say);
   };
-  const press = (key) => { s.answer(key); sync(); };
+  const asking = () => `Query replacing ${from} with ${s.shown}: (? for help)`;
+  /** Asks for the replacement of the match shown, then goes on with `done(text)`; C-g leaves the match as it is. */
+  const askText_ = async (exact, value, done) => {
+    const t = await mini.ask({ prompt: `Edit replacement string${exact ? ' (exact case)' : ''}: `, value });
+    if (t !== undefined) try { done(t); } catch (e) { failure(e); }
+    if (!s.done) show();
+    sync();
+  };
+  const TAKES = ['y', ' ', '!', '.', ','];
+  const press = (key) => {
+    if (key === 'e' || key === 'E') { askText_(key === 'E', s.to, (t) => s.edit(t, key === 'E')); return; }
+    if (regexp && TAKES.includes(key) && asksEach(s.to)) { askText_(false, s.to.replaceAll('\\?', ''), (t) => s.replaceWith(t, key === '!' ? 'y' : key)); return; } // \? asks at each match
+    try { s.answer(key); } catch (e) { s.answer('q'); sync(); failure(e); return; }
+    sync();
+  };
+  /** The person edits the text until C-M-c, which goes on from the cursor, or C-], which ends the replacement. C-w deletes the match first. */
+  const byHand = async (cut) => {
+    const at = s.match.end;
+    if (cut) s.cut();
+    const start = cut ? s.match.start : at;
+    if (currentBuffer().text !== s.text) session.apply(b0.id, { text: s.text });
+    mb.close();
+    hit = null;
+    paintOverlay();
+    placeOffset(start);
+    const go = await innerEdit({ note: 'Recursive edit: C-M-c goes on replacing, C-] ends it' });
+    if (!go || currentBuffer()?.id !== b0.id) return;
+    s.resume(currentBuffer().text, cursorOffset());
+    peeked = null;
+    if (!s.done) show();
+    sync();
+  };
+  /** Any other key ends the replacement and then does what it does in the text. */
+  const leave = (e) => {
+    s.answer('q');
+    sync();
+    const typed = [...e.key].length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey;
+    const free = editor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
+    if (free && typed) document.execCommand('insertText', false, e.key);
+  };
+  const HELP = 'y or SPC replaces, n or DEL skips, ! replaces the rest, . replaces this one and stops, , replaces and stays, e edits the replacement (E keeps its case), ^ goes back, u undoes the last one, U all; C-w deletes the match and C-r keeps it while you edit until C-M-c; q or RET stops';
   const keys = [['y', 'y'], ['n', 'n'], ['!', '!'], ['.', '.'], ['^', '^'], ['q', 'q']];
-  const mb = mini.open({
-    stack: true,
-    prompt: `Query replacing ${from} with ${to}: (? for help)`,
-    buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, onclick: () => press(key) })),
-    onKey(e) {
-      e.preventDefault();
-      const key = e.key === 'Delete' ? 'Backspace' : e.key;
-      if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.stopPropagation(); s.answer('q'); sync(); return true; }
-      if ([' ', 'y', 'n', 'Backspace', '!', '.', 'q', 'Enter', '^'].includes(key)) press(key);
-      return true;
-    },
-  });
-  mb.input.readOnly = true;
+  /** Answers with a key of the question; false when it is none. */
+  const take = (key) => {
+    if (key === '?') message(HELP);
+    else if ([...TAKES, 'n', 'Backspace', 'q', 'Enter', '^', 'e', 'E', 'u', 'U'].includes(key)) press(key);
+    else return false;
+    return true;
+  };
+  const show = () => {
+    mb = mini.open({
+      stack: true,
+      onChar: (c) => { if (!take(c)) leave({ key: c }); },
+      prompt: asking(),
+      buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, onclick: () => press(key) })),
+      onKey(e) {
+        if (MODIFIER_KEYS.includes(e.key)) return true;
+        e.preventDefault();
+        e.stopPropagation();
+        const key = e.key === 'Delete' ? 'Backspace' : e.key;
+        const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
+        if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { s.answer('q'); sync(); beep(); return true; }
+        if (e.ctrlKey && !e.altKey && (e.key === 'w' || e.key === 'r')) { byHand(e.key === 'w'); return true; }
+        if (e.ctrlKey && !e.altKey && e.key === 'l') { COMMANDS['recenter-top-bottom'](); return true; }
+        if (!(plain && take(key))) leave(e);
+        return true;
+      },
+    });
+  };
   if (s.done) { finish(); return; }
+  show();
   sync();
 }
 
@@ -2133,18 +2282,29 @@ function startFind(backward = false, regexp = false) {
   };
   // As in Emacs, a search that runs out of matches fails first; asking again in the same direction goes on from the other end.
   let failing = false;
+  let retry = false; // what is searched for was changed while it failed: the next C-s looks again from here before it wraps (conformance 0.1.261 s02770)
+  let lax = true; // M-s SPC: a space in the text matches any run of spaces and tabs
+  let folding = false; // M-s ': a letter matches the same letter with an accent
+  let visibleOnly = false; // M-s i: text that is folded away is passed over
   let exact = null; // M-c: true when case counts, false when it does not, null to go by the text typed
   let current = null; // the match shown now; typing goes on from it
   let currentQuery = ''; // the text that found it
   const origin = inOutline ? 0 : toFull(cur.proj, editor.selectionStart);
   const plainQuery = () => input().value.replaceAll(LINE_BREAK, '\n');
-  /** Looks for the text; whether it was found. `lax`: the last word or symbol may be a part of one, while it is typed. */
-  const go = (backward, from, wrap = false, lax = false) => {
+  /** Looks for the text; whether it was found. `partial`: the last word or symbol may be a part of one, while it is typed. */
+  const go = (backward, from, wrap = false, partial = false) => {
     const q = plainQuery();
     if (q === '') { mb.setPrompt(name()); return false; }
     let m;
-    const how = kind === null ? { from, backward, wrap, regexp, exact } : { from, backward, wrap, regexp: true, exact: exact ?? isCaseSensitive(q) };
-    try { m = search(currentBuffer().text, kind === null ? q : wholePattern(q, kind, lax), how); } catch { m = null; }
+    const how = kind === null ? { backward, regexp, exact, lax, folding } : { backward, regexp: true, exact: exact ?? isCaseSensitive(q) };
+    const text = currentBuffer().text;
+    const folded = visibleOnly ? hiddenLines(cur.a.foldables, currentBuffer().folds) : null; // what an earlier match opened is visible
+    const seen = (x) => !folded?.has(text.slice(0, x.start).split('\n').length - 1);
+    const look = (at, round) => search(text, kind === null ? q : wholePattern(q, kind, partial), { ...how, from: at, wrap: round });
+    try {
+      m = look(from, wrap);
+      for (let turned = !!m?.wrapped; m && !seen(m);) { m = look(backward ? m.start : m.end, wrap && !turned); if (m && turned) m.wrapped = true; else turned = !!m?.wrapped; }
+    } catch { m = null; }
     if (!m) { failing = true; mb.setPrompt(name('failing'), true); beep(); return false; }
     failing = false;
     current = m;
@@ -2156,12 +2316,12 @@ function startFind(backward = false, regexp = false) {
   };
   // Every step of the search is kept, so DEL takes the last one back: a letter, a C-s, what C-w added (conformance 0.1.256 sk-12 to sk-15).
   const steps = [];
-  const now = () => ({ value: input().value, dir, regexp, kind, exact, current, currentQuery, failing });
+  const now = () => ({ value: input().value, dir, regexp, kind, exact, lax, folding, visibleOnly, current, currentQuery, failing });
   let stable = null;
   const step1 = (f) => { steps.push(stable); f(); stable = now(); };
   const undoStep = () => {
     const s = steps.pop();
-    ({ dir, regexp, kind, exact, current, currentQuery, failing } = s);
+    ({ dir, regexp, kind, exact, lax, folding, visibleOnly, current, currentQuery, failing } = s);
     input().value = s.value;
     stable = s;
     if (current) show(current);
@@ -2195,7 +2355,9 @@ function startFind(backward = false, regexp = false) {
     const turned = back !== dir;
     dir = back;
     mb.setPrompt(name());
-    if (failing && !turned) return go(back, back ? selStart() : selEnd(), true);
+    const wraps = failing && !turned && !retry;
+    retry = false;
+    if (wraps) return go(back, back ? selStart() : selEnd(), true);
     return go(back, turned ? (back ? selEnd() : selStart()) : (back ? selStart() : selEnd()));
   };
   /** C-s and C-r with a number: that many matches on, or that many back while the direction stays. */
@@ -2229,8 +2391,33 @@ function startFind(backward = false, regexp = false) {
     return t.slice(p, e);
   };
   const lineAfter = (t, p) => { const at = t[p] === '\n' ? p + 1 : p; const e = t.indexOf('\n', at); return t.slice(p, e < 0 ? t.length : e); };
-  const whole = (k) => step1(() => { kind = kind === k ? null : k; regexp = false; failing = false; mb.setPrompt(name()); go(dir, dir ? selEnd() : selStart()); });
+  const whole = (k) => step1(() => { kind = kind === k ? null : k; regexp = false; retry = failing; failing = false; mb.setPrompt(name()); }); // the match shown stays (conformance 0.1.262 t00388, t00422)
   const farthest = (last) => step1(() => { go(last, last ? currentBuffer().text.length : 0); });
+  /** C-M-d: takes the last n characters of the text away, whatever step they came with, and looks again from the start of the match. */
+  const shorten = (n) => step1(() => {
+    input().value = [...input().value].slice(0, -n).join('');
+    if (input().value === '') { failing = false; mb.setPrompt(name()); return; }
+    go(dir, current ? (dir ? current.end : current.start) : origin);
+  });
+  /** C-M-z: adds the text up to a character that is asked for, and the character. */
+  const upTo = (c) => {
+    const text = currentBuffer().text; const p = current?.end ?? origin; const at = text.indexOf(c, p);
+    if (at < 0) { message(`‘${c}’ not found`, true); beep(); return; }
+    add(() => text.slice(p, at + c.length));
+  };
+  /** M-s M-.: ends this search and starts one for the symbol at the cursor. */
+  const atPoint = () => {
+    const p = current?.end ?? origin;
+    const s = symbolAt(currentBuffer().text, p);
+    if (s === null) { message('No symbol at point', true); beep(); return; }
+    end(false);
+    placeOffset(currentBuffer().text.lastIndexOf(s, p));
+    startFind(false);
+    finding.start = finding.end = p; // C-g goes back to where the first search ended
+    const field = $('findbar').querySelector('input');
+    field.value = s.toLowerCase();
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   /** RET after M-e or M-p: goes on searching for the edited text, from where the search was. */
   const resume = (back = dir) => { editing = false; dir = back; if (input().value === stable.value) { mb.setPrompt(name()); return; } step1(() => go(dir, dir ? selStart() : selEnd())); };
   const once = () => {
@@ -2249,17 +2436,32 @@ function startFind(backward = false, regexp = false) {
     input().value = common;
     input().dispatchEvent(new Event('input', { bubbles: true }));
   };
-  const cases = () => step1(() => { exact = !(exact ?? /[A-Z]/.test(input().value)); message(exact ? 'Case counts' : 'Case does not count'); }); // the match shown stays: the next C-s goes by it (conformance 0.1.261)
-  const switchRegexp = () => step1(() => { regexp = !regexp; kind = null; failing = false; mb.setPrompt(name()); go(dir, dir ? selEnd() : selStart()); });
+  const cases = () => step1(() => { retry = failing; exact = !(exact ?? /[A-Z]/.test(input().value)); message(exact ? 'Case counts' : 'Case does not count'); }); // the match shown stays: the next C-s goes by it (conformance 0.1.261)
+  // The match shown stays, as with M-c
+  const spaces = () => step1(() => { retry = failing; lax = !lax; message(lax ? 'Match spaces loosely' : 'Match spaces literally'); });
+  const accents = () => step1(() => { retry = failing; folding = !folding; message(folding ? 'Match letters with accents too' : 'Match letters as typed'); });
+  const invisible = () => step1(() => { retry = failing; visibleOnly = !visibleOnly; message(visibleOnly ? 'Match visible text' : 'Match invisible text'); });
+  /** What was searched for, as a regexp for the commands that go on with it. */
+  const asPattern = () => {
+    const q = plainQuery();
+    const loose = { lax, folding };
+    return { q, regexp: regexp ? q : kind ? wholePattern(q, kind) : isLoose(q, loose) ? looseRegexp(q, currentBuffer().text, loose) : q.replace(/[\\.*+?[^$]/g, '\\$&'), fold: !(exact ?? isCaseSensitive(q)) };
+  };
+  const listIt = () => { const p = asPattern(); if (p.q === '') { message('Nothing to list', true); beep(); return; } end(false); occurList([shownId], p.regexp, { name: p.q, fold: p.fold }); };
+  const lightIt = (lines = false) => { const p = asPattern(); if (p.q === '') { message('Nothing to highlight', true); beep(); return; } end(false); hiLight(p.regexp, { fold: p.fold, lines }).catch(failure); };
+  const switchRegexp = () => step1(() => { regexp = !regexp; kind = null; failing = false; mb.setPrompt(name()); go(dir, dir ? selEnd() : selStart()); retry = failing; });
   const replaceIt = (rx) => { const q = plainQuery(); const at = current?.start ?? origin; end(false); placeOffset(at); queryReplace(rx, q === '' ? null : q); };
-  let afterMs = false; // M-s was typed, and the next key says what it does
+  let until = false; // C-M-z was typed, and the next key is the character
+  let afterMs = null; // the keys after an M-s (or an M-s h), while the next key is to come
   const WORD = /^[\p{L}\p{N}]/u;
   const SYMBOL = /^[\p{L}\p{N}_-]/u;
   // The keys of the search; each is given the number typed before it (1 when there is none)
   const OWN = { 'C-w': (n) => add(wordOrChar(WORD), n), 'C-M-w': (n) => add(wordOrChar(SYMBOL), n), 'C-M-y': (n) => add(oneChar, n), 'C-j': () => add(() => '\n'),
-    'C-s': (n) => stepBy(false, n), 'C-r': (n) => stepBy(true, n), 'M-c': cases, 'M-r': switchRegexp, 'M-e': () => { editing = true; }, 'M-s': () => { afterMs = true; message('M-s-'); },
+    'C-s': (n) => stepBy(false, n), 'C-r': (n) => stepBy(true, n), 'M-c': cases, 'M-r': switchRegexp, 'M-e': () => { editing = true; }, 'M-s': () => { afterMs = AFTER_MS; message('M-s-'); },
+    'C-M-d': shorten, 'C-M-z': () => { afterMs = null; until = true; message('Yank until character: '); },
     'M-TAB': completeIt, 'C-M-i': completeIt, 'M-%': () => replaceIt(false), 'C-M-%': () => replaceIt(true) };
-  const AFTER_MS = { 'C-e': () => add(lineAfter), c: cases, r: switchRegexp, w: () => whole('word'), _: () => whole('symbol'), 'M->': () => farthest(true), 'M-<': () => farthest(false) };
+  const HI = { r: () => lightIt(), '.': () => { end(false); hiSymbol(); }, u: () => { end(false); hiRemove().catch(failure); }, l: () => lightIt(true), p: () => { end(false); hiAsk('phrase').catch(failure); } };
+  const AFTER_MS = { SPC: spaces, "'": accents, i: invisible, o: listIt, h: () => { afterMs = HI; message('M-s h-'); }, 'C-e': () => add(lineAfter), c: cases, r: switchRegexp, w: () => whole('word'), _: () => whole('symbol'), 'M->': () => farthest(true), 'M-<': () => farthest(false), 'M-.': atPoint };
   // In Emacs a key that means nothing to the search ends it and then does what it always does. These stay with the field: repeating, leaving, quoting, yanking and the search history.
   const FIELD = new Set(['C-M-s', 'C-M-r', 'C-g', 'RET', 'ESC', 'DEL', 'M-DEL', 'C-q', 'C-u', 'C-y', 'M-y', 'M-n', 'M-p', 'C-h', 'C-c', 'C-x']);
   const MOVES = { '<up>': 'C-p', '<down>': 'C-n', '<left>': 'C-b', '<right>': 'C-f' };
@@ -2267,10 +2469,12 @@ function startFind(backward = false, regexp = false) {
   const before = (e) => {
     if (!emacsKeys() || inOutline || e.isComposing || (e.metaKey && !e.altKey) || MODIFIER_KEYS.includes(e.key) || fieldKeys.quoting(input())) return false;
     const typed = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey, shift: e.shiftKey });
+    if (until) { until = false; message(''); if (typed === null) upTo(e.key); else if (typed === 'SPC') upTo(' '); else { message(`‘${typed}’ not found`, true); beep(); } return true; }
     if (afterMs) {
-      afterMs = false;
-      const f = AFTER_MS[typed ?? e.key];
-      if (f) { message(''); f(); } else { message(`M-s ${typed ?? e.key} is undefined`, true); beep(); }
+      const keys = afterMs;
+      afterMs = null;
+      const f = keys[typed ?? (e.key === ' ' ? 'SPC' : e.key)];
+      if (f) { message(''); f(); } else { message(`M-s ${keys === HI ? 'h ' : ''}${typed ?? e.key} is undefined`, true); beep(); }
       return true;
     }
     if (editing) { // the field has its keys to itself; RET, C-s and C-r go on searching, and C-f at the end takes the next character of the text
@@ -2301,7 +2505,7 @@ function startFind(backward = false, regexp = false) {
     before,
     onInput: () => {
       if (editing || oneShot) return;
-      step1(() => { if (go(dir, dir ? (current ? current.start + (regexp || kind ? 1 : plainQuery().length) : origin) : (current ? current.start : origin), false, true) || input().value !== '') return; failing = false; });
+      step1(() => { if (go(dir, dir ? (current ? current.start + (regexp || kind || isLoose(plainQuery(), { lax, folding }) ? 1 : plainQuery().length) : origin) : (current ? current.start : origin), false, true) || input().value !== '') return; failing = false; });
     },
     onKey(e) {
       if (e.key === 'Enter') { e.preventDefault(); if (oneShot) once(); else end(false); return true; }
@@ -2620,6 +2824,7 @@ const EMACS_ROWS = [
   ['Agenda and calendar', 'tag-inherit', 'Tag inheritance', () => setting('org-use-tag-inheritance') || 'Always', 'tags parent match inherit'],
   ['Agenda and calendar', 'tag-inherit-exclude', 'Tags that are not inherited', () => (setting('org-tags-exclude-from-inheritance') || 'None'), 'tags parent match inherit'],
   ['Agenda and calendar', 'agenda-files', 'Agenda files', () => 'None', ''],
+  ['Agenda and calendar', 'agenda-commands', 'Agenda commands', () => peek('agenda-commands'), 'custom commands views blocks menu dispatcher'],
   ['Agenda and calendar', 'time-grid', 'Agenda time grid', () => yesNo(timeGridOn()), ''],
   ['Agenda and calendar', 'agenda-prefix', 'Agenda line format', () => peek('agenda-prefix'), 'prefix category'],
   ['Agenda and calendar', 'agenda-sorting', 'Agenda sorting', () => peek('agenda-sorting'), 'order priority time category tag alpha urgency'],
@@ -2704,7 +2909,7 @@ const EMACS_ROWS = [
 
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
 const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-blank-before-new-entry', 'new-respect': 'org-insert-heading-respect-content', 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', 'archive-itags': 'org-archive-subtree-add-inherited-tags', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
-  'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
+  'agenda-commands': 'org-agenda-custom-commands', 'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
   'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'align-tables': 'org-startup-align-all-tables', truncated: 'org-startup-truncated', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
@@ -2799,7 +3004,7 @@ async function emacsAction(what) {
 }
 
 /** The text of a setting that holds forms when none is stored: Emacs's own default. */
-const LISP_DEFAULTS = () => ({ 'org-refile-settings': '(setq org-refile-targets nil)', 'org-agenda-prefix-settings': DEFAULT_PREFIX, 'org-capture-templates': DEFAULT_TEMPLATES });
+const LISP_DEFAULTS = () => ({ 'org-refile-settings': '(setq org-refile-targets nil)', 'org-agenda-prefix-settings': DEFAULT_PREFIX, 'org-capture-templates': DEFAULT_TEMPLATES, 'org-agenda-custom-commands': DEFAULT_COMMANDS });
 const rowText = (row) => rowLisp(row, (k) => settingsNow()[k], LISP_DEFAULTS());
 /** What a row shows of a value too long for it: the Lisp on one line. */
 const peek = (row) => rowText(row).replace(/\s+/g, ' ');
@@ -3208,7 +3413,7 @@ const babelUI = createBabel({ runLisp, h, panel, put, message, failure, session,
   read: (name) => app.storage.read(name),
   write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // tangling replaces the file, as Emacs does
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p), placeLine: (n) => placeCursor(n), showText: (title, text) => showText(title, text), fullName: (n) => fileNameOf(n),
-  region: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null) });
+  region: () => regionSpan() });
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
   show: (kind) => { if (!settingHelped) leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
@@ -3803,7 +4008,7 @@ function archiveSibling(hd = enclosingHead()) {
 /** C-u C-c C-x a: asks for each subtree with no open TODO whether it gets the ARCHIVE tag: on a heading those right below it, elsewhere the first-level ones (Org manual, "Internal archiving"). */
 async function archiveTagBelow() {
   const hd = enclosingHead();
-  const own = hd && lineAt(cur.proj, editor.selectionStart) === hd.line ? hd : null;
+  const own = hd && lineAt(cur.proj, focusPoint()) === hd.line ? hd : null;
   const a = analyze(currentBuffer().text);
   const open = new Set(a.todo.open);
   const lines = a.heads.filter((x) => (own ? x.parent?.line === own.line : x.level === 1) && !a.heads.some((y) => y.line >= x.line && y.line < x.end && open.has(y.todo))).map((x) => x.line);
@@ -3821,7 +4026,7 @@ async function archiveTagBelow() {
 function archiveTag(hd = enclosingHead()) {
   if (!hd) { beforeFirstHeadline(); return; }
   const on = !hd.tags.includes('ARCHIVE');
-  const at = !sheetFocus && viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : null;
+  const at = !sheetFocus && viewMode() === 'text' ? lineAt(cur.proj, focusPoint()) : null;
   const m = runEdit((t) => toggleArchiveTag(t, hd.line, tagsColumn()));
   if (!m) return;
   if (on && !openArchived()) { // an archived tree closes; the cursor stays on its heading
@@ -4010,9 +4215,10 @@ function agendaMove(dir) {
 }
 
 /** Opens the agenda at a view; the tags and search views ask first. */
-async function openAgenda(kind, { todoOnly = false, keyword = null } = {}) {
+async function openAgenda(kind, { todoOnly = false, keyword = null, match = null } = {}) {
   try { startLimit(); } catch (e) { failure(e); return; }
-  if (kind === 'tags' || kind === 'search') {
+  if (match !== null) agendaState.match = match;
+  else if (kind === 'tags' || kind === 'search') {
     const text = await askViewText(kind);
     if (text === undefined || text === '') return;
     if (kind === 'tags') agendaState.match = text; else agendaState.words = text;
@@ -4215,12 +4421,12 @@ function blocksView(scope, st, extra = []) {
   const sep = settingsNow()['org-agenda-block-separator'];
   const out = runAgendaCommand(st.command, {
     files: scope, extra, restricted: !!st.only, nameOf: fileNameOf, today: day, now: localClock(), stuck: stuckSpec(), log: st.log,
-    agendaOpts: { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
+    agendaOpts: { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), span: st.span, today: day, now: localClock(), timeGrid: timeGridOn(), ...gridOptions(), filter: withPresets(st.filter, st.command), prefix: prefixOpts(), diary: null, holidays: holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() },
     compact: settingsNow()['org-agenda-compact-blocks'] === 't',
     separator: sep === undefined ? undefined : readValue(sep),
   });
   const entries = out.blocks.flatMap((b) => (b.view.days ? b.view.days.flatMap((d) => d.entries) : b.view.entries));
-  return { title: st.command.description, entries, blocks: out.blocks };
+  return { title: st.command.description, entries, blocks: out.blocks, text: out.text };
 }
 
 /** org-stuck-projects from the init file (undefined: Emacs's default). */
@@ -4266,15 +4472,49 @@ function startLimit() {
 }
 /** The views of the agenda menu (M-x org-agenda), in Emacs's order: [key, label, command]. */
 const AGENDA_MENU = [['a', 'Week or day', 'agenda'], ['t', 'TODO list', 'agenda-todo'], ['T', 'TODO list, one keyword', 'agenda-todo-keyword'], ['m', 'Match tags', 'agenda-tags'], ['M', 'Match tags, TODO only', 'agenda-tags-todo'],
-  ['s', 'Search', 'agenda-search'], ['S', 'Search, TODO only', 'agenda-search-todo'], ['#', 'Stuck projects', 'agenda-stuck']];
+  ['s', 'Search', 'agenda-search'], ['S', 'Search, TODO only', 'agenda-search-todo'], ['/', 'Lines matching a regexp', 'agenda-occur'], ['?', 'Flagged entries', 'agenda-flagged'], ['#', 'Stuck projects', 'agenda-stuck'], ['C', 'Set up your commands', 'agenda-configure'], ['e', 'Write views to files', 'agenda-store']];
 /** The commands of org-agenda-custom-commands; when it is not set, Emacs's own one: n, the agenda and the TODO list. */
-const customCommands = () => parseCommands(settingsNow()['org-agenda-custom-commands'] || '(setq org-agenda-custom-commands \'(("n" "Agenda and TODO list" ((agenda "") (alltodo "")))))');
+const DEFAULT_COMMANDS = '(setq org-agenda-custom-commands \'(("n" "Agenda and TODO list" ((agenda "") (alltodo "")))))';
+const customCommands = () => parseCommands(settingsNow()['org-agenda-custom-commands'] || DEFAULT_COMMANDS);
 async function runCustomAgenda(command) {
   try { startLimit(); } catch (e) { failure(e); return; }
   agendaState.command = command;
   agendaState.kind = 'blocks';
   agendaState.todoOnly = false;
   await agendaScreen();
+}
+/** What the echo area says after a view went to a file. */
+const wroteView = { org: 'Org file written to', ics: 'iCalendar file written to', text: 'Plain text written to' };
+/** Writes views to files, after one question when some of them exist: [{ name, text, as }]. Returns whether they were written. */
+async function writeViews(outs) {
+  const there = [];
+  for (const o of outs) { o.status = (await session.put(o.name, o.text)).status; if (o.status === 'exists') there.push(o); }
+  for (const o of outs) if (o.status === 'saved') message(`${wroteView[o.as]} ${o.name}`);
+  if (!there.length) return true;
+  const names = there.map((o) => `‘${shortName(o.name)}’`).join(', ');
+  if (!(await ask('Overwrite', `${there.length > 1 ? 'Files' : 'File'} ${names} ${there.length > 1 ? 'exist' : 'exists'}; overwrite?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) { message('Canceled'); return false; }
+  for (const o of there) { if ((await session.put(o.name, o.text, { overwrite: true })).status !== 'saved') throw new Error(`${o.name} changed while it was written; it was left alone`); message(`${wroteView[o.as]} ${o.name}`); }
+  return true;
+}
+/** C-c a e: the views of the custom commands that name files are written to those files. */
+async function storeAgendaViews() {
+  try {
+    const own = customCommands().filter((c) => c.files.length);
+    if (!own.length) { message('No agenda command names a file to write'); return; }
+    if (agendaState.anchor === null) agendaStart();
+    const files = await agendaSources(false, true);
+    await diaryData();
+    const outs = []; let refused = null;
+    for (const command of own) {
+      const st = { ...agendaState, kind: 'blocks', command, only: null, within: null, filter: noFilter() };
+      const extra = await blockSources(command, files);
+      const reach = await lispFilesFor(agendaCode(), { readOnly: true });
+      const view = await tryLisp(reach, [agendaLisp, sortLisp], () => blocksView(files, st, extra));
+      for (const f of command.files) try { outs.push({ name: fileNameOf(f), ...viewFile(f, { files: [...files, ...extra], view, ics: icsOptions() }) }); } catch (e) { refused = e; }
+    }
+    await writeViews(outs);
+    if (refused) throw refused;
+  } catch (e) { failure(e); }
 }
 /** C-c a and the key of a custom command runs it, before any view of that key: the command, or true while more of a longer key is to come. */
 function customAgendaKey(seq) {
@@ -4377,6 +4617,8 @@ function agendaPane(st, files) {
   const el = h('div', { class: 'apeek', role: 'region', 'aria-label': 'Entry', hidden: true }, h('div', { class: 'apeekhead' }, name, h('button', { class: 'dismiss', 'aria-label': 'Close the entry', onclick: () => { st.follow = false; pane.close(); } }, '×')), text);
   const pane = {
     el,
+    /** The note of a flagged entry, in place of the entry. */
+    note(text_) { st.peek = null; name.textContent = 'Flagging note'; text.textContent = text_; el.hidden = false; text.scrollTop = 0; },
     show(e) {
       const f = files[e.file];
       const hd = analyze(f.text).heads.find((x) => x.line === e.line);
@@ -4417,6 +4659,7 @@ async function agendaKey(name, ctx) {
   const here = () => { const e = st.row === null ? null : entries[st.row]; if (!e || e.file < 0) throw new Error('Command not allowed in this line'); return e; };
   const own = () => { const e = here(); if (!analyze(files[e.file].text).heads.some((x) => x.line === e.line)) throw new Error('Command not allowed in this line'); return e; };
   const pointed = () => { try { return own(); } catch { throw new Error('Nothing to mark at point'); } };
+  if (name !== 'flag-note') st.flagAsked = null;
   const move = (to) => { if (entries.length) show(Math.max(0, Math.min(entries.length - 1, to))); };
   const mark = (e, on) => { if (on) st.marked.add(entryKey(e)); else st.marked.delete(entryKey(e)); st.marking = st.marked.size > 0; };
   const marks = () => message(`${st.marked.size} entries marked for bulk action`);
@@ -4553,6 +4796,32 @@ async function agendaKey(name, ctx) {
     case 'peek': { const e = here(); if (st.peek === entryKey(e)) pane.scroll(1); else pane.show(e); return undefined; }
     case 'peek-back': pane.scroll(-1); return undefined;
     case 'peek-close': st.follow = false; pane.close(); return undefined;
+    case 'write': {
+      const name_ = await browse({ mode: 'saveas', title: 'Write agenda to file', suggested: 'agenda.txt' });
+      if (!name_) return undefined;
+      const { as, text } = viewFile(name_, { files, view, kind, prefix: prefixOpts(), ics: icsOptions() });
+      await writeViews([{ name: name_, as, text }]);
+      return undefined;
+    }
+    case 'flag-note': { // the note of a flagged entry; a second ? on the same line takes the flag and the note away
+      const e = st.row === null ? null : entries[st.row];
+      if (!e || e.file < 0) throw new Error('No linked entry at point');
+      if (st.flagAsked === entryKey(e)) {
+        if (!(await ask('Flagged entry', 'Unflag and remove any flagging note?', [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return undefined;
+        await onEntry(files, e, () => runEdit((t) => ({ text: unflag(t, e.line, (x, l, tags) => setTags(x, l, tags, tagsColumn())) })));
+        pane.close();
+        message('Entry unflagged');
+        return afterChange(ctx);
+      }
+      st.flagAsked = entryKey(e);
+      const text = files[e.file].text;
+      const note = propertiesOf(text, e.line).find(([k]) => k.toUpperCase() === FLAG_NOTE)?.[1];
+      if (!note) throw new Error('No flagging note');
+      killText(note);
+      pane.note(note.replace(/\\n/g, '\n'));
+      message('Flagging note pushed to kill ring.  Press ‘?’ again to remove tag and note');
+      return undefined;
+    }
     case 'follow': {
       st.follow = !st.follow;
       message(`Follow mode is ${st.follow ? 'on' : 'off'}`);
@@ -4687,6 +4956,8 @@ function undoAgenda() {
   return { name: step[0].name, line: Math.max(0, now.findIndex((l, i) => l !== was[i])) };
 }
 
+/** The Lisp that may run while a view is made. */
+const agendaCode = () => [initLisp(), setting('org-agenda-skip-function-global'), setting('org-agenda-custom-commands')].join('\n');
 async function agendaScreen(loaded = null) {
   if (agendaState.anchor === null) agendaStart();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
@@ -4712,8 +4983,7 @@ async function agendaScreen(loaded = null) {
     if (st.kind === 'blocks' && !st.only) { try { extraFiles = await blockSources(st.command, scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     const shownFiles = [...scope, ...extraFiles]; // the files the entries count in
     if (!view) try {
-      const code = [initLisp(), setting('org-agenda-skip-function-global'), setting('org-agenda-custom-commands')].join('\n');
-      const reach = await lispFilesFor(code, { readOnly: true });
+      const reach = await lispFilesFor(agendaCode(), { readOnly: true });
       view = await tryLisp(reach, [agendaLisp, sortLisp], () => st.kind === 'blocks' ? blocksView(scope, st, extraFiles) : st.kind === 'todo' ? todoList(scope, { ...ruled(st), keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { ...ruled(st), spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { ...ruled(st), todoOnly: st.todoOnly, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(shownFiles, { rules: rulesNow(), todoOnly: st.todoOnly, words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
         : agenda(scope, { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), start: weekly(st.span) ? weekOfDay(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: st.grid ?? timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: st.diary === false ? null : diary, holidays: (st.diary ?? true) && holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() }));
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
@@ -4786,7 +5056,7 @@ async function agendaScreen(loaded = null) {
         : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet, h('h2', {}, 'Agenda'),
-        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${filterActive(st.filter) ? ` ${filterLabel(st.filter)}` : ''}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${limitName(st)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${limitName(st)} only`) : null), nav[1] ?? null),
+        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${((f) => (filterActive(f) ? ` ${filterLabel(f)}` : ''))(st.kind === 'blocks' ? withPresets(st.filter, st.command) : st.filter)}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${limitName(st)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${limitName(st)} only`) : null), nav[1] ?? null),
         Object.assign(h('div', { class: 'abody', onscroll: (ev) => { st.scroll = ev.currentTarget.scrollTop; } }, ...body, ...(st.kind === 'agenda' && st.report ? clockReportRows(scope, view, close) : [])), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         (pane = agendaPane(st, shownFiles)).el,
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
@@ -5438,7 +5708,7 @@ function beforeFirstHeadline() {
 /** The same for the commands that look for the heading by going back over it: they leave the cursor at the start of the line (conformance 0.1.258 cut-tree, archive-sibling). */
 function noHeadingBack() {
   beforeFirstHeadline();
-  if (!sheetFocus && viewMode() === 'text') placeOffset(lineOffset(currentBuffer().text, lineAt(cur.proj, editor.selectionStart) + (afterLastLine() ? 1 : 0)));
+  if (!sheetFocus && viewMode() === 'text') placeOffset(lineOffset(currentBuffer().text, lineAt(cur.proj, focusPoint()) + (afterLastLine() ? 1 : 0)));
 }
 
 /** C-c ;: toggles COMMENT on the heading the cursor is in. */
@@ -5508,6 +5778,21 @@ function applyFollowing(id, text) {
   placeOffset(followOffset(was, text, at));
 }
 
+/** A property, log or clock drawer that a command made starts folded, as in Emacs (conformance 0.1.262 t01012, t01291). */
+function foldNewDrawers(before, after) {
+  const drawers = (a, t) => { const rows = t.split('\n'); return a.drawers.filter((d) => a.heads.length).map((d) => ({ line: d.line, key: `${rows[a.heads.findLast((x) => x.line < d.line)?.line ?? -1] ?? ''}\n${rows[d.line].trim()}` })); };
+  if ((after.match(/^[ \t]*:END:/gim)?.length ?? 0) <= (before.match(/^[ \t]*:END:/gim)?.length ?? 0)) return;
+  const had = new Map();
+  for (const d of drawers(analyze(before), before)) had.set(d.key, (had.get(d.key) ?? 0) + 1);
+  const fresh = drawers(analyze(after), after).filter((d) => { const n = had.get(d.key) ?? 0; had.set(d.key, n - 1); return n <= 0; });
+  if (fresh.length) session.setFolds(shownId, { ...currentBuffer().folds, ...Object.fromEntries(fresh.map((d) => [d.line, 'all'])) });
+}
+/** Folds every drawer in the subtree of a heading. */
+function foldDrawersUnder(line) {
+  const a = analyze(currentBuffer().text); const h = a.heads.find((x) => x.line === line);
+  const under = h ? a.drawers.filter((d) => d.line > h.line && d.line < h.end) : [];
+  if (under.length) session.setFolds(shownId, { ...currentBuffer().folds, ...Object.fromEntries(under.map((d) => [d.line, 'all'])) });
+}
 function runEdit(fn) {
   const b = currentBuffer();
   lastCycle = null;
@@ -5517,7 +5802,7 @@ function runEdit(fn) {
       // the cursor stays at the same place in the text, though the edit added or removed lines above it
       const at = viewMode() === 'text' && r.text !== undefined && r.text !== b.text ? cursorOffset() : null;
       session.apply(b.id, r);
-      if (r.text !== undefined && r.text !== b.text) markFollows(b.text, r.text);
+      if (r.text !== undefined && r.text !== b.text) { markFollows(b.text, r.text); if (!r.open) foldNewDrawers(b.text, r.text); }
       if (at !== null) { const to = followOffset(b.text, r.text, at); if (to !== at) placeOffset(to); }
     }
     return r;
@@ -5536,14 +5821,14 @@ async function withFocus(at, fn) {
 }
 
 const kindAtCursor = () => {
-  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, editor.selectionStart);
+  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, focusPoint());
   if (!sheetFocus && afterLastLine()) return { line, kind: null }; // the empty line after the last one is not that line
   return { line, kind: cur.a.heads.some((x) => x.line === line) ? 'heading' : cur.a.items.some((x) => x.line === line) ? 'item' : cur.a.drawers.some((x) => x.line === line) ? 'drawer' : null };
 };
 
 /** The table line the cursor is on and its column, or null. Table lines inside blocks are not table lines. */
 const tableHere = () => {
-  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, editor.selectionStart);
+  const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, focusPoint());
   const t = cur.a.nodes[line]?.type;
   if (t !== 'table-row' && t !== 'table-rule') return null;
   return { line, col: sheetFocus ? sheetFocus.col ?? 0 : cursorOffset() - lineOffset(currentBuffer().text, line) };
@@ -5574,10 +5859,11 @@ async function insertDrawerHere() {
   const name = await askText({ prompt: 'Drawer:', title: 'Insert drawer', help: 'The name of the drawer, such as NOTES.', ok: 'Insert' });
   if (name === undefined) return;
   const region = markOf().active ? regionPM() : null;
-  const r = insertDrawer(currentBuffer().text, name.trim() || 'DRAWER', region ? Math.min(region.point, region.mark) : cursorOffset(), region ? Math.max(region.point, region.mark) : null);
+  if (name.trim() === '') { message('Invalid drawer name', true); beep(); return; }
+  const r = insertDrawer(currentBuffer().text, name.trim(), region ? Math.min(region.point, region.mark) : cursorOffset(), region ? Math.max(region.point, region.mark) : null);
   if (r.error) { message(r.error, true); beep(); return; }
   markOf().active = false;
-  runEdit(() => ({ text: r.text }));
+  runEdit(() => ({ text: r.text, open: true }));
   placeOffset(r.pos);
 }
 
@@ -5588,31 +5874,52 @@ async function occurHere() {
   const b = currentBuffer();
   const typed = await askText({ prompt: 'List lines matching regexp:', title: 'List matching lines', help: 'An Emacs regexp.', ok: 'List', historyKey: 'occur' });
   if (typed === undefined || typed === '') return;
-  occurList(b, typed);
+  await occurList([b.id], typed);
 }
-/** The list of the lines of a buffer that match, made or made again. */
-function occurList(b, typed) {
-  let r;
-  try { r = occur(b.text, typed, b.title); } catch (e) { failure(e); return; }
-  if (r.text === null) { message(`Searched 1 buffer; no matches for "${typed}"`); return; }
-  occurs = { id: b.id, lines: r.lines, cols: r.cols, text: r.text, regexp: typed, editing: false };
+/** C-c a /: the lines that match in the agenda files and in org-agenda-text-search-extra-files. */
+async function occurAgenda() {
+  const typed = await askText({ prompt: 'List lines matching regexp:', title: 'List lines of the agenda files', help: 'An Emacs regexp.', ok: 'List', historyKey: 'occur' });
+  if (!typed) return;
+  await occurFiles(typed);
+}
+async function occurFiles(typed) {
+  try { const files = await agendaSources(false, true); occurList([...files, ...await searchExtraSources(files)].map((f) => f.name).reverse(), typed); /* the last file first, as Emacs lists them (conformance 0.1.262 t00022) */ } catch (e) { failure(e); }
+}
+/** A place the list has lines of: a buffer's id, or the name of a file, which may not be open. */
+const occurSource = (at) => session.state().buffers.find((x) => (typeof at === 'number' ? x.id : x.name) === at);
+/** The list of the lines that match, made or made again. `from` holds buffer ids, or the names of files. */
+async function occurList(from, typed, how = {}) {
+  let r; const many = typeof from[0] !== 'number';
+  try {
+    const files = [];
+    for (const at of from) { const b = occurSource(at); files.push(b ? { title: b.title, text: b.text } : { title: shortName(at), text: (await agendaText(at)).text }); }
+    r = occurIn(files, typed, how);
+  } catch (e) { failure(e); return; }
+  const name = how.name ?? typed;
+  const searched = `Searched ${from.length} buffer${from.length === 1 ? '' : 's'}`;
+  if (r.text === null) { message(`${searched}; no matches for "${name}"`); return; }
+  occurs = { from, many, rows: r.rows, text: r.text, regexp: typed, how, editing: false };
   leaveHere();
   session.openReadOnly(OCCUR_TITLE, r.text, { passing: true });
   render();
-  message(`Searched 1 buffer; ${r.matches} match${r.matches === 1 ? '' : 'es'} for "${typed}"`);
+  message(`${searched}; ${r.matches} match${r.matches === 1 ? '' : 'es'} for "${name}"`);
 }
 /** g in *Occur*: the search again, in the buffer as it is now. */
-function occurAgain() {
-  const source = session.state().buffers.find((x) => x.id === occurs.id);
-  if (!source) { message('The buffer of these lines is closed', true); return; }
-  occurList(source, occurs.regexp); placeOffset(0);
+async function occurAgain() {
+  if (!occurs.many && !occurSource(occurs.from[0])) { message('The buffer of these lines is closed', true); return; }
+  await occurList(occurs.from, occurs.regexp, occurs.how); placeOffset(0);
 }
 const isOccur = (b) => Boolean(b) && b.title === OCCUR_TITLE && b.name === null && occurs !== null;
 /** e in *Occur*: its lines can be edited, and each change goes to the line it stands for at once; C-c C-c ends it (the Emacs manual, Other Search Commands). */
-function occurEdit(on) {
+async function occurEdit(on) {
   const b = currentBuffer();
   if (!isOccur(b)) { message('This is for the *Occur* tab', true); return; }
   if (occurs.editing === on) return;
+  if (on && occurs.many) { // the files of the lines are opened, since each change goes to them at once
+    for (const i of new Set(occurs.rows.filter(Boolean).map((x) => x.file))) if (!occurSource(occurs.from[i])) { const o = await openFile(occurs.from[i]); if (!o.ok) { failure(new Error(`${occurs.from[i]} does not exist`)); return; } }
+    if (session.state().current !== b.id) session.select(b.id);
+    render();
+  }
   occurs.editing = on;
   occurs.text = b.text;
   session.setReadOnly(b.id, !on);
@@ -5629,35 +5936,47 @@ function occurSync() {
 function occurApply(b) {
   const was = occurs.text.split('\n'); const now = b.text.split('\n');
   const number = (l) => /^ *\d+:/.exec(l)?.[0] ?? null;
-  const source = session.state().buffers.find((x) => x.id === occurs.id);
-  const lines = source?.text.split('\n') ?? [];
   const changed = now.map((l, i) => i).filter((i) => now[i] !== was[i]);
-  const fits = source && !source.readOnly && now.length === was.length && changed.every((i) => number(was[i]) !== null && number(now[i]) === number(was[i]) && lines[occurs.lines[i - 1]] === was[i].slice(number(was[i]).length));
-  if (!fits) {
-    const why = !source ? 'The buffer of these lines is closed' : source.readOnly ? 'Text is read-only in its buffer' : changed.some((i) => number(was[i]) !== null && number(now[i]) === number(was[i])) && now.length === was.length ? 'The line changed in its buffer; list the matches again' : 'Text is read-only here';
+  const place = (i) => occurs.rows[i] ?? null;
+  const sourceOf = (i) => (place(i) ? occurSource(occurs.from[place(i).file]) : null);
+  const kept = (i) => number(was[i]) !== null && number(now[i]) === number(was[i]);
+  const first = changed.find((i) => place(i)) ?? null;
+  const why = changed.some((i) => place(i) && !sourceOf(i)) ? 'The buffer of these lines is closed'
+    : changed.some((i) => sourceOf(i)?.readOnly) ? 'Text is read-only in its buffer'
+      : now.length !== was.length || first === null || !changed.every((i) => place(i) && kept(i)) ? 'Text is read-only here'
+        : changed.some((i) => sourceOf(i).text.split('\n')[place(i).line] !== was[i].slice(number(was[i]).length)) ? 'The line changed in its buffer; list the matches again' : null;
+  if (why) {
     const at = Math.min(cursorOffset(), occurs.text.length);
     session.setText(b.id, occurs.text); queueMicrotask(() => placeOffset(at)); message(why, true); beep(); occurs.refused = why; return;
   }
-  for (const i of changed) lines[occurs.lines[i - 1]] = now[i].slice(number(now[i]).length);
+  const texts = new Map();
+  for (const i of changed) {
+    const { id, text } = sourceOf(i);
+    if (!texts.has(id)) texts.set(id, text.split('\n'));
+    texts.get(id)[place(i).line] = now[i].slice(number(now[i]).length);
+  }
   occurs.text = b.text;
-  session.setText(source.id, lines.join('\n'));
+  for (const [id, lines] of texts) session.setText(id, lines.join('\n'));
 }
-/** RET, o and C-c C-c in *Occur*: to the first match on the line's own line in its buffer. */
-function occurVisit() {
+/** RET, o and C-c C-c in *Occur*: to the first match on the line's own line in its buffer; a file that is not open is opened. */
+async function occurVisit() {
   const b = currentBuffer();
-  const row = b.text.slice(0, cursorOffset()).split('\n').length - 1;
-  const line = occurs?.lines[row - 1];
-  if (line === undefined || !session.state().buffers.some((x) => x.id === occurs.id)) { message('No occurrence on this line', true); return; }
-  leaveHere(); session.select(occurs.id); render(); revealLine(line); placeAt(lineOffset(currentBuffer().text, line) + occurs.cols[row - 1]);
+  const place = occurs?.rows[b.text.slice(0, cursorOffset()).split('\n').length - 1];
+  const from = place ? occurs.from[place.file] : null;
+  let id = place ? occurSource(from)?.id : undefined;
+  if (!place || (id === undefined && !occurs.many)) { message('No occurrence on this line', true); return; }
+  leaveHere();
+  if (id === undefined) { const o = await openFile(from); if (!o.ok) { failure(new Error(`${from} does not exist`)); return; } id = o.id; }
+  session.select(id); render(); revealLine(place.line); placeAt(lineOffset(currentBuffer().text, place.line) + place.col);
 }
 /** In *Occur*: RET goes to the first match on the line, n and p move, q closes the tab. */
 function occurKey(chord, e) {
   const b = currentBuffer();
   if (chord === null || !b || b.title !== OCCUR_TITLE || b.name !== null || !b.readOnly || keymap.pending() !== '') return false;
   const row = b.text.slice(0, cursorOffset()).split('\n').length - 1;
-  const go = (to) => { if (to < 1 || to > occurs.lines.length) { message('No more matches', true); return; } placeOffset(lineOffset(b.text, to)); };
-  const act = { e: () => occurEdit(true), g: occurAgain, q: () => closeBuffer(b.id), n: () => go(row + 1), p: () => go(row - 1),
-    RET: occurVisit, o: occurVisit, 'M-n': () => go(row + 1), 'M-p': () => go(row - 1) }[chord === 'Enter' ? 'RET' : chord];
+  const go = (dir) => { let to = row + dir; while (to > 0 && to < occurs.rows.length && !occurs.rows[to]) to += dir; if (!occurs.rows[to]) { message('No more matches', true); return; } placeOffset(lineOffset(b.text, to)); };
+  const act = { e: () => occurEdit(true), g: occurAgain, q: () => closeBuffer(b.id), n: () => go(1), p: () => go(-1),
+    RET: occurVisit, o: occurVisit, 'M-n': () => go(1), 'M-p': () => go(-1) }[chord === 'Enter' ? 'RET' : chord];
   if (!act) return false;
   e.preventDefault(); act(); return true;
 }
@@ -5763,7 +6082,7 @@ function tablePasteRectangle() { tableEdit((t, l, c) => { const r = tblcmd.paste
 /** C-c C-x C-w and C-c C-x M-w outside a table: cut or copy the subtree at the cursor (a number cuts that many siblings). */
 function subtreeKill(cut, at) {
   const b = currentBuffer();
-  const line = at ?? (viewMode() === 'outline' ? enclosingHead()?.line ?? -1 : lineAt(cur.proj, editor.selectionStart));
+  const line = at ?? (viewMode() === 'outline' ? enclosingHead()?.line ?? -1 : lineAt(cur.proj, focusPoint()));
   if (!enclosingHead() && at === undefined) { noHeadingBack(); return; }
   const n = Math.max(1, arg?.num ?? arg?.list ?? 1);
   try {
@@ -5804,6 +6123,7 @@ function listPoint() {
     const to = Math.max(marked.point, marked.mark);
     region = [upTo(from), upTo(to) + (to === lineOffset(text, upTo(to)) ? 0 : 1)];
     region.midline = from !== lineOffset(text, upTo(from));
+    region.past = region.midline && /^[ \t]*(?:\n|$)/.test(text.slice(from)); // it begins after the text of its first line
   }
   return { line, col: at - lineOffset(text, line), region };
 }
@@ -5831,7 +6151,7 @@ function ctrlCMinus() {
   if (inTable()) { COMMANDS['table-hline'](); return; }
   const which = arg?.num !== undefined && givenArg.digits !== '-' ? arg.num : undefined;
   const given = arg !== null && arg.list !== 4;
-  listEdit((t, l, c, region) => lists.ctrlCMinus(t, l, c, { region, which, given, todo: cur.a.todo }));
+  listEdit((t, l, c, region) => lists.ctrlCMinus(t, l, c, { region, which, given, one: arg?.list === 4, todo: cur.a.todo }));
 }
 
 /** C-c ^: sorts the table lines, the list the cursor is in, or the entries below the heading (or in the region); a key picks how (a capital reverses; C-u makes it case-sensitive). */
@@ -5845,7 +6165,8 @@ async function sortHere() {
     if (how.toLowerCase() === 'r') { property = await askText({ prompt: 'Property:', title: 'Sort by a property', help: 'The name of the property.', ok: 'Sort', complete: (t) => propertyNames(currentBuffer().text).filter((n) => n.toLowerCase().startsWith(t.toLowerCase())).map((n) => ({ label: n, value: n })) }); if (!property) return; }
     const p = listPoint();
     let to;
-    const r = runEdit((t) => { const s = sortEntries(t, p.line, how, { property, withCase: arg?.list === 4, now: localNow(), range: p.region ? { from: p.region[0], to: p.region[1] } : null }); if (s.error) { message(s.error, true); to = s.line; return null; } to = s.line; message(s.messages[1]); return { text: s.text }; });
+    const r = runEdit((t) => { const s = sortEntries(t, p.line, how, { property, withCase: arg?.list === 4, now: localNow(), range: p.region ? { from: p.region[0], to: p.region[1] } : null }); if (s.error) { message(s.error, true); to = s.line; return null; } to = s.line; message(s.messages.at(-1)); return { text: s.text }; });
+    if (to !== undefined && r) foldDrawersUnder(to); // the entries that moved have their drawers folded (conformance 0.1.262 t01639, t01933)
     if ((r || to !== undefined) && !sheetFocus && viewMode() === 'text') placeOffset(lineOffset(currentBuffer().text, to)); // the cursor goes to the heading whose entries were sorted
     return;
   }
@@ -5943,7 +6264,7 @@ const formulaCount = (text, line) => { const n = tblcmd.formulasOf(text, line)?.
 
 /** The table line (or #+TBLFM: line) the cursor is on, or null. */
 const formulaHere = () => {
-  const at = lineAt(cur.proj, editor.selectionStart);
+  const at = lineAt(cur.proj, focusPoint());
   const b = currentBuffer();
   return tblcmd.formulaLines(b.text, at) ? { line: at, col: cursorOffset() - lineOffset(b.text, at) } : null;
 };
@@ -6258,13 +6579,12 @@ async function cellSheet(line, j) {
 /** C-c |: makes a table of the size asked for at the cursor line, or from the selected text. */
 async function tableCreate() {
   const b = currentBuffer();
-  if (editor.selectionStart !== editor.selectionEnd) {
-    const a = toFull(cur.proj, editor.selectionStart);
-    const z = toFull(cur.proj, editor.selectionEnd);
-    const from = lineAt(cur.proj, editor.selectionStart);
-    const endLine = lineAt(cur.proj, editor.selectionEnd);
-    const to = z > a && b.text[z - 1] === '\n' ? endLine : endLine + 1; // a selection ending at the start of a line leaves that line out
-    const r = table.convertRegion(b.text, from, to);
+  const marked = regionSpan();
+  if (marked) {
+    const row = (p) => b.text.slice(0, p).split('\n').length - 1;
+    const last = marked.to === b.text.length && b.text.endsWith('\n') ? row(marked.to) : row(marked.to) + 1; // a line the region only reaches the start of is taken too (conformance 0.1.262 t00799)
+    const r = table.convertRegion(b.text, row(marked.from), last);
+    markOf().active = false;
     session.apply(b.id, { text: r.text });
     placeOffset(lineOffset(r.text, r.line) + r.col);
     return;
@@ -6273,7 +6593,7 @@ async function tableCreate() {
   if (v === undefined) return;
   const m = v.trim() === '' ? [null, '5', '2'] : /^(\d+)\s*x\s*(\d+)$/.exec(v.trim());
   if (!m || Number(m[1]) < 1 || Number(m[2]) < 1) { message('Invalid size', true); return; }
-  const line = lineAt(cur.proj, editor.selectionStart);
+  const line = lineAt(cur.proj, focusPoint());
   const r = table.createTable(b.text, line, Number(m[1]), Number(m[2]), editor.selectionStart - lineOffset(b.text, line));
   session.apply(b.id, { text: r.text });
   placeOffset(lineOffset(r.text, r.line) + r.col);
@@ -6592,7 +6912,7 @@ function shiftOrPriority(dir) {
     if (r) { const b = currentBuffer(); session.apply(b.id, { text: withClockTime(r.text, r.pos) }); placeOffset(r.pos); if (r.said) message(r.said); return; }
   }
   if (!sheetFocus && viewMode() === 'text') { // on an item the keys go to the one before or after it
-    const s = lists.itemStep(currentBuffer().text, lineAt(cur.proj, editor.selectionStart), dir);
+    const s = lists.itemStep(currentBuffer().text, lineAt(cur.proj, focusPoint()), dir);
     if (s) { placeCursor(s.line); if (s.error) { message(s.error, true); beep(); } return; }
   }
   applyPriorityRange();
@@ -6865,7 +7185,7 @@ async function dblockContext(text) {
 async function updateDynamicBlock(all) {
   const b = currentBuffer();
   const ctx = await dblockContext(b.text);
-  const at = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  const at = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, focusPoint()) : (enclosingHead()?.line ?? 0);
   try {
     if (all || arg?.list) {
       const n = dynamicBlocks(b.text).length;
@@ -6888,7 +7208,7 @@ async function clockReportHere() {
   const prefix = !!arg;
   const b = currentBuffer();
   const ctx = await dblockContext(b.text);
-  const at = viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  const at = viewMode() === 'text' ? lineAt(cur.proj, focusPoint()) : (enclosingHead()?.line ?? 0);
   try {
     const r = clockReport(b.text, at, { ...ctx, prefix });
     runEdit(() => ({ text: r.text, line: r.line }));
@@ -7166,7 +7486,7 @@ function globalVisibility(a, fromTab) {
   const b = currentBuffer();
   const set = (folds, text) => { session.setFolds(b.id, folds); message(text); };
   if (!fromTab && a?.num > 0) { set(contents(cur.a.heads, a.num), `Content view to level: ${a.num}`); return; }
-  if (!fromTab && a?.list === 4) { set(startupFolds(b.text, { openArchived: openArchived() }), 'Startup visibility, plus VISIBILITY properties.'); return; }
+  if (!fromTab && a?.list === 4) { set(startupFolds(b.text, { openArchived: openArchived(), drawers: false }), 'Startup visibility, plus VISIBILITY properties.'); return; }
   if (fromTab && a?.list === 16) { set(startupFolds(b.text, { openArchived: openArchived(), drawers: false }), 'Startup visibility, plus VISIBILITY properties'); return; }
   if (fromTab && a?.list >= 64) { set({}, 'Entire buffer visible, including drawers'); return; }
   const r = cycleGlobal(cur.a.heads, b.folds, { openArchived: openArchived(), last: lastGlobal && lastGlobal.id === b.id ? lastGlobal.state : null });
@@ -7200,8 +7520,8 @@ const links = createLinkCommands({
   buffer: () => currentBuffer(),
   buffers: () => session.state().buffers,
   offset: () => cursorOffset(),
-  selection: () => (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? { from: toFull(cur.proj, editor.selectionStart), to: toFull(cur.proj, editor.selectionEnd) } : null),
-  apply: (text) => { lastCycle = null; session.apply(currentBuffer().id, { text }); },
+  selection: () => regionSpan(),
+  apply: (text) => { lastCycle = null; markOf().active = false; session.apply(currentBuffer().id, { text }); },
   place: (offset) => placeAt(offset),
   leave: () => leaveHere(),
   reveal: (line) => revealLine(line),
@@ -7577,6 +7897,15 @@ const COMMANDS = {
   'agenda-tags-todo': () => openAgenda('tags', { todoOnly: true }),
   'agenda-search-todo': () => openAgenda('search', { todoOnly: true }),
   'agenda-stuck': () => openAgenda('stuck'),
+  'agenda-occur': () => occurAgenda(),
+  'agenda-flagged': () => openAgenda('tags', { match: '+FLAGGED' }),
+  'agenda-configure': () => emacsAction('agenda-commands'),
+  'agenda-store': () => storeAgendaViews(),
+  'highlight-regexp': () => hiAsk('regexp'),
+  'highlight-lines': () => hiAsk('lines'),
+  'highlight-phrase': () => hiAsk('phrase'),
+  'highlight-symbol': () => hiSymbol(),
+  'unhighlight-regexp': () => hiRemove(),
   'custom-agenda': () => customAgenda(),
   'calendar': () => calendarScreen(),
   'org-weather-refresh': async () => { placeForSun(); if (solarWhere.lat === null || solarWhere.lon === null) { message('Set calendar-latitude and calendar-longitude in the init file', true); return; } if (await refreshWeather(true)) message('Weather refreshed'); },
@@ -7609,7 +7938,7 @@ const COMMANDS = {
   'sparse-tree-between': () => sparseDates('between'),
   'toggle-checkbox': () => {
     if (clockShown) { clockShown = null; paintOverlay(); } // C-c C-c removes the clock display
-    if (viewMode() === 'text' && /^[ \t]*#\+TBLFM:/i.test(currentBuffer().text.split('\n')[lineAt(cur.proj, editor.selectionStart)] ?? '') && formulaHere()) { recalculateCommand(); return; }
+    if (viewMode() === 'text' && /^[ \t]*#\+TBLFM:/i.test(currentBuffer().text.split('\n')[lineAt(cur.proj, focusPoint())] ?? '') && formulaHere()) { recalculateCommand(); return; }
     if (viewMode() === 'text' && !inTable() && babelUI.ctrlCC()) return;
     if (viewMode() === 'text' && inTable()) {
       // at the very start of a table's first line the table is not entered: the formulas run when there are any, and nothing else happens (conformance 0.1.238)
@@ -7627,7 +7956,7 @@ const COMMANDS = {
     }
     if (marksNow().length) { sparseMarks.delete(shownId); paintOverlay(); message('Temporary highlights/overlays removed from current buffer'); return; }
     if (viewMode() === 'text') {
-      const ln = lineAt(cur.proj, editor.selectionStart);
+      const ln = lineAt(cur.proj, focusPoint());
       const c = updateClockLine(currentBuffer().text, ln);
       if (c) { runEdit(() => c); return; }
       if (dynamicBlocks(currentBuffer().text).some((b) => ln >= b.line && ln <= b.end)) { updateDynamicBlock(false); return; }
@@ -7673,7 +8002,7 @@ const COMMANDS = {
     runEdit((t) => ({ text: addLogEntry(t, hd.line, { heading: headingFor('note'), note, drawer: logDrawer(t, hd.line), bare: true }), line: hd.line }));
     message('Note stored');
   },
-  'ctrl-c-star': () => { if (inTable()) COMMANDS['table-recalculate'](); else listEdit(lists.toggleHeading); },
+  'ctrl-c-star': () => { if (inTable()) COMMANDS['table-recalculate'](); else listEdit((t, l, c, region) => lists.toggleHeading(t, l, c, { region, same: arg?.list === 4 })); },
   'sort': () => sortHere(),
   'list-repair': () => { if (!inItem()) { message('Not at a list item', true); return; } listEdit(lists.repair); },
   'unsent-saves': () => sendQueued(true),
@@ -7768,7 +8097,9 @@ const COMMANDS = {
   }, { kill: true }),
   'delete-char': () => joinDeletes(() => keyEdit((t, p) => deleteForward(t, p, argN() ?? 1, tagsColumn()))),
   'back-to-indentation': () => keyEdit((t, p) => backToIndentation(t, p)),
-  'delete-indentation': () => keyEdit((t, p) => deleteIndentation(t, p, argN(), tagsColumn())),
+  'delete-indentation': () => { const reg = arg === null ? regionPM() : null; if (reg) { keyEdit((t) => joinRegion(t, Math.min(reg.point, reg.mark), Math.max(reg.point, reg.mark))); markOf().active = false; paintOverlay(); return; } keyEdit((t, p) => deleteIndentation(t, p, argN(), tagsColumn())); },
+  'indent-region': () => { const reg = regionPM(); if (!reg) { message('The mark is not active now', true); beep(); return; } if (bufferMode() !== 'org') { regionEdit((t, p, m) => ({ text: tabRegion(t, Math.min(p, m), Math.max(p, m)), pos: p, mark: m })); return; } COMMANDS['cycle'](); },
+  'indent-rigidly': () => indentRigidlyHere(),
   'delete-horizontal-space': () => keyEdit((t, p) => deleteHorizontalSpace(t, p, argN())),
   // M-SPC: one space; again: none; again: what was there
   'cycle-spacing': () => {
@@ -7828,9 +8159,9 @@ const COMMANDS = {
   'org-fill-paragraph': () => {
     const a = arg;
     const mode = bufferMode();
-    if (regionPM()) { regionEdit((t, p, m) => fillRegion(t, p, m, { column: fillColumn(), justify: Boolean(a?.list), org: mode === 'org', lisp: mode === 'emacs-lisp' })); return; }
-    if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillLisp(t, p, { column: fillColumn(), justify: Boolean(a?.list) }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
-    keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a?.list), plain: mode !== 'org' }));
+    if (regionPM()) { regionEdit((t, p, m) => fillRegion(t, p, m, { column: fillColumn(), justify: Boolean(a), org: mode === 'org', lisp: mode === 'emacs-lisp' })); return; }
+    if (mode === 'emacs-lisp') { keyEdit((t, p) => lispMode.fillLisp(t, p, { column: fillColumn(), justify: Boolean(a) }) ?? { text: t, pos: p }); return; } // M-q in Emacs Lisp fills a comment and otherwise only reindents
+    keyEdit((t, p) => fillParagraph(t, p, { column: fillColumn(), justify: Boolean(a), plain: mode !== 'org' }));
   },
   'backward-sentence': () => keyEdit((t, p) => backwardSentence(t, p, argN() ?? 1, { plain: bufferMode() !== 'org' })),
   'forward-sentence': () => keyEdit((t, p) => forwardSentence(t, p, argN() ?? 1, { plain: bufferMode() !== 'org' })),
@@ -7959,6 +8290,11 @@ function pushMark(p) {
 }
 /** The region as [start, end] in the real text: a selection, else the mark and point; null when there is none. */
 /** The active region as point and mark, or null. */
+/** The region as offsets { from, to }, whether it was selected or is between the mark and the cursor; null when there is none. */
+function regionSpan() {
+  const reg = viewMode() === 'text' && cur ? regionPM() : null;
+  return reg && reg.point !== reg.mark ? { from: Math.min(reg.point, reg.mark), to: Math.max(reg.point, reg.mark) } : null;
+}
 function regionPM() {
   if (editor.selectionStart !== editor.selectionEnd) {
     const a = toFull(cur.proj, editor.selectionStart); const b = toFull(cur.proj, editor.selectionEnd);
@@ -8528,7 +8864,7 @@ Object.assign(COMMANDS, {
       return;
     }
     const y = yankText(currentBuffer().text, p, text, Boolean(arg?.list));
-    const r = runEdit(() => ({ text: y.text }));
+    const r = runEdit(() => ({ text: y.text, open: true }));
     if (!r) return;
     pushMark(y.mark);
     lastYank = { start: p, end: p + text.length, n: 0 };
@@ -8540,7 +8876,7 @@ Object.assign(COMMANDS, {
     const n = (wasYank.n + 1) % killRing.size();
     const text = killRing.get(n);
     const { start, end } = wasYank;
-    const r = runEdit((t) => ({ text: t.slice(0, start) + text + t.slice(end) }));
+    const r = runEdit((t) => ({ text: t.slice(0, start) + text + t.slice(end), open: true }));
     if (!r) return;
     lastYank = { start, end: start + text.length, n };
     placeOffset(start + text.length);
@@ -8553,8 +8889,10 @@ const killRing = createKillRing();
 let lastKill = false;
 let wasKill = false;
 
+/** Where the cursor is in the text on screen: with a selection, the end that moves, as point is in Emacs. */
+const focusPoint = () => (editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd);
 /** Where the cursor is in the real text. */
-const cursorOffset = () => toFull(cur.proj, editor.selectionStart);
+const cursorOffset = () => toFull(cur.proj, focusPoint());
 
 /** Where the cursor is now, as a place Back can return to; null when no buffer is shown. */
 /** The line last tapped in the Outline view: taps do not move the hidden cursor, so this is where the person was. */
@@ -8674,7 +9012,7 @@ function keyEdit(fn, { kill = false, whole = false } = {}) {
     const hi = part && part.to < full.split('\n').length - (full.endsWith('\n') ? 1 : 0) ? lineOffset(full, part.to) - 1 : full.length;
     const inner = fn(full.slice(lo, hi), cursorOffset() - lo);
     const k = !part ? inner : { ...inner, ...(inner.text === undefined ? {} : { text: full.slice(0, lo) + inner.text + full.slice(hi) }), ...(inner.pos === undefined ? {} : { pos: inner.pos + lo }) };
-    if (k.error) { error = k.error; stay = k.pos ?? null; return null; } killed = k.killed ?? null; before = Boolean(k.before); return k;
+    if (k.error) { error = k.error; stay = k.pos ?? null; return null; } killed = k.killed ?? null; before = Boolean(k.before); return { ...k, open: true }; // what is typed, cut or yanked makes no drawer of a command's own: nothing folds
   });
   if (!r) { if (error) { if (stay !== null) placeOffset(stay); message(error, true); beep(); } return; }
   if (kill) {
@@ -8697,8 +9035,9 @@ function lineDrag(dir) {
 function plainDrag(dir) {
   if (viewMode() !== 'text') return false;
   const { kind } = kindAtCursor();
-  if (kind === 'heading' || kind === 'item') return false;
   const m = markOf();
+  const lines = m.active && m.at !== null && m.at !== cursorOffset() && !/^\*+ /.test(currentBuffer().text.slice(lineOffset(currentBuffer().text, currentBuffer().text.slice(0, Math.min(m.at, cursorOffset())).split('\n').length - 1))); // a region moves by lines, whatever the cursor is on, unless it begins on a heading (conformance 0.1.262 t00715, t00719)
+  if (!lines && (kind === 'heading' || kind === 'item')) return false;
   if (m.active && m.at !== null && m.at !== cursorOffset()) {
     // with a region the lines it touches move, and the region stays on them
     const r = dragLines(currentBuffer().text, cursorOffset(), m.at, dir);
@@ -8712,6 +9051,22 @@ function plainDrag(dir) {
   }
   keyEdit((t, p) => dragElement(t, p, dir));
   return true;
+}
+
+/** C-x TAB: with a number the lines of the region move by that many columns; without one, the arrows move them until another key. */
+async function indentRigidlyHere() {
+  const reg = regionPM();
+  if (!reg) { message('The mark is not active now', true); beep(); return; }
+  const by = (n) => { const r = indentRigidly(currentBuffer().text, reg.point, reg.mark, n); runEdit(() => ({ text: r.text })); Object.assign(reg, { point: r.pos, mark: r.mark }); placeOffset(r.pos); };
+  if (arg !== null) { by(arg.num ?? arg.list); markOf().active = false; paintOverlay(); return; }
+  const STEP = { ArrowLeft: -1, ArrowRight: 1 };
+  for (;;) {
+    const k = await mini.readKey({ prompt: 'Indent region with the left and right arrows (with Shift by 8): ', arrows: true });
+    const m = /^(S-)?(Arrow(?:Left|Right))$/.exec(k ?? '');
+    if (!m) break;
+    by(STEP[m[2]] * (m[1] ? 8 : 1));
+  }
+  markOf().active = false; paintOverlay();
 }
 
 /** M-S-left / M-S-right outside headings, list items and tables: Org only has something to do there. */
@@ -9370,7 +9725,7 @@ async function agendaColumns(files, entries, st, view) {
 }
 async function columnViewDialog(whole = false) {
   const b = currentBuffer();
-  let line = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, editor.selectionStart) : (enclosingHead()?.line ?? 0);
+  let line = sheetFocus ? sheetFocus.line : viewMode() === 'text' ? lineAt(cur.proj, focusPoint()) : (enclosingHead()?.line ?? 0);
   const ctx = await dblockContext(b.text);
   let model;
   const table = () => columnTable(currentBuffer().text, ctx, line, { whole });
@@ -10016,7 +10371,7 @@ async function commandPalette(held = holdGod()) {
   try { await runCommand(entry.command); } finally { godHeld = null; }
 }
 
-/** What god-mode has selected now. A sheet that opens takes the keys and so ends god-mode, but the row it had selected still belongs to the command picked from the Menu's Commands list. */
+/** What god-mode has selected now; the row it had selected when the Menu opened belongs to the command picked from the Commands list. */
 const holdGod = () => (viewMode() === 'outline' ? { head: godControl.head(), cell: outlineTarget.cell() } : null);
 /** What god-mode had selected when the Commands list opened, while a command picked from it runs; null otherwise. */
 let godHeld = null;
@@ -10027,14 +10382,7 @@ const godHead = () => (godHeld ? godHeld.head : godControl.head());
 const TABLE_AWARE = new Set(['cycle', 'cycle-global', 'move-up', 'move-down', 'shiftmetaup', 'shiftmetadown', 'promote', 'demote', 'promote-subtree', 'demote-subtree', 'toggle-checkbox',
   'ctrl-c-star', 'ctrl-c-minus', 'sort', 'cut-special', 'copy-special', 'paste-special', 'insert-heading-here']);
 
-/** Runs a command; when the box of C-c ` closes, god-mode is back on if it was on, so it need not be started again. */
 async function runCommand(command) {
-  const wasGod = command === 'table-edit-field' && godControl.on();
-  await runCommandNow(command);
-  if (wasGod && !godControl.on()) godControl.setOn(true);
-}
-
-async function runCommandNow(command) {
   goal = null;
   if (command === 'toggle-checkbox' && viewMode() === 'outline' && godHead() !== null) { const line = godHead(); const act = godHeld?.cell || outlineTarget.cell() ? undefined : lineAction(line); if (act) { await act(); return; } if (act === null) { await withFocus({ line, col: 0 }, () => invoke(command)); return; } } // C-c C-c acts on the tinted row, as at the cursor of the Text view
   const tint = viewMode() === 'outline' ? (godHeld ? godHeld.cell : outlineTarget.cell()) : null;
@@ -10104,7 +10452,6 @@ function rowStarts(start, end) {
   return rows;
 }
 
-const focusPoint = () => (editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd);
 /** Scrolls the text so the position `p` of the shown text is on screen; when it was not, it is put in the middle, as Emacs recenters. */
 /** How far below the top of the text area's content the line holding position `p` of the shown text starts, in pixels (the text area's top padding included). */
 function caretTop(p) {
@@ -10146,7 +10493,8 @@ function lineEdge(which) {
   const how = bufferMode() === 'org' ? specialEdges(setting('org-special-ctrl-a/e'))[which] : null;
   const inner = how ? innerEdge(v.slice(startOfLine(v, p), endOfLine(v, p)), which, [...cur.a.todo.open, ...cur.a.todo.done]) : null;
   const again = lastEdge?.which === which && lastEdge.at === here;
-  const at = inner === null ? edge : pickEdge(which, how, p, edge, startOfLine(v, p) + inner, again);
+  const to = inner === null ? edge : pickEdge(which, how, p, edge, startOfLine(v, p) + inner, again);
+  const at = which === 'e' ? toShown(cur.proj, toFull(cur.proj, to)) : to; // before the ... of a folded heading (conformance 0.1.262 t01965)
   goTo(at);
   lastEdge = { which, at };
 }
@@ -10880,7 +11228,7 @@ function godPlace() {
   const kind = currentBuffer()?.kind;
   if (kind || bufferMode() !== 'org') return null;
   if (godInTable()) return 'table';
-  const line = viewMode() === 'outline' ? godHead() : lineAt(cur.proj, editor.selectionStart);
+  const line = viewMode() === 'outline' ? godHead() : lineAt(cur.proj, focusPoint());
   if (line === null) return null;
   if (cur.a.heads.some((x) => x.line === line)) return 'heading';
   const row = currentBuffer().text.split('\n')[line] ?? '';
@@ -10892,6 +11240,8 @@ const keys = createKeyRouter({
   view: () => { const kind = currentBuffer()?.kind; return kind ? { nativeKey: (e) => info.key(kind, e) } : null; },
 });
 keys.attach(godControl.routing);
+new MutationObserver(() => keys.giveKeys()).observe($('layer'), { childList: true });
+new MutationObserver(() => keys.giveKeys()).observe($('findbar'), { attributes: true, attributeFilter: ['hidden'] });
 
 window.addEventListener('beforeunload', (e) => { if (session.unsavedIds().length) e.preventDefault(); });
 

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.114
+God-mode stays on through pop-ups and questions, and the on-screen keyboard no longer goes away while query replace asks. Query replace has the rest of Emacs's keys (undo, edit the replacement, edit by hand). Agenda views can be written to files (C-x C-w, C-c a e), ~?~ shows the note of a flagged entry, and commands can start with a filter. M-s h highlights text, and searches can ignore spaces and accents. Selections, folded headings, lists and new drawers follow Emacs more closely, and typing over a selection with a folded heading in it leaves no hidden lines behind.
+Verified: against Emacs 30.1 (conformance 0.1.262), with the unit and browser tests of the changed areas.
+
 * 0.17.113
 The toolbar has Agenda and Commands buttons, and tabs can be hidden (Settings, Appearance). The agenda has its own undo, shows its entries in columns with sums for each day, and keeps the highlighted entry when you filter. Column view shows the entry at the cursor and those below it, or the whole file with C-u. Captures file, count and space entries as Emacs does, and C-u goes to a template's target. ~*Occur*~ lines can be edited, the list of tabs has Emacs's keys, and table formulas take B3. A clock running in a subheading is no longer credited to its parent.
 Verified: against Emacs 30.1 (conformance 0.1.260 and 0.1.261), with the unit and browser tests of the changed areas.

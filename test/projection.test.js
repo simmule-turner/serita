@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
+import { editEnd, lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 
 const TEXT = '* A\nbody\n* B\nb1\nb2\n* C\n';
 const p = project(TEXT, new Set([3, 4]), new Set([2]));
@@ -53,4 +53,15 @@ test('the place after the last line break is the end of the shown text', () => {
   const p = project('alpha\nzeta\n', new Set(), new Set());
   assert.equal(toShown(p, 11), 11);
   assert.equal(toShown(p, 10), 10);
+});
+
+test('the end of a text whose last line is folded is past what is hidden, and an edit over a whole folded line takes the hidden lines too', () => {
+  const text = '* A\nbody\n* B\nmore\n';
+  const p = project(text, new Set([1, 3]), new Set([0, 2]));
+  assert.equal(p.value, '* A...\n* B...\n');
+  assert.equal(toFull(p, p.value.length), text.length);
+  assert.equal(toShown(p, text.length), p.value.length);
+  assert.equal(editEnd(p, 0, 6), 8); // "* A..." and the line under it
+  assert.equal(editEnd(p, 7, 13), 17); // the last one, up to its line break
+  assert.equal(editEnd(p, 3, 6), 3); // the dots alone: the fold opens instead
 });

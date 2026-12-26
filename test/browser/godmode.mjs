@@ -60,7 +60,7 @@ await page.click('#godbtn');
 ok(await on(), 'the g button turns it on');
 await page.keyboard.press('g'); await page.keyboard.press('x');
 await page.waitForTimeout(400);
-ok(await visible('#findbar') && !(await on()), 'a question (M-x) turns god-mode off');
+ok(await visible('#findbar') && !(await visible('#godpad')), 'a question (M-x) puts the pad away');
 await page.keyboard.press('Escape');
 
 // Outline view: a command that needs a heading asks which.

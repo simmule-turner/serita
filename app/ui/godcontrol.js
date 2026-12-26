@@ -20,6 +20,7 @@ export function createGodControl({ els, store, targets, current, label, settings
   const god = createGod();
   const { editor, input } = els;
   let soft = false; // the on-screen keyboard is wanted while the pad is shown
+  let held = false; // a sheet or a question has the keys: god-mode is on, and its pad is away until they close
   const showCard = (next) => screen.cardFor(settings.card() ? next : []);
   const paint = () => { for (const t of targets()) t.paint(god.state().on); refresh(); };
   /** The pad's key that follows the cursor, or the tint: what it is while god-mode is on. */
@@ -43,6 +44,7 @@ export function createGodControl({ els, store, targets, current, label, settings
 
   /** God-mode is off (turned off here, or by Esc in the rules): clear what it showed and what it had half typed. */
   function teardown() {
+    held = false;
     for (const t of targets()) t.reset();
     screen.setOn(false);
     paint();
@@ -61,6 +63,29 @@ export function createGodControl({ els, store, targets, current, label, settings
     soft = raised; editor.inputMode = raised ? 'text' : 'none'; input.inputMode = raised ? 'text' : 'none';
     current().enter();
     if (raised) (current().id === 'text' ? editor : input).focus({ preventScroll: true });
+  }
+
+  /** A sheet or a question opened and takes the keys: what was half typed is dropped and the pad goes away; god-mode stays on. */
+  function hold() {
+    if (!god.state().on || held) return;
+    held = true;
+    god.cancel();
+    for (const t of targets()) t.reset();
+    screen.armed(false); screen.setOn(false, true);
+  }
+  /** The last sheet or question closed: the pad is back where it was, on the view in front, with the on-screen keyboard as it was. */
+  function release() {
+    if (!held) return;
+    held = false;
+    screen.setOn(true);
+    editor.inputMode = input.inputMode = soft ? 'text' : 'none';
+    paint();
+  }
+  /** After release(), once no other sheet opened at once: the view has the focus again. */
+  function settle() {
+    if (!god.state().on || held) return;
+    current().enter();
+    if (soft && current().id !== 'text') input.focus({ preventScroll: true });
   }
 
   /** One key from the keyboard or the pad, in the browser's names (a character, ArrowUp, Tab, Enter, Backspace, Escape). */
@@ -136,13 +161,16 @@ export function createGodControl({ els, store, targets, current, label, settings
       key: (e) => press(e.key, e.shiftKey && e.key.length > 1),
       canEnter: () => settings.emacsKeys() && !busy(),
       enter: () => setOn(true),
-      end: () => setOn(false),
+      hold,
+      release,
+      settle,
     },
     keyboard: {
       /** The input mode of the editor: no keyboard while the pad is shown, unless the pad's keyboard button asked for it. */
-      editorInputMode() { const shown = !els.pad.hidden; if (!shown) soft = false; return !shown || soft ? 'text' : 'none'; },
+      editorInputMode() { const shown = !els.pad.hidden || held; if (!shown) soft = false; return !shown || soft ? 'text' : 'none'; },
       /** The on-screen keyboard was put away. */
       closed() {
+        if (held) return; // a field of the sheet or the question had it
         if (soft) { soft = false; editor.inputMode = els.pad.hidden ? 'text' : 'none'; input.inputMode = 'none'; }
         if (els.pad.hidden && document.activeElement === editor) editor.blur();
       },
