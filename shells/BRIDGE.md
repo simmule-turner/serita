@@ -9,7 +9,7 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | Method | Args | Answer |
 | --- | --- | --- |
 | `hello` | | `{platform: "android", version, key, capabilities: {notify, links, clipboard, files: {available, reason?}}}`. The only request that needs no key. |
-| `fs.pickFolder` | | `{path: label}` or null if cancelled. The label is the folder's name (`Notes<2>` if taken); its files are `label/relative/path`. The grant survives restarts. |
+| `fs.pickFolder` | | `{path: label}` or null if canceled. The label is the folder's name (`Notes<2>` if taken); its files are `label/relative/path`. The grant survives restarts. |
 | `fs.pickFile` | `mode: "open" \| "save"`, `suggestedName?` | `{path: name}` or null. The file keeps its name here (`name<2>` if taken). |
 | `fs.read` | `path` | `{text, version}` or null. A file over 16 MB fails with `error`. |
 | `fs.readBytes` | `path` | `{base64}` or null. A file over 16 MB fails with `error`. |
@@ -19,6 +19,8 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `fs.remove` | `path` | null; a picked file is not deleted (`unavailable`); a folder is not deleted (`error`) |
 | `notify.schedule` | `id`, `at` (ms), `title`, `body?` | null; the same id replaces the earlier one; survives a restart of the phone |
 | `notify.cancel` | `id` | null |
+| `secrets.read` | | `{text, lost}`: the one text kept by `secrets.write`, or null when there is none. `lost` is true when something is kept but the phone's key no longer opens it. The page keeps its tokens and passwords here, as JSON. |
+| `secrets.write` | `text` | null; replaces the text. It is kept in a file encrypted (AES-256-GCM) with a key that the phone's Keystore made and holds, outside backups. |
 | `intents.take` | | `[{kind: "open", path}, {kind: "share", text}]`: what other apps handed to the shell since the last call, oldest first, and the queue is emptied. `open` is a file another app opened with Serita ("Open with"); its `path` is a picked file, as from `fs.pickFile`. `share` is text shared to Serita. |
 | `links.open` | `url` | null |
 | `clipboard.read` / `clipboard.write` | `text` | `{text}` / null |

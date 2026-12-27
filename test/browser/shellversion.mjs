@@ -12,7 +12,7 @@ for (const shell of [true, false]) {
   if (shell) {
     await page.addInitScript(() => {
       const caps = { notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true } };
-      window.SeritaAndroid = { post(json) { const { id, method } = JSON.parse(json); setTimeout(() => window.__seritaBridge.reply(id, true, method === 'hello' ? { platform: 'android', version: '0.17.52+shell.0.1.0', capabilities: caps } : method === 'intents.take' ? [] : null), 0); } };
+      window.SeritaAndroid = { post(json) { const { id, method } = JSON.parse(json); setTimeout(() => window.__seritaBridge.reply(id, true, method === 'hello' ? { platform: 'android', version: '0.17.52+shell.0.1.0', capabilities: caps } : method === 'secrets.read' ? { text: null, lost: false } : method === 'intents.take' ? [] : null), 0); } };
     });
   }
   await page.goto(`${base}/`);

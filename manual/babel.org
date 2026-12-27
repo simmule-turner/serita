@@ -11,7 +11,7 @@ C-c C-c on a ~#+begin_src emacs-lisp~ block asks first, then writes the value un
 
 C-c C-v e runs the block at the cursor, C-c C-v b every block of the file, C-c C-v s the blocks of the subtree, and C-c C-v k removes the results of the block (with a prefix, of every block).
 
-Settings, Emacs, Babel, Ask before running code turns the question off. A block with ~:eval query~ still asks; ~:eval no~ never runs; ~:eval never-export~ and ~:eval no-export~ keep the block from running when it is exported. A block that does not run says so in the message line.
+Settings, Emacs, Babel, Ask before running code turns the question off. A block with ~:eval query~ still asks; ~:eval no~ never runs; ~:eval never-export~ and ~:eval no-export~ keep the block from running when it is exported. A block that does not run says so in the message line. The answer is for the block and the Lisp in its header arguments; a block it calls asks by itself.
 #+CINDEX: confirmation
 #+CINDEX: :eval
 
@@ -50,7 +50,7 @@ A result of ten or more lines goes in an example block. A table becomes an Org t
 #+CINDEX: :exports
 
 ** Tangle
-~:tangle yes~ writes the block to a file beside this one with the extension of its language (~notes.org~ gives ~notes.el~); ~:tangle name.el~ names the file, and ~:tangle no~ leaves the block out. ~:comments link~ adds a link back to the heading above each block, and ~:comments org~ the heading or the text before the block.
+~:tangle yes~ writes the block to a file beside this one with the extension of its language (~notes.org~ gives ~notes.el~); ~:tangle name.el~ names the file, and ~:tangle no~ leaves the block out. An existing file is replaced after a question, unless it still holds what the last tangling wrote. ~:comments link~ adds a link back to the heading above each block, and ~:comments org~ the heading or the text before the block.
 #+CINDEX: :tangle
 #+CINDEX: :comments
 #+FINDEX: org-babel-tangle

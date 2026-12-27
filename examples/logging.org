@@ -3,6 +3,16 @@
 #+STARTUP: lognotedone logdrawer lognoterepeat
 #+CATEGORY: log
 
+By touch, in the Outline view:
+|------------------+--------------------------------------------|
+| To               | Tap                                        |
+|------------------+--------------------------------------------|
+| finish a task    | the word TODO, then type the note and Save |
+| change a date    | the title, the date, a day, then Set       |
+| take a date away | the title, the date, then Remove           |
+| clock in or out  | the title, then Clock in or Clock out      |
+|------------------+--------------------------------------------|
+
 * TODO Write the report
 SCHEDULED: <2026-12-01 Tue>
 Press C-c C-t to finish it: you are asked for a closing note. Press C-c C-s and pick another date: with lognotereschedule a note is asked for too; save it empty to log the line alone, or Skip to log nothing.

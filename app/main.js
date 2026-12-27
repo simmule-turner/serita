@@ -4,6 +4,7 @@
 import { createBrowserInterface } from './interface/browser.js';
 import { connectBridge } from './interface/bridge.js';
 import { createNativeInterface } from './interface/native.js';
+import { browserSecrets, shellSecrets } from './ui/secret-store.js';
 import { MANUALS } from '../core/manuals.js';
 import { createSession, ReadOnlyError } from './ui/session.js';
 import { moveMarker } from '../core/textchange.js';
@@ -147,7 +148,7 @@ import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
 import { decorations, emphasisOf, inlineNodes, display as scriptDisplay } from './ui/inline.js';
 import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
-import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt } from '../core/babel.js';
+import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt, sha1 } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
 import { indentLisp } from '../core/lisp-indent.js';
 import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DEFAULT_FORMAT as WEATHER_FORMAT } from '../core/weather.js';
@@ -197,9 +198,10 @@ function put(sheet, ...kids) {
   for (const b of sheet.querySelectorAll('button')) if (b.textContent === 'Cancel') b.classList.add('cancel');
 }
 
-const config = createConfig(localStorage);
-const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine, log: (t) => dlog(t, 'github') });
 const bridge = await connectBridge(window);
+const vault = bridge ? await shellSecrets({ call: bridge.call, store: localStorage }) : browserSecrets(localStorage); // the tokens and passwords
+const config = createConfig(localStorage, vault);
+const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine, log: (t) => dlog(t, 'github') });
 const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
 app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
 app.storage = withSetups(app.storage, { report: (what) => setupProblem(what), updated: () => render() }); // a file comes with the #+SETUPFILE: files it names
@@ -244,8 +246,8 @@ todoStatisticsFrom(() => {
   const v = setting('org-provide-todo-statistics') || 't';
   return { hierarchical: setting('org-hierarchical-todo-statistics') !== 'nil', provide: ['t', 'nil', 'all-headlines'].includes(v) ? v : v.split(/\s+/), column: tagsColumn() };
 });
-/** The view a new buffer opens in: the one chosen last. */
-const newView = () => (setting('view.mode') === 'outline' ? 'outline' : 'text');
+/** The view a buffer opens in: the one chosen last, Outline until one is. An empty new buffer opens as text (app/ui/session.js), since the Outline view has nothing to tap there. */
+const newView = () => (setting('view.mode') === 'text' ? 'text' : 'outline');
 /** The view of a buffer: each keeps its own. A source edit buffer and one that is not Org are always drawn as text. */
 const viewMode = (id = shownId) => { const b = session?.state().buffers.find((x) => x.id === id); return (b?.view ?? newView()) === 'outline' && !babelUI?.inEdit(id) && (b?.mode ?? 'org') === 'org' ? 'outline' : 'text'; };
 /** The major mode of the shown buffer; the Outline view and Org's folding belong to Org buffers only. */
@@ -280,12 +282,13 @@ const THEMES = ['system', 'light', 'dark'];
 const theme = () => (THEMES.includes(setting('view.theme')) ? setting('view.theme') : 'system');
 const colorMeta = (mode) => { const n = Object.keys(colorsOf(mode)).length; return n === 0 ? 'Default' : `${n} changed`; };
 const colorsOf = (mode) => savedColors(setting(`view.colors.${mode}`));
-const applyColors = () => {
-  let el = document.getElementById('user-colors');
-  if (!el) { el = document.createElement('style'); el.id = 'user-colors'; document.head.append(el); }
-  el.textContent = colorStyle(colorsOf('light'), colorsOf('dark'));
+/** Draws the theme and the person's colors (app/look.js), and keeps them for the next start, which needs them before this file has loaded. */
+const applyTheme = () => {
+  const look = { theme: theme(), css: colorStyle(colorsOf('light'), colorsOf('dark')) };
+  globalThis.seritaLook(look.theme, look.css);
+  const kept = JSON.stringify(look);
+  if (localStorage.getItem('serita.look') !== kept) localStorage.setItem('serita.look', kept);
 };
-const applyTheme = () => { document.documentElement.dataset.theme = theme() === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme(); applyColors(); };
 const FONTS = { monospace: 'ui-monospace, Menlo, Consolas, monospace', 'sans-serif': 'system-ui, sans-serif', serif: 'ui-serif, Georgia, serif', system: 'system-ui, sans-serif' };
 const fontChoice = () => setting('view.font') ?? 'monospace';
 const fontFamily = () => FONTS[fontChoice()] ?? `"${fontChoice().replace(/["\\]/g, '')}", monospace`;
@@ -1997,7 +2000,7 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
 // ---- Sample documents -----------------------------------------------------------------------------
 
 const SAMPLES = [
-  ['contents', 'Examples contents', 'Every example, linked'], ['guide', 'Examples guide', 'All examples here'],
+  ['first-steps', 'First steps', 'Start here'], ['contents', 'Examples contents', 'Every example, linked'], ['guide', 'Examples guide', 'All in one document'],
   ['weekly-review', 'Weekly review', 'Agenda for a week'], ['habits', 'Habits', 'Habit graph in the agenda'], ['outline', 'Outline and folding', 'TAB, S-TAB'], ['dates', 'Dates and repeaters', 'Schedule, deadline'],
   ['alerts', 'Alerts', 'Timer, appointments, effort'], ['clocking', 'Clocking and effort', 'Clock in, out'], ['project', 'A project with clocking', 'Tasks and time'], ['capture', 'Capture', 'Templates and a target'],
   ['refile-archive', 'Refile and archive', 'Move and archive'], ['search-replace', 'Find and replace', 'C-s, M-%'],
@@ -2007,10 +2010,11 @@ const SAMPLES = [
   ['editing', 'Editing cookbook', 'Headings, lists, tables'], ['vcards', 'Contacts as vCards', 'Export, flat and tree'], ['holidays', 'Holidays', 'A month of holidays'], ['plots', 'Plotting a table', 'C-c " g'],
 ];
 
-/** The catalog (contents, guide) first, then the other examples by file name. */
+/** First steps and the contents, then the other examples by file name, then the guide, which holds them all. */
 function sampleOrder() {
-  const first = ['contents', 'guide'];
-  return [...first.map((f) => SAMPLES.find(([n]) => n === f)), ...SAMPLES.filter(([n]) => !first.includes(n)).sort((a, b) => (`${a[0]}.org` < `${b[0]}.org` ? -1 : 1))];
+  const first = ['first-steps', 'contents'];
+  const find = (f) => SAMPLES.find(([n]) => n === f);
+  return [...first.map(find), ...SAMPLES.filter(([n]) => !first.includes(n) && n !== 'guide').sort((a, b) => (`${a[0]}.org` < `${b[0]}.org` ? -1 : 1)), find('guide')];
 }
 
 /** The list of examples. Returns the chosen file, or undefined. */
@@ -2018,7 +2022,7 @@ function askSample() {
   return panel((sheet, close) => {
     put(sheet, h('h2', {}, 'Sample documents'),
       h('p', {}, 'Open one to try Serita. It opens as a new tab and is saved only if you save it.'),
-      h('div', { class: 'list' }, sampleOrder().map(([file, label, hint], i) => h('button', { class: i === 2 ? 'item sample-first' : 'item', onclick: () => close(file) }, h('span', {}, `${file}.org`), h('span', { class: 'meta' }, `${i < 2 ? hint : label} ›`)))),
+      h('div', { class: 'list' }, sampleOrder().map(([file, label, hint], i) => h('button', { class: i === 2 ? 'item sample-first' : 'item', onclick: () => close(file) }, h('span', {}, `${file}.org`), h('span', { class: 'meta' }, `${i < 2 || file === 'guide' ? hint : label} ›`)))),
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Start empty')));
   });
 }
@@ -2637,13 +2641,14 @@ async function setup(p) {
     put(sheet, h('h2', {}, def.title),
       ...inputs.map(([key, input], i) => h('div', {}, h('label', {}, def.fields[i][1]), input)),
       h('div', {}, h('label', {}, def.secret[1]), secret),
-      h('p', {}, 'Stored in this browser, on this device only.'),
+      h('p', {}, bridge ? `The ${def.secret[1].toLowerCase()} is kept in this phone's secure storage.` : 'Stored in this browser, on this device only.'),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
           if (!(await ask(`Reset ${def.title}?`, `The ${def.title} settings and the saved ${def.secret[1].toLowerCase()} are removed.`, [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, primary: true }]))) return;
           config.update({ settings: Object.fromEntries(def.fields.map(([k]) => [k, ''])), secrets: { [def.secret[0]]: '' } });
-          await rebuild(); await updatePending(); message(`${def.title} reset`); close(true);
+          try { await config.stored(); await rebuild(); await updatePending(); message(`${def.title} reset`); } catch (e) { failure(e); }
+          close(true);
         } }, 'Reset'),
         h('button', { class: 'primary', onclick: async () => {
           // A token never has spaces or line breaks; they come from copying, and the browser refuses to send them.
@@ -2651,7 +2656,7 @@ async function setup(p) {
           if (p === 'github' && /[^\x21-\x7e]/.test(secretValue)) { message('The token has characters a GitHub token never contains; paste it again', true); return; }
           if (p === 'webdav') { const u = inputs.find(([k]) => k === 'webdav.url')[1].value.trim(); if (u !== '' && !isSecureUrl(u)) { message('Server address must start with https://', true); return; } }
           config.update({ settings: Object.fromEntries(inputs.map(([k, i]) => [k, i.value.trim()])), secrets: secretValue ? { [def.secret[0]]: secretValue } : {} });
-          try { await rebuild(); await updatePending(); message(config[`${p}Ready`]() ? `${def.title} set up` : `${def.title} needs every field before it can be used`); } catch (e) { failure(e); }
+          try { await rebuild(); await updatePending(); await config.stored(); message(config[`${p}Ready`]() ? `${def.title} set up` : `${def.title} needs every field before it can be used`); } catch (e) { failure(e); }
           close(true);
         } }, 'Save')));
   });
@@ -2774,9 +2779,10 @@ async function syncingSheet() {
         h('button', { class: 'danger', onclick: async () => {
           if (!(await ask('Reset Syncing?', 'The addresses and the saved login are removed. Items already on the server stay until you sync again.', [{ label: 'Cancel', value: false }, { label: 'Reset', value: true, primary: true }]))) return;
           config.update({ settings: { 'sync.calendar': '', 'sync.contacts': '', 'sync.webdav': '', 'sync.username': '', 'sync.back': '', 'sync.ahead': '' }, secrets: { 'sync.password': '' } });
-          message('Syncing reset'); close(true);
+          try { await config.stored(); message('Syncing reset'); } catch (e) { failure(e); }
+          close(true);
         } }, 'Reset'),
-        h('button', { class: 'primary', onclick: () => { try { save(); } catch (e) { message(e.message, true); return; } message('Syncing saved'); close(true); } }, 'Save')));
+        h('button', { class: 'primary', onclick: async () => { try { save(); } catch (e) { message(e.message, true); return; } try { await config.stored(); message('Syncing saved'); } catch (e) { failure(e); } close(true); } }, 'Save')));
   });
 }
 
@@ -2803,7 +2809,7 @@ async function settings() {
         bridge
           ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
           : h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
-        h('p', { class: 'note' }, 'Tokens and passwords are stored on this device.'));
+        h('p', { class: 'note' }, bridge ? 'Tokens and passwords are kept in this phone\'s secure storage.' : 'Tokens and passwords are stored on this device.'));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
       const fill = () => {
@@ -3346,6 +3352,7 @@ $('import-file').addEventListener('change', async (ev) => {
     config.replaceAll(result);
     await rebuild();
     await updatePending();
+    await config.stored();
     message(`Settings imported (${Object.keys(result.settings).length + Object.keys(result.secrets).length})`);
   } catch (e) { failure(e); }
 });
@@ -3499,7 +3506,8 @@ const babelUI = createBabel({ runLisp, h, panel, put, message, failure, session,
   baseName: (b) => (b.name ?? b.title).replace(/^[a-z]+:/, '').replace(/^.*\//, ''),
   targetName: async (b, file) => { if (!b.name) throw new Error('Save the buffer to a file before tangling'); const { provider, path } = parseName(b.name); return formatName(provider, (path.includes('/') || provider !== 'device' ? path.slice(0, path.lastIndexOf('/') + 1) : await tangleFolder(path)) + file); },
   read: (name) => app.storage.read(name),
-  write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // tangling replaces the file, as Emacs does
+  writeTangled: (outs) => writeTangled(outs),
+  write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // detangling: the code goes back into its source file
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p), placeLine: (n) => placeCursor(n), showText: (title, text) => showText(title, text), fullName: (n) => fileNameOf(n),
   region: () => regionSpan() });
 const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
@@ -4671,6 +4679,22 @@ async function runCustomAgenda(command) {
 }
 /** What the echo area says after a view went to a file. */
 const wroteView = { org: 'Org file written to', ics: 'iCalendar file written to', text: 'Plain text written to' };
+/** What the last tangling wrote to a file, by its name: a file that still holds that is replaced without a question. */
+const TANGLED = 'serita.tangled';
+/** Writes tangled files: [{ file, name, text }]. One question comes first when some of them exist and hold something else than the last tangling wrote. Returns whether they were written. */
+async function writeTangled(outs) {
+  const known = JSON.parse(localStorage.getItem(TANGLED) ?? '{}');
+  for (const o of outs) o.there = await app.storage.read(o.name);
+  const others = outs.filter((o) => o.there && o.there.text !== o.text && known[o.name] !== sha1(o.there.text)).map((o) => `‘${shortName(o.name)}’`);
+  if (others.length && !(await ask('Overwrite', `${others.length > 1 ? 'Files' : 'File'} ${others.join(', ')} ${others.length > 1 ? 'exist' : 'exists'}; overwrite?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) return false;
+  for (const o of outs) {
+    const r = await app.storage.write(o.name, o.text, o.there ? { baseVersion: o.there.version } : undefined);
+    if (r?.ok === false) throw new Error(`Could not write ${o.file}`);
+    delete known[o.name]; known[o.name] = sha1(o.text); // the newest last
+  }
+  localStorage.setItem(TANGLED, JSON.stringify(Object.fromEntries(Object.entries(known).slice(-200))));
+  return true;
+}
 /** Writes views to files, after one question when some of them exist: [{ name, text, as }]. Returns whether they were written. */
 async function writeViews(outs) {
   const there = [];
@@ -12267,6 +12291,7 @@ async function startSession() {
   // The files were opened from their saved copies; storage is looked at now, without holding anything up.
   for (const b of session.state().buffers) if (b.name) checkChanged(b.id);
   message(r.skipped.length ? `Could not reopen ${r.skipped.join(', ')}` : r.opened > 0 ? 'Reopened your files' : 'Welcome to Serita', r.skipped.length > 0);
+  if (vault.problem) message(vault.problem, true);
 }
 applyTheme(); // the colors are set before any file is read
 await startSession();

@@ -168,10 +168,9 @@ export function createBabel(d) {
     try {
       const files = await babel.tangle(b.text, d.baseName(b), ctx());
       if (!files.length) { message('No code blocks to tangle'); return; }
-      for (const [file, text] of files) {
-        const r = await d.write(await d.targetName(b, file), text);
-        if (r?.ok === false) throw new Error(`Could not write ${file}`);
-      }
+      const outs = [];
+      for (const [file, text] of files) outs.push({ file, name: await d.targetName(b, file), text });
+      if (!(await d.writeTangled(outs))) { message('Canceled'); return; }
       message(files.length === 1 ? `Tangled 1 file: ${files[0][0]}` : `Tangled ${files.length} files`);
     } catch (e) { failure(e); }
   }

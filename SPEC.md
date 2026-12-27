@@ -150,7 +150,7 @@ Source blocks follow the guide's Working with Source Code chapter. Two languages
 5. Dynamic scope for `defvar` variables, lexical scope elsewhere. Tail calls are not required; a depth limit raises a clean error.
 6. No file, process or network functions. File access goes through the app interface and the user's grant.
 
-**Safety.** Evaluation of a block asks for confirmation the first time, per block or per file as the user chooses, and never runs on open. A document from elsewhere is untrusted until the user says otherwise. The same rule covers `:var` references that evaluate code and Lisp in table formulas.
+**Safety.** Evaluation of a block asks for confirmation the first time, per block or per file as the user chooses, and never runs on open. A document from elsewhere is untrusted until the user says otherwise. The same rule covers `:var` references that evaluate code. Lisp in table formulas and macros runs in an interpreter that only computes values, so it does not ask.
 
 ## 8. Info reader and help
 

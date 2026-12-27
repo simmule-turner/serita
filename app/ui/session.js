@@ -15,6 +15,8 @@ import { fileReadOnly } from '../../core/filevars.js';
 import { currentFile, ownText } from '../../core/setupfile.js';
 
 export const SCRATCH = '*scratch*';
+/** A buffer with nothing in it yet opens in the Text view, where it can be typed; any other opens in the view chosen last. */
+const firstView = (text) => (text === '' ? 'text' : undefined);
 
 /** What a change to a read-only buffer raises; the app shows its message, as Emacs's echo area does. */
 export class ReadOnlyError extends Error {}
@@ -141,7 +143,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     newScratch(name = null, text = '') {
       const id = nextId++;
       const title = name ?? scratchTitle(id);
-      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(null, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      buffers = [...buffers, { id, name: null, title, text, saved: text, version: null, view: firstView(text), folds: text ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(null, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
       current = id;
       changed();
       return id;
@@ -166,7 +168,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     /** Opens a file that does not exist yet as an unsaved buffer. */
     createFile(name, text) {
       const id = nextId++;
-      buffers = [...buffers, { id, name, text, saved: '', version: null, folds: chooseMode(name, text) === 'org' ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
+      buffers = [...buffers, { id, name, text, saved: '', version: null, view: firstView(text), folds: chooseMode(name, text) === 'org' ? startupFolds(text, { openArchived: openArchived() }) : {}, mode: chooseMode(name, text), undo: [], redo: [], group: false, at: 0, readOnly: fileReadOnly(text) }];
       changed();
       return id;
     },

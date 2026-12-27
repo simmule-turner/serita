@@ -1,7 +1,8 @@
 // Settings kept on this device: plain settings and secrets (tokens, passwords), as two flat
 // maps of string to string. The names match the settings file (core/settings-file.js).
-// In the browser both live in the browser's own storage for this site, which is stated on the setup screen.
+// The settings live in the page's own storage; where the secrets live is app/ui/secret-store.js, and the setup screen says which.
 
+import { browserSecrets } from './secret-store.js';
 import { EDIT_ROWS } from '../../core/edit-rows.js';
 import { RULES } from '../../core/agenda-rules.js';
 import { EXPORT_VARS } from '../../core/export-vars.js';
@@ -10,8 +11,9 @@ export const SECRET_KEYS = Object.freeze(['github.token', 'webdav.password', 'sy
 
 /**
  * @param {{ getItem(k: string): string|null, setItem(k: string, v: string): void }} store
+ * @param {ReturnType<typeof browserSecrets>} [vault] where the secrets are kept
  */
-export function createConfig(store) {
+export function createConfig(store, vault = browserSecrets(store)) {
   const load = (k) => {
     const raw = store.getItem(k);
     return raw === null ? {} : JSON.parse(raw);
@@ -22,29 +24,31 @@ export function createConfig(store) {
   return {
     onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     settings: () => load('serita.settings'),
-    secrets: () => load('serita.secrets'),
+    secrets: () => vault.all(),
+    /** Resolves when the last change of the secrets is stored; rejects when it could not be. */
+    stored: () => vault.stored(),
     /** Sets values from a map; an empty string removes the key. */
     update({ settings = {}, secrets = {} }) {
       const s = { ...load('serita.settings'), ...keep(settings, SETTING_KEYS) };
-      const x = { ...load('serita.secrets'), ...keep(secrets, SECRET_KEYS) };
+      const x = { ...vault.all(), ...keep(secrets, SECRET_KEYS) };
       for (const m of [s, x]) for (const k of Object.keys(m)) if (m[k] === '') delete m[k];
       store.setItem('serita.settings', JSON.stringify(s));
-      store.setItem('serita.secrets', JSON.stringify(x));
+      if (Object.keys(secrets).length > 0) vault.set(x);
       changed();
     },
     /** Replaces everything, as an import does. */
     replaceAll({ settings, secrets }) {
       store.setItem('serita.settings', JSON.stringify(keep(settings, SETTING_KEYS)));
-      store.setItem('serita.secrets', JSON.stringify(keep(secrets, SECRET_KEYS)));
+      vault.set(keep(secrets, SECRET_KEYS));
       changed();
     },
     githubReady() {
       const s = load('serita.settings');
-      return !!(s['github.owner'] && s['github.repo'] && load('serita.secrets')['github.token']);
+      return !!(s['github.owner'] && s['github.repo'] && vault.all()['github.token']);
     },
     webdavReady() {
       const s = load('serita.settings');
-      return !!(s['webdav.url'] && s['webdav.username'] && load('serita.secrets')['webdav.password']);
+      return !!(s['webdav.url'] && s['webdav.username'] && vault.all()['webdav.password']);
     },
   };
 }

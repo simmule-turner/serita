@@ -1,11 +1,12 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.119';
+const VERSION = '0.17.120';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
   'index.html',
   'app.css',
+  'app/look.js',
   'manifest.webmanifest',
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -28,6 +29,7 @@ const FILES = [
   'app/storage/webdav.js',
   'app/storage/xml.js',
   'app/ui/config.js',
+  'app/ui/secret-store.js',
   'app/ui/dom.js',
   'app/ui/find.js',
   'app/ui/inline.js',
@@ -141,6 +143,7 @@ const FILES = [
   'core/images.js',
   'examples/clocking.org',
   'examples/guide.org',
+  'examples/first-steps.org',
   'examples/diagrams/overview.png',
   'examples/data/meeting-notes/agenda.pdf',
   'examples/data/meeting-notes/whiteboard.jpg',

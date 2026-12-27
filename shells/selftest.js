@@ -16,6 +16,14 @@ export async function selftest(call, say, { folderName } = {}) {
     await call('clipboard.write', { text: 'serita héllo' });
     check('clipboard round trip', (await call('clipboard.read')).text === 'serita héllo');
   });
+  await attempt('secrets', async () => {
+    const kept = await call('secrets.read');
+    check('the saved passwords can be read', kept.lost === false);
+    if (kept.lost) return;
+    const text = kept.text ?? '{}'; // what is there is written back as it was, so the test loses nothing
+    await call('secrets.write', { text });
+    check('and come back after a write', (await call('secrets.read')).text === text);
+  });
   let folder = null;
   await attempt('pick folder', async () => {
     say('choose a folder in the picker (use an empty one for the test)');

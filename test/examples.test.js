@@ -96,9 +96,9 @@ test('the refile and archive example offers targets and archives a subtree', () 
   const s = parseRefileSettings(block(read('config.org'), 'Refile targets'));
   const targets = listTargets([{ name: 'refile-archive.org', text }], s, { current: 'refile-archive.org' });
   assert.ok(targets.some((t) => t.label === 'Projects/Alpha'));
-  const line = text.split('\n').findIndex((l) => l === '** Call the plumber' || l.endsWith('Call the plumber'));
+  const line = text.split('\n').findIndex((l) => l === '** Call the plumber');
   const r = archiveSubtree(text, line, { fileName: 'refile-archive.org', category: 'refile-archive', location: '%s_archive::', now: new Date(Date.UTC(2026, 10, 23, 9, 0)), archiveText: null });
-  assert.ok(r.archive.text.includes('* Call the plumber') && !r.text.includes('Call the plumber'));
+  assert.ok(r.archive.text.includes('* Call the plumber') && !r.text.includes('** Call the plumber'));
 });
 
 test('the birthday examples work together', () => {

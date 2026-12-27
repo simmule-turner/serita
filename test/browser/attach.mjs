@@ -1,5 +1,5 @@
 // Attachments in headless Chrome: a WebDAV server answered by the test holds the org file and the attachments.
-import { start } from './harness.mjs';
+import { start, showView } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -52,7 +52,7 @@ await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const b = (name) => sheet.getByRole('button', { name, exact: true });
 const said = () => page.locator('#message').innerText();
-const settings = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'webdav.url': 'https://dav.test/dav/', 'webdav.username': 'me', ...v })), s); await page.reload(); await page.waitForSelector('.tab.current'); };
+const settings = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'webdav.url': 'https://dav.test/dav/', 'webdav.username': 'me', ...v })), s); await page.reload(); await page.waitForSelector('.tab.current'); if (s['view.mode']) await showView(page, s['view.mode']); };
 await page.evaluate(() => localStorage.setItem('serita.secrets', JSON.stringify({ 'webdav.password': 'pw' })));
 const OLD = '8de8ca1c-c362-4a74-a3af-278ed5dac015';
 files.set(`data/8d/${OLD}/old.txt`, Buffer.from('legacy file'));
@@ -156,6 +156,7 @@ ok(true, 'following [[attachment:note.org]] opens the file as a buffer');
 // o opens a file Emacs edits in the app, in the Text view; a picture goes to the browser with its own type
 const home = async () => { await page.locator('.tab .title', { hasText: /(^|:)n\.org/ }).first().click(); };
 await home();
+await page.locator('.tab', { hasText: 'note.org' }).locator('button').last().click(); // a tab that is open keeps its view, so it is opened anew below
 await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
 await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });

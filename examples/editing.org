@@ -4,6 +4,19 @@
 A cookbook for the edits you make all day: change a heading's level, move it, tick a box, sort a list, tidy a table, move a column of text, repeat an edit.
 Each section shows the text before the key and after it. In the Before of the heading sections the cursor is on the third line; the other sections say where it goes.
 
+To try a Before, open it in a tab of its own: put the cursor in it and press C-c ', or in the Outline view tap it, then Edit code. Abandon leaves the example as it was.
+
+By touch, in the Outline view, on headings and lists of your own (~first-steps.org~ has some):
+|------------------------------+---------------------------------------------|
+| To                           | Tap                                         |
+|------------------------------+---------------------------------------------|
+| promote or demote a subtree  | the heading's title, then Promote or Demote |
+| move a subtree               | the heading's title, then Move up           |
+| tick a checkbox              | the box                                     |
+| sort a list                  | an item's text, Sort, then Alphabetically   |
+| make an item a child         | an item's text, then Indent                 |
+|------------------------------+---------------------------------------------|
+
 C-x on a keyboard stays cut, so keys that start with C-x are typed in god-mode: Esc turns it on, x is C-x, and Esc again goes back to typing. The last sections give those keys in brackets; ~god-mode.org~ has more.
 
 * Promote a heading

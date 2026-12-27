@@ -1,17 +1,18 @@
 #+TITLE: Serita examples
 # CC0 1.0: public domain.
 
-Each file shows one part of Serita with text to try. Open one from Menu, Sample documents, change it, and press the keys named in it. A sample opens as a new tab and is saved only if you save it.
+Each file shows one part of Serita with text to try. Open one from Files, Sample documents, change it, and press the keys named in it. A sample opens as a new tab and is saved only if you save it.
 
 Where a section shows a Before and an After, the After is what Serita writes for that Before, and a test in the project checks it. The other files are working documents: agenda files, a capture target, a settings file.
 
 A link in this list opens the example. =guide.org= puts every example into one reference document: save it next to the examples and export it (C-c C-e).
 
 * Getting started
-Move around a file, follow links and find text.
+Start with first-steps.org. Then move around a file, follow links and find text.
 
 | File                                            | Title                              | What it shows                                               |
 |-------------------------------------------------+------------------------------------+-------------------------------------------------------------|
+| [[file:first-steps.org][first-steps.org]]       | First steps                        | Nine short steps by touch: start here.                      |
 | [[file:outline.org][outline.org]]               | Outline and folding                | Fold and unfold headings with TAB and S-TAB.                |
 | [[file:editing.org][editing.org]]               | Editing headings, lists and tables | Promote, demote, move, tick, sort and align.                |
 | [[file:links.org][links.org]]                   | Links, footnotes and emphasis      | Follow, insert and store links; footnotes; bold and italic. |

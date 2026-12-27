@@ -21,6 +21,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private val worker = Executors.newSingleThreadExecutor()
     private val storage = Storage(activity)
     private val notifier = Notifier(activity)
+    private val secrets = Secrets(activity.noBackupFilesDir)
     private val incoming = ArrayList<JSONObject>()
 
     /**
@@ -66,6 +67,8 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "fs.remove" -> { storage.remove(a.getString("path")); "null" }
         "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null, a.optBoolean("alarm")); "null" }
         "notify.cancel" -> { notifier.cancel(a.getString("id")); "null" }
+        "secrets.read" -> secrets.read().let { JSONObject().put("text", it.text ?: JSONObject.NULL).put("lost", it.lost) }.toString()
+        "secrets.write" -> { secrets.write(a.getString("text")); "null" }
         "intents.take" -> take().toString()
         "links.open" -> { openLink(a.getString("url")); "null" }
         "clipboard.read" -> JSONObject().put("text", onMain { clipboardText() }).toString()

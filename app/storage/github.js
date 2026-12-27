@@ -7,6 +7,7 @@
 
 import { CapabilityUnavailable, NetworkUnavailable } from '../interface/contract.js';
 import { fetchWithin } from './timeout.js';
+import { insidePath } from '../../core/names.js';
 
 const API_VERSION = '2026-03-10';
 
@@ -35,7 +36,7 @@ const base64ToUtf8 = (b64) => {
   const s = atob(b64);
   return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
 };
-const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
+const encodePath = (path) => insidePath(path).split('/').map(encodeURIComponent).join('/');
 const defaultMessage = (path, kind) => `${kind === 'create' ? 'Create' : kind === 'delete' ? 'Delete' : 'Update'} ${path}`;
 
 /**

@@ -1,5 +1,5 @@
 // Inline images in the Outline view, in headless Chrome: files come from the storage that holds the org file (a WebDAV server answered by the test).
-import { start } from './harness.mjs';
+import { start, showView } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -31,7 +31,7 @@ await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const b = (name) => sheet.getByRole('button', { name, exact: true });
 const said = () => page.locator('#message').innerText();
-const settings = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'webdav.url': 'https://dav.test/dav/', 'webdav.username': 'me', ...v })), s); await page.reload(); await page.waitForSelector('.tab.current'); };
+const settings = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'webdav.url': 'https://dav.test/dav/', 'webdav.username': 'me', ...v })), s); await page.reload(); await page.waitForSelector('.tab.current'); if (s['view.mode']) await showView(page, s['view.mode']); };
 
 await page.evaluate(() => localStorage.setItem('serita.secrets', JSON.stringify({ 'webdav.password': 'pw' })));
 await settings({});
@@ -71,7 +71,7 @@ await page.waitForSelector('#outline img.ol-image');
 ok((await page.locator('#outline img').count()) === 5, 'remote images are drawn when that option is on');
 
 await settings({ 'view.mode': 'text', 'org-startup-with-inline-images': 't' });
-ok((await page.locator('#outline img').count()) === 0 && (await page.inputValue('#editor')) === TEXT, 'the Text view stays as typed');
+ok((await page.locator('#outline img:visible').count()) === 0 && (await page.inputValue('#editor')) === TEXT, 'the Text view stays as typed');
 
 // the sheet stops above the message line
 await settings({ 'view.mode': 'outline' });

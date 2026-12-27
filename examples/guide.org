@@ -5,10 +5,13 @@
 
 This guide puts every example file into one document, so the whole set can be read, searched and exported together (C-c C-e). Each part below is the example itself, included from its file with =#+INCLUDE=; change an example and the next export shows the change.
 
-The examples have to be in the same folder as this file. In the sample list they are separate documents; the guide is for a folder you keep them in.
+Opened from Sample documents, it exports as it is. If you save it, keep the examples in the same folder.
 
 * Getting started
 Move around a file, follow links and find text.
+
+** First steps
+#+INCLUDE: "first-steps.org" :lines "3-" :minlevel 3
 
 ** Outline and folding
 #+INCLUDE: "outline.org" :lines "3-" :minlevel 3

@@ -1,6 +1,12 @@
 #+TITLE: Weekly review
-# CC0 1.0: public domain. Open View, Agenda, Week, and go to the week of 2026-11-23: scheduled work, deadlines and a repeating task show by day.
+# CC0 1.0: public domain.
 #+CATEGORY: review
+
+A week of work, to see in the agenda:
+1. Save this file: tap Save, change untitled.org to weekly-review.org, and tap Save.
+2. Tap Agenda, scroll down to To this file and tap it, then tap Week or day.
+3. The dates here are in the week of 2026-11-23. Tap Calendar, go back to November 2026, tap 23, then Agenda, then Week.
+4. Scheduled work, a deadline and a repeating task show by day. Tap one to go to it.
 
 * TODO Plan the week
 SCHEDULED: <2026-11-23 Mon 09:00>

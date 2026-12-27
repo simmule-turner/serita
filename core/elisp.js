@@ -143,7 +143,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage: 
     return 0;
   };
 
-  const FUNCS = {
+  const FUNCS = { __proto__: null, // a name every object has, such as constructor, is no function
     ...makeLib({ callFn: (f, a) => callFn(f, a), folding: () => folding() }),
     'find-file': (n) => { const name = str(n); if (!files.has(name)) throw new NeedFile(name); buf = { text: files.get(name), pt: 1 }; match = null; visiting = name; return null; },
     'org-find-olp': (path, thisBuffer) => {
@@ -352,7 +352,7 @@ export function makeLisp(forms, { now = localNow, files = new Map(), onMessage: 
     return fail('void-function', fn);
   };
   const errorParts = (e) => { if (e.cond !== undefined) return [{ sym: e.cond }, ...(e.data ?? [])]; const m = String(e.message); const i = m.indexOf(' '); return i < 0 ? [{ sym: m }] : [{ sym: m.slice(0, i) }, m.slice(i + 1)]; };
-  const SPECIAL = {
+  const SPECIAL = { __proto__: null,
     quote: (a) => datum(a[0]), progn: (a, env) => evalBody(a, env),
     if: (a, env) => (truthy(ev(a[0], env)) ? ev(a[1], env) : evalBody(a.slice(2), env)),
     when: (a, env) => (truthy(ev(a[0], env)) ? evalBody(a.slice(1), env) : null), unless: (a, env) => (truthy(ev(a[0], env)) ? null : evalBody(a.slice(1), env)),

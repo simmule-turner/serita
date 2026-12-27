@@ -50,6 +50,12 @@ export function importIcs(text) {
   return out.join('');
 }
 
+/**
+ * Text someone else wrote stays text: a zero width space, Org's escape character, goes before what would make a heading, a block or another keyword line, a drawer or a
+ * Lisp expression the agenda runs.
+ */
+const guarded = (s) => s.replace(/^(\*+[ \t]|[ \t]*#\+|[ \t]*:[\w-]+:[ \t]*$|%%\()/gm, '\u200b$1').replace(/<%%\(/g, '<\u200b%%(');
+
 function heading({ kind, list }) {
   const get = (n) => list.find((p) => p.name === n);
   const val = (n) => { const p = get(n); return p ? unescape(p.value) : ''; };
@@ -60,7 +66,7 @@ function heading({ kind, list }) {
   const stamp = (w, r = '') => `<${date(w)}${clock(w)}${r}>`;
   const cats = val('CATEGORIES').split(',').map((s) => s.trim().replace(/[^\w@#%]+/g, '_')).filter(Boolean);
   const tags = cats.length ? ` :${cats.join(':')}:` : '';
-  let title = val('SUMMARY') || '(no title)';
+  let title = guarded(val('SUMMARY').replace(/\s*\n\s*/g, ' ')) || '(no title)';
   const props = [];
   if (val('LOCATION')) props.push(['LOCATION', val('LOCATION')]);
   if (val('UID') && !/^(?:TS\d+|TODO|DL|SC)-[0-9a-f-]{36}$/.test(val('UID'))) props.push(['ID', val('UID')]);
@@ -91,6 +97,6 @@ function heading({ kind, list }) {
   }
   const block = [`* ${head}${title}${tags}`, ...lines];
   if (props.length) block.push(':PROPERTIES:', ...props.map(([k, v]) => `:${k}: ${v.replace(/\n/g, ' ')}`), ':END:');
-  if (body) block.push(body);
+  if (body) block.push(guarded(body));
   return `${block.join('\n')}\n`;
 }

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.120
+A security review: nothing in a source block runs before you are asked, a file cannot name a path outside your storage folder, tangling asks before it replaces a file, and imported events stay plain text. The Android app keeps the token and passwords encrypted with a key in the phone's Keystore, and follows the phone's light or dark theme. Files open in the Outline view until you choose one, and a dark start no longer flashes light. New: a first-steps example and steps for GitHub; the README is shorter, with the keys by task in the Keys manual.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.119
 Lists five or more levels deep keep their structure: their indentation holds a tab, which Serita counted as one column, so M-RET, TAB and renumbering could move items to the wrong level, and folding and HTML export nested them wrong. ~#+STARTUP: odd~ and ~oddeven~ now count when headings change level, and TAB on an empty item follows ~org-list-indent-offset~. When C-c C-o finds several links, RET or All links opens each in turn.
 Verified: against Emacs 30.1 (conformance 0.1.269), with the unit and browser tests of the changed areas.

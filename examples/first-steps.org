@@ -1,0 +1,30 @@
+#+TITLE: First steps
+# CC0 1.0: public domain. Nine short steps by touch.
+
+You are in the Outline view: headings are rows you can tap. If you see stars in front of them instead, tap View (the eye at the top), then Outline.
+
+* Steps [0/9]
+Tap a step's box when you have done it.
+
+- [ ] Fold: tap the arrow beside Things to do. Tap it again to show its headings, and once more to show everything under them.
+- [ ] Finish a task: tap the word TODO beside Buy milk. It changes to DONE.
+- [ ] Tick a box: tap the box of "find the number". The count beside Call Ada changes to [1/2].
+- [ ] Give a task a date: tap the title Call Ada, then + Add, Scheduled, Today and Set.
+- [ ] Add a task: tap the title Buy milk, then TODO heading. Type a title and tap OK.
+- [ ] Find a word: tap Find (the magnifier) and type lamp. ▲ and ▼ go to the other matches, and ✕ closes it.
+- [ ] Save: tap Save, change untitled.org to first-steps.org, and tap Save. The file is now on this device.
+- [ ] See your day: tap Agenda, scroll down to To this file and tap it, then tap Week or day. Call Ada is under today; tap it to go back to it.
+- [ ] Write something down quickly: tap Commands, type capture, then tap Capture and Task. Type a line and tap Save. It goes to a file named .notes.
+
+* Things to do
+** TODO Buy milk
+** TODO Call Ada [0/2]
+- [ ] find the number
+- [ ] write down two questions
+* Notes
+The lamp in the hall needs a new bulb. A lamp for the desk would help too.
+
+* What next
+- [[file:contents.org][All the examples]], by subject.
+- Help, in Menu, opens the guide. Its section Keep files in GitHub shows how to use the same files on every device.
+- To see this file in the agenda every day, tap Commands, type agenda files, and tap Add file to agenda files.

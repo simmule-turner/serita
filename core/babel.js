@@ -262,6 +262,7 @@ async function resolveVar(text, expr, ctx, depth) {
   if (e === 'nil') return null;
   if (e === 't') return true;
   if (/^["'(?[`]/.test(e)) {
+    if (/^[(`]/.test(e)) await allowHeader(e, ctx);
     try { return await tryLisp(ctx.files, [ctx.lisp], () => ctx.lisp.evaluateIn(readForms(e, { floats: true }))); } catch (err) { fail(err instanceof BabelError ? err.message : errorMessage(err)); }
   }
   const m = /^([^\s[(]+)(?:\[([^\]]*)\])?(?:\((.*)\))?$/s.exec(e);
@@ -376,6 +377,7 @@ async function runBlock(text, b, ctx, over = {}) {
   const params = headerArgs(text, b);
   if (over.header) apply(params, over.header);
   await check(b, params, ctx, over.exporting);
+  ctx = { ...ctx, approved: true }; // the answer covers the Lisp in its header arguments; a block it calls is asked about by itself
   const { vars, back } = await variables(text, params, ctx, over.vars ?? [], depth);
   const body = await noweb(text, b.body, params, ctx, over.exporting ? 'export' : 'eval', depth);
   const w = wordsOf(params);
@@ -389,6 +391,25 @@ async function runBlock(text, b, ctx, over = {}) {
   }
   return { value, params, vars, back, body, lang };
 }
+
+/** Lisp in a header argument runs with its block's answer; where no block was asked about (its hash, its expanded code, tangling) it is asked about by itself. */
+async function allowHeader(code, ctx) {
+  if (ctx.approved || !ctx.confirm || !ctx.ask) return;
+  if (!(await ctx.ask('Evaluate this emacs-lisp header argument on your system? ', { lang: 'emacs-lisp', name: null, code }))) { const e = new BabelError('Evaluation of this emacs-lisp header argument is aborted.'); e.skipped = true; throw e; }
+}
+/** The same `ctx` with each question asked once: a block of :cache yes is looked at for its hash before it runs. */
+function askingOnce(ctx) {
+  if (!ctx.ask) return ctx;
+  const said = new Map();
+  return { ...ctx, ask: async (prompt, info) => { const k = `${prompt}\n${info?.code ?? ''}`; if (!said.has(k)) said.set(k, await ctx.ask(prompt, info)); return said.get(k); } };
+}
+/** Whether the hash of a block needs code to run: Lisp or another block in a :var, or a call in a noweb reference. */
+const runsForHash = (text, b, params) => [...(params.get(':var') ?? new Map()).values()].some((s) => {
+  const e = s.slice(s.indexOf('=') + 1).trim();
+  if (/^[(`]/.test(e)) return true;
+  const name = /^([^\s[("'`?]+)/.exec(e)?.[1];
+  return !!name && !namedElement(text, e) && !!blockNamed(text, name);
+}) || ((params.get(':noweb') ?? 'no') !== 'no' && /<<[^\s<>()]+\(.*?\)>>/.test(b.body));
 
 /** The :eval rule and the confirmation. Throws a BabelError carrying Emacs's message when the block must not run. */
 async function check(b, params, ctx, exporting) {
@@ -604,9 +625,12 @@ async function executeFound(text, b, ctx, over = {}) {
     const params = headerArgs(text, b);
     let hash = null;
     if (params.get(':cache') === 'yes') {
-      const probe = await variables(text, params, { ...ctx, confirm: false }, [], 0).catch(() => null);
+      ctx = askingOnce(ctx);
+      if (runsForHash(text, b, params)) await check(b, params, ctx, over.exporting); // nothing runs before the question
+      const probing = { ...ctx, approved: true };
+      const probe = await variables(text, params, probing, [], 0).catch(() => null);
       if (probe) {
-        const body = await noweb(text, b.body, params, { ...ctx, confirm: false }, 'eval', 0).catch(() => null); // a failing reference is reported when the block runs
+        const body = await noweb(text, b.body, params, probing, 'eval', 0).catch(() => null); // a failing reference is reported when the block runs
         if (body !== null) {
           hash = sha1(cacheInput(params, probe.vars, body));
           const old = resultsAfter(lines, b.end, b.name);
@@ -974,8 +998,8 @@ export async function blockHash(text, line, ctx) {
   const b = blockAt(text, line);
   if (!b) fail('No source block at point');
   const params = headerArgs(text, b);
-  const probe = await variables(text, params, { ...ctx, confirm: false }, [], 0);
-  return sha1(cacheInput(params, probe.vars, await noweb(text, b.body, params, { ...ctx, confirm: false }, 'eval', 0)));
+  const probe = await variables(text, params, ctx, [], 0);
+  return sha1(cacheInput(params, probe.vars, await noweb(text, b.body, params, ctx, 'eval', 0)));
 }
 
 /** The result under the block at `line` as its lines, or null when it has none. */

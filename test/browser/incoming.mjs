@@ -19,6 +19,7 @@ await page.addInitScript(() => {
   window.__sent = { links: [], writes: [], folderPicks: 0 };
   window.__send = (item) => { queue.push(item); window.__seritaBridge.event('intent'); };
   const methods = {
+    'secrets.read': () => ({ text: null, lost: false }),
     hello: () => ({ platform: 'android', version: 'test', capabilities: caps }),
     'intents.take': () => queue.splice(0),
     'links.open': ({ url }) => { window.__sent.links.push(url); return null; },

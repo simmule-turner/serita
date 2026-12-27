@@ -222,6 +222,7 @@ const lst = (a) => (a.length ? a : null);
 const midnight = (t) => { const d = new Date(secondsOf(t) * 1000); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
 
 const FUNCS = {
+  __proto__: null, // a name every object has, such as constructor, is no function
   '+': (a) => arith('+', a), '-': (a) => arith('-', a), '*': (a) => arith('*', a), '/': (a) => arith('/', a),
   '<': (a) => compare('<', a), '>': (a) => compare('>', a), '<=': (a) => compare('<=', a), '>=': (a) => compare('>=', a), '=': (a) => compare('=', a), '/=': (a) => compare('/=', a),
   '1+': ([a]) => arith('+', [a, 1n]), '1-': ([a]) => arith('-', [a, 1n]),

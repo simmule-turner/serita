@@ -19,6 +19,7 @@ export function createMockShell(opts = {}) {
   const folders = new Map(); // a granted folder: label -> Map(relative path -> { bytes, mtime })
   const picks = { folders: [], files: [], save: [] };
   const incoming = [];
+  const vault = { text: null, lost: false, fails: false };
   const log = { notifications: new Map(), links: [], clip: '', saved: [], opened: [] };
   const caps = {
     notify: { available: true }, links: { available: true }, clipboard: { available: true }, files: { available: true },
@@ -109,6 +110,8 @@ export function createMockShell(opts = {}) {
     },
     'notify.schedule': ({ id, at, title, body, alarm }) => { log.notifications.set(id, { at, title, body, ...(alarm ? { alarm } : {}) }); return null; },
     'notify.cancel': ({ id }) => { log.notifications.delete(id); return null; },
+    'secrets.read': () => ({ text: vault.lost ? null : vault.text, lost: vault.lost }),
+    'secrets.write': ({ text }) => { if (vault.fails) fail('error', 'no room'); vault.text = text; vault.lost = false; return null; },
     'intents.take': () => incoming.splice(0),
     'links.open': ({ url }) => { log.links.push(url); return null; },
     'clipboard.read': () => ({ text: log.clip }),
@@ -142,7 +145,7 @@ export function createMockShell(opts = {}) {
     /** A request as a frame that never saw the key would post it. */
     postWithoutKey: (method, args = {}) => new Promise((resolve) => { const id = 9000 + Math.floor(Math.random() * 999); const wait = bridge.shell.reply; bridge.shell.reply = (rid, ok, payload) => { if (rid !== id) return wait(rid, ok, payload); bridge.shell.reply = wait; resolve({ ok, payload }); }; post(JSON.stringify({ id, method, args })); }),
     log,
-    state: { files, folders },
+    state: { files, folders, vault },
     willPickFolder: (label, filesIn = {}) => picks.folders.push({ label, files: filesIn }),
     willPickFile: (name, text = '') => picks.files.push({ name, text }),
     willPickSave: (ok = true) => picks.save.push(ok),

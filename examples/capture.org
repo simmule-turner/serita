@@ -1,6 +1,8 @@
 #+TITLE: Capture
 # CC0 1.0: public domain. This file is the target of the templates in config.org: C-c c, choose "t", answer, Save.
 
+By touch: tap Commands, type capture, tap Capture, then a template. Type the text and tap Save.
+
 * Tasks
 ** TODO Call the dentist
   [2026-11-23 Mon]

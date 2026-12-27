@@ -12,6 +12,7 @@ await page.addInitScript(([text, stamp]) => {
   window.__sched = [];
   const caps = { notify: { available: true } };
   const methods = {
+    'secrets.read': () => ({ text: null, lost: false }),
     hello: () => ({ platform: 'android', version: 'test', capabilities: caps }),
     'notify.schedule': (a) => { window.__sched.push({ id: a.id, at: a.at, body: a.body }); return null; },
     'notify.cancel': () => null,

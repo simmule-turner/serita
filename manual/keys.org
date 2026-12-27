@@ -1,8 +1,329 @@
 #+TITLE: Serita Keys and Commands
 
-Every key of the Text view and every command of the Commands list, with what it does. A command's keys are shown after its name. Names are Emacs's own, so the same name works in M-x. The last node lists every key in order.
+The first part explains the keys by task. The parts after it describe every command of the Commands list, with its keys after its name; names are Emacs's own, so the same name works in M-x. The last node lists every key in order.
 #+CINDEX: keys
 #+CINDEX: commands
+
+* Keys by task
+The keys of the Text view, by what you are doing. Settings, Emacs, Emacs keys, turns them on.
+#+CINDEX: Emacs keys
+
+** Moving and selecting text
+Keys that move the cursor, select text and quit.
+
+|--------------+------------------------------------------|
+| Key          | Moves                                    |
+|--------------+------------------------------------------|
+| C-f, C-b     | a character forward or back              |
+| M-f, M-b     | a word forward or back                   |
+| C-n, C-p     | a screen line down or up                 |
+| C-a, C-e     | to the start or end of the line          |
+| M-m          | to the first character of the line       |
+| M-a, M-e     | to the start or end of the sentence      |
+| M-{, M-}     | to the start of this or the next element |
+| C-v, M-v     | a screen down or up                      |
+| M-<, M->     | to the start or end of the text          |
+| C-u 3 M-<    | three tenths of the way into the text    |
+| C-M-f, C-M-b | over a word, string or bracketed group   |
+| C-M-n, C-M-p | over a bracketed group                   |
+| C-M-d, C-M-u | into or out of a group                   |
+|--------------+------------------------------------------|
+
+A number first repeats a move or a typed character: C-u 3 C-n goes down three lines, C-u alone counts as 4, and a negative number goes the other way. With C-a and C-e, C-u 2 is the next line's start or end; with C-v and M-v the number is the lines to scroll.
+
+~(setq org-special-ctrl-a/e t)~ in the init file makes C-a stop at the start of a heading's or item's text, and C-e before the tags; the same key again goes to the edge of the line.
+
+The text scrolls to keep the cursor in view. C-v and M-v move the cursor only when its line leaves the screen.
+|----------------+---------------------------------------------------|
+| Key            | Edits or selects                                  |
+|----------------+---------------------------------------------------|
+| C-M-k          | cuts a word, string or group                      |
+| C-M-t          | swaps the element with the one before it          |
+| M-^            | joins the line with the one above                 |
+| M-\            | deletes the spaces around the cursor              |
+| M-SPC          | leaves one space; again, none; then all are back  |
+| M-@            | selects to the end of the word; again, one more   |
+| C-M-@, C-M-SPC | selects the next word or group                    |
+| M-h            | selects the element, or the subtree on a heading; |
+|                | again, the next one too                           |
+| C-c @          | selects the subtree the cursor is in              |
+| C-c C-x d      | puts the region in a drawer                       |
+| M-s o          | lists the lines a regexp matches; e edits them    |
+|----------------+---------------------------------------------------|
+
+A number changes some of these: M-^ joins with the line below, M-\ deletes only the spaces before the cursor, and M-SPC leaves that many (a negative one also takes line breaks).
+
+- M-g g :: goes to a line. C-x h selects everything.
+- C-SPC :: sets the mark; moving the cursor then selects the region. C-SPC again turns it off, C-x C-x swaps cursor and mark, C-w cuts the region, M-w copies it, and M-y after C-y replaces the paste with the cut before it.
+- C-g :: quits a pending key or command. Errors and quits give a short beep (Settings, Emacs, Beep on errors).
+- C-q, C-l, M-r :: C-q inserts the next key as typed (C-q C-a, C-q TAB, or octal digits such as C-q 1 0 1). C-l puts the cursor line in the middle of the screen, then the top, then the bottom; M-r does the same for the cursor.
+
+** Text keys
+Keys that delete, swap, wrap and undo text, and the modes a file can be in.
+
+- C-k :: kills to the end of the line, then the line break; consecutive kills join. C-S-DEL kills the whole line (C-u 3 C-S-DEL kills three), and on a folded heading both take what is folded under it; C-y yanks the latest kill.
+- C-d, M-d, M-DEL :: delete the character at the cursor, cut the word after it, cut the word before it. Cuts in a row join into one kill.
+- C-t, M-t :: swap the characters or the words around the cursor; in Org text ~*bold*~ with its marks is one word. C-u 0 C-t swaps the characters at the cursor and the mark.
+- C-o :: opens a line after the cursor and keeps the cursor where it is. A number opens that many, and C-u 3 RET adds three line breaks.
+- M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
+- M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width; on a region, each paragraph in it is wrapped. M-z asks for a character and cuts through it.
+- C-/, C-_, C-x u :: undo. Press them again to go further back; after any other key, even a move of the cursor, they do again what you undid. With a region they undo only what changed inside it. C-? or C-M-_ redoes. The Undo button only goes back, and the Redo button forward.
+- C-x z :: repeats the last command; z again repeats it once more.
+- M-/, C-M-/ :: complete the word before the cursor from the words of the text. M-/ again takes the next one, and C-M-/ completes what they all share.
+- C-x C-o, C-x C-t, C-j :: delete blank lines around the cursor; swap the line with the one above; insert a line break (in a heading's title the rest of the title moves down and the tags stay).
+- M-x org-mode, text-mode, fundamental-mode :: a file opens in the mode its name gives (.org is Org, .txt is text, anything else is plain text); these change the mode of the buffer. Only Org buffers have the Outline view, folding and the Org keys.
+- M-x emacs-lisp-mode :: colors and indents Emacs Lisp (its keys are below).
+
+In Emacs Lisp:
+|--------------+------------------------------------------|
+| Key          | Does                                     |
+|--------------+------------------------------------------|
+| TAB, RET     | lines the form up                        |
+| C-M-q        | indents the expression after point       |
+| M-;          | starts a comment, or comments the region |
+| C-u M-;      | removes a comment                        |
+| M-q          | wraps a comment or docstring             |
+| C-M-a, C-M-e | moves to the start or end of the defun   |
+| C-M-h        | selects the defun                        |
+|--------------+------------------------------------------|
+
+In an Org buffer the last three work on elements, and C-M-h again, or with a number, takes in the next ones; a negative number takes in the ones before.
+
+M-; works the same in an Emacs Lisp source block of an Org file, and lines the code of the block up two columns in.
+
+** Heading keys
+Keys that fold, move, copy and create headings. Each works on the subtree under the heading.
+
+- TAB :: cycles the heading or list item at the cursor: folded, children, everything. On one with nothing in it yet, each press gives it another level: after M-RET, TAB makes the new item a child of the one above. On a drawer, a block or #+RESULTS it folds or unfolds it. On other text it indents the line, in a property line it aligns the value, and in a source block it indents the code.
+- S-TAB :: cycles the whole buffer: overview, contents, show all.
+- M-up, M-down :: move the subtree, the list item with its sub-items, or the lines of a region up or down. A paragraph or other element swaps with the one above or below.
+- M-S-up, M-S-down :: delete or insert a table row; elsewhere move the line up or down, a number prefix moving it that many lines.
+- C-c C-x c :: copies the subtree several times with its dates moved on each time (+1w, for instance); the repeater stays on the last copy.
+- M-left, M-right :: promote or demote the heading; on a list item, change its indentation and leave its sub-items; with Shift, the whole subtree or the sub-items too.
+- C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body. C-c RET does what M-RET does outside a table.
+- C-c C-x C-w, C-c C-x M-w, C-c C-x C-y :: cut, copy or paste a subtree (in a table, cells). A number before the first two takes that many sibling subtrees; before C-y it sets the level. At the start of a heading paste puts the subtree before it, and elsewhere after the subtree the cursor is in.
+- M-RET :: starts a heading: above when the cursor is at the start of a heading, below at its end. In other text the line breaks and the rest becomes the heading.
+- M-S-RET, C-S-RET :: start a TODO heading, the first as M-RET does and the second after the subtree.
+- A line that starts with stars and a space is a heading, also inside a block; there, put a comma before it: ~,* not a heading~. In a source block C-c ' adds the commas and takes them away again.
+- C-c * :: turns an item or a line of text into a heading one level below the heading above, and a heading into text.
+
+Settings, Emacs:
+|-----------------------------+------------------------------------------|
+| Setting                     | Decides                                  |
+|-----------------------------+------------------------------------------|
+| TAB in text                 | what TAB does outside headings and lists |
+| TAB indents can insert      | spaces, or a TAB character               |
+| Indent text under headlines | lines text up with the heading's title   |
+| New heading blank lines     | org-blank-before-new-entry               |
+| New heading after subtree   | org-insert-heading-respect-content       |
+|-----------------------------+------------------------------------------|
+
+A new heading gets a blank line above it when the heading it follows has one (~auto~, the default).
+
+** TODO, priority and tag keys
+Keys that set what a heading says about itself.
+
+- C-c C-t :: changes the TODO state, from the heading or anywhere in its body.
+- S-right, S-left :: go to the next or previous state of any keyword set.
+- S-up, S-down :: raise or lower the priority of the heading. A heading with none gets the default (B) first; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
+- C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. Before the first heading it sets a property of the whole file. M-x org-delete-property removes one; M-x org-insert-property-drawer adds an empty drawer.
+- S-right, S-left on a property line :: set the next or previous value that the property's =_ALL= line allows, for example =:Size_ALL: small medium large=.
+- C-c C-q :: sets the tags. C-u C-c C-q lines up the tags of every heading.
+- With a region, C-c C-t, C-c C-s, C-c C-d, C-c C-q and C-c C-x a work on each heading that begins in it.
+- C-c C-x q :: turn tag groups on or off. A group is written =#+TAGS: [ work : office meeting ]=; searching for work then finds office and meeting entries too.
+
+A heading can be kept open until others are done; the echo area says what blocks it:
+|----------------------------------------+---------------------------------|
+| Use                                    | A heading waits for             |
+|----------------------------------------+---------------------------------|
+| org-enforce-todo-dependencies          | the open tasks below it         |
+| org-enforce-todo-checkbox-dependencies | the unchecked boxes in its text |
+| =:ORDERED: t= on the parent            | the tasks before it             |
+| =:NOBLOCKING: t=                       | nothing                         |
+|----------------------------------------+---------------------------------|
+
+The first two are in Settings, Emacs, Tasks and logging.
+
+** Speed keys
+With Settings, Emacs, Speed keys on, plain letters are commands when the cursor is at the start of a heading.
+
+|-------------+-----------------------------------------------|
+| Key         | At the start of a heading                     |
+|-------------+-----------------------------------------------|
+| n p         | next and previous heading                     |
+| f b         | next and previous heading of the same level   |
+| u           | the heading above                             |
+| c C         | fold this heading, or everything              |
+| s           | narrow to the subtree, or widen               |
+| U D         | move the subtree up or down                   |
+| l r         | promote or demote the heading                 |
+| L R         | promote or demote the subtree                 |
+| i           | new heading after the subtree                 |
+| t , 0 1 2 3 | TODO state; priority; none, A, B or C         |
+| : e E       | tags; effort; the next allowed effort         |
+| I O         | clock in and out                              |
+| w a k #     | refile, archive, cut, comment                 |
+| g j / v o   | go to a heading, sparse tree, agenda, link    |
+| ?           | lists them all                                |
+|-------------+-----------------------------------------------|
+
+At the start of a ~#+begin_src~ line, e runs the block, n and p go to the next and previous one, t tangles, v shows the expanded code and k removes the result. ~org-speed-commands~ adds keys of your own: ~(setq org-speed-commands '(("z" . org-priority-up)))~.
+
+** List keys
+The same list commands as the Outline view, from the keyboard.
+
+- C-c C-c :: toggles the checkbox on the line and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it.
+- M-RET, M-S-RET :: on a list item, start a new item (M-S-RET with a checkbox): above the item when the cursor is at the start of its text, otherwise the line breaks at the cursor and the rest becomes the new item. Numbered lists renumber.
+- RET :: breaks the line and indents the new one under the text above it; in a list item, to the item's text.
+- S-up, S-down :: on an item, go to the one before or after it.
+- S-left, S-right :: on an item's first line, change the list's bullet as C-c - does. ~org-support-shift-select~ set to ~t~ makes them select text where Org has no use for them.
+- C-c - :: on a list item, changes the bullet of the whole list to the next kind (-, +, 1., 1)); a number picks the kind, from 0. On other lines it makes items; a heading becomes one with a checkbox for its TODO state, and keeps its tags and dates.
+- C-c ^ :: sorts the list, the table's rows, or the entries below a heading (the orders are below); a capital letter reverses.
+- C-u C-c C-c, C-u C-u C-c C-c :: on an item, C-u adds or removes a checkbox and C-u C-u sets its box to ~[-]~. C-c C-c on an item with no checkbox renumbers the list. M-x org-list-repair does the same.
+- C-c C-x C-r :: makes the item the only checked one of its list (org-toggle-radio-button).
+
+|----------+---------------------------------------------|
+| C-c ^ in | Sorts by                                    |
+|----------+---------------------------------------------|
+| a list   | letter, number, time, checkbox              |
+| a table  | letter, number, time                        |
+| headings | letter, number, time, priority, TODO state, |
+|          | creation, SCHEDULED, DEADLINE, clocked time |
+|----------+---------------------------------------------|
+
+Equal entries keep their order, and C-u makes alphabetical sorting case-sensitive.
+
+** Search and minibuffer keys
+Keys for searching, running a command by name and answering one-line questions.
+
+- C-s, C-r :: search forward or backward; again inside the search, the next or previous match; on an empty field, the last search. C-g or the cancel button returns to where you started.
+- C-s RET :: searches once: type the text, then RET.
+- M-x :: runs a command by name. Type any words of the label or name; TAB completes, RET runs.
+- Editing keys :: C-a, C-e, C-k, C-y, M-d and the other editing keys work in the minibuffer as in the text, with the same kill ring. C-x h takes the whole answer, so C-x h C-w clears it, and C-x C-x swaps cursor and mark.
+- M-p, M-n :: go through earlier answers and then the default, as the up and down arrows do. M-r and M-s look for an answer by regexp.
+- SPC, ? :: in M-x, complete the next word and list the matches.
+
+During a search:
+|------------------+------------------------------------------------|
+| Key              | Does                                           |
+|------------------+------------------------------------------------|
+| C-w, C-M-w       | adds the next word or symbol of the text       |
+| C-M-y, M-s C-e   | adds the next character; the rest of the line  |
+| C-j              | adds a line break, shown as ␊                  |
+| DEL              | takes the last step back                       |
+| C-u 3 C-s        | goes three matches on; C-u - C-s goes one back |
+| M-s w, M-s _     | whole words; whole symbols                     |
+| M-s M-<, M-s M-> | the first match; the last one                  |
+| M-e, M-p, M-n    | edits the text or an earlier one; RET goes on  |
+| C-M-i            | completes the text from earlier searches       |
+|------------------+------------------------------------------------|
+
+** File, rectangle, macro and register keys
+Keys for the tabs, and for the larger Emacs tools: rectangles, keyboard macros and registers. Example: ~editing.org~.
+
+|---------+--------------------------------------|
+| Key     | Does                                 |
+|---------+--------------------------------------|
+| C-x C-s | saves the tab                        |
+| C-x C-w | saves it under a name                |
+| C-x C-f | opens a file                         |
+| C-x i   | inserts a file at the cursor         |
+| C-x b   | switches tab; RET takes the last one |
+| C-x k   | closes a tab                         |
+| C-x s   | saves some buffers                   |
+| C-x C-b | lists the tabs                       |
+|---------+--------------------------------------|
+
+In the list of tabs, *Buffer List*:
+|------------+---------------------------------------------------------|
+| Key        | Does                                                    |
+|------------+---------------------------------------------------------|
+| =n=, =p=   | next or previous row                                    |
+| =<=, =>=   | first or last row                                       |
+| =RET=      | goes to the tab                                         |
+| =d=, =C-d= | marks it to close, and moves down or up                 |
+| =s=        | marks it to save                                        |
+| =m=        | marks it with >                                         |
+| =u=, =U=   | unmarks it; unmarks all                                 |
+| =x=        | does what is marked                                     |
+| =%=        | makes it read-only or not                               |
+| =b=        | moves it to the end of the list                         |
+| =T=        | files only, or all tabs                                 |
+| =S=        | sorts by the column of the cursor; again turns it round |
+| =g=        | makes the list again, without marks                     |
+| =q=        | closes the list                                         |
+|------------+---------------------------------------------------------|
+
+A tap on a name goes to it. On a phone the list has a row for each tab: tap =d= or =s= to mark it, then Do it.
+
+Rectangles are the columns between the cursor and the mark:
+|-----------+------------------------|
+| Key       | Does                   |
+|-----------+------------------------|
+| C-x r k   | cuts                   |
+| C-x r M-w | copies                 |
+| C-x r y   | pastes                 |
+| C-x r d   | deletes                |
+| C-x r c   | blanks                 |
+| C-x r o   | opens a gap            |
+| C-x r N   | numbers the lines      |
+| C-x r t   | replaces with a string |
+|-----------+------------------------|
+
+Registers have a letter or digit for a name, and last until the page is reloaded:
+|------------------------+-------------------------------------|
+| Key                    | Does                                |
+|------------------------+-------------------------------------|
+| C-x r s                | copies the region into one          |
+| C-x r r                | copies the rectangle into one       |
+| C-x r i                | inserts it                          |
+| C-x r SPC              | stores the cursor position          |
+| C-x r j                | jumps there, or runs a stored macro |
+| C-x r n                | stores a number                     |
+| C-x r +                | adds to it                          |
+| M-x append-to-register | adds the region to its text         |
+| M-x view-register      | shows it                            |
+| M-x list-registers     | shows them all                      |
+|------------------------+-------------------------------------|
+
+Keyboard macros record what you type, with your answers to questions and the keys of a search or a query replace. ~C-x ( C-s foo RET ! C-x )~ records one that puts ! after the next foo, and ~C-u 0 C-x e~ does the rest:
+|-------------+---------------------------------------|
+| Key         | Does                                  |
+|-------------+---------------------------------------|
+| C-x (, F3   | starts recording                      |
+| C-x ), F4   | ends it                               |
+| C-g         | drops it; the last macro stays        |
+| C-x e, F4   | runs the last macro                   |
+| C-u 3 C-x e | runs it three times                   |
+| C-u 0 C-x e | runs it until it fails                |
+| C-x C-k r   | runs it on each line of the region    |
+| C-x q       | inside a macro, asks whether to go on |
+| C-u C-x q   | lets you type something new each run  |
+|-------------+---------------------------------------|
+
+C-g in a search or a query replace, and any error, also ends the recording, but there the keys before it are the new last macro. C-g at a question only cancels the question. Undo goes back through a macro one command at a time.
+
+The other macro keys begin with C-x C-k:
+|----------+--------------------------------------------------------------|
+| Then     | Does                                                         |
+|----------+--------------------------------------------------------------|
+| n        | names the last macro, for M-x                                |
+| b        | binds it to a key                                            |
+| x        | stores it in a register                                      |
+| RET      | edits it as text                                             |
+| l        | edits the last keys you typed                                |
+| C-v      | shows it                                                     |
+| C-n, C-p | picks the next or previous of the last eight                 |
+| C-t      | swaps the last two                                           |
+| C-l      | runs the second                                              |
+| C-d      | drops the last                                               |
+| TAB      | inserts the counter and counts up                            |
+| C-c, C-a | sets the counter, or adds to it                              |
+| SPC      | edits it key by key (x k ␣ in god-mode)                      |
+| C-f      | sets the counter's format                                    |
+|----------+--------------------------------------------------------------|
+
+A macro opens for editing in an *Edit Macro* tab, one key per line, with what you typed in searches and questions. Letters can be written as a word: ~C-s foo RET~, ~2*foo~, or ~<<goto-line>>~ for a command by name. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
 
 * Folding and visibility
 Folding is the same in the Outline and Text views.
@@ -12,7 +333,7 @@ Folding is the same in the Outline and Text views.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.
-- org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in; the mode line says Narrow. The Text view only.
+- org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in, in both views; the mode line says Narrow.
 - widen :: ~C-x n w~ shows the whole buffer again.
 - org-sparse-tree :: shows only the lines that match a regexp, and the headings above them. With C-u the matches are added to the tree that is showing.
 - org-reveal :: C-c C-r shows what is around the cursor after a sparse tree: its headings, their text and the headings beside them. C-u C-c C-r shows the text above too, and C-u C-u C-c C-r the whole subtree of the heading above.
@@ -118,7 +439,7 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-babel-insert-header-arg :: asks for a header argument, then for its value, and writes both on the block's first line.
 - org-babel-tangle-file :: tangles a file you name, without opening it.
 - org-babel-describe-bindings :: lists the keys a source block takes as speed keys, to pick one.
-- org-babel-tangle :: writes the blocks marked :tangle to files beside this one.
+- org-babel-tangle :: writes the blocks marked :tangle to files beside this one; it asks before it replaces a file whose text is not what it last wrote there.
 - org-babel-detangle :: in a tangled file written with :comments link, puts the code between the link comments back into the source blocks they name. Palette only.
 - org-edit-special :: opens the source block at the cursor in an edit buffer, and in that buffer puts the code back; in a table it edits the formulas.
 - org-edit-src-abort :: leaves the edit buffer and keeps the block as it was.

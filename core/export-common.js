@@ -15,7 +15,7 @@ export const DEFAULTS = { num: true, toc: true, H: 3, todo: true, tags: true, pr
 
 /** The options a buffer sets (#+OPTIONS, #+TITLE and the rest). */
 export function exportSettings(text) {
-  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: {}, linkAbbrevs: {}, keywords: {}, selectTags: ['export'], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
+  const o = { ...DEFAULTS, title: null, author: null, date: null, email: null, macros: Object.create(null), linkAbbrevs: Object.create(null), keywords: Object.create(null), selectTags: ['export'], excludeTags: ['noexport'], todoKw: ['TODO'], doneKw: ['DONE'], htmlOpts: {} };
   const kw = { todoOpen: [], todoDone: [] };
   const hidden = {}; // title:nil and the like, which hold wherever the line stands
   for (const m of text.matchAll(/^[ \t]*#\+([A-Za-z_]+):[ \t]*(.*)$/gm)) {

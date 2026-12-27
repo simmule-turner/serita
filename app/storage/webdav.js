@@ -11,6 +11,7 @@ import { CapabilityUnavailable, NetworkUnavailable } from '../interface/contract
 import { parseXml, childrenOf } from './xml.js';
 import { requireSecureUrl } from './secure-url.js';
 import { fetchWithin } from './timeout.js';
+import { insidePath } from '../../core/names.js';
 
 const DAV = 'DAV:';
 
@@ -23,7 +24,7 @@ export class WebdavError extends Error {
   }
 }
 
-const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
+const encodePath = (path) => insidePath(path).split('/').map(encodeURIComponent).join('/');
 const utf8ToBase64 = (s) => {
   const bytes = new TextEncoder().encode(s);
   let out = '';

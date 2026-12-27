@@ -5,6 +5,8 @@
 The quick brown fox jumps over the lazy dog. The dog sleeps; the fox leaves.
 Dates look like 2026-11-23 and 2026-12-01; a regexp such as [0-9]+-[0-9]+-[0-9]+ finds both.
 
+By touch: tap Find (the magnifier) and type fox; ▲ and ▼ go to the other matches and ✕ closes it. To replace, tap Commands, type replace and tap Replace; type dog, tap ✓, type cat, tap ✓, then answer for each match.
+
 Try it:
 - [ ] Press C-s and type fox. Each C-s goes to the next match.
 - [ ] Press C-s, type fox, then C-w twice: each adds the next word. DEL takes one back.

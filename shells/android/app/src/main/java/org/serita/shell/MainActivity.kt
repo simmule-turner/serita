@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
+        web.setBackgroundColor(getColor(R.color.page)) // until the page draws itself, so a dark phone sees no white
         setContentView(web)
         web.settings.apply {
             javaScriptEnabled = true

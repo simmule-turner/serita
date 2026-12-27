@@ -34,3 +34,12 @@ export function formatName(provider, path) {
   if (!PROVIDERS.includes(provider)) throw new Error(`unknown provider: ${provider}`);
   return `${provider}:${path}`;
 }
+
+/** A path with its . and .. worked out. A file can name any path, in a link or a :tangle, so one that leads out of the storage's own folder is an error. */
+export function insidePath(path) {
+  const out = [];
+  for (const part of path.split('/')) {
+    if (part === '..') { if (!out.length) throw new Error(`${path} is outside the folder this storage keeps`); out.pop(); } else if (part !== '.') out.push(part);
+  }
+  return out.join('/');
+}
