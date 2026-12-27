@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.119
+Lists five or more levels deep keep their structure: their indentation holds a tab, which Serita counted as one column, so M-RET, TAB and renumbering could move items to the wrong level, and folding and HTML export nested them wrong. ~#+STARTUP: odd~ and ~oddeven~ now count when headings change level, and TAB on an empty item follows ~org-list-indent-offset~. When C-c C-o finds several links, RET or All links opens each in turn.
+Verified: against Emacs 30.1 (conformance 0.1.269), with the unit and browser tests of the changed areas.
+
 * 0.17.118
 TAB on a heading or list item with nothing in it yet now changes its level as in Emacs, so after M-RET you can place the new line before typing. Save as works in a new GitHub repository that has no files. In the agenda, Views stays in reach while you mark, so you can check another view before acting and keep your marks; closing an entry's pane leaves Follow on; and C-u g asks again as C-u r does. Undo with a selection no longer misses a cut heading or an added table row at its edge.
 Verified: against Emacs 30.1 (conformance 0.1.268 and 0.1.269), with the unit and browser tests of the changed areas.

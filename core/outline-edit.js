@@ -3,6 +3,7 @@
 // (null when the line is gone). Errors carry the message Emacs shows.
 
 import { adaptation, demotedBullet, isOn, levelAfter, listRule, numberOf, withBullets } from './editsettings.js';
+import { countingColumns, indentColumns, tabbed } from './flatindent.js';
 import { swidth } from './width.js';
 import { cellWidth } from './table.js';
 import { stepCode } from './priority.js';
@@ -437,7 +438,7 @@ export function moveItem(text, line, dir) {
  * Changes a list item's indentation: delta 1 makes it a sub-item of the item above, -1 moves it out to its parent's level.
  * The sub-items stay where they are unless withChildren is set.
  */
-export function indentItem(text, line, delta, withChildren) {
+function indentItemFlat(text, line, delta, withChildren) {
   const a = analyze(text);
   const it = a.items.find((x) => x.line === line);
   if (!it) throw ITEM_LOST;
@@ -451,7 +452,8 @@ export function indentItem(text, line, delta, withChildren) {
       for (let n = it.line; n < last.end; n++) if (lines[n].text.trim() !== '') lines[n] = { ...lines[n], text: tabbed(' ' + lines[n].text) };
       return { text: tabIndents(repairBullets(join(lines), line), it.line, last.end), line, remap: same };
     }
-    to = markerOf(lines[above.line].text).length + numberOf('org-list-indent-offset', 0);
+    const offset = numberOf('org-list-indent-offset', 0);
+    to = offset && above.children.length ? above.children[0].indent : markerOf(lines[above.line].text).length + offset; // with an offset the sub-items it joins may stand elsewhere
   } else {
     if (!it.parent && withChildren && it.indent > 0 && !neighbor(a.items, lines, it, -1)) { // the first item with its sub-items: the whole list moves one column out (conformance 0.1.259 promote-tree)
       let last = it; for (let x = neighbor(a.items, lines, last, 1); x; x = neighbor(a.items, lines, last, 1)) last = x;
@@ -473,7 +475,7 @@ export function indentItem(text, line, delta, withChildren) {
   for (let n = it.line; n < (withChildren ? it.end : it.bodyEnd); n++) {
     const t = lines[n].text;
     if (t.trim() === '') continue;
-    lines[n] = { ...lines[n], text: tabbed(d > 0 ? ' '.repeat(d) + t : t.slice(Math.min(-d, indentOf(t)))) };
+    lines[n] = { ...lines[n], text: d > 0 ? ' '.repeat(d) + t : t.slice(Math.min(-d, indentOf(t))) };
   }
   if (delta > 0 && !withChildren) for (const c of it.children) for (let n = c.line; n < c.end; n++) { // the sub-items stay in their columns, and become items of the list the item joined (conformance 0.1.213)
     const t = lines[n].text;
@@ -482,7 +484,7 @@ export function indentItem(text, line, delta, withChildren) {
   const bullet = delta > 0 ? demotedBullet(markerOf(lines[line].text).trim()) : null;
   if (bullet !== null) lines[line] = { ...lines[line], text: lines[line].text.replace(/^([ \t]*)\S+/, (_, lead) => lead + bullet) };
   const fixed = repair(join(lines), line);
-  return { text: tabIndents(settleSection(fixed.text ?? join(lines), line), it.line, it.end), line, remap: same }; // indenting counts the cookies of the section again (conformance 0.1.213)
+  return { text: tabMoved(text, tabIndents(settleSection(fixed.text ?? join(lines), line), it.line, it.end)), line, remap: same }; // indenting counts the cookies of the section again (conformance 0.1.213)
 }
 
 /**
@@ -509,14 +511,14 @@ const EMPTY_ITEM = /^[ \t]*(?:[-+*]|\w+[.)])(?:[ \t]+\[@\w+\])?(?:[ \t]+\[[ X-]\
  * TAB on an item with nothing in it moves it to its next place: deeper as far as it goes, then out one level at a time from where it began, then back there.
  * `first` is its line as it was before the first TAB of the row; `anew` says that the line was written again, so that the cursor goes to its end. Null for any other line; throws when it has nowhere to go (conformance 0.1.269 tab item).
  */
-export function cycleEmptyItem(text, line, first = null) {
+function cycleEmptyItemFlat(text, line, first = null) {
   const find = (t) => analyze(t).items.find((x) => x.line === line);
   const it = find(text);
   const own = splitLines(text)[line]?.text ?? '';
   if (!it || !EMPTY_ITEM.test(own) || it.children.length || splitLines(text).slice(line + 1, it.end).some((x) => x.text.trim() !== '')) return null;
-  const began = indentOf(first ?? own);
-  const deeper = () => { try { return indentItem(text, line, 1, false).text; } catch { return null; } };
-  const out = (t) => { const x = find(t); return x?.parent && !x.parent.children.some((c) => c.line > line) ? indentItem(t, line, -1, true).text : null; };
+  const began = indentColumns(first ?? own);
+  const deeper = () => { try { return indentItemFlat(text, line, 1, false).text; } catch { return null; } };
+  const out = (t) => { const x = find(t); return x?.parent && !x.parent.children.some((c) => c.line > line) ? indentItemFlat(t, line, -1, true).text : null; };
   const back = () => { // its line as it was, at the column its list has now
     const lines = splitLines(text);
     const put = (s) => { lines[line] = { ...lines[line], text: s }; return join(lines); };
@@ -539,9 +541,12 @@ export function cycleEmptyItem(text, line, first = null) {
 }
 
 const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
+// for a text whose indentation may hold tabs
+export const indentItem = countingColumns(indentItemFlat);
+export const cycleEmptyItem = countingColumns(cycleEmptyItemFlat);
 const tabIndents = (text, from, to) => { const ls = splitLines(text); for (let n = from; n < Math.min(to, ls.length); n++) ls[n] = { ...ls[n], text: tabbed(ls[n].text) }; return join(ls); };
-/** A line whose indentation reaches eight columns gets a tab for each eight, as Emacs's indent-tabs-mode writes it (conformance 0.1.213). */
-const tabbed = (t) => { const w = /^ +/.exec(t)?.[0].length ?? 0; return w >= 8 ? '\t'.repeat(Math.floor(w / 8)) + ' '.repeat(w % 8) + t.slice(w) : t; };
+/** The lines whose indentation is not what it was, written with tabs (conformance 0.1.269 tab set indent2). */
+const tabMoved = (before, after) => { const was = splitLines(before); return join(splitLines(after).map((l, n) => (was[n] && /^[ \t]*/.exec(was[n].text)[0] !== /^[ \t]*/.exec(l.text)[0] ? { ...l, text: tabbed(l.text) } : l))); };
 
 const ANY_COOKIE = /\[(\d*)\/(\d*)\]|\[(\d*)%\]/g;
 const fillCookies = (t, done, total, empty = 0, align = true) => (align ? (x) => retag(x, tagsColumnNow()) : (x) => x)(t.replace(ANY_COOKIE, (all, a) => (a !== undefined ? `[${done}/${total}]` : `[${total ? Math.floor((100 * done) / total) : empty}%]`))); // `empty`: the percent of nothing counted; `align` false leaves the tags where they are

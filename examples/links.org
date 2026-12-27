@@ -10,7 +10,7 @@ Put the cursor on a link and press C-c C-o (palette: Open link). A tap does it i
 - Mail, news and chat: [[mailto:someone@example.org][Write to someone]], [[news:comp.emacs][comp.emacs]] and [[irc:irc.libera.chat/#org-mode][#org-mode]]; in the Android app each opens the phone's own app for it (C-c C-o)
 - A file beside this one: [[file:diagrams/overview.png][the overview picture]]
 - A line, or a regexp that shows the matching lines: write :: and the line or /regexp/ after the file name, as in =[[file:links.org::5]]= or =[[file:links.org::/target/]]=
-With the cursor elsewhere on a line or in an entry, C-c C-o takes the link there, or lists them when there are several.
+With the cursor elsewhere on a line or in an entry, C-c C-o takes the link there, or lists them when there are several: a tap or a number opens one, RET or All links each in turn.
 
 A target for the link above: <<some target>>
 

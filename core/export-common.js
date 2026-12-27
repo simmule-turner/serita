@@ -7,6 +7,7 @@ import { scanLine, radioNames, setOwnLinkTypes } from './links.js';
 import { scanEmphasis } from './emphasis.js';
 import { evalLisp } from './tblisp.js';
 import { classify } from './links.js';
+import { indentColumns, spaced } from './flatindent.js';
 
 // ---- Settings: #+OPTIONS and friends ------------------------------------------------------------------------------------------
 
@@ -184,12 +185,12 @@ export function parseElements(lines, st) {
       i = Math.min(j + 1, lines.length); continue;
     }
     if ((m = BULLET.exec(line)) && !(m[2] === '*' && m[1] === '' && !st.inItem)) {
-      const base = m[1].length;
+      const base = indentColumns(line);
       const items = [];
       let cur = null;
       let blank = 0;
       while (i < lines.length) {
-        const l = lines[i];
+        const l = spaced(lines[i]); // deeper items can begin with a tab
         if (isBlank(l)) { blank++; if (blank >= 2) break; if (cur) cur.lines.push(l); i++; continue; }
         const b = BULLET.exec(l);
         const ind = indentOf(l);

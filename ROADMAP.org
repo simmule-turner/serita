@@ -12,7 +12,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - The wording of ~, i and C-c C-x <, as recorded from Emacs in conformance 0.1.252.
 
 * Phase 9: Native shells
-- iOS: a Swift WKWebView shell. It waits on a Mac with Xcode and an Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
+- iOS: a Swift WKWebView shell. GitHub's macOS machines can build it; a version for the simulator comes first, and running it on an iPhone waits on a paid Apple developer account (TestFlight). Until then iOS is the PWA, which cannot open a folder or write tangled files to disk, and shows reminders only when it is added to the Home Screen and Web Push is on.
 
 * Later: iOS reminders
 - Reminders on an iPhone arrived only while the PWA was open and in front (tested 2026-12-23). A web page cannot schedule a notification for a closed app without a push server; the Swift shell (Phase 9) can.

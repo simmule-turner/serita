@@ -3,6 +3,7 @@
 // under the heading, 'body' hides only its own text and keeps its sub-headings.
 // Every view (Outline, Text) reads this one model; none keeps folding of its own.
 
+import { indentColumns } from './flatindent.js';
 import { numberOf } from './editsettings.js';
 import { lastText } from './memo.js';
 import { settingsText } from './setupfile.js';
@@ -133,7 +134,6 @@ function blocksOf(nodes, text) {
   return out;
 }
 
-const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
 
 /**
  * List items, with the lines each one owns: the lines after it that are indented deeper, up to a heading,
@@ -159,7 +159,7 @@ function listItems(nodes) {
         blank = 0;
         continue;
       }
-      if (indentOf(m.line.text) <= n.indent) break;
+      if (indentColumns(m.line.text) <= n.indent) break;
       if (m.type === 'block-begin') inBlock = true;
       last = j + 1;
       blank = 0;
@@ -350,6 +350,14 @@ const indentIn = lastText(function indentIn(text) {
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'indent') on = true; else if (w === 'noindent') on = false; }
   }
+  return on;
+});
+
+/** What #+STARTUP says about odd levels: true for odd, false for oddeven, null when it says nothing (the last one wins). */
+export const startupOdd = (text) => oddIn(settingsText(text));
+const oddIn = lastText(function oddIn(text) {
+  let on = null;
+  for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'odd') on = true; else if (w === 'oddeven') on = false; }
   return on;
 });
 

@@ -2,6 +2,7 @@
 // Written from the Org manual and observed Emacs 30.1 results (conformance v0.1.73, li-*); no Emacs source was read.
 // Every edit takes the text, the cursor's line (0-based) and column, and returns { text, line, col } or { error }.
 
+import { countingColumns } from './flatindent.js';
 import { splitLines } from './parse.js';
 import { isOn, levelBelow, maySplit, numberOf, orderedKinds, spacesAfter, withBullets } from './editsettings.js';
 import { emacsRegexp } from './regexp.js';
@@ -103,13 +104,13 @@ function repairLines(text, line, style, settle = true, only = false) {
 }
 
 /** The bullets of the list the item is in made tidy, with what is under each item left where it is (conformance 0.1.213). */
-export function repairBullets(text, line) {
+function repairBullets(text, line) {
   keepKids = true;
   try { const lines = repairLines(text, line, undefined, false); return lines ? join(lines) : text; } finally { keepKids = false; }
 }
 
 /** org-list-repair, and what C-c C-c does on an item with no checkbox. */
-export function repair(text, line, col = 0) {
+function repair(text, line, col = 0) {
   const lines = repairLines(text, line);
   if (!lines) return { error: 'Not at a list item' };
   return { text: join(lines), line, col: Math.max(0, col + lines[line].text.length - splitLines(text)[line].text.length) };
@@ -122,7 +123,7 @@ const track = (col, a, b, n) => (col > b ? col + n - (b - a) : col >= a && b > a
  * goes to the new item. It takes the bullet of this item (numbers run on) and no checkbox, unless `box` (M-S-RET) asks for one.
  * Returns null when the cursor is not in an item.
  */
-export function insertItem(text, line, col, { box = false, timer = false } = {}) {
+function insertItem(text, line, col, { box = false, timer = false } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
   let it = itemAt(a, line);
@@ -207,7 +208,7 @@ function makeItems(text, from, to, todo) {
  * on a line of text or a heading it makes an item; on a region it makes every line an item. A blank line is left alone.
  * @param {{ region?: [number, number], which?: number | 'previous' }} opts
  */
-export function ctrlCMinus(text, line, col, { region = null, which, given = false, one = false, todo = { open: ['TODO'], done: ['DONE'] } } = {}) {
+function ctrlCMinus(text, line, col, { region = null, which, given = false, one = false, todo = { open: ['TODO'], done: ['DONE'] } } = {}) {
   if (region) return toggleRegion(text, line, col, region, { todo, one });
   const a = analyze(text);
   const it = itemAt(a, line);
@@ -276,7 +277,7 @@ export function itemColumn(was, is, col) {
 }
 
 /** org-toggle-item: an item becomes a line of text, a line of text becomes an item; a region does the same for each line. */
-export function toggleItem(text, line, col, { region = null } = {}) {
+function toggleItem(text, line, col, { region = null } = {}) {
   if (region) return toggleRegion(text, line, col, region, { todo: { open: [], done: [] } });
   const lines = splitLines(text);
   const t = lines[line]?.text ?? '';
@@ -315,7 +316,7 @@ function headingRegion(text, line, col, region, same) {
 }
 
 /** org-toggle-heading: an item or a line of text becomes a heading one level below the heading above; a heading becomes text. */
-export function toggleHeading(text, line, col, { region = null, same = false, whole = false, deeper = 0 } = {}) {
+function toggleHeading(text, line, col, { region = null, same = false, whole = false, deeper = 0 } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
   if (region) return headingRegion(text, line, col, region, same);
@@ -347,7 +348,7 @@ export function toggleHeading(text, line, col, { region = null, same = false, wh
  * C-u C-u sets it to the intermediate [-]. Applies to the item at the cursor, or to every item in a region.
  * @param {{ list: 4 | 16, region?: [number, number], dashMissing?: boolean }} opts (dashMissing: C-u C-u also gives an item with no box a [-])
  */
-export function boxCommand(text, line, col, { list, region = null, dashMissing = false }) {
+function boxCommand(text, line, col, { list, region = null, dashMissing = false }) {
   const lines = splitLines(text);
   const rows = [];
   if (region) { for (let n = region[0]; n < region[1] && n < lines.length; n++) if (info(lines[n].text)) rows.push(n); }
@@ -384,7 +385,7 @@ export function boxCommand(text, line, col, { list, region = null, dashMissing =
  * item an unchecked box; C-u C-u makes the boxes [-].
  * @param {{ list?: 4 | 16 | null, region?: [number, number] | null }} opts
  */
-export function boxesOver(text, line, col, { list = null, region = null }) {
+function boxesOver(text, line, col, { list = null, region = null }) {
   const lines = splitLines(text);
   let from; let to;
   if (region) [from, to] = [region[0] + (region.midline && region[0] + 1 < region[1] ? 1 : 0), region[1]]; // an item counts when it begins in the region (conformance 0.1.257 box)
@@ -428,7 +429,7 @@ export function boxesOver(text, line, col, { list = null, region = null }) {
  * item; on the checked item it clears them all. C-u only adds the missing checkboxes; C-u C-u removes the checkbox of this item.
  * @param {{ list?: 4|16|null }} opts the prefix argument
  */
-export function toggleRadio(text, line, col, { list = null } = {}) {
+function toggleRadio(text, line, col, { list = null } = {}) {
   const lines = splitLines(text);
   const a = analyze(text);
   const it = itemAt(a, line);
@@ -464,7 +465,7 @@ const TIME = /[<[](\d{4})-(\d\d)-(\d\d)(?:\s+\S+)?(?:\s+(\d\d?):(\d\d))?[^>\]]*[
  * n numeric (the first number), t by the first time stamp, x by checkbox state; a capital letter reverses. Equal items keep their order.
  * @param {string} key one of a n t x A N T X
  */
-export function sortList(text, line, key) {
+function sortList(text, line, key) {
   const a = analyze(text);
   const lines = splitLines(text);
   const it = itemAt(a, line);
@@ -499,7 +500,7 @@ export function sortList(text, line, key) {
  * RET in the text of an item's first line (Emacs 30.1, li2-ret-*): the line breaks at the cursor, the left part loses its trailing space and
  * the new line is indented to where the item's text starts (not past a checkbox). Returns null elsewhere, where RET stays a plain newline.
  */
-export function returnInItem(text, line, col) {
+function returnInItem(text, line, col) {
   const lines = splitLines(text);
   const it = itemAt(analyze(text), line);
   if (!it || it.line !== line) return null;
@@ -529,3 +530,17 @@ export function onItemLine(text, line) {
   const it = itemAt(analyze(text), line);
   return !!it && it.line === line;
 }
+
+// Outside this module each of them takes a text whose indentation may hold tabs.
+const repairBulletsWide = countingColumns(repairBullets);
+const repairWide = countingColumns(repair, { cols: true });
+const insertItemWide = countingColumns(insertItem, { cols: true });
+const ctrlCMinusWide = countingColumns(ctrlCMinus, { cols: true });
+const toggleItemWide = countingColumns(toggleItem, { cols: true });
+const toggleHeadingWide = countingColumns(toggleHeading, { cols: true });
+const boxCommandWide = countingColumns(boxCommand, { cols: true });
+const boxesOverWide = countingColumns(boxesOver, { cols: true });
+const toggleRadioWide = countingColumns(toggleRadio, { cols: true });
+const sortListWide = countingColumns(sortList);
+const returnInItemWide = countingColumns(returnInItem, { cols: true });
+export { repairBulletsWide as repairBullets, repairWide as repair, insertItemWide as insertItem, ctrlCMinusWide as ctrlCMinus, toggleItemWide as toggleItem, toggleHeadingWide as toggleHeading, boxCommandWide as boxCommand, boxesOverWide as boxesOver, toggleRadioWide as toggleRadio, sortListWide as sortList, returnInItemWide as returnInItem };

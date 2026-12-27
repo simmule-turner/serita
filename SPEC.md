@@ -254,7 +254,7 @@ Phases run in this order. A phase is done when its gate holds, and each phase en
 9. **Native shells.** Android first, iOS next: folders and files, notifications, link handlers, tangle to disk. *Gate: the shell passes the same interface contract tests as the browser implementation.*
 10. **Hardening.** Accessibility audit, large-document performance, security review, final documentation pass. *Gate: no open item in the roadmap that the guide requires.*
 
-Status on 2026-12-23: phases 1 to 8 are built; Android (phase 9) is built and iOS waits on a Mac and an Apple developer account; phase 10 is under way. What is left in the built phases is in ROADMAP.org.
+Status on 2026-12-23: phases 1 to 8 are built; Android (phase 9) is built and iOS waits on an Apple developer account (GitHub's macOS machines can build it); phase 10 is under way. What is left in the built phases is in ROADMAP.org.
 
 ## 13. Capabilities required by the author's configuration
 

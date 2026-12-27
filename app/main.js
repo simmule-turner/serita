@@ -18,7 +18,7 @@ import { formatSize } from '../core/bytes.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { fileTruncates } from '../core/filevars.js';
-import { analyze, contents, cycle, showChildren, keepMatch, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, revealContext, withShown, startupFolds, startupIndent, startupLog } from '../core/outline.js';
+import { analyze, contents, cycle, showChildren, keepMatch, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, revealContext, withShown, startupFolds, startupIndent, startupOdd, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { sortEntries } from '../core/sort-entries.js';
 import { changeTodoState, loggingOf, notesNeeded, targetFor } from '../core/todo-state.js';
@@ -234,7 +234,10 @@ tagInheritanceFrom(() => [setting('org-use-tag-inheritance'), setting('org-tags-
 checkboxHierarchyFrom(() => setting('org-checkbox-hierarchical-statistics') !== 'nil');
 propertyFormatFrom(() => setting('org-property-format'));
 propertyInheritanceFrom(() => setting('org-use-property-inheritance'));
-editSettingsFrom((name) => setting(name));
+editSettingsFrom((name) => { // #+STARTUP: odd and oddeven of the file in front come before the setting
+  const odd = name === 'org-odd-levels-only' ? startupOdd(currentBuffer()?.text ?? '') : null;
+  return odd === null ? setting(name) : odd ? 't' : 'nil';
+});
 table.tableSettingsFrom(() => ({ increment: setting('org-table-copy-increment') === 'nil' ? false : Number(setting('org-table-copy-increment')) || true, fraction: setting('org-table-number-fraction') ? Number(setting('org-table-number-fraction')) : 0.5, jump: setting('org-table-tab-jumps-over-hlines') !== 'nil' }));
 adaptIndentationFrom(() => setting('org-adapt-indentation'));
 todoStatisticsFrom(() => {
@@ -568,7 +571,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
     };
     const typed = (e) => {
       if (!sheet.isConnected) { off(); return; }
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key.length !== 1 && !(e.key === 'Enter' && !document.activeElement?.closest?.('.sheet button')))) return; // RET on a button that has the focus presses it
       if (pick(e.key)) { e.preventDefault(); e.stopPropagation(); }
     };
     const keyed = items.some((x) => x.key);
@@ -7886,6 +7889,7 @@ const links = createLinkCommands({
   headings: () => cur.a.heads.map((x) => ({ title: x.title, line: x.line })),
   fileNames: () => [...new Set([...session.state().buffers.map((x) => x.name).filter((n) => n && !/^[a-z][a-z0-9]*:/i.test(n)), ...agendaFileNames(), ...recent.list()])],
   choose: (title, items) => choose(title, items),
+  select: (id) => { if (session.state().current !== id) { session.select(id); render(); } },
   chooseChar: ({ title, items }) => choose(title, items),
   confirm: async (prompt) => (await ask('Confirm', prompt, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }])) === true,
   pickFile: () => askText({ prompt: 'File:', title: 'Link to a file', help: 'The name of the file, for example notes.org or ../other/notes.org.', ok: 'Next' }),

@@ -152,8 +152,13 @@ export function createLinkCommands(ctx) {
     if (r.none) { ctx.message(r.none); return; }
     if (r.choose) {
       const lines = text().split('\n');
-      const pick = await ctx.choose('Open which link?', r.choose.map((o, i) => ({ label: L.displayFormat(lines[o.line].slice(o.start, o.end)) || lines[o.line].slice(o.start, o.end), meta: `line ${o.line + 1}`, value: i, key: String(i + 1) })));
+      const pick = await ctx.choose('Open which link?', r.choose.map((o, i) => ({ label: L.displayFormat(lines[o.line].slice(o.start, o.end)) || lines[o.line].slice(o.start, o.end), meta: `line ${o.line + 1}`, value: i, key: String(i + 1) })).concat([{ label: 'All links', meta: 'RET', value: 'all', key: 'Enter' }]));
       if (pick === undefined) return;
+      if (pick === 'all') { // each in turn, from the buffer they are in (conformance 0.1.269 links all)
+        const from = ctx.buffer().id;
+        for (const o of r.choose) { ctx.select(from); await follow(o); }
+        return;
+      }
       await follow(r.choose[pick]);
       return;
     }

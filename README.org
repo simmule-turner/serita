@@ -357,7 +357,7 @@ C-c " g plots the table, or tap a cell, then Plot. The chart opens in a sheet, a
 |-----------+-------------------------------------------------|
 
 ** Links, footnotes and emphasis
-C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
+C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
 
 |------------------------------------+-----------------------------------|
 | Link                               | Goes to                           |
@@ -1294,7 +1294,7 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | n p                  | next and previous entry                                        |
 | C-c C-n, C-c C-p     | next and previous day                                          |
 | RET, TAB             | goes to the entry: to its timestamp, to its title              |
-| C-c C-o              | opens the entry's link, or asks which of several               |
+| C-c C-o              | opens the entry's link, or asks which of several; RET for all  |
 | t , + -              | TODO state; priority; raise or lower it                        |
 | : C-c C-c T          | sets the tags; shows them                                      |
 | e z                  | effort; note                                                   |
@@ -2599,7 +2599,7 @@ Lines that start with ~#+~ set things for one file. Several files can share them
 | Line                    | Sets                                     |
 |-------------------------+------------------------------------------|
 | #+TODO:                 | the TODO keywords                        |
-| #+STARTUP:              | folding, logging, alignment and more     |
+| #+STARTUP:              | folding, logging, odd levels and more    |
 | #+TAGS:, #+FILETAGS:    | tag groups, and tags for every heading   |
 | #+PRIORITIES:           | the highest, lowest and default priority |
 | #+CATEGORY:             | the category in the agenda               |

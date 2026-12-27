@@ -34,6 +34,10 @@ await open('Two'); await follow(); ok((await s.last().innerText()).includes('Ope
 await b(/by id/).click(); await page.waitForTimeout(300); ok((await place()).endsWith('* Named'), `the one picked is followed (${await place()})`);
 await page.click('#back'); await page.waitForTimeout(300);
 await open('Two'); await follow(); await key('Escape'); ok(!!(await shown()) && (await cur())?.includes('Two'), `no answer leaves the agenda as it was (${await cur()})`);
+await open('Two'); await follow(); ok(/All links\s*RET/.test(await s.last().innerText()), 'the list ends with all of them');
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+await key('Enter'); await page.waitForTimeout(400); ok(!(await shown()) && (await place()).endsWith('* Named'), `RET follows each, and the last one is where it ends (${await place()})`);
+await page.click('#back'); await page.waitForTimeout(300); ok(!!(await shown()), 'Back returns to the agenda after all');
 await open('Three'); await follow(); ok((await msg()) === 'No link to open here' && !!(await shown()), `an entry with no link says so (${await msg()})`);
 await open('Eight'); await follow(); ok((await msg()) === 'No link to open here', `a link of a subentry is not offered (${await msg()})`);
 await open('Six'); await follow(); ok((await msg()) === 'Not supported: bbdb links' && !!(await shown()), `a link Serita cannot open says so (${await msg()})`);

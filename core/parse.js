@@ -1,6 +1,7 @@
 // Lossless line-based Org parser.
 // Every line keeps its exact text and line ending, so serialize(parse(t)) === t.
 // Structure (headline tree, line kinds) is derived from the text and never rewrites it.
+import { indentColumns } from './flatindent.js';
 import { withBullets } from './editsettings.js';
 
 /**
@@ -81,7 +82,7 @@ function classify(s) {
   if (/^[ \t]*\|-/.test(s)) return { type: 'table-rule' };
   if (/^[ \t]*\|/.test(s)) return { type: 'table-row' };
   if (/^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(s)) return { type: 'planning' };
-  if ((m = ITEM_LINE().exec(s))) return { type: 'list-item', indent: m[1].length };
+  if ((m = ITEM_LINE().exec(s))) return { type: 'list-item', indent: indentColumns(s) };
   return { type: 'text' };
 }
 
