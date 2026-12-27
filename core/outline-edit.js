@@ -216,7 +216,7 @@ export function setPriority(text, line, priority, column = DEFAULT_TAGS_COLUMN) 
   const { h } = headOf(text, line);
   const lines = splitLines(text);
   const base = `${'*'.repeat(h.level)} ${h.todo ? `${h.todo} ` : ''}${priority ? `[#${priority}] ` : ''}${h.comment ? 'COMMENT ' : ''}${h.title}`;
-  lines[line] = { ...lines[line], text: withTags(base, h.tags, column, lines[line].text) };
+  lines[line] = { ...lines[line], text: withTags(h.title === '' && h.todo && priority && !h.comment ? base.trimEnd() : base, h.tags, column, lines[line].text) };
   return { text: join(lines), line, remap: same };
 }
 

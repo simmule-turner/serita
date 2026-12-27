@@ -54,7 +54,7 @@ stuvwx
 ** Review :meeting:
 Press =C-c C-x /= and match =work=: both headings above are found, because =work= stands for =office= and =meeting=. =C-c C-x q= turns that off and on.
 
-Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =M-x point-to-register RET= then =p= stores a position (=C-x r SPC=, but =SPC= is literal mode here); =C-x r j= then =p= comes back to it. =M-x list-registers= shows what you stored, and =M-x append-to-register= adds more words to =a=.
+Select a few words and press =C-x r s= then =a=; move elsewhere and press =C-x r i= then =a= to insert them again. =C-x r SPC= then =p= stores a position (in god-mode, =x r=, the pad's space key, then =p=); =C-x r j= then =p= comes back to it. =M-x list-registers= shows what you stored, and =M-x append-to-register= adds more words to =a=.
 
 * Listing the tabs
 Press =C-x C-b= to see every open tab in a *Buffer List* tab. Move with =n= and =p=, press =RET= to go to a tab, or mark tabs with =d= (close) or =s= (save) and press =x=. =T= lists files only, and =U= takes every mark away. By touch, tap a name to go to it, or tap =d= or =s= and then Do it.

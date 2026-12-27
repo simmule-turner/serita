@@ -1,0 +1,62 @@
+[
+ {
+  "id": "m03715",
+  "keys": "M-RET",
+  "input": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :: definition\n1. first\n2. second item\n\nafter list\n",
+  "line": 4,
+  "col": 8,
+  "text": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :\n- : definition\n- first\n- second item\n\nafter list\n",
+  "at": [
+   5,
+   2
+  ]
+ },
+ {
+  "id": "n01409",
+  "keys": "M-S-RET",
+  "input": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :: definition\n1. first\n2. second item\n\nafter list\n",
+  "line": 4,
+  "col": 8,
+  "text": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :\n- [ ] : definition\n- first\n- second item\n\nafter list\n",
+  "at": [
+   5,
+   6
+  ]
+ },
+ {
+  "id": "n01489",
+  "keys": "C-u M-S-RET",
+  "input": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :: definition\n1. first\n2. second item\n\nafter list\n",
+  "line": 4,
+  "col": 8,
+  "text": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :\n- [ ] : definition\n- first\n- second item\n\nafter list\n",
+  "at": [
+   5,
+   6
+  ]
+ },
+ {
+  "id": "n04966",
+  "keys": "C-c *",
+  "input": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :: definition\n1. first\n2. second item\n\nafter list\n",
+  "line": 4,
+  "col": 8,
+  "text": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n*  term definition\n1. first\n2. second item\n\nafter list\n",
+  "at": [
+   4,
+   0
+  ]
+ },
+ {
+  "id": "n05060",
+  "keys": "C-u 1 C-c *",
+  "input": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n- term :: definition\n1. first\n2. second item\n\nafter list\n",
+  "line": 4,
+  "col": 8,
+  "text": "- one item\n  continues here\n  - [ ] nested box\n  - [X] done box\n*  term definition\n1. first\n2. second item\n\nafter list\n",
+  "at": [
+   4,
+   0
+  ]
+ }
+]

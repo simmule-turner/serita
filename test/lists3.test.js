@@ -32,3 +32,11 @@ test('S-arrows act on the first line of an item only', () => {
   assert.equal(L.onItemLine('* H\n- one\n  more\n', 2), false);
   assert.equal(L.onItemLine('* H\ntext\n', 1), false);
 });
+
+const terms = JSON.parse(fs.readFileSync(new URL('./fixtures/list-terms.json', import.meta.url), 'utf8'));
+test('the cursor inside the :: of a term, and C-c * on a term, give what Emacs gave (conformance 0.1.257, 0.1.258)', () => {
+  for (const c of terms) {
+    const r = /C-c \*/.test(c.keys) ? L.toggleHeading(c.input, c.line, c.col) : L.insertItem(c.input, c.line, c.col, { box: /M-S-/.test(c.keys) });
+    assert.deepEqual([r.text, r.line, r.col], [c.text, ...c.at], `${c.id} ${c.keys}`);
+  }
+});

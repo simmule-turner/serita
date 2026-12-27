@@ -66,10 +66,10 @@ test('answers of Emacs 30.1 in conformance 0.1.262: , stays, ^ keeps what was re
   b.answer('y'); b.answer('y'); b.answer('^'); assert.deepEqual([b.match, b.text], [{ start: 4, end: 10 }, 'foo longer longer']);
 });
 
-test('a match deleted by C-w and an edit by hand: the replacement goes on from the cursor', () => {
+test('a match deleted by C-w and an edit by hand: the same place is asked about again, and y goes on', () => {
   const s = startReplace('foo foo foo', { from: 'foo', to: 'cat', at: 0 });
   s.cut(); assert.equal(s.text, ' foo foo');
-  s.resume('new foo foo', 3); s.answer('!');
+  s.resume('new foo foo'); assert.deepEqual([s.done, s.count], [false, 0]); s.answer('!');
   assert.equal(s.text, 'new cat cat');
 });
 

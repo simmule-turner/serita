@@ -42,7 +42,7 @@ export const asksEach = (template) => /^(?:[^\\]|\\[^?])*\\\?/.test(template);
  * '.' replaces this one and stops, 'q' or RET stops, '^' goes back to the match before (a replaced one stays replaced), 'u' undoes the last replacement
  * and goes back to it, 'U' undoes them all (conformance 0.1.262 t00546 to t00695). `say` is what an answer has to say, `shown` what the match would become.
  * `edit(to, exact)` takes a new replacement, uses it on this match (`exact`: in the case it is written in) and goes on; `replaceWith(t, key)` answers `key` with `t` for this
- * match only; `cut()` deletes the match and `resume(text, at)` goes on after the text was edited by hand.
+ * match only; `cut()` deletes the match, and `resume(text)` asks about the same place again after the text was edited by hand (conformance 0.1.266 v1009, v1014).
  */
 export function startReplace(text, { from, to, regexp = false, at = 0, end = null, words = false, back = false }) {
   const fold = !hasUpper(from);
@@ -92,7 +92,7 @@ export function startReplace(text, { from, to, regexp = false, at = 0, end = nul
     find();
   };
   const goBack = () => { const h = seen.pop(); found = h.found; was = h.was; const start = back ? s.text.length - h.at : h.at; place(start, start + h.size); };
-  const undo = () => { const old = was; was = null; s.text = s.text.slice(0, s.match.start) + old + s.text.slice(s.match.end); s.count--; place(s.match.start, s.match.start + old.length); };
+  const undo = () => { const old = was; was = null; s.text = s.text.slice(0, s.match.start) + old + s.text.slice(s.match.end); s.count = Math.max(0, s.count - 1); place(s.match.start, s.match.start + old.length); };
   const go = (key, r) => {
     s.say = null;
     if (s.done) return;
@@ -113,8 +113,19 @@ export function startReplace(text, { from, to, regexp = false, at = 0, end = nul
   s.answer = (key) => go(key, turned);
   s.replaceWith = (t, key = 'y') => go(key, () => t);
   s.edit = (t, exact = false) => { s.to = t; if (s.done) return; replace(turned(exact)); next(); };
-  s.cut = () => { replace(''); };
-  s.resume = (t, p) => { s.text = t; s.done = false; seen = []; pos = p; find(); };
+  s.cut = () => { const fresh = was === null; replace(''); if (fresh) s.count--; }; // it is dealt with, but it is no replacement
+  s.resume = (t) => {
+    const old = s.text;
+    let same = 0; // where the text begins to differ
+    while (same < old.length && same < t.length && old[same] === t[same]) same++;
+    const grown = t.length - old.length;
+    s.text = t;
+    let { start, end: stop } = s.match;
+    if (same < start) start = Math.max(0, start + grown);
+    if (same <= stop) stop = Math.max(start, stop + grown); // what was typed at the match is a part of it
+    if (was === null) { found = Object.assign([...found], { index: start, groups: found.groups }); found[0] = t.slice(start, stop); }
+    place(start, stop);
+  };
   find();
   return s;
 }

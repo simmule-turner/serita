@@ -7,8 +7,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Merge for very large, very different files (it asks the user to pick a side today).
 
 * Later: agenda
-- Keeping several agendas open at once (~*~ in the agenda menu, org-agenda-sticky).
-- C-c C-o in the agenda: the links of the highlighted entry.
 - Source block speed keys that need sessions (l, z), the library of blocks (i) or keys typed into the edit buffer (x).
 - Agenda views written as HTML, PDF or PostScript pages (Emacs needs the htmlize package for them).
 - The wording of ~, i and C-c C-x <, as recorded from Emacs in conformance 0.1.252.
@@ -24,8 +22,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Search: C-s with the context of the view.
 
 * Later: editing
-- Undo in the region (C-u C-/): only the changes inside it.
-- Step-by-step editing of a macro whose search was added by hand, and the text typed in questions among the last keys typed (C-x C-k l).
+- Step-by-step editing of a macro whose search was added by hand.
 
 * Later: encryption
 - org-crypt with public keys (org-crypt-key), org-crypt-use-before-save-magic, org-crypt-disable-auto-save, and an entry with an empty body followed by a heading (the layout is not yet checked against Emacs).
@@ -37,7 +34,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 
 * Later: Emacs parity to revisit
-- God-mode: C-x r SPC and C-x C-k SPC cannot be typed, since SPC is literal mode there; the commands run by name.
 - C-x C-k SPC: what C-k and the insert keys keep, beyond the keys recorded.
 - Highlighting (M-s h): the prompts, the order of the colors, and M-s h w and M-s h f, after conformance 0.1.262.
 - When a search moves on from a match inside a folded subtree, Emacs re-hides only the part up to that match (conformance 0.1.136, is-t4-fwd2); Serita folds the subtree as it was before the search.

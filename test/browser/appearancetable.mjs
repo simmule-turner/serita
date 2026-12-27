@@ -23,7 +23,7 @@ await btn('Font size smaller').click();
 ok((await px('#outline .ol-head .title')) === 6, 'it stops at 6');
 for (let i = 0; i < 10; i++) await btn('Font size larger').click();
 ok((await px('#outline .ol-head .title')) === 16 && (await px('#outline .ol-head .st')) > 10 && (await px('#outline .ol-head .st')) < 11, 'a heading and its keyword chip follow the size up again');
-ok((await sheet.locator('.sample').count()) === 4, 'the four cards each have a sample');
+ok((await sheet.locator('.sample').count()) === 5, 'the five cards each have a sample');
 ok((await sheet.locator('.sample .ol-head .title').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))) === 16, 'the Font size sample is drawn at the text size');
 // Table font size
 await btn('Table font size larger').scrollIntoViewIfNeeded();

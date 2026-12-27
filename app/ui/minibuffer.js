@@ -9,9 +9,10 @@ import { emacsRegexp } from '../../core/regexp.js';
 
 /**
  * @param {{ root: HTMLElement, list: HTMLElement, bell: () => void, restoreFocus?: () => void }} deps  `root` is the row, `list` the completions,
+ * `watch(input, question)` sees each question before its own keys do, `tapped(keys)` is told the keys that a tapped button or completion stands for (both for keyboard macros),
  * `onOpen` is called whenever a question opens (it takes the keys), `restoreFocus` puts the cursor back where it was when the minibuffer closes, `fieldKeys(event, input)` edits the field for Emacs's editing keys and says whether it did.
  */
-export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false, onOpen = () => {}, notify = () => {} }) {
+export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fieldKeys = () => false, onOpen = () => {}, watch = () => {}, tapped = () => {}, notify = () => {} }) {
   const history = new Map();
   let active = null;
 
@@ -56,7 +57,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     const showList = () => {
       items = complete ? complete(input.value) : [];
       at = Math.min(at, Math.max(0, items.length - 1));
-      list.replaceChildren(...items.slice(0, listAll ? 30 : showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => (onPick ? onPick(it) : (input.value = it.value, showList(), input.focus())) },
+      list.replaceChildren(...items.slice(0, listAll ? 30 : showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => { tapped(['C-a', 'C-k', ...[...it.value].map((c) => (c === ' ' ? 'SPC' : c)), ...(onPick ? ['RET'] : [])]); if (onPick) onPick(it); else { input.value = it.value; showList(); input.focus(); } } },
         h('span', {}, it.label), it.hint ? h('span', { class: 'hint' }, it.hint) : null)));
       list.hidden = items.length === 0;
       const on = list.querySelector('.on');
@@ -86,6 +87,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       },
       chosen: () => items[at] ?? null,
     };
+    watch(input, { direct: onChar !== null || self.god.direct, secret, before: () => input.value });
     if (onChar) {
       input.addEventListener('beforeinput', (e) => {
         const key = /^delete/.test(e.inputType) ? 'Backspace' : /^insert(?:LineBreak|Paragraph)$/.test(e.inputType) ? 'Enter' : null;
@@ -172,7 +174,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     root.classList.toggle('stack', stack);
     root.classList.toggle('rows', rows);
     root.classList.toggle('longprompt', longPrompt);
-    root.replaceChildren(field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: b.onclick }, b.label)));
+    root.replaceChildren(field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: () => { if (b.key) tapped([b.key]); b.onclick(); } }, b.label)));
     root.hidden = false;
     active = self;
     fit();
@@ -204,7 +206,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       mb = open({
         prompt, value, complete, historyKey, inputMode, secret, showAll, future, god: { direct: key !== null }, wordComplete: wordComplete && complete !== null, longPrompt: prompt.length > 24,
         onInput: (t) => { if (key?.test(t)) done(t); },
-        buttons: [{ label: '✓', aria: 'Accept', onclick: accept }, { label: '✕', aria: 'Cancel', onclick: cancel }],
+        buttons: [{ label: '✓', aria: 'Accept', key: 'RET', onclick: accept }, { label: '✕', aria: 'Cancel', key: 'C-g', onclick: cancel }],
         onPick: complete && !fill ? (it) => done(it.value) : null,
         onKey(e) {
           if (e.key === 'Enter') { e.preventDefault(); accept(); return true; }
@@ -229,7 +231,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       mb = open({
         prompt, longPrompt: prompt.length > 24, god: { direct: true },
         onInput: (t) => { const c = [...t][0]; if (c) done(c === ' ' ? 'SPC' : c); }, // an on-screen keyboard types the letter
-        buttons: [{ label: '✓', aria: 'Accept', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', onclick: () => { bell(); done(null); } }],
+        buttons: [{ label: '✓', aria: 'Accept', key: 'RET', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', key: 'C-g', onclick: () => { bell(); done(null); } }],
         onKey(e) {
           if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'].includes(e.key)) return true;
           if (arrows && /^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); done(`${e.shiftKey ? 'S-' : ''}${e.key}`); return true; }

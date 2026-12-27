@@ -985,3 +985,25 @@ A separate repository holds questions (case files written by us) and results rec
 - `app/main.js`, `app/ui/godcontrol.js`, `app/ui/godtargets.js`, `test/browser/macroask.mjs` (new), `test/example-runs.js`, `examples/editing.org`: a keyboard macro keeps the keys of a search, of query replace and of the other questions. Written from the Emacs manual, "Basic Keyboard Macro" (input to a question is part of the macro), and the Emacs Lisp manual, "Beeping" (a beep ends a running macro); the mechanism is our own.
 - `core/edmacro.js`, `app/main.js`, `test/edmacro.test.js`, `test/browser/macroask.mjs`: C-g ends a macro definition, from the Emacs manual, "Basic Keyboard Macro"; the answers to questions are in the text of the *Edit Macro* tab, one key per line as the other keys are (conformance 0.1.164, 0.1.177 and 0.1.183), and how the edited text is read back is our own. No Emacs source was opened.
 - `README.org`, `ROADMAP.org`, `manual/keys.org`, `core/manuals.js` (built), `examples/search-replace.org`, `examples/weekly-review.org`: our own words.
+
+### 0.17.116 (keyboard macros, links in the agenda, probe 0.1.266)
+
+- `core/edmacro.js`, `core/replace.js`, `app/main.js`, `app/ui/minibuffer.js`, `app/ui/keyrouter.js`: keyboard macros after Emacs's answers in conformance 0.1.266 (v0000 to v1072): the keys typed at questions are recorded and played as they are, what ends a definition and what is left of it, a search that fails in a macro, undo, how a macro is written and read as text, step-by-step editing, the last keys typed, hand editing in a query replace, M-g g past the end, the cursor after C-c C-t on the space after the stars, and M-RET on the empty line below a table. Letters and the deletions after them are one undo step in a macro (conformance 0.1.263 u00618, u00642). The mechanism is our own; no Emacs source was opened.
+- `test/browser/macrokeys.mjs` (new), `test/fixtures/macro-keys.json` (new): 408 of those cases with the state Emacs left, and a test of ours that types them. `test/browser/all.mjs` shares them between the parts of CI. `test/browser/macroask.mjs`, `test/edmacro.test.js`, `test/replace.test.js`: our own tests, brought in line.
+- `README.org`, `ROADMAP.org`, `manual/keys.org`, `core/manuals.js` (built): our own words.
+- `core/lists.js`: M-RET and M-S-RET with the cursor inside the `::` of a term, and C-c * on a term, after Emacs's answers m03715 (conformance 0.1.257), n01409, n01489, n04966 and n05060 (0.1.258). `test/fixtures/list-terms.json` (new) holds those answers; `test/lists3.test.js` checks them.
+- `core/agenda-keys.js`, `app/main.js`, `app/ui/linkcmds.js`, `app/ui/history.js`: C-c C-o in the agenda, from the Org manual (Agenda Commands) and conformance 0.1.260 r00698 to r00700; and the links in the agenda's pane, which open with a tap, our own design. `test/browser/agendalinks.mjs` (new): our own test.
+- `test/browser/godask.mjs`: C-x r SPC and C-x C-k SPC with the pad's space key; our own test.
+- `examples/weekly-review.org`, `examples/god-mode.org`: our own words.
+- `test/tools.test.js`: the files of the throwaway repository are given an old date, so that git always sees a changed file; our own test.
+- `test/browser/appearancetable.mjs`: Appearance has five cards with a sample since Pad opacity was added; our own test.
+
+### 0.17.117 (several agendas, undo in the region, probe 0.1.268)
+
+- `app.css`: the same spacing for the bars of the Agenda and the Calendar; our own design. `test/browser/barspacing.mjs` (new): our own test.
+- `examples/weekly-review.org`: says to save the file first; our own words.
+- `core/undoregion.js` (new), `app/main.js` (undo in the region), `app/ui/session.js`: from the Emacs manual ("Undo") and what Emacs 30.1 did in conformance 0.1.268; our own code. `test/fixtures/matrix-undoregion.json` (new): recorded from Emacs 30.1 on the owner's machine. `test/undoregion.test.js` (new), `test/example-runs.js`: our own tests.
+- `core/agenda-keys.js`, `core/agenda-rows.js`, `core/agenda-rules.js`, `app/main.js`, `app/ui/keys.js`, `app/ui/palette.js` (agenda views that stay open, C-u r, C-c a in the agenda): from the Org manual and conformance 0.1.268 ("sticky"); our own code and design. `test/browser/stickyagenda.mjs` (new): our own test. `test/browser/agendaextra.mjs`, `test/browser/emacsviews.mjs`: the new rows.
+- `core/lists.js`, `core/timer.js`, `core/outline-edit.js`, `app/main.js` (cursor after a TODO change, `term ::` items, lists to headings, priorities): from conformance 0.1.268; our own code. `test/fixtures/matrix-terms.json` (new): recorded from Emacs 30.1 on the owner's machine. `test/browser/matrix.mjs`: runs the new recordings.
+- `core/links.js`: the text of a source block holds no links, from conformance 0.1.268; our own code.
+- `sw.js`, `README.org`, `ROADMAP.org`, `manual/keys.org`, `manual/variables.org`, `core/manuals.js` (built from them), `examples/config.org`, `examples/editing.org`, `examples/weekly-review.org`: our own words.

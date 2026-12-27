@@ -17,6 +17,11 @@ const typed = () => row.locator('input').inputValue(); const at = () => page.eva
 const god = async (on) => { if (((await page.getAttribute('#godbtn', 'aria-pressed')) === 'true') !== on) { await page.click('#godbtn'); await page.waitForTimeout(50); } };
 const load = async (t) => { await god(false); await page.fill('#editor', t); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); }); await god(true); };
 
+// SPC as a key of a sequence: the pad's space, or a tap on the card
+await load('one two\nthree\n'); await page.evaluate(() => document.getElementById('editor').setSelectionRange(2, 2));
+await keys('x r'); await padKey('Space'); ok((await row.textContent()).includes('Point to register'), 'x r and the pad\'s space is C-x r SPC'); await keys('q g Shift+> x r j q'); ok((await at()) === 2, `the register holds the place (${await at()})`);
+await keys('x Shift+( f x Shift+) x k'); await padKey('Space'); ok(await row.isVisible() && /forward-char/.test(await row.textContent()), 'x k and the pad\'s space is C-x C-k SPC'); await padKey('Quit (C-g)');
+
 // a search
 await load('say foo and foo bar\nthen foo bar baz\n');
 await keys('s'); ok(await row.isVisible() && await pad.isVisible(), 's starts a search and the pad stays');

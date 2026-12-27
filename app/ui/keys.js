@@ -87,6 +87,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-c a M': 'agenda-tags-todo',
   'C-c a S': 'agenda-search-todo',
   'C-c a #': 'agenda-stuck',
+  'C-c a *': 'agenda-menu-sticky',
   'C-c a /': 'agenda-occur',
   'C-c a ?': 'agenda-flagged',
   'C-c a C': 'agenda-configure',

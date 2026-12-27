@@ -53,6 +53,7 @@ export const AGENDA_ROWS = Object.freeze([
   ['Agenda opening', 'Entry text', 'org-agenda-start-with-entry-text-mode', 'nil', ON_OFF, 'body lines'],
   ['Agenda opening', 'Entry text lines', 'org-agenda-entry-text-maxlines', '5', null, 'body most'],
   ['Agenda opening', 'Follow', 'org-agenda-start-with-follow-mode', 'nil', ON_OFF, 'pane beside'],
+  ['Agenda opening', 'Keep views open', 'org-agenda-sticky', 'nil', ON_OFF, 'several agendas sticky buffers'],
   ['Agenda opening', 'Log items', 'org-agenda-log-mode-items', "'(closed clock)", [["'(closed clock)", 'Closed, clocked'], ["'(closed clock state)", 'With states']], 'log mode'],
   ['Agenda opening', 'Log mode', 'org-agenda-start-with-log-mode', 'nil', [['nil', 'Off'], ['t', 'On'], ["'(closed clock state)", 'With states'], ["'only", 'Log only']], 'closed clocked'],
   ['Agenda opening', 'Log notes', 'org-agenda-log-mode-add-notes', 't', SHOWN, 'clock note'],

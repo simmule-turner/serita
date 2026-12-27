@@ -278,7 +278,8 @@ export function atPoint(text, line, col) {
   if (hit) return { object: { line, ...hit } };
   if (here.some((o) => o.end === col && ['bracket', 'angle', 'plain', 'footnote'].includes(o.kind))) return { error: 'No link found' };
   const [from, to] = entryRange(lines, line);
-  const found = linksIn(lines, from, to, radios, lineOk);
+  const kinds = lines.length > from ? analyze(text).nodes : [];
+  const found = linksIn(lines, from, to, radios, lineOk).filter((o) => kinds[o.line]?.type !== 'block-line'); // the text of a source block holds no links (conformance 0.1.268 x02094)
   if (found.length === 0) return { none: 'No links' };
   return found.length === 1 ? { object: found[0] } : { choose: found };
 }

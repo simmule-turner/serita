@@ -95,7 +95,7 @@ ok((await titles()).some((t) => /Weekly thing/.test(t)), `i adds a diary entry, 
 
 const views = async (...names) => { await a.getByRole('button', { name: 'Views', exact: true }).click(); for (const n of names) { await top().getByRole('button', { name: n }).click(); await page.waitForTimeout(150); } };
 await views();
-ok(await top().locator('.item').count() === 8, `Views has eight rows ${await top().locator('.item').count()}`);
+ok(await top().locator('.item').count() === 9, `Views has nine rows ${await top().locator('.item').count()}`);
 await btn('Dismiss').click();
 await views(/^Show/, /^Follow/, /^Entry text/);
 ok(/Follow\s*On/.test(await top().innerText()), 'Show stays open and says what is on');

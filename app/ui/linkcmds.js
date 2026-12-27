@@ -44,6 +44,7 @@ export function createLinkCommands(ctx) {
 
   /** Puts the cursor at a place in the buffer (after revealing it) and remembers where it was, so C-c & returns. */
   function goto(line, col = 0, { remember = true } = {}) {
+    went = true;
     if (remember) ctx.leave();
     ctx.reveal(line);
     ctx.place(offsetOf(text(), line, col));
@@ -53,7 +54,7 @@ export function createLinkCommands(ctx) {
     const s = settings();
     const r = L.search(text(), option, { mustMatch: s.mustMatch });
     if (r.error) { ctx.message(r.error, true); return; }
-    if (r.sparse !== undefined) { await ctx.sparse(r.sparse); return; }
+    if (r.sparse !== undefined) { went = true; await ctx.sparse(r.sparse); return; }
     if (r.create !== undefined) {
       if (!(await ctx.confirm('No match - create this as a new heading? '))) return;
       const made = L.createHeading(text(), r.create);
@@ -81,6 +82,7 @@ export function createLinkCommands(ctx) {
     const name = fileName(parts.path);
     const found = await ctx.visit(name);
     if (!found) { ctx.message(`Cannot open ${name}`, true); return; }
+    went = true;
     if (parts.search) await searchHere(parts.search);
   }
 
@@ -127,10 +129,25 @@ export function createLinkCommands(ctx) {
     ctx.message(`Not supported: ${type} links`, true);
   }
 
+  /** Whether the last link led to a place in a file. */
+  let went = false;
+
+  /** C-c C-o in the agenda: the link in the entry at `line` of the buffer, or the one picked when it has several; with `col`, the link there. True when it led to a place in a file. */
+  async function openInEntry(line, col = 0) {
+    went = false;
+    const r = L.atPoint(text(), line, col);
+    if (r.none) { ctx.message('No link to open here'); return false; } // conformance 0.1.260 r00698 to r00700
+    await openFound(r);
+    return went;
+  }
+
   /** C-c C-o */
   async function openAtPoint() {
     const { line, col } = here();
-    const r = L.atPoint(text(), line, col);
+    await openFound(L.atPoint(text(), line, col));
+  }
+
+  async function openFound(r) {
     if (r.error) { ctx.message(r.error, true); return; }
     if (r.none) { ctx.message(r.none); return; }
     if (r.choose) {
@@ -256,5 +273,5 @@ export function createLinkCommands(ctx) {
   const keepLink = (link, title) => { stored = [{ link, title }, ...stored.filter((x) => x.link !== link)]; };
   /** Whether the cursor is on a link or a timestamp, for RET with org-return-follows-link. */
   const atLink = () => { const b = ctx.buffer(); const { line, col } = here(); return L.scanLine(b.text.split('\n')[line] ?? '').some((o) => ['bracket', 'angle', 'plain'].includes(o.kind) && col >= o.start && col < o.end); };
-  return { atLink, searchHere, keepLink, openAtPoint, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
+  return { atLink, searchHere, keepLink, openAtPoint, openInEntry, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
 }

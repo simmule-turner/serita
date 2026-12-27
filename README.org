@@ -586,7 +586,7 @@ M-% replaces text, and C-M-% a regexp, where ~\&~ is the match, ~\1~ a group and
 | q, RET | stops                                    |
 |--------+------------------------------------------|
 
-Every key has a button. After C-w or C-r, edit the text, then tap Go on (C-M-c) or End (C-]). Any other key ends the replacement and does what it does in the text. C-x C-x goes back to where the replacement began.
+Every key has a button. After C-w or C-r, edit the text, then tap Go on (C-M-c), which asks about the same place again, or End (C-]). Any other key ends the replacement and does what it does in the text. C-x C-x goes back to where the replacement began.
 
 In a regexp replacement ~\?~ asks what to put in at each match.
 
@@ -972,6 +972,20 @@ Settings, Emacs, Agenda files shows the list and adds files from any storage. A 
 
 Agenda search lists the headings that match; a tap opens the file with the cursor on the heading text.
 
+Keep several views open with ~*~ in the agenda menu, or Views, Open views. Each view then stays as you left it, with its row, marks and span, while your files change.
+
+|---------+--------------------------------------|
+| Key     | Does                                 |
+|---------+--------------------------------------|
+| C-c a t | shows the TODO list you already have |
+| r       | makes the view again                 |
+| C-u r   | asks for the words or tags again     |
+| q       | leaves the view open and goes back   |
+| Q or x  | closes the view                      |
+|---------+--------------------------------------|
+
+For example, make the week with C-c a a, then the TODO list with C-c a t; q goes back to the week.
+
 Agenda menu (~org-agenda~ in the Commands palette) lists the views and your commands from ~org-agenda-custom-commands~ in the init file; tap one or type its key. C-c a and the key runs one at once. ~/~ lists the lines a regexp matches in all agenda files, ~?~ the entries tagged FLAGGED, and ~C~ opens the setting for your commands.
 |-----------------+--------------------------------|
 | Block           | Shows                          |
@@ -1084,6 +1098,7 @@ View, then Agenda, lists what is scheduled, due or dated in the open files, by D
 | move through time  | the arrows, a swipe left or right, or f and b |
 | switch the list    | Views: TODO, tags, search, stuck projects     |
 | see only this file | Views, Limit, Only this file                  |
+| keep views open    | Views, Open views, Keep views open            |
 |--------------------+-----------------------------------------------|
 
 |-------------------------------+-------------------------------------------------|
@@ -1169,6 +1184,7 @@ From the Text view:
 | C-c a / | lines a regexp matches       |
 | C-c a ? | entries tagged FLAGGED       |
 | C-c a # | the stuck projects           |
+| C-c a * | keeps views open, or not     |
 | C-c a C | the setting for your views   |
 | C-c a e | writes your views to files   |
 | C-c a n | the agenda and the TODO list |
@@ -1230,6 +1246,7 @@ How it opens:
 | org-agenda-log-mode-add-notes         | nil                   | no notes in log mode  |
 | org-agenda-start-with-entry-text-mode | t                     | entry text shows      |
 | org-agenda-start-with-follow-mode     | t                     | the entry's pane open |
+| org-agenda-sticky                     | t                     | views stay open       |
 | org-agenda-entry-text-maxlines        | 3                     | at most 3 lines of it |
 |---------------------------------------+-----------------------+-----------------------|
 
@@ -1267,7 +1284,7 @@ The TODO list and tags searches:
 | org-agenda-todo-ignore-timestamp          | 'future   | none with a later timestamp |
 |-------------------------------------------+-----------+-----------------------------|
 
-Log mode adds what you did to the days: when a task was closed, when a clock ran and for how long, and changes of state. The clock report adds up the clocks of the days shown. Views, Show turns both on and off, and entry text and Follow too; Views, Limit keeps to one file, a subtree or a number of entries. With Follow on, a tap shows an entry in a pane and a second tap goes to it.
+Log mode adds what you did to the days: when a task was closed, when a clock ran and for how long, and changes of state. The clock report adds up the clocks of the days shown. Views, Show turns both on and off, and entry text and Follow too; Views, Limit keeps to one file, a subtree or a number of entries. With Follow on, a tap shows an entry in a pane and a second tap goes to it. With Follow on, a tap on a row shows its entry in a pane, and a tap on a link in the pane opens it.
 
 ** Agenda keys
 With a keyboard, n highlights the first entry, and the keys below act on the highlighted one. A changed entry stays where it is until r.
@@ -1277,6 +1294,7 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | n p                  | next and previous entry                                        |
 | C-c C-n, C-c C-p     | next and previous day                                          |
 | RET, TAB             | goes to the entry: to its timestamp, to its title              |
+| C-c C-o              | opens the entry's link, or asks which of several               |
 | t , + -              | TODO state; priority; raise or lower it                        |
 | : C-c C-c T          | sets the tags; shows them                                      |
 | e z                  | effort; note                                                   |
@@ -2022,7 +2040,7 @@ Keys that delete, swap, wrap and undo text, and the modes a file can be in.
 - C-o :: opens a line after the cursor and keeps the cursor where it is. A number opens that many, and C-u 3 RET adds three line breaks.
 - M-u, M-l, M-c :: uppercase, lowercase or capitalize the word from the cursor.
 - M-q :: wraps the paragraph, or the text of a list item, at the fill column (70; Settings, Emacs, Fill column); with C-u the lines are padded to full width; on a region, each paragraph in it is wrapped. M-z asks for a character and cuts through it.
-- C-/, C-_, C-x u :: undo. Press them again to go further back; after any other key, even a move of the cursor, they do again what you undid. C-? or C-M-_ redoes. The Undo button only goes back, and the Redo button forward.
+- C-/, C-_, C-x u :: undo. Press them again to go further back; after any other key, even a move of the cursor, they do again what you undid. With a region they undo only what changed inside it. C-? or C-M-_ redoes. The Undo button only goes back, and the Redo button forward.
 - C-x z :: repeats the last command; z again repeats it once more.
 - M-/, C-M-/ :: complete the word before the cursor from the words of the text. M-/ again takes the next one, and C-M-/ completes what they all share.
 - C-x C-o, C-x C-t, C-j :: delete blank lines around the cursor; swap the line with the one above; insert a line break (in a heading's title the rest of the title moves down and the tags stay).
@@ -2256,6 +2274,8 @@ Keyboard macros record what you type, with your answers to questions and the key
 | C-u C-x q   | lets you type something new each run  |
 |-------------+---------------------------------------|
 
+C-g in a search or a query replace, and any error, also ends the recording, but there the keys before it are the new last macro. C-g at a question only cancels the question. Undo goes back through a macro one command at a time.
+
 The other macro keys begin with C-x C-k:
 |----------+--------------------------------------------------------------|
 | Then     | Does                                                         |
@@ -2272,11 +2292,11 @@ The other macro keys begin with C-x C-k:
 | C-d      | drops the last                                               |
 | TAB      | inserts the counter and counts up                            |
 | C-c, C-a | sets the counter, or adds to it                              |
-| SPC      | edits it key by key (M-x kmacro-step-edit-macro in god-mode) |
+| SPC      | edits it key by key (x k ␣ in god-mode)                      |
 | C-f      | sets the counter's format                                    |
 |----------+--------------------------------------------------------------|
 
-A macro opens for editing in an *Edit Macro* tab, one key per line, with what you typed in searches and questions. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
+A macro opens for editing in an *Edit Macro* tab, one key per line, with what you typed in searches and questions. Letters can be written as a word: ~C-s foo RET~, ~2*foo~, or ~<<goto-line>>~ for a command by name. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
 
 ** God-mode
 God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
@@ -2285,7 +2305,7 @@ A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a 
 
 God-mode stays on until the ~g~ button or Esc ends it. A sheet puts the pad away while it is open; when it closes the pad is back, in whichever tab you are.
 
-God-mode also works in a search and in a question such as the one of M-x: SPC, the text, then SPC, and the letters are Control keys again. The echo area shows /literal/ while text is typed. The pad's space key (␣) types a space. For example, ~s SPC foo SPC s s RET~ goes to the third foo, and ~g x SPC org-agenda SPC RET~ runs a command. A question with one-key answers, such as query replace, takes y, n and ! directly.
+God-mode also works in a search and in a question such as the one of M-x: SPC, the text, then SPC, and the letters are Control keys again. The echo area shows /literal/ while text is typed. The pad's space key (␣) types a space, and is SPC after a prefix: x r ␣ is C-x r SPC. For example, ~s SPC foo SPC s s RET~ goes to the third foo, and ~g x SPC org-agenda SPC RET~ runs a command. A question with one-key answers, such as query replace, takes y, n and ! directly.
 
 Settings, Appearance, Pad opacity lets the text show through the pad.
 

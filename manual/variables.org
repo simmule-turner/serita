@@ -187,6 +187,8 @@ t opens the agenda in log mode, which adds what was closed and clocked each day;
 t opens the agenda with the first lines of each entry's text under it, as E does. Default nil. Settings: Entry text. In the init file: ~(setq org-agenda-start-with-entry-text-mode t)~.
 ** org-agenda-start-with-follow-mode
 t opens the agenda with a pane under it that shows the highlighted entry in its file, as F does. Default nil. Settings: Follow. In the init file: ~(setq org-agenda-start-with-follow-mode t)~.
+** org-agenda-sticky
+t keeps each agenda view open, as it was made, until you refresh or close it. Default nil. Settings: Keep views open. In the init file: ~(setq org-agenda-sticky t)~.
 ** org-agenda-entry-text-maxlines
 How many lines of an entry's text show. Default 5. Settings: Entry text lines. In the init file: ~(setq org-agenda-entry-text-maxlines 3)~.
 ** org-agenda-log-mode-items

@@ -37,6 +37,8 @@ export function createKeyRouter({ overlay, view }) {
     attach(g) { god = g; },
     /** Sends the next key presses to `fn` until it is cleared with read(null). */
     read(fn) { reader = fn; },
+    /** The command that reads the next key press, or null: a keyboard macro that plays gives it its keys. */
+    reading: () => reader,
     /** A sheet opens and takes the keys: god-mode waits. */
     takeKeys() { god?.hold(); },
     /** A search or a question opens: god-mode reads the keys for it. */

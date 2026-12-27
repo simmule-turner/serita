@@ -114,6 +114,7 @@ export const RUNS = {
     'Keep text in a register': TYPED,
     'Come back to a place': TYPED,
     'Let a macro ask before each change': TYPED,
+    'Undo in one place': TYPED,
     'Correct a macro step by step': TYPED,
     'Collect pieces in one register': TYPED,
     'Put lines in a drawer': TYPED,

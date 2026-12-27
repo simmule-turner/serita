@@ -80,6 +80,7 @@ export const RULES = Object.freeze({
   'org-agenda-tags-todo-honor-ignore-options': bool(null),
   'org-agenda-start-with-entry-text-mode': bool(null),
   'org-agenda-start-with-follow-mode': bool(null),
+  'org-agenda-sticky': bool(null),
   'org-agenda-entry-text-maxlines': { dflt: 5, read: only((v) => int(v) && v > 0, 'a number of lines') },
   'org-agenda-start-with-log-mode': { dflt: null, read: (v) => (sym(v, 'only', 'clockcheck') ? v.sym : Array.isArray(v) ? logItems(v) : flag(v)) },
   'org-agenda-log-mode-items': { dflt: ['closed', 'clock'], read: (v) => logItems(v) },

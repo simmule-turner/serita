@@ -267,6 +267,10 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     turnBack(id) { const b = writable(id); const n = b.redo.length; if (n) replace(id, { undo: walked(b).slice(-HISTORY), redo: [], group: false }); return n; },
     redo(id) { return step(id, 'redo', 'undo'); },
 
+    /** The text before each undo step, the oldest first, and the text now. */
+    texts(id) { const b = find(id); return [...b.undo, b.text]; },
+    /** Drops the undone steps. */
+    forgetRedo(id) { replace(id, { redo: [] }); },
     /** How many undo steps there are, for joinFrom. */
     depth(id) { return find(id).undo.length; },
     /** Makes the edits since there were `depth` steps, when the text was `text`, one undo step. */

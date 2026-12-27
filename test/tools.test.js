@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, mkdirSync, cpSync, existsSync, readFileSync, renameSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, cpSync, existsSync, readFileSync, renameSync, symlinkSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -91,7 +91,9 @@ function repository(files = { 'package.json': pkg('1.0.0'), 'a.txt': 'one\n', 'o
   execFileSync('git', ['init', '-q', '-b', 'main', dir], { stdio: 'ignore' });
   git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.org'); git('config', 'commit.gpgsign', 'false'); git('config', 'core.hooksPath', '/dev/null');
   git('remote', 'add', 'origin', join(top, 'origin.git'));
-  write(dir, files); git('add', '-A'); git('commit', '-q', '-m', 'start'); git('push', '-q', '-u', 'origin', 'main');
+  write(dir, files);
+  for (const name of Object.keys(files)) utimesSync(join(dir, name), 1e9, 1e9); // older than the release, as in a real repository: git can take a file of the same size from the same second for unchanged
+  git('add', '-A'); git('commit', '-q', '-m', 'start'); git('push', '-q', '-u', 'origin', 'main');
   return { top, dir, git, state: () => git('rev-parse', 'HEAD') + git('status', '--porcelain') };
 }
 const push = (...args) => { const r = spawnSync('node', [join(root, 'tools/push-release.mjs'), ...args], { encoding: 'utf8', cwd: tmpdir() }); return { status: r.status, out: r.stdout, err: r.stderr }; };

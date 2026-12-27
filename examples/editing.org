@@ -376,3 +376,20 @@ After:
 - buy eggs
 - fresh milk the cow
 #+end_src
+
+* Undo in one place
+With a region C-/ takes back only what changed inside it.
+
+Try it: change milk to tea, move to the next line and change eggs to figs. Select the first line and press C-/ (C-u C-/ when the line is no longer highlighted). Only that line goes back.
+
+Before:
+#+begin_src org
+- buy tea
+- buy figs
+#+end_src
+
+After:
+#+begin_src org
+- buy milk
+- buy figs
+#+end_src

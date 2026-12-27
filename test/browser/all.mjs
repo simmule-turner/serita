@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const NOT_TESTS = new Set(['harness', 'all']); // the server the tests share, and this file
 const dir = new URL('./', import.meta.url);
-const SHARED = new Set(['typed', 'matrix']); // long tests that every part runs a share of (--share 2/6)
+const SHARED = new Set(['typed', 'matrix', 'macrokeys']); // long tests that every part runs a share of (--share 2/6)
 const LIMIT = 15 * 60 * 1000;
 
 /** The names of the browser tests, in alphabetical order. */

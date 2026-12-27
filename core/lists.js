@@ -122,7 +122,7 @@ const track = (col, a, b, n) => (col > b ? col + n - (b - a) : col >= a && b > a
  * goes to the new item. It takes the bullet of this item (numbers run on) and no checkbox, unless `box` (M-S-RET) asks for one.
  * Returns null when the cursor is not in an item.
  */
-export function insertItem(text, line, col, { box = false } = {}) {
+export function insertItem(text, line, col, { box = false, timer = false } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
   let it = itemAt(a, line);
@@ -136,11 +136,13 @@ export function insertItem(text, line, col, { box = false } = {}) {
   const bullet = own.ordered ? `${own.num + (line === it.line && col <= own.textStart ? 0 : 1)}${own.delim}` : own.bullet; // the number is settled when the list is repaired
   const head = ' '.repeat(own.indent) + bullet + own.space;
   const mark = box ? '[ ] ' : '';
-  const tag = own.described ? ' :: ' : '';
+  const first = info(lines[chainOf(a, lines, it)[0].line].text);
+  const terms = first.described && !first.ordered; // the first item says what the list is: in a list of terms every new item has a place for its term (conformance 0.1.268 term)
+  const tag = !terms && !timer ? '' : own.ordered && !box && !timer ? ':: ' : ' :: ';
+  const colons = own.described && !own.ordered ? own.textStart + /^(?:.*[ \t])?(?=::(?:[ \t]|$))/.exec(lines[it.line].text.slice(own.textStart))[0].length : -1; // up to the :: the cursor is before the text of the item
   let at;
   const gap = lines[it.end]?.text.trim() === '' && chainOf(a, lines, it).some((x) => x.line >= it.end); // a blank line follows the item and more items of its list come after it: the new item is set apart the same way (conformance 0.1.214)
-  const tagEnd = own.described ? lines[it.line].text.indexOf(' :: ') : -1; // the cursor in the tag of a description item is before its text
-  if (line === it.line && (col <= own.textStart || (tagEnd >= 0 && col <= tagEnd))) {
+  if (line === it.line && (col <= own.textStart || col <= colons)) {
     at = it.line;
     lines.splice(at, 0, { text: head + mark + tag, eol: '\n' });
     if (gap) lines.splice(at + 1, 0, { text: '', eol: '\n' });
@@ -165,7 +167,7 @@ export function insertItem(text, line, col, { box = false } = {}) {
   if (box) { const c = splitLines(settleSection(join(out), at)); out.splice(0, out.length, ...c); } // a new box counts the cookies of the section again (conformance 0.1.213)
   const t = out[at].text;
   const m = info(t);
-  return { text: join(out), line: at, col: tag ? m.indent + m.bullet.length + own.space.length : m.textStart };
+  return { text: join(out), line: at, col: !tag ? m.textStart : m.boxAt === null ? m.indent + m.bullet.length + own.space.length : m.boxAt + 4 };
 }
 
 /** The bullet kinds a list can cycle through: an indented list may also use *, a list at the left margin may not. */
@@ -260,6 +262,19 @@ function toggleRegion(text, line, col, region, { todo, one = false }) {
 /** Where a column of a line is after the start of the line changed. */
 const moved = (old, now, col) => (old === now || col < indentOf(old) ? col : Math.max(0, col + now.length - old.length));
 
+/**
+ * Where the cursor is after the bullet, the box or the indentation of its item changed: behind a new bullet when it was before the text, on the start of a box
+ * it was in, and otherwise on its character (conformance 0.1.268 term C-c C-c, term M-<right>).
+ */
+export function itemColumn(was, is, col) {
+  const a = info(was); const b = info(is);
+  if (!a || !b) return Math.max(0, col + is.length - was.length);
+  if (a.bullet !== b.bullet && a.ordered !== b.ordered && col < a.bulletEnd) return b.bulletEnd;
+  if (col === 0) return 0;
+  if (a.box !== b.box && a.boxAt !== null && b.boxAt !== null && col > a.boxAt && col < a.boxAt + 3) return b.boxAt;
+  return Math.max(0, col + is.length - was.length);
+}
+
 /** org-toggle-item: an item becomes a line of text, a line of text becomes an item; a region does the same for each line. */
 export function toggleItem(text, line, col, { region = null } = {}) {
   if (region) return toggleRegion(text, line, col, region, { todo: { open: [], done: [] } });
@@ -286,18 +301,21 @@ function headingRegion(text, line, col, region, same) {
   if (!rows.length) return { text, line, col };
   const first = kind(splitLines(text)[rows[0]].text);
   let t = text; let at = { line, col };
-  for (const n of (same && first === 'text' ? rows.slice(0, 1) : rows).reverse()) { // from the end, so a new heading does not lower the ones after it
+  const items = first === 'item' ? analyze(text).items : [];
+  const depth = (n) => { let d = 0; for (let x = items.find((i) => i.line === n)?.parent; x && rows.includes(x.line); x = x.parent) d++; return d; };
+  for (const n of (same && first === 'text' ? rows.slice(0, 1) : [...rows]).reverse()) { // from the end, so a new heading does not lower the ones after it
     if (kind(splitLines(t)[n].text) !== first) continue;
-    const r = toggleHeading(t, n, n === line ? at.col : 0, { same });
+    const r = toggleHeading(t, n, n === line ? at.col : 0, { same, whole: true, deeper: depth(n) });
     const more = splitLines(r.text).length - splitLines(t).length;
     t = r.text;
     if (n === line) at = { line, col: r.col }; else if (n < at.line) at.line += more;
   }
+  if (first === 'item') return { text: t, line: rows[0], col: 0 };
   return { text: t, line: at.line, col: at.col };
 }
 
 /** org-toggle-heading: an item or a line of text becomes a heading one level below the heading above; a heading becomes text. */
-export function toggleHeading(text, line, col, { region = null, same = false } = {}) {
+export function toggleHeading(text, line, col, { region = null, same = false, whole = false, deeper = 0 } = {}) {
   const a = analyze(text);
   const lines = splitLines(text);
   if (region) return headingRegion(text, line, col, region, same);
@@ -309,9 +327,13 @@ export function toggleHeading(text, line, col, { region = null, same = false } =
   const mark = '*'.repeat(same ? above?.level ?? 0 : levelBelow(above?.level ?? 0)) + ' ';
   const m = info(t);
   if (m) { // a checkbox becomes the TODO state, and a counter goes; C-u changes nothing about an item (conformance 0.1.262 t01090)
-    const mark = '*'.repeat(levelBelow(above?.level ?? 0)) + ' ';
+    const mark = '*'.repeat(levelBelow(above?.level ?? 0) + deeper) + ' '; // an item under another one of the region is a level deeper (conformance 0.1.268 x02065)
+    if (whole) { const it = a.items.find((x) => x.line === line); const own = lines.slice(line + 1, it?.bodyEnd ?? line + 1).filter((l) => l.text.trim() !== ''); const cut = Math.min(...own.map((l) => indentOf(l.text))); for (const l of own) l.text = l.text.slice(cut); }
     const box = m.box === null ? '' : `${m.box === 'X' ? a.todo.done[0] : a.todo.open[0]} `;
-    const rest = t.slice(m.textStart ?? m.bulletEnd).replace(/^\[@[^\]]*\][ \t]*/, '');
+    const plain = t.slice(m.textStart ?? m.bulletEnd).replace(/^\[@[^\]]*\][ \t]*/, '');
+    const term = m.ordered && !whole ? null : /^(.*)[ \t]+::(?:[ \t]+|$)/.exec(plain);
+    const below = whole && term && plain.length === term[0].length && lines[line + 1] !== undefined && lines[line + 1].text.trim() !== '' && !info(lines[line + 1].text) && line + 1 < (a.items.find((x) => x.line === line)?.bodyEnd ?? 0) ? lines.splice(line + 1, 1)[0].text.trim() : ''; // in a region the text below a bare term comes up (conformance 0.1.268 x02065)
+    const rest = term ? ` ${term[1]} ${plain.slice(term[0].length)}${below}` : plain; // the :: of a term goes and a space comes before it (conformance 0.1.258 n04966)
     const last = /^[ \t]*(?::END:|#\+end_\S+)[ \t]*$/i.test(lines[line + 1]?.text ?? '');
     lines.splice(line, 1, { ...lines[line], text: mark + box + rest }, ...(last ? [{ text: '', eol: '\n' }] : []));
     return { text: join(lines), line, col: 0 };

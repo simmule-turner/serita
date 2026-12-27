@@ -49,14 +49,19 @@ same(await macro('foo foo\nfoo foo\n', 'C-s f o o M-% c a t RET !'), 'query repl
 same(await macro('foo foo\nfoo foo\n', 'M-% f o o RET c a t RET y RET !'), 'RET ends it');
 same(await macro('one, two\n', 'M-z , !'), 'zap to char');
 same(await macro('* One\n', async () => { await press('C-e'); await god(true); await press('c .'); await god(false); await press('2 0 2 6 - 0 1 - 0 2 RET !'); }), 'a date');
-// C-g ends the definition, wherever it is typed, and the last macro stays
-const quit = async (keys, what) => {
+// C-g and errors while a macro is defined (Emacs 30.1, conformance 0.1.266): C-g in the text drops it and the last macro stays; in a search, a query replace or after an error what was
+// typed before is the last macro; at a question C-g is only the question's, and the definition goes on
+const quit = async (keys, what, wantEnd, wantLast) => {
   await macro(T, 'Z'); await load(T); await god(true); await press('x SPC ('); await god(false); if (typeof keys === 'string') await press(keys); else await keys();
-  const s = (await said()) || 'Quit'; if (await open()) await press('C-g'); await god(true); await press('x SPC )'); const end = await said(); await god(false); await load(T); await god(true); await press('x SPC e'); await page.waitForTimeout(150);
-  ok(s === 'Quit' && end === 'Not defining kbd macro' && (await text()) === `Z${T}`, `C-g ${what} (${s}, ${end}, ${JSON.stringify((await text()).slice(0, 9))})`);
+  await god(false); if (await open()) await press('C-g'); await god(true); await press('x SPC )'); const end = await said(); await press('x k v'); const last = await said();
+  ok(end === wantEnd && last === `Last macro: ${wantLast}`, `C-g ${what} (${end}, ${last})`);
 };
-await quit('a b C-g', 'in the text'); await quit('C-s f o o C-g', 'in a search'); await quit('M-x f o C-g', 'at a question'); await quit('M-% f o o RET x RET C-g', 'in a query replace');
-await quit(async () => { await god(true); await press('x C-g'); await god(false); }, 'after a prefix'); await quit(async () => { await press('C-s f o o'); await page.locator('#findbar').getByRole('button', { name: 'Cancel search' }).click(); }, 'from the button of a search');
+const NOT = 'Not defining kbd macro'; const DONE = 'Keyboard macro defined';
+await quit('a b C-g', 'in the text', NOT, 'Z'); await quit('C-s f o o C-g', 'in a search', NOT, 'C-s f 2*o'); await quit('C-s f o z C-g', 'in a search that failed', NOT, 'C-s f o z');
+await quit('M-x f o C-g', 'at a question', DONE, 'M-x f o C-g'); await quit('M-% f o o RET x RET y C-g', 'in a query replace', NOT, 'M-% f 2*o RET x');
+await quit(async () => { await press('a'); await god(true); await press('x C-g'); }, 'after a prefix', NOT, 'a'); await quit(async () => { await press('C-s f o o'); await page.locator('#findbar').getByRole('button', { name: 'Cancel search' }).click(); }, 'from the button of a search', NOT, 'C-s f 2*o');
+await quit('a C-b C-b C-b !', 'is not needed when a command fails', NOT, 'a C-b');
+
 // the macro as text: what was typed in questions is there and can be changed
 const mx = async (name) => { await god(false); await page.keyboard.press('Alt+x'); await page.keyboard.type(name); await page.keyboard.press('Enter'); await page.waitForTimeout(120); };
 const edit = async (t, keys, change, start = t) => {

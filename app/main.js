@@ -51,6 +51,7 @@ import { completionAt, completeWith } from '../core/complete.js';
 import { visibleHeading, sameLevelHeading, upHeading, toggleComment, structureTemplate, STRUCTURE_TEMPLATES } from '../core/headmotion.js';
 import { tabRegion } from '../core/indentline.js';
 import * as lists from '../core/lists.js';
+import { undoInRegion } from '../core/undoregion.js';
 import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/universal.js';
 import { defineFunctions, calendarStyle } from '../core/diary.js';
 import { agenda, searchView, stuckView, tagsView, todoList } from '../core/agenda.js';
@@ -67,7 +68,7 @@ import { diffFaces, nextHunk, prevHunk, nextFile, prevFile, killHunk, killFile }
 import { asksEach, startReplace } from '../core/replace.js';
 import { sparseTree, dateSparse, deadlineSparse, contextDetail } from '../core/sparse.js';
 import { formatCounter, lineStartsIn } from '../core/kmacro.js';
-import { formatEdit, parseEdit, parseKeys, keyLine, stepsOf, unitsOf, answerKeys, singleSteps, joinSteps } from '../core/edmacro.js';
+import { formatEdit, parseEdit, parseKeys, keyLine, stepsOf, unitsOf, keysText, singleSteps, joinSteps } from '../core/edmacro.js';
 import { bufferListText, sortBuffers, BUFFER_LIST_TITLE } from '../core/buflist.js';
 import { tagGroupState } from '../core/taggroups.js';
 import { user, formatHeading, timePrefill, addLogEntry, completeRepeat, dropClosed, formatStamp, logLine, planningStamp, removePlanning, replacePlanning, setClosed, insertStamp, parseDate, planningDate, setPlanning, shiftStamp, stampAt, toggleStampType, evaluateRange } from '../core/timestamp.js';
@@ -87,7 +88,7 @@ import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import { agendaRules, keywordText, shownTags, tagsText, weekStart } from '../core/agenda-rules.js';
 import { logSpec } from '../core/agenda-log.js';
-import { AGENDA_KEYS, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
+import { AGENDA_KEYS, followFile, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
 import { propertyInheritanceFrom, valuesFor } from '../core/property-get.js';
 import { BLOCK_KEYS, HEADING_KEYS, speedCommand, userKeys } from '../core/speedkeys.js';
 import * as table from '../core/table.js';
@@ -144,7 +145,7 @@ import { createLinkCommands } from './ui/linkcmds.js';
 import * as F from '../core/footnote.js';
 import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
-import { decorations, emphasisOf, display as scriptDisplay } from './ui/inline.js';
+import { decorations, emphasisOf, inlineNodes, display as scriptDisplay } from './ui/inline.js';
 import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
 import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
@@ -452,6 +453,7 @@ function message(text, isError = false) {
   el.textContent = text;
   el.classList.toggle('error', isError);
   messageNumber = commandNumber;
+  if (isError) kmFailed(text);
 }
 // A message stays until the next command or a tap on its line, errors included: the next key, or a tap on a button or the text.
 function startCommand(e) {
@@ -1745,7 +1747,7 @@ function askSave(b, onDiff) {
     mb = mini.open({
       stack: true,
       prompt: ask,
-      buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, onclick: () => press(key) })),
+      buttons: keys.map(([label, key]) => ({ label, aria: `Answer ${label}`, key, onclick: () => press(key) })),
       onChar: (c) => take(c),
       onKey(e) {
         e.preventDefault();
@@ -1768,7 +1770,7 @@ async function saveSomeBuffers() {
     let last = false;
     if (!all) {
       const b = session.state().buffers.find((x) => x.id === id);
-      const answer = await kmAnswer(() => askSave(b, () => diffBuffer(id)), (value) => ({ key: { yes: 'y', no: 'n', all: '!', last: '.', quit: 'q' }[value], value })) ?? 'quit';
+      const answer = await kmAnswer(() => askSave(b, () => diffBuffer(id))) ?? 'quit';
       if (answer === 'quit') { back(); return; }
       if (answer === 'no') continue;
       all = answer === 'all';
@@ -2037,7 +2039,7 @@ async function openSamples() {
 let finding = null;
 let lastSearch = '';
 const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
-const mini = createMinibuffer({ onOpen: () => keys.askKeys(), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); }, notify: (t, e) => message(t, e) });
+const mini = createMinibuffer({ onOpen: () => keys.askKeys(), watch: (input, q) => kmWatch(input, q), tapped: (k) => kmTapped(k), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); }, notify: (t, e) => kmQuietly(() => message(t, e)) });
 
 /** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false, preset = null) {
@@ -2050,7 +2052,7 @@ async function queryReplace(regexp = false, preset = null) {
   const lead = `${regexp ? 'Query replace regexp' : 'Query replace'}${back ? ' backward' : ''}${words ? ' word' : ''}${region ? ' in region' : ''}`;
   const from = preset ?? await kmAnswer(() => mini.ask({ prompt: `${lead}:`, historyKey: 'replace-from' }));
   if (from === undefined || from === '') return;
-  const to = await kmAnswer(() => mini.ask({ prompt: `${lead} ${from} with:`, historyKey: 'replace-to' }));
+  const to = await kmAnswer(() => mini.ask({ prompt: `${lead} ${from} with:`, historyKey: 'replace-from' })); // both texts have one history, as in Emacs
   if (to === undefined) return;
   let s;
   const begin = region ? (back ? Math.max : Math.min)(region.point, region.mark) : cursorOffset();
@@ -2060,7 +2062,6 @@ async function queryReplace(regexp = false, preset = null) {
   const b0 = currentBuffer();
   if (occurs) occurs.refused = null;
   let mb = null;
-  let keep = null; // the keys, for a keyboard macro
   const finish = () => {
     mb?.close();
     if (occurs?.refused && isOccur(currentBuffer())) message(occurs.refused, true); // the title or a line number was in it: nothing was replaced
@@ -2108,26 +2109,26 @@ async function queryReplace(regexp = false, preset = null) {
   };
   /** The person edits the text until C-M-c, which goes on from the cursor, or C-], which ends the replacement. C-w deletes the match first. */
   const byHand = async (cut) => {
-    keep.key(cut ? 'C-w' : 'C-r');
-    const at = s.match.end;
     if (cut) s.cut();
-    const start = cut ? s.match.start : at;
+    const { start } = s.match;
     if (currentBuffer().text !== s.text) session.apply(b0.id, { text: s.text });
     mb.close();
     hit = null;
     paintOverlay();
     placeOffset(start);
-    const go = await innerEdit({ note: '', bar: { text: `Editing by hand. Then go on replacing ${from} with ${s.shown}?`, go: 'Go on (C-M-c)', stop: 'End (C-])' } });
+    const go = await innerEdit({ note: '', keep: true, bar: { text: `Editing by hand. Then go on replacing ${from} with ${s.shown}?`, go: 'Go on (C-M-c)', stop: 'End (C-])' } });
     if (!go || currentBuffer()?.id !== b0.id) return;
-    s.resume(currentBuffer().text, cursorOffset());
+    s.resume(currentBuffer().text);
     peeked = null;
     if (!s.done) show();
     sync();
   };
   /** Any other key ends the replacement and then does what it does in the text. */
   const leave = (e) => {
+    kmPassOn(); // it is recorded where it runs
     s.answer('q');
     sync();
+    if (e.ctrlKey && !e.altKey && /^[cxv]$/.test(e.key) && (godControl.on() || kmacro.replaying > 0)) { runChord(`C-${e.key}`, { preventDefault() {} }, true); return; } // as at the end of a search
     const typed = [...e.key].length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey;
     const free = editor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
     if (free && typed) document.execCommand('insertText', false, e.key);
@@ -2137,7 +2138,7 @@ async function queryReplace(regexp = false, preset = null) {
   /** Answers with a key of the question; false when it is none. */
   const take = (key) => {
     if (key === '?') message(HELP);
-    else if ([...TAKES, 'n', 'Backspace', 'q', 'Enter', '^', 'e', 'E', 'u', 'U'].includes(key)) { keep.key(key); press(key); }
+    else if ([...TAKES, 'n', 'Backspace', 'q', 'Enter', '^', 'e', 'E', 'u', 'U'].includes(key)) press(key);
     else return false;
     return true;
   };
@@ -2147,21 +2148,21 @@ async function queryReplace(regexp = false, preset = null) {
       rows: true,
       onChar: (c) => { if (!take(c)) leave({ key: c }); },
       prompt: asking(),
-      buttons: KEYS.map((key) => ({ label: key, aria: `Answer ${key}`, onclick: () => { if (key.startsWith('C-')) byHand(key === 'C-w'); else take(key); } })),
+      buttons: KEYS.map((key) => ({ label: key, aria: `Answer ${key}`, key, onclick: () => { if (key.startsWith('C-')) byHand(key === 'C-w'); else take(key); } })),
       onKey(e) {
         if (MODIFIER_KEYS.includes(e.key)) return true;
         e.preventDefault();
         e.stopPropagation();
         const key = e.key === 'Delete' ? 'Backspace' : e.key;
         const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
-        if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { s.answer('q'); sync(); kmQuit(); message('Quit'); beep(); return true; }
+        if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { s.answer('q'); sync(); kmBreak(); message('Quit'); beep(); return true; }
         if (e.ctrlKey && !e.altKey && (e.key === 'w' || e.key === 'r')) { byHand(e.key === 'w'); return true; }
-        if (e.ctrlKey && !e.altKey && e.key === 'l') { keep.key('C-l'); COMMANDS['recenter-top-bottom'](); return true; }
+        if (e.ctrlKey && !e.altKey && e.key === 'l') { COMMANDS['recenter-top-bottom'](); return true; }
         if (!(plain && take(key))) leave(e);
         return true;
       },
     });
-    keep = kmLive(mb, () => { s.answer('q'); sync(); });
+    kmLive(mb, () => { s.answer('q'); sync(); });
   };
   if (s.done) { finish(); return; }
   show();
@@ -2534,7 +2535,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
       const keys = afterMs;
       afterMs = null;
       const f = keys[typed ?? (e.key === ' ' ? 'SPC' : e.key)];
-      if (f) { message(''); f(); } else { message(`M-s ${keys === HI ? 'h ' : ''}${typed ?? e.key} is undefined`, true); beep(); }
+      if (f) { message(''); f(); } else { kmBreak(null, keys === HI ? 2 : 1); end(false); message(`M-s ${keys === HI ? 'h ' : ''}${typed ?? e.key} is undefined`, true); beep(); } // and the search is over (conformance 0.1.266 v0196)
       return true;
     }
     if (editing) { // the field has its keys to itself; RET, C-s and C-r go on searching, and C-f at the end takes the next character of the text
@@ -2547,11 +2548,11 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
     if (typed === 'RET' && input().value === '') { oneShot = true; mb.setPrompt(name()); return true; }
     if (typed === 'M-p' || typed === 'M-n') { editing = mb.past().length > 0; afresh = !editing; return false; }
     const chord = typed === null ? (e.ctrlKey || e.altKey || e.shiftKey ? null : EDGES[e.key] ?? null) : MOVES[typed] ?? typed;
-    if (chord === null || FIELD.has(chord) || (/^C-[cxv]$/.test(chord) && e.key.length === 1 && !godControl.on())) return false; // without god-mode a held Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste, as in the text
+    if (chord === null || FIELD.has(chord) || (/^C-[cxv]$/.test(chord) && e.key.length === 1 && !godControl.on() && kmacro.replaying === 0)) return false; // without god-mode a held Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste, as in the text
     if (OWN[chord]) { const a = fieldKeys.takeArg(input()); OWN[chord](a?.list ?? a?.num ?? 1); return true; }
     if (!Object.keys(KEYS_LIVE).some((k) => k === chord || k.startsWith(`${chord} `))) return false;
     const a = fieldKeys.takeArg(input());
-    keep.drop();
+    kmPassOn(); // it is recorded where it runs
     end(false);
     if (a) argState = a.list ? { u: Math.round(Math.log(a.list) / Math.log(4)), digits: '' } : { u: 0, digits: String(a.num) };
     if (/^C-[cxv]$/.test(chord)) { runChord(chord, { preventDefault() {} }, true); return true; } // the prefixes and scrolling, which the text leaves to the browser
@@ -2581,21 +2582,25 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
         let s = steps.pop();
         while (s.failing && steps.length) s = steps.pop();
         undoStep(s);
+        kmBreak(); // it ends the definition of a macro all the same (conformance 0.1.266 v0099)
         return true;
       }
-      if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); end(true); kmQuit(); return true; }
+      if (e.key === 'Escape' || (e.ctrlKey && e.key === 'g')) { e.preventDefault(); e.stopPropagation(); end(true); kmBreak('Quit'); return true; }
       if (e.ctrlKey && (e.key === 's' || e.key === 'r')) { e.preventDefault(); stepBy(e.key === 'r', 1); return true; }
       if (e.altKey && e.key === 'r') { e.preventDefault(); switchRegexp(); return true; }
       return false;
     },
     buttons: [
-      { label: '▲', aria: 'Previous match', onclick: () => { keep.key('C-r'); stepBy(true, 1); } },
-      { label: '▼', aria: 'Next match', onclick: () => { keep.key('C-s'); stepBy(false, 1); } },
-      { label: '✕', aria: 'Cancel search', onclick: () => { end(true); kmQuit(); } },
+      { label: '▲', aria: 'Previous match', key: 'C-r', onclick: () => stepBy(true, 1) },
+      { label: '▼', aria: 'Next match', key: 'C-s', onclick: () => stepBy(false, 1) },
+      { label: '✕', aria: 'Cancel search', key: 'C-g', onclick: () => { end(true); kmBreak('Quit'); } },
     ],
   });
   input().dataset.search = '';
-  const keep = kmLive(mb, () => end(false), { typed: true });
+  kmLive(mb, (rang) => {
+    if (rang && failing && !dir && current && input().value !== currentQuery) pt = current.start; // a macro that stops because more of the text is not found leaves the cursor before what was (conformance 0.1.266 v0016)
+    end(false);
+  });
   if (first) {
     input().value = first.text;
     current = { start: first.start, end: first.start + first.text.length };
@@ -4295,19 +4300,105 @@ function agendaMove(dir, place = agendaState) {
     : sp === 'year' ? new Date(Date.UTC(a.getUTCFullYear() + dir, 0, 1)) : new Date(a.getTime() + dir * (sp === 'fortnight' ? 14 : 7) * 86400000);
 }
 
+/**
+ * The views that are kept (org-agenda-sticky), by their key: { key, st, view, scope, shown, files, diary, limited, built }. `st` is the agenda's state in that view and
+ * `built` the time it was made. As in Emacs a view is made once, and shows as it was until it is refreshed or closed (conformance 0.1.268 sticky).
+ */
+const keptViews = new Map();
+/** The view on the screen, and the keys of the ones it was opened from: q goes back through them. */
+let frontView = null;
+let viewTrail = [];
+let menuTrail = null; // while the agenda menu is open over a view: the trail a view opened from it gets
+let stickyHere = null; // turned on or off by hand when the init file has the setting: until the app starts again, as in Emacs
+const sticky = () => stickyHere ?? !!rulesNow()['org-agenda-sticky'];
+/** What tells one view from another: its key in the agenda menu, and what a search looks for. */
+const viewKey = (st) => (st.kind === 'blocks' ? (st.command.key ? `c:${st.command.key}` : st.key ?? 'a') : { agenda: 'a', todo: `t:${st.keyword ?? ''}`, tags: `${st.todoOnly ? 'M' : 'm'}:${st.match}`, search: `${st.todoOnly ? 'S' : 's'}:${st.words}`, stuck: '#' }[st.kind]);
+/** The name of a kept view in the Open views list. */
+const viewName = (v) => (v.st.kind === 'blocks' ? v.st.command.description || v.st.command.key : { agenda: v.view.title.replace(/:\s*$/, ''), todo: v.st.keyword ? `TODO list: ${v.st.keyword}` : 'TODO list', tags: `Tags: ${v.st.match}`, search: `Search: ${v.st.words}`, stuck: 'Stuck projects' }[v.st.kind]);
+/** The agenda's state as a kept view holds it: all but the limit, which is for every view made from now on. */
+const viewState = () => { const { only, within, once, ...st } = agendaState; return { ...st, marked: new Set(st.marked) }; };
+/** A view that is not open yet starts as the settings say. */
+function freshView() {
+  Object.assign(agendaState, { filter: noFilter(), marking: false, marked: new Set(), row: null, scroll: 0, peek: null, over: {}, diary: null, grid: null, archives: null, keyword: null, todoOnly: false, key: null });
+  agendaStart();
+}
+/** Keeps views open from now on, or no longer; the ones that were kept are closed, and the view on the screen stays. */
+function toggleSticky() {
+  const on = !sticky();
+  if (fromInit('org-agenda-sticky')) stickyHere = on; else config.update({ settings: { 'org-agenda-sticky': on ? 't' : 'nil' } });
+  keptViews.clear(); viewTrail = [];
+  if (menuTrail) menuTrail = [];
+  if (on && frontView) keptViews.set(frontView.key, frontView);
+  message(`Sticky agenda ${on ? 'enabled' : 'disabled'}`);
+}
+/** Opens a view from outside the agenda: the kept one of that key, or a new one. */
+async function openView(want, again = true) {
+  viewTrail = menuTrail ?? [];
+  menuTrail = null;
+  if (sticky()) {
+    const key = viewKey({ ...agendaState, ...want });
+    viewTrail = viewTrail.filter((k) => k !== key);
+    if (again && keptViews.has(key)) {
+      if (agendaState.once) liftLimit(); // a kept view stays as it was made, whatever the limit of this command
+      agendaState.key = key;
+      message('Sticky Agenda buffer, use ‘r’ to refresh');
+      await agendaScreen();
+      return;
+    }
+    keptViews.delete(key);
+    freshView();
+  }
+  Object.assign(agendaState, want);
+  await agendaScreen(null, { made: true });
+}
+/** The entries of a kept view in step with the files as they are now. False when an entry is gone, so that the view has to be made again. */
+async function followKept(v) {
+  const entries = v.view.days ? v.view.days.flatMap((d) => d.entries) : v.view.entries;
+  for (const [i, f] of v.shown.entries()) {
+    const now = await agendaText(f.name).catch(() => null);
+    if (!now) return false;
+    const mine = entries.filter((e) => e.file === i);
+    const marked = mine.filter((e) => agendaState.marked.has(entryKey(e)));
+    const peeked = mine.find((e) => entryKey(e) === agendaState.peek);
+    marked.forEach((e) => agendaState.marked.delete(entryKey(e)));
+    if (!followFile(mine, f.text, now.text)) return false;
+    marked.forEach((e) => agendaState.marked.add(entryKey(e)));
+    if (peeked) agendaState.peek = entryKey(peeked);
+    f.text = now.text; f.id = now.id;
+  }
+  return true;
+}
+/** Puts a kept view's state in place; gives the view when it can show as it was, or null when it has to be made again. */
+async function takeKept(key) {
+  const v = keptViews.get(key);
+  Object.assign(agendaState, v.st, { key, marked: new Set(v.st.marked) });
+  if (await followKept(v)) return v;
+  agendaState.marked.clear(); agendaState.peek = null;
+  return null;
+}
+/** Views, Open views: what to do, BACK for Views, or undefined when it is closed. */
+async function openViewsGroup() {
+  for (;;) {
+    const views = [...keptViews.values()];
+    const what = await choose('Open views', [{ label: 'Keep views open', meta: yesNo(sticky()), value: 'sticky' }, ...(views.length ? [{ group: 'Tap one to show it' }] : []),
+      ...views.map((v) => ({ label: viewName(v), meta: `${v.built}${v === frontView ? ' ✓' : ''}`, value: { open: v.key } }))], { cancel: false, buttons: [{ label: '‹ Views', value: BACK }, { label: 'Close', value: { closeView: true } }, { label: 'Refresh', value: { again: true } }] });
+    if (what !== 'sticky') return what;
+    toggleSticky();
+  }
+}
+
 /** Opens the agenda at a view; the tags and search views ask first. */
 async function openAgenda(kind, { todoOnly = false, keyword = null, match = null } = {}) {
+  const again = arg === null; // with an argument the view is made again
   try { startLimit(); } catch (e) { failure(e); return; }
-  if (match !== null) agendaState.match = match;
+  const want = { kind, todoOnly, keyword };
+  if (match !== null) want.match = match;
   else if (kind === 'tags' || kind === 'search') {
     const text = await askViewText(kind);
     if (text === undefined || text === '') return;
-    if (kind === 'tags') agendaState.match = text; else agendaState.words = text;
+    if (kind === 'tags') want.match = text; else want.words = text;
   }
-  agendaState.kind = kind;
-  agendaState.todoOnly = todoOnly;
-  agendaState.keyword = keyword;
-  await agendaScreen();
+  await openView(want, again);
 }
 
 /**
@@ -4412,8 +4503,9 @@ async function pickView(entry, files) {
     const on = shownNames(now());
     const limits = [agendaState.only ? limitName(agendaState) : '', limitText({ ...rulesNow(), ...now().over })].filter(Boolean);
     const kind = await choose('Views', [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }, { label: 'Stuck projects', value: 'stuck' },
-      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }]);
+      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }, { label: 'Open views', meta: `${sticky() ? keptViews.size : 'Off'} ›`, value: 'views' }]);
     if (!kind) return done();
+    if (kind === 'views') { const what = await openViewsGroup(); if (what === BACK) continue; return done(what); }
     if (kind === 'append') { const next = await pickBlock(); if (next) return done({ append: next }); continue; }
     if (kind === 'show') { if (!(await showGroup(set, now))) return done(); continue; }
     if (kind === 'limit') { const got = await limitGroup(set, now, here, entry, files); if (got === BACK) continue; return done(got); }
@@ -4531,6 +4623,7 @@ async function customAgenda() {
   for (;;) {
   const pick = await choose('Agenda', [
     ...AGENDA_MENU.filter(([key]) => !taken.has(key)).map(([key, label, command]) => ({ key, label, meta: key, value: { command } })),
+    ...(taken.has('*') ? [] : [{ key: '*', label: 'Keep views open', meta: `${yesNo(sticky())}  *`, value: { sticky: true } }]),
     ...(own.length ? [{ group: 'Your commands' }] : []),
     ...own.map((c) => ({ key: c.key, label: c.description || c.key, meta: c.key, value: { own: c } })),
     { group: 'Limit the next view' }, { key: '<', label: ['To this file', 'To this subtree or region', 'To nothing'][nextLimit], meta: '<', value: { limit: (nextLimit + 1) % 3 } },
@@ -4538,8 +4631,9 @@ async function customAgenda() {
   if (!pick) { nextLimit = 0; return; }
   if (pick.limit !== undefined) { nextLimit = pick.limit; continue; }
   if (pick.lift) { liftLimit(); continue; }
+  if (pick.sticky) { toggleSticky(); continue; }
   if (pick.own) await runCustomAgenda(pick.own); else await COMMANDS[pick.command]();
-  return;
+  return true;
   }
 }
 /** < in the agenda menu: 1 limits the next agenda command to the file in front, 2 to its region or the subtree at the cursor. The limit ends with that command. */
@@ -4569,12 +4663,8 @@ const DEFAULT_COMMANDS = '(setq org-agenda-custom-commands \'(("n" "Agenda and T
 const customCommands = () => parseCommands(settingsNow()['org-agenda-custom-commands'] || DEFAULT_COMMANDS);
 async function runCustomAgenda(command) {
   try { startLimit(); } catch (e) { failure(e); return; }
-  agendaState.command = command;
-  agendaState.kind = 'blocks';
-  agendaState.custom = newCustom();
   agendaState.row = null;
-  agendaState.todoOnly = false;
-  await agendaScreen();
+  await openView({ command, kind: 'blocks', custom: newCustom(), todoOnly: false }, arg === null);
 }
 /** What the echo area says after a view went to a file. */
 const wroteView = { org: 'Org file written to', ics: 'iCalendar file written to', text: 'Plain text written to' };
@@ -4633,11 +4723,29 @@ function customAgendaKey(seq) {
   return name;
 }
 /** C-c a T: the TODO list of one keyword. */
+const askKeyword = (files) => {
+  const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))];
+  return choose('TODO keyword', words.map((w) => ({ label: w, value: w })));
+};
+/** C-u r: asks anew for what the view looks for, then makes it again. False when a question gets no answer (conformance 0.1.268 sticky again). */
+async function askAgain(st, files) {
+  if (st.kind === 'todo') { const k = await askKeyword(files); if (!k) return false; st.keyword = k; return true; }
+  if (st.kind === 'tags') { const m = await askViewText('tags', st.match); if (!m) return false; st.match = m; return true; }
+  if (st.kind === 'search') { const w = await askViewText('search', st.words); if (!w) return false; st.words = w; return true; }
+  if (st.kind !== 'blocks') return true;
+  const blocks = [];
+  for (const b of st.command.blocks) {
+    const arg = /todo$/.test(b.type) && b.type !== 'tags-todo' ? await askKeyword(files) : /^tags/.test(b.type) ? await askViewText('tags', b.arg) : b.type === 'search' ? await askViewText('search', b.arg) : b.arg;
+    if (arg === undefined || (arg === '' && b.arg !== '')) return false;
+    blocks.push({ ...b, arg, type: b.type === 'alltodo' ? 'todo' : b.type });
+  }
+  st.command = { ...st.command, blocks };
+  return true;
+}
 async function agendaOneKeyword() {
   let files;
   try { files = await agendaSources(false, true); } catch (e) { failure(e); return; }
-  const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))];
-  const keyword = await choose('TODO keyword', words.map((w) => ({ label: w, value: w })));
+  const keyword = await askKeyword(files);
   if (keyword) await openAgenda('todo', { keyword });
 }
 
@@ -4676,13 +4784,23 @@ function clockReportRows(files, view, close, rules = rulesNow()) {
 }
 
 /** Runs a command of the app on an agenda entry, in the entry's own file, and comes back to the tab that was in front. */
-async function onEntry(files, e, fn) {
+async function onEntry(files, e, fn, stay = () => false) {
   const f = files[e.file];
   const front = session.state().current;
   let id = session.state().buffers.find((b) => b.name === f.name)?.id ?? f.id;
   if (id === null || id === undefined) { const opened = await openFile(f.name); if (!opened.ok) throw new Error(`${f.name} does not exist`); id = opened.id; }
   if (session.state().current !== id) session.select(id);
-  try { return await withFocus({ line: e.line }, fn); } finally { if (session.state().current !== front && session.state().buffers.some((b) => b.id === front)) session.select(front); }
+  try { return await withFocus({ line: e.line }, fn); } finally { if (!stay() && session.state().current !== front && session.state().buffers.some((b) => b.id === front)) session.select(front); }
+}
+
+/** C-c C-o in the agenda, or a tap on the link `at` in its pane: opens a link of the entry. True when it led to a place in a file, which is in front then; Back returns to the agenda. */
+async function openEntryLink(files, e, at = { line: e.line, col: 0 }) {
+  const from = hereNow();
+  const n = places.size();
+  let went = false;
+  await onEntry(files, e, async () => { const id = session.state().current; went = await links.openInEntry(at.line, at.col) || session.state().current !== id; }, () => went);
+  if (went) { places.cut(n); leaveHere(from); places.push({ kind: 'agenda' }); showBack(); }
+  return went;
 }
 
 /** After a change made from the agenda: the view with its lines in step (as Emacs changes them in place), or a new view when entries came or went. */
@@ -4703,8 +4821,11 @@ function afterChange({ st, files, view, entries }, structural = false) {
   return whole ? { held: view } : { keepRow: true };
 }
 
-/** The pane under the agenda that shows an entry, with everything below its heading, as its file has it (SPC and F). */
-function agendaPane(st, files) {
+/** The kinds of line whose text is not read for links in the agenda's pane. */
+const NO_LINKS = new Set(['block-begin', 'block-line', 'block-end', 'comment', 'fixed-width']);
+
+/** The pane under the agenda that shows an entry, with everything below its heading, as its file has it (SPC and F). A link shows its description, and `open(entry, { line, col })` is called when it is tapped. */
+function agendaPane(st, files, open) {
   const name = h('span', { class: 'apeekname' });
   const text = h('pre', { class: 'mono', tabindex: '0', 'aria-label': 'The entry in its file' });
   const el = h('div', { class: 'apeek', role: 'region', 'aria-label': 'Entry', hidden: true }, h('div', { class: 'apeekhead' }, name, h('button', { class: 'dismiss', 'aria-label': 'Close the entry', onclick: () => { st.follow = false; pane.close(); } }, '×')), text);
@@ -4714,10 +4835,12 @@ function agendaPane(st, files) {
     note(text_) { st.peek = null; name.textContent = 'Flagging note'; text.textContent = text_; el.hidden = false; text.scrollTop = 0; },
     show(e) {
       const f = files[e.file];
-      const hd = analyze(f.text).heads.find((x) => x.line === e.line);
+      const { heads, nodes } = analyze(f.text);
+      const hd = heads.find((x) => x.line === e.line);
       st.peek = entryKey(e);
       name.textContent = shortName(f.name);
-      text.textContent = f.text.split('\n').slice(e.line, hd ? hd.end : e.line + 1).join('\n').trimEnd();
+      const lines = f.text.split('\n').slice(e.line, hd ? hd.end : e.line + 1).join('\n').trimEnd().split('\n');
+      text.replaceChildren(...lines.flatMap((l, i) => [i ? '\n' : '', ...(NO_LINKS.has(nodes[e.line + i]?.type) ? [l] : inlineNodes(l, (col) => open(e, { line: e.line + i, col }), 0, []))]));
       el.hidden = false;
       text.scrollTop = 0;
     },
@@ -4798,6 +4921,7 @@ async function agendaKey(name, ctx) {
       show(to); return undefined;
     }
     case 'visit': case 'goto': return { jump: { ...here(), to: name } };
+    case 'open-link': return (await openEntryLink(files, own())) ? { left: true } : afterChange(ctx);
     case 'raise': case 'lower': {
       const e = own();
       await onEntry(files, e, () => { applyPriorityRange(); if (runEdit((t) => stepPriorityHere(t, e.line, name === 'raise' ? -1 : 1))) sayPriority(e.line); });
@@ -5032,11 +5156,14 @@ async function agendaKey(name, ctx) {
         if (a.num > words.length) throw new Error('No such TODO keyword');
         st.keyword = a.num === 0 ? null : words[a.num - 1];
       }
+      if (name === 'refresh' && a?.list && !(await askAgain(st, files))) return undefined;
       return { reload: true, keepRow: true };
     }
     case 'columns': await agendaColumns(files, entries, st, view); return afterChange(ctx);
     case 'calendar': return { calendar: true };
+    case 'menu': return { menu: true };
     case 'quit': return { quit: true };
+    case 'close-view': return { quit: true, drop: true };
     default: throw new Error(`${name} is not a command of the agenda`);
   }
 }
@@ -5074,17 +5201,29 @@ function undoAgenda() {
 
 /** The Lisp that may run while a view is made. */
 const agendaCode = () => [initLisp(), setting('org-agenda-skip-function-global'), setting('org-agenda-custom-commands')].join('\n');
-async function agendaScreen(loaded = null) {
+/** `loaded`: the files, when the caller has them. `made`: the view is made new even when it is kept. */
+async function agendaScreen(loaded = null, { made = false } = {}) {
   if (agendaState.anchor === null) agendaStart();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
   placeForWeather();
   let refreshing = weather.snapshot === null ? (await refreshWeather(), null) : refreshWeather();
   let files = loaded?.files;
+  const here = agendaState.key ?? viewKey(agendaState);
+  let front = !loaded && !made && sticky() && keptViews.has(here) ? await takeKept(here) : null; // the view on the screen, with the files its entries count in
+  files ??= front?.files;
   try { files ??= await agendaSources(agendaState.archives === 'all', true); } catch (e) { failure(e); return; }
-  let diary = loaded?.diary ?? await diaryData();
+  let diary = loaded?.diary ?? front?.diary ?? await diaryData();
   let stays = null; // the highlighted entry before the view was made again: it is highlighted again when it is still there
   let held = null; // the view kept as it was after a key changed an entry: its lines follow the change, and r makes the view again
+  if (front) held = front.view;
+  let back = front !== null; // a kept view comes back at the place it was left
+  /** Puts another kept view on the screen in place of this one. */
+  const show = async (key) => {
+    front = await takeKept(key);
+    if (front) { files = front.files; diary = front.diary; held = front.view; back = true; } else files = await agendaSources(agendaState.archives === 'all', true);
+  };
   const keymapHere = createKeymap(AGENDA_KEYS);
+  try {
   for (;;) {
     const st = agendaState;
     dismissed = false; // an [x] on a sheet opened from the agenda ends that sheet's chain, not the agenda
@@ -5093,16 +5232,26 @@ async function agendaScreen(loaded = null) {
     let view = held;
     held = null;
     applyPriorityRange();
-    const scope = restricted(st, files);
+    if (!view || front?.view !== view) front = null;
+    const scope = front ? front.scope : restricted(st, files);
     let extraFiles = [];
-    if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
-    if (st.kind === 'blocks' && !st.only) { try { extraFiles = await blockSources(st.command, scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
+    if (front) extraFiles = front.shown.slice(scope.length); else if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
+    if (!front && st.kind === 'blocks' && !st.only) { try { extraFiles = await blockSources(st.command, scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     const shownFiles = [...scope, ...extraFiles]; // the files the entries count in
     if (!view) try {
       const reach = await lispFilesFor(agendaCode(), { readOnly: true });
       view = await tryLisp(reach, [agendaLisp, sortLisp], () => st.kind === 'blocks' ? blocksView(scope, st, extraFiles, diary) : st.kind === 'todo' ? todoList(scope, { ...ruled(st), keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { ...ruled(st), spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { ...ruled(st), todoOnly: st.todoOnly, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(shownFiles, { rules: rulesNow(), todoOnly: st.todoOnly, words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
         : agenda(scope, { ...ruled(st), log: logSpec(st.log, rulesNow()), sorting: sortingStrategy(), start: weekly(st.span) ? weekOfDay(st.anchor) : st.anchor, span: st.span, today: todayDate(), now: localClock(), timeGrid: st.grid ?? timeGridOn(), ...gridOptions(), filter: st.filter, prefix: prefixOpts(), diary: st.diary === false ? null : diary, holidays: (st.diary ?? true) && holidaysInAgenda() ? holidayOpts() : null, contacts: contactOpts() }));
     } catch (e) { failure(e); st.kind = 'agenda'; return; }
+    if (!front) {
+      const key = viewKey(st);
+      if (st.key !== null && st.key !== undefined && st.key !== key) keptViews.delete(st.key); // a search for other words takes the place of the one it began as
+      st.key = key;
+      front = { key, view, scope, shown: shownFiles, files, diary, limited: st.only ? limitName(st) : null, built: localClock() };
+    }
+    frontView = front;
+    front.st = viewState();
+    if (sticky()) keptViews.set(front.key, front);
     let onKeys = null;
     let rowsOf = []; // the entries in the order of their rows, for the current row
     let showRow = () => {};
@@ -5144,6 +5293,15 @@ async function agendaScreen(loaded = null) {
       };
       document.addEventListener('keydown', onKeys, true);
       document.addEventListener('beforeinput', onKeys, true);
+      const openLink = async (e, at) => {
+        if (busy) return;
+        message('');
+        busy = true;
+        try {
+          if (await agendaStep(shownFiles, () => openEntryLink(shownFiles, e, at))) close({ left: true });
+          else if (shownFiles.some((f) => (session.state().buffers.find((b) => b.name === f.name)?.text ?? f.text) !== f.text)) close(afterChange({ st, files: shownFiles, view, entries: rowsOf }));
+        } catch (err) { failure(err); beep(); } finally { busy = false; }
+      };
       const rowRules = rulesNow();
       const counter = h('button', { class: 'primary', onclick: async () => { const did = await agendaStep(scope, () => bulkAction(st, scope, view)); if (did) close(afterBulk({ st, files: shownFiles, view, entries: rowsOf }, did)); } }, '');
       const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
@@ -5172,9 +5330,9 @@ async function agendaScreen(loaded = null) {
         : st.kind === 'agenda' ? daysBody(view.days, cols) : listBody(view.entries, cols);
       const nav = st.kind === 'agenda' ? [h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))] : [];
       put(sheet, h('h2', {}, 'Agenda'),
-        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${st.only ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${((f) => (filterActive(f) ? ` ${filterLabel(f)}` : ''))(st.kind === 'blocks' ? withPresets(st.filter, st.command) : st.filter)}`), st.only ? h('button', { class: 'aonly', 'aria-label': `${limitName(st)} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${limitName(st)} only`) : null), nav[1] ?? null),
+        h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${front.limited ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${((f) => (filterActive(f) ? ` ${filterLabel(f)}` : ''))(st.kind === 'blocks' ? withPresets(st.filter, st.command) : st.filter)}`), front.limited ? h('button', { class: 'aonly', 'aria-label': `${front.limited} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${front.limited} only`) : null), nav[1] ?? null),
         Object.assign(h('div', { class: 'abody', onscroll: (ev) => { st.scroll = ev.currentTarget.scrollTop; } }, ...body, ...(st.kind === 'agenda' && st.report ? clockReportRows(scope, view, close) : [])), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
-        (pane = agendaPane(st, shownFiles)).el,
+        (pane = agendaPane(st, shownFiles, openLink)).el,
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, h('button', { onclick: () => close({ marking: false }) }, 'Done')]
@@ -5199,16 +5357,49 @@ async function agendaScreen(loaded = null) {
         const again = same.find(([e]) => e.kind === stays.kind && dayOf(e) === stays.day) ?? same[0];
         st.row = again ? again[1] : null; stays = null;
       }
+      if (back && st.row === null) { const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; }); }
+      back = false;
       if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; if (st.row !== null) showRow(st.row); }); }
       if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true, keepRow: true }); }); }
     });
     document.removeEventListener('keydown', onKeys, true);
     document.removeEventListener('beforeinput', onKeys, true);
+    front.st = viewState();
     const was = st.row === null ? null : rowsOf[st.row];
     stays = act?.to ? act.to : was?.file >= 0 && act && !act.held && !act.keepRow && (act.refresh || act.reload || act.lift || act.view?.set) ? { key: entryKey(was), kind: was.kind, day: daysOf(view).find((d) => d.entries.includes(was))?.date.getTime() ?? null } : null;
-    st.row = act && (act.held || act.keepRow) ? st.row : null;
-    if (!act || act.quit) { st.peek = null; return; }
+    st.row = act && (act.held || act.keepRow || act.menu) ? st.row : null;
+    const drop = act?.drop || act?.view?.closeView;
+    if (drop) keptViews.delete(front.key);
+    if (act?.quit || act?.view?.closeView) { // q goes back to the view this one was opened from; a closed view uncovers it, or else the one that was opened last
+      viewTrail = viewTrail.filter((k) => keptViews.has(k) && k !== front.key);
+      const next = viewTrail.pop() ?? (act.view?.closeView ? [...keptViews.keys()].pop() : undefined);
+      if (sticky() && next !== undefined) { try { await show(next); } catch (e) { failure(e); return; } stays = null; continue; }
+    }
+    if (!act || act.quit || act.view?.closeView) { if (!sticky()) st.peek = null; return; }
+    if (sticky() && (act.view?.open || act.view?.kind)) {
+      const { set, open, ...want } = act.view;
+      const key = open ?? viewKey({ ...st, keyword: null, todoOnly: false, ...want });
+      if (key === front.key && open) { held = front.view; st.row = was ? rowsOf.indexOf(was) : null; stays = null; continue; }
+      viewTrail = [...viewTrail.filter((k) => k !== key && k !== front.key), front.key];
+      stays = null;
+      if (keptViews.has(key)) { try { await show(key); } catch (e) { failure(e); return; } if (!open) message('Sticky Agenda buffer, use ‘r’ to refresh'); continue; }
+      freshView();
+      Object.assign(st, want);
+      try { files = await agendaSources(false, true); } catch (e) { failure(e); return; }
+      continue;
+    }
+    if (act.menu) { // C-c a over a view: the one picked opens in its place, and with nothing picked the view is back
+      menuTrail = sticky() ? [...viewTrail.filter((k) => k !== front.key), front.key] : [];
+      const mine = menuTrail;
+      const did = await customAgenda();
+      if (did || menuTrail === null) { menuTrail = null; return; }
+      if (menuTrail !== mine && sticky()) { keptViews.set(front.key, front); viewTrail = []; } // sticky was turned on or off
+      menuTrail = null;
+      held = front.view; stays = null;
+      continue;
+    }
     if (act.command) { await invoke(act.command); return; }
+    if (act.left) return; // a link led to a place in a file
     if (act.calendar) { await calendarScreen(); return; }
     if (act.view?.set) {
       const { archives, ...rest } = act.view.set;
@@ -5222,6 +5413,7 @@ async function agendaScreen(loaded = null) {
       }
     }
     if (act.place && act.place !== st) st.custom.places.set(st.custom.at, act.place);
+    if (act.view?.again) act.reload = true;
     if (act.held) held = act.held;
     else if (act.reload) { try { files = await agendaSources(st.archives === 'all', true); diary = await diaryData((st.kind === 'blocks' ? st.custom : st).diary ?? diaryOn()); } catch (e) { failure(e); return; } }
     else if (act.dates || act.moved) { const n = act.dates; for (let i = 0; i < Math.abs(n); i++) agendaMove(Math.sign(n), act.place); }
@@ -5251,6 +5443,7 @@ async function agendaScreen(loaded = null) {
       return;
     }
   }
+  } finally { frontView = null; }
 }
 
 /** Opens the heading of an agenda or calendar entry in the view in use; Back returns to `from`. */
@@ -5342,7 +5535,7 @@ async function calendarScreen() {
     } else if (act.move) { const n = stepMonth(y, m, act.move); calendarState.y = n.y; calendarState.m = n.m; }
     else if (act.today) { calendarState.y = t.getUTCFullYear(); calendarState.m = t.getUTCMonth() + 1; calendarState.day = isoOf(t); }
     else if (act.day) { calendarState.day = act.day; const [yy, mm] = act.day.split('-').map(Number); calendarState.y = yy; calendarState.m = mm; }
-    else if (act.agenda) { agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
+    else if (act.agenda) { if (sticky()) freshView(); viewTrail = []; agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
     else if (act.jump) { await jumpTo(files, act.jump, 'calendar'); return; }
   }
 }
@@ -5948,6 +6141,7 @@ const kindAtCursor = () => {
 
 /** The table line the cursor is on and its column, or null. Table lines inside blocks are not table lines. */
 const tableHere = () => {
+  if (afterLastLine()) return null; // the empty line below a table at the end of the text is not a part of it
   const line = sheetFocus ? sheetFocus.line : lineAt(cur.proj, focusPoint());
   const t = cur.a.nodes[line]?.type;
   if (t !== 'table-row' && t !== 'table-rule') return null;
@@ -6739,7 +6933,7 @@ function editHere(onHeading, onItem, atEnd = false, keepColumn = false, follow =
   if (follow && !sheetFocus && viewMode() === 'text') { // the cursor stays on its character
     const now = currentBuffer().text; const at = lineOffset(now, r.line);
     const is = now.slice(at).split('\n', 1)[0];
-    placeOffset(at + (kind === 'heading' ? headingColumn(ownLine, is, ownCol, [...cur.a.todo.open, ...cur.a.todo.done]) : Math.max(0, is.length - (ownLine.length - ownCol))));
+    placeOffset(at + (kind === 'heading' ? headingColumn(ownLine, is, ownCol, [...cur.a.todo.open, ...cur.a.todo.done]) : lists.itemColumn(ownLine, is, ownCol)));
     return;
   }
   if (col === null) placeCursor(r.line, atEnd);
@@ -6764,9 +6958,15 @@ const enclosingHead = () => {
 };
 
 /** Runs an edit of the enclosing heading. The cursor stays where it was in the text, or goes to the start of the heading's line when it was on it. */
-function headingColumn(was, is, col, words) {
+function headingColumn(was, is, col, words, state = false) {
+  if (state) { // a command that sets the keyword: from the space after the stars to the title, COMMENT included, the cursor goes behind the keyword, also when it is the same one (conformance 0.1.268 todo-col)
+    const lead = (s) => { const stars = /^\*+ */.exec(s)[0].length; const w = /^(\S+)(?: +|$)/.exec(s.slice(stars)); return { stars, from: stars + (w && words.includes(w[1]) ? w[0].length : 0) }; };
+    const a = lead(was); const from = a.from + (/^COMMENT(?: +|$)/.exec(was.slice(a.from))?.[0].length ?? 0);
+    if (col >= a.stars - 1 && col <= from) return lead(is).from;
+  }
   const parts = (s) => { const stars = /^\*+ */.exec(s)[0].length; const w = /^(\S+) */.exec(s.slice(stars)); const kw = w && words.includes(w[1]) ? w[0].length : 0; const tags = /[ \t]+:[\p{L}\p{N}_@#%:]+:[ \t]*$/u.exec(s); return { stars, from: stars + kw, to: tags && tags.index >= stars + kw ? tags.index : s.length }; };
   const a = parts(was); const b = parts(is);
+  if (col === a.stars - 1 && was[col] === ' ' && was.slice(a.stars, a.from) !== is.slice(b.stars, b.from)) return b.from; // on the space after the stars a new keyword goes before the cursor (conformance 0.1.266 v0244)
   if (col < a.stars) return Math.min(col, is.length);
   if (a.from > a.stars && was.slice(a.stars, a.from) === is.slice(b.stars, b.from) && col < a.from) return col + b.stars - a.stars; // the keyword is the same: the cursor stays on its character in it
   if (col < a.from || (col === a.from && a.from === a.stars && b.from === b.stars)) return b.from;
@@ -6776,7 +6976,7 @@ function headingColumn(was, is, col, words) {
   if (col > a.to) return Math.max(0, is.length - (was.length - col));
   return Math.min(is.length, col + b.from - a.from);
 }
-function onEnclosingHeading(fn) {
+function onEnclosingHeading(fn, state = false) {
   const hd = enclosingHead();
   if (!hd) { message('Not at a heading'); return; }
   const p = cursorOffset();
@@ -6786,7 +6986,7 @@ function onEnclosingHeading(fn) {
   const words = [...cur.a.todo.open, ...cur.a.todo.done];
   const r = runEdit((t) => fn(t, hd.line));
   if (!r) return;
-  if (onHead) placeOffset(lineOffset(currentBuffer().text, r.line) + headingColumn(old, currentBuffer().text.slice(lineOffset(currentBuffer().text, r.line)).split('\n', 1)[0], p - start, words));
+  if (onHead) placeOffset(lineOffset(currentBuffer().text, r.line) + headingColumn(old, currentBuffer().text.slice(lineOffset(currentBuffer().text, r.line)).split('\n', 1)[0], p - start, words, state));
   return r;
 }
 
@@ -6869,7 +7069,7 @@ async function todoStep(dir, { ring = false, shift = false, target = undefined }
   }
   const clockedHere = enclosingHead()?.line;
   let res;
-  const r = onEnclosingHeading((t, l) => { res = changeTodoState(t, l, dir, ctx, { note, kwNote }); return res; });
+  const r = onEnclosingHeading((t, l) => { res = changeTodoState(t, l, dir, ctx, { note, kwNote }); return res; }, true);
   const { said = [], same = false, noted = false } = res ?? {};
   finishedState = res?.finished ?? null;
   if (noted) message('Note stored');
@@ -7591,7 +7791,9 @@ function invoke(name) {
   givenArg = argState;
   argState = NO_ARG;
   if (name !== 'repeat') lastRepeatable = { name, arg };
-  try { return COMMANDS[name](); } finally { arg = null; }
+  kmacro.busy++;
+  let done;
+  try { done = COMMANDS[name](); return done; } finally { arg = null; const over = () => { kmacro.busy--; }; if (typeof done?.then === 'function') done.then(over, over); else over(); }
 }
 /** C-x z: the last command with its argument, and a bare z after it repeats it again; typing a character repeats as a z. */
 let lastRepeatable = null;
@@ -8031,6 +8233,8 @@ const COMMANDS = {
   'agenda-tags-todo': () => openAgenda('tags', { todoOnly: true }),
   'agenda-search-todo': () => openAgenda('search', { todoOnly: true }),
   'agenda-stuck': () => openAgenda('stuck'),
+  'toggle-sticky-agenda': () => toggleSticky(),
+  'agenda-menu-sticky': () => { toggleSticky(); return customAgenda(); },
   'agenda-occur': () => occurAgenda(),
   'agenda-flagged': () => openAgenda('tags', { match: '+FLAGGED' }),
   'agenda-configure': () => emacsAction('agenda-commands'),
@@ -8107,8 +8311,10 @@ const COMMANDS = {
     if (/^[ \t]*#\+[^\s:]+:/.test(row)) { refreshSetup(); return; }
     if (!inItem()) { message('\u2018C-c C-c\u2019 can do nothing useful here', true); return; }
     if (arg?.list === 4 || arg?.list === 16) { listEdit((t, l, c) => lists.boxCommand(t, l, c, { list: arg.list, dashMissing: true })); return; }
+    const own = kindAtCursor().kind === 'item' && viewMode() === 'text';
     const r = runEdit((t) => toggleCheckbox(t, kindAtCursor().line, { fix: true }));
     if (r && r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
+    else if (r && own) placeOffset(lineOffset(r.text, line) + lists.itemColumn(row, r.text.split('\n')[line], col));
   },
   'toggle-box': () => {
     // org-toggle-checkbox: on a heading or over a selection every box of the items changes together; the first item with a box decides (conformance 0.1.226)
@@ -8218,7 +8424,7 @@ const COMMANDS = {
   'table-field-info': () => { const at = tableHere(); const i = at && tblcmd.fieldInfo(currentBuffer().text, at.line, at.col); message(i ?? 'Not in table', !i); },
   'table-transpose': () => tableEdit(table.transpose),
   'undo': undoByKey,
-  'redo': () => stepHistory('redo'),
+  'redo': () => redoRegion() || stepHistory('redo'),
   'read-only-mode': () => { const b = currentBuffer(); if (!b) return; message(session.setReadOnly(b.id, !b.readOnly) ? 'Read-only mode enabled' : 'Read-only mode disabled'); },
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
@@ -8284,7 +8490,7 @@ const COMMANDS = {
   },
   'zap-to-char': async () => {
     const n = argN() ?? 1;
-    const key = await kmAnswer(() => mini.readKey({ prompt: 'Zap to char: ' }), oneKeyForm);
+    const key = await kmAnswer(() => mini.readKey({ prompt: 'Zap to char: ' }));
     if (key === null) return;
     const ch = { SPC: ' ', TAB: '\t', RET: '\n' }[key] ?? key;
     if ([...ch].length !== 1) { message('Non-character input-event', true); beep(); return; }
@@ -8368,6 +8574,7 @@ session.subscribe(moveRegisters);
 /** Asks for the register's name in the minibuffer, one character; null when cancelled. */
 async function askRegister(prompt) {
   const typed = await askText({ prompt, title: prompt.replace(/: $/, ''), key: /^[^]$/u }); // the letter alone answers, without RET
+  if (typed === undefined) kmQuit(); // C-g here is the C-g of the text (conformance 0.1.266 v0384)
   if (typed === undefined || typed === '') return null;
   return [...typed][0];
 }
@@ -8679,12 +8886,14 @@ Object.assign(COMMANDS, {
   },
   'kmacro-start-macro': async () => {
     if (kmacro.defining) { message('Already defining keyboard macro.'); return; }
+    if (kmacro.replaying > 0) return; // a C-x ( inside a macro
     const a = arg;
     if (a?.num !== undefined && a.list === undefined) kmacro.counter = a.num;
     const append = a?.list !== undefined && a.num === undefined;
     kmacro.pend = [];
     // the macro made last goes onto the ring, with its counter, so it can be cycled back; an empty macro ends by putting it back
-    kmacro.defining = { steps: [], base: append && kmacro.last ? kmacro.last : [], before: kmacro.last === null ? null : { steps: kmacro.last, counter: kmacro.counter, format: kmacro.lastFormat } };
+    kmacro.defining = { steps: [], sure: 0, base: append && kmacro.last ? kmacro.last : [], before: kmacro.last === null ? null : { steps: kmacro.last, counter: kmacro.counter, format: kmacro.lastFormat } };
+    if (append) kmacro.defining.before = null; // what is added to goes on, so it is not put on the ring (conformance 0.1.266 v0437)
     if (kmacro.defining.before) kmacro.ring = [kmacro.defining.before, ...kmacro.ring].slice(0, KMACRO_RING_MAX);
     if (a?.num === undefined && a?.list === undefined) kmacro.counter = kmacro.initial ?? 0; // C-x C-k C-c before the macro gives its first number (conformance 0.1.251 kc-*)
     kmacro.initial = null;
@@ -8698,9 +8907,9 @@ Object.assign(COMMANDS, {
   },
   'kmacro-end-and-call-macro': async () => {
     const n = kmCount();
-    if (kmacro.defining && !kmEnd()) return; // while defining, C-x e ends the macro and runs it
-    await kmCall(n);
-    kmacro.repeat = true;
+    if (kmacro.defining && !kmEnd() && kmacro.last === null) return; // while defining, C-x e ends the macro and runs it; when nothing was typed, the one before
+    kmacro.repeat = await kmCall(n); // a macro that failed is not repeated by e
+    if (kmacro.repeat) message('(Type e to repeat macro)');
   },
   'kmacro-end-or-call-macro': async () => {
     if (kmacro.chain === 'view' && kmacro.viewed > 0 && !kmacro.defining) { await kmCall(kmCount(), kmacro.ring[kmacro.viewed - 1].steps); return; } // C-k after C-x C-k C-v C-v runs the macro that shows
@@ -8866,7 +9075,7 @@ Object.assign(COMMANDS, {
       const before = currentBuffer().text;
       placeOffset(at);
       const played = await kmPlay(kmacro.last);
-      if (!played) { beep(); return; }
+      if (!played) { beep(); placeOffset(Math.min(at < point ? point + currentBuffer().text.length - before.length : point, currentBuffer().text.length)); return; }
       if (played === 'stop') return;
       const after = currentBuffer().text;
       const delta = after.length - before.length;
@@ -8890,6 +9099,7 @@ Object.assign(COMMANDS, {
       if (runEdit(() => ({ text: t.slice(0, p) + s + t.slice(p) }))) placeOffset(p + s.length);
     };
     keys.read((e) => {
+      const typed = kmTyped(chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey, shift: e.shiftKey }) ?? keyOfLetter(e.key), true);
       const octal = !e.ctrlKey && !e.altKey && !e.metaKey && /^[0-7]$/.test(e.key);
       if (octal) {
         digits += e.key; // the number goes on until a key that is no octal digit
@@ -8901,7 +9111,7 @@ Object.assign(COMMANDS, {
         if (e.key === 'Enter') { e.preventDefault(); return; } // RET only ends the number
         // the key that ended the number is typed as usual
         if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) put(e.key.codePointAt(0));
-        else editor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true }));
+        else { kmUntype(typed); editor.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true })); }
         return;
       }
       const code = quotedCode(e);
@@ -9132,10 +9342,67 @@ function joinDeletes(run) {
 /** C-/, C-_, C-x u: undos in a row go further back; after any other command, even a move of the cursor, undo does again what was undone, the last step first (the Emacs manual, "Undo"). */
 function undoByKey() {
   const b = currentBuffer();
+  if (undoRegion(b)) return;
   const back = undoRow?.id === b.id && undoRow.text === b.text ? undoRow.back : session.turnBack(b.id);
+  if (arg?.num === 0) return;
+  for (let n = Math.abs(arg?.list ? 1 : arg?.num ?? 1); n > 1 && back === 0; n--) stepHistory('undo', { keep: true });
   const undone = stepHistory('undo', { again: back > 0, keep: true });
-  if (undone) message(back > 0 ? 'Redo' : 'Undo');
+  const again = undone && back === 0 ? regionUndone.get(stepKey(currentBuffer().text, b.text)) : undefined; // where an undo in the region was that is itself undone now
+  if (again !== undefined && viewMode() === 'text') placeOffset(again);
+  if (undone) message(back > 0 || again !== undefined ? 'Redo' : 'Undo');
   if (undoRow) undoRow.back = Math.max(0, back - 1);
+}
+/** The steps that were undos in the region, by the text before and after, and where the cursor goes when one is itself undone: undoing it does the change again. */
+const regionUndone = new Map();
+const stepKey = (before, after) => `${before}\0${after}`;
+/** Undo in the region: with the region active, with C-u also when it is not, and for every undo in a row after one. False when the undo is a plain one. */
+function undoRegion(b) {
+  if (viewMode() !== 'text' || sheetFocus) return false;
+  const last = undoRow?.id === b.id && undoRow.text === b.text ? undoRow : null;
+  if (last && !last.region) return false; // a row of plain undos goes on
+  const row = last?.region ?? null;
+  const m = markOf();
+  const marked = regionPM();
+  if (!row && !marked && !(arg?.list && m.at !== null && m.at !== undefined)) return false;
+  const [p, k] = marked ? [marked.point, marked.mark] : [cursorOffset(), m.at];
+  const [from, to] = row ? [row.from, row.to] : [Math.min(p, k), Math.max(p, k)];
+  if (from === to) return false; // no region: a plain undo
+  if (!row) session.turnBack(b.id);
+  const undone = new Map(row?.undone ?? []);
+  let below = row ? row.below : session.depth(b.id);
+  let r = null;
+  const times = arg?.num ?? 1;
+  for (let n = Math.abs(times); n > 0; n--) {
+    const by = session.depth(b.id);
+    const got = undoInRegion(session.texts(b.id), from, to, { below, undone, cursorOf: (before, after) => (regionUndone.has(stepKey(before, after)) ? { after: regionUndone.get(stepKey(before, after)) } : cursorBefore.get(before)) });
+    if (!got) break;
+    regionUndone.set(stepKey(currentBuffer().text, got.text), Math.min(got.at, got.edits[0].from));
+    if (regionUndone.size > 100) regionUndone.delete(regionUndone.keys().next().value);
+    session.apply(b.id, { text: got.text });
+    undone.set(got.step, { by, start: got.edits[0].from });
+    if (m.at !== null && m.at !== undefined) for (const e of [...got.edits].reverse()) if (m.at > e.from) m.at = Math.max(e.from, m.at - e.to + e.from + e.insert.length);
+    below = got.step; r = got;
+  }
+  if (times === 0) { message('Undo in region'); return true; }
+  if (!r) { message('No further undo information for region', true); beep(); return true; }
+  m.active = false;
+  typingRun = null;
+  undoRow = { id: b.id, text: r.text, back: 0, region: { from, to, below, undone, at: Math.min(r.at, r.edits[0].from), row: row ? last : null } };
+  placeOffset(r.at);
+  message('Undo in region');
+  return true;
+}
+/** C-M-_ after an undo in the region does the change again. False when the command before was no such undo. */
+function redoRegion() {
+  const b = currentBuffer();
+  const row = undoRow?.id === b.id && undoRow.text === b.text ? undoRow : null;
+  if (!row?.region) return false;
+  session.undo(b.id);
+  session.forgetRedo(b.id);
+  undoRow = row.region.row ?? { id: b.id, text: currentBuffer().text, back: 0 };
+  if (viewMode() === 'text') placeOffset(row.region.at);
+  message('Redo in region');
+  return true;
 }
 /** One step back or forward. `again`: this undo does an undone step again; `keep`: what is undone stays in the history. True when there was a step. */
 function stepHistory(which, { again = false, keep = false } = {}) {
@@ -9229,7 +9496,7 @@ async function indentRigidlyHere() {
   if (arg !== null) { by(arg.num ?? arg.list); markOf().active = false; paintOverlay(); return; }
   const STEP = { ArrowLeft: -1, ArrowRight: 1 };
   for (;;) {
-    const k = await kmAnswer(() => mini.readKey({ prompt: 'Indent region with the left and right arrows (with Shift by 8): ', arrows: true }), oneKeyForm);
+    const k = await kmAnswer(() => mini.readKey({ prompt: 'Indent region with the left and right arrows (with Shift by 8): ', arrows: true }));
     const m = /^(S-)?(Arrow(?:Left|Right))$/.exec(k ?? '');
     if (!m) break;
     by(STEP[m[2]] * (m[1] ? 8 : 1));
@@ -9271,7 +9538,7 @@ function killWith(fn, { append = false }) {
  * Resolves with the text, or undefined when cancelled.
  */
 /** `fill`: choosing a completion puts it in the field (to finish typing) instead of answering with it, and RET answers with the text as typed. */
-function askText(opts) { return kmAnswer(() => askTextRaw(opts), (value) => (opts.secret ? { secret: true, value } : opts.key?.test(value) ? { key: value === ' ' ? 'SPC' : value, value } : value)); }
+function askText(opts) { return kmAnswer(() => askTextRaw(opts), opts.secret); }
 function askTextRaw({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', secret = false, ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false, future = [], select = false, wordComplete = false }) {
   commandAsks();
   if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill, future, wordComplete, select });
@@ -9298,11 +9565,12 @@ async function gotoLine() {
   const value = await askText({ prompt: 'Goto line:', title: 'Go to line', help: `Enter a number from 1 to ${n}.`, inputMode: 'numeric', ok: 'Go' });
   if (value === undefined) return;
   const line = Number(value);
-  if (!Number.isInteger(line) || line < 1 || line > n) { message(`Line ${value} is not between 1 and ${n}`, true); return; }
-  const opened = reveal(cur.a.foldables, b.folds, line - 1);
+  if (!Number.isInteger(line)) { message(`${value} is not a number`, true); return; }
+  const to = Math.min(n, Math.max(1, line)); // past the end is the last line, as in Emacs
+  const opened = reveal(cur.a.foldables, b.folds, to - 1);
   if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened);
   leaveHere();
-  placeOffset(lineStart(b.text, line));
+  placeOffset(line > n ? b.text.length : lineStart(b.text, to));
 }
 
 async function linesMenu() {
@@ -9753,7 +10021,7 @@ async function priorityDialog(line) {
   const all = priorityList();
   const oneKey = viewMode() === 'text' && all.every((x) => String(x).length === 1); // Emacs reads one key unless a priority can have two digits (conformance 0.1.251 pr-*)
   const prompt = `Priority ${all[0]}-${all.at(-1)}, SPC to remove:`;
-  const key = oneKey ? await kmAnswer(async () => (await mini.readKey({ prompt })) ?? undefined, oneKeyForm) : null;
+  const key = oneKey ? await kmAnswer(async () => (await mini.readKey({ prompt })) ?? undefined) : null;
   const value = oneKey ? (key === 'SPC' ? '' : key)
     : viewMode() === 'text' ? await kmAnswer(() => mini.ask({ prompt, value: '' }))
     : await choose('Priority', [...all.map((p) => ({ label: p, meta: hd.priority === p ? 'current' : null, value: p })), { label: 'None', value: '' }]);
@@ -9761,7 +10029,13 @@ async function priorityDialog(line) {
   const p = value.trim().toUpperCase();
   if (p !== '' && !(p.length === 1 && inRange(p))) { message(`Priority must be between ‘${all[0]}’ and ‘${all.at(-1)}’`, true); beep(); return; }
   if (p === '' && hd.priority == null) { message('No priority cookie found in line', true); beep(); return; }
-  if (runEdit((t) => setPriority(t, line, p === '' ? null : p, tagsColumn()))) sayPriority(line);
+  const at = viewMode() === 'text' && !sheetFocus ? cursorOffset() - lineOffset(currentBuffer().text, line) : -1;
+  const was = currentBuffer().text.split('\n')[line] ?? '';
+  if (!runEdit((t) => setPriority(t, line, p === '' ? null : p, tagsColumn()))) return;
+  // at the start of the title after a keyword, a new cookie goes before the cursor (conformance 0.1.268 x00987)
+  const lead = /^\*+ +(\S+) +(?!\[#)/.exec(was);
+  if (p !== '' && lead && at === lead[0].length && [...cur.a.todo.open, ...cur.a.todo.done].includes(lead[1])) placeOffset(lineOffset(currentBuffer().text, line) + at + p.length + 4);
+  sayPriority(line);
 }
 
 /** The commands or names that contain every word typed, anywhere. */
@@ -10499,7 +10773,8 @@ async function commandPalette(held = holdGod()) {
   if (text) {
     const name = await kmAnswer(() => mini.ask({ prompt: argLabel(given) ? `${argLabel(given)} M-x` : 'M-x', historyKey: 'M-x', require: true, wordComplete: true,
       complete: (t) => (t.trim() === '' ? [] : found(t).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) }));
-    if (name === undefined || name.trim() === '') { argState = NO_ARG; return; }
+    if (name === undefined) { argState = NO_ARG; return; }
+    if (name.trim() === '') { argState = NO_ARG; message('‘’ is not a valid command name', true); beep(); return; }
     entry = entries.find((e) => e.name === name);
     if (!entry) { message('[No match]', true); beep(); return; }
     if (given !== NO_ARG) argState = given;
@@ -10713,39 +10988,53 @@ function page(dir) {
 
 // ---- Keyboard macros: C-x ( records the keys, C-x ) ends, C-x e runs. A macro is the list of steps below, played back through the same key code.
 // A step is { k: 'chords', chords } (a key sequence that ran a command), { k: 'nav', chord } (an arrow key), { k: 'ins', text } (typed text), { k: 'del', n } (Backspace or Delete),
-// { k: 'cmd', name } or { k: 'fn', name } (a key the editor handles itself); `answers` holds what the step typed into questions it asked;
-// for a search and for query replace, which go on while they are typed in, that is { keys }, the keys one by one.
-const kmacro = { last: null, lastFormat: '%d', ring: [], named: new Set(), steps: new Map(), defining: null, counter: 0, initial: null, format: '%d', lastInc: 1, replaying: 0, queue: [], live: null, rang: false, more: false, given: false, asking: null, pend: [], repeat: false, chain: false, viewed: 0, flow: null, inner: null };
+// { k: 'keys', keys } (what was typed at a question or in a search), { k: 'cmd', name } or { k: 'fn', name } (a key the editor handles itself). `answers` holds what is not
+// typed in the row at the bottom: { value } chosen in a sheet and { secret, value }, a passphrase.
+// While a macro is defined, the first `sure` steps belong to commands that are over; an error leaves these.
+const kmacro = { last: null, lastFormat: '%d', ring: [], named: new Set(), steps: new Map(), defining: null, counter: 0, initial: null, format: '%d', lastInc: 1, replaying: 0, queue: [], live: null, rang: false, more: false, given: false, asking: null, busy: 0, quiet: false, digit: false, typed: null, pend: [], repeat: false, chain: false, viewed: 0, flow: null, inner: null, typing: null };
 const MACRO_CONTROL = new Set(['kmacro-start-macro', 'kmacro-end-macro', 'kmacro-end-and-call-macro', 'kmacro-end-or-call-macro', 'exit-recursive-edit', 'abort-recursive-edit']);
 const NAV_KEYS = { '<left>': 'ArrowLeft', '<right>': 'ArrowRight', '<up>': 'ArrowUp', '<down>': 'ArrowDown' };
-const kmRecording = () => kmacro.defining !== null && kmacro.replaying === 0 && (kmacro.inner === null || kmacro.inner.record);
-function kmPush(step) { if (kmRecording()) kmacro.defining.steps.push(step); }
-function kmRecordChord(chord, r) {
-  if (r.kind === 'run') lossageAdd({ k: 'chords', chords: [...kmacro.pend, chord] }); // the keys just typed, for kmacro-edit-lossage
-  else if (r.kind === 'none' && !r.echo && NAV_KEYS[chord]) lossageAdd({ k: 'nav', chord });
+const kmRecording = () => kmacro.defining !== null && kmacro.replaying === 0 && (kmacro.inner === null || kmacro.inner.record || kmacro.inner.keep);
+/** The next command begins: the steps so far belong to commands that are over, but for C-u and its number, which are for this one. */
+function kmSettle() {
   if (!kmRecording()) return;
+  const { steps } = kmacro.defining;
+  let sure = steps.length;
+  while (steps[sure - 1]?.arg) sure--;
+  kmacro.defining.sure = sure;
+}
+function kmPush(step) {
+  if (!kmRecording()) return;
+  kmSettle();
+  kmacro.defining.steps.push(step);
+}
+function kmRecordChord(chord, r) {
+  if (kmacro.digit) return; // recorded as typed
   if (r.kind === 'prefix') { kmacro.pend.push(chord); return; }
   const chords = [...kmacro.pend, chord];
   kmacro.pend = [];
-  if (r.kind === 'run' && !MACRO_CONTROL.has(r.command)) kmPush({ k: 'chords', chords });
+  if (r.kind === 'run') lossageAdd({ k: 'chords', chords }); // the keys just typed, for kmacro-edit-lossage
+  else if (r.kind === 'none' && !r.echo && NAV_KEYS[chord]) lossageAdd({ k: 'nav', chord });
+  if (!kmRecording()) return;
+  if (r.kind === 'run' && (!MACRO_CONTROL.has(r.command) || r.command === 'kmacro-start-macro' || (kmacro.inner?.keep && r.command.endsWith('-recursive-edit')))) kmPush({ k: 'chords', chords, ...(ARG_KEYS.test(r.command) ? { arg: true } : {}) });
   else if (r.kind === 'none' && !r.echo && NAV_KEYS[chord]) kmPush({ k: 'nav', chord });
 }
-/** The answer a question gets while a macro plays (the one it was given when recorded), and the record of an answer while one is being defined. */
-/** `form(value)` is how the answer is kept when it is no text that RET ends (core/edmacro.js, answerKeys). With no answer kept, the keys that come next in the macro are typed in (kmPlay). */
-async function kmAnswer(ask, form = (value) => value) {
-  if (kmacro.replaying > 0 && kmacro.queue.length > 0) { const a = kmacro.queue.shift(); return typeof a === 'string' ? a : a.value; }
+/**
+ * Asks a question. While a macro plays, the keys that come next in it are typed in (kmPlay), so the row at the bottom is asked and nothing is kept here; an answer that is
+ * not typed there (a sheet, a passphrase) is kept with the step that asked, and given from it.
+ */
+async function kmAnswer(ask, secret = false) {
+  if (kmacro.replaying > 0 && kmacro.queue.length > 0 && !!kmacro.queue[0].secret === secret) return kmacro.queue.shift().value;
   const asked = ask();
-  if (kmacro.replaying > 0 && kmacro.more && mini.active()) kmGive();
+  const typed = mini.active() !== null && !secret;
+  if (typed && kmacro.replaying > 0 && kmacro.more) kmGive();
   const value = await asked;
-  if (value === undefined || value === null) kmQuit();
-  else if (kmRecording()) { const last = kmacro.defining.steps.at(-1); if (last) (last.answers ??= []).push(form(value)); }
+  if (!typed && value !== undefined && value !== null && kmRecording()) { const last = kmacro.defining.steps.at(-1); if (last) (last.answers ??= []).push(secret ? { secret, value } : { value }); }
   return value;
 }
-/** The answer of a question that reads one key; the arrows have other names in the field. */
-const oneKeyForm = (value) => ({ key: value.replace(/Arrow(.*)$/, (_, k) => `<${k.toLowerCase()}>`), value });
 /** The question that opened gets the next keys of the macro. */
 function kmGive() { kmacro.given = true; kmacro.asking?.(true); }
-/** C-g while a macro is being defined ends the definition, and the last macro stays (Emacs manual, "Basic Keyboard Macro"). */
+/** C-g in the text while a macro is being defined: the definition is dropped, and the last macro stays (Emacs manual, "Basic Keyboard Macro"). */
 function kmQuit() {
   if (!kmRecording() || kmacro.inner) return;
   kmDrop();
@@ -10758,62 +11047,76 @@ function kmDrop() {
   kmacro.pend = [];
   if (before) { kmacro.ring.shift(); kmacro.counter = before.counter; }
 }
-/**
- * A search or a query replace opened, `mb` is its field: its keys go into the macro being defined, or a macro that plays types them (kmDrive). `end` ends it as another command does.
- * With `typed` the keys are read from the field; without it the caller tells each with key(). drop() is for a key that ended it and goes on to the text, where it is recorded.
- */
-function kmLive(mb, end, { typed = false } = {}) {
-  if (kmacro.replaying > 0) { kmacro.live = { mb, end }; if (!kmacro.queue[0]?.keys && kmacro.more) kmGive(); }
-  const last = kmRecording() ? kmacro.defining.steps.at(-1) : null;
-  if (!last) return { key() {}, drop() {} };
-  const keys = [];
-  let dropped = false;
-  (last.answers ??= []).push({ keys });
-  const letters = (text) => keys.push(...[...text].map((c) => (c === ' ' ? 'SPC' : c)));
-  if (typed) {
-    const { input } = mb;
-    let before = '';
-    input.addEventListener('keydown', (e) => { // after the field's own listener: what it did with the key is known
-      if (dropped || e.isComposing || MODIFIER_KEYS.includes(e.key) || ['Unidentified', 'Process', 'Dead'].includes(e.key)) return;
-      const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey, shift: e.shiftKey });
-      if (!e.defaultPrevented && (!e.isTrusted || [...e.key].length === 1 || e.key === 'Backspace')) return; // it changes the text, which the listeners below see, or the browser has it (copy, paste)
-      if (chord === null && !e.ctrlKey && !e.altKey && [...e.key].length === 1) letters(e.key); else keys.push(chord ?? e.key);
-    });
-    input.addEventListener('beforeinput', (e) => { before = input.value; if (!dropped && e.inputType === 'deleteContentBackward') keys.push('DEL'); });
-    input.addEventListener('input', (e) => {
-      if (dropped || !e.isTrusted || e.inputType === 'deleteContentBackward') return;
-      const text = input.value;
-      if (/^insertText$|^insertFromPaste$/.test(e.inputType) && e.data) { letters(e.data); return; }
-      let same = 0; // a word that is being composed, or corrected: what went and what came
-      while (same < before.length && before[same] === text[same]) same++;
-      for (let n = same; n < before.length; n++) keys.push('DEL');
-      letters(text.slice(same));
-    });
-  }
-  return { key(name) { keys.push({ ' ': 'SPC', Backspace: 'DEL', Enter: 'RET' }[name] ?? name); }, drop() { dropped = true; } };
+/** An error, or C-g in a search or a query replace, ends the definition too, but there the commands before it are the last macro (conformance 0.1.266). */
+function kmBreak(said = null, back = 0) {
+  if (!kmRecording() || kmacro.inner) return;
+  const d = kmacro.defining;
+  d.sure -= back;
+  kmacro.defining = null;
+  kmacro.pend = [];
+  kmacro.last = joinSteps([...d.base, ...d.steps.slice(0, d.sure)]);
+  kmacro.lastFormat = kmacro.format;
+  if (said) message(said, true);
 }
-/** While a macro plays: types the keys of the searches and query replacements the step opened. False when one beeped, which stops a macro (Emacs Lisp manual, "Beeping"). `inner` is the recursive edit the macro runs in. */
-async function kmDrive(inner) {
-  const turn = () => new Promise((r) => { setTimeout(r); });
-  for (let idle = 0; ;) {
-    if (kmacro.inner && kmacro.inner !== inner) { await kmacro.inner.over; idle = 0; continue; } // C-w or C-r in a query replace: the person edits first
-    const q = kmacro.live;
-    if (!q) { if (kmacro.queue.length === 0 || idle++ > 2) return true; await turn(); continue; }
-    if (kmacro.given) return true; // the next steps are typed in
-    idle = 0;
-    kmacro.live = null;
-    kmacro.rang = false;
-    const to = createFieldTarget({ mb: q.mb, fieldKeys, sending: godControl.sending, message: (...a) => message(...a), beep: () => beep() });
-    const keys = kmacro.queue[0]?.keys ? kmacro.queue.shift().keys : [];
-    for (const k of keys) {
-      if (kmacro.rang || mini.active() !== q.mb) break;
-      to.chord(k);
-    }
-    const { rang } = kmacro;
-    if (!rang && kmacro.queue.length > 0) await turn(); // e in a query replace took its answer and asks on
-    if (mini.active() === q.mb) q.end();
-    if (rang) return false;
-  }
+/** An error message came: one of a command ends the definition, one that only says that a question does not know a key does not. */
+function kmFailed(text) { if (kmacro.busy > 0 && !kmacro.quiet && !text.startsWith(NO_CLIPBOARD)) kmBreak(); }
+/** The system clipboard is not there for the app: the text was killed all the same, so it is no error of the command. */
+const NO_CLIPBOARD = 'Could not copy';
+const kmErrorShown = () => $('message').classList.contains('error') && !$('message').textContent.startsWith(NO_CLIPBOARD);
+function kmQuietly(f) { kmacro.quiet = true; try { f(); } finally { kmacro.quiet = false; } }
+
+// What is typed at a question goes into the macro being defined, and into the last keys typed. A key is put in before the question acts on it, since that can run the next command;
+// it is taken out again when the field leaves it to the browser, which then types its text, and when it ends a search and goes on to the text (kmPassOn).
+function kmTyped(key, direct = false) {
+  const step = { k: 'keys', keys: [key] };
+  if (kmacro.replaying === 0) lossage.push(step);
+  if (kmRecording()) { if (!direct) kmacro.defining.sure = kmacro.defining.steps.length; kmacro.defining.steps.push(step); }
+  return step;
+}
+function kmUntype(step) {
+  for (const list of [lossage, kmacro.defining?.steps]) { const at = list ? list.lastIndexOf(step) : -1; if (at >= 0) list.splice(at, 1); }
+}
+function kmTapped(keys) { for (const key of keys) kmTyped(key); }
+/** The key that was typed is not the question's: it is recorded where it runs. */
+function kmPassOn() { if (kmacro.typed) kmUntype(kmacro.typed.step); kmacro.typed = null; }
+const keyOfLetter = (c) => (c === ' ' ? 'SPC' : c);
+/** Follows a question's field. `direct`: one key is the answer. */
+function kmWatch(input, { direct, secret }) {
+  if (secret) return;
+  let before = '';
+  input.addEventListener('keydown', (e) => {
+    kmacro.typed = null;
+    if (e.isComposing || MODIFIER_KEYS.includes(e.key) || ['Unidentified', 'Process', 'Dead'].includes(e.key)) return;
+    const chord = e.key === 'Escape' ? 'C-g' : chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey, shift: e.shiftKey });
+    kmacro.typed = { event: e, step: kmTyped(chord ?? keyOfLetter(e.key), direct) };
+  });
+  input.addEventListener('beforeinput', (e) => {
+    before = input.value;
+    if (e.inputType === 'deleteContentBackward') kmTyped('DEL', direct);
+    else if (direct && /^insert(?:LineBreak|Paragraph)$/.test(e.inputType)) kmTyped('RET', direct);
+  });
+  input.addEventListener('input', (e) => {
+    if (!e.isTrusted || e.inputType === 'deleteContentBackward') return;
+    const text = input.value;
+    const type = (t) => { for (const c of t) kmTyped(keyOfLetter(c), direct); };
+    if (direct) { type([...text].slice(-1)); return; }
+    if (/^insert(?:Text|FromPaste)$/.test(e.inputType) && e.data) { type(e.data); return; }
+    let same = 0; // a word that is being composed, or corrected: what went and what came
+    while (same < before.length && before[same] === text[same]) same++;
+    for (let n = same; n < before.length; n++) kmTyped('DEL');
+    type(text.slice(same));
+  });
+}
+window.addEventListener('keydown', (e) => { // the question left it alone: a letter comes as text, C-c, C-x and C-v are the browser's; an arrow or Home moves in the field
+  if (kmacro.typed?.event !== e) return;
+  if (!e.defaultPrevented && (!e.isTrusted || [...e.key].length === 1 || e.key === 'Backspace')) kmUntype(kmacro.typed.step);
+  kmacro.typed = null;
+});
+/** A search or a query replace opened in `mb`, which goes on while it is typed in. `end(rang)` ends it as another command does, for a macro that is over. */
+function kmLive(mb, end) {
+  if (kmacro.replaying === 0) return;
+  kmacro.live = { mb, end };
+  if (kmacro.more) kmGive();
 }
 function kmInsert(text) {
   const p = cursorOffset();
@@ -10850,6 +11153,12 @@ function breakLine() {
   return true;
 }
 function kmNewline() { if (breakLine()) return; keyEdit((t, p) => (bufferMode() === 'emacs-lisp' ? lispMode.newline(t, p) : plain.newline(t, p))); }
+/** A key press from its name. */
+function pressOf(name) {
+  const m = /^((?:[CMS]-)*)(.+)$/.exec(name);
+  const key = { RET: 'Enter', TAB: 'Tab', DEL: 'Backspace', SPC: ' ', ESC: 'Escape', ...NAV_KEYS }[m[2]] ?? m[2];
+  return new KeyboardEvent('keydown', { key, ctrlKey: m[1].includes('C-'), altKey: m[1].includes('M-'), shiftKey: m[1].includes('S-'), cancelable: true });
+}
 /** The step a key is on its own, where no question reads it. */
 function stepOfKey(key) {
   if (key === 'DEL') return { k: 'del', n: -1 };
@@ -10859,13 +11168,29 @@ function stepOfKey(key) {
   return key === 'SPC' || [...key].length === 1 ? { k: 'ins', text: key === 'SPC' ? ' ' : key } : { k: 'chords', chords: [key] };
 }
 async function kmStep(s) {
+  // letters and the single deletions that follow them are undone together in a macro (conformance 0.1.263 u00618, u00642); every other command is undone by itself
+  const typing = s.k === 'ins' || s.k === 'del' || (s.k === 'chords' && s.chords.join(' ') === 'C-d');
+  const b = currentBuffer();
+  const joins = typing && !!b && kmacro.typing === b.text;
+  const depth = b ? session.depth(b.id) : 0;
+  const went = await kmDo(s);
+  const now = currentBuffer();
+  if (joins && now?.id === b.id && session.depth(b.id) > depth) session.joinLast(b.id);
+  kmacro.typing = typing && now ? now.text : null;
+  return went;
+}
+async function kmDo(s) {
   message('');
+  commandStart = currentBuffer() ? { text: currentBuffer().text, at: cursorOffset(), asked: false } : null; // each command of a macro is undone by itself (conformance 0.1.266)
   kmacro.queue = [...(s.answers ?? [])];
   kmacro.live = null;
-  const { inner } = kmacro;
   if (s.k === 'chords') { for (const c of s.chords) await runChord(c, { preventDefault() {} }, true); }
   else if (s.k === 'nav') moveCursor(NAV_KEYS[s.chord], false);
-  else if (s.k === 'ins') { argState = NO_ARG; kmInsert(s.text); } // the text holds the repeats of a C-u before it
+  else if (s.k === 'ins') {
+    let rest = [...s.text];
+    while (rest.length && (argDigit(rest[0]) || typeRepeated(rest[0]))) rest = rest.slice(1); // a number after C-u, and the letter it is for
+    if (rest.length) kmInsert(rest.join(''));
+  }
   else if (s.k === 'del') {
     const p = cursorOffset();
     const t = currentBuffer().text;
@@ -10874,22 +11199,24 @@ async function kmStep(s) {
     if (runEdit(() => ({ text: t.slice(0, a) + t.slice(b) }))) placeOffset(a);
   } else if (s.k === 'cmd') {
     const name = PALETTE.find((e) => e.name === s.name)?.command ?? s.name;
-    if (!COMMANDS[name]) { message('[No match]', true); return false; }
+    if (!COMMANDS[name]) { message(`‘${s.name}’ is not a valid command name`, true); return false; }
     await invoke(name);
   }
   else if (s.k === 'fn') { if (s.name === 'newline') kmNewline(); else if (s.name === 'item-newline') listEdit(lists.returnInItem); }
-  return kmDrive(inner);
+  return true;
 }
 /** Plays the steps once; false when a step failed, which stops a macro as it does in Emacs. An answer to C-x q can end this run ('skip') or the whole macro ('stop'). */
 async function kmPlay(steps) {
+  const turn = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // as soon as what is under way has settled
   const outer = { more: kmacro.more, given: kmacro.given, asking: kmacro.asking };
   const { inner } = kmacro;
+  let bell = false;
   let running = null; // a command that waits for the answer the next keys give
   const after = (f) => { // runs f and waits until it is over or asks for keys
     const asked = new Promise((r) => { kmacro.asking = r; });
     const p = f();
     if (p) { running = p; p.then(() => { if (running === p) running = null; }, () => {}); }
-    return running ? Promise.race([running, asked]) : new Promise((r) => { setTimeout(r); });
+    return running ? Promise.race([running, asked]) : null;
   };
   const waiting = () => { if (!mini.active()) kmacro.given = false; return kmacro.given; };
   const type = async (key) => {
@@ -10902,34 +11229,43 @@ async function kmPlay(steps) {
       if (same) kmacro.asking(true);
       return null;
     });
-    while (kmacro.inner && kmacro.inner !== inner) { await kmacro.inner.over; await new Promise((r) => { setTimeout(r); }); }
+    if (!same && !(mini.active() && kmacro.given)) await turn(); // the command goes on with its answer, or another took over
+    while (kmacro.inner && kmacro.inner !== inner && !kmacro.inner.played) { await kmacro.inner.over; await turn(); }
     return !kmacro.rang;
   };
   kmacro.given = false;
+  kmacro.typing = null;
   kmacro.replaying++;
   try {
     for (const [i, s] of steps.entries()) {
       let went = true;
       kmacro.more = i < steps.length - 1;
-      if (!waiting() && keymap.pending() === '') went = await after(() => kmStep(s));
+      const nested = kmacro.inner;
+      if (!waiting() && keymap.pending() === '' && s.k !== 'keys' && !keys.reading()) went = await after(() => kmStep(s));
       else {
         const all = unitsOf([s]).flatMap((u) => u.key.split(' '));
         for (const [n, key] of all.entries()) {
           kmacro.more = n < all.length - 1 || i < steps.length - 1;
+          const reader = keys.reading();
+          if (reader) { reader(pressOf(key)); continue; } // C-q takes the key itself
           went = waiting() ? await type(key) : await after(() => kmStep(keymap.pending() === '' ? stepOfKey(key) : { k: 'chords', chords: [key] }));
           if (went === false) break;
         }
       }
+      if (kmacro.inner !== nested) await turn(); // a recursive edit began or ended
       const flow = kmacro.flow;
       kmacro.flow = null;
       if (flow === 'stop' || flow === 'skip') return flow;
-      if (went === false || $('message').classList.contains('error')) return false;
+      if (went === false && kmacro.rang && !kmErrorShown()) bell = true;
+      if (went === false || kmErrorShown()) return false;
     }
-    if (running && !kmacro.live) await running; // the macro ends in a question: the person answers
+    if (waiting() && !kmacro.live && !mini.active().god.direct) await type('RET'); // the end of the macro ends the text of a question (conformance 0.1.266 v0317)
+    if (running && !kmacro.live) await running; // the person answers the rest
     return true;
   } catch (e) { message(e?.message ?? String(e), true); return false; }
   finally {
-    if (waiting() && kmacro.live?.mb === mini.active()) kmacro.live.end();
+    if (kmacro.live && kmacro.live.mb === mini.active()) kmacro.live.end(bell);
+    if (bell) message('Keyboard macro terminated by a command ringing the bell', true);
     kmacro.replaying--; kmacro.queue = []; kmacro.live = null; Object.assign(kmacro, outer);
   }
 }
@@ -10938,24 +11274,21 @@ async function kmCall(count, steps = kmacro.last) {
   if (!steps) { message('No kbd macro has been defined', true); beep(); return false; }
   kmacro.initial = null; // a counter set before the next macro goes when a macro runs (conformance 0.1.252 kc-00)
   const forever = count <= 0;
-  const b = currentBuffer(); const depth = b ? session.depth(b.id) : 0;
-  try {
-    for (let i = 0; (forever ? i < 100000 : i < count); i++) {
-      const played = await kmPlay(steps);
-      if (!played) { beep(); return false; }
-      if (played === 'stop') return true;
-    }
-    return true;
-  } finally { if (b && session.state().buffers.some((x) => x.id === b.id)) session.joinFrom(b.id, depth, b.text); } // what a macro does is undone as one step
+  for (let i = 0; (forever ? i < 100000 : i < count); i++) {
+    const played = await kmPlay(steps);
+    if (!played) { beep(); return false; }
+    if (played === 'stop') return true;
+  }
+  return true;
 }
 /**
- * A recursive edit inside a macro: the person edits until C-M-c (true) or C-] (false). What they do is not part of the macro, unless `record` is set
- * (step-editing), when C-j ends it too; with `one` a single key does. `bar` puts a line above the keyboard with a button for each way out.
+ * A recursive edit inside a macro: the person edits until C-M-c (true) or C-] (false). What they do is not part of the macro, unless `keep` is set
+ * (C-r and C-w in a query replace; a macro that plays then does it from its keys) or `record` (step-editing), when C-j ends it too; with `one` a single key does. `bar` puts a line above the keyboard with a button for each way out.
  */
-function innerEdit({ record = false, one = false, note = 'Editing inside the macro; C-M-c goes on, C-] stops the macro', bar = null } = {}) {
+function innerEdit({ record = false, keep = false, one = false, note = 'Editing inside the macro; C-M-c goes on, C-] stops the macro', bar = null } = {}) {
   const { replaying, queue, inner } = kmacro;
-  kmacro.replaying = 0;
-  kmacro.queue = [];
+  const played = keep && replaying > 0 && kmacro.more;
+  if (!played) { kmacro.replaying = 0; kmacro.queue = []; }
   message(note);
   const root = $('editbar');
   const before = [...root.childNodes];
@@ -10963,7 +11296,7 @@ function innerEdit({ record = false, one = false, note = 'Editing inside the mac
   root.onpointerdown = root.onmousedown = (e) => e.preventDefault(); // the text keeps the keyboard
   put_(bar === null ? [] : [h('span', { class: 'prompt' }, bar.text), h('button', { onclick: () => kmacro.inner.end(true) }, bar.go), h('button', { onclick: () => kmacro.inner.end(false) }, bar.stop)]);
   const over = new Promise((resolve) => {
-    kmacro.inner = { record, one, end(go) { Object.assign(kmacro, { replaying, queue, inner }); put_(before); message(''); resolve(go); } };
+    kmacro.inner = { record, keep, played, one, end(go) { Object.assign(kmacro, played ? { inner } : { replaying, queue, inner }); put_(before); message(''); resolve(go); } };
   });
   kmacro.inner.over = over;
   return over;
@@ -10971,7 +11304,7 @@ function innerEdit({ record = false, one = false, note = 'Editing inside the mac
 /** The keys typed until C-j (or one key), which run as they are typed, as steps. */
 async function typedSteps(one) {
   const outer = kmacro.defining;
-  kmacro.defining = { steps: [], base: [], before: null };
+  kmacro.defining = { steps: [], sure: 0, base: [], before: null };
   const go = await innerEdit({ record: true, one, note: one ? 'Type one key' : 'Type the keys to put in, then C-j' });
   const { steps } = kmacro.defining;
   kmacro.defining = outer;
@@ -10984,8 +11317,33 @@ async function stepEditMacro() {
   const old = kmHere();
   const todo = singleSteps(kmacro.last);
   const kept = [];
-  const commandOf = (s) => { const k = kmKeys([{ ...s, answers: [] }]); return s.k === 'cmd' ? s.name : kmCommandFor(k) || k; };
-  const run = async (s) => { const played = await kmPlay([s]); if (!played) beep(); return !!played; };
+  const commandOf = (s) => { const k = kmKeys([s]); return s.k === 'cmd' ? s.name : kmCommandFor(k) || k; };
+  // What was typed at a question or in a search is gone through key by key as well; the command that asks runs with the keys that stay once the last of them has its answer
+  let asking = null;
+  const run = async (s) => {
+    if (s.k === 'keys' && asking) asking.push(s); else asking = [s];
+    if (todo[0]?.k === 'keys') return true;
+    const steps = joinSteps(asking);
+    asking = null;
+    const played = await kmPlay(steps);
+    if (!played) beep();
+    return !!played;
+  };
+  /** The question's keys are still being gone through: the next key left out or kept can be the last of them. */
+  const passed = async () => { if (!asking || todo[0]?.k === 'keys') return true; const steps = joinSteps(asking); asking = null; const played = await kmPlay(steps); if (!played) beep(); return !!played; };
+  /** Keys to put in: they run as they are typed; those for a question are read one by one and run with it. */
+  const more = async (one) => {
+    if (!asking) return typedSteps(one);
+    const out = [];
+    for (;;) {
+      const key = await mini.readKey({ prompt: one ? 'Type one key ' : `Type the keys to put in, then C-j: ${kmKeys(out)} ` });
+      if (key === null || key === 'C-j') break;
+      const s = { k: 'keys', keys: [key] };
+      out.push(s); asking.push(s);
+      if (one) break;
+    }
+    return out;
+  };
   const HELP = 'y or SPC runs the key; n, d or DEL leaves it out; f keeps it without running it; TAB runs the same command on. i and I put keys in before it, a after it, A at the end, r and R in its place (I and R take one key; C-j ends the others). ! or c runs the rest; C-k leaves out the rest; q stops and changes nothing.';
   let end = false; // A: keys to add at the end
   let ask = true;
@@ -11000,14 +11358,18 @@ async function stepEditMacro() {
     }
     if (k === null || k === 'q') { message('The macro is as it was'); return; }
     if (k === 'y' || k === 'SPC') { todo.shift(); kept.push(s); if (!(await run(s))) return; }
-    else if (['n', 'd', 'DEL'].includes(k)) todo.shift();
-    else if (k === 'f') kept.push(todo.shift());
+    else if (['n', 'd', 'DEL'].includes(k)) { todo.shift(); if (!(await passed())) return; }
+    else if (k === 'f') { kept.push(todo.shift()); if (!(await passed())) return; }
     else if (k === 'TAB') { const c = commandOf(s); while (todo.length && commandOf(todo[0]) === c) { const x = todo.shift(); kept.push(x); if (!(await run(x))) return; } }
     else if (k === '!' || k === 'c' || k === 'RET') ask = false;
     else if (k === 'C-k') todo.length = 0;
-    else if (k === 'i' || k === 'I') kept.push(...await typedSteps(k === 'I'));
-    else if (k === 'r' || k === 'R') { todo.shift(); kept.push(...await typedSteps(k === 'R')); }
-    else if (k === 'a') { todo.shift(); kept.push(s); if (!(await run(s))) return; kept.push(...await typedSteps(false)); }
+    else if (k === 'i' || k === 'I') kept.push(...await more(k === 'I'));
+    else if (k === 'r' || k === 'R') { todo.shift(); kept.push(...await more(k === 'R')); if (!(await passed())) return; }
+    else if (k === 'a') {
+      todo.shift(); kept.push(s);
+      if (s.k === 'keys' && asking) { asking.push(s); kept.push(...await more(false)); if (!(await passed())) return; } // before the question gets its keys
+      else { if (!(await run(s))) return; kept.push(...await more(false)); }
+    }
     else if (k === 'A') { ask = false; end = true; }
     else if (k === '?') help = true;
     else beep();
@@ -11021,20 +11383,10 @@ const KM_CHAIN = { 'C-n': 'kmacro-cycle-ring-next', 'C-p': 'kmacro-cycle-ring-pr
 const kmChainOf = (typed, command) => (typed.startsWith('C-x C-k ') && Object.values(KM_CHAIN).includes(command) ? (command === 'kmacro-view-macro-repeat' ? 'view' : 'on') : false);
 const kmCount = () => arg?.num ?? arg?.list ?? 1;
 const KMACRO_RING_MAX = 8;
-/** The keys of a macro as key-description writes them: "C-x C-k TAB a SPC". */
-function kmKeys(steps) {
-  const out = [];
-  for (const s of steps) {
-    if (s.k === 'chords') out.push(...s.chords);
-    else if (s.k === 'nav') out.push(s.chord);
-    else if (s.k === 'ins') out.push(...[...s.text].map((c) => (c === ' ' ? 'SPC' : c === '\n' ? 'RET' : c === '\t' ? 'TAB' : c)));
-    else if (s.k === 'del') out.push(...Array(Math.abs(s.n)).fill(s.n < 0 ? 'DEL' : '<deletechar>'));
-    else if (s.k === 'fn') out.push(s.name === 'newline' ? 'RET' : 'M-RET');
-    else if (s.k === 'cmd') out.push('M-x', s.name, 'RET');
-    out.push(...(s.answers ?? []).flatMap(answerKeys));
-  }
-  return out.join(' ');
-}
+/** The keys of a macro on one line, as the messages show them: "C-x C-k TAB 2*a SPC". */
+const kmKeys = (steps) => keysText(steps, kmCommandFor, macroWords());
+/** In Org each letter runs a command of Org's own and is written by itself; elsewhere letters typed one after the other are a word (conformance 0.1.266 v0465). */
+const macroWords = () => bufferMode() !== 'org' && bufferMode() !== 'edmacro';
 const kmShow = (label, counter, format, steps) => message(`${label}${counter === 0 ? '' : ` [${formatCounter(format, counter)}]`}: ${kmKeys(steps)}`);
 /** Makes a ring entry the last macro; the macro keeps the counter and format it had. */
 function kmTake(entry) {
@@ -11052,7 +11404,7 @@ function kmEnd() {
   }
   kmacro.defining = null;
   kmacro.pend = [];
-  kmacro.last = [...d.base, ...d.steps];
+  kmacro.last = joinSteps([...d.base, ...d.steps]);
   kmacro.lastFormat = kmacro.format;
   message('Keyboard macro defined');
   return true;
@@ -11068,14 +11420,18 @@ function lossageAdd(step) {
   if (step.k === 'ins' && last?.k === 'ins') last.text += step.text; else lossage.push(structuredClone(step));
   while (lossage.length > 1 && unitsOf(lossage).length > 300) lossage.shift();
 }
+/** Org runs these in place of the command the key has, and the key is named by that one. */
+const OF_ORG = new Set(['beginning-of-line', 'end-of-line', 'kill-line', 'delete-char', 'transpose-words', 'delete-indentation', 'fill-paragraph', 'backward-sentence', 'forward-sentence', 'indent-region', 'open-line', 'yank'].map((x) => `org-${x}`));
+const OUTSIDE_ORG = { RET: 'newline', TAB: 'indent-for-tab-command', 'C-j': 'electric-newline-and-maybe-indent' };
 /** The command a key runs, as the editing buffer names it after ";;". */
 function kmCommandFor(key) {
+  const run = /^<<(.+)>>$/.exec(key)?.[1];
+  if (run) return PALETTE.some((e) => e.name === run) || COMMANDS[run] ? run : '';
+  if (!macroWords()) { if (key === 'RET') return 'org-return'; } else if (OUTSIDE_ORG[key]) return OUTSIDE_ORG[key];
   const command = TEXT_KEYS[key];
-  if (command) return emacsName(command) ?? command;
-  if (key === 'RET') return 'newline';
+  if (command) { const name = emacsName(command) ?? command; if (name === 'org-beginning-of-line' || name === 'org-end-of-line') return `move-${name.slice(4)}`; return OF_ORG.has(name) ? name.slice(4) : name; }
   if (key === 'DEL') return 'delete-backward-char';
   if (key === '<deletechar>') return 'delete-forward-char';
-  if (key === 'M-x') return 'execute-extended-command';
   const arrows = { '<left>': 'left-char', '<right>': 'right-char', '<up>': 'previous-line', '<down>': 'next-line' };
   return arrows[key] ?? (key === 'SPC' || [...key].length === 1 ? 'self-insert-command' : '');
 }
@@ -11090,7 +11446,7 @@ function kmEdit(name = null) {
 function kmOpenEdit(steps, name) {
   const origin = edmacro?.origin ?? shownId;
   leaveHere();
-  const text = formatEdit(steps, kmCommandFor, name ?? 'last-kbd-macro');
+  const text = formatEdit(joinSteps(steps), kmCommandFor, name ?? 'last-kbd-macro', { words: macroWords() });
   const id = session.openEdmacro(text);
   edmacro = { id, origin, text, steps, name };
   render();
@@ -11152,7 +11508,7 @@ function runChord(chord, event, direct) {
   klog('chord', chord, r.kind, r.command ?? r.echo ?? '');
   kmRecordChord(chord, r);
   let done;
-  if (r.echo === 'Quit') { sparseType = null; kmQuit(); }
+  if (r.echo === 'Quit') sparseType = null;
   if (r.kind === 'run' && bufferMode() !== 'org' && ORG_ONLY.has(r.command)) { event.preventDefault(); message(`${typed} is undefined`, true); beep(); }
   else if (r.kind === 'run') {
     event.preventDefault();
@@ -11165,8 +11521,8 @@ function runChord(chord, event, direct) {
     if (r.command !== 'sparse-tree-date-type') sparseType = null;
     if ($('message').classList.contains('error')) beep();
   } else if (r.kind === 'prefix') { event.preventDefault(); const a = argLabel(argState); message(a ? `${a} ${r.echo}` : r.echo); } // C-2 C-c- keeps the argument in the echo, as Emacs does
-  else if (r.echo) { event.preventDefault(); message(r.echo, true); beep(); }
-  else if (direct) { event.preventDefault(); message(`${chord} is undefined`, true); beep(); }
+  else if (r.echo) { event.preventDefault(); message(r.echo, true); beep(); kmSettle(); kmBreak(); }
+  else if (direct) { event.preventDefault(); message(`${chord} is undefined`, true); beep(); kmSettle(); kmBreak(); }
   return done;
 }
 
@@ -11306,7 +11662,10 @@ function speedKey(char) {
 /** A digit, or a first minus, typed after C-u goes on with the argument. True when it did. */
 function argDigit(char) {
   if (argValue(argState) === null || keymap.pending() !== '' || !(/^\d$/.test(char) || (char === '-' && argState.digits === ''))) return false;
-  runChord(`C-${char}`, { preventDefault() {} }, true);
+  kmacro.digit = true; // a macro holds the digit that was typed
+  try { runChord(`C-${char}`, { preventDefault() {} }, true); } finally { kmacro.digit = false; }
+  lossageAdd({ k: 'ins', text: char });
+  kmPush({ k: 'ins', text: char, arg: true });
   return true;
 }
 /** A character typed after an argument goes in that many times. True when it did; without an argument the text area types it. */
@@ -11318,8 +11677,8 @@ function typeRepeated(char) {
   if (n < 0) { message(`Negative repetition argument ${n}`, true); beep(); return true; }
   message('');
   if (n === 0) return true;
-  const step = { k: 'ins', text: char.repeat(n) };
-  kmInsert(step.text);
+  const step = { k: 'ins', text: char }; // the argument before it is in the macro too
+  kmInsert(char.repeat(n));
   if (bufferMode() === 'org') { const p = cursorOffset(); const t = currentBuffer().text; const u = n === 1 && inTable() ? table.typedInField(t, p) : alignTagsAfterEdit(t, p, tagsColumn()); if (u !== t) { runEdit(() => ({ text: u })); placeOffset(p); } }
   lossageAdd(step);
   kmPush(step);
@@ -11338,7 +11697,7 @@ editor.addEventListener('keydown', (e) => {
   lastYank = null;
   wasDab = lastDab;
   lastDab = null;
-  if (kmacro.repeat && e.key === 'e' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '' && kmacro.last) { e.preventDefault(); kmCall(1); return; }
+  if (kmacro.repeat && e.key === 'e' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '' && kmacro.last) { e.preventDefault(); kmCall(1).then((went) => { kmacro.repeat = went; if (went) message('(Type e to repeat macro)'); }); return; }
   if (!(e.key === 'x' && e.ctrlKey) && !MODIFIER_KEYS.includes(e.key)) kmacro.repeat = false;
   if (repeatArmed && e.key === 'z' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '') { e.preventDefault(); COMMANDS.repeat(); return; }
   if (!(e.key === 'x' && e.ctrlKey) && !(e.key === 'z' && keymap.pending() !== '')) repeatArmed = false;

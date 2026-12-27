@@ -57,7 +57,7 @@ export function timerItem(text, line, col, value) {
     const own = info(lines[it.line]);
     if (!TIMER_ITEM.test(lines[it.line].slice(own.bulletEnd))) return { error: 'This is not a timer list' };
     while (line > it.line && lines[line].trim() === '') { line--; col = lines[line].length; } // a blank line under the item: the new item follows its text
-    const r = insertItem(text, line, col);
+    const r = insertItem(text, line, col, { timer: true });
     const rows = r.text.split('\n');
     const m = info(rows[r.line]);
     const at = m.indent + m.bullet.length + 1; // the new item is "- " and " :: "; the value goes between

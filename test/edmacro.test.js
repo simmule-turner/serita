@@ -17,25 +17,20 @@ test('the text reads back as the same steps', () => {
   assert.deepEqual(back(formatEdit(steps, nameOf)), steps);
 });
 
-test('an edited macro takes the keys written; answers stay with the key that was given them', () => {
-  const before = [{ k: 'chords', chords: ['M-%'], answers: ['a', 'b'] }];
-  const text = formatEdit(before, nameOf).replace('\nM-%', '\nC-e\nM-%');
-  assert.deepEqual(back(text, before), [{ k: 'chords', chords: ['C-e'] }, { k: 'chords', chords: ['M-%'], answers: ['a', 'b'] }]);
+test('what was typed at a question is in the text, and is read back as keys of its own', () => {
+  const steps = [{ k: 'chords', chords: ['C-s'] }, { k: 'keys', keys: ['f', 'o', 'o', 'C-s', 'RET'] }, { k: 'ins', text: '!' }, { k: 'chords', chords: ['M-%'] }, { k: 'keys', keys: ['a', 'RET', 'b', 'RET', 'y'] }];
+  const text = formatEdit(steps, nameOf);
+  assert.match(text, /Original keys: C-s f 2\*o C-s RET ! M-% a RET b RET y\n/);
+  const read = back(text);
+  assert.deepEqual(unitsOf(read).map((u) => u.key), unitsOf(steps).map((u) => u.key));
+  assert.deepEqual(read.slice(0, 2), [{ k: 'chords', chords: ['C-s'] }, { k: 'ins', text: 'foo' }]);
 });
 
-test('the keys that answered a question are in the text and are read back as answers', () => {
-  const before = [{ k: 'chords', chords: ['C-s'], answers: [{ keys: ['f', 'o', 'o', 'C-s', 'RET'] }] }, { k: 'ins', text: '!' }, { k: 'chords', chords: ['M-%'], answers: ['a b', 'c', { keys: ['y', 'n', 'RET'] }] },
-    { k: 'chords', chords: ['M-z'], answers: [{ key: ',', value: ',' }] }, { k: 'chords', chords: ['M-x'], answers: ['goto-line', '3'] }];
+test('a passphrase is not in the text, and stays with its key', () => {
+  const before = [{ k: 'chords', chords: ['C-c', 'C-/'], answers: [{ secret: true, value: 'x' }] }];
   const text = formatEdit(before, nameOf);
-  assert.match(text, /Original keys: C-s f 2\*o C-s RET ! M-% a SPC b RET c RET y n RET M-z , M-x g o t o - l i n e RET 3 RET\n/);
-  const read = back(text, before);
-  assert.deepEqual(read.slice(0, 4), before.slice(0, 4));
-  assert.deepEqual(read[4], { k: 'cmd', name: 'goto-line', answers: ['3'] });
-  const other = back(text.replace('\nf\t\t\t;; self-insert-command\n2*o', '\nb\na\nr'), before);
-  const plain = back(text.replace('\nf\n2*o', '\nb\na\nr'), before);
-  assert.deepEqual([other, plain].find((x) => x[0].answers[0].keys[0] === 'b')[0].answers, [{ keys: ['b', 'a', 'r', 'C-s', 'RET'] }]);
-  // keys in another form are steps of their own, and the question takes them while the macro plays
-  assert.deepEqual(back('Macro:\n\nC-s\nx\nC-f\n', before), [{ k: 'chords', chords: ['C-s'] }, { k: 'ins', text: 'x' }, { k: 'chords', chords: ['C-f'] }]);
+  assert.doesNotMatch(text, /x\n/);
+  assert.deepEqual(back(text, before), before);
 });
 
 test('comments, blank lines and the header are ignored; Command and Key are read', () => {
@@ -46,7 +41,7 @@ test('comments, blank lines and the header are ignored; Command and Key are read
 });
 
 test('a word that is not a key is refused', () => {
-  assert.throws(() => parseEdit('Macro:\n\nC-a banana\n'), /Invalid key: banana/);
+  assert.throws(() => parseEdit('Macro:\n\nC-xC-x\n'), /C- must prefix a single character, not xC-x/);
 });
 
 test('an empty macro has the header and no keys', () => {
@@ -84,4 +79,19 @@ test('the Original keys line writes each run of one key as N*key (run 0.1.183)',
   assert.equal(orig([{ k: 'chords', chords: ['C-f'] }, { k: 'chords', chords: ['C-f'] }, { k: 'ins', text: 'aa' }, { k: 'chords', chords: ['C-f'] }]), '2*C-f 2*a C-f');
   assert.equal(orig([{ k: 'ins', text: 'a' }, { k: 'fn', name: 'newline' }, { k: 'fn', name: 'newline' }]), 'a 2*RET');
   assert.equal(orig([{ k: 'ins', text: 'abab' }]), 'a b a b');
+});
+
+test('the ways to write keys (run 0.1.266)', () => {
+  const keys = (t) => parseEdit(`Macro:\n\n${t}\n`).tokens.join(' ');
+  for (const [written, want] of [['foo SPC bar', 'f o o SPC b a r'], ['foo bar', 'f o o b a r'], ['2*foo', 'f o o f o o'], ['<<goto-line>> 3 RET', 'M-x g o t o - l i n e RET 3 RET'], ['ESC f !', 'M-f !'], ['ESC C-s', 'C-M-s'], ['^A', 'C-a'],
+    ['<return> x', 'RET x'], ['<tab>', 'TAB'], ['LFD NUL', 'C-j C-SPC'], ['REM x\n!', '!'], ['a ;; b', 'a'], ['a;b', 'a ; b'], ['"foo"', '" f o o "'], ['\\e f', '\\ e f'], ['C-u 3 x', 'C-u 3 x'], ['C-M-s fo+ RET', 'C-M-s f o + RET']]) assert.equal(keys(written), want, written);
+});
+
+test('outside Org typed letters are a word, and a number after C-u is on the line of its command (run 0.1.266)', () => {
+  const name = (k) => ({ RET: 'newline', '<<goto-line>>': 'goto-line' }[k] ?? nameOf(k) ?? '') || (k.length === 1 ? 'self-insert-command' : '');
+  const lines = (steps, words) => formatEdit(steps, name, 'last-kbd-macro', { words }).split('Macro:\n\n')[1];
+  assert.equal(lines([{ k: 'chords', chords: ['C-s'] }, { k: 'keys', keys: ['f', 'o', 'o', 'RET'] }, { k: 'ins', text: '!' }], true), 'C-s\t\t\t;; isearch-forward\nfoo\t\t\t;; self-insert-command * 3\nRET\t\t\t;; newline\n!\t\t\t;; self-insert-command\n');
+  assert.equal(lines([{ k: 'chords', chords: ['M-x'] }, { k: 'keys', keys: [...'goto-line', 'RET', '3', 'RET'] }], true), '<<goto-line>>\t\t;; goto-line\n3\t\t\t;; self-insert-command\nRET\t\t\t;; newline\n');
+  assert.equal(lines([{ k: 'chords', chords: ['C-u'] }, { k: 'ins', text: '12' }, { k: 'chords', chords: ['C-f'] }], false), 'C-u 12 C-f\t\t;; forward-char\n');
+  assert.equal(lines([{ k: 'ins', text: 'RET' }], true), 'R\t\t\t;; self-insert-command\nE\t\t\t;; self-insert-command\nT\t\t\t;; self-insert-command\n');
 });

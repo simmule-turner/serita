@@ -583,9 +583,14 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet button.mbox { flex: 0 0 32px; width: 32px; min-width: 32px; min-height: 32px; height: 32px; padding: 0; justify-content: center; font-size: 18px; border: 2px solid var(--muted); border-radius: 6px; }
 .sheet button.mbox.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .sheet .mside.pick { cursor: pointer; }
-.sheet.agenda > .head { padding: 0 20px; margin-bottom: 12px; } /* the agenda has no side padding of its own; the title line and the button bars line up with the Calendar's */
-#layer .sheet.agenda .abar { margin: 0 20px; padding: 6px 0; } /* the bars start where the title does, as the Calendar's do inside its own padding */
-#layer .sheet.calendar .abar { padding: 6px 0; }
-#layer .sheet.agenda .abar button { padding: 0 8px; }
+.sheet.agenda > .head { padding: 0 20px; } /* the agenda has no side padding of its own; the title line and the button bars line up with the Calendar's */
+/* the Agenda and the Calendar: every bar has 12px above and below its buttons, and a line on the side of the content only */
+#layer .sheet.calendar { padding-bottom: 0; gap: 0; }
+#layer .sheet.calendar::before { margin-bottom: 12px; }
+#layer .sheet.agenda > .body, #layer .sheet.calendar > .body { gap: 0; }
+#layer .sheet.agenda .abar, #layer .sheet.calendar .abar { flex: none; box-sizing: border-box; min-height: 69px; padding: 12px 0; }
+#layer .sheet.agenda .abar { margin: 0 20px; }
+#layer .sheet.agenda .abody ~ .abar, #layer .sheet.calendar .abody ~ .abar { border-bottom: 0; border-top: 0.5px solid var(--line); }
+#layer .sheet.agenda .abar button, #layer .sheet.calendar .abar button { padding: 0 8px; }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
 #findbar input.away { position: absolute; width: 1px !important; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }

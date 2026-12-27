@@ -25,5 +25,7 @@ export function createHistory({ max = 100 } = {}) {
       return top;
     },
     size: () => entries.length,
+    /** Forgets the places recorded after there were `n`. */
+    cut(n) { entries = entries.slice(0, n); },
   };
 }

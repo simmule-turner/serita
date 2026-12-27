@@ -11,7 +11,7 @@ import { shiftStamp } from './timestamp.js';
  */
 export const AGENDA_KEYS = Object.freeze({
   n: 'next', N: 'next', 'C-n': 'next', '<down>': 'next', p: 'previous', P: 'previous-entry', 'C-p': 'previous', '<up>': 'previous',
-  'C-c C-n': 'next-date', 'C-c C-p': 'previous-date', RET: 'visit', TAB: 'goto',
+  'C-c C-n': 'next-date', 'C-c C-p': 'previous-date', RET: 'visit', TAB: 'goto', 'C-c C-o': 'open-link',
   t: 'run:todo', 'C-c C-t': 'run:todo', ',': 'run:priority', 'C-c ,': 'run:priority', '+': 'raise', 'S-<up>': 'raise', '-': 'lower', 'S-<down>': 'lower',
   ':': 'run:set-tags', 'C-c C-q': 'run:set-tags', 'C-c C-c': 'run:set-tags', T: 'show-tags', e: 'run:effort', 'C-c C-x e': 'run:effort', 'C-c C-x E': 'run:effort', 'C-c C-x C-c': 'columns', 'C-c C-x p': 'run:set-property', z: 'run:add-note', 'C-c C-z': 'run:add-note',
   'C-c C-s': 'run:schedule', 'C-c C-d': 'run:deadline', 'S-<right>': 'later', 'C-c C-x <right>': 'later', 'S-<left>': 'earlier', 'C-c C-x <left>': 'earlier', '>': 'date',
@@ -24,7 +24,7 @@ export const AGENDA_KEYS = Object.freeze({
   f: 'later-dates', b: 'earlier-dates', '.': 'today', j: 'goto-date', d: 'span:day', w: 'span:week', y: 'span:year',
   'v d': 'span:day', 'v w': 'span:week', 'v t': 'span:fortnight', 'v m': 'span:month', 'v y': 'span:year', 'v SPC': 'span:reset', 'v q': 'nothing',
   l: 'log', 'v l': 'log', 'v L': 'log-all', 'v c': 'clock-check', R: 'report', 'v R': 'report', D: 'diary', 'v D': 'diary', G: 'grid', 'v G': 'grid', '[': 'query:+', ']': 'query:-', '{': 'query:+{}', '}': 'query:-{}', 'v [': 'inactive', '!': 'deadlines',
-  'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh-all', s: 'save', 'C-x C-s': 'save', 'C-x C-w': 'write', '?': 'flag-note', E: 'entry-text', 'v E': 'entry-text', SPC: 'peek', DEL: 'peek-back', F: 'follow', 'v F': 'follow', o: 'peek-close', c: 'calendar', S: 'sun', M: 'moon', H: 'holidays', i: 'diary-entry', k: 'capture', q: 'quit', Q: 'quit', x: 'quit',
+  'v a': 'archived-trees', 'v A': 'archive-files', r: 'refresh', g: 'refresh-all', s: 'save', 'C-x C-s': 'save', 'C-x C-w': 'write', '?': 'flag-note', E: 'entry-text', 'v E': 'entry-text', SPC: 'peek', DEL: 'peek-back', F: 'follow', 'v F': 'follow', o: 'peek-close', c: 'calendar', S: 'sun', M: 'moon', H: 'holidays', i: 'diary-entry', k: 'capture', 'C-c a': 'menu', q: 'quit', Q: 'close-view', x: 'close-view',
 });
 
 const fieldsOf = (h) => ({ line: h.line, todo: h.todo, priority: h.priority, tags: h.tags, itags: tagsOf(h) });
@@ -44,6 +44,45 @@ export function followEdit(entries, before, after) {
     e.text = [h.todo, h.priority ? `[#${h.priority}]` : null, e.title].filter(Boolean).join(' ');
   }
   return move;
+}
+
+/**
+ * Puts the entries of a kept view in step with a file that was edited since: each stays with its heading. Headings pair up by their titles from both ends of the
+ * file, and one that alone differs between two that pair is the same one with a new title. False when the heading of an entry is gone or cannot be told.
+ */
+export function followFile(entries, before, after) {
+  if (before === after) return true;
+  const a = analyze(before), b = analyze(after);
+  const same = (i, j) => a.heads[i].title === b.heads[j].title && a.heads[i].level === b.heads[j].level;
+  let top = 0; const n = a.heads.length, m = b.heads.length;
+  while (top < n && top < m && same(top, top)) top++;
+  let end = 0;
+  while (end < n - top && end < m - top && same(n - 1 - end, m - 1 - end)) end++;
+  const pair = (i) => {
+    if (i < top) return i;
+    if (i >= n - end) return i + m - n;
+    if (n - end - top === 1 && m - end - top === 1) return top;
+    const mine = []; const now = [];
+    for (let k = top; k < n - end; k++) if (a.heads[k].title === a.heads[i].title) mine.push(k);
+    for (let k = top; k < m - end; k++) if (b.heads[k].title === a.heads[i].title) now.push(k);
+    return mine.length === 1 && now.length === 1 ? now[0] : -1;
+  };
+  const moves = [];
+  for (const e of entries) {
+    let i = -1;
+    while (i + 1 < n && a.heads[i + 1].line <= e.line) i++;
+    const j = i < 0 ? -1 : pair(i);
+    if (j < 0) return false;
+    const h = b.heads[j];
+    const line = h.line + e.line - a.heads[i].line;
+    if (line > h.end) return false;
+    moves.push([e, line, e.line === a.heads[i].line ? h : null]);
+  }
+  for (const [e, line, h] of moves) {
+    e.line = line;
+    if (h) { Object.assign(e, fieldsOf(h), { done: !!h.todo && b.todo.done.includes(h.todo) }); e.text = [h.todo, h.priority ? `[#${h.priority}]` : null, e.title].filter(Boolean).join(' '); }
+  }
+  return true;
 }
 
 const STAMP = /<(\d{4})-(\d\d)-(\d\d)[^>]*>/g;
