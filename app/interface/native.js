@@ -65,7 +65,11 @@ export function createNativeInterface({ providers, bridge, env = globalThis, now
     /** What other apps hand to the shell since the last take: [{kind: 'open', path}, {kind: 'share', text}]; onArrive runs when something new comes. */
     incoming: { take: () => call('intents.take'), onArrive: (cb) => bridge.on('intent', cb) },
     /** Null: the shell handed the address on, and what the browser did with it is not known. */
-    links: { async open(url) { need('links'); await call('links.open', { url }); return null; } },
+    links: {
+      async open(url) { need('links'); await call('links.open', { url }); return null; },
+      /** Several web pages at once: false for one that was asked for too late, when the browser already covered the app, else null. `how` is for testing. */
+      async openAll(urls, how = {}) { need('links'); const r = await call('links.openAll', { urls, ...how }); return urls.map((_, i) => (r.onScreen[i] === false ? false : null)); },
+    },
     clipboard: {
       async read() { need('clipboard'); return (await call('clipboard.read')).text; },
       async write(text) { need('clipboard'); await call('clipboard.write', { text }); },

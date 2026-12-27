@@ -114,6 +114,7 @@ export function createMockShell(opts = {}) {
     'secrets.info': () => ({ key: vault.text === null ? null : 'secure hardware' }),
     'secrets.write': ({ text }) => { if (vault.fails) fail('error', 'no room'); vault.text = text; vault.lost = false; return null; },
     'intents.take': () => incoming.splice(0),
+    'links.openAll': ({ urls }) => { log.links.push(...urls); return { onScreen: urls.map(() => true), browser: 'org.test.browser' }; },
     'links.open': ({ url }) => { log.links.push(url); return null; },
     'clipboard.read': () => ({ text: log.clip }),
     'clipboard.write': ({ text }) => { log.clip = text; return null; },

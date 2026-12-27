@@ -107,6 +107,7 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
     links: {
       /** Opens a web address in a new page. False when the browser held it back, which it says only when asked for the page itself; the page is then cut off from this one. */
       async open(url) { need('links'); const page = env.open(url, '_blank'); if (page) page.opener = null; return Boolean(page); },
+      async openAll(urls) { return Promise.all(urls.map((u) => this.open(u))); },
     },
 
     clipboard: {

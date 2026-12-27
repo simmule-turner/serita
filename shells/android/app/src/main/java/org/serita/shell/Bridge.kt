@@ -23,7 +23,6 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private val notifier = Notifier(activity)
     private val secrets = Secrets(activity.noBackupFilesDir)
     private val incoming = ArrayList<JSONObject>()
-    private var lastLink = -LINK_GAP_MS // when a link was last handed on; the worker thread only
 
     /**
      * The WebView gives this object to every frame of the page, including the sandboxed preview frame that runs the script of an exported
@@ -73,6 +72,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "secrets.write" -> { secrets.write(a.getString("text")); "null" }
         "intents.take" -> take().toString()
         "links.open" -> { openLink(a.getString("url")); "null" }
+        "links.openAll" -> openLinks(a).toString()
         "clipboard.read" -> JSONObject().put("text", onMain { clipboardText() }).toString()
         "clipboard.write" -> { onMain { clipboard().setPrimaryClip(ClipData.newPlainText("Serita", a.getString("text"))) }; "null" }
         "files.openBytes" -> { openBytes(a.getString("name"), a.getString("base64")); "null" }
@@ -119,13 +119,51 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         val uri = Uri.parse(url)
         // the page sends only these; a file:, content: or intent: address is never opened from here
         if ((uri.scheme ?: "").lowercase() !in LINK_SCHEMES) throw BridgeError("error", "not a link this app opens: $url")
-        // Several links opened at once (All links) go one after the other, each asking for a tab of its own: a browser that is still starting takes only one.
-        val wait = lastLink + LINK_GAP_MS - android.os.SystemClock.elapsedRealtime()
-        if (wait > 0) Thread.sleep(wait)
-        lastLink = android.os.SystemClock.elapsedRealtime()
-        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(android.provider.Browser.EXTRA_CREATE_NEW_TAB, true)
-        try { onMain { activity.startActivity(intent) } }
+        try { onMain { activity.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         catch (e: android.content.ActivityNotFoundException) { throw BridgeError("error", "No app on this phone opens ${uri.scheme}: links") }
+    }
+
+    /**
+     * Several web pages at once: each goes to the person's browser by name, so no other app takes one of them, and a little after the one before,
+     * so the browser has begun with that one. Android lets an app open a page only while the app is on the screen, so nothing here waits for the page.
+     * The answer says of each whether Serita was still on the screen. `gap`, `newTask`, `named` and `together` are for finding out what a phone allows.
+     */
+    private fun openLinks(a: JSONObject): JSONObject {
+        val given = a.getJSONArray("urls")
+        val uris = (0 until given.length()).map { Uri.parse(given.getString(it)) }
+        uris.firstOrNull { (it.scheme ?: "").lowercase() !in setOf("http", "https") }?.let { throw BridgeError("error", "not a web page: $it") }
+        val browser = if (a.optBoolean("named", true)) browserPackage() else null
+        val intents = uris.map { uri ->
+            Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE).also {
+                if (browser != null) it.setPackage(browser)
+                if (a.optBoolean("newTask", true)) it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        val gap = a.optLong("gap", LINK_GAP_MS)
+        val seen = java.util.Collections.synchronizedList(ArrayList<Boolean>())
+        var problem: String? = null
+        val left = CountDownLatch(if (a.optBoolean("together")) 1 else intents.size)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        if (a.optBoolean("together")) main.post {
+            try { activity.startActivities(intents.toTypedArray()) } catch (e: Exception) { problem = e.message }
+            intents.forEach { _ -> seen.add(activity.onScreen) }
+            left.countDown()
+        } else intents.forEachIndexed { i, intent -> main.postDelayed({
+            seen.add(activity.onScreen)
+            try { activity.startActivity(intent) } catch (e: Exception) { problem = e.message }
+            left.countDown()
+        }, i * gap) }
+        left.await()
+        problem?.let { throw BridgeError("error", "The browser could not be opened: $it") }
+        return JSONObject().put("onScreen", org.json.JSONArray(seen)).put("browser", browser ?: JSONObject.NULL)
+    }
+
+    /** The person's default browser. Null when none is chosen: the phone then answers with its own chooser, which belongs to the system. */
+    private fun browserPackage(): String? {
+        val anyPage = Intent(Intent.ACTION_VIEW, Uri.parse("https://${MainActivity.HOST}/")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val answer = activity.packageManager.resolveActivity(anyPage, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) ?: return null
+        val name = answer.activityInfo.packageName
+        return if (name == SYSTEM) null else name
     }
 
     private fun clipboard() = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -162,7 +200,8 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private fun await(start: ((Intent?) -> Unit) -> Unit): Intent? = Companion.await(activity, start)
 
     companion object {
-        private const val LINK_GAP_MS = 1000L
+        private const val LINK_GAP_MS = 150L
+        private const val SYSTEM = "android"
         private val LINK_SCHEMES = setOf("http", "https", "ftp", "news", "irc", "mailto")
 
         /** Starts something on the main thread and waits, on the calling worker thread, for the answer it passes to `done`. */

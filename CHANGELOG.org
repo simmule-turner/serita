@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.122
+All links in the Android app sends every web page to your default browser together, while Serita is still on the screen; Android refuses a page asked for later, which is why only the first one opened. A page that was asked for too late is not marked as opened in the list that follows. Test opening two pages, in Commands, is there for now to find out which ways a phone allows.
+Verified: with the unit tests and the browser tests of the changed areas; the Android part waits for a phone.
+
 * 0.17.121
 You can now see how the app started and where your token is kept: Debug, Show Startup gives plain text to copy into a report, and a tag beside each token or password says keystore, private storage or browser storage. All links opens every web page in the Android app; where a browser allows only one new page for a tap, the others stay in a list. When GitHub does not find a repository, or a token may not write to it, the message says what to change. Commands typed by their label with a space, such as open link, are found in the Text view.
 Verified: with the unit tests and the browser tests of the changed areas.

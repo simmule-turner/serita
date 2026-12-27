@@ -129,9 +129,10 @@ export function createLinkCommands(ctx) {
     ctx.message(`Not supported: ${type} links`, true);
   }
 
-  /** The web page asked for last, with a promise of whether it opened: true, false (held back by the browser) or null (not known). */
+  /** The web page asked for last; `opened`, when it was opened by itself, is a promise of true, false (held back) or null (not known). */
   let asked = null;
-  const openWeb = (url) => { asked = { url, opened: ctx.openUrl(url) }; };
+  const openWeb = (url) => { asked = { url }; if (!gathering || !/^https?:/.test(url)) asked.opened = ctx.openUrl(url); };
+  let gathering = false; // All links: the web pages are gathered and then opened together
 
   /** Whether the last link led to a place in a file. */
   let went = false;
@@ -162,7 +163,11 @@ export function createLinkCommands(ctx) {
       if (pick === 'all') { // each in turn, from the buffer they are in (conformance 0.1.269 links all)
         const from = ctx.buffer().id;
         const pages = [];
-        for (const o of r.choose) { ctx.select(from); asked = null; await follow(o); if (asked) pages.push({ ...asked, label: labelOf(o), meta: `line ${o.line + 1}` }); }
+        gathering = true;
+        try { for (const o of r.choose) { ctx.select(from); asked = null; await follow(o); if (asked) pages.push({ ...asked, label: labelOf(o), meta: `line ${o.line + 1}` }); } } finally { gathering = false; }
+        const web = pages.filter((p) => !p.opened);
+        const got = web.length ? await ctx.openUrls(web.map((p) => p.url)) : [];
+        web.forEach((p, i) => { p.opened = got[i]; });
         const opened = await Promise.all(pages.map((p) => p.opened));
         // The first page is never held back. The others are, by most phone browsers; and the Android app cannot see what the browser did with them.
         if (pages.length > 1 && opened.slice(1).some((o) => o !== true)) await ctx.openRest(pages.map((p, i) => ({ url: p.url, label: p.label, meta: p.meta, opened: i === 0 || opened[i] !== false })));

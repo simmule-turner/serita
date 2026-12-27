@@ -760,4 +760,5 @@ In the plain modes TAB lines up with the next word on the line above, or goes to
 - org-icalendar-export-agenda-files :: exports each agenda file as its own iCalendar file.
 - serita-keep-files-offline :: lists your GitHub and WebDAV Org files and keeps the ones you choose on this device.
 - serita-reload-init-file :: reads the init file again.
+- serita-test-links :: in the Android app, opens two pages in the way you pick, to find out which ways the phone allows; the message says what Serita saw.
 - unsent-saves :: sends the saves that waited for a connection.

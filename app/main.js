@@ -611,6 +611,16 @@ function askInSheet(title, fields, help = null) {
 }
 
 /** A list to pick from by tapping or by typing: the field keeps the items that hold every word typed, RET takes the marked one, and the arrows, C-n and C-p move the mark. `more` stays below the list. The field takes the focus only from another field, so the on-screen keyboard stays as it was; a key pressed on a real keyboard goes to it. */
+/** Temporary: which way of opening two pages at once a phone allows. Each way opens pages that carry its number. */
+async function testLinks() {
+  if (!bridge) { message('Only in the Android app'); return; }
+  const WAYS = [['Named browser, 0.15 s apart', {}], ['Named browser, no gap', { gap: 0 }], ['Named browser, 0.4 s apart', { gap: 400 }], ['Same task, 0.15 s apart', { newTask: false }], ['Any app, 0.15 s apart', { named: false }], ['One call for both', { together: true }], ['One call, same task', { together: true, newTask: false }]];
+  const way = await choose('Open two pages', WAYS.map(([label], i) => ({ label: `${i + 1}. ${label}`, value: i })));
+  if (way === undefined) return;
+  const r = await bridge.call('links.openAll', { urls: [1, 2].map((p) => `https://example.com/?way=${way + 1}&page=${p}`), ...WAYS[way][1] });
+  message(`Way ${way + 1}: ${r.browser ?? 'no browser named'}; Serita on screen: ${r.onScreen.map((x) => (x ? 'yes' : 'no')).join(', ')}`);
+}
+
 /** After All links: the web pages that may not have opened, since a browser may allow one new page for a tap. A tap opens one and marks it; the sheet stays. */
 function openRestSheet(rows) {
   return panel((sheet) => {
@@ -7941,6 +7951,7 @@ const links = createLinkCommands({
   visit: (name) => visitFile(name),
   orgFiles: async () => (await loadAgendaFolders(), await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
   openUrl: (u) => app.links.open(u).catch((e) => { failure(e); return false; }),
+  openUrls: (us) => app.links.openAll(us).catch((e) => { failure(e); return us.map(() => false); }),
   openRest: (rows) => openRestSheet(rows),
   sparse: (re) => sparse('regexp', re),
   setting: (k) => setting(k),
@@ -8430,6 +8441,7 @@ const COMMANDS = {
   'sort': () => sortHere(),
   'list-repair': () => { if (!inItem()) { message('Not at a list item', true); return; } listEdit(lists.repair); },
   'unsent-saves': () => sendQueued(true),
+  'test-links': () => testLinks(),
   'table-next-row': () => { if (viewMode() === 'text' && !inField()) COMMANDS['org-return'](); else tableEditAuto(table.nextRow); }, // before the first bar RET breaks the line
   'table-copy-down': () => tableEdit(table.copyDown),
   'table-hline': () => { const above = !!arg; tableEdit((t, l, c) => table.insertHline(t, l, c, above)); },
