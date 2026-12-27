@@ -169,7 +169,7 @@ export function createLinkCommands(ctx) {
         const got = web.length ? await ctx.openUrls(web.map((p) => p.url)) : [];
         web.forEach((p, i) => { p.opened = got[i]; });
         const opened = await Promise.all(pages.map((p) => p.opened));
-        // The first page is never held back. The others are, by most phone browsers; and the Android app cannot see what the browser did with them.
+        // The first page is never held back. The others are, by a browser that allows one new page for a tap.
         if (pages.length > 1 && opened.slice(1).some((o) => o !== true)) await ctx.openRest(pages.map((p, i) => ({ url: p.url, label: p.label, meta: p.meta, opened: i === 0 || opened[i] !== false })));
         return;
       }

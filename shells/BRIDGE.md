@@ -24,7 +24,7 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `secrets.write` | `text` | null; replaces the text. It is kept in a file encrypted (AES-256-GCM) with a key that the phone's Keystore made and holds, outside backups. |
 | `intents.take` | | `[{kind: "open", path}, {kind: "share", text}]`: what other apps handed to the shell since the last call, oldest first, and the queue is emptied. `open` is a file another app opened with Serita ("Open with"); its `path` is a picked file, as from `fs.pickFile`. `share` is text shared to Serita. |
 | `links.open` | `url` | null |
-| `links.openAll` | `urls`, `gap?`, `newTask?`, `named?`, `together?` | `{onScreen: [boolean], browser}`: opens several web pages in the default browser, 150 ms apart. `onScreen` says of each whether Serita was still on the screen when it was asked for; Android refuses a page when it was not. The other arguments are for testing. |
+| `links.openAll` | `urls` | `{browser}`: opens several web pages in the default browser, in one call, since Android refuses a page asked for after the first one covers the app. `browser` is null when no default is chosen; Android then asks. |
 | `clipboard.read` / `clipboard.write` | `text` | `{text}` / null |
 | `files.openBytes` | `name`, `base64` | null: shows the file in the phone's own viewer for its type (a one-time read grant on a cached copy); an error when no app opens it |
 | `files.saveBytes` | `name`, `base64` | `{saved: boolean}`: the file chooser to save a file the page made (an export, a plot, an attachment); false when the user backs out |

@@ -23,10 +23,6 @@ class MainActivity : Activity() {
     private val pending = HashMap<Int, (Intent?) -> Unit>()
     private var nextCode = 100
 
-    /** Whether this window is on the screen, if only behind another that is opening. */
-    @Volatile var onScreen = false
-        private set
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,9 +84,6 @@ class MainActivity : Activity() {
         else web.restoreState(savedInstanceState)
         if (savedInstanceState == null) bridge.handle(intent)
     }
-
-    override fun onStart() { super.onStart(); onScreen = true }
-    override fun onStop() { onScreen = false; super.onStop() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

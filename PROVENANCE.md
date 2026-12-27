@@ -1042,3 +1042,9 @@ A separate repository holds questions (case files written by us) and results rec
 
 - All links in the Android app opens the pages together in the default browser: `shells/android/app/src/main/java/org/serita/shell/Bridge.kt`, `MainActivity.kt`, `shells/android/app/src/main/AndroidManifest.xml`, `shells/android/SHELL_VERSION`, `shells/android/README.md`, `shells/BRIDGE.md`, `app/interface/native.js`, `app/interface/browser.js`, `app/ui/linkcmds.js`, `app/main.js`, `app/ui/palette.js`, `manual/keys.org`, `core/manuals.js`: our own code. An outline the maintainer passed on suggested naming the default browser, sending the pages in one go and a short gap; the code is written here against Android's public documentation. `test/native-mock.js`, `test/browser/alllinks.mjs`: our own tests.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.123 (All links in one call, Startup text)
+
+- All links in the Android app in one call, from what the maintainer saw on a phone; the test command is gone: `shells/android/app/src/main/java/org/serita/shell/Bridge.kt`, `MainActivity.kt`, `shells/android/SHELL_VERSION`, `shells/android/README.md`, `shells/BRIDGE.md`, `app/interface/native.js`, `app/ui/linkcmds.js`, `app/ui/palette.js`, `app/main.js`, `manual/keys.org`, `core/manuals.js`, `README.org`: our own code. `test/native-mock.js`, `test/browser/alllinks.mjs`: our own tests.
+- Debug, Show Startup: the names and the time of the init file: `app/ui/startup-report.js`: our own code. `test/startup-report.test.js`, `test/browser/startupreport.mjs`: our own tests.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

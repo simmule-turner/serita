@@ -1,21 +1,21 @@
 // All links with several web pages: where the browser lets one new page open for a tap, the others stay in a list, a tap for each; where it
-// lets them all open there is no list; and the Android app hands every address to the shell.
+// lets them all open there is no list; and the Android app hands every address to the shell in one call, with no list either.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}alllinks: ${m}`); if (!c) failed++; };
 const errors = [];
-for (const kind of ['one page', 'every page', 'app']) {
+for (const kind of ['one page', 'every page', 'app', 'app, no default browser']) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
   page.setDefaultTimeout(10000); page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((k) => {
     window.__opened = []; let left = 1;
     addEventListener('click', () => { left = 1; }, true);
     window.open = (url) => { if (k === 'one page' && left-- < 1) return null; const w = { opener: window }; window.__opened.push([url, w]); return w; };
-    if (k !== 'app') return;
+    if (!k.startsWith('app')) return;
     const caps = Object.fromEntries(['notify', 'links', 'clipboard', 'files'].map((c) => [c, { available: true }]));
-    window.SeritaAndroid = { post(j) { const { id, method, args } = JSON.parse(j); if (method === 'links.openAll') args.urls.forEach((u) => window.__opened.push([u, {}])); setTimeout(() => window.__seritaBridge.reply(id, true, method === 'hello' ? { platform: 'android', version: 'test', capabilities: caps } : method === 'secrets.read' ? { text: null, lost: false } : method === 'intents.take' ? [] : method === 'links.openAll' ? { onScreen: [true, true, false], browser: 'x' } : null), 0); } };
+    window.SeritaAndroid = { post(j) { const { id, method, args } = JSON.parse(j); if (method === 'links.openAll') args.urls.forEach((u) => window.__opened.push([u, {}])); setTimeout(() => window.__seritaBridge.reply(id, true, method === 'hello' ? { platform: 'android', version: 'test', capabilities: caps } : method === 'secrets.read' ? { text: null, lost: false } : method === 'intents.take' ? [] : method === 'links.openAll' ? { browser: k === 'app' ? 'x' : null } : null), 0); } };
   }, kind);
   await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
   const urls = () => page.evaluate(() => window.__opened.map(([u]) => u));
@@ -35,8 +35,8 @@ for (const kind of ['one page', 'every page', 'app']) {
     await sheet.locator('button.dismiss').click(); await page.waitForFunction(() => !document.querySelector('.sheet'));
   } else {
     ok((await urls()).join(' ') === 'https://a.test https://b.test https://c.test', 'the app hands on all three');
-    const got = await rows();
-    ok(got.length === 3 && /opened ✓/.test(got[0]) && /opened ✓/.test(got[1]) && /line 1/.test(got[2]), 'and lists them: the one asked for after the browser covered the app is not marked');
+    if (kind === 'app') ok((await page.locator('.sheet').count()) === 0, 'and shows no list: the browser has them');
+    else ok((await rows()).length === 3, 'with no default browser Android asks, so the list stays');
   }
   await page.close();
 }

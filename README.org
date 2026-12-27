@@ -383,7 +383,7 @@ C-c " g plots the table, or tap a cell, then Plot. The chart opens in a sheet, a
 |-----------+-------------------------------------------------|
 
 ** Links, footnotes and emphasis
-C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn; a phone's browser may open only the first web page, and the others then stay in a list, a tap for each); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
+C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn; a browser may open only the first web page, and the others then stay in a list, a tap for each); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
 
 |------------------------------------+-----------------------------------|
 | Link                               | Goes to                           |

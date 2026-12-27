@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.123
+All links in the Android app opens every web page in your default browser with one tap: the pages go to Android in a single call, since it refuses one that comes even a moment after the first. No list follows, unless no default browser is chosen. Test opening two pages has done its work and is gone. Debug, Show Startup names your init files and says when they were read.
+Verified: with the unit tests and the browser tests of the changed areas; opening two pages in one call, on a phone.
+
 * 0.17.122
 All links in the Android app sends every web page to your default browser together, while Serita is still on the screen; Android refuses a page asked for later, which is why only the first one opened. A page that was asked for too late is not marked as opened in the list that follows. Test opening two pages, in Commands, is there for now to find out which ways a phone allows.
 Verified: with the unit tests and the browser tests of the changed areas; the Android part waits for a phone.

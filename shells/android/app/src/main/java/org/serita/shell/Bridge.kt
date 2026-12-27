@@ -124,38 +124,18 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     }
 
     /**
-     * Several web pages at once: each goes to the person's browser by name, so no other app takes one of them, and a little after the one before,
-     * so the browser has begun with that one. Android lets an app open a page only while the app is on the screen, so nothing here waits for the page.
-     * The answer says of each whether Serita was still on the screen. `gap`, `newTask`, `named` and `together` are for finding out what a phone allows.
+     * Several web pages at once, in the person's browser by name, so no other app takes one of them. They go to Android in one call: it lets an app
+     * open a page only while the app is on the screen, and a page asked for even a moment after the first was refused (tried on a phone, 2026-12-27).
      */
     private fun openLinks(a: JSONObject): JSONObject {
         val given = a.getJSONArray("urls")
         val uris = (0 until given.length()).map { Uri.parse(given.getString(it)) }
         uris.firstOrNull { (it.scheme ?: "").lowercase() !in setOf("http", "https") }?.let { throw BridgeError("error", "not a web page: $it") }
-        val browser = if (a.optBoolean("named", true)) browserPackage() else null
-        val intents = uris.map { uri ->
-            Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE).also {
-                if (browser != null) it.setPackage(browser)
-                if (a.optBoolean("newTask", true)) it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        }
-        val gap = a.optLong("gap", LINK_GAP_MS)
-        val seen = java.util.Collections.synchronizedList(ArrayList<Boolean>())
-        var problem: String? = null
-        val left = CountDownLatch(if (a.optBoolean("together")) 1 else intents.size)
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        if (a.optBoolean("together")) main.post {
-            try { activity.startActivities(intents.toTypedArray()) } catch (e: Exception) { problem = e.message }
-            intents.forEach { _ -> seen.add(activity.onScreen) }
-            left.countDown()
-        } else intents.forEachIndexed { i, intent -> main.postDelayed({
-            seen.add(activity.onScreen)
-            try { activity.startActivity(intent) } catch (e: Exception) { problem = e.message }
-            left.countDown()
-        }, i * gap) }
-        left.await()
-        problem?.let { throw BridgeError("error", "The browser could not be opened: $it") }
-        return JSONObject().put("onScreen", org.json.JSONArray(seen)).put("browser", browser ?: JSONObject.NULL)
+        val browser = browserPackage()
+        val intents = uris.map { Intent(Intent.ACTION_VIEW, it).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage(browser) }
+        try { onMain { activity.startActivities(intents.toTypedArray()) } }
+        catch (e: android.content.ActivityNotFoundException) { throw BridgeError("error", "No app on this phone opens web pages") }
+        return JSONObject().put("browser", browser ?: JSONObject.NULL)
     }
 
     /** The person's default browser. Null when none is chosen: the phone then answers with its own chooser, which belongs to the system. */
@@ -200,7 +180,6 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private fun await(start: ((Intent?) -> Unit) -> Unit): Intent? = Companion.await(activity, start)
 
     companion object {
-        private const val LINK_GAP_MS = 150L
         private const val SYSTEM = "android"
         private val LINK_SCHEMES = setOf("http", "https", "ftp", "news", "irc", "mailto")
 
