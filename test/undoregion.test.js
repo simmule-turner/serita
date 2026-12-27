@@ -25,3 +25,12 @@ test('a heading that is gone, or two of the same title that cannot be told apart
   assert.equal(followFile([entry(0, 'One')], '* TODO One\n* TODO Two\n', '* TODO Two\n'), false);
   assert.equal(followFile([entry(1, 'Same')], '* TODO A\n* TODO Same\n* TODO Same\n* TODO B\n', '* TODO C\n* TODO Same\n* TODO D\n* TODO Same\n* TODO E\n'), false);
 });
+test('a line put in or cut before one that begins the same way is inside a region that ends there', () => {
+  const doc = '* One\ntext\n** Two\nbody\n* Three\n';
+  const cut = '* One\ntext\n* Three\n';
+  assert.equal(undoInRegion([doc, cut], 0, 11).text, doc); // the region ends where the heading was
+  const row = '| a | b |\n| c | d |\n';
+  const more = '|   |   |\n| a | b |\n| c | d |\n';
+  assert.equal(undoInRegion([row, more], 0, 10).text, row);
+  assert.equal(undoInRegion([more, row], 0, 0).text, more);
+});

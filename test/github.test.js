@@ -248,3 +248,18 @@ test('github: a blob that comes short is an error, never a file that looks compl
   fake.setRaw('big.org', big(2));
   await assert.rejects(p.read('big.org'), (e) => e instanceof GithubError && /came short: 955 of \d+ bytes/.test(e.message));
 });
+
+test('github: a repository with no commit whose branch answers 404 is empty, and Save as creates its first file', async () => {
+  const gh = createFakeGithub({ empty: true, emptyRef: 404 });
+  const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'main', getToken: async () => 'tok', fetch: gh.fetch });
+  assert.deepEqual(await p.entries(), []);
+  assert.equal(await p.read('a.org'), null);
+  assert.equal((await p.write('a.org', '* A\n')).ok, true);
+  assert.deepEqual(await p.list(), ['a.org']);
+});
+
+test('github: a repository the token cannot see is said so, not called a missing branch', async () => {
+  const gh = createFakeGithub({ hidden: true });
+  const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'main', getToken: async () => 'tok', fetch: gh.fetch });
+  await assert.rejects(p.entries(), /the repository o\/r was not found/);
+});

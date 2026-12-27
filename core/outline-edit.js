@@ -485,6 +485,59 @@ export function indentItem(text, line, delta, withChildren) {
   return { text: tabIndents(settleSection(fixed.text ?? join(lines), line), it.line, it.end), line, remap: same }; // indenting counts the cookies of the section again (conformance 0.1.213)
 }
 
+/**
+ * TAB on a heading with nothing after its stars and keyword gives it its next level: child of the heading above, then up one level at a time to the top, then
+ * beside the heading above again. Null for any other line; the text as it is for the first heading (conformance 0.1.269 tab head).
+ */
+export function cycleEmptyHeading(text, line, col) {
+  const { heads } = analyze(text);
+  const at = heads.findIndex((x) => x.line === line);
+  const own = splitLines(text)[line]?.text ?? '';
+  if (at < 0 || heads[at].title.trim() !== '' || heads[at].priority || heads[at].tags?.length || col < heads[at].level || own.slice(col).trim() !== '') return null;
+  if (at === 0) return { text, line };
+  const now = heads[at].level; const above = heads[at - 1].level;
+  const step = levelAfter(1, 1) - 1;
+  const next = now === above ? above + step : now > above ? (above - step >= 1 ? above - step : above) : now - step >= 1 ? now - step : above;
+  const lines = splitLines(text);
+  lines[line] = { ...lines[line], text: '*'.repeat(next) + own.slice(now) };
+  return { text: join(lines), line };
+}
+
+/** What an item holds that has nothing in it yet: its bullet, a box and a term. */
+const EMPTY_ITEM = /^[ \t]*(?:[-+*]|\w+[.)])(?:[ \t]+\[@\w+\])?(?:[ \t]+\[[ X-]\])?(?:[ \t]+\S.*?[ \t]+::)?[ \t]*$/;
+/**
+ * TAB on an item with nothing in it moves it to its next place: deeper as far as it goes, then out one level at a time from where it began, then back there.
+ * `first` is its line as it was before the first TAB of the row; `anew` says that the line was written again, so that the cursor goes to its end. Null for any other line; throws when it has nowhere to go (conformance 0.1.269 tab item).
+ */
+export function cycleEmptyItem(text, line, first = null) {
+  const find = (t) => analyze(t).items.find((x) => x.line === line);
+  const it = find(text);
+  const own = splitLines(text)[line]?.text ?? '';
+  if (!it || !EMPTY_ITEM.test(own) || it.children.length || splitLines(text).slice(line + 1, it.end).some((x) => x.text.trim() !== '')) return null;
+  const began = indentOf(first ?? own);
+  const deeper = () => { try { return indentItem(text, line, 1, false).text; } catch { return null; } };
+  const out = (t) => { const x = find(t); return x?.parent && !x.parent.children.some((c) => c.line > line) ? indentItem(t, line, -1, true).text : null; };
+  const back = () => { // its line as it was, at the column its list has now
+    const lines = splitLines(text);
+    const put = (s) => { lines[line] = { ...lines[line], text: s }; return join(lines); };
+    const was = /::$/.test(first) ? `${first} ` : first;
+    const x = find(put(was));
+    const kin = x?.parent?.children[0];
+    const col = !kin ? null : kin.line < line ? kin.indent : markerOf(lines[x.parent.line].text).length;
+    const t = put(col === null ? was : ' '.repeat(col) + was.trimStart());
+    return repair(t, line).text ?? t;
+  };
+  let next = null; let anew = false;
+  if (it.indent >= began) next = deeper();
+  if (next === null) {
+    anew = first !== null && it.indent > began;
+    next = out(anew ? back() : text);
+    if (next === null && first !== null) { next = back(); anew = true; }
+  }
+  if (next === null) throw new Error('Cannot move item');
+  return { text: next, line, anew };
+}
+
 const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
 const tabIndents = (text, from, to) => { const ls = splitLines(text); for (let n = from; n < Math.min(to, ls.length); n++) ls[n] = { ...ls[n], text: tabbed(ls[n].text) }; return join(ls); };
 /** A line whose indentation reaches eight columns gets a tab for each eight, as Emacs's indent-tabs-mode writes it (conformance 0.1.213). */

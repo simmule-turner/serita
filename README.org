@@ -1152,7 +1152,7 @@ An entry with no effort stays only for ~>~. The filters show in the title, and C
 
 Views, Show, Archived entries, adds headings tagged ARCHIVE (Archived trees) and the archive files as well (Trees and archive files). ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads.
 
-Mark turns a tap into a mark, and All and None mark every row or none. Act on N then works on all the marked entries:
+Mark turns a tap into a mark, and All and None mark every row or none. Views opens other views while your marks stay. Act on N then works on all the marked entries:
 |------+---------------------+----------------------------------------------------------------|
 | Key  | Action              | Does                                                           |
 |------+---------------------+----------------------------------------------------------------|
@@ -2067,7 +2067,7 @@ M-; works the same in an Emacs Lisp source block of an Org file, and lines the c
 *** Headings and subtrees
 Keys that fold, move, copy and create headings. Each works on the subtree under the heading.
 
-- TAB :: cycles the heading or list item at the cursor: folded, children, everything. On a drawer, a block or #+RESULTS it folds or unfolds it. On other text it indents the line, in a property line it aligns the value, and in a source block it indents the code.
+- TAB :: cycles the heading or list item at the cursor: folded, children, everything. On one with nothing in it yet, each press gives it another level: after M-RET, TAB makes the new item a child of the one above. On a drawer, a block or #+RESULTS it folds or unfolds it. On other text it indents the line, in a property line it aligns the value, and in a source block it indents the code.
 - S-TAB :: cycles the whole buffer: overview, contents, show all.
 - M-up, M-down :: move the subtree, the list item with its sub-items, or the lines of a region up or down. A paragraph or other element swaps with the one above or below.
 - M-S-up, M-S-down :: delete or insert a table row; elsewhere move the line up or down, a number prefix moving it that many lines.
@@ -2523,18 +2523,19 @@ Dates:
 |----------------------+-------------------------------------+---------+----------------------------------|
 
 Headings and folding:
-|---------------------------+------------------------------------------+--------------+------------------------------------|
-| Row                       | Variable                                 | Example      | With the example                   |
-|---------------------------+------------------------------------------+--------------+------------------------------------|
-| Blank lines between folds | org-cycle-separator-lines                | 1            | one blank line shows between folds |
-| Matches in archived trees | org-sparse-tree-open-archived-trees      | t            | matches in archived trees show     |
-| Odd levels only           | org-odd-levels-only                      | t            | M-right adds two stars             |
-| Paste at the right level  | org-yank-adjusted-subtrees               | t            | C-y fits the level of a subtree    |
-| Region commands act on    | org-loop-over-headlines-in-active-region | 'start-level | only headings of the first level   |
-| Sparse tree letter case   | org-occur-case-fold-search               | 'smart       | a capital makes case matter        |
-| TAB at the top cycles all | org-cycle-global-at-bob                  | t            | TAB at the top cycles the file     |
-| Tags stay lined up        | org-auto-align-tags                      | nil          | tags stay where you typed them     |
-|---------------------------+------------------------------------------+--------------+------------------------------------|
+|---------------------------+-------------------------------------------+--------------+------------------------------------|
+| Row                       | Variable                                  | Example      | With the example                   |
+|---------------------------+-------------------------------------------+--------------+------------------------------------|
+| Blank lines between folds | org-cycle-separator-lines                 | 1            | one blank line shows between folds |
+| Matches in archived trees | org-sparse-tree-open-archived-trees       | t            | matches in archived trees show     |
+| Odd levels only           | org-odd-levels-only                       | t            | M-right adds two stars             |
+| Paste at the right level  | org-yank-adjusted-subtrees                | t            | C-y fits the level of a subtree    |
+| Region commands act on    | org-loop-over-headlines-in-active-region  | 'start-level | only headings of the first level   |
+| Sparse tree letter case   | org-occur-case-fold-search                | 'smart       | a capital makes case matter        |
+| TAB at the top cycles all | org-cycle-global-at-bob                   | t            | TAB at the top cycles the file     |
+| TAB sets a new level      | org-cycle-level-after-item/entry-creation | nil          | TAB only folds, on empty items too |
+| Tags stay lined up        | org-auto-align-tags                       | nil          | tags stay where you typed them     |
+|---------------------------+-------------------------------------------+--------------+------------------------------------|
 
 Keys and editing:
 |----------------------------+---------------------------+---------+------------------------------------|

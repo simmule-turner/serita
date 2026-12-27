@@ -23,7 +23,7 @@ import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfL
 import { sortEntries } from '../core/sort-entries.js';
 import { changeTodoState, loggingOf, notesNeeded, targetFor } from '../core/todo-state.js';
 import { cloneSubtree, parseShift } from '../core/clone.js';
-import { DEFAULT_TAGS_COLUMN, KEEP_TAGS, recountAbove, changeLevel, newTodoKeyword, cycleTodo, todoTarget, indentItem, insertHeadingAfter, insertHeading, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
+import { DEFAULT_TAGS_COLUMN, KEEP_TAGS, recountAbove, changeLevel, newTodoKeyword, cycleTodo, cycleEmptyHeading, cycleEmptyItem, todoTarget, indentItem, insertHeadingAfter, insertHeading, moveItem, moveSubtree, setPriority, setTags, setTitle, stepPriority, resetCheckboxes, checkboxHierarchyFrom, todoStatisticsFrom, updateAncestors, updateStatistics, updateStatisticsAt, toggleCheckbox, updateCookieAt } from '../core/outline-edit.js';
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { blockedBy, isBlockedEntry } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
@@ -4727,15 +4727,15 @@ const askKeyword = (files) => {
   const words = [...new Set(files.flatMap((f) => { const a = analyze(f.text); return [...a.todo.open, ...a.todo.done]; }))];
   return choose('TODO keyword', words.map((w) => ({ label: w, value: w })));
 };
-/** C-u r: asks anew for what the view looks for, then makes it again. False when a question gets no answer (conformance 0.1.268 sticky again). */
+/** C-u r and C-u g: ask anew for what the view looks for, then make it again; a view of one keyword keeps it. False when a question gets no answer (conformance 0.1.269 again). */
 async function askAgain(st, files) {
-  if (st.kind === 'todo') { const k = await askKeyword(files); if (!k) return false; st.keyword = k; return true; }
+  if (st.kind === 'todo') { if (st.keyword) return true; const k = await askKeyword(files); if (!k) return false; st.keyword = k; return true; }
   if (st.kind === 'tags') { const m = await askViewText('tags', st.match); if (!m) return false; st.match = m; return true; }
   if (st.kind === 'search') { const w = await askViewText('search', st.words); if (!w) return false; st.words = w; return true; }
   if (st.kind !== 'blocks') return true;
   const blocks = [];
   for (const b of st.command.blocks) {
-    const arg = /todo$/.test(b.type) && b.type !== 'tags-todo' ? await askKeyword(files) : /^tags/.test(b.type) ? await askViewText('tags', b.arg) : b.type === 'search' ? await askViewText('search', b.arg) : b.arg;
+    const arg = b.type === 'alltodo' || (b.type === 'todo' && !b.arg) ? await askKeyword(files) : /^tags/.test(b.type) ? await askViewText('tags', b.arg) : b.type === 'search' ? await askViewText('search', b.arg) : b.arg;
     if (arg === undefined || (arg === '' && b.arg !== '')) return false;
     blocks.push({ ...b, arg, type: b.type === 'alltodo' ? 'todo' : b.type });
   }
@@ -4828,7 +4828,7 @@ const NO_LINKS = new Set(['block-begin', 'block-line', 'block-end', 'comment', '
 function agendaPane(st, files, open) {
   const name = h('span', { class: 'apeekname' });
   const text = h('pre', { class: 'mono', tabindex: '0', 'aria-label': 'The entry in its file' });
-  const el = h('div', { class: 'apeek', role: 'region', 'aria-label': 'Entry', hidden: true }, h('div', { class: 'apeekhead' }, name, h('button', { class: 'dismiss', 'aria-label': 'Close the entry', onclick: () => { st.follow = false; pane.close(); } }, '×')), text);
+  const el = h('div', { class: 'apeek', role: 'region', 'aria-label': 'Entry', hidden: true }, h('div', { class: 'apeekhead' }, name, h('button', { class: 'dismiss', 'aria-label': 'Close the entry', onclick: () => pane.close() }, '×')), text);
   const pane = {
     el,
     /** The note of a flagged entry, in place of the entry. */
@@ -5027,7 +5027,7 @@ async function agendaKey(name, ctx) {
     }
     case 'peek': { const e = here(); if (st.peek === entryKey(e)) pane.scroll(1); else pane.show(e); return undefined; }
     case 'peek-back': pane.scroll(-1); return undefined;
-    case 'peek-close': st.follow = false; pane.close(); return undefined;
+    case 'peek-close': pane.close(); return undefined;
     case 'write': {
       const name_ = await browse({ mode: 'saveas', title: 'Write agenda to file', suggested: 'agenda.txt' });
       if (!name_) return undefined;
@@ -5156,7 +5156,7 @@ async function agendaKey(name, ctx) {
         if (a.num > words.length) throw new Error('No such TODO keyword');
         st.keyword = a.num === 0 ? null : words[a.num - 1];
       }
-      if (name === 'refresh' && a?.list && !(await askAgain(st, files))) return undefined;
+      if (a?.list && !(await askAgain(st, files))) return undefined;
       return { reload: true, keepRow: true };
     }
     case 'columns': await agendaColumns(files, entries, st, view); return afterChange(ctx);
@@ -5238,6 +5238,12 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
     if (front) extraFiles = front.shown.slice(scope.length); else if (st.kind === 'search' && !st.only) { try { extraFiles = await searchExtraSources(scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     if (!front && st.kind === 'blocks' && !st.only) { try { extraFiles = await blockSources(st.command, scope); } catch (e) { failure(e); st.kind = 'agenda'; return; } }
     const shownFiles = [...scope, ...extraFiles]; // the files the entries count in
+    const names = shownFiles.map((f) => f.name);
+    if (st.marked.size && st.markedIn && st.markedIn.join('\n') !== names.join('\n')) { // the files changed, so a mark goes to the new number of its file; one in a file that is not shown ends
+      const now = (k) => { const [i, line] = k.split(':'); const at = names.indexOf(st.markedIn[i]); return at < 0 ? [] : [`${at}:${line}`]; };
+      st.marked = new Set([...st.marked].flatMap(now));
+    }
+    st.markedIn = names;
     if (!view) try {
       const reach = await lispFilesFor(agendaCode(), { readOnly: true });
       view = await tryLisp(reach, [agendaLisp, sortLisp], () => st.kind === 'blocks' ? blocksView(scope, st, extraFiles, diary) : st.kind === 'todo' ? todoList(scope, { ...ruled(st), keyword: st.keyword, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'stuck' ? stuckView(scope, { ...ruled(st), spec: stuckSpec(), filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'tags' ? tagsView(scope, { ...ruled(st), todoOnly: st.todoOnly, match: st.match, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy() }) : st.kind === 'search' ? searchView(shownFiles, { rules: rulesNow(), todoOnly: st.todoOnly, words: st.words, filter: st.filter, prefix: prefixOpts(), sorting: sortingStrategy(), context: searchContext() })
@@ -5304,13 +5310,15 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       };
       const rowRules = rulesNow();
       const counter = h('button', { class: 'primary', onclick: async () => { const did = await agendaStep(scope, () => bulkAction(st, scope, view)); if (did) close(afterBulk({ st, files: shownFiles, view, entries: rowsOf }, did)); } }, '');
-      const count = () => { counter.textContent = `Act on ${st.marked.size}`; counter.disabled = st.marked.size === 0; };
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
+      const markable = new Set(all.map(entryKey));
+      const count = () => { const n = [...st.marked].filter((k) => markable.has(k)).length; counter.textContent = `Act on ${n}`; counter.disabled = n === 0; }; // the marks this view shows: a view without a limit can hold more
+      const viewsButton = () => h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views');
       const colsFor = (kind, es, prefix = prefixOpts()) => phoneColumns(prefix.formats[kind === 'stuck' ? 'tags' : kind], es.map(slimLabel), prefix.icons);
       const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
       const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && !e.again && e.kind !== 'stamp' && !LOGGED.has(e.kind) ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
       const row = (e, c = cols, rules = rowRules) => { const dim = rules['org-agenda-dim-blocked-tasks'] && isBlockedEntry(shownFiles, e, dependencyRules()); if (dim && rules['org-agenda-dim-blocked-tasks'] === 'invisible') return null; const at = rowsOf.push(e) - 1; return h('button', { 'data-row': at, 'aria-current': st.row === at ? 'true' : null, class: `arow${st.row === at ? ' current' : ''}${e.graph || e.context?.length || (st.entryText !== null && e.file >= 0) ? ' habit' : ''}${dim ? ' blocked' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
-        if (!st.marking && st.follow && e.file >= 0 && st.row !== at) { showRow(at); return; } // with Follow on, a tap shows the entry, and a tap on the entry shown goes to it
+        if (!st.marking && st.follow && e.file >= 0 && (st.row !== at || st.peek !== entryKey(e))) { showRow(at); return; } // with Follow on, a tap shows the entry, and a tap on the entry the pane shows goes to it
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
@@ -5335,9 +5343,9 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         (pane = agendaPane(st, shownFiles, openLink)).el,
         st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar' },
-          ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, h('button', { onclick: () => close({ marking: false }) }, 'Done')]
+          ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, viewsButton(), h('button', { onclick: () => close({ marking: false }) }, 'Done')]
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
-              h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views'), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
+              viewsButton(), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
       count();
       const scroller = sheet.querySelector('.abody');
       showRow = (at) => {
@@ -6106,6 +6114,30 @@ function foldDrawersUnder(line) {
   const under = h ? a.drawers.filter((d) => d.line > h.line && d.line < h.end) : [];
   if (under.length) session.setFolds(shownId, { ...currentBuffer().folds, ...Object.fromEntries(under.map((d) => [d.line, 'all'])) });
 }
+/** TABs in a row on an empty item: { text, line, first }, its line before the first of them. */
+let emptyRow = null;
+/** TAB, S-TAB and C-u TAB on a heading or an item with nothing in it yet (org-cycle-level-after-item/entry-creation): its next level. Says whether it was one. */
+function cycleEmpty() {
+  if (setting('org-cycle-level-after-item/entry-creation') === 'nil' || viewMode() !== 'text' || sheetFocus || bufferMode() !== 'org') return false;
+  const text = currentBuffer().text; const { line, kind } = kindAtCursor();
+  if (kind !== 'heading' && kind !== 'item') return false;
+  const start = lineOffset(text, line); const col = cursorOffset() - start;
+  const row = emptyRow?.text === text && emptyRow.line === line ? emptyRow : null;
+  const own = text.slice(start).split('\n', 1)[0];
+  let r;
+  try { r = kind === 'heading' ? cycleEmptyHeading(text, line, col) : cycleEmptyItem(text, line, row?.first ?? null); } catch (e) { failure(e); beep(); return true; }
+  if (!r) return false;
+  if (r.text === text) return true;
+  runEdit(() => ({ text: r.text }));
+  const is = r.text.split('\n')[line];
+  const before = lists.info(own); const after = lists.info(is);
+  const to = kind === 'heading' ? (col === own.length || cur.a.heads.find((x) => x.line === line)?.todo ? is.length : 0)
+    : r.anew ? is.length : before?.ordered && before.bullet !== after?.bullet && col >= before.indent && col < before.bulletEnd ? after.bulletEnd : lists.itemColumn(own, is, col);
+  placeOffset(lineOffset(r.text, line) + to);
+  if (kind === 'item') emptyRow = { text: r.text, line, first: row?.first ?? own };
+  return true;
+}
+
 function runEdit(fn) {
   const b = currentBuffer();
   lastCycle = null;
@@ -7787,6 +7819,7 @@ function invoke(name) {
   typingRun = null;
   if (ARG_KEYS.test(name)) return COMMANDS[name]();
   if (name !== 'undo' && name !== 'redo') undoRow = null;
+  if (!/^cycle/.test(name)) emptyRow = null;
   arg = argValue(argState);
   givenArg = argState;
   argState = NO_ARG;
@@ -8073,6 +8106,7 @@ const COMMANDS = {
   'quit': () => { const m = cur && currentBuffer() && markStates.get(currentBuffer().id); if (m?.active) { m.active = false; paintOverlay(); } kmQuit(); message('Quit', true); },
   'cycle': () => {
     const a = arg;
+    if (a?.num === undefined && cycleEmpty()) return;
     if (a?.num !== undefined) {
       // a number on a top-level heading says so; anywhere else in the text, at any depth, it does nothing (runs 0.1.178 and 0.1.183)
       const { line: nl, kind: nk } = kindAtCursor();
@@ -8134,7 +8168,7 @@ const COMMANDS = {
     render();
   },
   'force-cycle-archived': () => { if (inTable()) return; const { line, kind } = kindAtCursor(); if (kind === null) message('Not at a heading or list item'); else cycleHeading(line, true); },
-  'cycle-global': () => { const a = arg; if (inTable() && !a) { tableEditAuto(table.previousField); return; } globalVisibility(a, false); },
+  'cycle-global': () => { const a = arg; if (inTable() && !a) { tableEditAuto(table.previousField); return; } if (a?.num === undefined && cycleEmpty()) return; globalVisibility(a, false); },
   // Anywhere but a heading, list item or table row M-up and M-down drag the element at point, as org-drag-element-backward / -forward do
   'move-up': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, -1)) : plainDrag(-1) || editHere((t, l) => moveTimes(t, l, -1), (t, l) => moveItem(t, l, -1), false, true),
   'move-down': () => inTable() ? tableEdit((t, l, c) => table.moveRow(t, l, c, arg === null ? 1 : -1)) : plainDrag(1) || editHere((t, l) => moveTimes(t, l, 1), (t, l) => moveItem(t, l, 1), false, true),
@@ -9363,7 +9397,8 @@ function undoRegion(b) {
   const row = last?.region ?? null;
   const m = markOf();
   const marked = regionPM();
-  if (!row && !marked && !(arg?.list && m.at !== null && m.at !== undefined)) return false;
+  if (!row && !marked && arg?.list && (m.at === null || m.at === undefined)) { message('The mark is not set now, so there is no region', true); beep(); return true; }
+  if (!row && !marked && !arg?.list) return false;
   const [p, k] = marked ? [marked.point, marked.mark] : [cursorOffset(), m.at];
   const [from, to] = row ? [row.from, row.to] : [Math.min(p, k), Math.max(p, k)];
   if (from === to) return false; // no region: a plain undo

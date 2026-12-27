@@ -29,6 +29,7 @@ const sheetNames = new Set([...listed('HEADING_NAMES'), ...listed('ITEM_NAMES'),
 
 /** Commands that read the cursor's heading and are right as they are, with why. */
 const EXEMPT = {
+  'cycle-global': 'only the Text view has the empty heading or item it moves; the rest is about the whole file',
   'next-visible-heading': 'moves the cursor',
   'previous-visible-heading': 'moves the cursor',
   'forward-heading-same-level': 'moves the cursor',

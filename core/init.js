@@ -100,7 +100,7 @@ const SIMPLE = {
   'org-time-stamp-rounding-minutes': ['org-time-stamp-rounding-minutes', (v) => { const n = Array.isArray(v) ? v[1] : v; if (typeof n !== 'number' || n < 1) throw new Error('Expected a list of two numbers'); return Array.isArray(v) && v[0] > 1 ? `${v[0]} ${n}` : String(n); }],
   'org-table-copy-increment': ['org-table-copy-increment', (v) => (Number.isInteger(v) ? String(v) : bool(v))],
   // settings that only the init file changes: they have no row on the Settings screens
-  ...Object.fromEntries(['org-special-ctrl-k', 'org-odd-levels-only', 'org-list-allow-alphabetical', 'org-list-use-circular-motion', 'org-priority-start-cycle-with-default', 'org-cycle-global-at-bob', 'org-sparse-tree-open-archived-trees',
+  ...Object.fromEntries(['org-special-ctrl-k', 'org-odd-levels-only', 'org-list-allow-alphabetical', 'org-list-use-circular-motion', 'org-priority-start-cycle-with-default', 'org-cycle-global-at-bob', 'org-cycle-level-after-item/entry-creation', 'org-sparse-tree-open-archived-trees',
     'org-table-automatic-realign', 'org-table-auto-blank-field', 'org-edit-timestamp-down-means-later', 'org-yank-adjusted-subtrees', 'org-src-preserve-indentation', 'org-return-follows-link', 'delete-selection-mode', 'sentence-end-double-space',
     'kill-whole-line'].map((n) => [n, [n, bool]])),
   ...Object.fromEntries(['org-list-indent-offset', 'org-cycle-separator-lines', 'org-edit-src-content-indentation'].map((n) => [n, [n, (v) => { if (!Number.isInteger(v)) throw new Error('Expected a whole number'); return String(v); }]])),

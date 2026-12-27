@@ -170,6 +170,15 @@ export function createGithubProvider({
     return null;
   }
 
+  /** Whether the repository has no branch at all: a new one with no commit. GitHub answers 404 as well as 409 when a reference of an empty repository is asked for, so its branches tell. */
+  async function isEmpty() {
+    const r = await call('GET', `${repoUrl}/branches?per_page=1`);
+    if (r.status === 409) return true;
+    if (r.status === 404) throw new GithubError(404, `the repository ${owner}/${repo} was not found, or the token cannot read it`);
+    if (r.status !== 200) throw fail(r);
+    return r.json.length === 0;
+  }
+
   /** The commit a branch, tag or commit id names, as its full id; null when there is none. */
   async function commitOf(ref) {
     if (!/^[0-9a-f]{7,40}$/i.test(ref)) return (await refCommit(ref)) ?? null;
@@ -219,7 +228,7 @@ export function createGithubProvider({
     async entries(pathPrefix = '') {
       const head = await refCommit(branch, ['heads']);
       if (head === undefined) return []; // an empty repository lists nothing
-      if (head === null) throw new GithubError(404, `the branch ${branch} was not found`);
+      if (head === null) { if (await isEmpty()) return []; throw new GithubError(404, `the branch ${branch} was not found`); }
       const r = await call('GET', `${repoUrl}/git/trees/${head}?recursive=1`);
       if (r.status === 409) return [];
       if (r.status !== 200) throw fail(r);

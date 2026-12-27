@@ -3,9 +3,23 @@
 
 import { diff } from './outline.js';
 
+/**
+ * Lines put in or taken out next to a line that begins the same way can be told as a change a few characters further on: "** A\n" before "* B" as "* A\n*".
+ * The change starts where a line does when it can.
+ */
+function atLineStart(d, before) {
+  const s = d.from === d.to ? d.insert : d.insert === '' ? before.slice(d.from, d.to) : '';
+  if (!s.includes('\n')) return d;
+  let n = 0;
+  while (d.from - n > 0 && before[d.from - n - 1] !== '\n') { n++; if (before[d.from - n] !== s[s.length - 1 - ((n - 1) % s.length)]) return d; }
+  if (n === 0) return d;
+  const from = d.from - n;
+  return d.insert === '' ? { from, to: from + s.length, insert: '' } : { from, to: from, insert: before.slice(from, d.from) + s.slice(0, s.length - n) };
+}
+
 /** What a step changed: [{ from, to, insert }] in the text before it, from the start. When it only put text in or took text out on each of several lines, as the rectangle commands do, each line is a change of its own. */
 function changes(before, after) {
-  const d = diff(before, after);
+  const d = atLineStart(diff(before, after), before);
   const old = before.slice(d.from, d.to).split('\n'); const now = d.insert.split('\n');
   if (old.length === 1 || old.length !== now.length) return [d];
   const out = [];

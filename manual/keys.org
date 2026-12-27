@@ -6,7 +6,7 @@ Every key of the Text view and every command of the Commands list, with what it 
 
 * Folding and visibility
 Folding is the same in the Outline and Text views.
-- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. In a table it aligns the table and moves to the next field. On any other line of the Text view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
+- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. On a heading or an item with nothing in it yet, each press gives it another level. In a table it aligns the table and moves to the next field. On any other line of the Text view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
 - org-shifttab :: cycles the whole buffer: overview, contents, show all.
 - org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.

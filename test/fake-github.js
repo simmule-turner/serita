@@ -3,8 +3,8 @@
 // (which status a stale sha gets) the options below let tests try each possibility.
 
 // `branch` is the branch the repository has, `empty` makes it a repository with no commit (the Git database endpoints answer 409, the contents endpoint 404 and a first
-// write creates the branch), and `largeAs` is what the contents endpoint does for a file over 1 MB ('none' answers 200 with encoding none, 'too_large' answers 403).
-export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false, branch = 'main', empty = false, largeAs = 'none', blobShort = false } = {}) {
+// write creates the branch; `emptyRef` 404 is what GitHub was seen to answer for a reference then), `hidden` one the token cannot see, and `largeAs` is what the contents endpoint does for a file over 1 MB ('none' answers 200 with encoding none, 'too_large' answers 403).
+export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404, token = 'tok', truncated = false, branch = 'main', empty = false, largeAs = 'none', blobShort = false, emptyRef = 409, hidden = false } = {}) {
   const files = new Map(); // path -> { text, sha }
   const history = []; // commits, oldest first: { sha, path, text, subject }
   const commit = (path, text, subject) => history.push({ sha: (history.length + 1).toString(16).padStart(40, '0'), path, text, subject, date: new Date(Date.UTC(2026, 10, 1 + history.length, 12)).toISOString() });
@@ -23,9 +23,11 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     calls.push({ method, path: u.pathname, search: u.search, body, headers: init.headers });
     if (init.headers?.Authorization !== `Bearer ${token}`) return reply(401, { message: 'Bad credentials' });
 
-    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(contents|git\/trees|git\/ref|git\/tags|git\/blobs|commits)(?:\/(.*))?)?$/.exec(u.pathname);
+    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(branches|contents|git\/trees|git\/ref|git\/tags|git\/blobs|commits)(?:\/(.*))?)?$/.exec(u.pathname);
     if (!m) return reply(404, { message: 'Not Found' });
+    if (hidden) return reply(404, { message: 'Not Found' });
     if (!m[3]) return reply(200, { name: m[2] });
+    if (m[3] === 'branches') return reply(200, empty && !history.length ? [] : [{ name: branch }]);
     if (m[3] === 'git/blobs') {
       const f = [...files.values()].find((x) => x.sha === decodeURIComponent(m[4]));
       if (!f) return reply(404, { message: 'Not Found' });
@@ -34,7 +36,7 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     }
     if (m[3] === 'git/ref') {
       const [kind, ...name] = decodeURIComponent(m[4]).split('/');
-      if (empty && !history.length) return reply(409, { message: 'Git Repository is empty.' });
+      if (empty && !history.length) return emptyRef === 404 ? reply(404, { message: 'Not Found' }) : reply(409, { message: 'Git Repository is empty.' });
       if (kind === 'heads' && name.join('/') === branch) return reply(200, { object: { type: 'commit', sha: history.at(-1).sha } });
       if (kind === 'tags' && tags.has(name.join('/'))) return reply(200, { object: { type: 'commit', sha: tags.get(name.join('/')) } });
       return reply(404, { message: 'Not Found' });

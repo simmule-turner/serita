@@ -23,6 +23,7 @@ export const EDIT_ROWS = Object.freeze([
   ['Headings and folding', 'Region commands act on', 'org-loop-over-headlines-in-active-region', 't', [['t', 'Every heading'], ["'start-level", 'Same level'], ['nil', 'One heading']], 'loop headlines active selection', 'word'],
   ['Headings and folding', 'Sparse tree letter case', 'org-occur-case-fold-search', 't', [['t', 'Ignored'], ["'smart", 'Smart'], ['nil', 'Matters']], 'occur case fold', 'word'],
   ['Headings and folding', 'TAB at the top cycles all', 'org-cycle-global-at-bob', 'nil', ON_OFF, 'beginning of buffer global', 'word'],
+  ['Headings and folding', 'TAB sets a new level', 'org-cycle-level-after-item/entry-creation', 't', ON_OFF, 'empty heading list item entry creation cycle', 'word'],
   ['Headings and folding', 'Tags stay lined up', 'org-auto-align-tags', 't', ON_OFF, 'align column', 'word'],
   ['Keys and editing', 'C-a and C-e in headings', 'org-special-ctrl-a/e', 'nil', [['nil', 'Whole line'], ['t', 'Text first'], ["'reversed", 'Line first']], 'home end item', 'word'],
   ['Keys and editing', 'C-k in headings', 'org-special-ctrl-k', 'nil', [['nil', 'Whole line'], ['t', 'Tags stay']], 'kill line tags', 'word'],

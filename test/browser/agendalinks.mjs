@@ -59,5 +59,15 @@ await link('person').click(); await page.waitForTimeout(200); ok((await msg()) =
 await link('the goal').click(); await page.waitForTimeout(400); ok(!(await shown()) && (await place()) === '26:* Goal', `a link to a heading goes there (${await place()})`);
 await page.click('#back'); await page.waitForTimeout(300); ok(!!(await shown()) && await link('the goal').isVisible(), 'Back returns to the agenda with the pane open');
 await link('#cid').click(); await page.waitForTimeout(400); ok((await place()).endsWith('* Named'), `a link below a subheading (${await place()})`);
+await page.click('#back'); await page.waitForTimeout(400);
+// closing the pane leaves Follow on: a tap on the highlighted row opens it again
+for (const how of ['[x]', 'o']) {
+  if (!(await page.locator('.apeek').isVisible()) || !(await cur())?.includes('Nine')) await tapRow('Nine');
+  if (how === 'o') await key('o'); else await page.locator('.apeek .dismiss').click();
+  await page.waitForTimeout(200);
+  ok(!(await page.locator('.apeek').isVisible()) && (await cur())?.includes('Nine'), `${how} closes the pane and the row stays highlighted (${await cur()})`);
+  await tapRow('Nine'); ok(!!(await shown()) && await page.locator('.apeek').isVisible(), `${how}: a tap opens the pane again`);
+}
+await tapRow('Nine'); await page.waitForTimeout(200); ok(!(await shown()), 'a second tap goes to the entry');
 await browser.close(); await close();
 process.exit(failed ? 1 : 0);

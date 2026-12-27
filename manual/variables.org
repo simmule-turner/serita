@@ -665,6 +665,8 @@ What a command on headings does with a region: t runs on every heading in it, ~s
 Whether a sparse tree for a regexp ignores letter case: t does, nil does not, ~smart~ does only when the regexp has no capitals. Default: ~t~. Settings: Sparse tree letter case. In the init file: ~(setq org-occur-case-fold-search 'smart)~.
 ** org-cycle-global-at-bob
 t makes TAB at the very start of a file, off a heading, cycle the whole file as S-TAB does. Default: ~nil~. Settings: TAB at the top cycles all. In the init file: ~(setq org-cycle-global-at-bob t)~.
+** org-cycle-level-after-item/entry-creation
+t makes TAB on a heading or a list item with nothing in it yet change its level, one place at each press; nil leaves folding only. Default: ~t~. Settings: TAB sets a new level. In the init file: ~(setq org-cycle-level-after-item/entry-creation nil)~.
 * iCalendar
 Settings, Emacs, iCalendar. They apply to the iCalendar export of a buffer and of the agenda files.
 ** org-icalendar-exclude-tags

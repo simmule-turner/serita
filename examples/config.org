@@ -221,6 +221,7 @@ The match that finds projects, the TODO words and the tags that show one is movi
       org-loop-over-headlines-in-active-region 'start-level
       org-occur-case-fold-search 'smart
       org-cycle-global-at-bob t
+      org-cycle-level-after-item/entry-creation nil
       org-auto-align-tags nil
       org-special-ctrl-k t
       kill-whole-line t
@@ -247,45 +248,46 @@ The match that finds projects, the TODO words and the tags that show one is movi
       org-archive-sibling-heading "Old"
       org-columns-skip-archived-trees nil)
 #+end_src
-|------------------------------------------+-------------------------------------|
-| Setting                                  | What the line above does            |
-|------------------------------------------+-------------------------------------|
-| org-read-date-prefer-future              | 14:00 typed at 15:00 is tomorrow    |
-| org-time-stamp-rounding-minutes          | S-up on minutes goes by 15          |
-| org-edit-timestamp-down-means-later      | S-down makes a date later           |
-| org-cycle-separator-lines                | one blank line shows between folds  |
-| org-sparse-tree-open-archived-trees      | matches in archived trees show      |
-| org-odd-levels-only                      | M-right adds two stars              |
-| org-yank-adjusted-subtrees               | C-y fits the level of a subtree     |
-| org-loop-over-headlines-in-active-region | only headings of the first level    |
-| org-occur-case-fold-search               | a capital makes case matter         |
-| org-cycle-global-at-bob                  | TAB at the top cycles the file      |
-| org-auto-align-tags                      | tags stay where you typed them      |
-| org-special-ctrl-k                       | C-k in a heading leaves its tags    |
-| kill-whole-line                          | C-k at a line start takes the line  |
-| org-M-RET-may-split-line                 | M-RET leaves the text in place      |
-| org-return-follows-link                  | RET opens a link                    |
-| sentence-end-double-space                | one space ends a sentence           |
-| delete-selection-mode                    | typing keeps the region             |
-| org-list-demote-modify-bullet            | M-right turns - into +              |
-| org-list-indent-offset                   | sub-lists go two columns further in |
-| org-list-allow-alphabetical              | a. and A) are bullets               |
-| org-list-automatic-rules                 | M-right moves the first item alone  |
-| org-plain-list-ordered-item-terminator   | 1) is text                          |
-| org-list-use-circular-motion             | M-up on the first item goes last    |
-| org-list-two-spaces-after-bullet-regexp  | two spaces after a number           |
-| org-property-format                      | values follow one space             |
-| org-edit-src-content-indentation         | code starts at the margin           |
-| org-src-preserve-indentation             | code keeps its own indentation      |
-| org-table-automatic-realign              | TAB leaves the table unaligned      |
-| org-table-number-fraction                | right alignment needs 80% numbers   |
-| org-table-copy-increment                 | S-RET copies 3 as 3                 |
-| org-table-tab-jumps-over-hlines          | TAB before a rule adds a row        |
-| org-table-auto-blank-field               | typing after TAB adds to the field  |
-| org-priority-start-cycle-with-default    | the first S-up goes past B          |
-| org-archive-sibling-heading              | C-c C-x A files under Old           |
-| org-columns-skip-archived-trees          | archived trees are listed           |
-|------------------------------------------+-------------------------------------|
+|-------------------------------------------+-------------------------------------|
+| Setting                                   | What the line above does            |
+|-------------------------------------------+-------------------------------------|
+| org-read-date-prefer-future               | 14:00 typed at 15:00 is tomorrow    |
+| org-time-stamp-rounding-minutes           | S-up on minutes goes by 15          |
+| org-edit-timestamp-down-means-later       | S-down makes a date later           |
+| org-cycle-separator-lines                 | one blank line shows between folds  |
+| org-sparse-tree-open-archived-trees       | matches in archived trees show      |
+| org-odd-levels-only                       | M-right adds two stars              |
+| org-yank-adjusted-subtrees                | C-y fits the level of a subtree     |
+| org-loop-over-headlines-in-active-region  | only headings of the first level    |
+| org-occur-case-fold-search                | a capital makes case matter         |
+| org-cycle-global-at-bob                   | TAB at the top cycles the file      |
+| org-cycle-level-after-item/entry-creation | TAB only folds, on empty items too  |
+| org-auto-align-tags                       | tags stay where you typed them      |
+| org-special-ctrl-k                        | C-k in a heading leaves its tags    |
+| kill-whole-line                           | C-k at a line start takes the line  |
+| org-M-RET-may-split-line                  | M-RET leaves the text in place      |
+| org-return-follows-link                   | RET opens a link                    |
+| sentence-end-double-space                 | one space ends a sentence           |
+| delete-selection-mode                     | typing keeps the region             |
+| org-list-demote-modify-bullet             | M-right turns - into +              |
+| org-list-indent-offset                    | sub-lists go two columns further in |
+| org-list-allow-alphabetical               | a. and A) are bullets               |
+| org-list-automatic-rules                  | M-right moves the first item alone  |
+| org-plain-list-ordered-item-terminator    | 1) is text                          |
+| org-list-use-circular-motion              | M-up on the first item goes last    |
+| org-list-two-spaces-after-bullet-regexp   | two spaces after a number           |
+| org-property-format                       | values follow one space             |
+| org-edit-src-content-indentation          | code starts at the margin           |
+| org-src-preserve-indentation              | code keeps its own indentation      |
+| org-table-automatic-realign               | TAB leaves the table unaligned      |
+| org-table-number-fraction                 | right alignment needs 80% numbers   |
+| org-table-copy-increment                  | S-RET copies 3 as 3                 |
+| org-table-tab-jumps-over-hlines           | TAB before a rule adds a row        |
+| org-table-auto-blank-field                | typing after TAB adds to the field  |
+| org-priority-start-cycle-with-default     | the first S-up goes past B          |
+| org-archive-sibling-heading               | C-c C-x A files under Old           |
+| org-columns-skip-archived-trees           | archived trees are listed           |
+|-------------------------------------------+-------------------------------------|
 
 Try them one at a time: copy a line into Settings, Emacs, or put it in your init file as ~(setq org-return-follows-link t)~.
 

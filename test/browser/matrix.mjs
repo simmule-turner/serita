@@ -12,11 +12,14 @@ const undo = JSON.parse(readFileSync(new URL('../fixtures/matrix-undo.json', imp
 const terms = JSON.parse(readFileSync(new URL('../fixtures/matrix-terms.json', import.meta.url), 'utf8')); // the cursor before a keyword, and items with a term (conformance 0.1.268)
 for (const c of terms.cases) if (c.init !== undefined) c.init += fx.inits.length;
 fx.inits.push(...terms.inits);
+const tab = JSON.parse(readFileSync(new URL('../fixtures/matrix-tab.json', import.meta.url), 'utf8')); // TAB on empty headings and items (conformance 0.1.269)
+for (const c of tab.cases) if (c.init !== undefined) c.init += fx.inits.length;
+fx.inits.push(...tab.inits);
 const region = JSON.parse(readFileSync(new URL('../fixtures/matrix-undoregion.json', import.meta.url), 'utf8')); // undo in the region (conformance 0.1.268)
 const args = process.argv.slice(2);
 const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
 const read = (f) => f.cases.map((c) => ({ ...c, input: f.docs[c.doc], want: c.text === undefined ? f.docs[c.doc] : f.texts[c.text] }));
-const cases = [...read(fx), ...read(more), ...read(undo), ...read(terms), ...read(region)].filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
+const cases = [...read(fx), ...read(more), ...read(undo), ...read(terms), ...read(region), ...read(tab)].filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
 const PER_PAGE = 40;
 
 /** Runs in the page: types the keys of each case and gives back what the text area holds. A case that leaves a sheet, a field or a mode behind ends the list, and a new page goes on. */

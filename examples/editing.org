@@ -393,3 +393,21 @@ After:
 - buy milk
 - buy figs
 #+end_src
+
+* Give a new item its level with TAB
+TAB on an item with nothing in it yet moves it: first under the item above, then back out.
+
+Try it: at the end of Milk press M-RET, then TAB, and type oat. TAB again before you type puts the item back. A new heading does the same.
+
+Before:
+#+begin_src org
+- Milk
+- Bread
+#+end_src
+
+After:
+#+begin_src org
+- Milk
+  - oat
+- Bread
+#+end_src
