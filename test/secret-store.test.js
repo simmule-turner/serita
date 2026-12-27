@@ -27,6 +27,7 @@ test('secrets: an earlier version\'s copy moves once and is then removed', async
   const shell = createMockShell(); const st = store({ 'serita.secrets': '{"github.token":"t","sync.password":"p"}' });
   const { vault, config } = await open(shell, st);
   assert.equal(vault.problem, null);
+  assert.equal(vault.where(), 'keystore');
   assert.deepEqual(config.secrets(), { 'github.token': 't', 'sync.password': 'p' });
   assert.equal(st.m.has('serita.secrets'), false);
 });
@@ -38,6 +39,7 @@ test('secrets: when the move fails the old copy stays, still works, and the next
   assert.match(vault.problem, /could not be moved/);
   assert.equal(config.secrets()['github.token'], 't');
   assert.ok(st.m.has('serita.secrets'));
+  assert.equal(vault.where(), 'private storage');
   shell.state.vault.fails = false;
   assert.equal((await open(shell, st)).vault.problem, null);
   assert.equal(st.m.has('serita.secrets'), false);

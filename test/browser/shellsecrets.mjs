@@ -34,7 +34,7 @@ const save = async (token) => {
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   return text;
 };
-ok(/secure storage/.test(await save('pw-one')), 'the sheet says where the password is kept');
+ok(/Password \[keystore\]/.test(await save('pw-one')), 'the sheet says where the password is kept');
 await page.waitForFunction(() => window.__vault.text.includes('pw-one'));
 ok(await page.evaluate(() => JSON.parse(window.__vault.text)['github.token'] === 'old' && !JSON.stringify(localStorage).includes('pw-one')), 'a new password joins the token there, and nowhere else');
 await page.keyboard.press('Escape');

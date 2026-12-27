@@ -23,6 +23,8 @@ export async function selftest(call, say, { folderName } = {}) {
     const text = kept.text ?? '{}'; // what is there is written back as it was, so the test loses nothing
     await call('secrets.write', { text });
     check('and come back after a write', (await call('secrets.read')).text === text);
+    const { key } = await call('secrets.info');
+    check('the phone says what holds the key', typeof key === 'string', key);
   });
   let folder = null;
   await attempt('pick folder', async () => {

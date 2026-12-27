@@ -46,7 +46,7 @@ await leave();
 await view('Outline');
 await page.click('#btn-files'); await item(/^New/).click();
 await page.waitForFunction(() => document.querySelectorAll('.tab').length === 3);
-ok(await outline(), 'a new tab opens in the view chosen last');
+ok(!(await outline()), 'an empty new tab opens as text, ready to type, though Outline was chosen last');
 await tab(0);
 await page.waitForTimeout(700);
 await page.reload();

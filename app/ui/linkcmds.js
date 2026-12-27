@@ -121,13 +121,17 @@ export function createLinkCommands(ctx) {
     if (type === 'id') { await openId(path); return; }
     if (type === 'attachment') { await ctx.attachment(obj.line ?? here().line, path); return; }
     if (type.startsWith('file')) { await openFileLink(c); return; }
-    if (type === 'http' || type === 'https' || type === 'ftp' || type === 'news' || type === 'irc') { ctx.openUrl(`${type}:${path}`); return; }
+    if (type === 'http' || type === 'https' || type === 'ftp' || type === 'news' || type === 'irc') { openWeb(`${type}:${path}`); return; }
     if (type === 'mailto') { ctx.openUrl(`mailto:${path}`); return; }
-    if (type === 'doi') { ctx.openUrl(`https://doi.org/${path}`); return; }
+    if (type === 'doi') { openWeb(`https://doi.org/${path}`); return; }
     if (type === 'elisp') { await runElisp(path); return; }
     if (type === 'shell') { await runShell(path); return; }
     ctx.message(`Not supported: ${type} links`, true);
   }
+
+  /** The web page asked for last, with a promise of whether it opened: true, false (held back by the browser) or null (not known). */
+  let asked = null;
+  const openWeb = (url) => { asked = { url, opened: ctx.openUrl(url) }; };
 
   /** Whether the last link led to a place in a file. */
   let went = false;
@@ -152,11 +156,16 @@ export function createLinkCommands(ctx) {
     if (r.none) { ctx.message(r.none); return; }
     if (r.choose) {
       const lines = text().split('\n');
-      const pick = await ctx.choose('Open which link?', r.choose.map((o, i) => ({ label: L.displayFormat(lines[o.line].slice(o.start, o.end)) || lines[o.line].slice(o.start, o.end), meta: `line ${o.line + 1}`, value: i, key: String(i + 1) })).concat([{ label: 'All links', meta: 'RET', value: 'all', key: 'Enter' }]));
+      const labelOf = (o) => L.displayFormat(lines[o.line].slice(o.start, o.end)) || lines[o.line].slice(o.start, o.end);
+      const pick = await ctx.choose('Open which link?', r.choose.map((o, i) => ({ label: labelOf(o), meta: `line ${o.line + 1}`, value: i, key: String(i + 1) })).concat([{ label: 'All links', meta: 'RET', value: 'all', key: 'Enter' }]));
       if (pick === undefined) return;
       if (pick === 'all') { // each in turn, from the buffer they are in (conformance 0.1.269 links all)
         const from = ctx.buffer().id;
-        for (const o of r.choose) { ctx.select(from); await follow(o); }
+        const pages = [];
+        for (const o of r.choose) { ctx.select(from); asked = null; await follow(o); if (asked) pages.push({ ...asked, label: labelOf(o), meta: `line ${o.line + 1}` }); }
+        const opened = await Promise.all(pages.map((p) => p.opened));
+        // The first page is never held back. The others are, by most phone browsers; and the Android app cannot see what the browser did with them.
+        if (pages.length > 1 && opened.slice(1).some((o) => o !== true)) await ctx.openRest(pages.map((p, i) => ({ url: p.url, label: p.label, meta: p.meta, opened: i === 0 || opened[i] !== false })));
         return;
       }
       await follow(r.choose[pick]);

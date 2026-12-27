@@ -78,10 +78,14 @@ export function createGithubProvider({
     } catch (e) { log(`${method} ${new URL(url).pathname.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')} failed to send: ${e?.name}: ${e?.message}`); throw new NetworkUnavailable(e); }
     let json = null;
     try { json = await res.json(); } catch { /* no body */ }
-    log(`${method} ${new URL(url).pathname.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')} ${extra.Accept ? `accept=${extra.Accept} ` : ''}-> ${res.status}${json && !Array.isArray(json) ? ` type=${json.type} encoding=${json.encoding} size=${json.size} content=${typeof json.content === 'string' ? json.content.length : '-'}` : ''}`);
+    log(`${method} ${new URL(url).pathname.replace(/^.*\/repos\/[^/]+\/[^/]+/, '')} ${extra.Accept ? `accept=${extra.Accept} ` : ''}-> ${res.status}${json && !Array.isArray(json) ? ` type=${json.type} encoding=${json.encoding} size=${json.size} content=${typeof json.content === 'string' ? json.content.length : '-'}` : ''}${res.status >= 400 && json?.message ? ` message=${JSON.stringify(json.message)}` : ''}`);
     return { status: res.status, json, etag: res.headers?.get?.('ETag') ?? undefined };
   }
-  const fail = (r) => new GithubError(r.status, r.json?.message ?? 'request failed');
+  // GitHub answers 403 with these words when the token has the repository but not the permission.
+  const fail = (r) => new GithubError(r.status, r.status === 403 && /not accessible by personal access token/i.test(r.json?.message ?? '')
+    ? `the token lacks the permission for this in ${owner}/${repo}. On GitHub, give its Contents permission the access Read and write` : r.json?.message ?? 'request failed');
+  /** A private repository the token was not given answers as one that does not exist. */
+  const noRepository = () => new GithubError(404, `the repository ${owner}/${repo} was not found. Check its name, and on GitHub that the token's Repository access includes it`);
 
   /** `etag` is the ETag of a copy already held: the server answers 304 when it is still current, and `{ notModified: true }` comes back. */
   async function getFile(path, { etag, ref = branch } = {}) {
@@ -132,7 +136,8 @@ export function createGithubProvider({
   }
 
   const conflict = (cur) => ({ ok: false, conflict: { theirs: cur?.text ?? null, theirsVersion: cur?.version ?? null } });
-  const repoExists = async () => (await call('GET', repoUrl)).status === 200;
+  /** Whether the repository answers; an error that says the token cannot see it is thrown. */
+  const repoExists = async () => { const { status } = await call('GET', repoUrl); if (status === 404) throw noRepository(); return status === 200; };
 
   /** The commits of the branch that touched `path`, newest first, a page of `limit` at a time: [{ sha, subject, date }]. */
   async function commits(path, { limit = 30, page = 1 } = {}) {
@@ -175,7 +180,7 @@ export function createGithubProvider({
   async function isEmpty() {
     const r = await call('GET', `${repoUrl}/branches?per_page=1`);
     if (r.status === 409) return true;
-    if (r.status === 404) throw new GithubError(404, `the repository ${owner}/${repo} was not found, or the token cannot read it`);
+    if (r.status === 404) throw noRepository();
     if (r.status !== 200) throw fail(r);
     return r.json.length === 0;
   }
@@ -210,7 +215,7 @@ export function createGithubProvider({
       if (r.status === 404 || r.status === 409 || r.status === 422) {
         const cur = await getFile(path);
         if (cur && cur.version !== baseVersion) return conflict(cur);
-        if (!cur && !creating && await repoExists()) return conflict(null);
+        if (!cur && (await repoExists()) && !creating) return conflict(null);
       }
       throw fail(r);
     },
@@ -223,6 +228,7 @@ export function createGithubProvider({
         const head = await call('GET', `${contentsUrl(path)}?ref=${encodeURIComponent(branch)}`);
         if (head.status === 200) return { ok: false, exists: true };
       }
+      if (r.status === 404) await repoExists();
       throw fail(r);
     },
 

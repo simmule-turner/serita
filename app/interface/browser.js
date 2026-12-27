@@ -104,7 +104,10 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
       async cancel() { need('notify'); },
     },
 
-    links: { async open(url) { need('links'); env.open(url, '_blank', 'noopener'); } },
+    links: {
+      /** Opens a web address in a new page. False when the browser held it back, which it says only when asked for the page itself; the page is then cut off from this one. */
+      async open(url) { need('links'); const page = env.open(url, '_blank'); if (page) page.opener = null; return Boolean(page); },
+    },
 
     clipboard: {
       async read() { need('clipboard'); return env.navigator.clipboard.readText(); },

@@ -263,3 +263,27 @@ test('github: a repository the token cannot see is said so, not called a missing
   const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'main', getToken: async () => 'tok', fetch: gh.fetch });
   await assert.rejects(p.entries(), /the repository o\/r was not found/);
 });
+
+test('github: a save to a repository the token was not given says what to check, and the log has GitHub\'s words', async () => {
+  const lines = [];
+  const fetch = async () => ({ status: 404, json: async () => ({ message: 'Not Found' }) });
+  const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'main', getToken: async () => 'tok', fetch, log: (t) => lines.push(t) });
+  const hint = (e) => e instanceof GithubError && e.status === 404 && /the repository o\/r was not found\. Check its name, and on GitHub that the token's Repository access includes it/.test(e.message);
+  await assert.rejects(p.write('a.org', 'x'), hint);
+  await assert.rejects(p.write('a.org', 'x', { baseVersion: 'v' }), hint);
+  await assert.rejects(p.writeBytes('a.png', new Blob(['x'])), hint);
+  await assert.rejects(p.entries(), hint);
+  assert.ok(lines.every((l) => l.endsWith('message="Not Found"')), lines[0]);
+});
+
+test('github: a token that may only read is told which permission it needs', async () => {
+  const fetch = async () => ({ status: 403, json: async () => ({ message: 'Resource not accessible by personal access token' }) });
+  const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'main', getToken: async () => 'tok', fetch });
+  await assert.rejects(p.write('a.org', 'x'), (e) => e.status === 403 && /Contents permission the access Read and write/.test(e.message));
+});
+
+test('github: an existing repository with no such branch keeps GitHub\'s own message', async () => {
+  const fetch = async (url) => (/\/repos\/o\/r$/.test(url) ? { status: 200, json: async () => ({}) } : { status: 404, json: async () => ({ message: 'Branch gone not found' }) });
+  const p = createGithubProvider({ owner: 'o', repo: 'r', branch: 'gone', getToken: async () => 'tok', fetch });
+  await assert.rejects(p.write('a.org', 'x'), /Branch gone not found/);
+});

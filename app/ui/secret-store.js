@@ -10,6 +10,10 @@ export function browserSecrets(store) {
     all: () => { const raw = store.getItem(SECRETS_ITEM); return raw === null ? {} : JSON.parse(raw); },
     set: (map) => store.setItem(SECRETS_ITEM, JSON.stringify(map)),
     stored: async () => {},
+    where: () => 'browser storage',
+    key: async () => null,
+    read: null,
+    moved: false,
     problem: null,
   };
 }
@@ -23,6 +27,8 @@ export async function shellSecrets({ call, store }) {
   let map = {};
   let readable = true;
   let problem = null;
+  let read = 'nothing was kept';
+  let moved = false;
   let last = Promise.resolve();
   const write = async (next) => {
     const text = JSON.stringify(next);
@@ -31,16 +37,18 @@ export async function shellSecrets({ call, store }) {
   };
   try {
     const r = await call('secrets.read');
-    if (r.text !== null) map = JSON.parse(r.text);
-    else if (r.lost) problem = 'The saved token and passwords can no longer be read on this phone. Enter them again in Settings';
+    if (r.text !== null) { map = JSON.parse(r.text); read = 'yes'; }
+    else if (r.lost) read = 'no: the key does not open it';
+    if (r.lost) problem = 'The saved token and passwords can no longer be read on this phone. Enter them again in Settings';
   } catch (e) {
+    read = `no: ${e.message}`;
     readable = false; // what is there is unknown, so nothing may be written over it
     problem = `The saved token and passwords could not be read: ${e.message}`;
   }
   const old = store.getItem(SECRETS_ITEM);
   if (readable && old !== null) {
     map = { ...JSON.parse(old), ...map };
-    try { await write(map); store.removeItem(SECRETS_ITEM); problem = null; } catch (e) { problem = `The token and passwords could not be moved to the phone's secure storage: ${e.message}`; }
+    try { await write(map); store.removeItem(SECRETS_ITEM); problem = null; moved = true; } catch (e) { problem = `The token and passwords could not be moved to the phone's secure storage: ${e.message}`; }
   }
   return {
     all: () => ({ ...map }),
@@ -52,6 +60,12 @@ export async function shellSecrets({ call, store }) {
       last.catch(() => {}); // stored() reports it
     },
     stored: () => last,
+    /** Where they are now; private storage only while an earlier version's copy could not be moved. */
+    where: () => (store.getItem(SECRETS_ITEM) === null ? 'keystore' : 'private storage'),
+    /** What holds the key, as the phone says: secure hardware, or software. */
+    key: async () => (await call('secrets.info')).key,
+    read,
+    moved,
     problem,
   };
 }

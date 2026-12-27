@@ -5,6 +5,7 @@ import { createBrowserInterface } from './interface/browser.js';
 import { connectBridge } from './interface/bridge.js';
 import { createNativeInterface } from './interface/native.js';
 import { browserSecrets, shellSecrets } from './ui/secret-store.js';
+import { startupReport } from './ui/startup-report.js';
 import { MANUALS } from '../core/manuals.js';
 import { createSession, ReadOnlyError } from './ui/session.js';
 import { moveMarker } from '../core/textchange.js';
@@ -610,6 +611,19 @@ function askInSheet(title, fields, help = null) {
 }
 
 /** A list to pick from by tapping or by typing: the field keeps the items that hold every word typed, RET takes the marked one, and the arrows, C-n and C-p move the mark. `more` stays below the list. The field takes the focus only from another field, so the on-screen keyboard stays as it was; a key pressed on a real keyboard goes to it. */
+/** After All links: the web pages that may not have opened, since a browser may allow one new page for a tap. A tap opens one and marks it; the sheet stays. */
+function openRestSheet(rows) {
+  return panel((sheet) => {
+    put(sheet, h('h2', {}, 'Open the other links'), h('div', { class: 'list' }, rows.map((r) => {
+      const meta = h('span', { class: 'meta' });
+      const row = h('button', { class: 'item', onclick: () => { app.links.open(r.url).catch(failure); mark(); } }, h('span', {}, r.label), meta);
+      const mark = () => { row.classList.add('dim'); meta.textContent = 'opened ✓'; };
+      if (r.opened) mark(); else meta.textContent = r.meta;
+      return row;
+    })));
+  });
+}
+
 function chooseTyped(title, items, more = [], { free = false } = {}) { // `free`: RET takes a text that is not in the list, as { typed }
   const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
   return panel((sheet, close) => {
@@ -2631,6 +2645,13 @@ const FIELDS = {
   webdav: { title: 'WebDAV', fields: [['webdav.url', 'Server address', false], ['webdav.username', 'User name', false]], secret: ['webdav.password', 'Password'] },
 };
 
+/** What each place for the token and passwords means, under the field that names it. */
+const SECRETS_NOTE = {
+  keystore: 'Encrypted with a key that only this phone holds.',
+  'private storage': 'Not encrypted yet. Serita tries again to move it to the keystore when it next starts.',
+  'browser storage': 'Stored in this browser, on this device only.',
+};
+
 async function setup(p) {
   const def = FIELDS[p];
   const cur = config.settings();
@@ -2640,8 +2661,8 @@ async function setup(p) {
     const secret = h('input', { type: 'password', placeholder: hasSecret ? 'Unchanged' : '', autocomplete: 'off', 'aria-label': def.secret[1] });
     put(sheet, h('h2', {}, def.title),
       ...inputs.map(([key, input], i) => h('div', {}, h('label', {}, def.fields[i][1]), input)),
-      h('div', {}, h('label', {}, def.secret[1]), secret),
-      h('p', {}, bridge ? `The ${def.secret[1].toLowerCase()} is kept in this phone's secure storage.` : 'Stored in this browser, on this device only.'),
+      h('div', {}, h('label', {}, `${def.secret[1]} [${vault.where()}]`), secret),
+      h('p', {}, SECRETS_NOTE[vault.where()]),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
@@ -2742,7 +2763,7 @@ async function syncingSheet() {
     syncing.resume();
   };
   await panel((sheet, close) => {
-    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass));
+    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, `Password [${vault.where()}]`), pass));
     const box = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
@@ -2809,7 +2830,7 @@ async function settings() {
         bridge
           ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
           : h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
-        h('p', { class: 'note' }, bridge ? 'Tokens and passwords are kept in this phone\'s secure storage.' : 'Tokens and passwords are stored on this device.'));
+        h('p', { class: 'note' }, `Tokens and passwords: [${vault.where()}]`));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
       const fill = () => {
@@ -7919,7 +7940,8 @@ const links = createLinkCommands({
   pickFile: () => askText({ prompt: 'File:', title: 'Link to a file', help: 'The name of the file, for example notes.org or ../other/notes.org.', ok: 'Next' }),
   visit: (name) => visitFile(name),
   orgFiles: async () => (await loadAgendaFolders(), await Promise.all(agendaFileNames().map(async (n) => { try { const f = await app.storage.read(n); return f ? { name: n, text: f.text } : null; } catch { return null; } }))).filter(Boolean),
-  openUrl: (u) => { app.links.open(u).catch(failure); },
+  openUrl: (u) => app.links.open(u).catch((e) => { failure(e); return false; }),
+  openRest: (rows) => openRestSheet(rows),
   sparse: (re) => sparse('regexp', re),
   setting: (k) => setting(k),
   attachment: (line, path) => attach.followLink(line, path),
@@ -10831,7 +10853,7 @@ async function commandPalette(held = holdGod()) {
   const text = viewMode() === 'text';
   const given = arg === null ? NO_ARG : givenArg;
   const entries = text ? PALETTE : PALETTE.filter((e) => e.outline);
-  const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name));
+  const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name, e.label.replace(/ /g, '-'))); // SPC in M-x types the hyphen of a command name, so "open link" arrives as open-link
   let entry;
   if (text) {
     const name = await kmAnswer(() => mini.ask({ prompt: argLabel(given) ? `${argLabel(given)} M-x` : 'M-x', historyKey: 'M-x', require: true, wordComplete: true,
@@ -11796,6 +11818,26 @@ editor.addEventListener('keydown', (e) => {
 function klog(...parts) { dlog(parts.join(' '), 'key'); }
 
 /** Settings, Debug: the debug log, off until turned on; Show picks the kind of line. */
+/** How this start went, for Settings, Debug, Show Startup; kept only while the app is open. */
+const startup = { readyMs: null, kept: 0, opened: 0, skipped: [] };
+async function startupLines() {
+  const s = config.settings();
+  const secrets = config.secrets();
+  const saying = async (f) => { try { return await f(); } catch (e) { return `not known: ${e.message}`; } }; // a report is most needed when something fails
+  let unsent = 0;
+  for (const p of ['github', 'webdav']) if (providers[p]) unsent += (await providers[p].pending()).length;
+  return startupReport({
+    version: VERSION, shell: bridge?.info.version ?? null, agent: navigator.userAgent,
+    worker: bridge ? null : navigator.serviceWorker?.controller ? 'yes' : 'no',
+    started: new Date(performance.timeOrigin), readyMs: startup.readyMs,
+    theme: theme(), dark: document.documentElement.dataset.theme === 'dark', view: newView(), emacsKeys: emacsKeys(),
+    capabilities: app.capabilities(), changed: Object.keys(s),
+    init: { files: initResult.files ?? [], settings: Object.keys(initResult.settings ?? {}).length, at: initResult.at },
+    storage: { files: await saying(async () => (await providers.local.list()).length), github: config.githubReady() ? `${s['github.owner']}/${s['github.repo']}, ${s['github.branch'] || 'main'}` : null, webdav: config.webdavReady() ? s['webdav.url'] : null, unsent, online: navigator.onLine },
+    tabs: startup,
+    secrets: { where: vault.where(), read: vault.read, moved: vault.moved, problem: vault.problem, key: await saying(() => vault.key()), saved: { 'GitHub token': !!secrets['github.token'], 'WebDAV password': !!secrets['webdav.password'], 'Syncing password': !!secrets['sync.password'] } },
+  });
+}
 let debugShow = 'all';
 let debugCount = 100;
 
@@ -11837,25 +11879,27 @@ function layerCheck() {
 }
 
 async function debugging(back) {
-  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub']];
+  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub'], ['startup', 'Startup']];
   const COUNTS = [25, 50, 100, 300];
-  const shown = () => [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)];
+  let started = []; // Startup is made when it is chosen; it is not part of All, which holds what was recorded
+  const shown = () => (debugShow === 'startup' ? started : [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)]);
   const pick = (label, options, value, act) => {
     const sel = h('select', { 'aria-label': label, onchange: () => close_(`${act}-${sel.value}`) }, ...options.map(([v, text]) => h('option', { value: String(v), ...(String(v) === String(value) ? { selected: '' } : {}) }, text)));
     return h('div', {}, h('label', {}, label), sel);
   };
   let close_;
   for (;;) {
+    if (debugShow === 'startup') started = await startupLines();
     const act = await panel((sheet, close) => {
       close_ = close;
       const log = h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)');
-      requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+      if (debugShow !== 'startup') requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
       put(sheet, h('h2', {}, 'Debug'),
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record debug log'), h('span', { class: 'meta' }, debugLogOn() ? 'On' : 'Off'))),
-        h('p', {}, debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
+        h('p', {}, debugShow === 'startup' ? 'How this start went. It is made when you look and is not recorded; it never holds a token or password.' : debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { disabled: !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { disabled: debugShow === 'startup' || !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;
@@ -12274,6 +12318,7 @@ async function startSession() {
   let saved = null;
   try { saved = restoreOn() ? JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') : null; } catch (e) { failure(e); }
   const r = saved ? await session.restore(saved) : { opened: 0, skipped: [] };
+  Object.assign(startup, { readyMs: performance.now(), kept: r.opened + r.skipped.length, opened: r.opened, skipped: r.skipped });
   if (r.opened === 0) {
     // The first time the app opens, the examples are offered.
     let first = false;

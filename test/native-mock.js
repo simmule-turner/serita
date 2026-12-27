@@ -111,6 +111,7 @@ export function createMockShell(opts = {}) {
     'notify.schedule': ({ id, at, title, body, alarm }) => { log.notifications.set(id, { at, title, body, ...(alarm ? { alarm } : {}) }); return null; },
     'notify.cancel': ({ id }) => { log.notifications.delete(id); return null; },
     'secrets.read': () => ({ text: vault.lost ? null : vault.text, lost: vault.lost }),
+    'secrets.info': () => ({ key: vault.text === null ? null : 'secure hardware' }),
     'secrets.write': ({ text }) => { if (vault.fails) fail('error', 'no room'); vault.text = text; vault.lost = false; return null; },
     'intents.take': () => incoming.splice(0),
     'links.open': ({ url }) => { log.links.push(url); return null; },

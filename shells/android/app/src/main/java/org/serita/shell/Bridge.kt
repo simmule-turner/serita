@@ -23,6 +23,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private val notifier = Notifier(activity)
     private val secrets = Secrets(activity.noBackupFilesDir)
     private val incoming = ArrayList<JSONObject>()
+    private var lastLink = -LINK_GAP_MS // when a link was last handed on; the worker thread only
 
     /**
      * The WebView gives this object to every frame of the page, including the sandboxed preview frame that runs the script of an exported
@@ -68,6 +69,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null, a.optBoolean("alarm")); "null" }
         "notify.cancel" -> { notifier.cancel(a.getString("id")); "null" }
         "secrets.read" -> secrets.read().let { JSONObject().put("text", it.text ?: JSONObject.NULL).put("lost", it.lost) }.toString()
+        "secrets.info" -> JSONObject().put("key", secrets.holder() ?: JSONObject.NULL).toString()
         "secrets.write" -> { secrets.write(a.getString("text")); "null" }
         "intents.take" -> take().toString()
         "links.open" -> { openLink(a.getString("url")); "null" }
@@ -117,7 +119,12 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         val uri = Uri.parse(url)
         // the page sends only these; a file:, content: or intent: address is never opened from here
         if ((uri.scheme ?: "").lowercase() !in LINK_SCHEMES) throw BridgeError("error", "not a link this app opens: $url")
-        try { onMain { activity.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        // Several links opened at once (All links) go one after the other, each asking for a tab of its own: a browser that is still starting takes only one.
+        val wait = lastLink + LINK_GAP_MS - android.os.SystemClock.elapsedRealtime()
+        if (wait > 0) Thread.sleep(wait)
+        lastLink = android.os.SystemClock.elapsedRealtime()
+        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(android.provider.Browser.EXTRA_CREATE_NEW_TAB, true)
+        try { onMain { activity.startActivity(intent) } }
         catch (e: android.content.ActivityNotFoundException) { throw BridgeError("error", "No app on this phone opens ${uri.scheme}: links") }
     }
 
@@ -155,6 +162,7 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
     private fun await(start: ((Intent?) -> Unit) -> Unit): Intent? = Companion.await(activity, start)
 
     companion object {
+        private const val LINK_GAP_MS = 1000L
         private val LINK_SCHEMES = setOf("http", "https", "ftp", "news", "irc", "mailto")
 
         /** Starts something on the main thread and waits, on the calling worker thread, for the answer it passes to `done`. */

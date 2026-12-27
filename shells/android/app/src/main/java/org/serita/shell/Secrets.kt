@@ -1,6 +1,8 @@
 package org.serita.shell
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import java.io.File
 import java.security.GeneralSecurityException
@@ -8,6 +10,7 @@ import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 /**
@@ -37,6 +40,15 @@ class Secrets(dir: File) {
         val bytes = try { seal(key() ?: newKey(), text) } catch (e: GeneralSecurityException) { seal(newKey(), text) }
         fresh.outputStream().use { it.write(bytes); it.fd.sync() }
         if (!fresh.renameTo(file)) throw BridgeError("error", "the phone could not replace its file of saved passwords")
+    }
+
+    /** What holds the key, as the phone reports it; null when there is no key yet. */
+    fun holder(): String? {
+        val key = key() ?: return null
+        val info = SecretKeyFactory.getInstance(key.algorithm, STORE).getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        @Suppress("DEPRECATION")
+        val hardware = if (Build.VERSION.SDK_INT >= 31) info.securityLevel != KeyProperties.SECURITY_LEVEL_SOFTWARE && info.securityLevel != KeyProperties.SECURITY_LEVEL_UNKNOWN else info.isInsideSecureHardware
+        return if (hardware) "secure hardware" else "software"
     }
 
     private fun seal(key: SecretKey, text: String): ByteArray {

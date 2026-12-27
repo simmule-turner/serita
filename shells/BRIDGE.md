@@ -20,9 +20,10 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `notify.schedule` | `id`, `at` (ms), `title`, `body?` | null; the same id replaces the earlier one; survives a restart of the phone |
 | `notify.cancel` | `id` | null |
 | `secrets.read` | | `{text, lost}`: the one text kept by `secrets.write`, or null when there is none. `lost` is true when something is kept but the phone's key no longer opens it. The page keeps its tokens and passwords here, as JSON. |
+| `secrets.info` | | `{key}`: what holds the key, `secure hardware` or `software`; null when there is no key yet |
 | `secrets.write` | `text` | null; replaces the text. It is kept in a file encrypted (AES-256-GCM) with a key that the phone's Keystore made and holds, outside backups. |
 | `intents.take` | | `[{kind: "open", path}, {kind: "share", text}]`: what other apps handed to the shell since the last call, oldest first, and the queue is emptied. `open` is a file another app opened with Serita ("Open with"); its `path` is a picked file, as from `fs.pickFile`. `share` is text shared to Serita. |
-| `links.open` | `url` | null |
+| `links.open` | `url` | null. Links asked for together are handed on a second apart, each asking the browser for a new tab. |
 | `clipboard.read` / `clipboard.write` | `text` | `{text}` / null |
 | `files.openBytes` | `name`, `base64` | null: shows the file in the phone's own viewer for its type (a one-time read grant on a cached copy); an error when no app opens it |
 | `files.saveBytes` | `name`, `base64` | `{saved: boolean}`: the file chooser to save a file the page made (an export, a plot, an attachment); false when the user backs out |

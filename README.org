@@ -37,6 +37,8 @@ With your files in a GitHub repository, every device opens the same ones, and ea
    |--------------+---------------------------------------------------|
 7. Tap Save. Then open a file and tap Files, Save as, Change, GitHub, type a name such as ~notes.org~, and tap Save.
 
+For another repository later, first add it to the token: on GitHub, open the token under Fine-grained tokens, tap Edit, and add the repository under Repository access. Without that, Serita says the repository was not found.
+
 Do the same from step 6 on your other devices. When the token expires, generate a new one and type it in the same field; your files stay as they are.
 
 For a WebDAV server, tap Menu, Settings, WebDAV and enter the full address of the folder (it starts with https://), your user name and a password; use an app password if your server makes them. The server must allow requests from the app's address; Syncing lists what it needs.
@@ -381,7 +383,7 @@ C-c " g plots the table, or tap a cell, then Plot. The chart opens in a sheet, a
 |-----------+-------------------------------------------------|
 
 ** Links, footnotes and emphasis
-C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
+C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn; a phone's browser may open only the first web page, and the others then stay in a list, a tap for each); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
 
 |------------------------------------+-----------------------------------|
 | Link                               | Goes to                           |
@@ -2196,7 +2198,7 @@ A message in the echo area stays until the next command or a tap on its line; an
 In the Outline view, the same questions are touch dialogs. Menu, then Commands, lists the commands that work without a cursor, with their Emacs names and keys; type to narrow the list. The row at the bottom gives the next command a universal argument (see below).
 
 ** Settings
-Menu, then Settings, sets up GitHub, WebDAV (see Keep files in GitHub for both) and Syncing. They are kept in this browser, on this device; the Android app keeps the token and passwords in the phone's secure storage. Each of these sheets ends in ‹ Settings (back, nothing saved), Reset and Save; the × leaves without saving.
+Menu, then Settings, sets up GitHub, WebDAV (see Keep files in GitHub for both) and Syncing. They are kept in this browser, on this device; the Android app keeps the token and passwords in the phone's Keystore. The tag beside a token or password says where it is: ~[keystore]~, ~[browser storage]~, or ~[private storage]~ while the Android app has not been able to move it to the Keystore. Each of these sheets ends in ‹ Settings (back, nothing saved), Reset and Save; the × leaves without saving.
 
 The search field at the top of Settings finds any setting, whichever screen it is on: type part of its name, its Emacs variable (~org-log~, ~org-tags-column~) or a related word (shift arrow). Tap a result to change it there; you return to the results.
 
@@ -2466,14 +2468,17 @@ Where a file shows a Before and an After, the After is what Serita writes for th
 
 ** Debug
 Menu, Debug, Record debug log keeps what the app does while it is on. Turn it on, do the thing that fails, then open Debug again.
-|--------+---------------------------------------------|
-| Log    | Holds                                       |
-|--------+---------------------------------------------|
-| Keys   | what the keyboard sent, and the key it made |
-| Export | what an export did, and what stopped it     |
-| Sync   | each request and the server's answer        |
-| GitHub | each request and answer, never the token    |
-|--------+---------------------------------------------|
+|---------+-------------------------------------------------------------------------------------|
+| Log     | Holds                                                                               |
+|---------+-------------------------------------------------------------------------------------|
+| Keys    | what the keyboard sent, and the key it made                                         |
+| Export  | what an export did, and what stopped it                                             |
+| Sync    | each request and the server's answer                                                |
+| GitHub  | each request and answer, never the token                                            |
+| Startup | how this start went: versions, settings, storage, tabs, and where the token is kept |
+|---------+-------------------------------------------------------------------------------------|
+
+Startup needs no recording: it is made when you look. It never holds a token or password, but it does name your repository and server.
 
 The log keeps the newest 300 lines of each kind, also after a restart. Show and Last lines pick what to see, Copy copies it and Clear empties the log. It is off, and collects nothing, until you turn it on.
 

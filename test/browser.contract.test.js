@@ -32,11 +32,14 @@ test('browser: capabilities follow what the environment has', () => {
   assert.equal(some.clipboard.available, true);
 });
 
-test('browser: links open in a new tab without an opener', async () => {
-  const calls = [];
-  const i = createBrowserInterface({ providers: { local: local() }, env: { open: (...a) => calls.push(a) } });
-  await i.links.open('https://example.com');
-  assert.deepEqual(calls, [['https://example.com', '_blank', 'noopener']]);
+test('browser: links open in a new tab without an opener, and say whether the browser let them', async () => {
+  const calls = []; let page = { opener: 'this page' };
+  const app = createBrowserInterface({ providers: { local: createLocalProvider(createMemoryKv()) }, env: { open: (...a) => { calls.push(a); return page; } } });
+  assert.equal(await app.links.open('https://example.com'), true);
+  assert.deepEqual(calls, [['https://example.com', '_blank']]);
+  assert.equal(page.opener, null);
+  page = null;
+  assert.equal(await app.links.open('https://example.org'), false);
 });
 
 test('browser: save hands the file to a download link', async () => {
