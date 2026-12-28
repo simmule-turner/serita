@@ -56,7 +56,7 @@ const topSheet = (page) => page.evaluate(() => {
   const s = [...document.querySelectorAll('#layer .sheet')].pop();
   if (!s) return null;
   const bs = [...s.querySelectorAll('button')].filter((b) => b.offsetParent !== null);
-  return { off: bs.map((b) => b.disabled), title: s.getAttribute('aria-label'), labels: bs.map((b) => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 40)), n: document.querySelectorAll('#layer .sheet').length };
+  return { selected: bs.filter((b) => b.getAttribute('aria-selected') === 'true').map((b) => b.textContent.trim().slice(0, 40)), off: bs.map((b) => b.disabled), title: s.getAttribute('aria-label'), labels: bs.map((b) => (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 40)), n: document.querySelectorAll('#layer .sheet').length };
 });
 const world = (page) => page.evaluate(() => JSON.stringify([document.getElementById('layer').innerHTML.length, document.getElementById('layer').textContent, document.getElementById('message').textContent,
   document.getElementById('editor').value, document.getElementById('modeline').textContent, document.getElementById('changebar').textContent, document.getElementById('tabs').textContent,
@@ -137,7 +137,7 @@ async function replay(context, path) {
   return page;
 }
 
-// Buttons that rightly leave the screen as it is: the view, day or month that already shows, and a choice that opens the browser's own file picker.
+// Buttons that rightly leave the screen as it is: the view, day or month that already shows, and a choice that opens the browser's own file picker. A tab that is selected already is known by its aria-selected.
 const still = (title, label) => (title === 'Agenda' && ['Week', 'Today'].includes(label)) || (title === 'Calendar' && ['Today', String(new Date().getDate())].includes(label)) || (title === 'Import' && /\.ics\)$/.test(label));
 const t0 = Date.now();
 /** One path: goes to its last sheet, taps the last button and looks at what came of it. */
@@ -155,7 +155,7 @@ async function visit(context, path) {
   for (const e of page.errors) note('ERROR', where, e.slice(0, 200));
   const after = await world(page), sheet = await topSheet(page);
   const last = path[path.length - 1];
-  if (before === after && !last.root && !still(sheetBefore?.title, last.label)) { const k = `${sheetBefore?.title}|${last.label}`; if (!dead.has(k)) { dead.add(k); note('DEAD', where, `"${last.label}" in "${sheetBefore?.title}" changed nothing`); } }
+  if (before === after && !last.root && !sheetBefore?.selected.includes(last.label) && !still(sheetBefore?.title, last.label)) { const k = `${sheetBefore?.title}|${last.label}`; if (!dead.has(k)) { dead.add(k); note('DEAD', where, `"${last.label}" in "${sheetBefore?.title}" changed nothing`); } }
   if (!sheet) return;
   const sig = `${sheet.title}|${sheet.labels.join(',')}`;
   if (seen.has(sig)) return;

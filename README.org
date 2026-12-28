@@ -2569,6 +2569,8 @@ Immediate has two reports. They are made when you tap them and are not kept:
 
 Startup never holds a token or password, but it does name your repository and server.
 
+Wrap lines, above the text in both parts, folds long lines to the width of the screen. Copy copies them as they were.
+
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. The heading of the Menu is the version you have; in the Android app the version of the Android part follows it, and an update is a new build that you install.
 

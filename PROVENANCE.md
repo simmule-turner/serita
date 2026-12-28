@@ -1089,3 +1089,10 @@ A separate repository holds questions (case files written by us) and results rec
 - Debug with Logging and Immediate: `app/main.js`, `app.css`, `app/ui/startup-report.js`, `README.org`, `core/manuals.js`, `examples/config.org`: our own code and words; the screens were chosen by the maintainer from mockups.
 - `test/browser/commands.mjs`, `test/browser/export.mjs`, `test/browser/layercheck.mjs`, `test/browser/startupreport.mjs`: our own tests.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.129 (Debug: wrapped lines, no flash)
+- Debug, Logging: one fixed description, and a scroll bar when there are more boxes: `app/ui/scrollbar.js` (new), `app/main.js`, `app.css`, `sw.js`, `test/browser/commands.mjs`, `test/browser/startupreport.mjs`: our own code and tests.
+- `test/browser/crawl.mjs`: a tab that is already selected is not a dead button; our own test.
+- Debug: no flash when Startup is chosen: `app/main.js`, `test/browser/startupreport.mjs`: our own code and test.
+- Debug, Wrap lines: `app/main.js`, `app/ui/config.js`, `app.css`, `README.org`, `core/manuals.js`, `examples/config.org`: our own code and words; the screens were chosen by the maintainer from mockups.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

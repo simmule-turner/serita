@@ -35,6 +35,7 @@ import { blockedBy, isBlockedEntry } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
 import { openClocks } from '../core/clock-resolve.js';
 import { createClockAway } from './ui/clockaway.js';
+import { withScrollbar } from './ui/scrollbar.js';
 import { agendaClockReport, dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
 import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
@@ -325,8 +326,9 @@ const fillColumn = () => { const n = Number(setting('fill-column')); return Numb
 /** Where tags go when an edit changes a heading: the tags column, or where they are when org-auto-align-tags is nil. */
 const tagsColumn = () => (setting('org-auto-align-tags') === 'nil' ? KEEP_TAGS : fixedTagsColumn());
 const fixedTagsColumn = () => { const n = Number(setting('org.tagsColumn')); return Number.isInteger(n) && setting('org.tagsColumn') !== undefined && setting('org.tagsColumn') !== '' ? n : DEFAULT_TAGS_COLUMN; };
-/** The logs there are to record: [kind, label, what it records], by label. */
-const LOGS = [['export', 'Export', 'exports'], ['github', 'GitHub', 'GitHub requests'], ['key', 'Keys', 'keys'], ['sync', 'Sync', 'syncing']];
+const debugWraps = () => setting('view.debugWrap') !== 'false'; // on until it is taken away: most lines are wider than a phone
+/** The logs there are to record: [kind, label], by label. */
+const LOGS = [['export', 'Export'], ['github', 'GitHub'], ['key', 'Keys'], ['sync', 'Sync']];
 /** The kinds being recorded: view.debugLog names them, and true stands for all. None until a box is ticked. */
 const logsOn = () => { const v = setting('view.debugLog') ?? ''; return v === 'true' ? LOGS.map(([k]) => k) : LOGS.map(([k]) => k).filter((k) => v.split(' ').includes(k)); };
 const beepOn = () => setting('view.beep') !== 'false';
@@ -12075,6 +12077,7 @@ async function startupLines() {
   });
 }
 let debugTab = 'logging';
+let ticksTop = 0; // how far the boxes of Logging are scrolled: ticking one draws the sheet again
 let debugCheck = null; // 'layers' or 'startup', the one looked at last
 let debugCount = 100;
 
@@ -12117,31 +12120,32 @@ function layerCheck() {
 
 async function debugging(back) {
   const COUNTS = [25, 50, 100, 300];
+  let started = null; // the Startup report, made while the sheet before it is still there: without a sheet for even a moment, the screen flashes
   const CHECKS = { layers: 'Whether the text and the colors drawn over it line up. Made when you look, never recorded.', startup: 'How this start went. Made when you look, never recorded, and without tokens or passwords.' };
-  const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
   for (;;) {
     const logging = debugTab === 'logging';
     const on = logsOn();
     let lines;
     if (logging) lines = debugLines.slice(-debugCount).map((l) => l.line);
-    else if (debugCheck === 'layers') { layerCheck(); lines = layerReport; } else lines = debugCheck === 'startup' ? await startupLines() : [];
+    else if (debugCheck === 'layers') { layerCheck(); lines = layerReport; } else lines = debugCheck === 'startup' ? started ?? await startupLines() : [];
+    started = null;
     const act = await panel((sheet, close) => {
-      const log = h('pre', { class: `debuglogtext${logging ? '' : ' tall'}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
+      const log = h('pre', { class: `debuglogtext${logging ? '' : ' tall'}${debugWraps() ? ' wraps' : ''}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
       if (logging) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
-      const tab = (name, label) => h('button', { role: 'tab', 'aria-selected': String(debugTab === name), onclick: () => close(`tab-${name}`) }, label);
-      const check = (name, label) => h('button', { 'aria-pressed': String(debugCheck === name), onclick: () => close(`check-${name}`) }, label);
+      const go = async (act, startup) => { if (startup) started = await startupLines(); if (sheet.isConnected) close(act); };
+      const wrap = h('input', { type: 'checkbox', ...(debugWraps() ? { checked: '' } : {}), onchange: () => { config.update({ settings: { 'view.debugWrap': wrap.checked ? '' : 'false' } }); log.classList.toggle('wraps', wrap.checked); if (logging) log.scrollTop = log.scrollHeight; } });
+      const tab = (name, label) => h('button', { role: 'tab', 'aria-selected': String(debugTab === name), onclick: () => go(`tab-${name}`, name === 'immediate' && debugCheck === 'startup') }, label);
+      const check = (name, label) => h('button', { 'aria-pressed': String(debugCheck === name), onclick: () => go(`check-${name}`, name === 'startup') }, label);
       const count = h('select', { 'aria-label': 'Last lines', onchange: () => close(`count-${count.value}`) }, ...COUNTS.map((n) => h('option', { value: String(n), ...(n === debugCount ? { selected: '' } : {}) }, String(n))));
-      const names = LOGS.filter(([k]) => on.includes(k)).map(([, , what]) => what);
-      const note = !logging ? CHECKS[debugCheck] ?? 'These answer at once. Nothing is recorded.'
-        : names.length ? `Recording ${listed(names)}. Do the thing that fails, then come back here to copy the log.` : 'Records what you tick, from now on. Nothing is ticked, so nothing is recorded.';
+      const note = logging ? 'Ticking an item includes it in the log. Do the thing that fails, then come back here to copy the log.' : CHECKS[debugCheck] ?? 'These answer at once. Nothing is recorded.';
       const copy = h('button', { class: 'primary', disabled: !lines.length, onclick: async () => { try { await navigator.clipboard.writeText(lines.join('\n')); message(logging ? 'Copied the debug log' : 'Copied the report'); } catch { message('Could not copy to the clipboard', true); } } }, 'Copy');
       put(sheet, h('h2', {}, 'Debug'),
         h('div', { class: 'tabs2', role: 'tablist' }, tab('logging', 'Logging'), tab('immediate', 'Immediate')),
         h('p', { class: 'debugnote' }, note),
-        h('div', { class: 'pairs' }, ...(logging
-          ? LOGS.map(([k, label]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', ...(on.includes(k) ? { checked: '' } : {}), onchange: () => close(`log-${k}`) }), label))
-          : [check('layers', 'Layers'), check('startup', 'Startup')])),
-        logging ? h('div', { class: 'lastlines' }, h('span', {}, 'Last lines'), count) : null,
+        logging
+          ? withScrollbar(h('div', { class: 'pairs ticks' }, ...LOGS.map(([k, label]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', ...(on.includes(k) ? { checked: '' } : {}), onchange: () => close(`log-${k}`) }), label))), { top: ticksTop, moved: (y) => { ticksTop = y; } })
+          : h('div', { class: 'pairs' }, check('layers', 'Layers'), check('startup', 'Startup')),
+        h('div', { class: 'lastlines' }, h('label', { class: 'wrap' }, wrap, 'Wrap lines'), logging ? h('label', {}, 'Last lines', count) : null),
         log,
         h('div', { class: 'row' }, logging ? h('button', { disabled: !lines.length, onclick: () => close('clear') }, 'Clear') : null, copy),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);

@@ -27,14 +27,18 @@ ok(!text.includes('hunter2'), 'the password is not in it');
 ok(await sheet.getByRole('button', { name: 'Clear', exact: true }).count() === 0, 'there is nothing to clear');
 ok((await page.locator('.debuglogtext').evaluate((e) => e.scrollTop)) === 0, 'it opens at its top');
 await sheet.getByRole('button', { name: 'Copy', exact: true }).click(); await page.waitForTimeout(200);
-ok((await page.evaluate(() => navigator.clipboard.readText())) === text, 'Copy copies it');
+ok((await page.evaluate(() => navigator.clipboard.readText())) === text, 'Copy copies it, without the breaks of Wrap lines');
 ok((await page.evaluate(() => localStorage.getItem('serita.debugLog'))) === null, 'nothing was recorded');
+// no frame without a sheet while going from one to the other: that is a flash
+await page.evaluate(() => { window.bare = 0; const look = () => { if (!document.querySelector('.sheet')) window.bare++; requestAnimationFrame(look); }; look(); });
+for (const [role, name] of [['button', 'Layers'], ['button', 'Startup'], ['tab', 'Logging'], ['tab', 'Immediate']]) { await sheet.getByRole(role, { name, exact: true }).click(); await page.waitForTimeout(200); }
+ok(await page.evaluate(() => window.bare) === 0, `the sheet never leaves the screen (${await page.evaluate(() => window.bare)} frames)`);
 // a log that was on before the boxes: all four are ticked
 await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings')); s['view.debugLog'] = 'true'; localStorage.setItem('was', JSON.stringify(s)); });
 await page.addInitScript(() => { if (localStorage.getItem('was')) localStorage.setItem('serita.settings', localStorage.getItem('was')); });
 await page.reload(); await page.waitForSelector('.tab.current'); await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Debug', exact: true }).click();
 ok(await sheet.locator('.tick input:checked').count() === 4, 'a debug log that was on has every box ticked');
-await sheet.getByLabel('Sync').uncheck(); ok(await sheet.locator('.tick input:checked').count() === 3 && (await sheet.locator('.debugnote').textContent()).startsWith('Recording exports, GitHub requests and keys.'), 'and one can be taken away');
+await sheet.getByLabel('Sync').uncheck(); ok(await sheet.locator('.tick input:checked').count() === 3, 'and one can be taken away');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await close();
 process.exit(failed ? 1 : 0);

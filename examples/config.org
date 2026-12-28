@@ -25,6 +25,7 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - view.toolRowText, view.toolRowOutline :: the tool row in each view.
 - view.beep :: beep on errors (on).
 - view.godCard :: the card of next keys in god-mode (on).
+- view.debugWrap :: long lines in Debug wrap (on); ~false~ lets them run past the edge.
 - view.debugLog :: what the debug log records: any of ~export github key sync~, or ~true~ for all (nothing).
 - org.tagsColumn :: the column tags align to (-77).
 - session.restore :: reopen the files that were open (on).

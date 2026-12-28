@@ -114,7 +114,7 @@ ok(await mini().isVisible(), 'a letter typed after M-g is the key chord M-g g');
 await page.keyboard.press('Escape');
 
 // The debug log shows what the keyboard sends
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debug/).click(); await sheet.getByLabel('Keys').check(); ok((await sheet.locator('.debugnote').textContent()).startsWith('Recording keys. '), 'the note says what is recorded'); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debug/).click(); await sheet.getByLabel('Keys').check(); ok((await sheet.locator('.debugnote').textContent()).startsWith('Ticking an item includes it in the log.'), 'the note is the same whatever is ticked'); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await at('x\n', 1); await page.keyboard.press('Control+e');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Debug/).click(); 
 const logged = await page.locator('.debuglogtext').textContent();
@@ -168,8 +168,19 @@ await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debug/).click();
 ok((await sheet.locator('.tick').allTextContents()).join() === 'Export,GitHub,Keys,Sync' && (await sheet.locator('.tick input:checked').count()) === 0 && (await btn('Clear').count()) === 1 && (await btn('Copy').count()) === 1 && (await sheet.locator('.debuglogtext').count()) === 1 && (await sheet.getByLabel('Last lines').locator('option').count()) === 4, 'Logging has a box for each log and the number of lines');
+ok(!(await sheet.locator('.scrolltrack').isVisible()), 'the four boxes fit, so there is no scroll bar');
+const debugHeight = (await sheet.boundingBox()).height;
+await sheet.locator('.ticks').evaluate((g) => { for (let i = 0; i < 6; i++) g.append(g.firstChild.cloneNode(true)); g.dispatchEvent(new Event('scroll')); });
+const bar = await sheet.locator('.scrolltrack').boundingBox(), ticks = await sheet.locator('.ticks').boundingBox(), boxAt = await sheet.locator('.tick').nth(1).boundingBox();
+ok(bar && Math.abs(bar.x + bar.width - ticks.x - ticks.width) < 1 && boxAt.x + boxAt.width <= bar.x - 4 && (await sheet.boundingBox()).height === debugHeight, 'with ten, a scroll bar stands at the right, beside the boxes, and the sheet is as tall as before');
+await page.mouse.move(bar.x + 4, bar.y + 10); await page.mouse.down(); await page.mouse.move(bar.x + 4, bar.y + 95); await page.mouse.up();
+ok(await sheet.locator('.ticks').evaluate((g) => { const t = g.parentElement.querySelector('.scrolltrack div').getBoundingClientRect(), r = g.getBoundingClientRect(); return Math.abs(g.scrollTop + g.clientHeight - g.scrollHeight) < 2 && Math.abs(t.bottom - r.bottom) < 3; }), 'dragging it scrolls to the end');
 ok((await sheet.locator('.debuglogtext').boundingBox()).height >= 120 && (await btn('Copy').isVisible()) && (await btn('Copy').boundingBox()).y + 44 <= 740, 'the log is a scrolling area of its own and Copy stays on screen');
-ok((await sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace)) === 'pre', 'the log lines do not wrap');
+const folds = () => sheet.locator('.debuglogtext').evaluate((e) => getComputedStyle(e).whiteSpace);
+ok(await sheet.getByLabel('Wrap lines').isChecked() && (await folds()) === 'pre-wrap', 'long lines wrap at first');
+await sheet.getByLabel('Wrap lines').uncheck(); ok((await folds()) === 'pre', 'and run on without the tick');
+await sheet.getByRole('tab', { name: 'Immediate' }).click(); ok(!(await sheet.getByLabel('Wrap lines').isChecked()) && (await folds()) === 'pre' && await page.evaluate(() => JSON.parse(localStorage.getItem('serita.settings'))['view.debugWrap']) === 'false', 'in Immediate too, and it is kept');
+await sheet.getByLabel('Wrap lines').check(); await sheet.getByRole('tab', { name: 'Logging' }).click();
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 
 // Screens that change a setting stay where they were scrolled; the Menu leaves an open keyboard alone; the capture menu takes typed keys
