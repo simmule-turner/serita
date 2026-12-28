@@ -193,7 +193,9 @@ const gridLines = (entries, now, prefix, grid, nowText, gridFirst, rules) => {
 const NO_PREFIX = { formats: DEFAULT_FORMATS, icons: [] };
 
 /** One line of an agenda buffer: the prefix of the view's format (the default has two spaces, the category and a colon padded to 12, the time, the label), the headline, the tags at the right. */
-export function entryText(e, view, prefix = NO_PREFIX, forSort = false) {
+export const entryText = (e, view, prefix = NO_PREFIX, forSort = false) => entryLine(e, view, prefix, forSort).line;
+/** The same line with `at`, the place in it where the keyword or the title starts. */
+export function entryLine(e, view, prefix = NO_PREFIX, forSort = false) {
   const agenda = view === 'agenda';
   // The time of day written in a heading leaves its text only when the prefix shows the time (a %t field).
   const timeShown = /%\??[-+0-9.]*[ .;,:!?=|/<>]?t/.test(prefix.formats[view]);
@@ -203,7 +205,7 @@ export function entryText(e, view, prefix = NO_PREFIX, forSort = false) {
     category: e.category, icon: iconFor(prefix.icons, e.category) ? ' ' : '', time: agenda ? e.clock : '', label: agenda ? e.label : '', exact: e.exact,
     level: e.level, effort: view === 'search' ? '' : e.effortText, crumbs: e.crumbs, tag: e.itags?.at(-1),
   })}${e.dots ?? ''}${head}`;
-  const withTags = (line) => (e.graph && agenda ? withGraph(line, e.graph, e.graphColumn) : line);
+  const withTags = (line) => ({ line: e.graph && agenda ? withGraph(line, e.graph, e.graphColumn) : line, at: left.length - head.length });
   const { tags: own, inherited } = shownTags(e, view, rules, /%\??[-+0-9.]*[ .;,:!?=|/<>]?T/.test(prefix.formats[view])); // the inherited tags come first: :work::home: with the heading's own, :work:: without
   if (!own.length && !inherited.length) return withTags(left);
   const tags = tagsText({ tags: own, inherited });

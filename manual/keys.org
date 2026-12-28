@@ -505,7 +505,8 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - list-holidays :: lists the holidays of three months.
 - lunar-phases :: lists the phases of the moon of three months, in the time of the device, and marks the eclipses of the sun and the moon.
 - org-todo-list :: shows every unfinished entry of the agenda files; C-c a T asks for one keyword.
-- org-store-agenda-views :: C-c a e writes the views of your own agenda commands to the files that the commands name. In the agenda, C-x C-w writes the view on the screen: as an Org file of its entries to a name ending in .org, as a calendar to .ics, and otherwise as plain text.
+- org-store-agenda-views :: C-c a e writes the views of your own agenda commands to the files that the commands name.
+- org-agenda-write :: C-x C-w in the agenda, or Views, Write to file, writes the view on the screen to a file: as an Org file of its entries to a name ending in .org, as a calendar to .ics, as a web page to .html, as pages to print to .pdf or .ps, and otherwise as plain text. From the Commands list it shows the last agenda again first.
 - customize-option :: C-c a C opens Settings, Emacs, Agenda commands, where your own agenda commands are.
 - org-agenda-list-stuck-projects :: C-c a # shows the projects with nothing to do next, as ~org-stuck-projects~ says.
 - org-toggle-sticky-agenda :: C-c a * keeps agenda views open, or closes the ones that were kept. A kept view shows at once, as you left it; r makes it again.

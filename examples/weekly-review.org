@@ -110,13 +110,27 @@ A stuck block lists the projects that have no next action. ~org-stuck-projects~ 
 (setq org-agenda-custom-commands '(("s" "Stuck projects" ((stuck "")))))
 #+end_src
 
-C-c a e writes views to files. The last item of a command names them; ~.org~ gets the entries, ~.ics~ a calendar, and other names the text. To keep a copy of the week and of the open tasks:
+C-c a e writes views to files. The last item of a command names them; ~.org~ gets the entries, ~.ics~ a calendar, ~.html~ a web page, ~.pdf~ and ~.ps~ pages to print, and other names the text. To keep a copy of the week and of the open tasks:
 #+begin_src emacs-lisp
 (setq org-agenda-custom-commands
       '(("w" "Week" agenda "" nil ("week.txt" "week.ics"))
         ("o" "Open tasks" ((alltodo "")) nil ("open.org"))))
 #+end_src
-C-x C-w in the agenda writes the view on the screen.
+C-x C-w in the agenda writes the view on the screen. By touch, tap Views, then Write to file, and type a name such as week.pdf.
+
+For a paper agenda, print two columns on a sideways page, in black, with a box to tick before each entry:
+#+begin_src emacs-lisp
+(setq org-agenda-custom-commands
+      '(("p" "Paper agenda" agenda ""
+         ((ps-number-of-columns 2) (ps-landscape-mode t) (org-agenda-with-colors nil)
+          (org-agenda-prefix-format " [ ] ") (org-agenda-remove-tags t))
+         ("paper.pdf"))))
+#+end_src
+What should hold for every view goes in one place:
+#+begin_src emacs-lisp
+(setq org-agenda-exporter-settings
+      '((ps-paper-type 'a4) (org-agenda-add-entry-text-maxlines 3)))
+#+end_src
 
 A command can open with a filter. This one leaves out what is tagged errand:
 #+begin_src emacs-lisp

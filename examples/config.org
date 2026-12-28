@@ -650,6 +650,22 @@ Each line sets one thing; keep the ones you want. The README says what each does
       org-agenda-clockreport-parameter-plist '(:maxlevel 1))
 #+end_src
 
+** Agenda views as pages
+C-x C-w in the agenda, and C-c a e, write a view as a web page or as pages to print. These lines give A4 paper, sideways, with two columns of 9 points in black, and three lines of text under each entry:
+#+begin_src emacs-lisp
+(setq org-agenda-exporter-settings '((ps-landscape-mode t) (ps-number-of-columns 2))
+      org-agenda-with-colors t
+      org-agenda-add-entry-text-maxlines 3
+      org-agenda-export-html-style "<style>pre { font-size: 12px; }</style>"
+      htmlize-output-type 'css
+      ps-paper-type 'a4
+      ps-landscape-mode nil
+      ps-number-of-columns 1
+      ps-font-size 9
+      ps-print-header t
+      ps-print-color-p 'black-white)
+#+end_src
+
 ** Speed keys and properties
 With speed keys on, n at the start of a heading goes to the next one, t changes its TODO state and ? lists the rest. A search for ~Client="Acme"~ finds the entries below a heading with that property when Client is inherited.
 #+begin_src emacs-lisp

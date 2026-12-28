@@ -19,9 +19,9 @@ for (const shell of [true, false]) {
   await page.waitForSelector('.tab.current');
   await page.click('#btn-menu');
   await page.locator('.sheet').getByRole('button', { name: 'Settings', exact: true }).click();
-  const text = await page.locator('.sheet .item', { hasText: /Version/ }).first().innerText();
+  const text = await page.locator('.sheet .item', { hasText: shell ? /^Version/ : /^Latest\/installed/ }).first().innerText();
   if (shell) ok(/Version\s+0\.17\.52\+shell\.0\.1\.0/.test(text), `in the shell the line reads "${text.replace(/\s+/g, ' ')}"`);
-  else ok(/Versions \(latest\/installed\)/.test(text), `in a browser the line is unchanged: "${text.replace(/\s+/g, ' ')}"`);
+  else ok(/^Latest\/installed\s+[\d.]+\/[\d.]+$/.test(text.trim()), `in a browser the line has the latest and the installed version: "${text.replace(/\s+/g, ' ')}"`);
   await page.close();
 }
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);

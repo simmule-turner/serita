@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.125
+The agenda can be written as a web page or as pages to print. C-x C-w in the agenda takes names that end in .html, .pdf and .ps, and C-c a e does the same for your own commands. Paper, columns, letter size and colors follow the settings Emacs has for them, for all views or for one command. In the agenda, Views has a Write to file button, so that it can be done by touch, and org-agenda-write is in the Commands list.
+Verified: with the unit tests and the browser tests of the changed areas; the PDF and PostScript pages with qpdf and Ghostscript.
+
 * 0.17.124
 Agenda entries on a phone take two lines, so that the title has the whole width, and times no longer have dots after them. Long names, values and buttons fit a narrow phone. The Agenda, the Calendar and the Commands use the full height, and more width on a desktop. A sheet opened from Files, Settings or the Agenda has a way back to it. TAB on an empty item with extra list indentation, and undo in the region, are closer to Emacs. An update takes its files from the server, so old and new cannot mix.
 Verified: with the unit tests and the browser tests of the changed areas.

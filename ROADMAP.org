@@ -7,7 +7,6 @@ Planned work only. Phase order is in SPEC.md section 12.
 
 * Later: agenda
 - Source block speed keys that need sessions (l, z), the library of blocks (i) or keys typed into the edit buffer (x).
-- Agenda views written as HTML, PDF or PostScript pages (Emacs needs the htmlize package for them).
 - The wording of ~, i and C-c C-x <, as recorded from Emacs in conformance 0.1.252.
 
 * Phase 9: Native shells

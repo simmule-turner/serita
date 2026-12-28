@@ -7,6 +7,8 @@ import { parseStrategy } from './agenda-sort.js';
 import { parseCode } from './priority.js';
 import { parseTimeGrid } from './timegrid.js';
 import { RULES, readRule } from './agenda-rules.js';
+import { WRITE_VARS, readWriteVar } from './agenda-print.js';
+import { exporterSettings } from './blocks.js';
 import { EXPORT_VARS, readExportVar } from './export-vars.js';
 import { EXPORT_HOOKS } from './export-lisp.js';
 import { EXPORT_ROWS } from './export-rows.js';
@@ -153,6 +155,8 @@ const SIMPLE = {
   'org-startup-with-inline-images': ['org-startup-with-inline-images', bool],
   'org-image-actual-width': ['org-image-actual-width', (v) => (v === null ? 'nil' : v === true ? 't' : printLisp(v.quote ?? v))],
   'org-display-remote-inline-images': ['org-display-remote-inline-images', word],
+  ...Object.fromEntries(Object.keys(WRITE_VARS).map((n) => [n, [n, (v) => { const t = printLisp(v); readWriteVar(n, readForms(t)[0]); return t; }]])),
+  'org-agenda-exporter-settings': ['org-agenda-exporter-settings', (v) => { const t = printLisp(v); exporterSettings(t); return t; }],
   ...Object.fromEntries(Object.keys(RULES).map((n) => [n, [n, (v) => { const t = printLisp(v); readRule(n, readForms(t, { integers: true })[0]); return t; }]])),
   ...Object.fromEntries(Object.keys(EXPORT_VARS).map((n) => [n, [n, (v) => { const t = printLisp(v); readExportVar(n, readForms(t, { integers: true })[0]); return t; }]])),
   'org-use-speed-commands': ['org-use-speed-commands', bool],

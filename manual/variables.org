@@ -213,6 +213,28 @@ The files the agenda reads, as storage names. A name that ends in / is a folder 
 The start of each agenda line: ~%c~ category, ~%i~ icon, ~%t~ time, ~%s~ scheduling label, ~%l~ level, ~%e~ effort, ~%b~ breadcrumbs, ~%T~ last tag. Settings: Agenda line format. In the init file: ~(setq org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s") (todo . " %i %-12:c")))~.
 ** org-agenda-custom-commands
 Your own commands for the agenda menu, each with a key, a description and one view or several blocks, then settings and the files C-c a e writes the view to. Default: ~n~, the agenda and the TODO list. Settings: Agenda commands, which C-c a C opens. In the init file: ~(setq org-agenda-custom-commands '(("w" "Waiting" todo "WAITING")))~.
+** org-agenda-exporter-settings
+Settings for an agenda view that is written to a file, as a list of variables and values, for example ~'((ps-landscape-mode t) (ps-number-of-columns 2))~. The settings of a command in ~org-agenda-custom-commands~ count over them. Default: ~nil~. In the init file: ~(setq org-agenda-exporter-settings '((ps-landscape-mode t)))~.
+** org-agenda-with-colors
+~nil~ writes an agenda without colors, bold and underlines, for a black and white printer. Default: ~t~. In the init file: ~(setq org-agenda-with-colors nil)~.
+** org-agenda-add-entry-text-maxlines
+How many lines of each entry's own text go under it in a written agenda. Default: ~0~. In the init file: ~(setq org-agenda-add-entry-text-maxlines 5)~.
+** org-agenda-export-html-style
+The style of an agenda written as HTML, with its ~<style>~ tags; it takes the place of Serita's own. Classes: ~head~, ~day~, ~today~, ~todo~, ~done~, ~due~, ~planned~, ~tags~, ~grid~ and ~link~. Default: empty. In the init file: ~(setq org-agenda-export-html-style "<style>pre { font-size: 12px; }</style>")~.
+** htmlize-output-type
+Taken, so that an init file with it works; the page always has a style sheet. In the init file: ~(setq htmlize-output-type 'css)~.
+** ps-landscape-mode
+~t~ puts an agenda written as PostScript or PDF on the page sideways. Default: ~nil~. In the init file: ~(setq ps-landscape-mode t)~.
+** ps-number-of-columns
+How many columns of text a page has. Default: ~1~. In the init file: ~(setq ps-number-of-columns 2)~.
+** ps-print-header
+~nil~ leaves out the box with the name, the page number and the date at the top of a page. Default: ~t~. In the init file: ~(setq ps-print-header nil)~.
+** ps-print-color-p
+~nil~ or ~black-white~ prints in black and keeps bold and underlines. Default: ~t~. In the init file: ~(setq ps-print-color-p nil)~.
+** ps-paper-type
+The paper: ~letter~, ~legal~, ~a3~, ~a4~, ~b4~, ~b5~, ~executive~, ~ledger~, ~statement~ or ~tabloid~. Default: ~letter~. In the init file: ~(setq ps-paper-type 'a4)~.
+** ps-font-size
+The size of the letters in points: one number, or a pair for a sideways and an upright page. Default: ~(7 . 8.5)~. In the init file: ~(setq ps-font-size 10)~.
 ** org-agenda-sorting-strategy
 How each view orders its lines: a list such as ~((agenda priority-down time-up) (todo category-up))~, one item for each of agenda, todo, tags and search. The keys are priority, time, category, tag, todo-state, effort, alpha, timestamp, scheduled, deadline, ts, tsia, urgency, habit and user-defined, each ending in ~-up~ or ~-down~, and ~category-keep~. ~nil~ sorts nothing. Lines the keys leave tied stay in the order the files give them. Settings: Agenda sorting.
 ** org-agenda-show-current-time-in-grid

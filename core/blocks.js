@@ -8,6 +8,7 @@ import { logSpec } from './agenda-log.js';
 import { strategyOf } from './agenda-sort.js';
 import { formatsOf, DEFAULT_FORMATS } from './prefix.js';
 import { gridOf } from './timegrid.js';
+import { WRITE_VARS, readWriteVar } from './agenda-print.js';
 import { parseEffort } from './agenda-filter.js';
 import { agenda, todoList, tagsView, searchView, stuckView, entryText, skipFunction } from './agenda.js';
 
@@ -81,6 +82,13 @@ export function withPresets(f, command) {
 /** Every file that the blocks of a command name in org-agenda-files. */
 export const filesNamed = (command) => [...new Set([command, ...command.blocks].flatMap((b) => b.settings.get('org-agenda-files') ?? []))];
 
+/** org-agenda-exporter-settings, given as Lisp text: the settings under those of each command when a view is written to a file. */
+export function exporterSettings(text) {
+  const v = text ? unquote(readForms(text)[0] ?? null) : null;
+  if (v !== null && !Array.isArray(v)) throw new Error('org-agenda-exporter-settings is a list of variables and values');
+  return settingsOf(v, 'org-agenda-exporter-settings');
+}
+
 function settingsOf(list, where, block = false) {
   const out = new Map();
   for (const item of list ?? []) {
@@ -93,6 +101,10 @@ function settingsOf(list, where, block = false) {
       if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) throw new Error(`${where}: ${name} is a list of strings`);
       if (name.includes('effort')) list.forEach(parseEffort);
       if (!block) out.set(name, list);
+      continue;
+    }
+    if (Object.hasOwn(WRITE_VARS, name)) { // these count when the whole view is written to a file
+      try { const v = readWriteVar(name, item[1] ?? null); if (!block) out.set(name, v); } catch (e) { throw new Error(`${where}: ${name}: ${e.message}`); }
       continue;
     }
     const read = isRule(name) ? (v) => readRule(name, v) : LINE[name];
@@ -130,7 +142,7 @@ export function parseCommands(text) {
     if (typeof key !== 'string') throw new Error('A custom agenda command starts with its key, a string');
     const where = `Command ${key}`;
     if (Array.isArray(c[2]) && !isSym(c[2][0])) return { key, description: description || '', blocks: c[2].map((b) => blockOf(b, where)), settings: settingsOf(c[3], where), files: written(c[4], where) };
-    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map([...settingsOf(c[4], where)].filter(([name]) => Object.hasOwn(PRESETS, name))), files: written(c[5], where) };
+    if (isSym(c[2])) return { key, description: description || '', blocks: [blockOf([c[2], c[3], c[4]], where)], settings: new Map([...settingsOf(c[4], where)].filter(([name]) => Object.hasOwn(PRESETS, name) || Object.hasOwn(WRITE_VARS, name))), files: written(c[5], where) };
     throw new Error(`${where}: the third element is a block type or a list of blocks`);
   });
 }

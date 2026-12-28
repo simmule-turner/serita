@@ -1218,11 +1218,42 @@ From the Text view:
 | C-c a n | the agenda and the TODO list |
 |---------+------------------------------|
 
-C-x C-w in the agenda writes the view to a file. The name says how: ~week.org~ gets the entries themselves, ~week.ics~ a calendar, and any other name the text of the view. C-c a e does the same for each of your commands that names its files. A file that exists is replaced only after you say so.
+C-x C-w in the agenda (~org-agenda-write~), or Views, Write to file, writes the view to a file. The name says how:
+|----------------+------------------------------------|
+| Name           | What it gets                       |
+|----------------+------------------------------------|
+| week.html      | a web page, with colors and links  |
+| week.pdf       | pages to print                     |
+| week.ps        | the same pages as PostScript       |
+| week.org       | the entries themselves             |
+| week.ics       | a calendar                         |
+| any other name | the text of the view               |
+|----------------+------------------------------------|
+
+C-c a e (~org-store-agenda-views~) does the same for each of your commands that names its files. A file that exists is replaced only after you say so. To print the week on paper in two columns, sideways:
 #+begin_example
 (setq org-agenda-custom-commands
-      '(("w" "Week" agenda "" nil ("week.txt" "week.ics"))))
+      '(("w" "Week" agenda ""
+         ((ps-landscape-mode t) (ps-number-of-columns 2))
+         ("week.pdf" "week.html"))))
 #+end_example
+
+These settings count when a view is written. ~org-agenda-exporter-settings~ holds them for every view, and those of a command come first:
+|------------------------------------+--------------------+--------------------------------|
+| Variable                           | Example            | Effect                         |
+|------------------------------------+--------------------+--------------------------------|
+| org-agenda-with-colors             | nil                | no colors, bold or underlines  |
+| org-agenda-add-entry-text-maxlines | 5                  | up to 5 lines under each entry |
+| org-agenda-export-html-style       | "<style>…</style>" | your own style for the page    |
+| ps-paper-type                      | 'a4                | A4 paper instead of letter     |
+| ps-landscape-mode                  | t                  | the page sideways              |
+| ps-number-of-columns               | 2                  | two columns                    |
+| ps-font-size                       | 10                 | letters of 10 points           |
+| ps-print-header                    | nil                | no box with name and page      |
+| ps-print-color-p                   | nil                | print in black                 |
+|------------------------------------+--------------------+--------------------------------|
+
+A printed page holds the letters of Western European languages; ~?~ stands for any other, and the message says how many there are. A web page shows them all.
 
 A command can start with a filter: ~((org-agenda-tag-filter-preset '("-errand")))~ in its settings leaves out what is tagged errand, and stays while you add other filters. ~org-agenda-category-filter-preset~, ~org-agenda-effort-filter-preset~ and ~org-agenda-regexp-filter-preset~ do the same.
 

@@ -61,7 +61,7 @@ import { isSecureUrl } from './storage/secure-url.js';
 import { dragEntry, diaryLine, entryTextLines, limitRange } from '../core/agenda-extra.js';
 import { moonPhases, phaseLine } from '../core/moon.js';
 import { innerEdge, pickEdge, specialEdges } from '../core/lineedge.js';
-import { filesNamed, parseCommands, runCommand as runAgendaCommand, readValue, startOf, withPresets } from '../core/blocks.js';
+import { exporterSettings, filesNamed, parseCommands, runCommand as runAgendaCommand, readValue, startOf, withPresets } from '../core/blocks.js';
 import { filterActive, filterLabel, noFilter, parseEffort, parseSigned } from '../core/agenda-filter.js';
 import { holidayList } from '../core/holidays.js';
 import { diffBufferText } from '../core/udiff.js';
@@ -102,6 +102,7 @@ import { createAlerts, apptEntries, apptTimes, effortLeft, effortText } from '..
 import { rowShows, rowLisp, lispRow, rowChips, rowKeys, rowVariables } from '../core/setting-lisp.js';
 import { AGENDA_ROWS, rowId } from '../core/agenda-rows.js';
 import { FLAG_NOTE, unflag, viewFile } from '../core/agenda-write.js';
+import { writeSettings } from '../core/agenda-print.js';
 import { EXPORT_ROWS } from '../core/export-rows.js';
 import { EDIT_ROWS } from '../core/edit-rows.js';
 import { createExportLisp } from '../core/export-lisp.js';
@@ -575,7 +576,7 @@ function panel(build, { keep = null } = {}) {
 }
 
 /** A list of choices. Items are { label, value, meta? }. */
-function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false } = {}) {
+function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false, beside = [] } = {}) { // `beside`: more buttons after the one that goes back
   return panel((sheet, close) => {
     // A key typed that an item names (item.key) picks it, as in Emacs's capture menu. From a keyboard it is a key press; on the screen keyboard
     // the letter goes to a hidden field that takes the focus from the editor, so an open keyboard stays open and nothing is typed into the text.
@@ -599,7 +600,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
       h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
         ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? metaOf(it.meta) : null]))))),
       buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), cancelInRow ? h('button', { onclick: () => close(undefined) }, 'Cancel') : null) : null,
-      cancel && !(buttons && cancelInRow) ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
+      cancel && !(buttons && cancelInRow) ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, beside.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
     );
     if (keyed && keyboardOpen) {
       const sink = h('input', { class: 'keysink', 'aria-label': 'Key', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
@@ -1946,7 +1947,7 @@ const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
-function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null }) {
+function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null, hint = null }) {
   // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
   const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
   const usable = wanted in providers;
@@ -2014,6 +2015,7 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
         problem,
         entries,
         nameInput,
+        hint ? h('p', { class: 'hint' }, hint) : null,
         exists,
         h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel'),
           mode === 'saveas' ? Object.assign(ok, { onclick: async () => {
@@ -4542,9 +4544,9 @@ const limitText = (rules) => [['entries', 'entries'], ['todos', 'TODO entries'],
 
 /**
  * The Views sheet over the agenda. Gives what to change, or undefined for nothing: `set` holds agenda settings, and one of kind (with match or words),
- * append, only, within or lift says what else. `entry` is the highlighted one, `files` the files it is in.
+ * append, only, within or lift says what else. `entry` is the highlighted one, `files` the files it is in; `write` asks for a file and writes the view to it, and gives BACK to come back here.
  */
-async function pickView(entry, files) {
+async function pickView(entry, files, write) {
   const here = session.state().buffers.find((b) => b.id === session.state().current)?.name ?? null;
   const set = {};
   const now = () => ({ ...agendaState, ...(agendaState.kind === 'blocks' ? { log: agendaState.custom.log, report: agendaState.custom.report ?? false } : {}), ...set });
@@ -4553,8 +4555,13 @@ async function pickView(entry, files) {
     const on = shownNames(now());
     const limits = [agendaState.only ? limitName(agendaState) : '', limitText({ ...rulesNow(), ...now().over })].filter(Boolean);
     const kind = await choose('Views', [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }, { label: 'Stuck projects', value: 'stuck' },
-      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }, { label: 'Open views', meta: `${sticky() ? keptViews.size : 'Off'} ›`, value: 'views' }], { back: '‹ Agenda' });
+      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }, { label: 'Open views', meta: `${sticky() ? keptViews.size : 'Off'} ›`, value: 'views' }], { back: '‹ Agenda', beside: [{ label: 'Write to file', value: 'write' }] });
     if (!kind || kind === BACK) return done();
+    if (kind === 'write') {
+      if (Object.keys(set).length) { writeNext = true; return done(); } // the view is drawn with what was changed here, and then written
+      if ((await write()) === BACK) continue;
+      return done();
+    }
     if (kind === 'views') { const what = await openViewsGroup(); if (what === BACK) continue; return done(what); }
     if (kind === 'append') { const next = await pickBlock(); if (next) return done({ append: next }); continue; }
     if (kind === 'show') { if (!(await showGroup(set, now))) return done(); continue; }
@@ -4717,7 +4724,12 @@ async function runCustomAgenda(command) {
   await openView({ command, kind: 'blocks', custom: newCustom(), todoOnly: false }, arg === null);
 }
 /** What the echo area says after a view went to a file. */
-const wroteView = { org: 'Org file written to', ics: 'iCalendar file written to', text: 'Plain text written to' };
+const wroteView = { org: 'Org file written to', ics: 'iCalendar file written to', text: 'Plain text written to', html: 'HTML written to', ps: 'PostScript written to', pdf: 'PDF written to' };
+/** Says what was written, and when a printed page has no letter for some of the characters. */
+const sayWrote = (o) => message(`${wroteView[o.as]} ${o.name}${o.lost ? `; ? stands for ${countOf(o.lost, 'character', 'characters')} its fonts do not have` : ''}`);
+/** What counts when a view is written: the variables, org-agenda-exporter-settings, and the settings of the command that made the view. */
+const writing = (command = null) => { const s = settingsNow(); return { settings: writeSettings((n) => s[n], exporterSettings(s['org-agenda-exporter-settings']), command?.settings), date: agendaMade() }; };
+const agendaMade = () => { const t = app.clock.now(); const two = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())} ${two(t.getHours())}:${two(t.getMinutes())}`; };
 /** What the last tangling wrote to a file, by its name: a file that still holds that is replaced without a question. */
 const TANGLED = 'serita.tangled';
 /** Writes tangled files: [{ file, name, text }]. One question comes first when some of them exist and hold something else than the last tangling wrote. Returns whether they were written. */
@@ -4738,17 +4750,19 @@ async function writeTangled(outs) {
 async function writeViews(outs) {
   const there = [];
   for (const o of outs) { o.status = (await session.put(o.name, o.text)).status; if (o.status === 'exists') there.push(o); }
-  for (const o of outs) if (o.status === 'saved') message(`${wroteView[o.as]} ${o.name}`);
+  for (const o of outs) if (o.status === 'saved') sayWrote(o);
   if (!there.length) return true;
   const names = there.map((o) => `‘${shortName(o.name)}’`).join(', ');
   if (!(await ask('Overwrite', `${there.length > 1 ? 'Files' : 'File'} ${names} ${there.length > 1 ? 'exist' : 'exists'}; overwrite?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]))) { message('Canceled'); return false; }
-  for (const o of there) { if ((await session.put(o.name, o.text, { overwrite: true })).status !== 'saved') throw new Error(`${o.name} changed while it was written; it was left alone`); message(`${wroteView[o.as]} ${o.name}`); }
+  for (const o of there) { if ((await session.put(o.name, o.text, { overwrite: true })).status !== 'saved') throw new Error(`${o.name} changed while it was written; it was left alone`); sayWrote(o); }
   return true;
 }
 /** C-c a e: the views of the custom commands that name files are written to those files. */
 async function storeAgendaViews() {
   try {
-    const own = customCommands().filter((c) => c.files.length);
+    // the settings for writing count under those of each command
+    const under = exporterSettings(settingsNow()['org-agenda-exporter-settings']);
+    const own = customCommands().filter((c) => c.files.length).map((c) => ({ ...c, settings: new Map([...under, ...c.settings]) }));
     if (!own.length) { message('No agenda command names a file to write'); return; }
     if (agendaState.anchor === null) agendaStart();
     const files = await agendaSources(false, true);
@@ -4759,7 +4773,7 @@ async function storeAgendaViews() {
       const extra = await blockSources(command, files);
       const reach = await lispFilesFor(agendaCode(), { readOnly: true });
       const view = await tryLisp(reach, [agendaLisp, sortLisp], () => blocksView(files, st, extra, diary));
-      for (const f of command.files) try { outs.push({ name: fileNameOf(f), ...viewFile(f, { files: [...files, ...extra], view, ics: icsOptions() }) }); } catch (e) { refused = e; }
+      for (const f of command.files) try { outs.push({ name: fileNameOf(f), ...viewFile(f, { files: [...files, ...extra], view, ics: icsOptions(), ...writing(command) }) }); } catch (e) { refused = e; }
     }
     await writeViews(outs);
     if (refused) throw refused;
@@ -5095,10 +5109,10 @@ async function agendaKey(name, ctx) {
     case 'peek-back': pane.scroll(-1); return undefined;
     case 'peek-close': pane.close(); return undefined;
     case 'write': {
-      const name_ = await browse({ mode: 'saveas', title: 'Write agenda to file', suggested: 'agenda.txt' });
+      const name_ = await browse({ mode: 'saveas', title: 'Write agenda to file', suggested: 'agenda.txt', back: ctx.from ?? null, hint: 'The name sets the format: .html, .pdf, .ps, .org, .ics; any other name gets plain text.' });
+      if (name_ === BACK) return BACK;
       if (!name_) return undefined;
-      const { as, text } = viewFile(name_, { files, view, kind, prefix: prefixOpts(), ics: icsOptions() });
-      await writeViews([{ name: name_, as, text }]);
+      await writeViews([{ name: name_, ...viewFile(name_, { files, view, kind, prefix: prefixOpts(), ics: icsOptions(), ...writing(st.kind === 'blocks' ? st.command : null) }) }]);
       return undefined;
     }
     case 'flag-note': { // the note of a flagged entry; a second ? on the same line takes the flag and the note away
@@ -5268,6 +5282,7 @@ function undoAgenda() {
 /** The Lisp that may run while a view is made. */
 const agendaCode = () => [initLisp(), setting('org-agenda-skip-function-global'), setting('org-agenda-custom-commands')].join('\n');
 /** `loaded`: the files, when the caller has them. `made`: the view is made new even when it is kept. */
+let writeNext = false; // the view asks for a file to be written to as soon as it is on the screen
 async function agendaScreen(loaded = null, { made = false } = {}) {
   if (agendaState.anchor === null) agendaStart();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
@@ -5379,7 +5394,9 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
       const markable = new Set(all.map(entryKey));
       const count = () => { const n = [...st.marked].filter((k) => markable.has(k)).length; counter.textContent = `Act on ${n}`; counter.disabled = n === 0; }; // the marks this view shows: a view without a limit can hold more
-      const viewsButton = () => h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views');
+      const writeView = async (from = null) => { try { return await agendaKey('write', { st, files: shownFiles, view, entries: rowsOf, show: showRow, pane, from }); } catch (e) { failure(e); beep(); return undefined; } };
+      if (writeNext) { writeNext = false; setTimeout(() => { if (onTop()) writeView(); }); }
+      const viewsButton = () => h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles, () => writeView('‹ Views')); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views');
       const colsFor = (kind, es, prefix = prefixOpts()) => phoneColumns(prefix.formats[kind === 'stuck' ? 'tags' : kind], es.map(slimLabel), prefix.icons);
       const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
       const phoneRow = (c, e) => rowParts(c, e, prefixOpts().icons, e.late > 0 && !e.again && e.kind !== 'stamp' && !LOGGED.has(e.kind));
@@ -8342,6 +8359,7 @@ const COMMANDS = {
   'agenda-flagged': () => openAgenda('tags', { match: '+FLAGGED' }),
   'agenda-configure': () => emacsAction('agenda-commands'),
   'agenda-store': () => storeAgendaViews(),
+  'agenda-write': async () => { if (agendaState.anchor === null) { message('No agenda is open', true); beep(); return; } writeNext = true; await agendaScreen(); }, // the agenda that was on the screen last
   'highlight-regexp': () => hiAsk('regexp'),
   'highlight-lines': () => hiAsk('lines'),
   'highlight-phrase': () => hiAsk('phrase'),
