@@ -406,6 +406,7 @@ Folding is the same in the Outline and Text views.
 - org-clock-modify-effort-estimate :: ~C-c C-x C-e~ changes the Effort of the clocked heading by an amount such as ~+0:30~ or sets it.
 - org-clock-goto :: ~C-c C-x C-j~ goes to the heading being clocked, or to the one clocked last when no clock runs ("No running clock, this is the most recently clocked task"). With ~C-u~ it offers the last five clocked headings. Tapping the clock string in the mode line does the same.
 - org-clock-cancel :: stops the clock without recording the time.
+- org-resolve-clocks :: ~C-c C-x C-z~ finds the clocks left open in the agenda files and the open tabs and asks about each: keep its time, start again from now, cancel it, go to it or leave it open. With ~C-u~ the running clock is left out.
 - org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
 - org-dblock-update :: updates the dynamic block at the cursor.
 - org-update-all-dblocks :: updates every dynamic block of the file.
@@ -633,6 +634,9 @@ Emacs's own keys, in the Text view.
 - yank-rectangle :: C-x r y pastes the kept rectangle with its upper left corner at the cursor, adding lines at the end when it needs them.
 - save-buffer :: C-x C-s saves the tab, as Files, Save does.
 - write-file :: C-x C-w saves the tab under a name you pick, and asks before replacing another file.
+- rename-visited-file :: Files, Rename or move gives the tab's file another name, folder or storage. The tab, its undo steps and its unsaved edits stay; a name that is taken is refused.
+- rename-file :: picks a file, then its new name; a file that has the name is replaced after a question. The tab of a renamed file follows it.
+- copy-file :: picks a file, then the name of the copy, and asks before replacing a file.
 - find-file :: C-x C-f opens a file; it shows the sheet Files, Open shows.
 - insert-file :: C-x i inserts a file you pick at the cursor, with the mark after it; it shows the same sheet.
 - switch-to-buffer :: C-x b asks for a tab by name, with completion; RET takes the default, the tab you were on. A tap on the file name in the mode line, or C-x b on the god-mode pad, does the same.

@@ -1,5 +1,5 @@
 // Babel in headless Chrome: the question before a run, results under the block, Run without asking, the C-c ' edit buffer and its bar.
-import { start, godKeys } from './harness.mjs';
+import { start, godKeys, showView } from './harness.mjs';
 
 const { base, browser, close } = await start();
 let failed = 0;
@@ -68,6 +68,12 @@ const LISP = '#+begin_src emacs-lisp :var x=5\n(defun f (x)\n"d"\n(let ((a 1))\n
 await at(LISP, 4);
 ok(await page.locator('main.colored').count() === 1 && await page.locator('#hl .fl-keyword').count() >= 2 && await page.locator('#hl .fl-string').count() === 1, 'Emacs Lisp in a block is colored');
 ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'and the block has its own background');
+const looks = (root) => page.evaluate((r) => [...document.querySelectorAll(`${r} [class^=fl-]`)].map((e) => `${e.className} ${e.textContent} ${getComputedStyle(e).color}`), root);
+const inText = await looks('#hl');
+await showView(page, 'outline');
+ok(inText.length > 3 && JSON.stringify(await looks('#outline')) === JSON.stringify(inText), `the Outline view colors the same words in the same colors (${inText.length})`);
+ok(await page.locator('#outline .tv-block').count() === 4 && await page.locator('#outline .tv-blockline').count() === 2, 'and has the block background too');
+await showView(page, 'text'); await at(LISP, 4);
 await page.keyboard.press('Tab');
 const tabbed = (await page.inputValue('#editor')).split('\n');
 ok(tabbed[4] === '    (+ a x)))' && tabbed[1] === '  (defun f (x)', 'TAB indents the line as Emacs Lisp does and writes the block back two spaces in');
@@ -82,6 +88,7 @@ await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify
 await page.reload(); await page.waitForSelector('.tab.current');
 await at(LISP, 4);
 ok(await page.locator('main.colored').count() === 0 && await page.locator('#hl .fl-keyword').count() === 0, 'Highlight source blocks off leaves the code plain');
+await showView(page, 'outline'); ok(await page.locator('#outline .tv-block').count() === 4 && await page.locator('#outline [class^=fl-]').count() === 0, 'in the Outline view too'); await showView(page, 'text');
 ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'but the block keeps its background and begin and end lines');
 
 console.log(errors.length ? errors.join('\n') : '');

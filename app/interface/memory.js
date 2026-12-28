@@ -70,6 +70,25 @@ export function createMemoryInterface(opts = {}) {
       const k = key(name);
       if (files.delete(k)) emit(k);
     },
+    canMove: () => true,
+    async move(name, to, o = {}) {
+      const r = await storage.copy(name, to, o);
+      if (!r.ok || key(name) === key(to)) return r;
+      const was = files.get(key(name)).version;
+      files.set(key(to), files.get(key(name))); // the same file under another name
+      await storage.remove(name);
+      return { ok: true, was, version: was };
+    },
+    async copy(name, to, { replace = false } = {}) {
+      need('storage');
+      const f = files.get(key(name));
+      if (!f) return { ok: false, reason: 'missing' };
+      if (files.has(key(to)) && !replace) return { ok: false, reason: 'exists' };
+      const version = `v${++counter}`;
+      files.set(key(to), { ...f, version });
+      emit(key(to));
+      return { ok: true, version };
+    },
     watch(name, cb) {
       need('storage');
       const k = key(name);

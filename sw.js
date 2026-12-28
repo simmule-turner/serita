@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.125';
+const VERSION = '0.17.126';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -28,6 +28,7 @@ const FILES = [
   'app/storage/secure-url.js',
   'app/storage/webdav.js',
   'app/storage/xml.js',
+  'app/ui/clockaway.js',
   'app/ui/config.js',
   'app/ui/secret-store.js',
   'app/ui/startup-report.js',
@@ -97,6 +98,7 @@ const FILES = [
   'core/regioncmds.js',
   'core/godmode.js',
   'core/elements.js',
+  'core/moving.js',
   'core/names.js',
   'core/hilock.js',
   'core/occur.js',
@@ -197,6 +199,7 @@ const FILES = [
   'core/todo-state.js',
   'core/lisp-read.js',
   'core/alerts.js',
+  'core/clock-resolve.js',
   'core/clock.js',
   'core/dependencies.js',
   'core/complete.js',
@@ -220,6 +223,7 @@ const FILES = [
   'core/edit-rows.js',
   'core/editsettings.js',
   'core/clocktable.js',
+  'core/coding.js',
   'core/columns.js',
   'core/blocks.js',
   'core/columnview.js',

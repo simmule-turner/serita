@@ -11,11 +11,12 @@ The shell has no Org logic; it moves bytes, files, alarms and links. The mock in
 | `hello` | | `{platform: "android", version, key, capabilities: {notify, links, clipboard, files: {available, reason?}}}`. The only request that needs no key. |
 | `fs.pickFolder` | | `{path: label}` or null if canceled. The label is the folder's name (`Notes<2>` if taken); its files are `label/relative/path`. The grant survives restarts. |
 | `fs.pickFile` | `mode: "open" \| "save"`, `suggestedName?` | `{path: name}` or null. The file keeps its name here (`name<2>` if taken). |
-| `fs.read` | `path` | `{text, version}` or null. A file over 16 MB fails with `error`. |
+| `fs.read` | `path` | `{text, version}`, or `{base64, version}` when the file is not UTF-8 or starts with a byte order mark, or null. A file over 16 MB fails with `error`. |
 | `fs.readBytes` | `path` | `{base64}` or null. A file over 16 MB fails with `error`. |
-| `fs.write` | `path`, `text`, `baseVersion?` | `{ok: true, version}` or `{ok: false, conflict: {theirs, theirsVersion}}`. No `baseVersion` means a new file: if it exists, that is a conflict. Missing folders are created. In a granted folder an existing file is replaced through a copy beside it, so an interrupted write leaves the old file or the new one; a picked single file is written in place. A path outside a granted folder or picked file fails with `unavailable`. |
+| `fs.write` | `path`, `text` or `base64`, `baseVersion?` | `{ok: true, version}` or `{ok: false, conflict: {theirs, theirsVersion}}` (`theirsBase64` in place of `theirs`, as `fs.read` does). No `baseVersion` means a new file: if it exists, that is a conflict. Missing folders are created. In a granted folder an existing file is replaced through a copy beside it, so an interrupted write leaves the old file or the new one; a picked single file is written in place. A path outside a granted folder or picked file fails with `unavailable`. |
 | `fs.writeBytes` | `path`, `base64` | `{ok: true}` or `{ok: false, exists: true}`; never overwrites; only inside a granted folder |
 | `fs.entries` | `prefix`, `shallow` | `[{path, size}]`; with `shallow`, subfolders come as `{path: "dir/", size: null, folder: true}` |
+| `fs.rename` | `path`, `name`, `replace` | Renames a file where it is: `{ok: true, was, version}`, or `{ok: false, reason: "missing" \| "exists"}`. A file that has the name already is replaced only with `replace`. Only inside a granted folder (`unavailable` otherwise); a folder is not renamed (`error`) |
 | `fs.remove` | `path` | null; a picked file is not deleted (`unavailable`); a folder is not deleted (`error`) |
 | `notify.schedule` | `id`, `at` (ms), `title`, `body?` | null; the same id replaces the earlier one; survives a restart of the phone |
 | `notify.cancel` | `id` | null |

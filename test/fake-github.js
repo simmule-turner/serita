@@ -11,6 +11,8 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
   const tags = new Map(); // tag -> commit sha
   const textAt = (path, sha) => { for (let i = history.findLastIndex((c) => c.sha === sha); i >= 0; i--) if (history[i].path === path) return history[i].text; return null; };
   const calls = [];
+  const made = new Map(); // trees and commits made through the Git database
+  let between = null; // runs once, just before the branch moves: another commit coming in
   let n = 0;
   const reply = (status, json, raw) => ({ status, json: async () => json, headers: { get: () => null }, blob: async () => new Blob([raw ?? '']) });
   const MB = 1024 * 1024;
@@ -23,7 +25,7 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     calls.push({ method, path: u.pathname, search: u.search, body, headers: init.headers });
     if (init.headers?.Authorization !== `Bearer ${token}`) return reply(401, { message: 'Bad credentials' });
 
-    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(branches|contents|git\/trees|git\/ref|git\/tags|git\/blobs|commits)(?:\/(.*))?)?$/.exec(u.pathname);
+    const m = /^\/repos\/([^/]+)\/([^/]+)(?:\/(branches|contents|git\/trees|git\/commits|git\/refs|git\/ref|git\/tags|git\/blobs|commits)(?:\/(.*))?)?$/.exec(u.pathname);
     if (!m) return reply(404, { message: 'Not Found' });
     if (hidden) return reply(404, { message: 'Not Found' });
     if (!m[3]) return reply(200, { name: m[2] });
@@ -60,10 +62,26 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     }
     const rest = decodeURIComponent(m[4]);
 
+    if (m[3] === 'git/commits' && method === 'GET') return reply(200, { sha: rest, tree: { sha: `tree-of-${rest}` } });
+    if (m[3] === 'git/trees' && method === 'POST') {
+      for (const e of body.tree) if (e.sha === null && !files.has(e.path)) return reply(422, { message: 'GitRPC::BadObjectState' });
+      made.set(`tree${++n}`, body); return reply(201, { sha: `tree${n}` });
+    }
+    if (m[3] === 'git/commits' && method === 'POST') { made.set(`commit${++n}`, body); return reply(201, { sha: `commit${n}` }); }
+    if (m[3] === 'git/refs' && method === 'PATCH') {
+      const c = made.get(body.sha);
+      between?.();
+      if (c.parents[0] !== history.at(-1).sha) return reply(422, { message: 'Update is not a fast forward' });
+      const bySha = new Map([...files.values()].map((f) => [f.sha, f.text]));
+      const named = made.get(c.tree).tree;
+      for (const e of named) if (e.sha === null) files.delete(e.path);
+      for (const e of named) if (e.sha !== null) { files.set(e.path, { text: bySha.get(e.sha), sha: e.sha }); commit(e.path, bySha.get(e.sha), c.message); }
+      return reply(200, { object: { sha: body.sha } });
+    }
     if (m[3] === 'git/trees') {
       return reply(200, {
         truncated,
-        tree: [...files].map(([path, f]) => ({ path, type: 'blob', sha: f.sha, size: Buffer.byteLength(f.text) })).concat([{ path: 'some-dir', type: 'tree', sha: 'x' }]),
+        tree: [...files].map(([path, f]) => ({ path, mode: '100644', type: 'blob', sha: f.sha, size: Buffer.byteLength(f.text) })).concat([{ path: 'some-dir', type: 'tree', sha: 'x' }]),
       });
     }
 
@@ -107,5 +125,5 @@ export function createFakeGithub({ staleStatus = 409, missingWithShaStatus = 404
     return reply(405, { message: 'Method Not Allowed' });
   };
 
-  return { fetch, files, calls, history, tags, setRaw: (path, text) => { files.set(path, { text, sha: `sha${++n}` }); commit(path, text, 'raw'); } };
+  return { interrupt: (fn) => { between = () => { between = null; fn(); }; }, fetch, files, calls, history, tags, setRaw: (path, text) => { files.set(path, { text, sha: `sha${++n}` }); commit(path, text, 'raw'); } };
 }

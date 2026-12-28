@@ -2,17 +2,21 @@
 // files and folders (the device provider), reminders that arrive while the app is closed, link handlers, the clipboard and the file pickers.
 // Every call goes through the bridge (app/interface/bridge.js); a capability the shell reports unavailable throws CapabilityUnavailable.
 
+import { decodeBytes, decodeText, encodeText } from '../../core/coding.js';
 import { createBrowserInterface } from './browser.js';
 import { CapabilityUnavailable } from './contract.js';
 
 /** Base64 in and out, in pieces so a large attachment does not overflow the call stack. */
-const toBase64 = async (blob) => {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+const toBase64 = async (blob) => bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+const bytesToBase64 = (bytes) => {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
 const fromBase64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const folderOf = (path) => path.slice(0, path.lastIndexOf('/') + 1);
+/** The text of a file as the shell sends it: as text when it is plain UTF-8, else its bytes. */
+const said = (text, base64) => (typeof base64 === 'string' ? decodeBytes(fromBase64(base64)) : decodeText(text));
 
 /**
  * The device provider of a shell: files the user picked and folders the user granted, named `label/path/inside`.
@@ -25,16 +29,24 @@ export function createNativeDeviceProvider(call) {
     async pickSave(suggestedName) { return (await call('fs.pickFile', { mode: 'save', suggestedName }))?.path ?? null; },
     /** Asks for a folder; its files appear under the folder's name. */
     async pickFolder() { return (await call('fs.pickFolder'))?.path ?? null; },
-    async read(path) { return call('fs.read', { path }); },
+    async read(path) { const r = await call('fs.read', { path }); return r && { ...said(r.text, r.base64), version: r.version }; },
     async readBytes(path) {
       const r = await call('fs.readBytes', { path });
       return r ? new Blob([fromBase64(r.base64)]) : null;
     },
-    async write(path, text, { baseVersion } = {}) { return call('fs.write', { path, text, ...(baseVersion !== undefined ? { baseVersion } : {}) }); },
+    async write(path, text, { baseVersion, coding } = {}) {
+      const r = await call('fs.write', { path, ...(coding ? { base64: bytesToBase64(encodeText(text, coding)) } : { text }), ...(baseVersion !== undefined ? { baseVersion } : {}) });
+      return r.ok ? r : { ok: false, conflict: { theirs: r.conflict.theirsVersion === null ? null : said(r.conflict.theirs, r.conflict.theirsBase64).text, theirsVersion: r.conflict.theirsVersion } };
+    },
     async writeBytes(path, blob) { return call('fs.writeBytes', { path, base64: await toBase64(blob) }); },
     async entries(prefix = '', options = {}) { return call('fs.entries', { prefix, shallow: Boolean(options.shallow) }); },
     async list(prefix = '') { return (await provider.entries(prefix)).map((e) => e.path); },
     async remove(path) { await call('fs.remove', { path }); },
+    /** Only files inside a folder that was granted: a file picked by itself has no place beside it that the app may use. */
+    movable: (path) => /^[^/]+\/.*[^/]$/.test(path),
+    /** The shell renames a file where it is; into another folder the interface copies it, checks the copy and removes the original. */
+    renames: (from, to) => folderOf(from) === folderOf(to),
+    async move(from, to, { replace = false } = {}) { return call('fs.rename', { path: from, name: to.slice(folderOf(to).length), replace }); },
   };
   return provider;
 }

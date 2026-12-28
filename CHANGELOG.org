@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.126
+Files can be renamed, moved and copied: Files, Rename or move for the current tab, and rename-file and copy-file for any. A clock no longer counts time you were away without asking: Clock idle minutes sets when it asks, C-c C-x C-z finds clocks left open, and clocking in asks about them. A file that is not UTF-8, or has Windows line endings, keeps them when it is saved; before, its accented letters could be lost. Lisp code has its colors in the Outline view too.
+Verified: with the unit tests and the browser tests of the changed areas, and against Emacs 30.1 for renaming and clocks; the Android part waits for a phone.
+
 * 0.17.125
 The agenda can be written as a web page or as pages to print. C-x C-w in the agenda takes names that end in .html, .pdf and .ps, and C-c a e does the same for your own commands. Paper, columns, letter size and colors follow the settings Emacs has for them, for all views or for one command. In the agenda, Views has a Write to file button, so that it can be done by touch, and org-agenda-write is in the Commands list.
 Verified: with the unit tests and the browser tests of the changed areas; the PDF and PostScript pages with qpdf and Ghostscript.

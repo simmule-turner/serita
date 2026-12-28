@@ -9,8 +9,10 @@ class Handle {
   async queryPermission() { return this.granted; }
   async requestPermission() { this.asked++; return this.granted; }
   async isSameEntry(o) { return o === this; }
-  async getFile() { const t = this.text; return { lastModified: this.mtime, text: async () => t }; }
-  async createWritable() { let buf = ''; return { write: async (x) => { buf = x; }, close: async () => { this.text = buf; this.mtime += 1; } }; }
+  async getFile() { return { lastModified: this.mtime, arrayBuffer: async () => this.raw.slice().buffer }; }
+  async createWritable() { let buf = new Uint8Array(); return { write: async (x) => { buf = x; }, close: async () => { this.raw = buf; this.mtime += 1; } }; }
+  get text() { return new TextDecoder().decode(this.raw); }
+  set text(t) { this.raw = new TextEncoder().encode(t); }
 }
 const make = (opts = {}) => {
   const env = { showOpenFilePicker: async () => [opts.open], showSaveFilePicker: async () => opts.save, ...opts.env };
@@ -84,8 +86,10 @@ test('unknown names read as missing, write throws, and remove is not offered', a
 
 class FileH {
   constructor(name, text = '') { this.kind = 'file'; this.name = name; this.text = text; this.mtime = 1000; }
-  async getFile() { const t = this.text; return { lastModified: this.mtime, size: t.length, text: async () => t }; }
-  async createWritable() { let buf = ''; return { write: async (x) => { buf = x; }, close: async () => { this.text = buf; this.mtime += 1; } }; }
+  async getFile() { return { lastModified: this.mtime, size: this.raw.length, arrayBuffer: async () => this.raw.slice().buffer }; }
+  async createWritable() { let buf = new Uint8Array(); return { write: async (x) => { buf = x; }, close: async () => { this.raw = buf; this.mtime += 1; } }; }
+  get text() { return new TextDecoder().decode(this.raw); }
+  set text(t) { this.raw = new TextEncoder().encode(t); }
 }
 class DirH {
   constructor(name) { this.kind = 'directory'; this.name = name; this.kids = new Map(); this.granted = 'granted'; this.asked = 0; }

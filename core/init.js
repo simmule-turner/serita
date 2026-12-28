@@ -200,6 +200,8 @@ const SIMPLE = {
   'org-clock-mode-line-total': ['org-clock-mode-line-total', word],
   'org-clock-clocked-in-display': ['org-clock-clocked-in-display', word],
   'org-clock-string-limit': ['org-clock-string-limit', (v) => { if (!Number.isInteger(v) || v < 0) throw new Error('Expected a non-negative integer'); return String(v); }],
+  'org-clock-idle-time': ['org-clock-idle-time', (v) => { if (v === null) return 'nil'; if (!Number.isInteger(v) || v < 0) throw new Error('Expected a non-negative integer or nil'); return String(v); }],
+  'org-clock-auto-clock-resolution': ['org-clock-auto-clock-resolution', word],
   'org-clock-goto-may-find-recent-task': ['org-clock-goto-may-find-recent-task', bool],
   'org-confirm-babel-evaluate': ['org-confirm-babel-evaluate', bool],
   'org-src-fontify-natively': ['org-src-fontify-natively', bool],

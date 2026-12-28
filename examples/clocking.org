@@ -21,6 +21,11 @@ Put the cursor on the heading line above and run M-x org-clock-report; C-c C-c i
 * Clocking back
 Clock in on the task below with C-c C-x C-i, clock out with C-c C-x C-o, then press C-c C-x C-x to clock in on it again.
 ** TODO Write the summary
+* Time away from the clock
+Tap Menu, Settings, Emacs, Clock idle minutes, type ~(setq org-clock-idle-time 1)~ and tap Save. Clock in on Take a walk, leave Serita alone for two minutes and come back: Time away asks what to do with them. Tap Subtract it and go on, and the task has one clock line up to when you left and one from now. Set it to 15 for daily use.
+** TODO Take a walk
+* A clock left open
+When a clock was started somewhere else and never stopped, press C-c C-x C-z: Clock left open asks about each one. To try it, delete the end of a CLOCK line above, from ~--~ on, then press the keys and tap Cancel the clock.
 * Where clock lines go
 Settings, Emacs, Tasks and logging, Clock lines go in takes:
 |--------+------------------------------------|

@@ -144,12 +144,17 @@ class Storage(private val activity: MainActivity) {
         return out.toByteArray()
     }
 
-    private fun readText(uri: Uri) = String(readLimited(uri), Charsets.UTF_8)
+    /** A file as text when it is plain UTF-8, else as its bytes: the app reads those in the file's own encoding. */
+    private fun content(uri: Uri, asText: String, asBytes: String): JSONObject {
+        val bytes = readLimited(uri)
+        val text = try { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() } catch (_: java.nio.charset.CharacterCodingException) { null }
+        return if (text != null && !text.startsWith("\uFEFF")) JSONObject().put(asText, text) else JSONObject().put(asBytes, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP))
+    }
 
     fun read(path: String): JSONObject? {
         val (uri, doc) = find(target(path)) ?: return null
         if (doc.dir) return null
-        return JSONObject().put("text", readText(uri)).put("version", doc.version)
+        return content(uri, "text", "base64").put("version", doc.version)
     }
 
     fun readBytes(path: String): JSONObject? {
@@ -174,16 +179,15 @@ class Storage(private val activity: MainActivity) {
         return docUri(tree, id)
     }
 
-    fun write(path: String, text: String, baseVersion: String?): JSONObject {
+    fun write(path: String, bytes: ByteArray, baseVersion: String?): JSONObject {
         val t = target(path)
         val current = find(t)
         if (current?.second?.dir == true) throw BridgeError("error", "$path is a folder")
         if (current?.second?.version != baseVersion) {
-            val theirs = current?.let { readText(it.first) }
-            return JSONObject().put("ok", false).put("conflict", JSONObject().put("theirs", theirs ?: JSONObject.NULL).put("theirsVersion", current?.second?.version ?: JSONObject.NULL))
+            val theirs = current?.let { content(it.first, "theirs", "theirsBase64") } ?: JSONObject().put("theirs", JSONObject.NULL)
+            return JSONObject().put("ok", false).put("conflict", theirs.put("theirsVersion", current?.second?.version ?: JSONObject.NULL))
         }
         if (current == null && t.fileUri != null) throw BridgeError("missing", "the file is gone")
-        val bytes = text.toByteArray(Charsets.UTF_8)
         val uri = if (current == null) create(t).also { resolver.openOutputStream(it, "wt")!!.use { out -> out.write(bytes) } } else replace(t, current.first, bytes)
         return JSONObject().put("ok", true).put("version", stat(uri)?.version ?: JSONObject.NULL)
     }
@@ -229,6 +233,39 @@ class Storage(private val activity: MainActivity) {
         val uri = create(t)
         resolver.openOutputStream(uri, "wt")!!.use { it.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)) }
         return JSONObject().put("ok", true)
+    }
+
+    /**
+     * Renames a file in its folder. A file that has the name already is refused, or with `replace` set aside first and removed last, so a failure leaves both as they were.
+     * A provider may change the name it is asked for (when only the capitals differ it can take the file itself for one that is in the way), so the name is checked.
+     */
+    fun rename(path: String, name: String, replace: Boolean): JSONObject {
+        val t = target(path)
+        if (t.tree == null) throw BridgeError("unavailable", "a file you opened by itself is not renamed from here", "storage")
+        if (t.segments.isEmpty()) throw BridgeError("error", "$path is a folder")
+        if (name.isEmpty() || name.contains('/') || name == "." || name == "..") throw BridgeError("error", "$name is not a file name")
+        val old = t.segments.last()
+        val (uri, doc) = find(t) ?: return JSONObject().put("ok", false).put("reason", "missing")
+        if (doc.dir) throw BridgeError("error", "$path is a folder")
+        if (name == old) return JSONObject().put("ok", true).put("was", doc.version).put("version", doc.version)
+        val there = find(target(path.substring(0, path.lastIndexOf('/') + 1) + name))
+        if (there?.second?.dir == true) throw BridgeError("error", "$name is a folder")
+        if (there != null && !replace) return JSONObject().put("ok", false).put("reason", "exists")
+        val aside = there?.let { DocumentsContract.renameDocument(resolver, it.first, "$name.serita-old") ?: throw BridgeError("error", "could not move $name aside") }
+        var at = uri
+        try {
+            if (name.equals(old, ignoreCase = true)) at = DocumentsContract.renameDocument(resolver, at, "$old.serita-new") ?: throw BridgeError("error", "could not rename $old")
+            at = DocumentsContract.renameDocument(resolver, at, name) ?: throw BridgeError("error", "could not rename $old")
+            val got = stat(at)?.name
+            if (got != name) throw BridgeError("error", "the phone would name it $got; $old keeps its name")
+        } catch (e: Exception) {
+            // both files go back under their names; the error that stopped the renaming is the one reported
+            if (at != uri) try { DocumentsContract.renameDocument(resolver, at, old) } catch (_: Exception) {}
+            aside?.let { try { DocumentsContract.renameDocument(resolver, it, name) } catch (_: Exception) {} }
+            throw e
+        }
+        aside?.let { try { DocumentsContract.deleteDocument(resolver, it) } catch (_: Exception) {} }
+        return JSONObject().put("ok", true).put("was", doc.version).put("version", stat(at)?.version ?: JSONObject.NULL)
     }
 
     fun remove(path: String) {

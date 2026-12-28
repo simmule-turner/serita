@@ -7,6 +7,7 @@ import { byteLength } from '../../core/bytes.js';
  * @typedef {object} Kv
  * @property {(key: string) => Promise<any>} get
  * @property {(key: string, fn: (current: any) => { result: any, write?: any, remove?: boolean }) => Promise<any>} update
+ * @property {(from: string, to: string, opts?: { replace?: boolean }) => Promise<'moved' | 'missing' | 'exists'>} move
  * @property {() => Promise<string[]>} keys
  *
  * @typedef {object} Provider
@@ -15,6 +16,8 @@ import { byteLength } from '../../core/bytes.js';
  * @property {(pathPrefix?: string) => Promise<string[]>} list
  * @property {(pathPrefix?: string) => Promise<{ path: string, size: number | null }[]>} entries  sorted by path
  * @property {(path: string) => Promise<void>} remove
+ * @property {(from: string, to: string, opts?: { replace?: boolean }) => Promise<{ ok: true, was: string, version: string } | { ok: false, reason: 'missing' | 'exists' }>} [move]
+ *   renames a file; `was` is the version it had and `version` the one it has now. A provider that cannot delete a file has none
  */
 
 /**
@@ -47,6 +50,12 @@ export function createLocalProvider(kv, { newVersion = () => globalThis.crypto.r
     },
     async list(pathPrefix = '') {
       return (await provider.entries(pathPrefix)).map((e) => e.path);
+    },
+    async move(from, to, opts) {
+      const r = await kv.move(from, to, opts);
+      if (r !== 'moved') return { ok: false, reason: r };
+      const { version } = await kv.get(to);
+      return { ok: true, was: version, version };
     },
     async remove(path) {
       await kv.update(path, () => ({ remove: true, result: undefined }));

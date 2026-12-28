@@ -13,14 +13,17 @@ const stamp = (now) => formatStamp(now, { time: true, active: false });
 const utc = (y, mo, d, h, mi) => new Date(Date.UTC(y, mo - 1, d, h, mi));
 const duration = (minutes) => { const m = Math.max(0, Math.round(minutes)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
+/** When the clock of a line began, for a line that starts a clock and does not stop it; else null. */
+export function startOfClock(line) { const m = OPEN.exec(line); return m ? utc(+m[1], +m[2], +m[3], +m[4], +m[5]) : null; }
+
 /** The first running clock in the text: the line of its CLOCK entry, the heading it is under, and when it started. */
 /* `bodyEnd`: a clock belongs to the heading it is right under, not to a parent. */
 export function openClock(text) {
   const lines = splitLines(text);
   for (const h of analyze(text).heads) {
     for (let i = h.line + 1; i < h.bodyEnd; i++) {
-      const m = OPEN.exec(lines[i].text);
-      if (m) return { clockLine: i, headLine: h.line, title: h.title, start: utc(+m[1], +m[2], +m[3], +m[4], +m[5]) };
+      const start = startOfClock(lines[i].text);
+      if (start) return { clockLine: i, headLine: h.line, title: h.title, start };
     }
   }
   return null;

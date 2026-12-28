@@ -5,6 +5,7 @@
 // Names are the file's own name; a second, different file with the same name gets "<2>", "<3>", ...
 // A folder the user picked is kept the same way, under its own name; the files in it are `name/path/inside`, as in the native apps.
 
+import { decodeBytes, encodeText } from '../../core/coding.js';
 import { CapabilityUnavailable } from '../interface/contract.js';
 
 /**
@@ -74,6 +75,7 @@ export function createDeviceProvider({ kv, env = globalThis }) {
     }
   }
 
+  const textOf = async (file) => decodeBytes(new Uint8Array(await file.arrayBuffer()));
   const provider = {
     async pickFolder() {
       needFolders();
@@ -90,7 +92,7 @@ export function createDeviceProvider({ kv, env = globalThis }) {
       if (!handle) return null;
       try {
         const file = await handle.getFile();
-        return { text: await file.text(), version: version(file) };
+        return { ...(await textOf(file)), version: version(file) };
       } catch (e) { if (e?.name === 'NotFoundError') return null; throw e; }
     },
 
@@ -100,7 +102,8 @@ export function createDeviceProvider({ kv, env = globalThis }) {
       try { return await handle.getFile(); } catch (e) { if (e?.name === 'NotFoundError') return null; throw e; }
     },
 
-    async write(path, text, { baseVersion } = {}) {
+    async write(path, text, { baseVersion, coding } = {}) {
+      const bytes = encodeText(text, coding);
       const found = await locate(path, { mode: 'readwrite' });
       if (!found.rec) throw new Error(`${path} was not picked on this device; use Open or Save as to choose it`);
       let handle = found.handle;
@@ -110,10 +113,10 @@ export function createDeviceProvider({ kv, env = globalThis }) {
         if (!handle) throw new Error(`${path} cannot be written`);
       } else {
         const cur = await handle.getFile();
-        if (version(cur) !== baseVersion) return { ok: false, conflict: { theirs: await cur.text(), theirsVersion: version(cur) } };
+        if (version(cur) !== baseVersion) return { ok: false, conflict: { theirs: (await textOf(cur)).text, theirsVersion: version(cur) } };
       }
       const w = await handle.createWritable();
-      await w.write(text);
+      await w.write(bytes);
       await w.close();
       return { ok: true, version: version(await handle.getFile()) };
     },

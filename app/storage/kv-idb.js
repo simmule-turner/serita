@@ -19,6 +19,24 @@ export async function openIdbKv({ indexedDB, name = 'serita', store = 'files' })
   return {
     get: (key) => request(db.transaction(store, 'readonly').objectStore(store).get(key)),
     keys: async () => (await request(db.transaction(store, 'readonly').objectStore(store).getAllKeys())).map(String),
+    /** Gives the value of `from` to `to` in one transaction. 'missing' when there is none, 'exists' when `to` has one and `replace` is not set, else 'moved'. */
+    move: (from, to, { replace = false } = {}) => new Promise((resolve, reject) => {
+      const t = db.transaction(store, 'readwrite');
+      const s = t.objectStore(store);
+      let result;
+      const g = s.get(from);
+      g.onsuccess = () => {
+        if (g.result === undefined) { result = 'missing'; return; }
+        const there = s.get(to);
+        there.onsuccess = () => {
+          if (there.result !== undefined && !replace) { result = 'exists'; return; }
+          s.put(g.result, to); s.delete(from); result = 'moved';
+        };
+      };
+      t.oncomplete = () => resolve(result);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error ?? new Error('transaction aborted'));
+    }),
     update: (key, fn) => new Promise((resolve, reject) => {
       const t = db.transaction(store, 'readwrite');
       const s = t.objectStore(store);

@@ -353,6 +353,21 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return write(b, name, name === b.name ? b.version ?? undefined : there?.version);
     },
 
+    /**
+     * The file of a buffer has a new name. The text, its undo history and what is not saved stay; the mode follows the name when the new one asks for another.
+     * `moved` is what the storage said ({ was, version }), or null when there is no file yet (or no longer): the buffer then has still to be saved.
+     */
+    rename(id, name, moved = null) {
+      name = canonicalName(name);
+      const b = find(id);
+      const mode = chooseMode(name, b.text);
+      replace(id, {
+        name, seen: undefined, version: moved === null ? null : moved.was === b.version ? moved.version : b.version, // changed there since it was read: the next save finds that out
+        ...(mode === chooseMode(b.name, b.text) ? {} : { mode, wrap: undefined, folds: mode === 'org' ? startupFolds(b.text, { openArchived: openArchived() }) : {} }),
+      });
+      changed();
+    },
+
     /** Writes a text that has no buffer to a file. Without overwrite, an existing file is reported, not replaced. An open, unchanged copy of the file is read again. */
     async put(name, text, { overwrite = false } = {}) {
       name = canonicalName(name);
@@ -423,7 +438,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
   const justMade = (name, there) => !!there && there.text === '' && name.startsWith('device:') && Date.now() - Number(String(there.version).split(':')[0]) < NEW_FILE_MS;
 
   async function write(b, name, baseVersion) {
-    const r = await app.storage.write(name, b.text, baseVersion === undefined ? undefined : { baseVersion });
+    const r = await app.storage.write(name, b.text, { ...(b.name !== null ? { from: b.name } : {}), ...(baseVersion === undefined ? {} : { baseVersion }) });
     if (r.ok) {
       replace(b.id, { name, saved: b.text, version: r.version });
       changed();

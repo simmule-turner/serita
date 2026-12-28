@@ -1,0 +1,342 @@
+[
+{
+"id": "fr000",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "n.org",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.org",
+"mode": "org",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr001",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "n.org",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.org",
+"mode": "org",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr009",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n",
+"c.org": "* Sea\nsea text\n"
+},
+"edit": "",
+"to": "c.org",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"c.org": "* Sea\nsea text\n",
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "f.org",
+"mode": "org",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": "File already exists: c.org"
+},
+{
+"id": "fr010",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n",
+"c.org": "* Sea\nsea text\n"
+},
+"edit": "new ",
+"to": "c.org",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"c.org": "* Sea\nsea text\n",
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "f.org",
+"mode": "org",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": "File already exists: c.org"
+},
+{
+"id": "fr167",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "sub/n.org",
+"disk": {
+"sub/n.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "sub/n.org",
+"mode": "org",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr168",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "sub/n.org",
+"disk": {
+"sub/n.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "sub/n.org",
+"mode": "org",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr220",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "n.txt",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.txt": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.txt",
+"mode": "text",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr221",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "n.txt",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.txt": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.txt",
+"mode": "text",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr229",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "n.el",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.el": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.el",
+"mode": "emacs-lisp",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr230",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "n.el",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n.el": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n.el",
+"mode": "emacs-lisp",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr238",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "n",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n",
+"mode": "fundamental",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr239",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "n",
+"disk": {
+"b.org": "* Bee\nbee text\n",
+"n": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n"
+},
+"buffer": {
+"file": "n",
+"mode": "fundamental",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr247",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "F.org",
+"disk": {
+"F.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "F.org",
+"mode": "org",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr248",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "F.org",
+"disk": {
+"F.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "F.org",
+"mode": "org",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+},
+{
+"id": "fr256",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "",
+"to": "a é.org",
+"disk": {
+"a é.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "a é.org",
+"mode": "org",
+"modified": false,
+"text": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 7
+},
+"error": null
+},
+{
+"id": "fr257",
+"files": {
+"f.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"edit": "new ",
+"to": "a é.org",
+"disk": {
+"a é.org": "* One\nfirst line\n** Two\nsecond line\n* Three\nthird line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"buffer": {
+"file": "a é.org",
+"mode": "org",
+"modified": true,
+"text": "* One\nnew first line\n** Two\nsecond line\n* Three\nthird line\n",
+"point": 11
+},
+"error": null
+}
+]

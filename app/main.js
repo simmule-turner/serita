@@ -14,9 +14,13 @@ import { createProviders } from './ui/providers.js';
 import { isCaseSensitive, isLoose, looseRegexp, search } from './ui/find.js';
 import { createRecent } from './ui/recent.js';
 import { children, parentDir } from './storage/browse.js';
-import { formatName, parseName, LETTER_OF } from '../core/names.js';
+import { canonicalName, formatName, insidePath, parseName, LETTER_OF } from '../core/names.js';
+import { NetworkUnavailable } from './interface/contract.js';
 import { gitDiff, revisionTime } from '../core/gitdiff.js';
 import { formatSize } from '../core/bytes.js';
+import { withCoding } from '../core/coding.js';
+import { attachConfig } from '../core/attach.js';
+import { movingWarning } from '../core/moving.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { fileTruncates } from '../core/filevars.js';
@@ -29,6 +33,8 @@ import { DEFAULT_TAGS_COLUMN, KEEP_TAGS, recountAbove, changeLevel, newTodoKeywo
 import { parseStringList, formatStringList } from '../core/lisp-list.js';
 import { blockedBy, isBlockedEntry } from '../core/dependencies.js';
 import { clockIn, clockOut, cancelClock, openClock, inClockedEntry, clockCapture, updateClockLine, parseIntoDrawer, clockMinutes, clockHeading, clockString } from '../core/clock.js';
+import { openClocks } from '../core/clock-resolve.js';
+import { createClockAway } from './ui/clockaway.js';
 import { agendaClockReport, dynamicBlocks, updateBlock, updateAllBlocks, clockReport, neededFiles, blockRange } from '../core/clocktable.js';
 import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
@@ -148,7 +154,7 @@ import { createLinkCommands } from './ui/linkcmds.js';
 import * as F from '../core/footnote.js';
 import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
-import { decorations, emphasisOf, inlineNodes, display as scriptDisplay } from './ui/inline.js';
+import { decorations, emphasisOf, inlineNodes, display as scriptDisplay, coloredPieces } from './ui/inline.js';
 import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
 import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt, sha1 } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
@@ -205,6 +211,10 @@ const vault = bridge ? await shellSecrets({ call: bridge.call, store: localStora
 const config = createConfig(localStorage, vault);
 const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine, log: (t) => dlog(t, 'github') });
 const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
+/** The encodings of the files that are not plain UTF-8, by name. */
+const CODINGS_KEY = 'serita.codings';
+const codingsKept = { all: () => JSON.parse(localStorage.getItem(CODINGS_KEY) ?? '{}'), get: (name) => codingsKept.all()[name] ?? null, set(name, coding) { const all = codingsKept.all(); if ((all[name] ?? null) === coding) return; if (coding) all[name] = coding; else delete all[name]; localStorage.setItem(CODINGS_KEY, JSON.stringify(all)); } };
+app.storage = withCoding(app.storage, { kept: codingsKept, ask: ({ name, coding, chars }) => ask('Encoding', `${shortName(name)} is ${coding}, which has no ${chars.slice(0, 5).join(' ')}${chars.length > 5 ? ' and others' : ''}. Save it as UTF-8?`, [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }]) });
 app.storage = withCrypt(app.storage, ({ name, encrypting, retry }) => cryptPassphrase(encrypting, { file: name.replace(/^.*[:/]/, ''), retry })); // names ending in .gpg are read decrypted and written encrypted
 app.storage = withSetups(app.storage, { report: (what) => setupProblem(what), updated: () => render() }); // a file comes with the #+SETUPFILE: files it names
 /** What Emacs says about a setup file it cannot read: once for each, until the settings are read again (C-c C-c on a #+ line). */
@@ -575,7 +585,7 @@ function panel(build, { keep = null } = {}) {
   });
 }
 
-/** A list of choices. Items are { label, value, meta? }. */
+/** A list of choices. Items are { label, value, meta?, key? }; a `quiet` one has only its key, no row. */
 function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false, beside = [] } = {}) { // `beside`: more buttons after the one that goes back
   return panel((sheet, close) => {
     // A key typed that an item names (item.key) picks it, as in Emacs's capture menu. From a keyboard it is a key press; on the screen keyboard
@@ -597,7 +607,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
     put(sheet, 
       title ? h('h2', {}, title) : null,
       subtitle ? h('p', {}, subtitle) : null,
-      h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
+      h('div', { class: 'list' }, items.filter((it) => !it.quiet).map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
         ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? metaOf(it.meta) : null]))))),
       buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), cancelInRow ? h('button', { onclick: () => close(undefined) }, 'Cancel') : null) : null,
       cancel && !(buttons && cancelInRow) ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, beside.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
@@ -1061,7 +1071,7 @@ function render() {
       if (sel) editor.setSelectionRange(toShown(proj, sel.start), toShown(proj, sel.end), way);
     }
     pendingSel = null;
-    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, narrow: narrowRange(shown.id, a), tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: numbered.has(shown.id) }, on: outlineOn });
+    if (mode === 'outline') renderOutline($('outline'), { text: shown.text, folds: shown.folds, narrow: narrowRange(shown.id, a), source: sourceLayer(shown.text).rows, tables: { wrap: wrapCells(), zebra: zebraRows(), fraction: widthFraction(), numbers: numbered.has(shown.id) }, on: outlineOn });
   } else {
     cur = null;
     editor.value = '';
@@ -1543,8 +1553,7 @@ function paintOverlay() {
     }
     const src = layer.rows.get(row);
     if (src?.spans && kids.length === 1 && typeof kids[0] === 'string') {
-      const cut = [...new Set([0, text.length, ...src.spans.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
-      kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const cls = src.spans.find((x) => x.from <= a && x.to >= cut[i + 1])?.cls; return cls ? h('span', { class: cls }, text.slice(a, cut[i + 1])) : text.slice(a, cut[i + 1]); }));
+      kids.splice(0, 1, ...coloredPieces(text, src.spans));
     } else if (org && !src && kids.length === 1 && typeof kids[0] === 'string') {
       const d = decorations(text, emph.get(row) ?? [], radioOk.has(row) ? radios : [], broken.get(row) ?? []);
       if (d.length) {
@@ -1622,6 +1631,78 @@ async function saveAs(id, back = null) {
     }
     return await handleSave(r, id);
   } catch (e) { failure(e); return false; }
+}
+
+const folderOfName = (name) => { const { provider, path } = parseName(name); return `${provider}:${path.slice(0, path.lastIndexOf('/') + 1)}`; };
+const NO_YES = [{ label: 'No', value: false }, { label: 'Yes', value: true, primary: true }];
+/** Whether a folder is there. Only WebDAV and the device have folders of their own; elsewhere one exists as long as a file is in it. */
+async function folderThere(folder) {
+  const { provider, path } = /:$/.test(folder) ? { provider: folder.slice(0, -1), path: '' } : parseName(folder);
+  if (path === '') return true;
+  if ((await app.storage.entries(folder, { shallow: true })).length) return true;
+  const up = parentDir(path);
+  return (await app.storage.entries(`${provider}:${up}`, { shallow: true })).some((e) => e.folder && parseName(e.name).path.replace(/\/$/, '') === path.replace(/\/$/, ''));
+}
+
+/**
+ * Renames, moves or copies a file. `visited` is rename-visited-file, which never replaces a file; rename-file and copy-file ask. Written from the Emacs manual (Copying and Naming)
+ * and conformance 0.1.270. Unlike rename-file, the tab of the file goes along, as with R in Dired: a tab with the old name would bring the old file back at the next save.
+ */
+async function renameFile(from, { copy = false, visited = false, back = null } = {}) {
+  const say = copy ? 'copy' : 'rename';
+  const open = session.state().buffers.find((b) => b.name === from) ?? null;
+  if (!copy && !app.storage.canMove(from)) { message(`${shortName(from)} was picked on the device; it cannot be renamed from here`, true); return false; }
+  const to = await browse({ mode: 'saveas', suggested: shortName(from), current: from, back, title: visited ? 'Rename or move' : copy ? 'Copy file' : 'Rename file', renaming: { from, copy, replace: !visited } });
+  if (to === BACK) return BACK;
+  if (!to) return false;
+  const name = shortName(to);
+  try {
+    if (!copy && session.state().buffers.some((b) => b.name === to)) { message(`${name} is open in a tab; close it first`, true); return false; }
+    const folder = folderOfName(to);
+    if (!(await folderThere(folder)) && !(await ask('New folder', `Directory ‘${parseName(folder).path}’ does not exist; create?`, NO_YES))) { message('Canceled'); return false; }
+    if (!copy && folder !== folderOfName(from) && !/\.gpg$/i.test(from)) {
+      const text = open?.text ?? (await app.storage.read(from))?.text ?? '';
+      const warning = movingWarning(text, { tag: attachConfig(setting).autoTag });
+      if (warning && !(await ask('Move', `Move ${shortName(from)} to ${parseName(folder).path || providerLabel(parseName(to).provider)}? ${warning}`, NO_YES))) { message('Canceled'); return false; }
+    }
+    const act = (o) => (copy ? app.storage.copy(from, to, o) : app.storage.move(from, to, o));
+    let r = open && !copy && open.version === null ? { ok: false, reason: 'missing' } : await act({});
+    if (r.reason === 'exists') {
+      if (visited) { message(`File already exists: ${name}`, true); return false; }
+      if (!(await ask('Overwrite', `File ${name} already exists; ${say} to it anyway?`, NO_YES))) { message(`File already exists: ${name}`, true); return false; }
+      r = await act({ replace: true });
+    }
+    if (!r.ok && (r.reason !== 'missing' || !open || copy)) { message(r.reason === 'missing' ? `${shortName(from)} does not exist` : `File already exists: ${name}`, true); return false; }
+    if (copy) { message(`Copied ${shortName(from)} to ${to}`); const twin = session.state().buffers.find((b) => b.name === to); if (twin) checkChanged(twin.id); return true; }
+    const now = session.state().buffers.find((b) => b.name === from); // the tab may have been closed meanwhile
+    if (now) session.rename(now.id, to, r.ok ? r : null); // no file yet, or no longer: only the tab gets the new name, as in Emacs
+    recent.rename(from, to);
+    message(`Renamed ${shortName(from)} to ${folder === folderOfName(from) ? name : to}`);
+    await renameInAgenda(from, to);
+    return true;
+  } catch (e) {
+    if (e instanceof NetworkUnavailable) message(`Cannot ${say} it now: the server cannot be reached`, true); else failure(e);
+    return false;
+  }
+}
+/** The agenda files list keeps the old name in Emacs, and the next agenda asks to remove it; here the new name is offered at once. */
+async function renameInAgenda(from, to) {
+  const names = rawAgendaNames();
+  if (!names.some((n) => canonicalName(n) === from)) return;
+  if (fromInit('org-agenda-files')) { message(`Renamed. The init file still lists ${shortName(from)} in the agenda files; edit it there`, true); return; }
+  const label = shortName(from) === shortName(to) ? to : shortName(to);
+  if (await ask('Agenda files', `${shortName(from)} is on the agenda files list. Change the list to ${label}?`, NO_YES)) setAgendaFileNames([...new Set(names.map((n) => (canonicalName(n) === from ? to : n)))]);
+}
+/** Renames the file of the tab. A tab without a file has none to rename. */
+async function renameVisited(back = null) {
+  const b = currentBuffer();
+  if (!b?.name) { message('Buffer is not visiting a file', true); return false; }
+  return renameFile(b.name, { visited: true, back });
+}
+/** rename-file and copy-file: which file first, then its new name. */
+async function renamePicked(copy) {
+  const from = await browse({ mode: 'open', title: copy ? 'Copy file' : 'Rename file', current: currentBuffer()?.name ?? recent.list()[0] ?? null });
+  if (from) await renameFile(from, { copy });
 }
 
 async function closeBuffer(id) {
@@ -1947,11 +2028,14 @@ const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
-function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null, hint = null }) {
+function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null, hint = null, renaming = null }) {
+  // `renaming` ({ from, copy, replace }) makes Save as the sheet that names a file which is there already: `from` is its name now, `copy` leaves it there, and `replace` allows a name that is taken.
   // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
   const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
   const usable = wanted in providers;
   let provider = usable ? wanted : 'local';
+  /** A device file can be named only inside a folder that was chosen, so there the folders are listed instead of the device's own dialog. */
+  const byDialog = () => provider === 'device' && !renaming;
   let dir = current && usable && parseName(current).provider === provider ? parseName(current).path.replace(/[^/]*$/, '') : '';
   return panel((sheet, close) => {
     let listing = { folders: [], files: [] };
@@ -1967,12 +2051,27 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
       const typed = nameInput?.value.trim() ?? '';
       const there = listing.files.find((f) => f.name === typed);
       exists.hidden = !there;
-      exists.textContent = there ? `${there.name} exists${there.size === null ? '' : ` (${formatSize(there.size)})`}. Saving replaces it.` : '';
+      const size = !there || there.size === null ? '' : ` (${formatSize(there.size)})`;
+      exists.textContent = there ? `${there.name} exists${size}. Saving replaces it.` : '';
       if (mode === 'saveas') ok.textContent = there ? 'Replace' : 'Save';
+      if (!renaming) return;
+      const to = target();
+      const taken = there && to !== renaming.from;
+      exists.hidden = !taken;
+      exists.textContent = !taken ? '' : renaming.replace ? `${there.name} exists${size}. ${renaming.copy ? 'Copying' : 'Renaming'} replaces it.` : `${there.name} already exists${size}.`;
+      ok.textContent = taken && renaming.replace ? 'Replace' : renaming.copy ? 'Copy' : folderOfName(to ?? `${provider}:${dir}x`) === folderOfName(renaming.from) ? 'Rename' : 'Move';
+      ok.disabled = to === null || to === renaming.from || (Boolean(taken) && !renaming.replace) || !(renaming.copy && provider !== 'device' ? true : app.storage.canMove(to));
+    }
+    /** The name the sheet stands for: a folder, with its slash or as it is listed, takes the file under the name it has. Null when nothing is typed or the path leads out of the storage. */
+    function target() {
+      const typed = nameInput.value.trim();
+      if (typed === '') return null;
+      const folder = typed.endsWith('/') || listing.folders.includes(typed);
+      try { return `${provider}:${insidePath(`${dir}${typed.replace(/\/+$/, '')}${folder ? `/${shortName(renaming.from)}` : ''}`)}`; } catch { return null; }
     }
 
     async function load() {
-      if (provider === 'device') { listing = { folders: [], files: [] }; loadError = null; draw(); return; }
+      if (byDialog()) { listing = { folders: [], files: [] }; loadError = null; draw(); return; }
       try {
         const all = await app.storage.entries(`${provider}:${dir}`, { shallow: true });
         listing = children(all.map((e) => ({ path: parseName(e.name).path, size: e.size, folder: e.folder })), dir);
@@ -1981,8 +2080,8 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
       draw();
     }
     async function change() {
-      const items = ['local', 'device', 'github', 'webdav'].map((p) => ({
-        value: p, label: providerLabel(p), meta: p === 'device' ? 'picker' : p in providers ? '' : 'set up' }));
+      const items = ['local', 'device', 'github', 'webdav'].filter((p) => !renaming || p !== 'device' || bridge).map((p) => ({
+        value: p, label: providerLabel(p), meta: p === 'device' ? (renaming ? '' : 'picker') : p in providers ? '' : 'set up' }));
       const p = await choose('Storage', items);
       if (!p) return;
       localStorage.setItem(LAST_STORAGE, p);
@@ -2001,15 +2100,16 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
           if (mode === 'open') close(`${provider}:${dir}${f.name}`);
           else { nameInput.value = f.name; draw(); }
         } }, h('span', {}, f.name), h('span', { class: 'meta' }, formatSize(f.size))))].filter(Boolean));
-      const kind = provider === 'device' ? 'device' : 'listed';
+      const kind = byDialog() ? 'device' : 'listed';
       if (drawnFor !== kind) { drawnFor = kind; layout(); }
       update();
     }
     function layout() {
       put(sheet, 
         h('h2', {}, title),
+        renaming ? h('p', { class: 'hint' }, `From ${renaming.from}`) : null,
         h('div', { class: 'list' }, h('button', { class: 'item', onclick: change }, storage, h('span', { class: 'meta' }, 'Change'))),
-        provider === 'device' ? (mode === 'open'
+        byDialog() ? (mode === 'open'
           ? h('div', { class: 'list' }, h('button', { class: 'item', onclick: async () => { try { const path = await providers.device.pickOpen(); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); } } }, h('span', {}, 'Choose a file…'), h('span', { class: 'meta' }, 'dialog')))
           : h('p', {}, 'A file dialog opens when you tap Save.')) : where,
         problem,
@@ -2021,6 +2121,7 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
           mode === 'saveas' ? Object.assign(ok, { onclick: async () => {
             const typed = nameInput.value.trim();
             if (!typed) return;
+            if (renaming) { close(target()); return; }
             if (provider !== 'device') { close(`${provider}:${dir}${typed}`); return; }
             try { const path = await providers.device.pickSave(typed); if (path) close(`device:${path}`); } catch (e) { loadError = e.message; draw(); }
           } }) : null));
@@ -2894,7 +2995,7 @@ const ATTACH_SETTINGS = [
   ['attach-folder', 'Attachment folder', 'org-attach-id-dir', 'line', 'Where the folders named from IDs go, relative to the file. The default is data/.', 'data id directory'],
   ['attach-layouts', 'Attachment folder layouts', 'org-attach-id-to-path-function-list', 'line', 'How an ID becomes a folder, tried in order: uuid (8d/e8ca1c-…), ts (first six characters, then the rest), fallback (__/X/ID) and prefix-id (8d/8de8ca1c-…, the org-pwa layout). New folders use the first. In the init file the symbols are org-attach-id-uuid-folder-format, org-attach-id-ts-folder-format, org-attach-id-fallback-folder-format and serita-attach-id-prefix-folder-format.', 'uuid id path'],
   ['attach-inherit', 'Inherit folder from parents', 'org-attach-use-inheritance', 'choice', [['selective', 'Selective', 'only what Property inheritance names'], ['t', 'Always', 'the nearest parent with an ID or DIR'], ['nil', 'Never', 'only the heading itself']], 'parent heading'],
-  ['attach-method', 'Attach method', 'org-attach-method', 'choice', [['cp', 'Copy', 'the original stays'], ['mv', 'Move', 'asks to delete the original']], 'copy move'],
+  ['attach-method', 'Attach method', 'org-attach-method', 'choice', [['cp', 'Copy', 'the original stays'], ['mv', 'Move', 'you delete the original']], 'copy move'],
   ['attach-relative', 'Relative DIR', 'org-attach-dir-relative', 'toggle', null, 'directory path'],
   ['attach-new', 'New attachment folder', 'org-attach-preferred-new-method', 'choice', [['id', 'By ID', 'a folder named from the ID'], ['dir', 'By DIR', 'asks for a folder'], ['ask', 'Ask', 'asks which'], ['nil', 'None', 'attaching needs an ID or DIR']], 'id dir'],
   ['attach-expert', 'Attach prompt without menu', 'org-attach-expert', 'toggle', null, 'expert dispatcher'],
@@ -2928,6 +3029,8 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'log-repeat', 'Log repeats', () => ({ time: 'Time', note: 'Note', off: 'Off' }[logRepeatMode()]), 'repeating habit'],
   ['Tasks and logging', 'clock-drawer', 'Clock lines go in', () => setting('org-clock-into-drawer') || 'LOGBOOK', 'clock drawer logbook'],
   ['Tasks and logging', 'clock-display', 'Clock shown in', () => ({ '': 'Mode line', 'mode-line': 'Mode line', 'frame-title': 'Frame title', both: 'Both', nil: 'Nothing' }[setting('org-clock-clocked-in-display') || ''] ?? 'Mode line'), 'clock string mode line frame title'],
+  ['Tasks and logging', 'clock-open', 'Ask about open clocks', () => ({ t: 'Always', nil: 'Never' }[setting('org-clock-auto-clock-resolution')] ?? 'If none runs'), 'clock left open dangling resolve clock in'],
+  ['Tasks and logging', 'clock-idle', 'Clock idle minutes', () => { const v = setting('org-clock-idle-time') || 'nil'; return v === 'nil' ? 'Off' : v; }, 'clock idle time away resolve'],
   ['Tasks and logging', 'clock-goto-recent', 'Clock go-to finds the last task', () => yesNo(setting('org-clock-goto-may-find-recent-task') !== 'nil'), 'goto recent clock task'],
   ['Tasks and logging', 'clock-in-state', 'Clock in changes state to', () => setting('org-clock-in-switch-to-state') || 'nil', 'clock todo keyword started'],
   ['Tasks and logging', 'clock-out-state', 'Clock out changes state to', () => setting('org-clock-out-switch-to-state') || 'nil', 'clock todo keyword done'],
@@ -3039,7 +3142,7 @@ const EMACS_ROWS = [
 const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-blank-before-new-entry', 'new-respect': 'org-insert-heading-respect-content', 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', 'archive-itags': 'org-archive-subtree-add-inherited-tags', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'agenda-commands': 'org-agenda-custom-commands', 'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
   markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
-  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
+  'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-idle': 'org-clock-idle-time', 'clock-open': 'org-clock-auto-clock-resolution', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'align-tables': 'org-startup-align-all-tables', truncated: 'org-startup-truncated', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 for (const [, , name] of [...AGENDA_ROWS, ...EXPORT_ROWS, ...EDIT_ROWS]) LOCK[rowId(name)] = name;
 
@@ -3490,6 +3593,7 @@ async function filesMenu() {
       const names = recent.list();
       put(sheet, h('h2', {}, 'Files'),
         h('div', { class: 'list' }, row('New', 'new'), row('Open', 'open'), row('Save', 'save'), row('Save as', 'saveas'),
+          row('Rename or move', 'rename', !current || !app.storage.canMove(current)),
           row('Save some buffers', 'some', session.unsavedIds().length === 0), row('Sample documents', 'samples')),
         names.length ? h('p', {}, 'Recently opened (long-press an entry to remove it from this list; the file is not deleted)') : null,
         names.length ? h('div', { class: 'list recent' }, names.map((n) => {
@@ -3522,6 +3626,7 @@ async function filesMenu() {
     else if (name) await openNamed(name);
   } else if (what === 'save') { if (shownId !== null) await saveBuffer(shownId); }
   else if (what === 'saveas') { if (shownId !== null && (await saveAs(shownId, '‹ Files')) === BACK) await filesMenu(); }
+  else if (what === 'rename') { if ((await renameVisited('‹ Files')) === BACK) await filesMenu(); }
   else if (what === 'some') await saveSomeBuffers();
 }
 
@@ -3899,13 +4004,16 @@ async function runCapture(tpl, initial) {
   const linesOf = (t) => t.split('\n').length;
   const after = clockCapture(buf.text, filed.clockLine, started, localNow(), tpl.opts.clockKeep, clockDrawer(buf.text, filed.clockLine), clockRemoveZero());
   session.apply(buf.id, { text: after.text });
+  if (tpl.opts.clockKeep) clockAway.started(started);
   if (!tpl.opts.clockKeep && tpl.opts.clockResume && interrupted) {
     // the interrupted clock's heading may have moved down by what the capture added above it
     let at = interrupted.headLine;
     if (interrupted.id === filed.id) { if (filed.line <= at) at += filed.delta; if (filed.clockLine < at) at += linesOf(after.text) - linesOf(buf.text); }
     const target = session.state().buffers.find((x) => x.id === interrupted.id);
-    const r = clockIn(target.text, at, localNow(), clockDrawer(target.text, at));
+    const resumed = localNow();
+    const r = clockIn(target.text, at, resumed, clockDrawer(target.text, at));
     session.apply(target.id, { text: r.text });
+    clockAway.started(resumed);
   }
 }
 
@@ -7493,15 +7601,18 @@ function rememberClock(id, title) {
   clockHistory.length = Math.min(clockHistory.length, 5);
 }
 
-/** The running clock, looked for in every open buffer: { buffer, clockLine, headLine, title, start } or null. */
+/** The running clock, looked for in every open buffer: { buffer, clockLine, headLine, title, start } or null. The one started here comes before one left open. */
 const openClockMemo = new Map();
 function runningClock() {
+  let first = null;
   for (const b of session.state().buffers) {
     let m = openClockMemo.get(b.id);
-    if (!m || m.text !== b.text) { m = { text: b.text, open: openClock(b.text) }; openClockMemo.set(b.id, m); }
-    if (m.open) return { buffer: b, ...m.open };
+    if (!m || m.text !== b.text) { m = { text: b.text, open: openClocks(b.text).reverse() }; openClockMemo.set(b.id, m); }
+    const here = m.open.find((c) => clockAway.mine(c));
+    if (here) return { buffer: b, ...here };
+    if (!first && m.open.length) first = { buffer: b, ...m.open[0] };
   }
-  return null;
+  return first;
 }
 
 /** The clock string for the mode line while a clock runs (org-clock-clocked-in-display, org-clock-mode-line-total, org-clock-string-limit), or ''. */
@@ -7530,10 +7641,74 @@ async function clockGoto(pick = false) {
   const b = session.state().buffers.find((x) => x.id === target.id);
   const hd = b && analyze(b.text).heads.find((x) => (target.line === undefined ? x.title === target.title : x.line === target.line));
   if (!hd) { message('No active or recent clock task', true); return; }
-  if (b.id !== shownId) { leaveHere(); session.select(b.id); } else leaveHere();
-  revealLine(hd.line);
-  placeAt(lineStart(currentBuffer().text, hd.line + 1));
+  goToHeading(b.id, hd.line);
 }
+function goToHeading(id, line) {
+  leaveHere();
+  if (id !== shownId) session.select(id);
+  revealLine(line);
+  placeAt(lineStart(currentBuffer().text, line + 1));
+}
+
+/** The minutes to keep, or since the person was back: a number from 0 to `total`. Resolves with it, BACK, or undefined. */
+function askMinutes({ title, text, total, back, ok }) {
+  commandAsks();
+  return panel((sheet, close) => {
+    const input = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: String(total), 'aria-label': 'Minutes' });
+    const wrong = h('p', { class: 'error', hidden: '' });
+    const done = () => { const v = input.value.trim(); const n = v === '' ? total : /^\d+$/.test(v) ? Number(v) : NaN; if (n <= total) close(n); else { wrong.textContent = `Type a whole number from 0 to ${total}`; wrong.hidden = false; } };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+    put(sheet, h('h2', {}, title), h('p', {}, text), input, wrong, h('div', { class: 'row' }, h('button', { onclick: () => close(BACK) }, back), h('button', { class: 'primary', onclick: done }, ok)));
+    input.focus(); input.select();
+  });
+}
+/** Time away from the clock and clocks left open (app/ui/clockaway.js): what it needs of the app. */
+const clockAway = createClockAway({
+  BACK, ask, askMinutes, choose, failure, message, setting,
+  now: () => localNow(),
+  running: () => runningClock(),
+  beforeAsking: () => { dismissed = false; },
+  stamp: (d) => formatStamp(d, { time: true, active: false }),
+  async askTime() {
+    const t = await askStamp('', false, false, null, '', localClock());
+    return t === null ? null : readDate(t.slice(1, -1).replace(/ [^\d ]+/, ''), todayDate()).date;
+  },
+  async files() {
+    const list = [];
+    const add = (b, name) => { if (!list.some((f) => (b ? f.id === b.id : f.name === name))) list.push(b ?? null); };
+    const open = () => session.state().buffers.filter((b) => b.mode === 'org' && !b.kind);
+    if (rawAgendaNames().some((n) => isFolderName(n) && !folderFiles.has(n))) await loadAgendaFolders();
+    for (const raw of agendaFileNames()) {
+      const name = canonicalName(raw);
+      const b = open().find((x) => x.name === name);
+      if (b) { add(b); continue; }
+      if (/\.gpg$/i.test(name)) continue; // it would ask for a passphrase at every clock-in
+      try { const f = await app.storage.read(name, { cached: true }); if (f) list.push({ id: null, name, title: shortName(name), text: f.text }); } catch { /* not reachable now: it is asked about another time */ }
+    }
+    for (const b of open()) add(b);
+    return list;
+  },
+  async open(clock) {
+    let id = clock.file.id ?? session.state().buffers.find((b) => b.name === clock.file.name)?.id ?? null;
+    if (id === null) { const front = shownId; const r = await openFile(clock.file.name); if (!r.ok) return null; id = r.id; if (front !== null) session.select(front); }
+    const buffer = session.state().buffers.find((b) => b.id === id);
+    const at = buffer && openClocks(buffer.text).find((c) => c.start.getTime() === clock.start.getTime() && c.title === clock.title);
+    return at ? { buffer, ...at } : null;
+  },
+  oneStep(id) { const text = session.state().buffers.find((b) => b.id === id).text; const depth = session.depth(id); return () => session.joinFrom(id, depth, text); },
+  stop: (c, at) => stopClock(session.state().buffers.some((b) => b.id === c.buffer.id && b.text === c.buffer.text) ? c : { ...c, buffer: session.state().buffers.find((b) => b.id === c.buffer.id) }, at),
+  cancel: (c) => applyFollowing(c.buffer.id, cancelClock(c.buffer.text, c.clockLine).text),
+  async start(c, at) {
+    const { text } = session.state().buffers.find((b) => b.id === c.buffer.id);
+    const r = clockIn(text, c.headLine, at, clockDrawer(text, c.headLine));
+    applyFollowing(c.buffer.id, r.text);
+    rememberClock(c.buffer.id, c.title);
+    clockAway.started(at);
+    alertHook('org-clock-in-hook', 'clock');
+    return `Clock starts at ${r.started}`;
+  },
+  go: (c) => goToHeading(c.buffer.id, c.headLine),
+});
 
 
 /** Gives the heading at `line` that TODO keyword, whether or not it has one, the way org-todo does for the clock switch and the Agenda's bulk action: the CLOSED stamp, the repeater, and the State log line or note a log marker asks for (Emacs 30.1, probes 192 to 194). Returns { text, state } with the keyword the heading ends in, or null when it is already in it or the keyword is unknown. */
@@ -7596,6 +7771,7 @@ async function stopClock(c, now) {
     }
   }
   applyFollowing(c.buffer.id, text);
+  if (clockAway.mine(c)) clockAway.stopped();
   alertHook('org-clock-out-hook', 'clock');
   return `${switched ? switched + '. ' : ''}Clock stopped at ${r.stopped} after ${fromMinutes((now.getTime() - c.start.getTime()) / 60000, durationFormat())}${r.removed ? ' => LINE REMOVED' : ''}`;
 }
@@ -7654,17 +7830,28 @@ async function clockReportHere() {
 /** C-c C-x C-i: clocks in on the heading at the cursor, stopping any clock running elsewhere first. */
 async function clockInHere(hd = enclosingHead(), back = false) {
   if (!hd) { message('Not at a heading'); return; }
-  const b = currentBuffer();
-  const now = localNow();
-  const c = runningClock();
+  let b = currentBuffer();
+  let c = runningClock();
+  if (c && !clockAway.mine(c)) c = null; // one left open is not running: it is asked about
   if (c && c.buffer.id === b.id && inClockedEntry(b.text, c.headLine, hd.line)) { message(`Clock continues in "${c.title}"`); return; }
+  // answers about clocks left open can move the heading's line, but no heading comes or goes
+  const nth = analyze(b.text).heads.findIndex((x) => x.line === hd.line);
+  if (!(await clockAway.beforeClockIn(c !== null))) return;
+  const now = await clockAway.startTime(localNow());
+  if (now === null) { message('Quit'); return; }
+  if (currentBuffer().id !== b.id) session.select(b.id);
+  b = currentBuffer();
+  hd = analyze(b.text).heads[nth];
+  c = runningClock();
+  if (c && !clockAway.mine(c)) c = null;
   let said = '';
-  if (c) said = await stopClock(c, now);
+  if (c) said = await stopClock(c, localNow());
   { const to = setting('org-clock-in-switch-to-state'); const { open, done } = analyze(b.text).todo; if (to && to !== 'nil' && ![...open, ...done].includes(to)) { message(`State \u2018${to}\u2019 not valid in this file`, true); beep(); return; } }
   const switched = await switchState(b.id, hd.line, setting('org-clock-in-switch-to-state'));
   const r = runEdit((t) => clockIn(t, hd.line, now, clockDrawer(t, hd.line)));
   if (r) {
     rememberClock(b.id, hd.title);
+    clockAway.started(now);
     alertHook('org-clock-in-hook', 'clock');
     askNotifyPermission();
     message(`${said ? said + '. ' : ''}${switched ? switched + '. ' : ''}Clock starts at ${r.started} - ${CLOCK_TOTAL[setting('org-clock-mode-line-total') || 'auto'] ?? ''}${back ? ` Clocking back: ${hd.title} (in ${b.name ?? ''})` : ''}`);
@@ -7711,6 +7898,7 @@ function clockCancel() {
   const c = runningClock();
   if (!c) { message('No active clock', true); return; }
   applyFollowing(c.buffer.id, cancelClock(c.buffer.text, c.clockLine).text);
+  if (clockAway.mine(c)) clockAway.stopped();
   message('Clock canceled');
 }
 
@@ -8147,6 +8335,7 @@ const COMMANDS = {
   'clock-modify-effort': () => clockModifyEffort(),
   'clock-in-last': () => clockInLast(),
   'clock-cancel': () => clockCancel(),
+  'resolve-clocks': () => { const only = Boolean(arg); arg = null; return clockAway.resolveAll({ onlyLeft: only }); },
   'clock-goto': () => clockGoto(!!arg),
   'update-statistics-cookies': () => updateStatisticsCookies(),
   'update-dblock': () => updateDynamicBlock(false),
@@ -8835,6 +9024,9 @@ Object.assign(COMMANDS, {
   },
   'save-buffer': async () => { if (shownId !== null) await saveBuffer(shownId); },
   'write-file': async () => { if (shownId !== null) await saveAs(shownId); },
+  'rename-visited-file': () => renameVisited(),
+  'rename-file': () => renamePicked(false),
+  'copy-file': () => renamePicked(true),
   'save-some-buffers': () => saveSomeBuffers(),
   'find-file': async () => {
     const name = await browse({ mode: 'open', current: currentBuffer()?.name ?? recent.list()[0] ?? null });
@@ -12366,6 +12558,7 @@ async function startSession() {
     if (file) await openSample(file); else session.newScratch();
   }
   restoring = false;
+  clockAway.watch();
   syncSoon().catch(failure);
   // A day later the calendar's "today" items are another day's: sync again when the app is resumed or left open past midnight, so the old ones are cleared.
   const dayChanged = () => calendarDay !== null && todayDate().getTime() !== calendarDay;

@@ -5,6 +5,7 @@ import { makeBridge } from '../app/interface/bridge.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 const MAX_READ = 16 * 1024 * 1024; // the most bytes of one file the shell reads
 const fromB64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
@@ -33,8 +34,9 @@ export function createMockShell(opts = {}) {
     if (slash > 0 && folders.has(path.slice(0, slash))) return { kind: 'folder', map: folders.get(path.slice(0, slash)), name: path.slice(slash + 1), key: path.slice(slash + 1), label: path.slice(0, slash) };
     return null;
   };
-  const textOf = (f) => dec.decode(f.bytes);
-  const conflict = (f) => ({ ok: false, conflict: { theirs: f ? textOf(f) : null, theirsVersion: f ? version(f) : null } });
+  /** A file as the shell sends it: text when it is plain UTF-8, else its bytes. */
+  const content = (f, asText, asBytes) => { let t = null; try { t = strict.decode(f.bytes); } catch { /* not UTF-8 */ } return t !== null && !t.startsWith('\ufeff') ? { [asText]: t } : { [asBytes]: b64(f.bytes) }; };
+  const conflict = (f) => ({ ok: false, conflict: { ...(f ? content(f, 'theirs', 'theirsBase64') : { theirs: null }), theirsVersion: f ? version(f) : null } });
 
   const KEY = 'mock-key-0001';
   const methods = {
@@ -60,7 +62,7 @@ export function createMockShell(opts = {}) {
       const w = where(path);
       const f = w?.map.get(w.key);
       if (f && f.bytes.length > MAX_READ) fail('error', 'the file is larger than 16 MB, which is more than this app opens');
-      return f ? { text: textOf(f), version: version(f) } : null;
+      return f ? { ...content(f, 'text', 'base64'), version: version(f) } : null;
     },
     'fs.readBytes': ({ path }) => {
       const w = where(path);
@@ -68,13 +70,13 @@ export function createMockShell(opts = {}) {
       if (f && f.bytes.length > MAX_READ) fail('error', 'the file is larger than 16 MB, which is more than this app opens');
       return f ? { base64: b64(f.bytes) } : null;
     },
-    'fs.write': ({ path, text, baseVersion }) => {
+    'fs.write': ({ path, text, base64, baseVersion }) => {
       const w = where(path);
       if (!w) fail('unavailable', `${path} is not in a folder or file the user granted`, 'storage');
       const f = w.map.get(w.key);
       if (w.kind === 'file' && !f) fail('missing', 'the file is gone');
       if ((f ? version(f) : undefined) !== baseVersion) return conflict(f);
-      const next = { bytes: enc.encode(text), mtime: tick() };
+      const next = { bytes: base64 === undefined ? enc.encode(text) : fromB64(base64), mtime: tick() };
       w.map.set(w.key, next);
       return { ok: true, version: version(next) };
     },
@@ -100,6 +102,17 @@ export function createMockShell(opts = {}) {
         else seen.set(`${dir}${rest.slice(0, slash)}/`, { path: `${dir}${rest.slice(0, slash)}/`, size: null, folder: true });
       }
       return [...seen.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
+    },
+    'fs.rename': ({ path, name, replace }) => {
+      const w = where(path);
+      if (!w || w.kind === 'file') fail('unavailable', 'a file you opened by itself is not renamed from here', 'storage');
+      const f = w.map.get(w.key);
+      if (!f) return { ok: false, reason: 'missing' };
+      const to = w.key.replace(/[^/]*$/, name);
+      if (w.map.has(to) && !replace) return { ok: false, reason: 'exists' };
+      w.map.delete(w.key);
+      w.map.set(to, f);
+      return { ok: true, was: version(f), version: version(f) };
     },
     'fs.remove': ({ path }) => {
       const w = where(path);

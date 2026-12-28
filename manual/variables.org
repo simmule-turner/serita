@@ -310,7 +310,7 @@ The folder that holds the attachment folders named from IDs, relative to the fil
 ** org-attach-id-to-path-function-list
 How an ID becomes a folder, tried in order; the first layout that has files is used and a new folder gets the first. ~uuid~ is ~8d/e8ca1c-…~, ~ts~ is the first six characters and then the rest (~8de8ca/1c-c362-…~), ~fallback~ is ~__/8/8de8ca1c-…~ and ~prefix-id~ is ~8d/8de8ca1c-…~ (the layout of org-pwa). In the init file the symbols are ~org-attach-id-uuid-folder-format~, ~org-attach-id-ts-folder-format~, ~org-attach-id-fallback-folder-format~ and ~serita-attach-id-prefix-folder-format~. Default: ~uuid ts fallback~. Settings: Attachment folder layouts.
 ** org-attach-method
-~cp~ copies a picked file in; ~mv~ copies it and offers to delete the original. ~ln~ and ~lns~ behave as ~cp~. Default: ~cp~. Settings: Attach method.
+~cp~ copies a picked file in; ~mv~ copies it and reminds you to delete the original. ~ln~ and ~lns~ behave as ~cp~. Default: ~cp~. Settings: Attach method.
 ** org-attach-preferred-new-method
 How a heading with no folder gets one: ~id~ (from an ID it is given), ~dir~ (asks for a folder), ~ask~ (asks which) or ~nil~ (attaching fails until DIR or an ID is set). Default: ~id~. Settings: New attachment folder.
 ** org-attach-store-link-p
@@ -837,6 +837,10 @@ Which total the clock shows and the clock-in message names: ~auto~ (the default)
 Where the clock string ~[0:15/2:00] (Heading)~ shows while a clock runs: ~mode-line~ (the default) and ~both~ show it in the mode line; ~frame-title~ and ~nil~ show nothing there. Settings: Clock shown in.
 ** org-clock-string-limit
 Cuts the clock string to this many characters; 0 (the default) means no limit. Settings: Clock string length. In the init file: ~(setq org-clock-string-limit 25)~.
+** org-clock-idle-time
+After more than this many minutes without a tap or a key, a running clock is asked about when you come back: keep the time away, subtract it or cancel the clock. ~nil~ (the default) never asks. Settings: Clock idle minutes. In the init file: ~(setq org-clock-idle-time 15)~.
+** org-clock-auto-clock-resolution
+When clocking in asks about clocks left open: ~when-no-clock-is-running~ (the default), ~t~ always, ~nil~ never. Settings: Ask about open clocks.
 ** org-clock-goto-may-find-recent-task
 ~t~ (the default) lets C-c C-x C-j go to the task clocked last when no clock runs; ~nil~ says "No active or recent clock task". Settings: Clock go-to finds the last task.
 ** org-duration-units

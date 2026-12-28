@@ -5,6 +5,7 @@
 // The API documentation does not say which status code a stale or missing sha produces, so any
 // 404, 409 or 422 on a write is settled by reading the file again and comparing versions.
 
+import { decodeBytes, encodeText } from '../../core/coding.js';
 import { CapabilityUnavailable, NetworkUnavailable } from '../interface/contract.js';
 import { fetchWithin } from './timeout.js';
 import { insidePath } from '../../core/names.js';
@@ -20,8 +21,7 @@ export class GithubError extends Error {
   }
 }
 
-const utf8ToBase64 = (text) => {
-  const bytes = new TextEncoder().encode(text);
+const toBase64 = (bytes) => {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
@@ -32,12 +32,10 @@ const bytesToBase64 = async (blob) => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const base64ToUtf8 = (b64) => {
-  const s = atob(b64);
-  return new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0)));
-};
+const fromBase64 = (b64) => Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0));
 const encodePath = (path) => insidePath(path).split('/').map(encodeURIComponent).join('/');
 const defaultMessage = (path, kind) => `${kind === 'create' ? 'Create' : kind === 'delete' ? 'Delete' : 'Update'} ${path}`;
+const renameMessage = (from, to) => `Rename ${from} to ${to}`;
 
 /**
  * @param {{
@@ -108,12 +106,12 @@ export function createGithubProvider({
       const b = await call('GET', `${repoUrl}/git/blobs/${encodeURIComponent(o.json.sha)}`);
       if (b.status !== 200) throw fail(b);
       if (b.json.encoding !== 'base64') throw new GithubError(0, `${path} came as ${b.json.encoding}, not base64`);
-      const bytes = Uint8Array.from(atob(b.json.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+      const bytes = fromBase64(b.json.content);
       if (bytes.length !== o.json.size) throw new GithubError(0, `${path} came short: ${bytes.length} of ${o.json.size} bytes`);
       log(`blob ${path} ${bytes.length} bytes`);
-      return { text: new TextDecoder().decode(bytes), version: o.json.sha };
+      return { ...decodeBytes(bytes), version: o.json.sha };
     }
-    return { text: base64ToUtf8(r.json.content), version: r.json.sha, ...(r.etag ? { etag: r.etag } : {}) };
+    return { ...decodeBytes(fromBase64(r.json.content)), version: r.json.sha, ...(r.etag ? { etag: r.etag } : {}) };
   }
 
   /** The bytes of a file as a Blob (any size the API serves raw), or null when it does not exist. A provider without byte reads has no such call. */
@@ -203,11 +201,11 @@ export function createGithubProvider({
     commitOf,
     readBytes: getBytes,
 
-    async write(path, text, { baseVersion } = {}) {
+    async write(path, text, { baseVersion, coding } = {}) {
       const creating = baseVersion === undefined;
       const r = await call('PUT', contentsUrl(path), {
         message: message(path, creating ? 'create' : 'update'),
-        content: utf8ToBase64(text),
+        content: toBase64(encodeText(text, coding)),
         branch,
         ...(creating ? {} : { sha: baseVersion }),
       });
@@ -248,6 +246,35 @@ export function createGithubProvider({
 
     async list(pathPrefix = '') {
       return (await provider.entries(pathPrefix)).map((e) => e.path);
+    },
+
+    /**
+     * Renames a file in one commit, so its history can follow it: a tree with the same blob under the new name and nothing under the old one, a commit of that tree, and the
+     * branch moved to the commit. The branch is never forced; when someone else's commit came in between, it is all done again once on top of that.
+     */
+    async move(from, to, { replace = false } = {}) {
+      const [source, target] = [insidePath(from), insidePath(to)];
+      const ask = async (method, path, body) => { const r = await call(method, `${repoUrl}/git/${path}`, body); if (r.status !== 200 && r.status !== 201) throw Object.assign(fail(r), { answer: r.status }); return r.json; };
+      for (let attempt = 0; ; attempt++) {
+        const head = await refCommit(branch, ['heads']);
+        if (!head) { if (head === null && !(await isEmpty())) throw new GithubError(404, `the branch ${branch} was not found`); return { ok: false, reason: 'missing' }; }
+        const { tree: { sha: base } } = await ask('GET', `commits/${head}`);
+        const all = await ask('GET', `trees/${base}?recursive=1`);
+        if (all.truncated) throw new GithubError(0, 'the repository is too large to list in one request');
+        const file = all.tree.find((e) => e.path === source && e.type === 'blob');
+        if (!file) return { ok: false, reason: 'missing' };
+        const there = all.tree.find((e) => e.path === target);
+        if (there && there.type !== 'blob') throw new GithubError(0, `${to} is a folder`);
+        if (there && !replace) return { ok: false, reason: 'exists' };
+        const entry = { mode: file.mode, type: 'blob' };
+        const tree = await ask('POST', 'trees', { base_tree: base, tree: [{ path: target, ...entry, sha: file.sha }, { path: source, ...entry, sha: null }] });
+        const made = await ask('POST', 'commits', { message: renameMessage(source, target), tree: tree.sha, parents: [head] });
+        try { await ask('PATCH', `refs/heads/${encodePath(branch)}`, { sha: made.sha, force: false }); } catch (e) {
+          if ((e.answer === 409 || e.answer === 422) && attempt === 0 && (await refCommit(branch, ['heads'])) !== head) continue;
+          throw e;
+        }
+        return { ok: true, was: file.sha, version: file.sha };
+      }
     },
 
     async remove(path) {

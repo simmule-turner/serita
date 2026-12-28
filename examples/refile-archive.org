@@ -13,3 +13,14 @@ Some details.
 *** Find the number
 ** Buy stamps
 * Someday
+
+* Rename or move the whole file
+When a project is done, its file can go to a folder of finished ones.
+
+Try it on a file of your own: open it, tap Files, Rename or move, type ~done/garden.org~ in place of ~garden.org~, and tap Move. Yes makes the folder. The tab stays open, now as ~done/garden.org~.
+
+| Command             | Does                                                       |
+|---------------------+------------------------------------------------------------|
+| rename-visited-file | the same for the file of the tab                           |
+| rename-file         | picks a file, open or not, then its new name               |
+| copy-file           | picks a file, then the name of a copy, such as ~plan2.org~ |

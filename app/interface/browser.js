@@ -5,6 +5,7 @@
 
 import { CAPABILITIES, CapabilityUnavailable } from './contract.js';
 import { parseName, formatName, PROVIDERS } from '../../core/names.js';
+import { isArmored } from '../../core/openpgp.js';
 
 const REASONS = Object.freeze({
   notify: 'the browser cannot deliver reminders while the app is closed; the native apps can',
@@ -54,6 +55,31 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
     return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
+  /** Whether files of this name can be renamed: their storage must be able to delete one. */
+  const movable = ({ impl, path }) => Boolean(impl.move) && (impl.movable?.(path) ?? true);
+  const needMovable = (x) => { if (!movable(x)) throw new CapabilityUnavailable('storage', `${x.path} is a file picked on the device, which cannot be renamed or moved from here`); };
+  /** Writes what was read from one file to another: { ok, version }, or { ok: false, reason: 'exists' }. The text and its encoding give the same bytes back. */
+  async function place(from, src, to, replace) {
+    if (to.p === 'local' && (src.text.includes('\0') || (/\.gpg$/i.test(from.path) && !isArmored(src.text)))) throw new CapabilityUnavailable('storage', `app storage keeps only text files, and ${from.path} is not one`);
+    const there = await to.impl.read(to.path);
+    if (there && !replace) return { ok: false, reason: 'exists' };
+    const r = await to.impl.write(to.path, src.text, { ...(there ? { baseVersion: there.version } : {}), ...(src.coding ? { coding: src.coding } : {}) });
+    return r.ok ? r : { ok: false, reason: 'exists' };
+  }
+  /** Moves a file where no single step does it: the copy is read back before the original is removed, so a failure on the way leaves the original. */
+  async function carry(from, to, replace) {
+    await from.impl.ready?.(from.path);
+    await to.impl.ready?.(to.path);
+    const src = await from.impl.read(from.path);
+    if (!src) return { ok: false, reason: 'missing' };
+    const r = await place(from, src, to, replace);
+    if (!r.ok) return r;
+    await to.impl.ready?.(to.path); // a write that was only queued is not a copy yet
+    if ((await to.impl.read(to.path))?.text !== src.text) throw new Error(`${to.path} was not written whole; ${from.path} is still there`);
+    await from.impl.remove(from.path);
+    return { ok: true, was: src.version, version: r.version };
+  }
+
   return {
     capabilities: () => Object.fromEntries(CAPABILITIES.map((c) =>
       [c, available[c] ? { available: true } : { available: false, reason: REASONS[c] ?? 'not available in this browser' }])),
@@ -84,6 +110,23 @@ export function createBrowserInterface({ providers, env = globalThis, now = () =
         const { path, impl, full } = resolve(name);
         await impl.remove(path);
         changed(full);
+      },
+      /** Whether `move` can take this file away from where it is. */
+      canMove: (name) => movable(resolve(name)),
+      async move(name, to, { replace = false } = {}) {
+        const [a, b] = [resolve(name), resolve(to)];
+        needMovable(a); needMovable(b);
+        const r = a.p === b.p && (a.impl.renames?.(a.path, b.path) ?? true) ? await a.impl.move(a.path, b.path, { replace }) : await carry(a, b, replace);
+        if (r.ok) { changed(a.full); changed(b.full); }
+        return r;
+      },
+      async copy(name, to, { replace = false } = {}) {
+        const [a, b] = [resolve(name), resolve(to)];
+        const src = await a.impl.read(a.path);
+        if (!src) return { ok: false, reason: 'missing' };
+        const r = await place(a, src, b, replace);
+        if (r.ok) changed(b.full);
+        return r;
       },
       watch(name, cb) {
         const { full } = resolve(name);

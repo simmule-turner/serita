@@ -4,13 +4,14 @@
 // PROPFIND Depth 1 answers 207 with response/href/propstat/prop/resourcetype.
 // Options vary what the standard leaves open: href style, XML prefix style, ETag on PUT.
 
-export function createFakeWebdav({ prefix = '/dav/', hrefStyle = 'path', xmlStyle = 'prefixed', putEtag = true, getEtag = true, sizes = true } = {}) {
-  const files = new Map(); // path -> { text, etag }
+export function createFakeWebdav({ prefix = '/dav/', hrefStyle = 'path', xmlStyle = 'prefixed', putEtag = true, getEtag = true, sizes = true, moves = true } = {}) {
+  const dec = new TextDecoder();
+  const files = new Map(); // path -> { text, raw, etag }
   const dirs = new Set(['']);
   const calls = [];
   let n = 0;
   const res = (status, { body = '', headers = {} } = {}) => ({
-    status, headers: { get: (k) => headers[k.toLowerCase()] ?? null }, text: async () => body,
+    status, headers: { get: (k) => headers[k.toLowerCase()] ?? null }, text: async () => (typeof body === 'string' ? body : dec.decode(body)), arrayBuffer: async () => (typeof body === 'string' ? new TextEncoder().encode(body) : body).slice().buffer,
   });
   const etag = () => `"e${++n}"`;
 
@@ -27,7 +28,7 @@ export function createFakeWebdav({ prefix = '/dav/', hrefStyle = 'path', xmlStyl
 
     if (method === 'GET') {
       const f = files.get(rel);
-      return f ? res(200, { body: f.text, headers: getEtag ? { etag: f.etag } : {} }) : res(404);
+      return f ? res(200, { body: f.raw ?? f.text, headers: getEtag ? { etag: f.etag } : {} }) : res(404);
     }
     if (method === 'PUT') {
       if (!dirs.has(parent)) return res(409);
@@ -35,9 +36,20 @@ export function createFakeWebdav({ prefix = '/dav/', hrefStyle = 'path', xmlStyl
       const cur = files.get(rel);
       if (h['if-none-match'] === '*' && cur) return res(412);
       if (h['if-match'] !== undefined && (!cur || cur.etag !== h['if-match'])) return res(412);
-      const f = { text: init.body, etag: etag() };
+      const f = { text: init.body instanceof Uint8Array ? dec.decode(init.body) : init.body, raw: init.body, etag: etag() };
       files.set(rel, f);
       return res(cur ? 204 : 201, { headers: putEtag ? { etag: f.etag } : {} });
+    }
+    if (method === 'MOVE') { // RFC 4918, 9.9: Destination is an address; 409 without its parent, 412 when it is there and Overwrite is F
+      if (!moves) throw new TypeError('Failed to fetch');
+      const f = files.get(rel);
+      if (!f) return res(404);
+      const to = decodeURIComponent(new URL(h.destination).pathname.slice(prefix.length));
+      if (!dirs.has(to.includes('/') ? to.slice(0, to.lastIndexOf('/')) : '')) return res(409);
+      const had = files.has(to);
+      if (had && h.overwrite === 'F') return res(412);
+      files.delete(rel); files.set(to, { ...f, etag: etag() });
+      return res(had ? 204 : 201);
     }
     if (method === 'DELETE') return files.delete(rel) ? res(204) : res(404);
     if (method === 'MKCOL') {
@@ -66,6 +78,6 @@ export function createFakeWebdav({ prefix = '/dav/', hrefStyle = 'path', xmlStyl
   return {
     fetch, files, dirs, calls,
     /** a change by someone else, straight on the server */
-    setRaw: (path, text) => { files.set(path, { text, etag: etag() }); },
+    setRaw: (path, text) => { files.set(path, typeof text === 'string' ? { text, etag: etag() } : { text: dec.decode(text), raw: text, etag: etag() }); },
   };
 }

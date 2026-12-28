@@ -13,6 +13,8 @@ export function createRecent(store, { max = MAX_RECENT } = {}) {
     list: load,
     /** Puts a name first; an older entry for it goes away, and the list is cut at the maximum. */
     add(name) { save([name, ...load().filter((n) => n !== name)].slice(0, max)); },
+    /** A file has a new name: it keeps its place in the list. */
+    rename(name, to) { const list = load(); if (list.includes(name)) save(list.filter((n) => n !== to).map((n) => (n === name ? to : n))); },
     remove(name) { save(load().filter((n) => n !== name)); },
     clear() { save([]); },
   };

@@ -19,6 +19,10 @@
  *   full names with the size in bytes (null when the storage does not say), sorted by name. With shallow, a storage that can list one folder
  *   at a time (WebDAV) returns only the folder that holds the prefix, with its subfolders as { folder: true }; the others return every file
  * @property {(name: string) => Promise<void>} remove
+ * @property {(name: string) => boolean} canMove  whether the file's storage can rename and move it
+ * @property {(name: string, to: string, opts?: { replace?: boolean }) => Promise<{ ok: true, was: string, version: string } | { ok: false, reason: 'missing' | 'exists' }>} move
+ *   renames a file, also into another folder or storage; its bytes stay the same. `was` is the version it had, `version` the one it has now. Never queued: offline is an error
+ * @property {(name: string, to: string, opts?: { replace?: boolean }) => Promise<{ ok: true, version: string } | { ok: false, reason: 'missing' | 'exists' }>} copy
  * @property {(name: string, cb: (name: string, external?: boolean) => void) => () => void} watch  returns unsubscribe; `external` is true for a change made in another tab
  * @property {() => string[]} providers
  *

@@ -1,0 +1,3645 @@
+[
+{
+"id": "id004",
+"question": "idle 20 of a clock of 60, k RET",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id005",
+"question": "idle 20 of a clock of 20, k RET",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id006",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, k RET",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [-90]"
+]
+},
+{
+"id": "id007",
+"question": "clock in on Two while One was left open 90 minutes ago, k RET",
+"kind": "in",
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id008",
+"question": "idle 20 of a clock of 60, k 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-60]--[-15] =>  0:45\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id009",
+"question": "idle 20 of a clock of 20, k 5",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-20]--[-15] =>  0:05\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:05",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id010",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, k 5",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-90]--[-85] =>  0:05\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-85] after 0:05",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id011",
+"question": "clock in on Two while One was left open 90 minutes ago, k 5",
+"kind": "in",
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-85] =>  0:05\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-85] after 0:05",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id012",
+"question": "idle 20 of a clock of 60, k 0",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+0
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id013",
+"question": "idle 20 of a clock of 20, k 0",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"k",
+0
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-20]--[-20] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id014",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, k 0",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"k",
+0
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id015",
+"question": "clock in on Two while One was left open 90 minutes ago, k 0",
+"kind": "in",
+"answers": [
+[
+"k",
+0
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id016",
+"question": "idle 20 of a clock of 60, k 200",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+200
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": "RESOLVE-TO must refer to a time in the past",
+"said": []
+},
+{
+"id": "id017",
+"question": "idle 20 of a clock of 20, k 200",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"k",
+200
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": "RESOLVE-TO must refer to a time in the past",
+"said": []
+},
+{
+"id": "id018",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, k 200",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"k",
+200
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": "RESOLVE-TO must refer to a time in the past",
+"said": []
+},
+{
+"id": "id019",
+"question": "clock in on Two while One was left open 90 minutes ago, k 200",
+"kind": "in",
+"answers": [
+[
+"k",
+200
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": "RESOLVE-TO must refer to a time in the past",
+"said": []
+},
+{
+"id": "id028",
+"question": "idle 20 of a clock of 60, K RET",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[+0] =>  1:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:00"
+]
+},
+{
+"id": "id029",
+"question": "idle 20 of a clock of 20, K RET",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]--[+0] =>  0:20\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 0:20"
+]
+},
+{
+"id": "id030",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, K RET",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30"
+]
+},
+{
+"id": "id031",
+"question": "clock in on Two while One was left open 90 minutes ago, K RET",
+"kind": "in",
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id032",
+"question": "idle 20 of a clock of 60, K 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-15] =>  0:45\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45"
+]
+},
+{
+"id": "id033",
+"question": "idle 20 of a clock of 20, K 5",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]--[-15] =>  0:05\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:05"
+]
+},
+{
+"id": "id034",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, K 5",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-85] =>  0:05\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-85] after 0:05"
+]
+},
+{
+"id": "id035",
+"question": "clock in on Two while One was left open 90 minutes ago, K 5",
+"kind": "in",
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-85] =>  0:05\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-85] after 0:05",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id036",
+"question": "idle 20 of a clock of 60, K 0",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+0
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40"
+]
+},
+{
+"id": "id037",
+"question": "idle 20 of a clock of 20, K 0",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"K",
+0
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]--[-20] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:00"
+]
+},
+{
+"id": "id038",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, K 0",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"K",
+0
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00"
+]
+},
+{
+"id": "id039",
+"question": "clock in on Two while One was left open 90 minutes ago, K 0",
+"kind": "in",
+"answers": [
+[
+"K",
+0
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id044",
+"question": "idle 20 of a clock of 60, s",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id045",
+"question": "idle 20 of a clock of 20, s",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id046",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, s",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id047",
+"question": "clock in on Two while One was left open 90 minutes ago, s",
+"kind": "in",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id048",
+"question": "idle 20 of a clock of 60, S",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40"
+]
+},
+{
+"id": "id049",
+"question": "idle 20 of a clock of 20, S",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id050",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, S",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id051",
+"question": "clock in on Two while One was left open 90 minutes ago, S",
+"kind": "in",
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id052",
+"question": "idle 20 of a clock of 60, C",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id053",
+"question": "idle 20 of a clock of 20, C",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id054",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, C",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id055",
+"question": "clock in on Two while One was left open 90 minutes ago, C",
+"kind": "in",
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id060",
+"question": "idle 20 of a clock of 60, g RET",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"g",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id061",
+"question": "idle 20 of a clock of 20, g RET",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"g",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id062",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, g RET",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"g",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [-90]"
+]
+},
+{
+"id": "id063",
+"question": "clock in on Two while One was left open 90 minutes ago, g RET",
+"kind": "in",
+"answers": [
+[
+"g",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id064",
+"question": "idle 20 of a clock of 60, g 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"g",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-5]\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [-5]"
+]
+},
+{
+"id": "id065",
+"question": "idle 20 of a clock of 20, g 5",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"g",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-5]\nCLOCK: [-20]--[-20] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:00",
+"Clock starts at [-5]"
+]
+},
+{
+"id": "id066",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, g 5",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"g",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-5]\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [-5]"
+]
+},
+{
+"id": "id067",
+"question": "clock in on Two while One was left open 90 minutes ago, g 5",
+"kind": "in",
+"answers": [
+[
+"g",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id068",
+"question": "idle 20 of a clock of 60, G 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"G",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40"
+]
+},
+{
+"id": "id069",
+"question": "idle 20 of a clock of 20, G 5",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"G",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]--[-20] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:00"
+]
+},
+{
+"id": "id070",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, G 5",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"G",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00"
+]
+},
+{
+"id": "id071",
+"question": "clock in on Two while One was left open 90 minutes ago, G 5",
+"kind": "in",
+"answers": [
+[
+"G",
+5
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[-90] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-90] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id080",
+"question": "idle 20 of a clock of 60, j",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"j",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id081",
+"question": "idle 20 of a clock of 20, j",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"j",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id082",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, j",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"j",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id083",
+"question": "clock in on Two while One was left open 90 minutes ago, j",
+"kind": "in",
+"answers": [
+[
+"j",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id084",
+"question": "idle 20 of a clock of 60, J",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"J",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[+0] =>  1:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:00"
+]
+},
+{
+"id": "id085",
+"question": "idle 20 of a clock of 20, J",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"J",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]--[+0] =>  0:20\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 0:20"
+]
+},
+{
+"id": "id086",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, J",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"J",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30"
+]
+},
+{
+"id": "id087",
+"question": "clock in on Two while One was left open 90 minutes ago, J",
+"kind": "in",
+"answers": [
+[
+"J",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-90]--[+0] =>  1:30\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id088",
+"question": "idle 20 of a clock of 60, i",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id089",
+"question": "idle 20 of a clock of 20, i",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id090",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, i",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id091",
+"question": "clock in on Two while One was left open 90 minutes ago, i",
+"kind": "in",
+"answers": [
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id092",
+"question": "idle 20 of a clock of 60, q",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"q",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id093",
+"question": "idle 20 of a clock of 20, q",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"q",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id094",
+"question": "org-resolve-clocks, a clock left open 90 minutes ago, q",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"q",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id095",
+"question": "clock in on Two while One was left open 90 minutes ago, q",
+"kind": "in",
+"answers": [
+[
+"q",
+null
+]
+],
+"files": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: @90\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-90]\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id112",
+"question": "idle 20 of a clock of 60, C-g",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"C-g",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": true,
+"error": null,
+"said": []
+},
+{
+"id": "id113",
+"question": "idle 20 of a clock of 20, C-g",
+"kind": "idle",
+"idle": 20,
+"clock": 20,
+"limit": "15",
+"answers": [
+[
+"C-g",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": true,
+"error": null,
+"said": []
+},
+{
+"id": "id116",
+"question": "no drawer, idle 20 of 60, k RET",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-60]\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id121",
+"question": "idle 20 of 60, k RET, then clock in on Two",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+null
+]
+],
+"then": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[+0] =>  1:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id127",
+"question": "idle 90 seconds past the hours: 200 of 300, k RET",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-300]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id128",
+"question": "no drawer, idle 20 of 60, k 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [+0]\nCLOCK: [-60]--[-15] =>  0:45\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id133",
+"question": "idle 20 of 60, k 5, then clock in on Two",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"k",
+5
+]
+],
+"then": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\nCLOCK: [-60]--[-15] =>  0:45\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45",
+"Clock starts at [+0]",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id139",
+"question": "idle 90 seconds past the hours: 200 of 300, k 5",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"k",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-300]--[-195] =>  1:45\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-195] after 1:45",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id140",
+"question": "no drawer, idle 20 of 60, K RET",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-60]--[+0] =>  1:00\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:00"
+]
+},
+{
+"id": "id145",
+"question": "idle 20 of 60, K RET, then clock in on Two",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+null
+]
+],
+"then": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[+0] =>  1:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 1:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id151",
+"question": "idle 90 seconds past the hours: 200 of 300, K RET",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"K",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-300]--[+0] =>  5:00\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 5:00"
+]
+},
+{
+"id": "id152",
+"question": "no drawer, idle 20 of 60, K 5",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-60]--[-15] =>  0:45\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45"
+]
+},
+{
+"id": "id158",
+"question": "idle 20 of 60, K 5, then clock in on Two, y",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+5
+]
+],
+"then": [
+"y"
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-15] =>  0:45\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-15]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45",
+"Clock starts at [-15]"
+]
+},
+{
+"id": "id159",
+"question": "idle 20 of 60, K 5, then clock in on Two, n",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"K",
+5
+]
+],
+"then": [
+"n"
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-15] =>  0:45\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-15] after 0:45",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id163",
+"question": "idle 90 seconds past the hours: 200 of 300, K 5",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-300]--[-195] =>  1:45\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-195] after 1:45"
+]
+},
+{
+"id": "id164",
+"question": "no drawer, idle 20 of 60, s",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [+0]\nCLOCK: [-60]--[-20] =>  0:40\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id169",
+"question": "idle 20 of 60, s, then clock in on Two",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"then": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [+0]",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id175",
+"question": "idle 90 seconds past the hours: 200 of 300, s",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-300]--[-200] =>  1:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-200] after 1:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id176",
+"question": "no drawer, idle 20 of 60, S",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-60]--[-20] =>  0:40\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40"
+]
+},
+{
+"id": "id182",
+"question": "idle 20 of 60, S, then clock in on Two, y",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"S",
+null
+]
+],
+"then": [
+"y"
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-20]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [-20]"
+]
+},
+{
+"id": "id183",
+"question": "idle 20 of 60, S, then clock in on Two, n",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"S",
+null
+]
+],
+"then": [
+"n"
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]--[-20] =>  0:40\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 0:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id187",
+"question": "idle 90 seconds past the hours: 200 of 300, S",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-300]--[-200] =>  1:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-200] after 1:40"
+]
+},
+{
+"id": "id188",
+"question": "no drawer, idle 20 of 60, C",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"drawer": "nil",
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id193",
+"question": "idle 20 of 60, C, then clock in on Two",
+"kind": "idle",
+"idle": 20,
+"clock": 60,
+"limit": "15",
+"answers": [
+[
+"C",
+null
+]
+],
+"then": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id199",
+"question": "idle 90 seconds past the hours: 200 of 300, C",
+"kind": "idle",
+"idle": 200,
+"clock": 300,
+"limit": "15",
+"answers": [
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled"
+]
+},
+{
+"id": "id200",
+"question": "idle 14 with org-clock-idle-time 15",
+"kind": "idle",
+"idle": 14,
+"clock": 1600,
+"limit": "15",
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-1600]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id202",
+"question": "idle 15 with org-clock-idle-time 15",
+"kind": "idle",
+"idle": 15,
+"clock": 1600,
+"limit": "15",
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-1600]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id205",
+"question": "idle 16 with org-clock-idle-time 15, s",
+"kind": "idle",
+"idle": 16,
+"clock": 1600,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-1600]--[-16] => 26:24\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-16] after 1d 2:24",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id206",
+"question": "idle 1 with org-clock-idle-time 1",
+"kind": "idle",
+"idle": 1,
+"clock": 1600,
+"limit": "1",
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-1600]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id208",
+"question": "idle 20 with org-clock-idle-time nil",
+"kind": "idle",
+"idle": 20,
+"clock": 1600,
+"limit": "nil",
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-1600]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id211",
+"question": "idle 20 with org-clock-idle-time 0, s",
+"kind": "idle",
+"idle": 20,
+"clock": 1600,
+"limit": "0",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-1600]--[-20] => 26:20\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-20] after 1d 2:20",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id213",
+"question": "idle 1500 with org-clock-idle-time 15, s",
+"kind": "idle",
+"idle": 1500,
+"clock": 1600,
+"limit": "15",
+"answers": [
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]\nCLOCK: [-1600]--[-1500] =>  1:40\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-1500] after 1:40",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id216",
+"question": "org-resolve-clocks, nothing is open",
+"kind": "resolve",
+"only": false,
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id218",
+"question": "C-u org-resolve-clocks, only the running clock",
+"kind": "resolve",
+"clock": 60,
+"only": true,
+"answers": [],
+"files": {
+"f.org": "* One\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "One",
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id227",
+"question": "three clocks left open in two files, org-resolve-clocks, S S S",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"S",
+null
+],
+[
+"S",
+null
+],
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled"
+]
+},
+{
+"id": "id228",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, S S S",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"S",
+null
+],
+[
+"S",
+null
+],
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled"
+]
+},
+{
+"id": "id229",
+"question": "three clocks left open in two files, clock in on Three, S S S",
+"kind": "in",
+"answers": [
+[
+"S",
+null
+],
+[
+"S",
+null
+],
+[
+"S",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id231",
+"question": "three clocks left open in two files, org-resolve-clocks, C C C",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"C",
+null
+],
+[
+"C",
+null
+],
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled"
+]
+},
+{
+"id": "id232",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, C C C",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"C",
+null
+],
+[
+"C",
+null
+],
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled"
+]
+},
+{
+"id": "id233",
+"question": "three clocks left open in two files, clock in on Three, C C C",
+"kind": "in",
+"answers": [
+[
+"C",
+null
+],
+[
+"C",
+null
+],
+[
+"C",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id235",
+"question": "three clocks left open in two files, org-resolve-clocks, K 5 each",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"K",
+5
+],
+[
+"K",
+5
+],
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[-85] =>  0:05\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[-45] =>  0:05\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]--[-195] =>  0:05\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-45] after 0:05",
+"Clock stopped at [-85] after 0:05",
+"Clock stopped at [-195] after 0:05"
+]
+},
+{
+"id": "id236",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, K 5 each",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"K",
+5
+],
+[
+"K",
+5
+],
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[-85] =>  0:05\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[-45] =>  0:05\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]--[-195] =>  0:05\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-45] after 0:05",
+"Clock stopped at [-85] after 0:05",
+"Clock stopped at [-195] after 0:05"
+]
+},
+{
+"id": "id237",
+"question": "three clocks left open in two files, clock in on Three, K 5 each",
+"kind": "in",
+"answers": [
+[
+"K",
+5
+],
+[
+"K",
+5
+],
+[
+"K",
+5
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[-85] =>  0:05\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[-45] =>  0:05\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nCLOCK: [-200]--[-195] =>  0:05\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [-45] after 0:05",
+"Clock stopped at [-85] after 0:05",
+"Clock stopped at [-195] after 0:05",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id243",
+"question": "three clocks left open in two files, org-resolve-clocks, s s s",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"s",
+null
+],
+[
+"s",
+null
+],
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nbee text\n"
+},
+"running": "Bee",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]",
+"Clock canceled",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]",
+"Clock canceled",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id244",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, s s s",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"s",
+null
+],
+[
+"s",
+null
+],
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\n:END:\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]--[+0] =>  0:00\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nbee text\n"
+},
+"running": "Bee",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock starts at [+0]",
+"Clock canceled",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]",
+"Clock canceled",
+"Clock stopped at [+0] after 0:00",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id245",
+"question": "three clocks left open in two files, clock in on Three, s s s",
+"kind": "in",
+"answers": [
+[
+"s",
+null
+],
+[
+"s",
+null
+],
+[
+"s",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock canceled",
+"Clock canceled",
+"Clock canceled",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id247",
+"question": "three clocks left open in two files, org-resolve-clocks, k RET three times",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"k",
+null
+],
+[
+"k",
+null
+],
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[+0] =>  1:30\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[+0] =>  0:50\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": "Bee",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [-50]",
+"Clock stopped at [+0] after 0:50",
+"Clock starts at [-90]",
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [-200]"
+]
+},
+{
+"id": "id248",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, k RET three times",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"k",
+null
+],
+[
+"k",
+null
+],
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[+0] =>  1:30\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[+0] =>  0:50\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": "Bee",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [-50]",
+"Clock stopped at [+0] after 0:50",
+"Clock starts at [-90]",
+"Clock stopped at [+0] after 1:30",
+"Clock starts at [-200]"
+]
+},
+{
+"id": "id249",
+"question": "three clocks left open in two files, clock in on Three, k RET three times",
+"kind": "in",
+"answers": [
+[
+"k",
+null
+],
+[
+"k",
+null
+],
+[
+"k",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nCLOCK: [-90]--[+0] =>  1:30\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]--[+0] =>  0:50\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nCLOCK: [-200]--[+0] =>  3:20\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock stopped at [+0] after 0:50",
+"Clock stopped at [+0] after 1:30",
+"Clock stopped at [+0] after 3:20",
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id251",
+"question": "three clocks left open in two files, org-resolve-clocks, i i i",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"i",
+null
+],
+[
+"i",
+null
+],
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id252",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, i i i",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"i",
+null
+],
+[
+"i",
+null
+],
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": null,
+"quit": false,
+"error": null,
+"said": []
+},
+{
+"id": "id253",
+"question": "three clocks left open in two files, clock in on Three, i i i",
+"kind": "in",
+"answers": [
+[
+"i",
+null
+],
+[
+"i",
+null
+],
+[
+"i",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n:LOGBOOK:\nCLOCK: [+0]\n:END:\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": "Three",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id255",
+"question": "three clocks left open in two files, org-resolve-clocks, C-g",
+"kind": "resolve",
+"only": false,
+"answers": [
+[
+"C-g",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": null,
+"quit": true,
+"error": null,
+"said": []
+},
+{
+"id": "id256",
+"question": "three clocks left open in two files, C-u org-resolve-clocks, C-g",
+"kind": "resolve",
+"only": true,
+"answers": [
+[
+"C-g",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": null,
+"quit": true,
+"error": null,
+"said": []
+},
+{
+"id": "id257",
+"question": "three clocks left open in two files, clock in on Three, C-g",
+"kind": "in",
+"answers": [
+[
+"C-g",
+null
+]
+],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: @50\nCLOCK: @400--@380 =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: @200\nbee text\n"
+},
+"head": "Three",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-50]\nCLOCK: [-400]--[-380] =>  0:20\n:END:\n* Three\n",
+"b.org": "* Bee\nCLOCK: [-200]\nbee text\n"
+},
+"running": null,
+"quit": true,
+"error": null,
+"said": []
+},
+{
+"id": "id259",
+"question": "org-clock-auto-clock-resolution nil, clock in on Two while One was left open",
+"kind": "in",
+"when": "nil",
+"answers": [],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [+0]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock starts at [+0]"
+]
+},
+{
+"id": "id260",
+"question": "org-clock-auto-clock-resolution nil, a clock runs, clock in on Two while One was left open",
+"kind": "in",
+"when": "nil",
+"clock": 60,
+"answers": [],
+"files": {
+"f.org": "* One\nCLOCK: @90\nfirst line\n* Two\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"head": "Two",
+"result": {
+"f.org": "* One\nCLOCK: [-90]\nfirst line\n* Two\n:LOGBOOK:\nCLOCK: [-60]\n:END:\nsecond line\n",
+"b.org": "* Bee\nbee text\n"
+},
+"running": "Two",
+"quit": false,
+"error": null,
+"said": [
+"Clock continues in \"Two\""
+]
+}
+]

@@ -90,3 +90,9 @@ export function decorations(line, spans, radios = [], pieces = []) {
   }
   return out;
 }
+
+/** A line of code in pieces: its colored ranges ({ from, to, cls }) as elements, the rest as text. Both views draw source blocks with it. */
+export function coloredPieces(text, spans) {
+  const cut = [...new Set([0, text.length, ...spans.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
+  return cut.slice(0, -1).map((a, i) => { const cls = spans.find((x) => x.from <= a && x.to >= cut[i + 1])?.cls; return cls ? h('span', { class: cls }, text.slice(a, cut[i + 1])) : text.slice(a, cut[i + 1]); });
+}

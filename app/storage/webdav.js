@@ -7,6 +7,7 @@
 // Server requirements, reported as errors when not met: an ETag on every GET and on the reply
 // to a PUT, and a 207 multi-status reply to PROPFIND.
 
+import { decodeBytes, encodeText, partsOf } from '../../core/coding.js';
 import { CapabilityUnavailable, NetworkUnavailable } from '../interface/contract.js';
 import { parseXml, childrenOf } from './xml.js';
 import { requireSecureUrl } from './secure-url.js';
@@ -25,6 +26,7 @@ export class WebdavError extends Error {
 }
 
 const encodePath = (path) => insidePath(path).split('/').map(encodeURIComponent).join('/');
+const CHARSETS = { 'latin-1': 'iso-8859-1', 'windows-1252': 'windows-1252', 'utf-16le': 'utf-16', 'utf-16be': 'utf-16' };
 const utf8ToBase64 = (s) => {
   const bytes = new TextEncoder().encode(s);
   let out = '';
@@ -71,7 +73,7 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
     if (res.status !== 200) throw await fail(res);
     const version = res.headers.get('ETag');
     if (!version) throw new WebdavError(0, 'the server did not send an ETag, so saves cannot be checked');
-    return { text: await res.text(), version };
+    return { ...decodeBytes(new Uint8Array(await res.arrayBuffer())), version };
   }
 
   /** The bytes of a file as a Blob, or null when it does not exist. */
@@ -93,11 +95,11 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
     }
   }
 
-  async function put(path, text, baseVersion) {
+  async function put(path, bytes, baseVersion, coding) {
     const creating = baseVersion === undefined;
     return call('PUT', urlOf(path), {
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(creating ? { 'If-None-Match': '*' } : { 'If-Match': baseVersion }) },
-      body: text,
+      headers: { 'Content-Type': `text/plain; charset=${CHARSETS[partsOf(coding).charset] ?? 'utf-8'}`, ...(creating ? { 'If-None-Match': '*' } : { 'If-Match': baseVersion }) },
+      body: bytes,
     });
   }
 
@@ -131,11 +133,12 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
     read: getFile,
     readBytes: getBytes,
 
-    async write(path, text, { baseVersion } = {}) {
-      let res = await put(path, text, baseVersion);
+    async write(path, text, { baseVersion, coding } = {}) {
+      const bytes = encodeText(text, coding);
+      let res = await put(path, bytes, baseVersion, coding);
       if (res.status === 409 && baseVersion === undefined) {
         await makeParents(path);
-        res = await put(path, text, baseVersion);
+        res = await put(path, bytes, baseVersion, coding);
       }
       if (ok2xx(res.status)) {
         const version = res.headers.get('ETag');
@@ -191,6 +194,27 @@ export function createWebdavProvider({ baseUrl, getCredentials, fetch = fetchWit
       if (res.status === 412) return { ok: false, exists: true };
       if (ok2xx(res.status)) return { ok: true };
       throw await fail(res);
+    },
+
+    /** Renames a file with the server's own MOVE; the version can change with the name, so it is asked for again. */
+    async move(from, to, { replace = false } = {}) {
+      const file = await getFile(from);
+      if (!file) return { ok: false, reason: 'missing' };
+      const send = () => call('MOVE', urlOf(from), { headers: { Destination: urlOf(to), Overwrite: replace ? 'T' : 'F' } });
+      let res;
+      try {
+        res = await send();
+        if (res.status === 409) { await makeParents(to); res = await send(); }
+      } catch (e) {
+        if (!(e instanceof NetworkUnavailable)) throw e;
+        await propfind(''); // when this answers, it is MOVE that does not get through
+        throw new WebdavError(0, 'the server answers, but not to MOVE. Its cross-origin settings must allow MOVE and the Destination and Overwrite headers');
+      }
+      if (res.status === 412) return { ok: false, reason: 'exists' };
+      if (!ok2xx(res.status) || res.status === 207) throw await fail(res);
+      const now = await getFile(to);
+      if (!now) throw new WebdavError(res.status, `the server moved ${from}, but ${to} is not there`);
+      return { ok: true, was: file.version, version: now.version };
     },
 
     async remove(path) {

@@ -61,9 +61,10 @@ class Bridge(private val activity: MainActivity, private val web: WebView) {
         "fs.pickFile" -> json(storage.pickFile(a.getString("mode") == "save", a.optString("suggestedName").ifEmpty { null }))
         "fs.read" -> json(storage.read(a.getString("path")))
         "fs.readBytes" -> json(storage.readBytes(a.getString("path")))
-        "fs.write" -> storage.write(a.getString("path"), a.getString("text"), if (a.has("baseVersion")) a.getString("baseVersion") else null).toString()
+        "fs.write" -> storage.write(a.getString("path"), if (a.has("base64")) android.util.Base64.decode(a.getString("base64"), android.util.Base64.DEFAULT) else a.getString("text").toByteArray(Charsets.UTF_8), if (a.has("baseVersion")) a.getString("baseVersion") else null).toString()
         "fs.writeBytes" -> storage.writeBytes(a.getString("path"), a.getString("base64")).toString()
         "fs.entries" -> storage.entries(a.optString("prefix"), a.optBoolean("shallow")).toString()
+        "fs.rename" -> storage.rename(a.getString("path"), a.getString("name"), a.optBoolean("replace")).toString()
         "fs.remove" -> { storage.remove(a.getString("path")); "null" }
         "notify.schedule" -> { notifier.schedule(a.getString("id"), a.getLong("at"), a.getString("title"), if (a.has("body")) a.getString("body") else null, a.optBoolean("alarm")); "null" }
         "notify.cancel" -> { notifier.cancel(a.getString("id")); "null" }

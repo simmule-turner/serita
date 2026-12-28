@@ -55,6 +55,7 @@ A file lives in app storage, in GitHub, on a WebDAV server or on your device, an
 - Open :: picks a file from app storage, GitHub or WebDAV, with its size. Under Change, Device files opens your device's own file picker.
 - Save :: writes the current tab to its file.
 - Save as :: writes it to another storage or name; with Device files, your device's save dialog opens.
+- Rename or move :: gives the current tab's file another name, folder or storage (~M-x rename-visited-file~). See below.
 - Save some buffers :: asks about each unsaved tab, one at a time. The keys are below.
 - Diff buffer with file :: ~M-x diff-buffer-with-file~ asks for a buffer (empty is this one) and shows it against its saved file in the read-only ~*Diff*~ tab.
 - Diff against GitHub :: ~C-x v =~ shows a GitHub file against the latest commit of its branch in the ~*vc-diff*~ tab, as git prints it. ~C-u C-x v =~ lets you tap an older and a newer commit from the file's history, with its date and time (or name a branch, tag or commit id).
@@ -63,6 +64,22 @@ A file lives in app storage, in GitHub, on a WebDAV server or on your device, an
 - Keep files offline :: a command that lists your GitHub and WebDAV files. Turn one On, then Fetch now, and it opens and feeds the agenda without a connection.
 - Recents :: in the Files sheet, tick names and Remove to take them off the Recently opened list; the files stay where they are.
 - Cache :: in the Files sheet, lists the copies of GitHub and WebDAV files saved on this device. Tick some, Clear and confirm; the files stay on the server. Clearing a copy marked as having unsent changes loses those changes, so Select all leaves it out.
+
+To rename a file, open it, tap Files, Rename or move, type the new name and tap Rename. To move it, tap a folder there first, or Change for another storage; the button then says Move. A new folder is typed with the name: ~2025/garden.org~. The tab stays open with its unsaved edits, and a name that is taken is refused. On GitHub a rename is one commit.
+
+Before a move, a question says how many links and attachments in the file are relative to its folder. When the file is on the agenda files list, another offers to change the list. Links to it in other files keep the old name.
+
+These commands take any file, open or not, and ask before replacing one:
+|---------------+----------------------------------------|
+| Command       | Does                                   |
+|---------------+----------------------------------------|
+| ~rename-file~ | renames or moves the file you pick     |
+| ~copy-file~   | copies the file you pick to a new name |
+|---------------+----------------------------------------|
+
+GitHub and WebDAV files are renamed while you are online. A device file can be renamed in the Android app, when it is in a folder you chose.
+
+Example: ~refile-archive.org~ (Rename or move the whole file).
 
 Save some buffers takes these keys, and each is also a button:
 |--------+-------------------------------|
@@ -106,6 +123,8 @@ When a file changed in GitHub or WebDAV, one line under the tabs says so and sta
 Diffs shows what differs. Merge lists each difference with a box for your side and theirs: tick what goes into the result. In a conflict you can tick both, and yours goes first. All mine and All theirs take a whole copy, and Apply puts the result in the buffer. After Not saved, merge and then save again.
 
 Example: ~contents.org~.
+
+A file is saved in the encoding it had: UTF-8, UTF-16, Latin-1 or Windows-1252, with its byte order mark and its Windows line endings. When you type a letter that a Latin-1 file cannot hold, such as €, Save asks whether to make it UTF-8. In a file that mixes both kinds of line endings, ~␍~ marks the Windows ones.
 
 ** Views
 View switches the tab between Outline and Text; both show the same document and the same folding. Each tab keeps its own view, cursor and scrolling, and a new tab opens in the view you chose last.
@@ -713,6 +732,7 @@ Example: ~dates.org~.
 | C-c C-x C-i     | clocks in on the heading                |
 | C-c C-x C-o     | clocks out and records the time         |
 | C-c C-x C-q     | cancels the clock                       |
+| C-c C-x C-z     | asks about clocks left open             |
 | C-c C-x C-x     | clocks in on the last clocked heading   |
 | C-c C-x C-j     | goes to the clocked heading             |
 | C-u C-c C-x C-j | picks from the last five                |
@@ -722,6 +742,26 @@ Example: ~dates.org~.
 Clock lines go in the heading's ~:LOGBOOK:~ drawer. While a clock runs the mode line shows ~[0:15/2:00] (Heading)~; tap it to go there. Clocking in on another heading stops the running clock first.
 
 In Settings, Emacs, Tasks and logging, Clock lines go in names another drawer, none (nil) or a count, and Remove clocks of no time drops 0:00 clocks.
+
+When you walk away with a clock running, Serita can ask what to do with the time. Set Clock idle minutes, in the same place, to 15 or so (~org-clock-idle-time~; it is off at first). When you come back after longer than that, the question gives these answers:
+|-----+---------------------------+------------------------------------------------------------|
+| Key | Answer                    | Does                                                       |
+|-----+---------------------------+------------------------------------------------------------|
+| k   | Keep the time             | counts all the minutes, or the number you type; it goes on |
+| K   | Keep it and clock out     | the same, and stops the clock                              |
+| s   | Subtract it and go on     | stops the clock when you left and starts one now           |
+| S   | Subtract it and clock out | stops the clock when you left                              |
+| g   | Got back earlier          | as s, but the new clock starts the minutes ago you type    |
+| C   | Cancel the clock          | removes its line                                           |
+| j   | Go to the clock           | shows its heading; the clock goes on                       |
+| i   | Leave as it is            | changes nothing                                            |
+|-----+---------------------------+------------------------------------------------------------|
+
+From a keyboard, ~t~ and ~T~ keep the time up to a date and time you give, ~G~ is ~g~ without a new clock, and ~J~ stops the clock and goes to it.
+
+Away means no tap or key in Serita, also while another app is in front. A clock started here goes on while the app is closed, and the question comes at the next start.
+
+C-c C-x C-z (~org-resolve-clocks~) looks for clocks that were started and never stopped, in the agenda files and the open tabs, and asks the same about each; C-u leaves out the running one. Clocking in asks about them too when no clock runs; Ask about open clocks makes that Always or Never.
 
 Example: ~clocking.org~.
 
@@ -2417,7 +2457,14 @@ Each event has the heading's title, time, tags, ~:LOCATION:~ and body, as the iC
 
 Syncing runs at launch. The calendar also syncs when a new forecast arrives and when a new day starts while the app is open or resumed, so yesterday's weather and sun lines are cleared. After a refused password, automatic syncing waits until you save the settings or press Sync.
 
-The server must allow cross-origin requests, including ~PUT~, ~DELETE~ and ~PROPFIND~ with the ~Authorization~, ~Content-Type~ and ~Depth~ headers.
+The server must allow cross-origin requests from the app's address:
+|-----------------+------------------------------------------------------------------------------------------------------------------|
+| Allow           | For                                                                                                              |
+|-----------------+------------------------------------------------------------------------------------------------------------------|
+| methods         | ~GET~, ~PUT~, ~DELETE~, ~PROPFIND~, ~MKCOL~, ~MOVE~                                                              |
+| request headers | ~Authorization~, ~Content-Type~, ~Depth~, ~If-Match~, ~If-None-Match~, ~Destination~, ~Overwrite~                |
+| reply headers   | ~ETag~ (as an exposed header)                                                                                    |
+|-----------------+------------------------------------------------------------------------------------------------------------------|
 
 Example: ~export.org~ (Syncing the agenda to a calendar).
 

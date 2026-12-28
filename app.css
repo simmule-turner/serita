@@ -59,6 +59,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .item:last-child { border-bottom: 0; }
 .sheet .item.dim { color: var(--muted); }
 .sheet button:disabled { color: var(--muted); opacity: 0.5; }
+.sheet button.primary:disabled { color: #fff; } /* its label stays readable on the blue */
 .sheet p.argsaid { flex: none; font-size: 12px; }
 .sheet .row.prefix { align-items: stretch; }
 .sheet .row.prefix > button.cu, .sheet .row.prefix > button.helpbtn { flex: 0 0 80px; }
@@ -350,21 +351,22 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #hl .tv-u { text-decoration: underline; text-decoration-color: var(--muted); }
 #hl .tv-s { text-decoration: line-through; text-decoration-color: var(--muted); }
 #hl .tv-code { background: var(--bar); }
-#hl .tv-block { background: var(--block); }
-#hl .tv-blockline { color: var(--muted); }
+#hl .tv-block, .ol-line.tv-block { background: var(--block); }
+.ol-line.tv-block { background-clip: content-box; } /* from where the text starts */
+#hl .tv-blockline, .ol-line.tv-blockline { color: var(--muted); }
 main.colored #editor { color: transparent; caret-color: var(--fg); }
 main.colored #hl { color: var(--fg); }
 main.colored #hl mark { color: inherit; }
 main.colored #hl .tv-blockline { color: var(--muted); }
-#hl .fl-keyword { color: var(--fl-keyword); }
-#hl .fl-function { color: var(--fl-function); }
-#hl .fl-variable { color: var(--fl-variable); }
-#hl .fl-string { color: var(--fl-string); }
-#hl .fl-comment { color: var(--fl-comment); }
-#hl .fl-constant { color: var(--fl-constant); }
-#hl .fl-builtin { color: var(--fl-builtin); }
-#hl .fl-type { color: var(--fl-type); }
-#hl .fl-warning { color: var(--fl-warning); }
+#hl .fl-keyword, .ol-line .fl-keyword { color: var(--fl-keyword); }
+#hl .fl-function, .ol-line .fl-function { color: var(--fl-function); }
+#hl .fl-variable, .ol-line .fl-variable { color: var(--fl-variable); }
+#hl .fl-string, .ol-line .fl-string { color: var(--fl-string); }
+#hl .fl-comment, .ol-line .fl-comment { color: var(--fl-comment); }
+#hl .fl-constant, .ol-line .fl-constant { color: var(--fl-constant); }
+#hl .fl-builtin, .ol-line .fl-builtin { color: var(--fl-builtin); }
+#hl .fl-type, .ol-line .fl-type { color: var(--fl-type); }
+#hl .fl-warning, .ol-line .fl-warning { color: var(--fl-warning); }
 .ol-head.flash, .ol-line.flash { background: var(--hit); }
 .sheet input[type=search] { position: sticky; top: 0; flex: none; background: var(--bg); z-index: 1; }
 .sheet input.keysink { position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; border: 0; pointer-events: none; }

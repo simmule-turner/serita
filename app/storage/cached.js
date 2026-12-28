@@ -1,8 +1,8 @@
 // Offline cache and queued saves around a remote provider (GitHub, WebDAV).
 // It has the same read/write/list/remove shape as any provider, plus sync(), pending(),
 // resolve() and discard(). Each cache record is:
-//   { base: { text, version } | null,   the last copy known to be on the server
-//     local?: string, token?: string,   an unsynced local edit and the version token handed out for it
+//   { base: { text, version, coding } | null,   the last copy known to be on the server; coding is null for UTF-8, and missing in a copy kept by a version that did not look at the encoding
+//     local?: string, coding?: string, token?: string,   an unsynced local edit and the version token handed out for it
 //     deleted?: true,                   a delete waiting to be sent
 //     seq: number }
 // NetworkUnavailable and a server error (status 500 or more) mean the server cannot be reached for now: writes and deletes are queued.
@@ -10,6 +10,7 @@
 
 import { NetworkUnavailable } from '../interface/contract.js';
 import { byteLength } from '../../core/bytes.js';
+import { unwritable } from '../../core/coding.js';
 
 /**
  * @typedef {{ path: string, base: string | null, mine: string | null, theirs: string | null, theirsVersion: string | null }} SyncConflict
@@ -19,6 +20,8 @@ import { byteLength } from '../../core/bytes.js';
 /** The server cannot take the request now: no network, or it answered with a 5xx status. */
 const unreachable = (e) => e instanceof NetworkUnavailable || (typeof e?.status === 'number' && e.status >= 500);
 
+const copy = (text, version, coding) => ({ text, version, ...(coding ? { coding } : {}) });
+const kept = (base) => copy(base.text, base.version, base.coding);
 const isDirty = (rec) => rec !== undefined && (rec.local !== undefined || rec.deleted === true);
 
 /**
@@ -38,19 +41,20 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
       const rec = await cache.get(path);
       if (rec?.deleted) return null;
       log(`read ${path}: saved copy ${rec ? `${rec.local !== undefined ? 'with unsaved changes' : rec.base ? 'of the server file' : 'without text'}` : 'none'}${cached ? ', answered from it if there is one' : ''}`);
-      if (rec?.local !== undefined) return { text: rec.local, version: rec.token };
-      if (cached && rec?.base) return { text: rec.base.text, version: rec.base.version };
+      if (rec?.local !== undefined) return copy(rec.local, rec.token, rec.coding);
+      const damaged = rec?.base && rec.base.coding === undefined && /[\ufffd\r]/.test(rec.base.text ?? ''); // kept before encodings were read: it may not be what the server has
+      if (cached && rec?.base && !damaged) return kept(rec.base);
       try {
-        const known = rec?.base?.etag ?? rec?.base?.version;
+        const known = rec?.base?.coding === undefined ? undefined : rec.base.etag ?? rec.base.version;
         const r = await attempt(() => remote.read(path, known ? { etag: known } : undefined));
-        if (r?.notModified) { log(`read ${path}: not modified, saved copy used`); return { text: rec.base.text, version: rec.base.version }; }
+        if (r?.notModified) { log(`read ${path}: not modified, saved copy used`); return kept(rec.base); }
         log(`read ${path}: ${r ? `${r.text.length} characters from the server` : 'not on the server'}`);
-        if (r) await put(path, { base: r, seq: rec?.seq ?? 0 });
+        if (r) await put(path, { base: { ...r, coding: r.coding ?? null }, seq: rec?.seq ?? 0 });
         else if (rec) await drop(path);
         return r;
       } catch (e) {
         log(`read ${path}: failed, ${e?.name}: ${e?.message}`);
-        if (unreachable(e) && rec?.base) return { text: rec.base.text, version: rec.base.version };
+        if (unreachable(e) && rec?.base) return kept(rec.base);
         throw e;
       }
     },
@@ -67,7 +71,7 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
     /** Bytes go straight to the remote; offline is an error. */
     writeBytes: (path, blob) => attempt(() => remote.writeBytes(path, blob)),
 
-    async write(path, text, { baseVersion } = {}) {
+    async write(path, text, { baseVersion, coding } = {}) {
       const rec = await cache.get(path);
       if (rec?.local !== undefined && baseVersion !== rec.token) {
         return { ok: false, conflict: { theirs: rec.local, theirsVersion: rec.token } };
@@ -75,15 +79,15 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
       if (rec?.deleted && baseVersion !== undefined) return { ok: false, conflict: { theirs: null, theirsVersion: null } };
       const pushBase = isDirty(rec) ? rec.base?.version : baseVersion;
       try {
-        const r = await attempt(() => remote.write(path, text, { baseVersion: pushBase }));
-        if (r.ok) await put(path, { base: { text, version: r.version }, seq: rec?.seq ?? 0 });
+        const r = await attempt(() => remote.write(path, text, { baseVersion: pushBase, ...(coding ? { coding } : {}) }));
+        if (r.ok) await put(path, { base: { text, version: r.version, coding: coding ?? null }, seq: rec?.seq ?? 0 });
         return r;
       } catch (e) {
         if (!unreachable(e)) throw e;
         const seq = (rec?.seq ?? 0) + 1;
         const token = `local:${seq}`;
         const base = rec?.base ?? (baseVersion !== undefined ? { text: null, version: baseVersion } : null);
-        await put(path, { base, local: text, token, seq });
+        await put(path, { base, local: text, ...(coding ? { coding } : {}), token, seq });
         return { ok: true, version: token };
       }
     },
@@ -122,6 +126,23 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
         if (rec?.base?.version) await put(path, { base: rec.base, deleted: true, seq: rec.seq ?? 0 });
         else await drop(path);
       }
+    },
+
+    /** Throws when the server cannot be asked now, or when changes to one of these files are still waiting to be sent. */
+    async ready(...paths) {
+      if (!isOnline()) throw new NetworkUnavailable();
+      for (const path of paths) if (isDirty(await cache.get(path))) throw new Error(`${path} has changes that are not sent yet`);
+    },
+
+    /** Renames on the server, never queued; the saved copy goes along. */
+    async move(from, to, opts) {
+      await provider.ready(from, to);
+      const r = await remote.move(from, to, opts);
+      if (!r.ok) return r;
+      const rec = await cache.get(from);
+      if (rec?.base?.version === r.was) { const { etag, ...base } = rec.base; await put(to, { base: { ...base, version: r.version }, seq: 0 }); } else await drop(to);
+      await drop(from);
+      return r;
     },
 
     /** The saved copies: path, size, and whether changes are waiting to be sent. */
@@ -167,8 +188,8 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
             else if (cur.version === rec.base?.version) { await attempt(() => remote.remove(path)); await drop(path); out.synced.push(path); }
             else out.conflicts.push({ path, base: rec.base?.text ?? null, mine: null, theirs: cur.text, theirsVersion: cur.version });
           } else {
-            const r = await attempt(() => remote.write(path, rec.local, { baseVersion: rec.base?.version }));
-            if (r.ok) { await put(path, { base: { text: rec.local, version: r.version }, seq: rec.seq }); out.synced.push(path); }
+            const r = await attempt(() => remote.write(path, rec.local, { baseVersion: rec.base?.version, ...(rec.coding ? { coding: rec.coding } : {}) }));
+            if (r.ok) { await put(path, { base: { text: rec.local, version: r.version, coding: rec.coding ?? null }, seq: rec.seq }); out.synced.push(path); }
             else out.conflicts.push({ path, base: rec.base?.text ?? null, mine: rec.local, theirs: r.conflict.theirs, theirsVersion: r.conflict.theirsVersion });
           }
         } catch (e) {
@@ -187,8 +208,10 @@ export function createCachedProvider({ remote, cache, isOnline = () => true, log
      * server version the conflict reported. A further change on the server returns a new conflict.
      */
     async resolve(path, text, theirsVersion) {
-      const r = await attempt(() => remote.write(path, text, { baseVersion: theirsVersion ?? undefined }));
-      if (r.ok) await put(path, { base: { text, version: r.version }, seq: (await cache.get(path))?.seq ?? 0 });
+      const rec = await cache.get(path);
+      const coding = unwritable(text, rec?.coding).length ? undefined : rec?.coding; // a merge can hold letters that the encoding of mine has not
+      const r = await attempt(() => remote.write(path, text, { baseVersion: theirsVersion ?? undefined, ...(coding ? { coding } : {}) }));
+      if (r.ok) await put(path, { base: { text, version: r.version, coding: coding ?? null }, seq: rec?.seq ?? 0 });
       return r;
     },
 

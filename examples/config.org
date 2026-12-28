@@ -101,6 +101,8 @@ Clocks:
 | org-clock-in-switch-to-state          | a keyword, such as STARTED                   |
 | org-clock-out-switch-to-state         | a keyword, such as DONE                      |
 | org-clock-out-when-done               | nil keeps the clock running                  |
+| org-clock-idle-time                   | minutes away before it asks; nil never asks  |
+| org-clock-auto-clock-resolution       | t, nil, when-no-clock-is-running             |
 | org-clock-goto-may-find-recent-task   | t finds the last task                        |
 | org-clock-mode-line-total             | which time the mode line adds up             |
 | org-clock-clocked-in-display          | where the clock shows                        |

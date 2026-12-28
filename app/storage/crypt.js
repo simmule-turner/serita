@@ -20,6 +20,8 @@ export function withCrypt(base, ask) {
     if (quiet) throw new PassphraseCanceled(`${name} needs its passphrase`);
     return ask({ name, encrypting, retry: false });
   };
+  /** Renaming leaves the bytes as they are, so a name must go on saying whether they are encrypted. */
+  const sameKind = (name, to) => { if (isCryptName(name) !== isCryptName(to)) throw new PgpError(`${isCryptName(name) ? 'An encrypted file must keep .gpg in its name' : 'Only an encrypted file can have .gpg in its name'}; use Save as to change that`); };
   const nameOf = (name) => name.replace(/^.*[:/]/, '');
   return {
     ...base,
@@ -54,5 +56,12 @@ export function withCrypt(base, ask) {
       if (r.ok) known.set(name, pass);
       return r;
     },
+    async move(name, to, opts) {
+      sameKind(name, to);
+      const r = await base.move(name, to, opts);
+      if (r.ok) { if (known.has(name)) known.set(to, known.get(name)); else known.delete(to); known.delete(name); }
+      return r;
+    },
+    async copy(name, to, opts) { sameKind(name, to); const r = await base.copy(name, to, opts); if (r.ok) known.delete(to); return r; },
   };
 }
