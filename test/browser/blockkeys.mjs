@@ -5,6 +5,8 @@ import { start } from './harness.mjs';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/block-keys.json', import.meta.url), 'utf8'));
 const { base, browser, close } = await start();
+/** What Emacs showed, without the dots after a time: the app leaves them out. */
+const dotless = (rows) => rows.map((r) => r.replace(/(\d:\d\d)\.{6}/g, '$1'));
 const NAMES = { RET: 'Enter', SPC: ' ', TAB: 'Tab' };
 let failed = 0;
 const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, timezoneId: 'America/New_York' });
@@ -43,6 +45,6 @@ async function one(c) {
     console.log(`${wrong.length ? 'FAIL  ' : 'ok    '}blockkeys: ${c.id} ${c.keys} at row ${c.row} of ${c.view}${wrong.map((k) => ` | ${k}: ${JSON.stringify(s[k])}, not ${JSON.stringify(c[k])}`).join('')}`);
   } finally { await page.close(); }
 }
-const queue = [...fx.cases];
+const queue = fx.cases.map((c) => ({ ...c, rows: dotless(c.rows) }));
 await Promise.all([1, 2].map(async () => { while (queue.length) await one(queue.shift()); }));
 await close(); process.exit(failed ? 1 : 0);

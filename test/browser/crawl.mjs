@@ -34,9 +34,8 @@ CLOCK: [2026-12-23 Wed 08:00]--[2026-12-23 Wed 09:00] =>  1:00
 const findings = new Map();
 const note = (kind, where, what) => { const k = `${kind}|${where}|${what}`; if (!findings.has(k)) { findings.set(k, 1); console.log(`FOUND ${kind}: ${where}: ${what}`); } };
 
-async function fresh() {
-  const context = await browser.newContext({ viewport: { width, height: width < 380 ? 640 : 800 }, acceptDownloads: true });
-  await context.route((u) => !u.href.startsWith(base), (r) => r.abort());
+/** A page with the app as it is on the first day: the storage is emptied, and the files of the app come from the browser's cache. */
+async function fresh(context) {
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
@@ -44,11 +43,13 @@ async function fresh() {
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
   page.on('popup', (p) => p.close().catch(() => {}));
   await page.addInitScript((v) => { try { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': v })); } catch { /* none */ } }, view);
+  await page.goto(`${base}/manifest.webmanifest`);
+  await page.evaluate(async () => { localStorage.clear(); sessionStorage.clear(); for (const d of await indexedDB.databases()) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = r; }); });
   await page.goto(`${base}/`);
   await page.waitForSelector('.tab.current');
   await page.evaluate((t) => { const e = document.getElementById('editor'); const d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'); d.set.call(e, t); e.dispatchEvent(new Event('input', { bubbles: true })); }, doc);
   await page.waitForTimeout(150);
-  return { context, page };
+  return page;
 }
 
 const topSheet = (page) => page.evaluate(() => {
@@ -130,35 +131,34 @@ const roots = ['#btn-files', '#btn-find', '#btn-view', '#btn-menu', '#btn-save',
 for (const r of roots) { if (onlyRoot && r !== onlyRoot) continue; for (let i = 0; i < (r === '#tools button' ? 9 : r === '#tabs .tab' ? 1 : 1); i++) queue.push([{ root: r, nth: i, label: `${r}[${i}]` }]); }
 if (!onlyRoot || onlyRoot === 'outline') queue.push([{ root: '#outline .ol-head', nth: 0, label: 'outline heading' }]);
 
-let session = null;
-async function replay(path) {
-  if (session) await session.context.close().catch(() => {});
-  session = await fresh();
-  for (const a of path) { if (!(await tap(session.page, a))) return null; }
-  return session.page;
+async function replay(context, path) {
+  const page = await fresh(context);
+  for (const a of path) { if (!(await tap(page, a))) { await page.close(); return null; } }
+  return page;
 }
 
 // Buttons that rightly leave the screen as it is: the view, day or month that already shows, and a choice that opens the browser's own file picker.
 const still = (title, label) => (title === 'Agenda' && ['Week', 'Today'].includes(label)) || (title === 'Calendar' && ['Today', String(new Date().getDate())].includes(label)) || (title === 'Import' && /\.ics\)$/.test(label));
 const t0 = Date.now();
-while (queue.length) {
-  const path = queue.shift();
+/** One path: goes to its last sheet, taps the last button and looks at what came of it. */
+async function visit(context, path) {
   // the step before the last, for the dead-button check
   const parent = path.slice(0, -1);
-  const page = await replay(parent);
-  if (!page) continue;
+  const page = await replay(context, parent);
+  if (!page) return;
+  try {
   const before = await world(page), sheetBefore = await topSheet(page);
   page.errors.length = 0;
-  if (!(await tap(page, path[path.length - 1]))) continue;
+  if (!(await tap(page, path[path.length - 1]))) return;
   taps++;
   const where = `${view}/${width} ${path.map((a) => a.label).join(' > ')}`;
   for (const e of page.errors) note('ERROR', where, e.slice(0, 200));
   const after = await world(page), sheet = await topSheet(page);
   const last = path[path.length - 1];
   if (before === after && !last.root && !still(sheetBefore?.title, last.label)) { const k = `${sheetBefore?.title}|${last.label}`; if (!dead.has(k)) { dead.add(k); note('DEAD', where, `"${last.label}" in "${sheetBefore?.title}" changed nothing`); } }
-  if (!sheet) continue;
+  if (!sheet) return;
   const sig = `${sheet.title}|${sheet.labels.join(',')}`;
-  if (seen.has(sig)) continue;
+  if (seen.has(sig)) return;
   seen.add(sig);
   await check(page, path).catch((e) => note('ERROR', where, `check failed: ${e.message.slice(0, 120)}`));
   // the x closes the whole chain; Escape closes the top sheet
@@ -168,8 +168,20 @@ while (queue.length) {
   }
   if (path.length < maxDepth) sheet.labels.forEach((label, nth) => { if (label !== '×' && !sheet.off[nth]) queue.push([...path, { label, nth }]); });
   if (taps % 50 === 0) console.log(`... ${taps} taps, ${seen.size} sheets, ${queue.length} queued, ${Math.round((Date.now() - t0) / 1000)}s`);
+  } finally { await page.close().catch(() => {}); }
 }
-if (session) await session.context.close().catch(() => {});
+/** Most of the time goes in waiting for a sheet to settle, so several paths are followed at the same time. */
+const AT_ONCE = 4;
+let busy = 0;
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  const context = await browser.newContext({ viewport: { width, height: width < 380 ? 640 : 800 }, acceptDownloads: true });
+  while (queue.length || busy) {
+    const path = queue.shift();
+    if (!path) { await new Promise((r) => setTimeout(r, 50)); continue; }
+    busy++;
+    try { await visit(context, path); } finally { busy--; }
+  }
+}));
 console.log(`done: ${taps} taps, ${seen.size} distinct sheets, ${findings.size} findings, ${Math.round((Date.now() - t0) / 1000)}s`);
 writeFileSync(`/tmp/crawl-${view}-${width}.txt`, [...findings.keys()].join('\n'));
 await close();

@@ -69,6 +69,13 @@ export function undoInRegion(texts, from, to, { below = texts.length - 1, undone
         for (const e of [...edits].reverse()) text = text.slice(0, e.from) + e.insert + text.slice(e.to);
         return { text, step: i, at: cursorAfter(edits, cursorOf(texts[i], texts[i + 1]), ds, later, i, texts.length - 1), edits: edits.map(({ d, ...e }) => e) };
       }
+      // a command that began in the region and changed the text away from its cursor: only the cursor goes back
+      const c = undone.has(i) ? undefined : cursorOf(texts[i], texts[i + 1]);
+      if (typeof c === 'number' && ds.every((d) => c < d.from || c > d.to)) {
+        let p = pastAll(c, ds, false);
+        for (let k = i + 1; k < texts.length - 1; k++) p = pastAll(p, later[k], true);
+        if (p >= from && p <= to) return { text: now, step: i, at: p, edits: [] };
+      }
     }
     later[i] = ds;
   }

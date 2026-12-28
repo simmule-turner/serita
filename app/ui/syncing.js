@@ -93,7 +93,7 @@ export function createSyncing({ config, store, texts, now, fetch, log }) {
   /** A line for the sheet: "19:41, 212 events", "19:41, Server 400: Bad Request", "not synced yet" or "off". The time is that of the last try, good or bad. */
   function line(kind) {
     const w = status()[kind];
-    if (!settings()[kind]) return 'off';
+    if (!settings()[kind]) return 'no address yet';
     if (!w) return 'not synced yet';
     const d = new Date(w.at);
     const at = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

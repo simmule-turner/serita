@@ -123,14 +123,14 @@ export function phoneColumns(format, entries, icons) {
   return cols;
 }
 
-/** One entry's texts for those columns, a category cut to its column. */
-export const phoneCells = (cols, e, icons) => cols.map((c) => [...phoneValue(c.spec, e, icons)].slice(0, c.width).join(''));
+/** One entry's texts for those columns. A category longer than its column is shown whole, as Emacs shows it. */
+export const phoneCells = (cols, e, icons) => cols.map((c) => phoneValue(c.spec, e, icons));
 
 function phoneValue(spec, e, icons) {
   switch (spec) {
     case 'c': return e.category ?? '';
     case 'i': return iconFor(icons, e.category ?? '')?.text ?? '';
-    case 't': return e.clock ?? '';
+    case 't': return (e.clock ?? '').replace(/\.{6} ?$/, '').trimEnd(); // the dots fill Emacs's column of times; a row here has no such column
     case 's': return e.label ?? '';
     case 'l': return ' '.repeat(e.level ?? 0);
     case 'e': return e.effortText ?? '';

@@ -466,8 +466,8 @@ ok(await page.locator('.sheet.calendar .day.today .marks i').count() >= 1, 'toda
 ok((await page.locator('.sheet.calendar .arow', { hasText: 'Timed' }).count()) >= 1, 'the entries of the selected day are listed under the month');
 { const cells = await page.locator('.sheet.calendar .day').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   ok(new Set(cells.map((c) => Math.round(c))).size === 1, 'every calendar cell has the same height, with or without markers');
-  const r = await page.locator('.sheet.calendar .arow').first().evaluate((el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().left)));
-  ok(r.length === 3, 'a row is category, time, text'); }
+  const r = await page.locator('.sheet.calendar .arow').first().evaluate((el) => [el.querySelectorAll('.ameta .acol').length, el.children.length, el.lastElementChild.className]);
+  ok(r.join() === '2,2,atitle', `a row is the category and the time, then the text (${r})`); }
 await page.getByLabel('Later').click();
 ok((await page.locator('.sheet.calendar .atitlebar').textContent()) !== `${monthName} ${nowDate.getFullYear()}`, 'the arrow moves to the next month');
 await page.locator('.sheet.calendar .abar button', { hasText: 'Today' }).click();

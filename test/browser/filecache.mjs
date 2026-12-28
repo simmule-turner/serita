@@ -1,4 +1,4 @@
-// File sheet: Recents and Cache sit in one row with Cancel. Recents picks names to take off the list and returns to File; Cache without a server says so.
+// Files sheet: Recents and Cache sit in one row with Cancel. Recents picks names to take off the list and returns to File; Cache without a server says so.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -31,11 +31,11 @@ await btn('Select all').click();
 ok(await sheet.last().locator('.item', { has: page.locator('.cb.on') }).count() === 0, 'Select all again clears the selection');
 await row('a.org').click(); await row('c.org').click();
 await btn('Remove').click();
-ok(await sheet.last().locator('h2', { hasText: 'File' }).count() === 1, 'Remove returns to the File sheet');
+ok(await sheet.last().locator('h2', { hasText: 'Files' }).count() === 1, 'Remove returns to the Files sheet');
 ok((await page.evaluate(() => localStorage.getItem('serita.recent'))) === JSON.stringify(['local:b.org']), 'only the picked names left the list');
 
-await btn('Recents').click(); await btn('‹ File').click();
-ok(await sheet.last().locator('h2', { hasText: 'File' }).count() === 1, '‹ File goes back without changing anything');
+await btn('Recents').click(); await btn('‹ Files').click();
+ok(await sheet.last().locator('h2', { hasText: 'Files' }).count() === 1, '‹ Files goes back without changing anything');
 ok(await btn('Cache').isDisabled(), 'Cache is dimmed when no copies are saved');
 await sheet.last().locator('.dismiss').click();
 ok(await sheet.count() === 0, 'the x closes the whole chain');
@@ -87,9 +87,9 @@ await s2.last().locator('h2', { hasText: 'Cache' }).waitFor();
 ok(await s2.last().locator('h2', { hasText: 'Cache' }).count() === 1, '‹ Cache goes back to the list');
 await s2.last().locator('.item', { hasText: 'q.org' }).click();
 await b2('Clear').click(); await b2('Clear').click();
-await s2.last().locator('h2', { hasText: 'File' }).waitFor();
+await s2.last().locator('h2', { hasText: 'Files' }).waitFor();
 ok((await p2.locator('#message').textContent()).startsWith('Cleared 1 saved copy'), 'confirming clears it');
-ok(await s2.last().locator('h2', { hasText: 'File' }).count() === 1, 'and returns to the File sheet');
+ok(await s2.last().locator('h2', { hasText: 'Files' }).count() === 1, 'and returns to the Files sheet');
 ok(dav.files.get('q.org')?.text === 'base\n', 'the server file is untouched');
 await b2('Cache').click();
 await s2.last().locator('h2', { hasText: 'Cache' }).waitFor();
@@ -97,7 +97,7 @@ ok(await s2.last().locator('.item', { hasText: 'q.org' }).count() === 0 && await
 await b2('Select all').click();
 ok(await s2.last().locator('.item', { has: p2.locator('.cb.on') }).count() === 1, 'Select all picks the copies without unsent changes');
 await b2('Select all').click();
-await b2('‹ File').click(); await s2.last().locator('button.dismiss').click();
+await b2('‹ Files').click(); await s2.last().locator('button.dismiss').click();
 await ctx2.setOffline(true);
 await p2.fill('#editor', 'changed offline\n');
 await p2.click('#btn-save');

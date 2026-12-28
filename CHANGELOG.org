@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.124
+Agenda entries on a phone take two lines, so that the title has the whole width, and times no longer have dots after them. Long names, values and buttons fit a narrow phone. The Agenda, the Calendar and the Commands use the full height, and more width on a desktop. A sheet opened from Files, Settings or the Agenda has a way back to it. TAB on an empty item with extra list indentation, and undo in the region, are closer to Emacs. An update takes its files from the server, so old and new cannot mix.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.123
 All links in the Android app opens every web page in your default browser with one tap: the pages go to Android in a single call, since it refuses one that comes even a moment after the first. No list follows, unless no default browser is chosen. Test opening two pages has done its work and is gone. Debug, Show Startup names your init files and says when they were read.
 Verified: with the unit tests and the browser tests of the changed areas; opening two pages in one call, on a phone.

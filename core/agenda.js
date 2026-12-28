@@ -588,7 +588,7 @@ export function agenda(files, { start, span, today, rules = DEFAULT_RULES, log =
       (a.habit ? 1 : 0) - (b.habit ? 1 : 0) || (a.time && !b.time ? -1 : !a.time && b.time ? 1 : a.time && b.time && a.time !== b.time ? (a.time < b.time ? -1 : 1) : 0)
       || (sorting ? a.file - b.file : 0) // a strategy with no agenda keys keeps the files apart
       || ((prioOf(b) - 1) * 1000 + (b.habitAdj ?? 0)) - ((prioOf(a) - 1) * 1000 + (a.habitAdj ?? 0)) || urgency(b) - urgency(a) || (KIND_RANK[a.kind] ?? 3) - (KIND_RANK[b.kind] ?? 3) || a.order - b.order);
-    const head = dateText(d, rules) ?? `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
+    const head = dayHead(d, rules);
     // The time grid shows on every day of a day agenda, and on today only in longer ones, and only for a day that has an entry with a time.
     const isToday = key(d) === key(today);
     const fl = gridSpec.flags;
@@ -744,4 +744,9 @@ export function searchView(files, { words: asked, todoOnly = false, filter = nul
   const entries = limited(ordered(found, sorting, 'search', sorting ? todoRanks(files) : null, prefix), 'search', rules, (e) => e);
   const head = [`Search words: ${asked}`, 'Press ‘[’, ‘]’ to add/sub word, ‘{’, ‘}’ to add/sub regexp, ‘C-u r’ for a fresh search'];
   return { title: head[0], entries, text: `${[...head, ...entries.map((e) => entryText(e, 'search', prefix))].join('\n')}\n` };
+}
+
+/** The line of a day, in the Agenda and in the Calendar: org-agenda-format-date, or the usual one. `d` is a UTC date. */
+export function dayHead(d, rules) {
+  return dateText(d, rules) ?? `${DAYS[d.getUTCDay()].padEnd(10)} ${String(d.getUTCDate()).padStart(2)} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${d.getUTCDay() === 1 ? ` W${two(weekOf(d))}` : ''}`;
 }

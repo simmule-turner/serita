@@ -46,7 +46,7 @@ For a WebDAV server, tap Menu, Settings, WebDAV and enter the full address of th
 ** The toolbar and the menu
 The toolbar has Files, Save, Agenda (the menu of ~C-c a~) and Commands (~M-x~) at the left, and Find, View and Menu at the right. Each file is a tab; the × closes it.
 
-The Main Menu lists Commands, Export, Import, Settings and Info. Help, at the bottom, opens this README in a read-only tab; Debug opens the debug log directly.
+The Menu lists Commands, Export, Import, Settings and Info. Help, at the bottom, opens this README in a read-only tab; Debug opens the debug log directly.
 
 ** Files
 A file lives in app storage, in GitHub, on a WebDAV server or on your device, and each open file is a tab. The Files button opens and saves them, and its Sample documents lists the examples used in this guide.
@@ -61,8 +61,8 @@ A file lives in app storage, in GitHub, on a WebDAV server or on your device, an
 - Changed files :: the app tells you when the copy in storage is newer, and loads nothing by itself. See below.
 - Undo after a restart :: each tab keeps its last 100 undo steps (up to 200 KB) when the app closes. Encrypted files keep none.
 - Keep files offline :: a command that lists your GitHub and WebDAV files. Turn one On, then Fetch now, and it opens and feeds the agenda without a connection.
-- Recents :: in the File sheet, tick names and Remove to take them off the Recently opened list; the files stay where they are.
-- Cache :: in the File sheet, lists the copies of GitHub and WebDAV files saved on this device. Tick some, Clear and confirm; the files stay on the server. Clearing a copy marked as having unsent changes loses those changes, so Select all leaves it out.
+- Recents :: in the Files sheet, tick names and Remove to take them off the Recently opened list; the files stay where they are.
+- Cache :: in the Files sheet, lists the copies of GitHub and WebDAV files saved on this device. Tick some, Clear and confirm; the files stay on the server. Clearing a copy marked as having unsent changes loses those changes, so Select all leaves it out.
 
 Save some buffers takes these keys, and each is also a button:
 |--------+-------------------------------|
@@ -201,7 +201,7 @@ A statistics cookie counts progress: ~* Trip [/]~ shows ~[2/4]~ and ~* Trip [%]~
 | recursive | every heading below |
 |-----------+---------------------|
 
-Changing a state or a checkbox updates the cookies above it. C-c # recounts the one you are in, and C-u C-c # every cookie of the file. Two settings (Settings, Emacs, Tasks and logging) change the default: Cookies count direct subtasks only, and Task cookies count. Example: ~project.org~.
+Changing a state or a checkbox updates the cookies above it. C-c # recounts the one you are in, and C-u C-c # every cookie of the file. Two settings (Settings, Emacs, Tasks and logging) change the default: Count direct subtasks, and Task cookies count. Example: ~project.org~.
 
 Toggling a box also updates the box of the item above it. A list item folds with its arrow, like a heading. Edit item opens the item's own lines, without its sublist.
 
@@ -2482,7 +2482,7 @@ Startup needs no recording: it is made when you look. It never holds a token or 
 
 The log keeps the newest 300 lines of each kind, also after a restart. Show and Last lines pick what to see, Copy copies it and Clear empties the log. It is off, and collects nothing, until you turn it on.
 
-Check layers measures the open file's text and the layer that draws its links and highlights, and shows the first row where they stop lining up. It runs only when you press it and stores nothing.
+Layers measures the open file's text and the layer that draws its links and highlights, and shows the first row where they stop lining up. It runs only when you press it and stores nothing.
 
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.

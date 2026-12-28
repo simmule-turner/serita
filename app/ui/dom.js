@@ -9,7 +9,7 @@ export function h(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') el.className = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== undefined && v !== false) el.setAttribute(k, v === true ? '' : v);
+    else if (v !== undefined && v !== null && v !== false) el.setAttribute(k, v === true ? '' : v);
   }
   el.append(...kept(kids));
   return el;

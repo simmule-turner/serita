@@ -630,9 +630,9 @@ Emacs's own keys, in the Text view.
 - string-rectangle :: C-x r t asks for a string and replaces the rectangle on every line with it; short lines are padded with spaces first.
 - copy-rectangle-as-kill :: C-x r M-w keeps the rectangle without changing the text.
 - yank-rectangle :: C-x r y pastes the kept rectangle with its upper left corner at the cursor, adding lines at the end when it needs them.
-- save-buffer :: C-x C-s saves the tab, as File, Save does.
+- save-buffer :: C-x C-s saves the tab, as Files, Save does.
 - write-file :: C-x C-w saves the tab under a name you pick, and asks before replacing another file.
-- find-file :: C-x C-f opens a file; it shows the sheet File, Open shows.
+- find-file :: C-x C-f opens a file; it shows the sheet Files, Open shows.
 - insert-file :: C-x i inserts a file you pick at the cursor, with the mark after it; it shows the same sheet.
 - switch-to-buffer :: C-x b asks for a tab by name, with completion; RET takes the default, the tab you were on. A tap on the file name in the mode line, or C-x b on the god-mode pad, does the same.
 - kill-buffer :: C-x k closes a tab by name; RET closes the current one, and unsaved changes are asked about.

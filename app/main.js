@@ -56,7 +56,7 @@ import * as lists from '../core/lists.js';
 import { undoInRegion } from '../core/undoregion.js';
 import { NONE as NO_ARG, argLabel, argValue, pressDigit, pressU } from '../core/universal.js';
 import { defineFunctions, calendarStyle } from '../core/diary.js';
-import { agenda, searchView, stuckView, tagsView, todoList } from '../core/agenda.js';
+import { agenda, searchView, stuckView, tagsView, todoList, dayHead } from '../core/agenda.js';
 import { isSecureUrl } from './storage/secure-url.js';
 import { dragEntry, diaryLine, entryTextLines, limitRange } from '../core/agenda-extra.js';
 import { moonPhases, phaseLine } from '../core/moon.js';
@@ -247,6 +247,18 @@ todoStatisticsFrom(() => {
   const v = setting('org-provide-todo-statistics') || 't';
   return { hierarchical: setting('org-hierarchical-todo-statistics') !== 'nil', provide: ['t', 'nil', 'all-headlines'].includes(v) ? v : v.split(/\s+/), column: tagsColumn() };
 });
+/**
+ * What the line format puts before the title of an agenda row: only the parts the entry has, so no entry makes room for another's. On a wide
+ * screen they stand before the title, the category as wide as the longest one; on a phone they are a line above it (app.css, .ameta).
+ */
+function rowParts(cols, e, icons, late) {
+  const parts = phoneCells(cols, e, icons).map((t, i) => [cols[i], t]).filter(([c, t]) => (c.spec === 'l' ? t : t.trim()));
+  if (!parts.length) return null;
+  const level = parts.find(([c]) => c.spec === 'l')?.[1].length ?? 0;
+  return h('span', { class: `ameta${level && parts.length === 1 ? ' level' : ''}`, style: `--level:${level}` }, parts.map(([c, t]) => h('span',
+    { class: `acol${c.spec === 't' && late ? ' late' : ''}${c.spec === 'l' ? ' level' : ''}`, style: c.spec === 'c' || c.spec === 'i' ? `--width:${c.width}ch` : null }, t)));
+}
+
 /** The view a buffer opens in: the one chosen last, Outline until one is. An empty new buffer opens as text (app/ui/session.js), since the Outline view has nothing to tap there. */
 const newView = () => (setting('view.mode') === 'text' ? 'text' : 'outline');
 /** The view of a buffer: each keeps its own. A source edit buffer and one that is not Org are always drawn as text. */
@@ -585,7 +597,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
       title ? h('h2', {}, title) : null,
       subtitle ? h('p', {}, subtitle) : null,
       h('div', { class: 'list' }, items.map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
-        ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null]))))),
+        ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? metaOf(it.meta) : null]))))),
       buttons ? h('div', { class: 'row' }, buttons.map((b) => h('button', { onclick: () => close(b.value) }, b.label)), cancelInRow ? h('button', { onclick: () => close(undefined) }, 'Cancel') : null) : null,
       cancel && !(buttons && cancelInRow) ? h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel')) : null,
     );
@@ -597,6 +609,8 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
     }
   });
 }
+/** The value at the end of a row. When it is too long for the row it is cut, and an arrow after it stays. */
+const metaOf = (text) => (typeof text === 'string' && text.endsWith(' ›') ? h('span', { class: 'meta go' }, h('span', {}, text.slice(0, -2)), h('span', {}, ' ›')) : h('span', { class: 'meta' }, text));
 const BACK = Symbol('back');
 
 /** A sheet of one-line fields, [label, value] each, over another sheet; resolves to what they hold. */
@@ -631,7 +645,7 @@ function chooseTyped(title, items, more = [], { free = false } = {}) { // `free`
     const list = h('div', { class: 'list' });
     let shown = [];
     let at = 0;
-    const row = (it, on = false) => (it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${on ? ' chosen' : ''}`, onclick: () => close(it.value) }, h('span', {}, it.label), it.meta ? h('span', { class: 'meta' }, it.meta) : null));
+    const row = (it, on = false) => (it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${on ? ' chosen' : ''}`, onclick: () => close(it.value) }, h('span', {}, it.label), it.meta ? metaOf(it.meta) : null));
     const draw = () => {
       shown = items.filter((it) => matchWords(input.value, it.label));
       at = Math.max(0, Math.min(at, shown.length - 1));
@@ -1591,9 +1605,11 @@ async function saveBuffer(id) {
   try { return await handleSave(await session.save(id), id); } catch (e) { failure(e); return false; }
 }
 
-async function saveAs(id) {
+/** `back` names the sheet it was opened from; BACK is then given when that is where to go. */
+async function saveAs(id, back = null) {
   const b = session.state().buffers.find((x) => x.id === id);
-  const picked = await browse({ mode: 'saveas', suggested: b.name ? parseName(b.name).path.replace(/^.*\//, '') : 'untitled.org', current: b.name });
+  const picked = await browse({ mode: 'saveas', suggested: b.name ? parseName(b.name).path.replace(/^.*\//, '') : 'untitled.org', current: b.name, back });
+  if (picked === BACK) return BACK;
   if (!picked) return false;
   try {
     let r = await session.saveAs(id, picked);
@@ -1930,7 +1946,7 @@ const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
-function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as' }) {
+function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null }) {
   // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
   const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
   const usable = wanted in providers;
@@ -1999,7 +2015,7 @@ function browse({ mode, suggested = '', current = null, title = mode === 'open' 
         entries,
         nameInput,
         exists,
-        h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'),
+        h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : null, h('button', { onclick: () => close(undefined) }, 'Cancel'),
           mode === 'saveas' ? Object.assign(ok, { onclick: async () => {
             const typed = nameInput.value.trim();
             if (!typed) return;
@@ -2031,13 +2047,13 @@ function sampleOrder() {
   return [...first.map(find), ...SAMPLES.filter(([n]) => !first.includes(n) && n !== 'guide').sort((a, b) => (`${a[0]}.org` < `${b[0]}.org` ? -1 : 1)), find('guide')];
 }
 
-/** The list of examples. Returns the chosen file, or undefined. */
-function askSample() {
+/** The list of examples. Returns the chosen file, BACK for the sheet that `back` names, or undefined; at the first start there is none, and it offers an empty file. */
+function askSample(back = null) {
   return panel((sheet, close) => {
     put(sheet, h('h2', {}, 'Sample documents'),
       h('p', {}, 'Open one to try Serita. It opens as a new tab and is saved only if you save it.'),
-      h('div', { class: 'list' }, sampleOrder().map(([file, label, hint], i) => h('button', { class: i === 2 ? 'item sample-first' : 'item', onclick: () => close(file) }, h('span', {}, `${file}.org`), h('span', { class: 'meta' }, `${i < 2 || file === 'guide' ? hint : label} ›`)))),
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Start empty')));
+      h('div', { class: 'list' }, sampleOrder().map(([file, label, hint], i) => h('button', { class: i === 2 ? 'item sample-first' : 'item', onclick: () => close(file) }, h('span', {}, `${file}.org`), metaOf(`${i < 2 || file === 'guide' ? hint : label} ›`)))),
+      h('div', { class: 'row' }, back ? h('button', { onclick: () => close(BACK) }, back) : h('button', { onclick: () => close(undefined) }, 'Start empty')));
   });
 }
 
@@ -2051,8 +2067,9 @@ async function openSample(file) {
 }
 
 async function openSamples() {
-  const file = await askSample();
-  if (file) await openSample(file);
+  const file = await askSample('‹ Files');
+  if (file === BACK) await filesMenu();
+  else if (file) await openSample(file);
 }
 
 // ---- Find ------------------------------------------------------------------------------------------
@@ -2763,7 +2780,7 @@ async function syncingSheet() {
     syncing.resume();
   };
   await panel((sheet, close) => {
-    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, `Password [${vault.where()}]`), pass));
+    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass), h('p', { class: 'kept' }, `Password kept in: [${vault.where()}]`));
     const box = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
@@ -2818,18 +2835,18 @@ async function settings() {
   for (;;) {
     const what = await panel((sheet, close) => {
       const normal = h('div', { class: 'list' },
-        h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), h('span', { class: 'meta' }, `${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
-        h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debug'), h('span', { class: 'meta' }, '›')),
-        h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), h('span', { class: 'meta' }, `${EMACS_ROWS.length} settings ›`)),
-        h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), h('span', { class: 'meta' }, `${summary('github')} ›`)),
-        h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), h('span', { class: 'meta' }, `${summary('webdav')} ›`)),
-        h('button', { class: 'item', onclick: () => close('syncing') }, h('span', {}, 'Syncing'), h('span', { class: 'meta' }, `${syncSummary()} ›`)),
+        h('button', { class: 'item', onclick: () => close('appearance') }, h('span', {}, 'Appearance'), metaOf(`${theme()[0].toUpperCase()}${theme().slice(1)}, ${fontSize()}px ›`)),
+        h('button', { class: 'item', onclick: () => close('debugging') }, h('span', {}, 'Debug'), metaOf('›')),
+        h('button', { class: 'item', onclick: () => close('emacs-settings') }, h('span', {}, 'Emacs'), metaOf(`${EMACS_ROWS.length} settings ›`)),
+        h('button', { class: 'item', onclick: () => close('github') }, h('span', {}, 'GitHub'), metaOf(`${summary('github')} ›`)),
+        h('button', { class: 'item', onclick: () => close('webdav') }, h('span', {}, 'WebDAV'), metaOf(`${summary('webdav')} ›`)),
+        h('button', { class: 'item', onclick: () => close('syncing') }, h('span', {}, 'Syncing'), metaOf(`${syncSummary()} ›`)),
         h('div', { class: 'item' }, h('span', {}, 'Settings file'),
           h('span', { class: 'btns' }, h('button', { onclick: () => close('export') }, 'Export'), h('button', { onclick: () => close('import') }, 'Import'))),
-        waiting ? h('button', { class: 'item', onclick: () => close('restart') }, h('span', {}, 'Restart to update'), h('span', { class: 'meta' }, `${VERSION} to ${waiting.version} ›`)) : null,
+        waiting ? h('button', { class: 'item', onclick: () => close('restart') }, h('span', {}, 'Restart to update'), metaOf(`${VERSION} to ${waiting.version} ›`)) : null,
         bridge
-          ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
-          : h('div', { class: 'item' }, h('span', {}, 'Versions (latest/installed)'), h('span', { class: 'meta' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
+          ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta whole' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
+          : h('div', { class: 'item' }, h('span', {}, 'Latest/installed'), h('span', { class: 'meta whole' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
         h('p', { class: 'note' }, `Tokens and passwords: [${vault.where()}]`));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
@@ -2841,7 +2858,7 @@ async function settings() {
         let last = '';
         for (const r of index.filter((x) => rowAnswers(x, query))) {
           if (r.where !== last) { found.append(h('div', { class: 'sec' }, r.where)); last = r.where; }
-          found.append(h('button', { class: 'item', onclick: () => close({ run: r.run }) }, h('span', {}, r.label), h('span', { class: 'meta' }, r.meta ? `${r.meta} ›` : '›')));
+          found.append(h('button', { class: 'item', onclick: () => close({ run: r.run }) }, h('span', {}, r.label), metaOf(r.meta ? `${r.meta} ›` : '›')));
         }
         if (!found.children.length) found.append(h('p', { class: 'none' }, 'No setting matches.'));
       };
@@ -2859,7 +2876,7 @@ async function settings() {
     else if (what === 'emacs-settings') { if (await emacsSettings() === 'closed') return; }
     else if (what === 'appearance') await appearance();
     else if (what === 'debugging') await debugging('Settings');
-    else if (what === 'export') { await exportDialog(); return; }
+    else if (what === 'export') { if ((await exportDialog()) !== BACK) return; }
     else { $('import-file').click(); return; }
   }
 }
@@ -2915,17 +2932,17 @@ const EMACS_ROWS = [
   ['Tasks and logging', 'clock-string-limit', 'Clock string length', () => (Number(setting('org-clock-string-limit')) > 0 ? setting('org-clock-string-limit') : 'No limit'), 'clock string limit characters'],
   ['Tasks and logging', 'clock-total', 'Clock total shown', () => ({ '': 'Auto', auto: 'Auto', all: 'All', current: 'Current', repeat: 'Repeat', today: 'Today', nil: 'Nothing' }[setting('org-clock-mode-line-total') || ''] ?? 'Auto'), 'clock mode line time shown'],
   ['Keys and editing', 'crypt-reuse', 'Reuse the passphrase', () => yesNo(setting('epa-file-cache-passphrase-for-symmetric-encryption') === 't'), 'encrypt decrypt password crypt gpg cache'],
-  ['Tasks and logging', 'clock-when-done', 'Stop the clock when a task is done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
-  ['Tasks and logging', 'checkbox-statistics', 'Cookies count direct checkboxes only', () => yesNo(setting('org-checkbox-hierarchical-statistics') !== 'nil'), 'checkbox statistics cookie count hierarchical nested'],
+  ['Tasks and logging', 'clock-when-done', 'Clock out when done', () => yesNo(setting('org-clock-out-when-done') !== 'nil'), 'clock out done state'],
+  ['Tasks and logging', 'checkbox-statistics', 'Count direct checkboxes', () => yesNo(setting('org-checkbox-hierarchical-statistics') !== 'nil'), 'checkbox statistics cookie count hierarchical nested'],
   ['Alerts', 'alert-appt', 'Appointments', () => yesNo(setting('appt-active') === 't'), 'appointment reminders appt activate notification'],
   ['Alerts', 'alert-clock-sound', 'Clock sound', () => (setting('org-clock-sound') === 't' ? 'Beep' : 'Off'), 'org-clock-sound timer effort beep sound'],
   ['Alerts', 'alert-interval', 'Repeat interval', () => setting('appt-display-interval') || '3', 'appt-display-interval appointment minutes again repeat'],
   ['Alerts', 'alert-sound', 'Sound', () => (setting('appt-audible') === 'nil' ? 'Off' : 'Beep'), 'appt-audible appointment beep sound'],
   ['Alerts', 'alert-warning', 'Warning minutes', () => setting('appt-message-warning-time') || '12', 'appt-message-warning-time appointment minutes before'],
   ['Tasks and logging', 'timer-default', 'Default countdown time', () => setting('org-timer-default-timer') || '0', 'timer countdown default minutes set timer'],
-  ['Tasks and logging', 'todo-statistics', 'Cookies count direct subtasks only', () => yesNo(setting('org-hierarchical-todo-statistics') !== 'nil'), 'todo statistics cookie count hierarchical nested subtasks'],
+  ['Tasks and logging', 'todo-statistics', 'Count direct subtasks', () => yesNo(setting('org-hierarchical-todo-statistics') !== 'nil'), 'todo statistics cookie count hierarchical nested subtasks'],
   ['Tasks and logging', 'todo-provide', 'Task cookies count', () => ({ nil: 'Off', 'all-headlines': 'All headings', t: 'Tasks' })[setting('org-provide-todo-statistics') || 't'] ?? setting('org-provide-todo-statistics'), 'todo statistics cookie provide count headings keywords state change'],
-  ['Tasks and logging', 'todo-checkbox-dependencies', 'Open checkboxes block finishing', () => yesNo(setting('org-enforce-todo-checkbox-dependencies') === 't'), 'checkbox dependencies unchecked done'],
+  ['Tasks and logging', 'todo-checkbox-dependencies', 'Open boxes block finishing', () => yesNo(setting('org-enforce-todo-checkbox-dependencies') === 't'), 'checkbox dependencies unchecked done'],
   ['Tasks and logging', 'todo-dependencies', 'Open subtasks block finishing', () => yesNo(setting('org-enforce-todo-dependencies') === 't'), 'todo dependencies children ordered noblocking done'],
   ['Tasks and logging', 'clock-zero', 'Remove clocks of no time', () => yesNo(setting('org-clock-out-remove-zero-time-clocks') === 't'), 'zero clock remove'],
   ['Tasks and logging', 'log-clock-out', 'Note when a clock stops', () => yesNo(setting('org-log-note-clock-out') === 't'), 'clock out note'],
@@ -2978,7 +2995,7 @@ const EMACS_ROWS = [
   ['Capture, refile and archive', 'archive-itags', 'Archive inherited tags', () => ({ nil: 'No', t: 'Always', infile: 'In same file' }[archiveInheritedTags()] ?? archiveInheritedTags()), ''],
   ['Capture, refile and archive', 'archive-done', 'Archive marks done', () => (archiveMarkDone() === null ? 'Off' : archiveMarkDone() === true ? 'On' : archiveMarkDone()), ''],
   ['Capture, refile and archive', 'archive-context', 'Archive saves', () => (archiveContext().length ? archiveContext().join(' ') : 'Nothing'), 'context'],
-  ['Capture, refile and archive', 'cycle-archived', 'Open archived trees when cycling', () => yesNo(openArchived()), 'archive tab folded'],
+  ['Capture, refile and archive', 'cycle-archived', 'Cycle archived trees', () => yesNo(openArchived()), 'archive tab folded'],
   ['Export', 'html-head', 'HTML head', () => peek('html-head'), 'style script paged print pdf'],
   ['Export', 'latex-packages', 'LaTeX packages', () => peek('latex-packages'), 'usepackage ragged2e justify ragged tex'],
   ['iCalendar', 'ics-body', 'Include text', () => ({ '': 'All', t: 'All', nil: 'None' }[setting('org-icalendar-include-body') ?? ''] ?? `${setting('org-icalendar-include-body')} characters`), 'description body'],
@@ -2994,7 +3011,7 @@ const EMACS_ROWS = [
   ['Links and footnotes', 'fn-label', 'Footnote labels', () => ({ '': 'Numbers', confirm: 'Ask', nil: 'Always ask', anonymous: 'Anonymous', random: 'Random' }[setting('org-footnote-auto-label') || ''] ?? 'Numbers'), ''],
   ['Links and footnotes', 'fn-section', 'Footnote section', () => (setting('org-footnote-section') === 'nil' ? 'None' : (setting('org-footnote-section') || 'Footnotes')), ''],
   ['Links and footnotes', 'fn-inline', 'Define footnotes inline', () => yesNo(setting('org-footnote-define-inline') === 't'), ''],
-  ['Links and footnotes', 'fn-adjust', 'Renumber footnotes automatically', () => yesNo(setting('org-footnote-auto-adjust') === 't'), ''],
+  ['Links and footnotes', 'fn-adjust', 'Renumber footnotes', () => yesNo(setting('org-footnote-auto-adjust') === 't'), ''],
   ['Keys and editing', 'emacs', 'Emacs keys', () => yesNo(emacsKeys()), 'keyboard bindings'],
   ['Keys and editing', 'shift-select', 'Shift-selection', () => ({ t: 'On', always: 'Always' }[tabSetting('org-support-shift-select', 'nil')] ?? 'Off'), 'S-left S-right shift arrow'],
   ['Keys and editing', 'god-card', 'Card of next keys', () => yesNo(godCardOn()), 'god-mode which-key list of keys that can follow'],
@@ -3062,7 +3079,7 @@ function settingsIndex() {
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
   return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), look('Pad opacity', `${padOpacity()}%`, 'god-mode transparency transparent see-through serita-god-pad-opacity'), look('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'grid size org-table-widget-font-size'), look('Table row spacing', `${tableRowSpacing()}px`, 'grid padding org-table-widget-row-spacing'), ...appearanceRows,
     { where: 'Debug', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging('Settings') },
-    { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => { await exportDialog(); return 'closed'; } },
+    { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => ((await exportDialog()) === BACK ? undefined : 'closed') },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
 }
 
@@ -3083,10 +3100,10 @@ async function emacsSettings() {
         for (const row of EMACS_ROWS) {
           if (on && !rowAnswers({ label: row[2], where: row[0], names: emacsNames(row[1]), words: row[4] }, query)) continue;
           if (row[0] !== last) { list.append(h('div', { class: 'sec' }, on ? `Settings, ${row[0]}` : row[0])); last = row[0]; }
-          list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2], fromInit(LOCK[row[1]]) ? h('small', { class: 'tag-init' }, ' init file') : null), h('span', { class: 'meta' }, `${shownValue(row[1], row[3]())} ›`)));
+          list.append(h('button', { class: 'item', onclick: () => close(row[1]) }, h('span', {}, row[2], fromInit(LOCK[row[1]]) ? h('small', { class: 'tag-init' }, ' init file') : null), metaOf(`${shownValue(row[1], row[3]())} ›`)));
         }
         const commands = on ? commandsAnswering(query) : [];
-        if (commands.length) list.append(h('div', { class: 'sec' }, 'Commands'), ...commands.map((e) => h('button', { class: 'item', onclick: () => close({ command: e.command }) }, h('span', {}, e.label, h('small', { class: 'cmdname' }, e.name)), h('span', { class: 'meta' }, 'M-x ›'))));
+        if (commands.length) list.append(h('div', { class: 'sec' }, 'Commands'), ...commands.map((e) => h('button', { class: 'item', onclick: () => close({ command: e.command }) }, h('span', {}, e.label, h('small', { class: 'cmdname' }, e.name)), metaOf('M-x ›'))));
         if (!list.children.length) list.append(h('p', { class: 'none' }, 'No setting or command matches.'));
       };
       const input = h('input', { type: 'search', value: query, placeholder: 'Search settings and commands', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Search settings and commands' });
@@ -3251,13 +3268,13 @@ async function appearance() {
       const choice = (label, on, value) => h('button', { class: `opt${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => close(value) }, label);
       const step = (label, value, down, up) => h('div', { class: 'stepper' },
         h('button', { 'aria-label': `${label} smaller`, onclick: () => close(down) }, '−'), h('span', {}, value), h('button', { 'aria-label': `${label} larger`, onclick: () => close(up) }, '+'));
-      const row = (key, label, meta) => h('button', { class: 'item', onclick: () => close(key) }, h('span', {}, label), h('span', { class: 'meta' }, `${meta} ›`));
+      const row = (key, label, meta) => h('button', { class: 'item', onclick: () => close(key) }, h('span', {}, label), metaOf(`${meta} ›`));
       const custom = !FONT_NAMES.some(([k]) => k === fontChoice());
       put(sheet, h('h2', {}, 'Appearance'),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Theme'),
           h('div', { class: 'seg' }, ...THEMES.map((t) => choice(t[0].toUpperCase() + t.slice(1), theme() === t, `theme:${t}`)))),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font'),
-          h('div', { class: 'seg two' }, ...FONT_NAMES.map(([k, n]) => choice(n, fontChoice() === k, `font:${k}`)), choice(custom ? fontChoice() : 'Other…', custom, 'font-other')),
+          h('div', { class: 'seg fonts' }, ...FONT_NAMES.map(([k, n]) => choice(n, fontChoice() === k, `font:${k}`)), choice(custom ? fontChoice() : 'Other…', custom, 'font-other')),
           h('p', {}, 'With a font that is not monospace, columns such as the tag column do not line up on screen.')),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font size'), step('Font size', `${fontSize()}px`, 'size:-1', 'size:1'), h('p', {}, '6 to 32. The A− and A+ buttons change the same size.'),
           h('div', { class: 'sample' }, h('div', { class: 'ol-head' }, h('span', { class: 'title' }, '* TODO Plan the review')), h('div', { class: 'ol-line' }, 'Body text at this size.'))),
@@ -3331,16 +3348,16 @@ async function importData() {
   }
 }
 
-async function exportDialog() {
+async function exportDialog() { // BACK: to Settings
   const pass = await panel((sheet, close) => {
     const input = h('input', { type: 'password', placeholder: 'Leave empty for none', autocomplete: 'new-password', 'aria-label': 'Passphrase' });
     put(sheet, h('h2', {}, 'Export settings'),
       h('p', {}, 'Saves an Org file to your downloads. It includes your tokens and passwords.'),
       h('div', {}, h('label', {}, 'Passphrase (optional)'), input),
       h('p', {}, 'Without a passphrase, the secrets are written in plain text. Keep the file private.'),
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Export')));
+      h('div', { class: 'row' }, h('button', { onclick: () => close(BACK) }, '‹ Settings'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Export')));
   });
-  if (pass === undefined) return;
+  if (pass === undefined || pass === BACK) return pass;
   try {
     const d = app.clock.now();
     const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -3392,7 +3409,7 @@ const recentLabel = (name) => `${parseName(name).path} (${STORAGE_LABEL[parseNam
 /** One row of a list with a check box before the label. */
 const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''), h('span', { class: 'cbname' }, label)), meta ? h('span', { class: 'meta' }, meta) : null);
 
-/** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the File sheet. */
+/** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the Files sheet. */
 function recentsPanel() {
   const chosen = new Set();
   return panel((sheet, close) => {
@@ -3403,7 +3420,7 @@ function recentsPanel() {
         names.length ? h('div', { class: 'list' }, names.map((n) => pickRow(chosen.has(n), recentLabel(n), '', () => { if (chosen.has(n)) chosen.delete(n); else chosen.add(n); draw(); })))
           : h('p', {}, 'No recently opened files.'),
         h('p', { class: 'meta' }, `${chosen.size} selected. Removing only takes names off this list; the files stay where they are.`),
-        h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Files'),
           h('button', { disabled: !names.length, onclick: () => { if (chosen.size === names.length) chosen.clear(); else for (const n of names) chosen.add(n); draw(); } }, 'Select all'),
           h('button', { disabled: !chosen.size, onclick: () => { for (const n of chosen) recent.remove(n); close('back'); } }, 'Remove')));
     };
@@ -3421,7 +3438,7 @@ async function savedCopies() {
   return out;
 }
 
-/** Cache: pick saved copies to clear. Resolves 'back' to return to the File sheet. */
+/** Cache: pick saved copies to clear. Resolves 'back' to return to the Files sheet. */
 async function cachePanel() {
   for (;;) {
     const copies = await savedCopies();
@@ -3436,7 +3453,7 @@ async function cachePanel() {
             () => { if (chosen.has(c.name)) chosen.delete(c.name); else chosen.add(c.name); draw(); })))
             : h('p', {}, 'No saved copies on this device.'),
           h('p', { class: 'meta' }, `${chosen.size} selected${chosen.size ? `, ${formatSize(bytes)}` : ''}. Device files keep no copies.`),
-          h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ File'),
+          h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Files'),
             h('button', { disabled: !copies.some((c) => !c.unsent), onclick: () => { const safe = copies.filter((c) => !c.unsent); if (safe.every((c) => chosen.has(c.name))) chosen.clear(); else for (const c of safe) chosen.add(c.name); draw(); } }, 'Select all'),
             h('button', { disabled: !chosen.size, onclick: () => { if (chosen.size) close([...chosen]); } }, 'Clear')));
       };
@@ -3469,7 +3486,7 @@ async function filesMenu() {
       const current = s.buffers.find((x) => x.id === s.current)?.name;
       const open = new Set(s.buffers.map((x) => x.name));
       const names = recent.list();
-      put(sheet, h('h2', {}, 'File'),
+      put(sheet, h('h2', {}, 'Files'),
         h('div', { class: 'list' }, row('New', 'new'), row('Open', 'open'), row('Save', 'save'), row('Save as', 'saveas'),
           row('Save some buffers', 'some', session.unsavedIds().length === 0), row('Sample documents', 'samples')),
         names.length ? h('p', {}, 'Recently opened (long-press an entry to remove it from this list; the file is not deleted)') : null,
@@ -3498,10 +3515,11 @@ async function filesMenu() {
   else if (what === 'samples') await openSamples();
   else if (what === 'open') {
     // Opens where the current file is, or where the last opened or saved file was.
-    const name = await browse({ mode: 'open', current: currentBuffer()?.name ?? recent.list()[0] ?? null });
-    if (name) await openNamed(name);
+    const name = await browse({ mode: 'open', current: currentBuffer()?.name ?? recent.list()[0] ?? null, back: '‹ Files' });
+    if (name === BACK) await filesMenu();
+    else if (name) await openNamed(name);
   } else if (what === 'save') { if (shownId !== null) await saveBuffer(shownId); }
-  else if (what === 'saveas') { if (shownId !== null) await saveAs(shownId); }
+  else if (what === 'saveas') { if (shownId !== null && (await saveAs(shownId, '‹ Files')) === BACK) await filesMenu(); }
   else if (what === 'some') await saveSomeBuffers();
 }
 
@@ -3586,7 +3604,7 @@ async function dropParked() {
 /** The Menu button; Commands also has a button of its own. Capture is C-c c or the Commands palette. */
 async function builtinMenu() {
   const held = holdGod();
-  const what = await choose('Main Menu', [
+  const what = await choose('Menu', [
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
     { label: 'Export', value: 'export' },
@@ -4535,8 +4553,8 @@ async function pickView(entry, files) {
     const on = shownNames(now());
     const limits = [agendaState.only ? limitName(agendaState) : '', limitText({ ...rulesNow(), ...now().over })].filter(Boolean);
     const kind = await choose('Views', [{ label: 'Agenda', value: 'agenda' }, { label: 'TODO list', value: 'todo' }, { label: 'Tags', value: 'tags' }, { label: 'Search', value: 'search' }, { label: 'Stuck projects', value: 'stuck' },
-      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }, { label: 'Open views', meta: `${sticky() ? keptViews.size : 'Off'} ›`, value: 'views' }]);
-    if (!kind) return done();
+      { label: 'Add a view below', meta: '›', value: 'append' }, { label: 'Show', meta: `${on.length > 2 ? `${on.length} on` : on.join(', ') || 'Nothing more'} ›`, value: 'show' }, { label: 'Limit', meta: `${limits.length > 1 ? `${limits.length} on` : limits[0] ?? 'None'} ›`, value: 'limit' }, { label: 'Open views', meta: `${sticky() ? keptViews.size : 'Off'} ›`, value: 'views' }], { back: '‹ Agenda' });
+    if (!kind || kind === BACK) return done();
     if (kind === 'views') { const what = await openViewsGroup(); if (what === BACK) continue; return done(what); }
     if (kind === 'append') { const next = await pickBlock(); if (next) return done({ append: next }); continue; }
     if (kind === 'show') { if (!(await showGroup(set, now))) return done(); continue; }
@@ -5364,7 +5382,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       const viewsButton = () => h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views');
       const colsFor = (kind, es, prefix = prefixOpts()) => phoneColumns(prefix.formats[kind === 'stuck' ? 'tags' : kind], es.map(slimLabel), prefix.icons);
       const cols = st.kind === 'blocks' ? null : colsFor(st.kind, all);
-      const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && !e.again && e.kind !== 'stamp' && !LOGGED.has(e.kind) ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
+      const phoneRow = (c, e) => rowParts(c, e, prefixOpts().icons, e.late > 0 && !e.again && e.kind !== 'stamp' && !LOGGED.has(e.kind));
       const row = (e, c = cols, rules = rowRules) => { const dim = rules['org-agenda-dim-blocked-tasks'] && isBlockedEntry(shownFiles, e, dependencyRules()); if (dim && rules['org-agenda-dim-blocked-tasks'] === 'invisible') return null; const at = rowsOf.push(e) - 1; return h('button', { 'data-row': at, 'aria-current': st.row === at ? 'true' : null, class: `arow${st.row === at ? ' current' : ''}${e.graph || e.context?.length || (st.entryText !== null && e.file >= 0) ? ' habit' : ''}${dim ? ' blocked' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking && st.follow && e.file >= 0 && (st.row !== at || st.peek !== entryKey(e))) { showRow(at); return; } // with Follow on, a tap shows the entry, and a tap on the entry the pane shows goes to it
         if (!st.marking) { close({ jump: e }); return; }
@@ -5372,7 +5390,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
         ev.currentTarget.classList.toggle('marked', st.marked.has(k)); ev.currentTarget.setAttribute('aria-pressed', String(st.marked.has(k))); count();
       } },
-        ...phoneRow(c, slimLabel(e)),
+        phoneRow(c, slimLabel(e)),
         h('span', { class: 'atitle' }, [loggedPart(e)?.[2], e.todo ? keywordText(e.todo, rules).trim() : null, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
         ((tags) => (tags ? h('span', { class: 'atags' }, tags) : null))(tagsText(shownTags(e, { stuck: 'tags', blocks: 'agenda' }[st.kind] ?? st.kind, rules, false))),
         e.graph ? h('span', { class: 'hbar', 'aria-label': 'habit graph' }, e.graph.map((r) => h('span', { class: r.face ? `hb habit-${r.face}` : 'hb' }, r.text))) : null,
@@ -5570,16 +5588,16 @@ async function calendarScreen() {
       const picked = byDay.get(calendarState.day) ?? [];
       const holidays = (hol.get(calendarState.day) ?? []).map((n) => ({ category: 'Diary', title: n, tags: [], holiday: true }));
       const cols = phoneColumns(prefixOpts().formats.agenda, [...holidays, ...picked], prefixOpts().icons);
-      const phoneRow = (c, e) => phoneCells(c, e, prefixOpts().icons).map((t, i) => h('span', { class: `acol${c[i].spec === 't' && e.late > 0 && !e.again && e.kind !== 'stamp' ? ' late' : ''}`, style: `width:${c[i].width}ch` }, t));
+      const phoneRow = (c, e) => rowParts(c, e, prefixOpts().icons, e.late > 0 && !e.again && e.kind !== 'stamp');
       const row = (e) => h(e.holiday ? 'div' : 'button', { class: `arow${e.holiday ? ' holiday' : ''}`, ...(e.holiday ? {} : { onclick: () => close({ jump: e }) }) },
-        ...phoneRow(cols, e),
+        phoneRow(cols, e),
         h('span', { class: 'atitle' }, [e.todo, e.priority ? `[#${e.priority}]` : null, e.title].filter(Boolean).join(' ')),
         e.tags.length ? h('span', { class: 'atags' }, `:${e.tags.join(':')}:`) : null);
       put(sheet, h('h2', {}, 'Calendar'),
         h('div', { class: 'abar' }, h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('div', { class: 'atitlebar' }, `${MONTH_NAMES[m - 1]} ${y}`), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))),
         Object.assign(h('div', { class: 'abody' },
           h('div', { class: 'cal' }, ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)), ...monthGrid(y, m).map(cell)),
-          h('div', { class: 'aday' }, calendarState.day),
+          h('div', { class: 'aday' }, dayHead(new Date(`${calendarState.day}T00:00:00Z`), rulesNow())),
           ...(picked.length || holidays.length ? [...holidays, ...picked].map(row) : [h('p', { class: 'aempty' }, 'Nothing on this day')])), sidewaysSwipe((dir) => close({ move: dir }))),
         h('div', { class: 'abar' }, h('button', { onclick: () => close({ sun: true }) }, 'Sun'), h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { onclick: () => close({ today: true }) }, 'Today')));
     });
@@ -5799,8 +5817,8 @@ async function agendaFilterDialog(st, view, which = null) {
     { label: 'Effort', meta: f.effort ? `${f.effort.op}${f.effort.minutes} min` : null, value: 'effort' }, { label: 'Regexp', meta: filterLabel({ ...noFilter(), regexp: f.regexp }) || null, value: 'regexp' },
     { label: 'Top headline', meta: filterLabel({ ...noFilter(), top: f.top }) || null, value: 'top' },
     ...(filterActive(f) ? [{ label: 'Clear all filters', value: 'clear' }] : []),
-  ]);
-  if (v === undefined) return false;
+  ], { back: '‹ Agenda' });
+  if (v === undefined || v === BACK) return false;
   if (v === 'clear') { st.filter = noFilter(); return true; }
   if (v === 'top') { // org-agenda-filter-by-top-headline: the entries under one top-level heading, or all the others; the same choice again removes it
     const shown = (view.days ? view.days.flatMap((d) => d.entries) : view.entries).filter((e) => e.top && e.file >= 0);
@@ -9391,7 +9409,8 @@ function rememberEdit(b, next) {
     if (lines) while (p > 0 && b.text[p - 1] !== '\n' && next[p - 1] === next[p + added - 1]) p--; // whole lines that begin like the one after them
     const start = b.text.lastIndexOf('\n', p - 1) + 1; const old = b.text.slice(start).split('\n', 1)[0]; const now = next.slice(start).split('\n', 1)[0];
     const planned = /^[ \t]*(SCHEDULED|DEADLINE|CLOSED):/.exec(now)?.[1];
-    if (lines && p > 0 && b.text[p - 1] === '\n') { // a planning line and a new property drawer are added at the end of the heading; other lines leave the cursor on the line it was on
+    if (lines && planned && !next.slice(p, p + added).includes('\n')) { /* another date on a planning line that is there: where it goes in (conformance 0.1.268) */ }
+    else if (lines && p > 0 && b.text[p - 1] === '\n') { // a planning line and a new property drawer are added at the end of the heading; other lines leave the cursor on the line it was on
       if (planned || /^[ \t]*:PROPERTIES:/.test(now)) p--;
       else if (b.text.slice(commandStart.at, p).split('\n').length <= 2 && commandStart.at <= p && commandStart.text === b.text) p = commandStart.at;
     } else if (planned && /^[ \t]*(?:SCHEDULED|DEADLINE|CLOSED):/.test(old)) p = old.trimStart().startsWith(`${planned}:`) ? start : start + old.length;
@@ -9462,6 +9481,7 @@ function undoRegion(b) {
     const by = session.depth(b.id);
     const got = undoInRegion(session.texts(b.id), from, to, { below, undone, cursorOf: (before, after) => (regionUndone.has(stepKey(before, after)) ? { after: regionUndone.get(stepKey(before, after)) } : cursorBefore.get(before)) });
     if (!got) break;
+    if (!got.edits.length) { below = got.step; r = got; continue; } // only the cursor goes back
     regionUndone.set(stepKey(currentBuffer().text, got.text), Math.min(got.at, got.edits[0].from));
     if (regionUndone.size > 100) regionUndone.delete(regionUndone.keys().next().value);
     session.apply(b.id, { text: got.text });
@@ -9473,7 +9493,7 @@ function undoRegion(b) {
   if (!r) { message('No further undo information for region', true); beep(); return true; }
   m.active = false;
   typingRun = null;
-  undoRow = { id: b.id, text: r.text, back: 0, region: { from, to, below, undone, at: Math.min(r.at, r.edits[0].from), row: row ? last : null } };
+  undoRow = { id: b.id, text: r.text, back: 0, region: { from, to, below, undone, at: Math.min(r.at, r.edits[0]?.from ?? r.at), row: row ? last : null } };
   placeOffset(r.at);
   message('Undo in region');
   return true;
@@ -10494,8 +10514,8 @@ async function headingActions(line) {
   const what = await panel((sheet, close) => {
     put(sheet,
       h('h2', {}, hd.title || '(empty heading)'),
-      h('div', { class: 'chips' }, [
-        ...fields.filter((f) => f.now).map((f) => h('button', { class: 'chip', onclick: () => close(f.value) }, h('small', {}, f.label), f.now)),
+      h('div', { class: 'chips set' }, [
+        ...fields.filter((f) => f.now).map((f) => h('button', { class: f.value === 'schedule' || f.value === 'deadline' ? 'chip date' : 'chip', onclick: () => close(f.value) }, h('small', {}, f.label), h('span', {}, f.now))),
         hd.tags.includes('ATTACH') ? h('button', { class: 'chip', onclick: () => close('attach-folder') }, h('small', {}, 'Attach'), attachCount ?? 'files') : null,
         h('button', { class: 'chip add', onclick: () => close('add') }, '+ Add'),
       ]),
@@ -11842,7 +11862,7 @@ async function startupLines() {
 let debugShow = 'all';
 let debugCount = 100;
 
-/** The last Check layers report: kept in memory only, never in the stored log, and made only when the button is pressed. */
+/** The last Layers report: kept in memory only, never in the stored log, and made only when the button is pressed. */
 let layerReport = [];
 
 /** Measures the live text area and highlight layer of the current file: sizes, fonts, and the first row where the two stop agreeing. */
@@ -11900,7 +11920,7 @@ async function debugging(back) {
         h('p', {}, debugShow === 'startup' ? 'How this start went. It is made when you look and is not recorded; it never holds a token or password.' : debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
         h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
         log,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Check layers'), h('button', { disabled: debugShow === 'startup' || !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Layers'), h('button', { disabled: debugShow === 'startup' || !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;
@@ -12302,7 +12322,7 @@ async function initFileDialog() {
       put(sheet, h('h2', {}, 'Init file'),
         h('p', {}, 'A Lisp file run at startup, as a storage name such as github:org/init.el. It can load other files.'), input,
         initResult.at ? h('p', {}, `Last run: ${initResult.files.length} ${initResult.files.length === 1 ? 'file' : 'files'}, ${Object.keys(initResult.settings).length} settings${n ? `, ${n} ${n === 1 ? 'problem' : 'problems'}` : ''}`) : null,
-        h('div', { class: 'list' }, lines, initName() ? h('button', { class: 'item', onclick: () => close(RELOAD) }, h('span', {}, 'Reload now'), h('span', { class: 'meta' }, '›')) : null),
+        h('div', { class: 'list' }, lines, initName() ? h('button', { class: 'item', onclick: () => close(RELOAD) }, h('span', {}, 'Reload now'), metaOf('›')) : null),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value.trim()) }, 'Save')));
       input.focus();
     });

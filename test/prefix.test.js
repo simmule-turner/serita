@@ -33,7 +33,7 @@ test('phone columns follow the format and trim to the entries on screen', () => 
   const es = [{ category: 'Work', clock: '', label: '' }, { category: 'VeryLongCategoryName', clock: '', label: 'Scheduled:' }];
   const cols = phoneColumns(' %i %-12:c%?-12t% s', es, []);
   assert.deepEqual(cols, [{ spec: 'c', width: 12 }, { spec: 's', width: 10 }]);
-  assert.deepEqual(phoneCells(cols, es[1], []), ['VeryLongCate', 'Scheduled:']);
+  assert.deepEqual(phoneCells(cols, es[1], []), ['VeryLongCategoryName', 'Scheduled:']);
   const icons = parseAgendaSettings(`(setq org-agenda-category-icon-alist '(("Work" ("W"))))`).icons;
   assert.deepEqual(phoneColumns('%i%c', es, icons).map((c) => c.spec), ['i', 'c']);
 });

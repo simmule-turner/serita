@@ -11,6 +11,12 @@ test('only what changed inside the region is undone, the newest first', () => {
   assert.equal(r.step, 0);
   assert.equal(undoInRegion(texts, 6, 11).text, 'one A\ntwo\n');
 });
+test('a command that began in the region and changed the text further on gives back only the cursor (conformance 0.1.268 x00851)', () => {
+  const texts = ['* a\ntext\n* b\n', '* a\ntext\n* x\n* b\n'];
+  assert.deepEqual(undoInRegion(texts, 0, 4, { cursorOf: () => 0 }), { text: texts[1], step: 0, at: 0, edits: [] });
+  assert.equal(undoInRegion(texts, 9, 13, { cursorOf: () => 0 }).text, texts[0]); // the change itself is in the region
+  assert.equal(undoInRegion(texts, 4, 7, { cursorOf: () => 0 }), null);
+});
 test('nothing in the region gives null', () => {
   assert.equal(undoInRegion(['one\ntwo\n', 'one A\ntwo\n'], 6, 9), null);
 });

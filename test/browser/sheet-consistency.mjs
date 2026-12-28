@@ -11,7 +11,7 @@ ok((await last().locator('h2').innerText()) === 'View' && (await last().locator(
 await last().locator('button.dismiss').click();
 await p.click('#btn-menu');
 const row = await last().locator('.row button').allInnerTexts();
-ok(row.join() === 'Help,Debug', `Main Menu row is Help and Debug, with no Cancel beside the x (${row.join(', ')})`);
+ok(row.join() === 'Help,Debug', `Menu row is Help and Debug, with no Cancel beside the x (${row.join(', ')})`);
 await last().getByRole('button', { name: 'Import', exact: true }).click();
 ok((await last().locator('h2').innerText()) === 'Import' && (await last().getByText('‹ Menu').count()) === 0, 'Import has its title, an x and no back button');
 // The x ends the whole chain: from a sheet opened by another sheet it closes both

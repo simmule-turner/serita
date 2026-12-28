@@ -6,7 +6,7 @@ import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}app: ${m}`); if (!c) failed++; };
-const context = await browser.newContext({ acceptDownloads: true });
+const context = await browser.newContext({ worker: true, acceptDownloads: true });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -38,7 +38,7 @@ await btn(/notes\.org/).click();
 ok((await page.locator('.tab').count()) === 2, 'Open switches to the already open file instead of opening it twice');
 
 await page.click('#btn-files');
-ok((await sheet.textContent()).includes('notes.org (App storage)') && (await sheet.textContent()).includes('open'), 'the File sheet lists recent files with their storage and whether they are open');
+ok((await sheet.textContent()).includes('notes.org (App storage)') && (await sheet.textContent()).includes('open'), 'the Files sheet lists recent files with their storage and whether they are open');
 ok((await page.locator('.sheet .recent').count()) === 1, 'the recent list is its own scrolling area');
 await page.locator('.sheet').last().locator('button.dismiss').click();
 
@@ -90,7 +90,7 @@ ok(true, 'the app starts offline from the service worker cache');
 // Saves made offline that clash with a newer server copy (a fake WebDAV server answers for dav.test).
 const { createFakeWebdav } = await import('../fake-webdav.js');
 const dav = createFakeWebdav();
-const ctx2 = await browser.newContext();
+const ctx2 = await browser.newContext({ worker: true });
 await ctx2.route('https://dav.test/**', async (route) => {
   const req = route.request();
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'etag' };
@@ -156,7 +156,7 @@ ok(dav.files.get('q.org')?.text === 'mine\nmore\ntheirs\n', 'Merge with both sid
 
 
 // Device files in a browser without the file picker: the sheet says so instead of doing nothing.
-const ctx3 = await browser.newContext();
+const ctx3 = await browser.newContext({ worker: true });
 await ctx3.addInitScript(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; });
 const p3 = await ctx3.newPage();
 p3.on('pageerror', (e) => errors.push(e.message));
@@ -171,7 +171,7 @@ await sheet3.getByText('cannot open and save files on the device').waitFor();
 ok(true, 'Device files says plainly when the browser has no file picker');
 
 // Open starts in the folder of the last file saved or opened, not at the root of App storage
-const p4 = await (await browser.newContext()).newPage();
+const p4 = await (await browser.newContext({ worker: true })).newPage();
 p4.on('pageerror', (e) => errors.push(e.message));
 await p4.goto(`${base}/`);
 await p4.waitForSelector('.tab.current');
@@ -186,7 +186,7 @@ await p4.click('#btn-files'); await sheet4.getByRole('button', { name: 'Open', e
 ok((await sheet4.locator('.path').textContent()) === 'local:work/', 'Open starts in the folder of the last saved file');
 
 // The first open offers the sample documents once; they open as unsaved tabs, and File offers them again
-const ctx5 = await browser.newContext({ firstRun: true });
+const ctx5 = await browser.newContext({ worker: true, firstRun: true });
 const p5 = await ctx5.newPage();
 await p5.goto(`${base}/`);
 const sheet5 = p5.locator('.sheet');

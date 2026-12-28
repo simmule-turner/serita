@@ -17,7 +17,7 @@ await page.click('#btn-menu');
 const help = await btn('Help').boundingBox();
 const dbg = await btn('Debug').boundingBox();
 ok(Math.abs(help.y - dbg.y) < 2 && help.x < dbg.x && Math.abs(help.width - dbg.width) < 2 && await btn('Cancel').count() === 0, 'Help and Debug are one row of equal buttons, with no Cancel beside the x');
-ok(await sheet.last().locator('h2', { hasText: 'Main Menu' }).count() === 1 && await sheet.last().locator('.dismiss').count() === 1, 'the sheet is titled Main Menu and has an x');
+ok(await sheet.last().locator('h2', { hasText: 'Menu' }).count() === 1 && await sheet.last().locator('.dismiss').count() === 1, 'the sheet is titled Menu and has an x');
 for (const name of ['Commands', 'Export', 'Import', 'Settings', 'Info']) ok(await btn(name).count() === 1 || await btn(new RegExp(`^${name}`)).count() === 1, `${name} is still a row`);
 
 await btn('Help').click();

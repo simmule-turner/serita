@@ -64,9 +64,9 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
         h('span', { class: 'gap' }, '  '),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
-        titleOf(line, hd, node, on, radios),
-        hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
-        dots.has(line) ? h('span', { class: 'dots' }, '…') : null,
+        h('span', { class: 'htext' }, titleOf(line, hd, node, on, radios), // the tags go under the title when both do not fit on a line
+          hd.tags.length ? h('span', { class: 'tags' }, `:${hd.tags.join(':')}:`) : null,
+          dots.has(line) ? h('span', { class: 'dots' }, '…') : null),
         on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, '⠿') : null));
       return;
     }

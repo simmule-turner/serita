@@ -55,7 +55,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .icons > button.ico { flex: 0 0 44px; display: flex; align-items: center; justify-content: center; padding: 0; }
 .sheet .icons > button.ico .fnicon { font-size: 18px; line-height: 1; }
 .sheet .icons > button.ico sup { font-size: 11px; }
-.sheet .item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 16px; text-align: left; }
+.sheet .item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 5px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 16px; text-align: left; }
 .sheet .item:last-child { border-bottom: 0; }
 .sheet .item.dim { color: var(--muted); }
 .sheet button:disabled { color: var(--muted); opacity: 0.5; }
@@ -98,7 +98,7 @@ html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 #completions .choice.on { background: var(--accent); color: var(--accent-fg); }
 #completions .hint { color: var(--muted); font-size: 13px; }
 #completions .choice.on .hint { color: inherit; }
-.sheet.full { top: 0; max-height: none; border-radius: 0; max-width: none; }
+#layer .sheet.full { top: 0; max-height: none; max-width: 960px; } /* the Agenda, the Calendar and the Commands: from the top to the message line, wider than the others when there is room */
 #findbar .field:focus-within { outline: 2px solid var(--fg); outline-offset: 0; }
 #mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: break-word; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); padding: 10px 12px; }
 #hl { position: absolute; inset: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; padding: 10px 12px; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
@@ -152,6 +152,9 @@ main:has(#infopane:not([hidden])) #backnote { bottom: 116px; }
 .ol-head .st.todo { color: var(--danger); }
 .ol-head .st.done { color: #3b6d11; }
 :root[data-theme="dark"] .ol-head .st.done { color: #9bd35a; }
+.ol-head .htext { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; flex: 1; min-width: 0; }
+.ol-head .htext .title { flex: 1 1 auto; }
+.ol-head .htext .tags { max-width: 100%; overflow-wrap: anywhere; text-align: right; }
 .ol-head .tags, .ol-head .dots { color: var(--muted); font-size: 0.8em; }
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 16px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line .box { display: inline; min-height: 0; padding: 0 2px; border: 0; background: transparent; font: inherit; color: var(--accent); }
@@ -180,9 +183,9 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .hl-line::before { content: attr(data-n); position: absolute; left: -3.4em; width: 2.8em; text-align: right; color: var(--muted); }
 .ol-line.blank { height: var(--ps, 10px); min-height: 0; padding: 0; border-bottom: 0; overflow: hidden; }
 .sheet .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.sheet .group { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 12px 4px 2px; }
+.sheet .group { font-size: 13px; color: var(--muted); padding: 12px 4px 2px; }
 .sheet .sep { border-top: 2px solid var(--line); margin: 6px 0; }
-.sheet .cap { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.sheet .cap { font-size: 13px; color: var(--muted); }
 .sheet .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .sheet .seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sheet .opt { min-height: 40px; padding: 0 6px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -209,14 +212,24 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .apeekhead { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-neutral); font-size: 13px; font-weight: 500; }
 #layer .sheet.agenda .apeek pre.mono { flex: 1; min-height: 0; margin: 0; padding: 8px 20px; border: 0; border-radius: 0; overflow: auto; touch-action: pan-x pan-y; }
 .aday { padding: 6px 12px; background: var(--bg-neutral); font-weight: 500; font-size: 13px; }
+:root[data-theme="dark"] .aday { background: #3a3a3a; } /* the usual gray is the sheet's own there */
 /* the line between two blocks of the agenda (org-agenda-block-separator): as wide as the screen */
 .asep { padding: 4px 12px; overflow: hidden; white-space: nowrap; font-family: var(--mono, monospace); font-size: 13px; color: var(--muted); }
 .aday.today { color: var(--text-accent); }
 .arow { display: flex; justify-content: flex-start; gap: 1ch; width: 100%; text-align: left; padding: 8px 12px 8px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; align-items: baseline; }
-.acol, .acat, .atime { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: pre; flex: none; }
-.acat { width: 8ch; overflow: hidden; }
-.atime { width: 11ch; }
-.acol.late, .atime.late { color: var(--text-danger); }
+.acol { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: pre; flex: none; }
+.ameta { display: flex; flex: none; gap: 1ch; font-family: var(--font-mono); font-size: 12px; }
+.ameta .acol { min-width: var(--width); }
+.acol.late { color: var(--text-danger); }
+@media (max-width: 699px) { /* a phone: what stands before the title is a line above it, and the title has the whole width */
+  .arow:has(> .ameta) { flex-wrap: wrap; row-gap: 2px; }
+  .ameta { flex: 1 0 auto; max-width: 100%; flex-wrap: wrap; padding-left: calc(var(--level) * 1ch); }
+  .ameta .acol { min-width: 0; }
+  .ameta .acol.level, .ameta.level { display: none; }
+  .arow > .ameta ~ .atags { order: 1; max-width: 100%; text-align: right; overflow-wrap: anywhere; } /* beside that line when there is room, else under it */
+  .arow > .ameta ~ .atitle { order: 2; flex: 1 0 100%; }
+  .arow > .ameta ~ :is(.hbar, .actx) { order: 3; }
+}
 .atitle { min-width: 0; overflow-wrap: anywhere; }
 .sheet:focus { outline: none; }
 .arow.blocked .atitle, .arow.blocked .acol, .arow.blocked .atags { color: var(--text-secondary); }
@@ -277,8 +290,20 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .timerow .stepper span { min-width: 28px; }
 .sheet .timerow .stepper button { min-width: 40px; }
 
-.sheet .item > span:first-child { flex: none; white-space: nowrap; }
-.sheet .item .meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the value beside a label gives way first, down to a few letters; then the label wraps */
+.sheet .item > span:first-child { flex: 0 1 auto; overflow-wrap: anywhere; }
+.sheet .item .meta { flex: 1 1 4.5em; min-width: 4.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet .item .meta.go { display: flex; justify-content: flex-end; }
+.sheet .item .meta.go > span { flex: none; white-space: pre; }
+.sheet .item .meta.go > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sheet .item .meta.whole, .cols2 .item .meta { flex: none; min-width: 0; }
+.cols2 .item { gap: 8px; }
+.sheet .recent .item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet .recent .item .meta { flex: none; min-width: 0; }
+@media (max-width: 699px) { /* a phone: a command's Emacs name and key under its label */
+  .palette .item { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-top: 6px; padding-bottom: 6px; }
+  .palette .item .meta { flex: none; max-width: 100%; text-align: left; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+}
 .sheet .item .btns { display: flex; gap: 8px; flex: none; }
 .sheet .item .btns button { min-height: 36px; padding: 0 14px; }
 .sheet .note { text-align: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -301,6 +326,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .cal .day .marks .birthday { background: #3B6D11; }
 .sheet .cal .day .marks .holiday { background: #EF9F27; }
 .sheet .cal .day .marks .other { background: #378ADD; }
+.sheet .cal .day.on .marks i { background: var(--accent-fg); } /* on the blue of the chosen day */
 .ol-table { padding: 6px 12px 6px 32px; overflow-x: auto; border-bottom: 1px solid var(--line); }
 .ol-table table { border-collapse: collapse; font: var(--tfs, calc(var(--fs, 16px) - 1px))/1.4 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-table td { border: 1px solid var(--line); padding: 0; }
@@ -389,6 +415,12 @@ sup.em-script { top: -0.3em; }
 .sheet textarea.lisp[wrap=off] { white-space: pre; }
 .sheet .chips .chip.on { background: var(--fg); color: var(--bg); }
 .sheet .chips .chip:not(.add) { flex: 1; align-items: center; text-align: center; }
+/* what is set on a heading: a label over its value; a date has a row to itself */
+.sheet .chips.set .chip { flex: 1 1 auto; max-width: 100%; }
+.sheet .chips.set .chip.date { flex: 1 0 100%; }
+.sheet .chips.set .chip span { max-width: 100%; overflow-wrap: anywhere; }
+.sheet .chips.set .chip.date span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet .chips.set .chip.add { justify-content: center; }
 .sheet p.error { color: var(--danger); }
 
 #modeline .buffer-name, #modeline .clock-string, #modeline .timer-string { cursor: pointer; text-decoration: underline dotted; }
@@ -403,7 +435,8 @@ sup.em-script { top: -0.3em; }
 .sheet .item[role=checkbox] { padding-top: 2px; padding-bottom: 2px; min-height: 27px; flex: none; }
 .sheet .item.check.sync .kind { flex: none; }
 .sheet .row.rebuild { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sheet .login { display: flex; gap: 8px; }
+.sheet .login { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.sheet .login .kept { flex: 1 0 100%; margin: 0; font-size: 13px; line-height: 1.3; }
 .sheet .login > div { flex: 1 1 0; min-width: 0; }
 .sheet .row.rebuild > button { min-width: 0; }
 .sheet .login[hidden] { display: none; }
@@ -518,6 +551,9 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 .sheet .seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
 .sheet .seg button:last-child { border-radius: 0 8px 8px 0; }
 .sheet .seg button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+/* the fonts, whose names do not fit on one row of a phone */
+.sheet .seg.fonts { display: grid; }
+.sheet .seg.fonts button { margin-left: 0; padding: 0 4px; border-radius: 8px; }
 .sheet .timerow .tpair { gap: 8px; }
 
 #changebar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -591,6 +627,7 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #layer .sheet.agenda .abar, #layer .sheet.calendar .abar { flex: none; box-sizing: border-box; min-height: 69px; padding: 12px 0; }
 #layer .sheet.agenda .abar { margin: 0 20px; }
 #layer .sheet.agenda .abody ~ .abar, #layer .sheet.calendar .abody ~ .abar { border-bottom: 0; border-top: 0.5px solid var(--line); }
-#layer .sheet.agenda .abar button, #layer .sheet.calendar .abar button { padding: 0 8px; }
+#layer .sheet.agenda .abar button, #layer .sheet.calendar .abar button { padding: 0 8px; white-space: nowrap; }
+@media (max-width: 389px) { #layer .sheet.agenda .abar { gap: 6px; } #layer .sheet.agenda .abar button { padding: 0 6px; } }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
 #findbar input.away { position: absolute; width: 1px !important; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }

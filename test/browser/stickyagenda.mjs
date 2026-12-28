@@ -46,7 +46,7 @@ await key('r'); await page.waitForTimeout(400); ok((await rows()).trim() === 'On
 
 // the Open views list
 await menu('m'); await page.waitForTimeout(200); await page.keyboard.type('home'); await key('Enter'); await page.waitForTimeout(400); ok((await rows()) === 'One Three', `a tag search is a view of its own (${await rows()})`);
-await b('Views').click(); await page.waitForTimeout(200); ok(/Open views\s*3 ›/.test(await s.last().innerText()), `Views counts them (${(await s.last().innerText()).replace(/\s+/g, ' ')})`);
+await b('Views').click(); await page.waitForTimeout(200); ok(/Open views\s*3\s*›/.test(await s.last().innerText()), `Views counts them (${(await s.last().innerText()).replace(/\s+/g, ' ')})`);
 await b(/^Open views/).click(); await page.waitForTimeout(200); const list = (await s.last().innerText()).replace(/\s+/g, ' ');
 ok(/Tags: home \d\d:\d\d ✓/.test(list) && list.includes('TODO list') && list.includes('Close Refresh'), `the list (${list})`);
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
@@ -73,5 +73,5 @@ await key('q'); if (await shown()) await key('q');
 // off closes them all
 await menu('*'); ok((await msg()) === 'Sticky agenda disabled', `* turns it off (${await msg()})`);
 await key('t'); await page.waitForTimeout(300); ok((await msg()) !== HINT && (await rows()).trim() === 'Two Four', 'then each view is made new');
-await b('Views').click(); await page.waitForTimeout(200); ok(/Open views\s*Off ›/.test(await s.last().innerText()), 'Views says Off');
+await b('Views').click(); await page.waitForTimeout(200); ok(/Open views\s*Off\s*›/.test(await s.last().innerText()), 'Views says Off');
 await close(); process.exit(failed ? 1 : 0);

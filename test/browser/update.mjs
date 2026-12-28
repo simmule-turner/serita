@@ -13,7 +13,7 @@ const now = JSON.parse(await readFile('package.json', 'utf8')).version;
 const next = '99.0.0';
 let failed = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}update: ${m}`); if (!c) failed++; };
-const page = await (await browser.newContext()).newPage();
+const page = await (await browser.newContext({ worker: true })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
@@ -38,9 +38,9 @@ ok((await sheet.textContent()).includes(`${now} to ${next}`), 'Menu offers Resta
 await page.locator('.sheet').last().locator('button.dismiss').click();
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
 const t = await sheet.textContent();
-ok(t.includes(`Versions (latest/installed)${next}/${now}`), 'Settings shows the latest and the installed version');
+ok(t.includes(`Latest/installed${next}/${now}`), 'Settings shows the latest and the installed version');
 ok(t.includes(`Restart to update${now} to ${next}`), 'Settings lists Restart to update while a version waits');
-const gap = await sheet.locator('.item', { hasText: 'Versions (latest/installed)' }).evaluate((el) => { const [l, v] = el.querySelectorAll('span'); return v.getBoundingClientRect().left - l.getBoundingClientRect().right; });
+const gap = await sheet.locator('.item', { hasText: 'Latest/installed' }).evaluate((el) => { const [l, v] = el.querySelectorAll('span'); return v.getBoundingClientRect().left - l.getBoundingClientRect().right; });
 ok(gap >= 16, `the version value sits in its own column (${Math.round(gap)}px from the label)`);
 await sheet.getByRole('button', { name: 'Dismiss' }).click();
 
@@ -49,7 +49,7 @@ await Promise.all([page.waitForEvent('load'), sheet.getByRole('button', { name: 
 await page.waitForSelector('.tab.current');
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
 const t2 = await sheet.textContent();
-ok(t2.includes(`Versions (latest/installed)${next}/${next}`), 'after Restart the new version is installed');
+ok(t2.includes(`Latest/installed${next}/${next}`), 'after Restart the new version is installed');
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();
 process.exit(failed ? 1 : 0);

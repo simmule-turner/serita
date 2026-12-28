@@ -34,7 +34,7 @@ ok((await title()).replace(' *', '') === first, `RET takes the default and goes 
 await page.locator('#editor').focus();
 await ctrl('x'); await plain('f');
 await page.waitForSelector('.sheet');
-ok(/Open/.test(await sheet.textContent()), 'C-x C-f shows the Open sheet, as File, Open does');
+ok(/Open/.test(await sheet.textContent()), 'C-x C-f shows the Open sheet, as Files, Open does');
 await btn('Cancel').click().catch(() => {});
 await page.keyboard.press('Escape');
 await page.locator('#editor').focus();

@@ -18,20 +18,22 @@ export async function start() {
     if (path.endsWith('/')) path += 'index.html';
     try {
       const body = await readFile(join(root, path));
-      res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+      res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': 'max-age=3600' }).end(body);
     } catch { res.writeHead(404).end(); }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true, env: { FONTCONFIG_FILE: fileURLToPath(new URL('./fonts.conf', import.meta.url)), ...process.env } });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, headless: true, args: ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost'], env: { FONTCONFIG_FILE: fileURLToPath(new URL('./fonts.conf', import.meta.url)), ...process.env } });
   // A fresh browser profile would show the sample documents on the first open; tests start past that unless they ask for the first run.
+  // Each start of the app reads more than 200 files. The browser keeps them for the next start in the same context, which a route for every request (context.route) would prevent,
+  // so other hosts, such as the live forecast service, are cut off by name above; a test that needs one answers for it with a route. Only the tests of the service worker let it run.
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async ({ firstRun = false, godStays = false, ...options } = {}) => {
+  browser.newContext = async ({ firstRun = false, godStays = false, worker = false, ...options } = {}) => {
     const context = await newContext(options);
+    if (!worker) await context.addInitScript(() => { if (window.ServiceWorkerContainer) ServiceWorkerContainer.prototype.register = () => new Promise(() => {}); });
     // The page's Content-Security-Policy must never block what the app does: any violation fails the script that caused it.
     await context.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI} ${e.sample ?? ''}`)));
     context.on('console', (m) => { if (m.text().startsWith('CSP violation')) { console.log(`FAIL  csp: ${m.text()}`); process.exitCode = 1; } });
-    await context.route(/open-meteo\.com/, (route) => route.abort()); // no test depends on a live forecast service; weather.mjs answers it itself
     // God-mode goes on in a question and comes back when a sheet closes (godstay.mjs, godask.mjs). Most tests use it for one sequence at a time and go on typing text, so for them it is turned off as soon as a question opens or a sheet closes.
     if (!godStays) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
       const pad = document.getElementById('godpad'); const button = document.getElementById('godbtn'); let waits = false;

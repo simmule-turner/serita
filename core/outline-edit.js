@@ -519,10 +519,10 @@ function cycleEmptyItemFlat(text, line, first = null) {
   const began = indentColumns(first ?? own);
   const deeper = () => { try { return indentItemFlat(text, line, 1, false).text; } catch { return null; } };
   const out = (t) => { const x = find(t); return x?.parent && !x.parent.children.some((c) => c.line > line) ? indentItemFlat(t, line, -1, true).text : null; };
+  const put = (s) => { const lines = splitLines(text); lines[line] = { ...lines[line], text: s }; return join(lines); };
+  const was = first !== null && /::$/.test(first) ? `${first} ` : first;
   const back = () => { // its line as it was, at the column its list has now
     const lines = splitLines(text);
-    const put = (s) => { lines[line] = { ...lines[line], text: s }; return join(lines); };
-    const was = /::$/.test(first) ? `${first} ` : first;
     const x = find(put(was));
     const kin = x?.parent?.children[0];
     const col = !kin ? null : kin.line < line ? kin.indent : markerOf(lines[x.parent.line].text).length;
@@ -533,7 +533,7 @@ function cycleEmptyItemFlat(text, line, first = null) {
   if (it.indent >= began) next = deeper();
   if (next === null) {
     anew = first !== null && it.indent > began;
-    next = out(anew ? back() : text);
+    next = out(anew ? put(was) : text); // out from where it began, which an offset may have left short of its list
     if (next === null && first !== null) { next = back(); anew = true; }
   }
   if (next === null) throw new Error('Cannot move item');
