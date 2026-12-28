@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.128
+Debug has two parts, since recording over a time and looking at something now are different things. Logging has a box each for Export, GitHub, Keys and Sync, so that only what you tick is recorded, and nothing until then; a log that was on has all four ticked. Immediate has Layers and Startup, which answer when you tap them and keep nothing. The list with All in it is gone.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.127
 The Menu's heading is now the app and its version, so that you see at once which one you have. In the Android app the version of the Android part follows it. Restart to update stays at the top of the Menu when a new version waits, and is only there: Settings no longer has version rows.
 Verified: with the unit tests and the browser tests of the changed areas.

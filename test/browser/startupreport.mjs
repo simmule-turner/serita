@@ -1,4 +1,4 @@
-// Menu, Debug, Show Startup: plain text about this start, with recording off, and never a token or password in it.
+// Menu, Debug, Immediate, Startup: plain text about this start, with recording off, and never a token or password in it.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -17,18 +17,24 @@ await page.locator('.sheet').last().getByRole('button', { name: /^(Run|Yes|Trust
 await page.waitForFunction(() => !document.querySelector('.sheet') && localStorage.getItem('serita.init'));
 const sheet = page.locator('.sheet').last();
 await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Debug', exact: true }).click();
-ok(!/kept in:/.test(await page.locator('.debuglogtext').textContent()), 'All holds only what was recorded');
-await sheet.getByLabel('Show').selectOption('startup');
+ok(!/kept in:/.test(await page.locator('.debuglogtext').textContent()), 'Logging holds only what was recorded');
+await sheet.getByRole('tab', { name: 'Immediate' }).click(); await sheet.getByRole('button', { name: 'Startup', exact: true }).click();
 await page.waitForFunction(() => /kept in:/.test(document.querySelector('.debuglogtext')?.textContent ?? ''));
 const text = await page.locator('.debuglogtext').textContent();
 ok(/^App\n {2}version: \d/.test(text) && /WebDAV: https:\/\/dav\.test\/n\//.test(text) && /kept in: browser storage/.test(text) && /WebDAV password: saved/.test(text) && /GitHub token: none/.test(text) && /ready after: [\d.]+ s/.test(text), 'the text says how the app started');
 ok(/init file: local:init\.el: 1 setting, read \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n/.test(text) && !/object Object|undefined|null|NaN/.test(text), `the init file by name, with the time it was read (${/init file.*/.exec(text)?.[0]})`);
 ok(!text.includes('hunter2'), 'the password is not in it');
-ok(await sheet.getByRole('button', { name: 'Clear', exact: true }).isDisabled(), 'there is nothing to clear');
+ok(await sheet.getByRole('button', { name: 'Clear', exact: true }).count() === 0, 'there is nothing to clear');
 ok((await page.locator('.debuglogtext').evaluate((e) => e.scrollTop)) === 0, 'it opens at its top');
 await sheet.getByRole('button', { name: 'Copy', exact: true }).click(); await page.waitForTimeout(200);
 ok((await page.evaluate(() => navigator.clipboard.readText())) === text, 'Copy copies it');
 ok((await page.evaluate(() => localStorage.getItem('serita.debugLog'))) === null, 'nothing was recorded');
+// a log that was on before the boxes: all four are ticked
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings')); s['view.debugLog'] = 'true'; localStorage.setItem('was', JSON.stringify(s)); });
+await page.addInitScript(() => { if (localStorage.getItem('was')) localStorage.setItem('serita.settings', localStorage.getItem('was')); });
+await page.reload(); await page.waitForSelector('.tab.current'); await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Debug', exact: true }).click();
+ok(await sheet.locator('.tick input:checked').count() === 4, 'a debug log that was on has every box ticked');
+await sheet.getByLabel('Sync').uncheck(); ok(await sheet.locator('.tick input:checked').count() === 3 && (await sheet.locator('.debugnote').textContent()).startsWith('Recording exports, GitHub requests and keys.'), 'and one can be taken away');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await close();
 process.exit(failed ? 1 : 0);

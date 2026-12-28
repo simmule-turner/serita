@@ -1839,7 +1839,7 @@ Plain text follows Org's ASCII export: headlines underlined, tables drawn with d
 
 A missing include stops the export with ~Cannot include file~; a missing setup file is skipped.
 
-An unresolved link stops the export and names the link and its line. ~#+OPTIONS: broken-links:mark~ writes ~[BROKEN LINK: path]~ in its place, and ~broken-links:t~ leaves it out. Record debug log (see Debug) lists what the exports did.
+An unresolved link stops the export and names the link and its line. ~#+OPTIONS: broken-links:mark~ writes ~[BROKEN LINK: path]~ in its place, and ~broken-links:t~ leaves it out. Menu, Debug, Logging, Export records what the exports did.
 
 Macros:
 |--------------------------------+----------------------------|
@@ -2545,22 +2545,29 @@ The ~examples~ folder holds a file for each area. Files, Sample documents lists 
 Where a file shows a Before and an After, the After is what Serita writes for that Before.
 
 ** Debug
-Menu, Debug, Record debug log keeps what the app does while it is on. Turn it on, do the thing that fails, then open Debug again.
-|---------+-------------------------------------------------------------------------------------|
-| Log     | Holds                                                                               |
-|---------+-------------------------------------------------------------------------------------|
-| Keys    | what the keyboard sent, and the key it made                                         |
-| Export  | what an export did, and what stopped it                                             |
-| Sync    | each request and the server's answer                                                |
-| GitHub  | each request and answer, never the token                                            |
-| Startup | how this start went: versions, settings, storage, tabs, and where the token is kept |
-|---------+-------------------------------------------------------------------------------------|
+Menu, Debug has two parts. Logging records what happens over a time; Immediate answers at once.
 
-Startup needs no recording: it is made when you look. It never holds a token or password, but it does name your repository and server.
+Logging records nothing until you tick a box. Tick what fails, do it again, then open Debug and tap Copy:
+|--------+-------------------------------------------------------------|
+| Tick   | To record                                                   |
+|--------+-------------------------------------------------------------|
+| Export | what an export did, and what stopped it                     |
+| GitHub | each request and answer, never the token                    |
+| Keys   | what the keyboard sent, the key it made, and when it opened |
+| Sync   | each request and the server's answer                        |
+|--------+-------------------------------------------------------------|
 
-The log keeps the newest 300 lines of each kind, also after a restart. Show and Last lines pick what to see, Copy copies it and Clear empties the log. It is off, and collects nothing, until you turn it on.
+The log is in order of time and keeps the newest 300 lines of each kind, also after a restart. Last lines sets how many show and are copied. Taking a tick away stops the recording and keeps the lines; Clear empties the log.
 
-Layers measures the open file's text and the layer that draws its links and highlights, and shows the first row where they stop lining up. It runs only when you press it and stores nothing.
+Immediate has two reports. They are made when you tap them and are not kept:
+|---------+-------------------------------------------------------------------------------------------|
+| Report  | Shows                                                                                     |
+|---------+-------------------------------------------------------------------------------------------|
+| Layers  | the first row where the text and the layer that draws its links and colors stop lining up |
+| Startup | how this start went: versions, settings, storage, tabs, and where the token is kept       |
+|---------+-------------------------------------------------------------------------------------------|
+
+Startup never holds a token or password, but it does name your repository and server.
 
 ** Updates
 When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. The heading of the Menu is the version you have; in the Android app the version of the Android part follows it, and an update is a new build that you install.

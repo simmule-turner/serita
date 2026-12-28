@@ -1,4 +1,4 @@
-// Settings, Debug, Show Startup: how the app started and what it found, as plain text to read or to paste into a report.
+// Menu, Debug, Immediate, Startup: how the app started and what it found, as plain text to read or to paste into a report.
 // It is made from what the app holds when it is asked for; nothing is recorded for it. A token or password is never in it, only whether there is one.
 
 const yes = (v) => (v ? 'yes' : 'no');

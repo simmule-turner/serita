@@ -1084,3 +1084,8 @@ A separate repository holds questions (case files written by us) and results rec
 - The heading of the Menu and Settings without version rows: `app/main.js`, `app.css`, `README.org`, `core/manuals.js`: our own code and words; the screens were chosen by the maintainer from mockups.
 - `test/browser/shellversion.mjs`, `test/browser/update.mjs`, `test/browser/menuhelp.mjs`, `test/browser/wayback.mjs`, `test/browser/narrow.mjs`: our own tests.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.128 (Debug in two parts)
+- Debug with Logging and Immediate: `app/main.js`, `app.css`, `app/ui/startup-report.js`, `README.org`, `core/manuals.js`, `examples/config.org`: our own code and words; the screens were chosen by the maintainer from mockups.
+- `test/browser/commands.mjs`, `test/browser/export.mjs`, `test/browser/layercheck.mjs`, `test/browser/startupreport.mjs`: our own tests.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

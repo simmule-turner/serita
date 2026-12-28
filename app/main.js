@@ -325,7 +325,10 @@ const fillColumn = () => { const n = Number(setting('fill-column')); return Numb
 /** Where tags go when an edit changes a heading: the tags column, or where they are when org-auto-align-tags is nil. */
 const tagsColumn = () => (setting('org-auto-align-tags') === 'nil' ? KEEP_TAGS : fixedTagsColumn());
 const fixedTagsColumn = () => { const n = Number(setting('org.tagsColumn')); return Number.isInteger(n) && setting('org.tagsColumn') !== undefined && setting('org.tagsColumn') !== '' ? n : DEFAULT_TAGS_COLUMN; };
-const debugLogOn = () => setting('view.debugLog') === 'true';
+/** The logs there are to record: [kind, label, what it records], by label. */
+const LOGS = [['export', 'Export', 'exports'], ['github', 'GitHub', 'GitHub requests'], ['key', 'Keys', 'keys'], ['sync', 'Sync', 'syncing']];
+/** The kinds being recorded: view.debugLog names them, and true stands for all. None until a box is ticked. */
+const logsOn = () => { const v = setting('view.debugLog') ?? ''; return v === 'true' ? LOGS.map(([k]) => k) : LOGS.map(([k]) => k).filter((k) => v.split(' ').includes(k)); };
 const beepOn = () => setting('view.beep') !== 'false';
 const godCardOn = () => setting('view.godCard') !== 'false';
 /** org-log-into-drawer: the drawer's name, or null for none. org-log-repeat: on (time) unless set off. */
@@ -777,7 +780,7 @@ const debugLines = JSON.parse(localStorage.getItem('serita.debugLog') ?? '[]');
 let debugSaving = null;
 const saveDebugLog = () => { clearTimeout(debugSaving); debugSaving = setTimeout(() => localStorage.setItem('serita.debugLog', JSON.stringify(debugLines)), 400); };
 function dlog(text, kind = 'export') {
-  if (!debugLogOn()) return;
+  if (!logsOn().includes(kind)) return;
   const t = new Date();
   debugLines.push({ kind, line: `${t.toTimeString().slice(0, 8)}.${String(t.getMilliseconds()).padStart(3, '0')} ${kind} ${text}` });
   let n = 0;
@@ -3178,7 +3181,7 @@ function settingsIndex() {
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('t') && !key.startsWith('table') ? 'Tabs and tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
   return [...accounts, ...rows, look('Theme', cap(theme()), 'dark light system color'), look('Font', fontChoice(), 'monospace serif typeface'), look('Font size', `${fontSize()}px`, 'text size'), look('Paragraph spacing', `${paragraphSpacing()}px`, 'gap'), look('Pad opacity', `${padOpacity()}%`, 'god-mode transparency transparent see-through serita-god-pad-opacity'), look('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'grid size org-table-widget-font-size'), look('Table row spacing', `${tableRowSpacing()}px`, 'grid padding org-table-widget-row-spacing'), ...appearanceRows,
-    { where: 'Debug', label: 'Debug log', meta: onOff(debugLogOn()), names: '', words: 'keyboard keys key events export sync record', run: () => debugging('Settings') },
+    { where: 'Debug', label: 'Debug log', meta: LOGS.filter(([k]) => logsOn().includes(k)).map(([, label]) => label).join(', ') || 'Off', names: '', words: 'keyboard keys key events export sync record', run: () => debugging('Settings') },
     { where: 'Settings file', label: 'Export settings', meta: '', names: '', words: 'save backup', run: async () => ((await exportDialog()) === BACK ? undefined : 'closed') },
     { where: 'Settings file', label: 'Import settings', meta: '', names: '', words: 'load restore', run: async () => { $('import-file').click(); return 'closed'; } }];
 }
@@ -12050,8 +12053,8 @@ editor.addEventListener('keydown', (e) => {
 // What the keyboard sends the editor, for finding out why a key does not do what it should: a kind of line in the debug log.
 function klog(...parts) { dlog(parts.join(' '), 'key'); }
 
-/** Settings, Debug: the debug log, off until turned on; Show picks the kind of line. */
-/** How this start went, for Settings, Debug, Show Startup; kept only while the app is open. */
+/** Menu, Debug: Logging records what is ticked; Immediate answers at once and keeps nothing. */
+/** How this start went, for Debug, Immediate, Startup; kept only while the app is open. */
 const startup = { readyMs: null, kept: 0, opened: 0, skipped: [] };
 async function startupLines() {
   const s = config.settings();
@@ -12071,10 +12074,11 @@ async function startupLines() {
     secrets: { where: vault.where(), read: vault.read, moved: vault.moved, problem: vault.problem, key: await saying(() => vault.key()), saved: { 'GitHub token': !!secrets['github.token'], 'WebDAV password': !!secrets['webdav.password'], 'Syncing password': !!secrets['sync.password'] } },
   });
 }
-let debugShow = 'all';
+let debugTab = 'logging';
+let debugCheck = null; // 'layers' or 'startup', the one looked at last
 let debugCount = 100;
 
-/** The last Layers report: kept in memory only, never in the stored log, and made only when the button is pressed. */
+/** The last Layers report: kept in memory only, never in the stored log, and made only when it is looked at. */
 let layerReport = [];
 
 /** Measures the live text area and highlight layer of the current file: sizes, fonts, and the first row where the two stop agreeing. */
@@ -12112,37 +12116,44 @@ function layerCheck() {
 }
 
 async function debugging(back) {
-  const SHOW = [['all', 'All'], ['layer', 'Layers'], ['key', 'Keys'], ['export', 'Export'], ['sync', 'Sync'], ['github', 'GitHub'], ['startup', 'Startup']];
   const COUNTS = [25, 50, 100, 300];
-  let started = []; // Startup is made when it is chosen; it is not part of All, which holds what was recorded
-  const shown = () => (debugShow === 'startup' ? started : [...(debugShow === 'all' || debugShow === 'layer' ? layerReport : []), ...debugLines.filter((l) => debugShow === 'all' || l.kind === debugShow).slice(-debugCount).map((l) => l.line)]);
-  const pick = (label, options, value, act) => {
-    const sel = h('select', { 'aria-label': label, onchange: () => close_(`${act}-${sel.value}`) }, ...options.map(([v, text]) => h('option', { value: String(v), ...(String(v) === String(value) ? { selected: '' } : {}) }, text)));
-    return h('div', {}, h('label', {}, label), sel);
-  };
-  let close_;
+  const CHECKS = { layers: 'Whether the text and the colors drawn over it line up. Made when you look, never recorded.', startup: 'How this start went. Made when you look, never recorded, and without tokens or passwords.' };
+  const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
   for (;;) {
-    if (debugShow === 'startup') started = await startupLines();
+    const logging = debugTab === 'logging';
+    const on = logsOn();
+    let lines;
+    if (logging) lines = debugLines.slice(-debugCount).map((l) => l.line);
+    else if (debugCheck === 'layers') { layerCheck(); lines = layerReport; } else lines = debugCheck === 'startup' ? await startupLines() : [];
     const act = await panel((sheet, close) => {
-      close_ = close;
-      const log = h('pre', { class: 'debuglogtext', 'aria-label': 'Debug log' }, shown().length ? shown().join('\n') : '(nothing recorded yet)');
-      if (debugShow !== 'startup') requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+      const log = h('pre', { class: `debuglogtext${logging ? '' : ' tall'}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
+      if (logging) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+      const tab = (name, label) => h('button', { role: 'tab', 'aria-selected': String(debugTab === name), onclick: () => close(`tab-${name}`) }, label);
+      const check = (name, label) => h('button', { 'aria-pressed': String(debugCheck === name), onclick: () => close(`check-${name}`) }, label);
+      const count = h('select', { 'aria-label': 'Last lines', onchange: () => close(`count-${count.value}`) }, ...COUNTS.map((n) => h('option', { value: String(n), ...(n === debugCount ? { selected: '' } : {}) }, String(n))));
+      const names = LOGS.filter(([k]) => on.includes(k)).map(([, , what]) => what);
+      const note = !logging ? CHECKS[debugCheck] ?? 'These answer at once. Nothing is recorded.'
+        : names.length ? `Recording ${listed(names)}. Do the thing that fails, then come back here to copy the log.` : 'Records what you tick, from now on. Nothing is ticked, so nothing is recorded.';
+      const copy = h('button', { class: 'primary', disabled: !lines.length, onclick: async () => { try { await navigator.clipboard.writeText(lines.join('\n')); message(logging ? 'Copied the debug log' : 'Copied the report'); } catch { message('Could not copy to the clipboard', true); } } }, 'Copy');
       put(sheet, h('h2', {}, 'Debug'),
-        h('div', { class: 'list' }, h('button', { class: 'item', onclick: () => close('toggle') }, h('span', {}, 'Record debug log'), h('span', { class: 'meta' }, debugLogOn() ? 'On' : 'Off'))),
-        h('p', {}, debugShow === 'startup' ? 'How this start went. It is made when you look and is not recorded; it never holds a token or password.' : debugLogOn() ? 'Recording keys, exports and Syncing. Do the thing that fails, then come back here to copy the log.' : 'Off. Turn it on, press keys, export or sync, then come back here.'),
-        h('div', { class: 'filters' }, pick('Show', SHOW, debugShow, 'show'), pick('Last lines', COUNTS.map((n) => [n, String(n)]), debugCount, 'count')),
+        h('div', { class: 'tabs2', role: 'tablist' }, tab('logging', 'Logging'), tab('immediate', 'Immediate')),
+        h('p', { class: 'debugnote' }, note),
+        h('div', { class: 'pairs' }, ...(logging
+          ? LOGS.map(([k, label]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', ...(on.includes(k) ? { checked: '' } : {}), onchange: () => close(`log-${k}`) }), label))
+          : [check('layers', 'Layers'), check('startup', 'Startup')])),
+        logging ? h('div', { class: 'lastlines' }, h('span', {}, 'Last lines'), count) : null,
         log,
-        h('div', { class: 'row' }, h('button', { onclick: () => close('layers') }, 'Layers'), h('button', { disabled: debugShow === 'startup' || !shown().length, onclick: () => close('clear') }, 'Clear'), h('button', { class: 'primary', onclick: () => close('copy') }, 'Copy')),
+        h('div', { class: 'row' }, logging ? h('button', { disabled: !lines.length, onclick: () => close('clear') }, 'Clear') : null, copy),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'back') return 'back';
-    if (act === 'toggle') config.update({ settings: { 'view.debugLog': String(!debugLogOn()) } });
-    else if (act.startsWith('show-')) debugShow = act.slice(5);
-    else if (act.startsWith('count-')) debugCount = Number(act.slice(6));
-    else if (act === 'layers') { layerCheck(); debugShow = 'layer'; }
-    else if (act === 'clear') { debugLines.length = 0; layerReport = []; saveDebugLog(); }
-    else if (act === 'copy') { try { await navigator.clipboard.writeText(shown().join('\n')); message('Copied the debug log'); } catch { message('Could not copy to the clipboard', true); } }
+    const [what, value] = act.split('-');
+    if (what === 'tab') debugTab = value;
+    else if (what === 'check') debugCheck = value;
+    else if (what === 'count') debugCount = Number(value);
+    else if (what === 'log') config.update({ settings: { 'view.debugLog': LOGS.map(([k]) => k).filter((k) => logsOn().includes(k) !== (k === value)).join(' ') } });
+    else if (what === 'clear') { debugLines.length = 0; saveDebugLog(); }
   }
 }
 for (const type of ['keydown', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend']) {
@@ -12186,7 +12197,7 @@ const focusEditor = () => { if (document.activeElement !== editor) editor.focus(
 followViewport(window, (open) => {
   if (open) return;
   godControl.keyboard.closed();
-}, (text) => dlog(text, 'layer'));
+}, (text) => dlog(text, 'key'));
 /** A key from the god-mode pad: arrows move, and the others are chords. */
 function pressKey(key, mods) {
     if (describing) { const chord = chordOf({ key, ...mods }); if (chord) describing.type(chord); return; }

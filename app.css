@@ -60,7 +60,7 @@ body:has(#layer .scrim) #message.error { color: var(--danger); }
 .sheet .item:last-child { border-bottom: 0; }
 .sheet .item.dim { color: var(--muted); }
 .sheet button:disabled { color: var(--muted); opacity: 0.5; }
-.sheet button.primary:disabled { color: #fff; } /* its label stays readable on the blue */
+.sheet button.primary:disabled { color: var(--accent-fg); } /* its label stays readable on the accent */
 .sheet p.argsaid { flex: none; font-size: 12px; }
 .sheet .row.prefix { align-items: stretch; }
 .sheet .row.prefix > button.cu, .sheet .row.prefix > button.helpbtn { flex: 0 0 80px; }
@@ -266,9 +266,19 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #editbar[hidden], #findbar:not([hidden]) ~ #editbar { display: none; }
 #editbar .prompt { flex: 1 1 100%; color: var(--muted); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
 #editbar button { flex: 1 1 0; height: 36px; min-height: 0; padding: 0; border-radius: 8px; }
-.sheet .filters { display: flex; gap: 8px; flex: none; }
-.sheet .filters > div { flex: 1 1 0; min-width: 0; }
+.sheet .tabs2 { display: flex; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.sheet .tabs2 button { flex: 1 1 0; min-height: 40px; border: 0; border-radius: 0; background: transparent; }
+.sheet .tabs2 button[aria-selected=true] { background: var(--accent); color: var(--accent-fg); }
+.sheet .tabs2 button:focus-visible { outline-offset: -3px; }
+.sheet .debugnote { min-height: 2.8em; } /* two lines, so that the sheet keeps its height */
+.sheet .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+.sheet .pairs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sheet .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; color: var(--fg); margin: 0; }
+.sheet .tick input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.sheet .lastlines { display: flex; align-items: center; justify-content: space-between; flex: none; font-size: 14px; color: var(--muted); }
+.sheet .lastlines select { width: 110px; font-size: 16px; color: var(--fg); }
 .sheet pre.debuglogtext { margin: 0; flex: none; height: 30vh; min-height: 120px; max-height: none; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 11px/1.3 monospace; white-space: pre; user-select: text; }
+.sheet pre.debuglogtext.tall { height: calc(30vh + 108px); } /* Immediate has one row of buttons and no Last lines: as tall as Logging */
 
 /* The agenda's time grid: thin rows between the timed entries. */
 .agrid { display: flex; align-items: center; gap: 8px; padding: 2px 8px; font-size: 12px; color: var(--muted); }

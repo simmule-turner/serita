@@ -190,9 +190,9 @@ ok(/^\* Ada Lovelace/m.test(await page.inputValue('#editor')), 'importing a .vcf
 
 // The debug log under Settings, Debugging: it records nothing until it is turned on
 await page.click('#btn-menu'); await b('Settings').click(); await sheet.getByRole('button', { name: /^Debug/ }).click();
-ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('Off'), 'the debug log is off at first');
-await sheet.getByRole('button', { name: /Record debug log/ }).click();
-ok((await sheet.getByRole('button', { name: /Record debug log/ }).innerText()).includes('On'), 'Record debug log turns it on');
+ok((await sheet.locator('.tick input:checked').count()) === 0, 'nothing is recorded at first');
+await sheet.getByLabel('Export').check();
+ok(await page.evaluate(() => JSON.parse(localStorage.getItem('serita.settings'))['view.debugLog']) === 'export', 'ticking Export records exports and nothing else');
 await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 await sheet.waitFor({ state: 'detached' }).catch(() => {});
