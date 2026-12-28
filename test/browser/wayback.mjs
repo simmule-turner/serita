@@ -33,7 +33,7 @@ const files = () => page.click('#btn-files');
 await round('Files', files, /^Open$/, 'Open', '‹ Files');
 await round('Files', files, /^Save as$/, 'Save as', '‹ Files');
 await round('Files', files, /^Sample documents$/, 'Sample documents', '‹ Files');
-const settings = async () => { await page.click('#btn-menu'); await titled('Menu'); await tap(/^Settings$/); };
+const settings = async () => { await page.click('#btn-menu'); await page.waitForSelector('.sheet h2:has-text("Serita")'); await tap(/^Settings$/); };
 await round('Settings', settings, /^Export$/, 'Export settings', '‹ Settings');
 
 await page.keyboard.press('Control+x'); await page.click('#btn-commands'); await page.keyboard.type('write-file'); await page.locator('button:visible[aria-label=Accept]').last().click(); await titled('Save as');

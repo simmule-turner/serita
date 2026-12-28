@@ -68,7 +68,5 @@ await page.setViewportSize({ width: 360, height: 740 });
 await settings('Emacs');
 const arrows = await sheet.locator('.item .meta.go > span:last-child').evaluateAll((els) => els.filter((e) => { const a = e.getBoundingClientRect(), b = e.closest('.item').getBoundingClientRect(); return a.width < 4 || a.right > b.right - 13; }).length);
 ok(arrows === 0 && (await sheet.locator('.meta.go').count()) > 300, `the arrow shows after every value, long ones too (${arrows} do not)`);
-await settings();
-ok((await lines(sheet.locator('.item > span:first-child', { hasText: 'Latest/installed' }))) === 1, 'the versions row is one line');
 await close();
 process.exit(failed ? 1 : 0);

@@ -605,7 +605,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
     if (keyed) document.addEventListener('keydown', typed, true);
     const keyboardOpen = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
     put(sheet, 
-      title ? h('h2', {}, title) : null,
+      title ? h('h2', {}, ...[title].flat()) : null,
       subtitle ? h('p', {}, subtitle) : null,
       h('div', { class: 'list' }, items.filter((it) => !it.quiet).map((it) => (it.separator ? h('div', { class: 'sep' }) : it.group ? h('div', { class: 'group' }, it.group) : h('button', { class: `item${it.dim ? ' dim' : ''}${it.node ? ' rev' : ''}${it.chosen ? ' chosen' : ''}`, ...(it.disabled ? { 'aria-disabled': 'true' } : {}), onclick: () => { if (!it.disabled) close(it.value); } },
         ...(it.node ? [it.node] : [h('span', {}, it.label), it.meta ? metaOf(it.meta) : null]))))),
@@ -2946,10 +2946,6 @@ async function settings() {
         h('button', { class: 'item', onclick: () => close('syncing') }, h('span', {}, 'Syncing'), metaOf(`${syncSummary()} ›`)),
         h('div', { class: 'item' }, h('span', {}, 'Settings file'),
           h('span', { class: 'btns' }, h('button', { onclick: () => close('export') }, 'Export'), h('button', { onclick: () => close('import') }, 'Import'))),
-        waiting ? h('button', { class: 'item', onclick: () => close('restart') }, h('span', {}, 'Restart to update'), metaOf(`${VERSION} to ${waiting.version} ›`)) : null,
-        bridge
-          ? h('div', { class: 'item' }, h('span', {}, 'Version'), h('span', { class: 'meta whole' }, bridge.info.version)) // the web version and the shell's own: updates come with a new app
-          : h('div', { class: 'item' }, h('span', {}, 'Latest/installed'), h('span', { class: 'meta whole' }, `${waiting?.version ?? VERSION}/${VERSION}`)),
         h('p', { class: 'note' }, `Tokens and passwords: [${vault.where()}]`));
       const found = h('div', { class: 'list' });
       const index = settingsIndex();
@@ -2973,7 +2969,6 @@ async function settings() {
     note = '';
     if (what?.run) { const r = await what.run(); if (r === 'closed') return; if (typeof r === 'string') note = r; continue; }
     if (what === undefined) return;
-    if (what === 'restart') { restart(); return; }
     if (what === 'github' || what === 'webdav') await setup(what);
     else if (what === 'syncing') await syncingSheet();
     else if (what === 'emacs-settings') { if (await emacsSettings() === 'closed') return; }
@@ -3708,10 +3703,17 @@ async function dropParked() {
   dismissed = false;
 }
 
+/** The heading of the Menu: the app and its version, and in the Android app the version of the Android part after it. */
+function versionTitle() {
+  if (!bridge) return `Serita ${VERSION}`;
+  const [web, shell] = bridge.info.version.split('+shell.');
+  return [`Serita ${web} `, shell ? h('span', { class: 'part' }, `Android ${shell}`) : null];
+}
+
 /** The Menu button; Commands also has a button of its own. Capture is C-c c or the Commands palette. */
 async function builtinMenu() {
   const held = holdGod();
-  const what = await choose('Menu', [
+  const what = await choose(versionTitle(), [
     waiting ? { label: 'Restart to update', meta: `${VERSION} to ${waiting.version}`, value: 'restart' } : null,
     { label: 'Commands', value: 'commands' },
     { label: 'Export', value: 'export' },

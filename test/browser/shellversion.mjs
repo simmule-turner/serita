@@ -1,4 +1,4 @@
-// Inside a native shell the Settings screen shows one Version line: the web version and the shell's own, as the shell reports it.
+// The heading of the Menu: the app and its version; inside a native shell the shell's own version follows, as the shell reports it. Settings has none.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -18,10 +18,14 @@ for (const shell of [true, false]) {
   await page.goto(`${base}/`);
   await page.waitForSelector('.tab.current');
   await page.click('#btn-menu');
+  const head = page.locator('.sheet h2');
+  const text = (await head.innerText()).replace(/\s+/g, ' ').trim();
+  if (shell) ok(text === 'Serita 0.17.52 Android 0.1.0' && (await page.locator('.sheet').getAttribute('aria-label')) === text, `in the shell the heading reads "${text}"`);
+  else ok(/^Serita \d+\.\d+\.\d+$/.test(text), `in a browser it reads "${text}"`);
+  ok(await head.evaluate((e) => e.getClientRects().length === 1 && e.offsetHeight < 40), 'on one line');
   await page.locator('.sheet').getByRole('button', { name: 'Settings', exact: true }).click();
-  const text = await page.locator('.sheet .item', { hasText: shell ? /^Version/ : /^Latest\/installed/ }).first().innerText();
-  if (shell) ok(/Version\s+0\.17\.52\+shell\.0\.1\.0/.test(text), `in the shell the line reads "${text.replace(/\s+/g, ' ')}"`);
-  else ok(/^Latest\/installed\s+[\d.]+\/[\d.]+$/.test(text.trim()), `in a browser the line has the latest and the installed version: "${text.replace(/\s+/g, ' ')}"`);
+  await page.locator('.sheet .item', { hasText: /^Settings file/ }).waitFor();
+  ok(!/Version|Latest|\d+\.\d+\.\d+/.test(await page.locator('.sheet').innerText()), 'and Settings has no version');
   await page.close();
 }
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);

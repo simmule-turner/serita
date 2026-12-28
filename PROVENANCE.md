@@ -1079,3 +1079,8 @@ A separate repository holds questions (case files written by us) and results rec
 - Time away from the clock and clocks left open: `core/clock-resolve.js` (new), `app/ui/clockaway.js` (new), `core/clock.js`, `core/init.js`, `core/setting-lisp.js`, `app/main.js`, `app/ui/config.js`, `app/ui/keys.js`, `app/ui/palette.js`, `sw.js`: our own code, from the Org manual ("Resolving idle time") and conformance 0.1.271; the sheets were chosen by the maintainer from mockups. `test/fixtures/emacs-clock-away.json` (new): our own cases, recorded from Emacs 30.1 on the owner's machine. `test/clockaway.test.js` (new), `test/browser/clockaway.mjs` (new): our own tests. `README.org`, `manual/keys.org`, `manual/variables.org`, `core/manuals.js`, `examples/clocking.org`: our own words.
 - `examples/config.org`, `test/browser/commands.mjs`: the two clock settings; our own words and test. `shells/android/SHELL_VERSION`, `shells/android/README.md`: the version of the Android part.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.127 (The version in the Menu's heading)
+- The heading of the Menu and Settings without version rows: `app/main.js`, `app.css`, `README.org`, `core/manuals.js`: our own code and words; the screens were chosen by the maintainer from mockups.
+- `test/browser/shellversion.mjs`, `test/browser/update.mjs`, `test/browser/menuhelp.mjs`, `test/browser/wayback.mjs`, `test/browser/narrow.mjs`: our own tests.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

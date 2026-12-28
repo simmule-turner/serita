@@ -35,21 +35,18 @@ ok((await page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).end
 
 await page.click('#btn-menu');
 ok((await sheet.textContent()).includes(`${now} to ${next}`), 'Menu offers Restart to update with both versions');
-await page.locator('.sheet').last().locator('button.dismiss').click();
-await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
+ok(await sheet.locator('h2').innerText() === `Serita ${now}` && await sheet.locator('.item').first().innerText().then((x) => x.startsWith('Restart to update')), 'under the version that runs, as the first row');
+await sheet.getByRole('button', { name: 'Settings' }).click();
+await page.waitForSelector('.sheet input[type=search], .sheet [role=searchbox]');
 const t = await sheet.textContent();
-ok(t.includes(`Latest/installed${next}/${now}`), 'Settings shows the latest and the installed version');
-ok(t.includes(`Restart to update${now} to ${next}`), 'Settings lists Restart to update while a version waits');
-const gap = await sheet.locator('.item', { hasText: 'Latest/installed' }).evaluate((el) => { const [l, v] = el.querySelectorAll('span'); return v.getBoundingClientRect().left - l.getBoundingClientRect().right; });
-ok(gap >= 16, `the version value sits in its own column (${Math.round(gap)}px from the label)`);
+ok(!t.includes(now) && !t.includes(next) && !t.includes('Restart to update'), 'Settings has no version and no Restart row');
 await sheet.getByRole('button', { name: 'Dismiss' }).click();
 
 await page.click('#btn-menu');
 await Promise.all([page.waitForEvent('load'), sheet.getByRole('button', { name: /Restart to update/ }).click()]);
 await page.waitForSelector('.tab.current');
-await page.click('#btn-menu'); await sheet.getByRole('button', { name: 'Settings' }).click();
-const t2 = await sheet.textContent();
-ok(t2.includes(`Latest/installed${next}/${next}`), 'after Restart the new version is installed');
+await page.click('#btn-menu');
+ok(await sheet.locator('h2').innerText() === `Serita ${next}` && !(await sheet.textContent()).includes('Restart to update'), 'after Restart the heading has the new version');
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();
 process.exit(failed ? 1 : 0);

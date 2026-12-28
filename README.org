@@ -2563,7 +2563,7 @@ The log keeps the newest 300 lines of each kind, also after a restart. Show and 
 Layers measures the open file's text and the layer that draws its links and highlights, and shows the first row where they stop lining up. It runs only when you press it and stores nothing.
 
 ** Updates
-When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. Settings shows the installed version and, when one is waiting, the new one.
+When a new version is ready, the message line says so. Menu, then Restart to update, switches to it; until you do, the version you have keeps running. The heading of the Menu is the version you have; in the Android app the version of the Android part follows it, and an update is a new build that you install.
 
 ** Platforms
 Serita runs in any current browser and installs from the browser's menu; after that it starts offline. Open, Save and Save as work with app storage, GitHub and WebDAV everywhere, and with Device files through the device's own file picker and save dialog.
