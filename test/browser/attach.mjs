@@ -90,7 +90,7 @@ await page.click('#btn-view').catch(() => {});
 await settings({ 'view.mode': 'text' });
 const buf = await page.inputValue('#editor');
 ok(/^\* Meeting +:ATTACH:\n:PROPERTIES:\n:ID: +[0-9a-f-]{36}\n:END:/.test(buf), 'the heading got an ID and the ATTACH tag');
-ok(/\[\[attachment:a\.txt\]\]/.test(buf), 'the link is untouched');
+ok(/(?<!\[)attachment:a\.txt(?!\])/.test(buf), 'the link is untouched');
 
 // the same name again is refused
 await settings({ 'view.mode': 'outline' });
@@ -124,7 +124,7 @@ await sheet.getByText(/in data\//).waitFor();
 ok(await sheet.getByLabel('old.txt').count() === 1, 'with prefix-id in the layout list, your existing folder is found');
 await page.locator('.sheet .dismiss').click();
 
-// a picture attachment is drawn in the Outline view
+// a picture attachment is drawn in the Document view
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 files.set(`data/8d/${OLD}/pic.png`, PNG);
 await settings({ 'view.mode': 'text', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id', 'org-startup-with-inline-images': 't' });
@@ -153,7 +153,7 @@ await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 
 await page.locator('#outline .ol-link').first().click();
 await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org'));
 ok(true, 'following [[attachment:note.org]] opens the file as a buffer');
-// o opens a file Emacs edits in the app, in the Text view; a picture goes to the browser with its own type
+// o opens a file Emacs edits in the app, in the Emacs view; a picture goes to the browser with its own type
 const home = async () => { await page.locator('.tab .title', { hasText: /(^|:)n\.org/ }).first().click(); };
 await home();
 await page.locator('.tab', { hasText: 'note.org' }).locator('button').last().click(); // a tab that is open keeps its view, so it is opened anew below
@@ -168,7 +168,7 @@ const openWith = async (key, name) => {
 };
 await openWith('o', 'note.org');
 await page.waitForFunction(() => document.querySelector('.tab.current')?.textContent.includes('note.org') && document.getElementById('editor').hidden);
-ok((await page.locator('#outline .ol-head', { hasText: 'From attachment' }).count()) === 1, 'o on a text attachment opens it in the app, in the view in use (the Outline here)');
+ok((await page.locator('#outline .ol-head', { hasText: 'From attachment' }).count()) === 1, 'o on a text attachment opens it in the app, in the view in use (the Document here)');
 await home();
 await settings({ 'view.mode': 'text' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);

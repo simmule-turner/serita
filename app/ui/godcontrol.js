@@ -12,7 +12,7 @@ const echo = (pend) => `${pend}-`; // the keys typed so far, as Emacs shows a pr
  * @param {{
  *   els: { card: HTMLElement, button: HTMLElement, pad: HTMLElement, editor: HTMLTextAreaElement, input: HTMLInputElement },
  *   store: Storage, targets: () => object[], current: () => object, label: (command: string) => string,
- *   settings: { card: () => boolean, emacsKeys: () => boolean }, message: (text: string, bad?: boolean) => void, busy: () => boolean,
+ *   settings: { card: () => boolean }, message: (text: string, bad?: boolean) => void, busy: () => boolean,
  *   ignores: (e: KeyboardEvent) => boolean, onKeyboardChange?: () => void,
  *   question: () => object | null,
  * }} deps  `question` is the target for the search or question that is open, `targets` are all the targets, `current` the one for the view in front, `busy` says a prompt of Describe key has the pad's keys.
@@ -190,7 +190,7 @@ export function createGodControl({ els, store, targets, current, label, settings
     screen,
     paint,
     refresh,
-    /** The line the Outline view's marker is on (god-mode's row, or the row a swipe marked), or null. */
+    /** The line the Document view's marker is on (god-mode's row, or the row a swipe marked), or null. */
     head: () => current().head(),
     /** What the router needs to ask and to hand over. */
     routing: {
@@ -205,7 +205,7 @@ export function createGodControl({ els, store, targets, current, label, settings
         if ([...e.key].length !== 1) return st.meta !== null && e.key !== 'Escape';
         return e.key === ' ' || !st.literal;
       },
-      canEnter: () => settings.emacsKeys() && !busy(),
+      canEnter: () => !busy(),
       enter: () => setOn(true),
       hold,
       release,

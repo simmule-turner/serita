@@ -13,7 +13,7 @@ const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const title = () => page.locator('.tab.current .title').textContent();
 
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.fill('#editor', 'one\ntwo\nthree\n');
 

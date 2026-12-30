@@ -16,7 +16,7 @@ const top = () => page.locator('#layer .sheet').last();
 const sheetTitle = () => top().locator('h2').first().innerText();
 
 await page.click('#btn-menu');
-ok((await page.locator('.sheet .item').allInnerTexts()).join('|').replace(/\s+/g, ' ') === 'Commands|Export|Import|Settings|Info', 'the menu has Info after Settings');
+ok((await page.locator('.sheet .item').allInnerTexts()).join('|').replace(/\s+/g, '') === 'Commands|Export|Import|Settings|InfoC-hi', 'the menu has Info after Settings');
 await page.locator('.sheet .item', { hasText: 'Info' }).click();
 await info.waitFor();
 ok(await title() === '(serita) Top', 'Info opens at the Top node of the Guide');
@@ -37,25 +37,39 @@ ok((await title()).includes('Views'), 'Next goes to the next node at the same le
 await info.getByRole('button', { name: /^Prev:/ }).click();
 ok((await title()).includes('Files'), 'Prev goes back');
 
+// the header is a line of text in which only the names of nodes are links, and the buttons at the bottom make the same moves
+ok(await info.locator('.itrail').innerText() === 'File: serita.info, Node: Files, Next: Views, Prev: The toolbar and the menu, Up: Top', `the header line (${await info.locator('.itrail').innerText()})`);
+ok((await info.locator('.itrail .ilink').allInnerTexts()).join('|') === 'Views|The toolbar and the menu|Top', 'only the names are links');
+ok((await info.locator('.ifoot button').allInnerTexts()).join('|') === 'Prev|Up|Next|Back|Index', 'the buttons at the bottom');
+const foot = (n) => info.locator('.ifoot').getByRole('button', { name: n, exact: true });
+await foot('Next').click(); ok(await title() === '(serita) Views', 'Next at the bottom');
+ok((await page.locator('#modeline').innerText()).includes('(serita) Views'), 'the mode line names the node');
+await foot('Back').click(); ok(await title() === '(serita) Files', 'Back at the bottom');
+await foot('Up').click(); ok(await title() === '(serita) Top' && await foot('Up').isDisabled() && await foot('Next').isDisabled(), 'Up at the bottom; at the Top, Up and Next are dimmed');
+await foot('Back').click();
+const drag = async (dx) => { const b = await info.locator('.ibody').boundingBox(); await page.mouse.move(b.x + 200, b.y + 60); await page.mouse.down(); await page.mouse.move(b.x + 200 + dx, b.y + 62, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(60); };
+await drag(-120); ok(await title() === '(serita) Views', 'a swipe left goes to the next node');
+await drag(120); ok(await title() === '(serita) Files', 'a swipe right goes to the previous one');
+
 // the ⋯ sheet lists its rows in alphabetical order
 await info.getByRole('button', { name: 'More' }).click();
-ok((await top().locator('.item span:first-child').allInnerTexts()).join('|') === 'Bookmarks|Contents|History|Manuals|Search', 'the more sheet is in alphabetical order');
+ok((await top().locator('.item span:first-child').allInnerTexts()).join('|') === 'Bookmarks|Contents|History|Manuals|Menu|Search', 'the more sheet is in alphabetical order');
 await top().getByRole('button', { name: 'Manuals' }).click();
 ok((await top().locator('.item').allInnerTexts()).length === 5, 'Manuals lists the five manuals');
 await top().locator('.item', { hasText: 'Serita Keys and Commands' }).click();
 ok(await title() === '(keys) Top', 'a manual opens at its Top node');
 
 // the index finds a command; search finds text and marks it
-await info.getByRole('button', { name: 'Index' }).click();
+await foot('Index').click();
 await top().locator('input').fill('org-table-align');
 await top().locator('input').press('Enter');
 ok(await title() === '(keys) Tables', 'the index goes to the node of a command');
-await info.getByRole('button', { name: 'Search' }).click();
+await info.getByRole('button', { name: 'More' }).click(); await top().getByRole('button', { name: /^Search/ }).click();
 await top().locator('input').fill('sunrise');
 await top().locator('input').press('Enter');
 ok(await title() === '(keys) Agenda and calendar' && await info.locator('mark').count() > 0, 'search goes to the next node that matches and marks the matches');
 
-await info.getByRole('button', { name: 'Search' }).click();
+await info.getByRole('button', { name: 'More' }).click(); await top().getByRole('button', { name: /^Search/ }).click();
 await top().locator('input').fill('sunrise');
 await top().getByRole('button', { name: 'List' }).click();
 ok((await top().locator('.item').allInnerTexts()).some((t) => t.includes('Agenda and calendar')), 'List shows the nodes that match, with their counts');
@@ -81,11 +95,10 @@ await info.waitFor({ state: 'hidden' });
 ok(true, 'the tab x closes Info');
 
 // Emacs keys: the keys of Info move
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
 await page.evaluate(() => localStorage.removeItem('serita.info.place.info'));
 await page.reload(); await page.waitForSelector('.tab.current');
 await page.click('#btn-menu');
-ok((await page.locator('.sheet .item').allInnerTexts()).join('|').includes('C-h i'), 'with Emacs keys the menu shows C-h i');
+ok((await page.locator('.sheet .item').allInnerTexts()).join('|').includes('C-h i'), 'the menu shows C-h i');
 await page.keyboard.press('Escape');
 await page.locator('#editor').click();
 await page.keyboard.press('Control+h'); await page.keyboard.press('i');
@@ -112,9 +125,8 @@ await info.waitFor({ state: 'hidden' });
 ok(true, 'q leaves Info');
 
 // Help from the Commands list: Help on, then a tap shows the entry in Info instead of running the command
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'false'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
 await page.reload(); await page.waitForSelector('.tab.current');
-await page.click('#btn-view'); await page.locator('.sheet .item', { hasText: 'Outline' }).click();
+await page.click('#btn-view'); await page.locator('.sheet .item', { hasText: 'Document' }).click();
 await page.click('#btn-menu'); await page.locator('.sheet .item', { hasText: 'Commands' }).click();
 await top().getByRole('button', { name: 'Help', exact: true }).click();
 await top().getByPlaceholder('Search commands').fill('org-agenda-list');
@@ -142,7 +154,7 @@ ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
 await page.evaluate(() => localStorage.setItem('serita.info.place.info', JSON.stringify({ file: 'serita', node: 'Tables' })));
 await page.reload();
 await page.waitForSelector('.tab.current');
-await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: 'Info', exact: true }).click();
+await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: /^Info/ }).click();
 await info.waitFor();
 ok((await title()) === '(serita) Tables', 'Info opens at the node it was left at, after a reload');
 await close();

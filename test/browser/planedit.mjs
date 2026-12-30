@@ -1,4 +1,4 @@
-// Outline: tapping lines opens the entry or file header editor; the Scheduled picker has Repeat, Warning and Remove.
+// Document: tapping lines opens the entry or file header editor; the Scheduled picker has Repeat, Warning and Remove.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -14,8 +14,8 @@ const btn = (name) => sheet.getByRole('button', { name, exact: true });
 const value = () => page.inputValue('#editor');
 const TEXT = '#+TITLE: Home\npreamble\n* TODO A\nSCHEDULED: <2026-12-14 Mon +1w>\n:PROPERTIES:\n:X: 1\n:END:\nplain body\n';
 await page.fill('#editor', TEXT);
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
-const reset = async (text) => { await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click(); await page.fill('#editor', text); await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click(); };
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
+const reset = async (text) => { await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click(); await page.fill('#editor', text); await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click(); };
 const rrow = () => sheet.locator('.timerow', { has: page.locator('span', { hasText: /^Repeat$/ }) });
 const line = (t) => page.locator('#outline .ol-line', { hasText: t }).first();
 

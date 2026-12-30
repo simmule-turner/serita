@@ -1,4 +1,4 @@
-// C-x z (repeat), M-/ and C-M-/ (dabbrev) in the Text view, in headless Chrome.
+// C-x z (repeat), M-/ and C-M-/ (dabbrev) in the Emacs view, in headless Chrome.
 import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const at = async (text, o) => { await page.fill('#editor', text); await page.evaluate((x) => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(x, x); }, o); };
 const text = () => page.inputValue('#editor');
 const point = () => page.evaluate(() => document.getElementById('editor').selectionStart);

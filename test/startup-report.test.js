@@ -6,7 +6,7 @@ import { shellSecrets } from '../app/ui/secret-store.js';
 import { createMockShell } from './native-mock.js';
 
 const base = {
-  version: '1.2.3', shell: '1.2.3+shell.0.3.1', agent: 'UA', worker: null, started: new Date(2026, 11, 27, 1, 36, 2), readyMs: 812, theme: 'system', dark: true, view: 'outline', emacsKeys: false,
+  version: '1.2.3', shell: '1.2.3+shell.0.3.1', agent: 'UA', worker: null, started: new Date(2026, 11, 27, 1, 36, 2), readyMs: 812, theme: 'system', dark: true, view: 'outline',
   capabilities: { notify: { available: false, reason: 'alarms are off' }, links: { available: true } }, changed: ['view.mode', 'fill-column'], init: { files: [{ name: 'local:init.el', hash: 'h1' }, { name: 'local:more.el', hash: 'h2' }], settings: 9, at: new Date(2026, 11, 26, 23, 5, 9).getTime() },
   storage: { files: 12, github: 'me/notes, main', webdav: null, unsent: 0, online: true }, tabs: { kept: 3, opened: 2, skipped: ['github:gone.org'] },
   secrets: { where: 'keystore', read: 'yes', moved: false, key: 'secure hardware', problem: null, saved: { 'GitHub token': true, 'WebDAV password': false } },
@@ -27,7 +27,6 @@ Available
 
 Settings
   changed: 2 (fill-column, view.mode)
-  Emacs keys: off
   files open in: outline
   init file: local:init.el, local:more.el: 9 settings, read 2026-12-26 23:05:09
 

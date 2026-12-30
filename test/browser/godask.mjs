@@ -7,7 +7,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godask: ${m}`); if
 const page = await (await browser.newContext({ viewport: { width: 393, height: 800 }, hasTouch: true, godStays: true })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `no page error: ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const pad = page.locator('#godpad'); const row = page.locator('#findbar');
 const keys = async (s) => { for (const k of s.split(' ')) { await page.keyboard.press({ SPC: 'Space', RET: 'Enter', DEL: 'Backspace' }[k] ?? k); await page.waitForTimeout(25); } };

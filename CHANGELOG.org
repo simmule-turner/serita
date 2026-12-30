@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.130
+The two views have their own characters now, and their names say so. Document (before, Outline) shows a page, with real checkboxes, radio buttons and bullets. Emacs (before, Text) looks as Emacs does: its colors, links as their description, and its search colors; M-x org-toggle-link-display shows links in full. Copy and Cut take the whole link. The Info reader has its buttons at the bottom, swipes, and opens Info files from other programs. Colors are grouped by what they are for. A search no longer covers the bottom of a sheet, and a sample opens once.
+Verified: with the unit tests, recorded Emacs answers and the browser tests of the changed areas.
+
 * 0.17.129
 The text in Debug can be read on a phone: Wrap lines, right above it, folds long lines to the screen, and is on until you take the tick away. Copy copies the lines as they were. Going to Startup no longer flashes. The description in Logging stays the same whatever is ticked, and its boxes keep to two rows, with a scroll bar if there are ever more.
 Verified: with the unit tests and the browser tests of the changed areas.

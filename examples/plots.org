@@ -2,7 +2,7 @@
 # CC0 1.0: public domain.
 
 A table of numbers can be drawn as a chart. Put a #+PLOT: line above the table to say how, then plot the table.
-Try it with each table below: put the cursor in it and press C-c " g. The chart opens in a sheet; Save image keeps it as SVG. In the Outline view, tap a cell and choose Plot.
+Try it with each table below: put the cursor in it and press C-c " g. The chart opens in a sheet; Save image keeps it as SVG. In the Document view, tap a cell and choose Plot.
 
 * A line chart
 Column 1 is the horizontal axis, and each other column is a line. with:lines draws the points joined, and title: names the chart.

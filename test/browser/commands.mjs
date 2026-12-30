@@ -14,7 +14,7 @@ const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const lisp = async (label, text) => { await btn(label).click(); await sheet.locator('textarea').fill(text); await btn('Save').click(); };
 const chip = async (label, name) => { await btn(label).click(); await sheet.getByRole('button', { name, exact: true }).click(); await btn('Save').click(); };
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await chip(/Emacs keys/, 'On'); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const setting = async (v) => { await page.evaluate((x) => localStorage.setItem('serita.settings', JSON.stringify(x)), v); await page.reload(); await page.waitForSelector('.tab.current'); };
 const at = async (text, line) => {
   await page.fill('#editor', text);
@@ -37,10 +37,10 @@ await at('* A\nbody\n', 2); await ctrl('c'); await ctrl('t');
 ok((await text()) === '* TODO A\nbody\n', 'C-c C-t on a body line changes its heading');
 await at('abc\n', 1); await page.keyboard.press('Shift+ArrowRight');
 ok(await page.evaluate(() => document.getElementById('editor').selectionEnd === 0) && (await page.locator('#message').textContent()).includes('org-support-shift-select'), 'off a heading, a stamp and an item S-right selects nothing and says how to turn it on (Emacs: li4-sel-*)');
-await setting({ 'view.emacsKeys': 'true', 'org-support-shift-select': 't' });
+await setting({ 'org-support-shift-select': 't' });
 await at('abc\n', 1); await page.keyboard.press('Shift+ArrowRight');
 ok(await page.evaluate(() => document.getElementById('editor').selectionEnd === 1), 'with org-support-shift-select on, S-right selects');
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 
 // Priority prompt (pri-set, pri-clear)
 await at('* TODO A\n', 1); await ctrl('c'); await plain(',');
@@ -163,7 +163,7 @@ await chip(/When a deadline changes/, 'Off');
 await find('');
 await btn(/^Appearance/).click();
 const ap = await sheet.textContent();
-ok(['Tool row in the Text view', 'Tool row in the Outline view', 'Wrap table cells', 'Table width', 'Stripe table rows'].every((n) => ap.includes(n)), 'Appearance has the tool rows and the table settings');
+ok(['Tool row in the Emacs view', 'Tool row in the Document view', 'Wrap table cells', 'Table width', 'Stripe table rows'].every((n) => ap.includes(n)), 'Appearance has the tool rows and the table settings');
 await btn(/Table width/).click(); ok((await btn('‹ Appearance').count()) === 1, 'Table width goes back to Appearance');
 await btn('‹ Appearance').click(); await btn('‹ Settings').click();
 await btn(/^Debug/).click();
@@ -693,7 +693,7 @@ ok((await sheet.locator('textarea').inputValue()) === 'view.beep: true', 'a Seri
 await btn('‹ Emacs').click();
 await sheet.getByLabel('Dismiss').click();
 
-// Tables in the Text view (Emacs: tb-* cases)
+// Tables in the Emacs view (Emacs: tb-* cases)
 const at2 = async (text, line, col) => { await at(text, line); await page.evaluate((c) => { const e = document.getElementById('editor'); const p = e.selectionStart + c; e.setSelectionRange(p, p); }, col); };
 await at2('| a | b |\n| cc | d |\n', 1, 2); await page.keyboard.press('Tab');
 ok((await text()) === '| a  | b |\n| cc | d |\n' && (await sel()) === '7-7', 'TAB in a table aligns it and moves to the next field');
@@ -859,7 +859,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   const ex = await p3.locator('#extra').boundingBox();
   ok(ex.x + ex.width > 393 - 20 && ex.y > 600, 'the Extra button is at the bottom right');
   await p3.click('#btn-menu');
-  ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Commands|Export|Import|Settings|Info', 'the Menu button shows the built-in menu as before');
+  ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Commands|Export|Import|Settings|InfoC-h i', 'the Menu button shows the built-in menu as before');
   await p3.keyboard.press('Escape');
   await p3.click('#extra');
   ok((await p3.locator('.sheet .item').allTextContents()).join('|') === 'Journal|Sub›', 'the extra menu shows its rows');
@@ -876,7 +876,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p3.close();
 }
 {
-  // An extra-menu row that goes to a heading keeps the Outline view and brings that heading into view
+  // An extra-menu row that goes to a heading keeps the Document view and brings that heading into view
   const p4 = await (await browser.newContext({ viewport: { width: 393, height: 500 } })).newPage();
   await p4.goto(`${base}/`); await p4.waitForSelector('.tab.current');
   const initText = `(defun go (file path) (find-file file) (goto-char (org-find-olp (cons file path))))\n(easy-menu-define m nil "Menu" '("Menu" ["Current" (go "local:j.org" (list "Lists" "Track" (format-time-string "%Y-%m")))]))\n`;
@@ -892,7 +892,7 @@ ok((await sel()) === '0-0' && (await text()) === '* Alpha\n* Gamma\n** Beta\nbod
   await p4.waitForFunction(() => document.getElementById('message').textContent.startsWith('Init file: 1 file'));
   await p4.click('#extra'); await p4.locator('.sheet .item', { hasText: 'Current' }).click();
   await p4.waitForSelector(`.ol-head:has-text("${ym}")`);
-  ok(await p4.locator('#outline').isVisible(), 'a row that goes to a heading keeps the Outline view');
+  ok(await p4.locator('#outline').isVisible(), 'a row that goes to a heading keeps the Document view');
   const box = await p4.locator(`.ol-head:has-text("${ym}")`).boundingBox();
   ok(box && box.y > 0 && box.y < 500, 'the heading the row finds is in view');
   ok((await p4.getByText('target body').count()) === 1 && (await p4.getByText('old body').count()) === 0 && (await p4.getByText('side body').count()) === 0 && (await p4.getByText('Filler 3', { exact: true }).count()) === 1, 'only the heading it finds opens: its text shows, its siblings and the rest stay folded');

@@ -1,4 +1,4 @@
-// 0.17.47 in headless Chrome: a large file in the Outline view. It is drawn in blocks the browser skips off screen, opens and redraws in seconds,
+// 0.17.47 in headless Chrome: a large file in the Document view. It is drawn in blocks the browser skips off screen, opens and redraws in seconds,
 // a row far down can be scrolled to, folding works, and god-mode still moves through the rows.
 import { start } from './harness.mjs';
 
@@ -24,11 +24,11 @@ await page.evaluate((t) => { const e = document.getElementById('editor'); e.valu
 await page.waitForTimeout(1000);
 await page.evaluate(() => document.getElementById('btn-view').click());
 const t0 = Date.now();
-await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click();
+await page.locator('.sheet').getByRole('button', { name: /Document/ }).first().click();
 await page.waitForSelector('#outline .ol-head');
 await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 const open = Date.now() - t0;
-ok(open < 6000, `the Outline of a 30,000-line file opens in ${open} ms`);
+ok(open < 6000, `the Document of a 30,000-line file opens in ${open} ms`);
 ok((await page.locator('#outline > .ol-block').count()) > 100, 'its rows are drawn in blocks');
 
 const far = await page.evaluate(async () => {

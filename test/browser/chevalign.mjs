@@ -10,8 +10,8 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 await page.fill('#editor', '* TODO Task\nSCHEDULED: <2026-12-15 Tue .+1d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n:LOGBOOK:\n- State "DONE" from "TODO" [2026-12-14 Mon 08:00]\n:END:\n- item\n  - child\n');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
-const off = () => page.evaluate(() => [...document.querySelectorAll('.ol-line .ichev')].map((c) => { const row = c.closest('.ol-line').getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(c); const gb = g.getBoundingClientRect(); const first = row.top + (parseFloat(getComputedStyle(c).height)) / 2; return Math.abs(gb.top + gb.height / 2 - first); }));
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
+const off = () => page.evaluate(() => [...document.querySelectorAll('.ol-line .ichev')].map((c) => { const line = c.closest('.ol-line'); const row = (line.querySelector('.itext') ?? line).getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(c); const gb = g.getBoundingClientRect(); const first = row.top + (parseFloat(getComputedStyle(c).height)) / 2; return Math.abs(gb.top + gb.height / 2 - first); }));
 for (const size of [16, 11]) {
   await page.evaluate((px) => document.documentElement.style.setProperty('--fs', `${px}px`), size);
   await page.waitForTimeout(100);

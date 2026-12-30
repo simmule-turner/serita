@@ -1,4 +1,4 @@
-// org-clock-display (C-c C-x C-d) in the Text view, in headless Chrome: grey totals at the ends of headlines, gone after an edit or C-c C-c.
+// org-clock-display (C-c C-x C-d) in the Emacs view, in headless Chrome: grey totals at the ends of headlines, gone after an edit or C-c C-c.
 import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click().catch(() => {});
 await page.keyboard.press('Escape');
 const TEXT = '* A\n** B\n   CLOCK: [2026-11-01 Sun 09:00]--[2026-11-01 Sun 10:30] =>  1:30\n** C\n   CLOCK: [2026-11-02 Mon 09:00]--[2026-11-02 Mon 09:45] =>  0:45\n* D\n';
 await page.fill('#editor', TEXT);

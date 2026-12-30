@@ -14,7 +14,7 @@ const open = async (more) => {
   await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
   await page.evaluate(async ([texts, set]) => {
     await new Promise((res, rej) => { const r = indexedDB.open('serita-local', 1); r.onsuccess = () => { const t = r.result.transaction('files', 'readwrite'); for (const [n, text] of Object.entries(texts)) t.objectStore('files').put({ text, version: 'v1' }, n); t.oncomplete = () => { r.result.close(); res(); }; t.onerror = rej; }; r.onerror = rej; });
-    localStorage.setItem('serita.settings', JSON.stringify({ 'serita-init-file': 'local:init.el', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:p.org")', 'diary-show-holidays-flag': 'nil', ...set }));
+    localStorage.setItem('serita.settings', JSON.stringify({ 'serita-init-file': 'local:init.el', 'org-agenda-files': '("local:p.org")', 'diary-show-holidays-flag': 'nil', ...set }));
   }, [{ 'init.el': init, 'p.org': '* Paint\n** DONE Buy\n** TODO Sand\n** TODO Coat :later:\n* Garden\n** TODO Dig\n** TODO Plant\n' }, more]);
   await page.reload();
   if (await b('Run').waitFor({ timeout: 2500 }).then(() => true, () => false)) await b('Run').click();

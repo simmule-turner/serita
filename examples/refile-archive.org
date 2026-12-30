@@ -3,7 +3,7 @@
 
 Two ways to clear a heading out of the way. Refile (C-c C-w) moves it under another heading. Archive (C-c C-x C-a) moves it into refile-archive.org_archive and keeps a note of where it came from.
 Try it: put the cursor on the first heading under Inbox, press C-c C-w and choose a target such as Projects. Then press C-c C-x C-a to archive it. archiving.org shows what the archive file receives.
-By touch, in the Outline view: tap the title Call the plumber, Refile, Refile, then Projects. Tap the title Buy stamps, Archive, then To sibling: it moves under an Archive heading beside it. Archive in that list moves it to the archive file, so save this file first.
+By touch, in the Document view: tap the title Call the plumber, Refile, Refile, then Projects. Tap the title Buy stamps, Archive, then To sibling: it moves under an Archive heading beside it. Archive in that list moves it to the archive file, so save this file first.
 
 * Projects
 ** Alpha

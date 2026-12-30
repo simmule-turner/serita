@@ -1,4 +1,4 @@
-// Step-editing a macro, C-u C-x q, the register lists and the keys of the sparse tree, in the Text view of headless Chrome.
+// Step-editing a macro, C-u C-x q, the register lists and the keys of the sparse tree, in the Emacs view of headless Chrome.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -9,7 +9,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.reload();
 await page.waitForSelector('.tab.current');
 const value = () => page.evaluate(() => document.getElementById('editor').value);

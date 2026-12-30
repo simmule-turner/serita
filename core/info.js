@@ -56,20 +56,46 @@ function target(raw) {
 
 const plainOf = (segs) => segs.map((s) => s.text).join('');
 
+/** The text of a table cell: ~code~ is code, and all else is shown as it is written, since the tables show what to type. */
+function cellSegments(str) {
+  const out = [];
+  let pos = 0;
+  for (const o of scanEmphasis(str, []).filter((x) => x.kind === 'code' || x.kind === 'verbatim')) {
+    if (o.start > pos) out.push({ t: 'text', text: str.slice(pos, o.start) });
+    out.push({ t: 'code', text: str.slice(o.inner[0], o.inner[1]) });
+    pos = o.end;
+  }
+  if (pos < str.length) out.push({ t: 'text', text: str.slice(pos) });
+  return out;
+}
+
+/** A table as rows of cells; `head` is how many of them stand above the first rule that has rows before and after it. A width or alignment row is left out. */
+function tableBlock(lines) {
+  const rows = [];
+  let head = 0;
+  for (const l of lines.map((x) => x.trim())) {
+    if (/^\|-/.test(l)) { if (head === 0) head = rows.length; continue; }
+    const cells = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    if (cells.some((c) => c !== '') && cells.every((c) => c === '' || /^<[lcr]?\d*>$/.test(c))) continue;
+    rows.push(cells.map(cellSegments));
+  }
+  return { type: 'table', head: head < rows.length ? head : 0, rows };
+}
+
 /** The elements of some lines as blocks the reader shows. */
 function blocks(lines, ctx, found) {
   const out = [];
   for (const e of parseElements(lines, ctx)) {
     if (e.type === 'paragraph') out.push({ type: 'p', segs: segments(e.lines.map((l) => l.trim()).join('\n')) });
-    else if (e.type === 'block' && ['example', 'src', 'export'].includes(e.kind)) { if (e.kind !== 'export') out.push({ type: 'pre', text: e.lines.join('\n') }); }
+    else if (e.type === 'block' && ['example', 'src', 'export'].includes(e.kind)) { if (e.kind !== 'export') out.push({ type: 'pre', text: e.lines.map((l) => l.replace(/^(\s*),(?=,*(?:\*|#\+))/, '$1')).join('\n') }); }
     else if (e.type === 'block' && ['quote', 'verse', 'center'].includes(e.kind)) out.push({ type: 'p', segs: segments(e.lines.map((l) => l.trim()).join(' ')) });
     else if (e.type === 'fixed') out.push({ type: 'pre', text: e.lines.join('\n') });
-    else if (e.type === 'table') out.push({ type: 'pre', text: e.rows.join('\n') });
+    else if (e.type === 'table') out.push(tableBlock(e.rows));
     else if (e.type === 'list') {
       const items = e.items.map((it) => {
         const m = /^(.*?)[ \t]+::(?:[ \t]+(.*))?$/.exec(it.text);
         const inner = it.lines.map((l) => l.slice(Math.min(l.match(/^[ \t]*/)[0].length, e.base + it.width)));
-        const sub = inner.findIndex((l) => /^\s*(?:[-+*]|\d+[.)])\s/.test(l));
+        const sub = inner.findIndex((l) => /^\s*(?:(?:[-+*]|\d+[.)])\s|\|)/.test(l));
         const para = (sub < 0 ? inner : inner.slice(0, sub)).filter((l) => l.trim() !== '');
         return { term: m ? segments(m[1]) : null, segs: segments([m ? (m[2] ?? '') : it.text, ...para].join('\n').trim()), blocks: sub < 0 ? [] : blocks(inner.slice(sub), ctx, found) };
       });
@@ -84,8 +110,9 @@ const sentence = (segs) => { const t = plainOf(segs).trim(); const m = /^(.*?[.!
 /**
  * One manual, from its Org source.
  * @param {string} text  @param {string} file  the manual's name, as `(file)Node` and info: links give it
+ * `repeats`: a second heading with the same text is a node of its own, named with a number; without it that is an error
  */
-export function parseManual(text, file) {
+export function parseManual(text, file, { repeats = false } = {}) {
   const d = loadDocument(text, {});
   const title = /^#\+TITLE:\s*(.*)$/im.exec(text)?.[1].trim() ?? file;
   const nodes = [];
@@ -102,7 +129,9 @@ export function parseManual(text, file) {
   add(top, d.pre);
   const walk = (list, parent) => {
     for (const h of list) {
-      const node = { name: h.title.trim(), title: h.title.trim(), level: h.level, children: [], parent: parent.name, id: h.props?.CUSTOM_ID ?? null, desc: h.props?.DESCRIPTION ?? null };
+      let name = h.title.trim();
+      if (repeats) for (let n = 2; byName.has(name); n++) name = `${h.title.trim()}<${n}>`;
+      const node = { name, title: h.title.trim(), level: h.level, children: [], parent: parent.name, id: h.props?.CUSTOM_ID ?? null, desc: h.props?.DESCRIPTION ?? null };
       parent.children.push(node.name);
       add(node, h.lines.filter((l) => !/^\s*:(?:PROPERTIES|END):\s*$/i.test(l) && !/^\s*:[\w-]+:\s/.test(l)));
       walk(h.children, node);
@@ -123,9 +152,9 @@ const firstText = (n) => n.blocks.find((b) => b.type === 'p')?.segs ?? [];
 /** The text of a node, for searching. */
 export function nodeText(n) {
   const lines = [n.title];
-  const body = (bs) => { for (const b of bs) { if (b.type === 'p') lines.push(plainOf(b.segs)); else if (b.type === 'pre') lines.push(b.text); else if (b.type === 'list') for (const it of b.items) { lines.push(`${it.term ? `${plainOf(it.term)} ` : ''}${plainOf(it.segs)}`); body(it.blocks); } } };
+  const body = (bs) => { for (const b of bs) { if (b.type === 'p') lines.push(plainOf(b.segs)); else if (b.type === 'pre') lines.push(b.text); else if (b.type === 'table') for (const r of b.rows) lines.push(r.map(plainOf).join('  ')); else if (b.type === 'list') for (const it of b.items) { lines.push(`${it.term ? `${plainOf(it.term)} ` : ''}${plainOf(it.segs)}`); body(it.blocks); } } };
   body(n.blocks);
-  for (const m of n.menu) lines.push(`${m.name} ${m.desc}`);
+  for (const m of n.menu) lines.push(m.name ? `${m.label ?? m.name} ${m.desc}` : m.comment);
   return lines.join('\n');
 }
 
@@ -141,7 +170,7 @@ export function check(manuals, { commands = [], needs = [] } = {}) {
   const terms = new Set(manuals.flatMap((m) => m.index.map((i) => i.term)));
   const walk = (bs, m, n) => {
     for (const b of bs) {
-      const segs = b.type === 'p' ? b.segs : b.type === 'list' ? null : [];
+      const segs = b.type === 'p' ? b.segs : b.type === 'table' ? b.rows.flat(2) : b.type === 'list' ? null : [];
       if (b.type === 'list') for (const it of b.items) { for (const s of [...(it.term ?? []), ...it.segs]) one(s, m, n); walk(it.blocks, m, n); }
       else for (const s of segs) one(s, m, n);
     }
@@ -163,7 +192,8 @@ export function check(manuals, { commands = [], needs = [] } = {}) {
 }
 
 /** The reader: where you are, and the moves that Info's keys make. `manuals` is an array of parsed manuals. */
-export function createReader(manuals) {
+export function createReader(built) {
+  const manuals = [...built];
   const files = new Map(manuals.map((m) => [m.file, m]));
   let at = { file: manuals[0].file, node: 'Top' };
   let past = [at];
@@ -171,12 +201,24 @@ export function createReader(manuals) {
   let lastIndex = null;
   const nodeOf = (a = at) => files.get(a.file).nodes.find((n) => n.name === a.node);
   const reader = {
+    /** Puts a manual among the others, in place of one with the same name, or takes one away; the place shown and the history then leave it. */
+    add(m) { reader.drop(m.file, true); manuals.push(m); files.set(m.file, m); },
+    drop(file, replaced = false) {
+      const i = manuals.findIndex((m) => m.file === file);
+      if (i < 0) return;
+      manuals.splice(i, 1); files.delete(file);
+      if (replaced) return;
+      past = past.filter((a) => a.file !== file);
+      if (!past.length) past = [{ file: manuals[0].file, node: 'Top' }];
+      pos = Math.min(pos, past.length - 1); at = past[pos];
+    },
     manuals, get at() { return at; }, get node() { return nodeOf(); }, get manual() { return files.get(at.file); },
     history: () => past.slice(), get position() { return pos; },
     /** Goes to a node; the history keeps the way back. Returns false when there is no such node. */
     goto(file, node, { record = true } = {}) {
       const m = files.get(file);
-      const found = m?.nodes.find((n) => n.name === node) ?? m?.nodes.find((n) => n.name.toLowerCase() === String(node).toLowerCase());
+      if (m?.first && node === 'Top' && !m.nodes.some((n) => n.name === 'Top')) node = m.first;
+      const found = m?.nodes.find((n) => n.name === node) ?? m?.nodes.find((n) => n.name === m.anchors?.[node]) ?? m?.nodes.find((n) => n.name.toLowerCase() === String(node).toLowerCase());
       if (!found) return false;
       at = { file, node: found.name };
       if (record) { past = [...past.slice(0, pos + 1), at]; pos = past.length - 1; }
@@ -189,7 +231,7 @@ export function createReader(manuals) {
     /** The node after this one in the manual's order (the ] key, and SPC at the end of a node), and the one before. */
     forward() { const o = reader.manual.order; const i = o.indexOf(at.node); return i + 1 < o.length ? reader.goto(at.file, o[i + 1]) : false; },
     backward() { const o = reader.manual.order; const i = o.indexOf(at.node); return i > 0 ? reader.goto(at.file, o[i - 1]) : false; },
-    menu: (name) => { const n = nodeOf(); const want = String(name).toLowerCase(); const e = n.menu.find((m) => m.name.toLowerCase() === want) ?? n.menu.find((m) => m.name.toLowerCase().startsWith(want)); return e ? reader.goto(at.file, e.name) : false; },
+    menu: (name) => { const n = nodeOf(); const want = String(name).toLowerCase(); const said = (m) => (m.label ?? m.name ?? '').toLowerCase(); const e = n.menu.find((m) => said(m) === want) ?? n.menu.find((m) => m.name && said(m).startsWith(want)); return e ? reader.goto(e.file ?? at.file, e.name) : false; },
     /** l and r: back and forward in the history. */
     back() { if (pos === 0) return false; pos--; at = past[pos]; return true; },
     forwardInHistory() { if (pos + 1 >= past.length) return false; pos++; at = past[pos]; return true; },
@@ -198,7 +240,7 @@ export function createReader(manuals) {
       if (to.node || to.id) {
         const f = to.file ?? at.file; const m = files.get(f);
         const name = to.id ? m?.nodes.find((n) => n.id === to.id)?.name : to.node;
-        return reader.goto(f, name) ? {} : { error: `No such node: ${to.node ?? to.id}` };
+        return reader.goto(f, name) ? {} : { error: m ? `No such node: ${to.node ?? to.id}` : `No manual named ${f}; add it under ⋯, Manuals` };
       }
       if (to.help) return reader.lookup(to.help) ? {} : { error: `No documentation for ${to.help}` };
       return to;

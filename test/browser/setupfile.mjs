@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}setupfile: ${m}`);
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
 page.setDefaultTimeout(10000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const { ctrl } = godKeys(page);
 const cc = async (k) => { await ctrl('c'); await ctrl(k); await page.waitForTimeout(400); };

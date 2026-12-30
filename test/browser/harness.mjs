@@ -42,7 +42,7 @@ export async function start() {
       if (row && pad) new MutationObserver(() => { if (!row.hidden && !pad.hidden) button.click(); }).observe(row, { attributes: true, attributeFilter: ['hidden'] });
     }));
     if (!firstRun) await context.addInitScript(() => { try { localStorage.setItem('serita.samples', 'seen'); } catch { /* unavailable */ } });
-    // The app opens files in the Outline view until a view is chosen; most tests type in the Text view, so for them that is the view chosen last.
+    // The app opens files in the Document view until a view is chosen; most tests type in the Emacs view, so for them that is the view chosen last.
     // Scripts that run before the page (no body yet) still see what is stored.
     if (!firstRun) await context.addInitScript(() => {
       const get = Storage.prototype.getItem;
@@ -58,11 +58,11 @@ export async function start() {
   return { base, browser, close: async () => { await browser.close(); server.close(); } };
 }
 
-/** Puts the current tab in the Outline or the Text view, from the View menu; a tab keeps the view it has when the setting changes. */
+/** Puts the current tab in the Document or the Emacs view, from the View menu; a tab keeps the view it has when the setting changes. */
 export async function showView(page, name) {
   if ((await page.locator('#outline').isVisible()) === (name === 'outline')) return;
   await page.click('#btn-view');
-  await page.locator('.sheet').last().getByRole('button', { name: name === 'outline' ? /^Outline/ : /^Text/ }).click();
+  await page.locator('.sheet').last().getByRole('button', { name: name === 'outline' ? /^Document/ : /^Emacs/ }).click();
   await page.waitForFunction(() => !document.querySelector('.sheet'));
 }
 

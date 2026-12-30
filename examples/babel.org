@@ -1,5 +1,5 @@
 #+TITLE: Babel
-# CC0 1.0: public domain. In the Text view put the cursor in a block and press C-c C-c to run it; a sheet asks first (Settings can turn that off). C-c ' edits a block in its own buffer, C-c C-v t tangles, C-c C-v b runs every block in the file.
+# CC0 1.0: public domain. In the Emacs view put the cursor in a block and press C-c C-c to run it; a sheet asks first (Settings can turn that off). C-c ' edits a block in its own buffer, C-c C-v t tangles, C-c C-v b runs every block in the file.
 
 * A first block
 Emacs Lisp and Calc blocks run here. The value goes under the block as #+RESULTS:.
@@ -167,7 +167,7 @@ It can change them too. This tags every WAIT entry of the agenda files; each cha
 #+end_src
 
 * The keys, one by one
-Each line can be tried in this file, in the Text view.
+Each line can be tried in this file, in the Emacs view.
 |-----------+---------------------------+------------------------------------------------------|
 | Key       | Does                      | Try                                                  |
 |-----------+---------------------------+------------------------------------------------------|

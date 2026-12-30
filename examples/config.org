@@ -15,10 +15,9 @@ Tap a row in Settings, Emacs to read or change it as init-file Lisp. Try Tag col
 - appt-message-warning-time :: minutes before a timed event that its calendar alarm rings (12, as in Emacs); set it in the init file with ~(setq appt-message-warning-time 10)~.
 - sync.calendar, sync.contacts, sync.webdav, sync.username :: Settings, Syncing: the CalDAV calendar address, the CardDAV address book address, ~false~ to use a login of its own instead of the WebDAV one, and that login's user name.
 - view.mode :: the view files open in: outline or text (outline until you choose one).
-- view.emacsKeys :: Emacs keys in the Text view (on).
-- view.lineNumbers :: line numbers in the Text view.
+- view.lineNumbers :: line numbers in the Emacs view.
 - view.fontSize, view.font, view.theme, view.paragraphSpacing :: appearance.
-- org-table-widget-font-size, org-table-widget-row-spacing :: the font size (6 to 32; empty is Auto, one pixel under the text size) and the row spacing (0 to 16) of a table in the Outline view; Settings, Appearance shows a sample of each.
+- org-table-widget-font-size, org-table-widget-row-spacing :: the font size (6 to 32; empty is Auto, one pixel under the text size) and the row spacing (0 to 16) of a table in the Document view; Settings, Appearance shows a sample of each.
 - serita-god-pad-opacity :: how solid the god-mode pad is, 40 to 100 percent (100); ~(setq serita-god-pad-opacity 70)~ in the init file.
 - view.colors.light, view.colors.dark :: JSON of the colors that differ from the defaults, such as {"--bg": "#fffbe6"}; Settings, Appearance, Light colors edits them.
 - view.tabs :: the row of tabs (on); ~false~ hides it.
@@ -306,9 +305,9 @@ These go in the init file; ~alerts.org~ has more. The first shows an appointment
 ** Stars and indentation
 calendar-latitude, calendar-longitude and calendar-location-name give the place for %%(diary-sunrise-sunset) (see examples/diary.org).
 calendar-time-display-form sets how those times read, for example '(24-hours ":" minutes).
-org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or raised 1 and 2 in the Outline view; org-use-sub-superscripts is t (every _ and ^ after a letter) or {} (only x_{1} and y^{2}), and org-pretty-entities-include-sub-superscripts nil keeps the scripts as typed. user-login-name and user-full-name are what %u and %U give in org-log-note-headings.
+org-pretty-entities t shows \alpha as α and draws x_{1} and y^2 as a lowered or raised 1 and 2 in the Document view; org-use-sub-superscripts is t (every _ and ^ after a letter) or {} (only x_{1} and y^{2}), and org-pretty-entities-include-sub-superscripts nil keeps the scripts as typed. user-login-name and user-full-name are what %u and %U give in org-log-note-headings.
 org-cycle-open-archived-trees t lets TAB and S-TAB open trees tagged ARCHIVE (nil keeps them closed, as in Emacs).
-org-startup-with-inline-images t shows image links as pictures in the Outline view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
+org-startup-with-inline-images t shows image links as pictures in the Document view. org-image-actual-width is nil (use #+ATTR_ORG: :width), a number of pixels, or '(400) (the attribute, else 400). org-display-remote-inline-images is skip (the default here) or download to load http and https images.
 org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit and org-weather-speed-unit shape %%(org-weather) (see examples/diary.org).
 |------------------------------+------------------------------------------------|
 | Setting                      | What it does                                   |
@@ -316,11 +315,12 @@ org-weather-format, org-weather-refresh-interval, org-weather-temperature-unit a
 | org-hide-emphasis-markers    | t hides the markers of bold, code and the rest |
 | org-hide-leading-stars       | t shows only a heading's last star             |
 | org-startup-indented         | t opens files with org-indent-mode on          |
-| display-line-numbers-mode    | t starts with line numbers in the Text view    |
+| org-link-descriptive         | nil shows links in full in the Emacs view      |
+| display-line-numbers-mode    | t starts with line numbers in the Emacs view   |
 | org-startup-truncated        | nil starts with long lines wrapped             |
 | org-startup-align-all-tables | t aligns every table as a file opens           |
 |------------------------------+------------------------------------------------|
-The hiding of emphasis markers is for the Outline view. The tool row changes line numbers and wrapping afterwards. A file can decide for itself with #+STARTUP: indent or noindent, and align or noalign.
+The hiding of emphasis markers is for the Document view. The tool row changes line numbers and wrapping afterwards. A file can decide for itself with #+STARTUP: indent or noindent, and align or noalign.
 
 org-duration-format is h:mm (the default) or h:mm:ss; a list such as ((special . h:mm)) or (days hours minutes) is set in Settings, Emacs, Duration format. org-use-tag-inheritance is t, nil or a regexp, and org-tags-exclude-from-inheritance is a list of tags, for example (setq org-tags-exclude-from-inheritance '("crypt")). org-archive-reversed-order t puts the newest archived entry first.
 ** Babel
@@ -356,7 +356,7 @@ tab-always-indent is t to indent the line on TAB (the default), nil to insert a 
 org-attach-id-to-path-function-list holds the folder layouts, tried in order: '(org-attach-id-uuid-folder-format org-attach-id-ts-folder-format org-attach-id-fallback-folder-format). Add serita-attach-id-prefix-folder-format to find folders such as data/8d/8de8ca1c-….
 (setq org-attach-id-dir "data/" org-attach-method 'cp org-attach-auto-tag "ATTACH")
 ** Tables
-org-table-widget-wrap-columns is t to wrap long cells in the Outline view's table grid, org-table-widget-max-width-fraction is the share of the screen a table may use (0.3 to 1), and org-table-widget-zebra-stripe, serita-extra-menu is t to shade every other row.
+org-table-widget-wrap-columns is t to wrap long cells in the Document view's table grid, org-table-widget-max-width-fraction is the share of the screen a table may use (0.3 to 1), and org-table-widget-zebra-stripe, serita-extra-menu is t to shade every other row.
 ** Diary
 org-agenda-include-diary is t or nil, diary-file names the diary (any storage name), and calendar-date-style is american, european or iso.
 

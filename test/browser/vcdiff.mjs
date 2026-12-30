@@ -41,7 +41,7 @@ await page.reload();
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.last().getByRole('button', { name: n, exact: typeof n === 'string' });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 const message = () => page.locator('#message').textContent();
 const prompt = () => page.locator('#findbar .prompt').textContent();

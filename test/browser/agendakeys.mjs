@@ -9,7 +9,7 @@ page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 const two = (n) => String(n).padStart(2, '0'); const iso = (k = 0) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 const day = iso();
 const doc = `#+TODO: TODO NEXT | DONE\n* TODO Sched today :work:\nSCHEDULED: <${day}>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nbody\n** TODO child\n* TODO [#A] Second :home:\nSCHEDULED: <${day}>\n* TODO Late one\nDEADLINE: <${iso(-2)}>\n* Meeting\n<${day} 14:00>\n* TODO Tomorrow\nSCHEDULED: <${iso(1)}>\n* DONE Old\nCLOSED: [${day} 08:00]\nCLOCK: [${day} 07:00]--[${day} 08:00] =>  1:00\n`;
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:home.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-span': 'day' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:home.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-span': 'day' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const s = page.locator('.sheet'); const b = (n) => s.last().getByRole('button', { name: n });
 await page.fill('#editor', doc);

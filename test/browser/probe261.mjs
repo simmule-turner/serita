@@ -9,7 +9,7 @@ const page = await (await browser.newContext({ viewport: { width: 1000, height: 
 page.setDefaultTimeout(8000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 const two = (n) => String(n).padStart(2, '0'); const iso = (k = 0) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:a.org" "local:b.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-use-time-grid': 'nil', 'org-refile-settings': "(setq org-refile-targets '((nil :maxlevel . 3)) org-refile-keep t)" })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:a.org" "local:b.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-use-time-grid': 'nil', 'org-refile-settings': "(setq org-refile-targets '((nil :maxlevel . 3)) org-refile-keep t)" })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const s = page.locator('#layer .sheet'); const b = (n) => s.last().getByRole('button', { name: n });
 const { ctrl, plain, leave } = godKeys(page);

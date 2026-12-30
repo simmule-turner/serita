@@ -1,4 +1,4 @@
-// The defaults for long lines: an Org file cuts them in the Text view and other files wrap, as in Emacs; table cells wrap in the Outline view. #+STARTUP: align lines up the tables as a file opens.
+// The defaults for long lines: an Org file cuts them in the Emacs view and other files wrap, as in Emacs; table cells wrap in the Document view. #+STARTUP: align lines up the tables as a file opens.
 import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 let failed = 0;
@@ -11,13 +11,13 @@ const s = page.locator('.sheet'); const b = (name) => s.last().getByRole('button
 const wrap = () => page.evaluate(() => document.getElementById('editor').wrap);
 const view = async (name) => { await page.click('#btn-view'); await s.last().getByRole('button', { name: new RegExp(`^${name}`) }).click(); await page.waitForTimeout(200); };
 const long = 'words that go on '.repeat(12);
-await view('Text');
+await view('Emacs');
 await page.fill('#editor', `* Trip\n| Item | ${long}|\n`);
 ok((await wrap()) === 'off', 'an Org buffer cuts long lines');
 ok(await page.evaluate(() => { const e = document.getElementById('scroller'); return e.scrollWidth > e.clientWidth + 100; }), 'and scrolls sideways to them');
-await view('Outline');
-ok(await page.evaluate(() => { const t = document.querySelector('#outline .ol-table'); return t.scrollWidth <= t.clientWidth + 1; }), 'table cells wrap in the Outline view');
-await view('Text');
+await view('Document');
+ok(await page.evaluate(() => { const t = document.querySelector('#outline .ol-table'); return t.scrollWidth <= t.clientWidth + 1; }), 'table cells wrap in the Document view');
+await view('Emacs');
 const saveAs = async (name) => { await page.click('#btn-files'); await b('Save as').click(); await s.last().getByLabel('File name').fill(name); await b('Save').click(); await page.waitForFunction((n) => document.getElementById('message').textContent.includes(n), name); };
 await page.fill('#editor', '#+STARTUP: align\n|a|b|\n|ccc|d|\n'); await saveAs('ragged.org');
 await page.locator('.tab.current button').last().click(); await page.waitForTimeout(200);

@@ -15,7 +15,7 @@ const ans = (k) => page.getByRole('button', { name: `Answer ${k}`, exact: true }
 const prompt = () => page.locator('#findbar .prompt').textContent();
 const title = () => page.locator('.tab.current .title').textContent();
 
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.fill('#editor', 'one\ntwo\nthree\n');
 await page.click('#btn-files'); await btn('Save as').click();
@@ -28,7 +28,7 @@ const value = () => page.inputValue('#editor');
 const setView = async (name) => { await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: new RegExp(name) }).first().click(); await page.waitForTimeout(150); };
 for (const view of ['text', 'outline']) {
   await page.fill('#editor', `* ${view}\none\n`);
-  if (view === 'outline') await setView('Outline');
+  if (view === 'outline') await setView('Document');
   await page.click('#btn-files'); await btn('Save some buffers').click();
   await asking();
   ok((await prompt()) === 'Save d.txt?', `${view}: the question is in the minibuffer`);
@@ -47,7 +47,7 @@ for (const view of ['text', 'outline']) {
   ok((await title()) === '*Diff*' && (await prompt()) === 'Save d.txt?', `${view}: d shows the diff and the question stays`);
   await ans('n').click(); await page.waitForTimeout(150);
   ok((await title()).startsWith('d.txt'), `${view}: answering ends on the starting tab`);
-  if (view === 'outline') await setView('Text');
+  if (view === 'outline') await setView('Emacs');
 }
 await page.fill('#editor', 'changed\n');
 await page.click('#btn-files'); await btn('Save some buffers').click(); await asking();

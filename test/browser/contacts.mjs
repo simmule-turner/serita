@@ -19,7 +19,7 @@ await page.reload(); await page.waitForSelector('.tab.current');
 const rows = () => page.locator('.sheet.agenda .crow');
 await page.click('#btn-view');
 const names = await sheet.locator('.item').evaluateAll((els) => els.map((e) => e.textContent));
-ok(names.join('|').replace(/\s+/g, '') .includes('AgendaCalendarContactsOutlineText') || names.map((n) => n.trim()).join(',') .includes('Calendar,Contacts,Outline'), `the View menu lists Contacts after Calendar (${names.join(',')})`);
+ok(names.join('|').replace(/\s+/g, '') .includes('AgendaCalendarContactsDocumentEmacs') || names.map((n) => n.trim()).join(',') .includes('Calendar,Contacts,Document'), `the View menu lists Contacts after Calendar (${names.join(',')})`);
 await btn('Contacts').click();
 ok(await rows().count() === 3, 'three contacts are listed');
 await page.fill('.cfind', '^an');

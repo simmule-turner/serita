@@ -1,4 +1,4 @@
-// The cases of conformance 0.1.251, 0.1.252, 0.1.253, 0.1.254 and 0.1.256 typed key by key into the Text view of headless Chrome, and compared with what the same keys did in a terminal Emacs:
+// The cases of conformance 0.1.251, 0.1.252, 0.1.253, 0.1.254 and 0.1.256 typed key by key into the Emacs view of headless Chrome, and compared with what the same keys did in a terminal Emacs:
 // the text, the lines that show and the cursor. Keys that start with C-x and C-c are typed in god-mode, as a person does on a keyboard.
 // node test/browser/typed.mjs [group or case ...]   runs only those (kc, kr, kq, ks, rg, sp, cx, sf, td, pr); --list prints every difference in full, and --share 2/6 runs the second of six shares.
 import { readFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ async function run(c) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(6000);
-  const set = { 'view.mode': 'text', 'view.emacsKeys': 'true' };
+  const set = { 'view.mode': 'text' };
   const detail = /org-show-context-detail '(\(\(default \. [a-z-]+\)\))/.exec(c.before ?? '');
   if (/org-special-ctrl-a\/e t/.test(c.before ?? '')) set['org-special-ctrl-a/e'] = 't';
   if (detail) set['org-show-context-detail'] = detail[1];

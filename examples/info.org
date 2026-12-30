@@ -1,8 +1,8 @@
 #+TITLE: Info reader
-# CC0 1.0: public domain. Open the manuals from Menu, Info (C-h i with Emacs keys on) and try the steps below.
+# CC0 1.0: public domain. Open the manuals from Menu, Info (C-h i in the Emacs view) and try the steps below.
 
 * Read the guide
-Menu, Info opens the Serita Guide at its Top node. Tap a menu item, or press its digit with Emacs keys on. Next and Prev move among the nodes at one level, Up goes to the parent.
+Menu, Info opens the Serita Guide at its Top node. Tap a menu item, or press its digit. Next and Prev move among the nodes at one level, Up goes to the parent.
 - [ ] Open Info and go to Tables
 - [ ] Press n (or tap Next) to read Table formulas
 

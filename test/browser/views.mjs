@@ -1,4 +1,4 @@
-// The Outline view, folding in the Text view, the Emacs keys and god-mode's keyboard button, in headless Chrome.
+// The Document view, folding in the Emacs view, the Emacs keys and god-mode's keyboard button, in headless Chrome.
 import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -17,25 +17,25 @@ const caretAt = (needle) => page.evaluate((n) => { const e = document.getElement
 const view = async (name) => { await page.click('#btn-view'); await btn(name).click(); };
 
 await page.fill('#editor', '#+TITLE: t\n* TODO A\nbody\n** B\nb body\n* D\n- [ ] one\n- [ ] two\n');
-await view('Outline');
-ok((await page.locator('.ol-head').count()) === 3, 'the Outline view lists the three headings');
-ok((await page.locator('.ol-head .stars').count()) === 0 && !(await page.locator('#outline').innerText()).includes('*'), 'the Outline view shows no stars');
-ok((await page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((r) => r.style.paddingLeft))).join() === 'calc(var(--ind) * 0),calc(var(--ind) * 1),calc(var(--ind) * 0)', 'the Outline view indents a heading by two characters for each level below the first');
+await view('Document');
+ok((await page.locator('.ol-head').count()) === 3, 'the Document view lists the three headings');
+ok((await page.locator('.ol-head .stars').count()) === 0 && !(await page.locator('#outline').innerText()).includes('*'), 'the Document view shows no stars');
+ok((await page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((r) => r.style.paddingLeft))).join() === 'calc(var(--ind) * 0),calc(var(--ind) * 1),calc(var(--ind) * 0)', 'the Document view indents a heading by two characters for each level below the first');
 
 ok((await page.locator('.ol-line').allTextContents()).some((t) => t.includes('b body')), 'the text under an open heading is shown');
-ok((await page.locator('#modeline').textContent()).includes('Outline'), 'the mode line names the view');
+ok((await page.locator('#modeline').textContent()).includes('Document'), 'the mode line names the view');
 
 await page.locator('.ol-head').first().locator('.chev').click();
 ok((await msg()) === 'FOLDED' && (await page.locator('.ol-head').count()) === 2, 'tapping the chevron folds the subtree and says FOLDED');
 ok((await page.locator('.ol-head .dots').count()) === 1, 'a folded heading shows an ellipsis');
 
-await view('Text');
-ok((await value()).includes('* TODO A...') && !(await value()).includes('body'), 'the Text view shows the same fold, with "..." after the heading');
+await view('Emacs');
+ok((await value()).includes('* TODO A...') && !(await value()).includes('body'), 'the Emacs view shows the same fold, with "..." after the heading');
 await caretAt('* D'); await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(e.value.indexOf('* D') + 3, e.value.indexOf('* D') + 3); });
 await page.locator('#editor').press('x');
-ok((await value()).includes('* Dx') && (await value()).includes('* TODO A...'), 'typing in the Text view keeps the fold');
-await view('Outline');
-ok((await page.locator('.ol-head .title').allTextContents()).includes('Dx'), 'the edit is in the document the Outline view shows');
+ok((await value()).includes('* Dx') && (await value()).includes('* TODO A...'), 'typing in the Emacs view keeps the fold');
+await view('Document');
+ok((await page.locator('.ol-head .title').allTextContents()).includes('Dx'), 'the edit is in the document the Document view shows');
 
 await page.locator('.ol-head .title').first().click();
 ok((await sheet.textContent()).includes('Cut') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
@@ -55,13 +55,13 @@ await btn('Edit title').click();
 ok(await page.locator('.sheet textarea').inputValue() === 'Dx', 'Edit title opens a popup holding only the title');
 await page.locator('.sheet textarea').fill('Done list');
 await page.locator('.sheet textarea').press('Enter');
-ok((await page.locator('.ol-head .title').first().textContent()) === 'Done list' && (await page.locator('#editor').isHidden()), 'Enter accepts it, and the Outline view stays');
+ok((await page.locator('.ol-head .title').first().textContent()) === 'Done list' && (await page.locator('#editor').isHidden()), 'Enter accepts it, and the Document view stays');
 
 await page.locator('.ol-head .title').first().click();
 await btn('Heading below').click();
 await page.locator('.sheet textarea').fill('Fresh');
 await sheet.getByRole('button', { name: 'OK', exact: true }).click();
-ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Outline view');
+ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Document view');
 
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
 await btn(/^Cut$/).click();
@@ -77,10 +77,10 @@ ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["
 await btn('Edit entry').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-await view('Text');
+await view('Emacs');
 ok((await value()).includes('Fresh\nfirst\nsecond\n'), 'Edit entry writes the text under the heading');
-// The Outline view's date prompt: a month to tap, steppers for the time
-await view('Outline');
+// The Document view's date prompt: a month to tap, steppers for the time
+await view('Document');
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
 await btn('+ Add').click();
 await btn('Scheduled').click();
@@ -100,16 +100,16 @@ ok((await dateField.inputValue()) === '2026-12-16', 'No time removes the time');
 await sheet.getByRole('button', { name: 'Next month' }).click();
 ok((await sheet.textContent()).includes('January 2027'), 'the arrows change the month');
 await sheet.getByRole('button', { name: 'Set', exact: true }).click();
-await view('Text');
+await view('Emacs');
 ok((await value()).includes('SCHEDULED: <2026-12-16 Wed>'), 'Set puts the chosen date on the heading');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-line .box').first().click();
-ok((await page.locator('.ol-line .box').first().textContent()) === '[X]', 'tapping a checkbox in the Outline view toggles it');
-await view('Text');
-ok((await value()).includes('- [X] one') && (await value()).includes('- [ ] two'), 'the Text view shows the same checkbox');
+ok(await page.locator('.ol-line .box').first().isChecked(), 'tapping a checkbox in the Document view toggles it');
+await view('Emacs');
+ok((await value()).includes('- [X] one') && (await value()).includes('- [ ] two'), 'the Emacs view shows the same checkbox');
 
 // Emacs keys
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click();
 await btn('Dismiss').click();
 await page.locator('#editor').focus();
 await page.keyboard.press('Shift+Tab');
@@ -186,8 +186,8 @@ ok((await page.locator('#message').textContent()).includes('OVERVIEW'), 'C-u TAB
 await page.keyboard.press('Control+2'); await page.keyboard.press('Shift+Tab');
 ok((await page.locator('#message').textContent()).includes('Content view to level: 2'), 'C-2 S-TAB shows the headings down to level 2');
 
-// Commands in the Outline view: a C-u key that counts up and digits beside it give the next command a universal argument
-await view('Outline');
+// Commands in the Document view: a C-u key that counts up and digits beside it give the next command a universal argument
+await view('Document');
 await page.click('#btn-menu'); await btn(/Commands/).click();
 ok((await sheet.getByRole('button', { name: 'Show all' }).count()) === 0, 'the palette has no Show all');
 ok((await sheet.locator('.argsaid').textContent()) === 'No prefix.', 'the palette says there is no prefix');
@@ -201,10 +201,10 @@ ok((await sheet.locator('.argsaid').textContent()) === 'Next command runs with C
 await sheet.locator('.item', { hasText: 'org-refile ' }).first().click();
 ok((await page.locator('#message').textContent()).includes('Refile cache has been cleared'), 'C-0 with Refile clears the refile cache');
 
-// Refile with C-u C-u from the Outline view: refile a heading from its menu, then Commands with C-u twice and Refile goes to where it landed
-await view('Text');
+// Refile with C-u C-u from the Document view: refile a heading from its menu, then Commands with C-u twice and Refile goes to where it landed
+await view('Emacs');
 await page.fill('#editor', '* Alpha\n* Beta\nbody\n* Gamma\n');
-await view('Outline');
+await view('Document');
 await page.locator('.sheet').count();
 await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.item', { hasText: 'org-refile  ' }).first().click();
@@ -217,7 +217,7 @@ await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.row.prefix button.cu').click(); await sheet.locator('.row.prefix button.cu').click();
 await sheet.locator('.item', { hasText: 'org-refile  ' }).first().click();
 await page.waitForFunction(() => document.getElementById('message').textContent.includes('last refile'));
-ok((await page.locator('#outline').isVisible()) && (await page.locator('.ol-head', { hasText: 'Beta' }).first().isVisible()), 'C-u C-u Refile from the Outline view stays in the Outline view with the refiled heading shown');
+ok((await page.locator('#outline').isVisible()) && (await page.locator('.ol-head', { hasText: 'Beta' }).first().isVisible()), 'C-u C-u Refile from the Document view stays in the Document view with the refiled heading shown');
 await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.row.prefix button.cu').click();
 await page.keyboard.press('Escape');
@@ -232,22 +232,22 @@ await sheet.locator('input').fill('offline'); await sheet.locator('.item', { has
 ok((await sheet.locator('h2').textContent()) === 'Keep files offline' && (await sheet.textContent()).includes('No Org files found'), 'Keep files offline opens and says when there are no files');
 await page.keyboard.press('Escape');
 
-// Tables in the Outline view
+// Tables in the Document view
 await page.keyboard.press('Escape');
-await view('Text');
+await view('Emacs');
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| Tea | 10 |\n| Cake | 2 |\n');
-await view('Outline');
+await view('Document');
 ok((await page.locator('.ol-table td button.cell').count()) === 6, 'a table is drawn as a grid of cells');
 await page.locator('.ol-table td button.cell', { hasText: 'Tea' }).click();
 ok((await sheet.locator('h2').textContent()).startsWith('A2'), 'tapping a cell opens its sheet');
 await sheet.locator('.item', { hasText: 'Row' }).click();
 await sheet.locator('.item', { hasText: 'Delete' }).click();
-await view('Text');
+await view('Emacs');
 ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Cake | 2 |\n', 'Row, Delete removes the row');
 
 // Sort with a function from the grid: two lists that say what each choice does
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'pear' }).click();
 await sheet.locator('.item', { hasText: 'Sort' }).click();
 await sheet.locator('.item', { hasText: /^With a function$/ }).click();
@@ -255,12 +255,12 @@ ok((await sheet.textContent()).includes('ignore case'), 'Sort, With a function l
 await sheet.locator('.item', { hasText: /^upcase/ }).click();
 ok((await sheet.textContent()).includes('Default'), 'then the compare functions, with the default first');
 await sheet.locator('.item', { hasText: /^string</ }).first().click();
-await view('Text');
+await view('Emacs');
 ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Apple | 12 |\n| apple | 2 |\n| fig | 1 |\n| pear | 3 |\n', 'upcase with string< sorts the rows from the grid');
 
 // Formulas from the grid: Formulas adds a column formula, Recalculate fills it
 await page.fill('#editor', '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 4 | y |\n');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'y' }).first().click();
 ok(!(await sheet.locator('.item', { hasText: 'Recalculate' }).getAttribute('class')).includes('dim'), 'Recalculate in the cell sheet is live');
 await sheet.locator('.item', { hasText: /^Formulas/ }).click();
@@ -269,31 +269,31 @@ await sheet.locator('.item', { hasText: 'Column formula for C' }).click();
 await sheet.locator('input').fill('$1+$2');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 await sheet.getByRole('button', { name: 'Close', exact: true }).click();
-await view('Text');
+await view('Emacs');
 ok((await value()) === '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 4 | 7 |\n#+TBLFM: $3=$1+$2\n', 'Save writes the #+TBLFM: line and calculates the field, as C-c = does');
 
 // A blank row inserted from the grid is a row, and the menu closes
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| Tea | 10 |\n');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'Tea' }).click();
 await sheet.locator('.item', { hasText: 'Row' }).click();
 await sheet.locator('.item', { hasText: 'Insert below' }).click();
 ok((await page.locator('.sheet').count()) === 0 && (await page.locator('.ol-table tr:not(.cookies):not(.rule)').count()) === 3, 'Row, Insert below shows a blank row and closes the menu');
-await view('Text');
+await view('Emacs');
 
 // Wrapping long cells in the grid
 await page.fill('#editor', '* T\n| Item | Notes |\n|---+---|\n| Tea | Loose leaf from the market on Saturday morning before it opens |\n');
-await view('Outline');
+await view('Document');
 const hgt = await page.locator('.ol-table td button.cell', { hasText: 'Loose' }).evaluate((e) => e.getBoundingClientRect().height);
 ok(hgt > 40 && (await page.locator('.ol-table.wrap').count()) === 1, 'a long cell wraps by default and grows taller');
-await view('Text');
+await view('Emacs');
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Wrap table cells/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
-await view('Outline');
+await view('Document');
 ok((await page.locator('.ol-table.wrap').count()) === 0, 'Wrap table cells off keeps it on one line');
 // The date sheet of a task that already has a date: Today is today, and Set keeps the date that was typed
-await view('Text');
+await view('Emacs');
 await page.fill('#editor', '* TODO a\nSCHEDULED: <2026-11-23 Mon 10:30>\n');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-head .title', { hasText: 'a' }).first().click();
 await page.locator('.sheet button', { hasText: /Scheduled/ }).first().click();
 const field = sheet.getByLabel('Date');
@@ -305,9 +305,9 @@ ok((await field.inputValue()) === `${real} 10:30`, 'Today puts today, keeping th
 await field.fill('2026-11-24 10:30');
 await field.focus();
 await sheet.getByRole('button', { name: 'Set', exact: true }).click();
-await view('Text');
+await view('Emacs');
 ok((await value()).includes('SCHEDULED: <2026-11-24 Tue 10:30>'), 'Set with the field focused keeps the date that was typed');
-await view('Outline');
+await view('Document');
 await page.keyboard.press('Escape');
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();

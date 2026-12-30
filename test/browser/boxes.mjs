@@ -9,7 +9,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.reload(); await page.waitForSelector('.tab.current');
 await page.fill('#editor', '* H\n- [ ] a\n- [X] b\n- [ ] c\n* Other\n- [ ] z\n');
 await page.waitForTimeout(700);

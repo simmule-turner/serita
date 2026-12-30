@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const at = async (text, line, col = 0) => {
   await page.fill('#editor', text);
   await page.evaluate(([l, c]) => { const e = document.getElementById('editor'); const o = e.value.split('\n').slice(0, l - 1).reduce((n, s) => n + s.length + 1, 0) + c; e.focus(); e.setSelectionRange(o, o); }, [line, col]);
@@ -92,9 +92,9 @@ await at('* H\n- one\n- two\n', 2, 3);
 for (const d of ['1', '2', '2', '2']) { await ctrl(d); await ctrl('c'); await plain('-'); }
 ok((await text()).split('\n')[1] === '1. one', 'C-2 C-c - several times in a row picks the same bullet each time');
 
-// Bold over two lines shows its closing marker once in the Outline view
+// Bold over two lines shows its closing marker once in the Document view
 await at('* H\nsome *bold\ntext* end\n', 1);
-await page.click('#btn-view'); await sheet.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await sheet.getByRole('button', { name: 'Document', exact: true }).click();
 ok((await page.locator('#outline .ol-line').allTextContents()).includes('text* end'), 'the closing marker of multi-line bold is printed once');
 ok(errors.length === 0, 'no page errors');
 await close();

@@ -53,7 +53,7 @@ await page.fill('#editor', 'changed');
 await page.locator('#src-abort').click();
 ok((await page.inputValue('#editor')).includes('  (+ 1 2)') && !(await page.inputValue('#editor')).includes('changed'), 'Abandon leaves the block as it was');
 
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-confirm-babel-evaluate': 'nil' })));
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-confirm-babel-evaluate': 'nil' })));
 await page.reload(); await page.waitForSelector('.tab.current');
 await at('#+NAME: dbl\n#+begin_src emacs-lisp :var n=1\n(* n 2)\n#+end_src\n\n#+CALL: dbl(n=4)\n', 5);
 await ctrl('c'); await ctrl('c');
@@ -66,12 +66,12 @@ ok((await page.inputValue('#editor')) === 'src_emacs-lisp{(+ 1 2)} {{{results(=3
 // highlighting, TAB, expand and demarcate
 const LISP = '#+begin_src emacs-lisp :var x=5\n(defun f (x)\n"d"\n(let ((a 1))\n(+ a x)))\n#+end_src\n';
 await at(LISP, 4);
-ok(await page.locator('main.colored').count() === 1 && await page.locator('#hl .fl-keyword').count() >= 2 && await page.locator('#hl .fl-string').count() === 1, 'Emacs Lisp in a block is colored');
-ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'and the block has its own background');
-const looks = (root) => page.evaluate((r) => [...document.querySelectorAll(`${r} [class^=fl-]`)].map((e) => `${e.className} ${e.textContent} ${getComputedStyle(e).color}`), root);
+ok(await page.locator('main.colored').count() === 1 && await page.locator('#hl .e-keyword').count() >= 2 && await page.locator('#hl .e-string').count() === 1, 'Emacs Lisp in a block is colored');
+ok(await page.locator('#hl .e-comment').count() === 2 && await page.locator('#hl .tv-block').count() === 0, 'the begin and end lines have the color Emacs gives them, and the block has no background');
+const looks = (root) => page.evaluate((r) => [...document.querySelectorAll(`${r} :is(${r === '#hl' ? '.e-keyword, .e-function, .e-string, .e-variable, .e-type, .e-constant, .e-builtin' : '[class^=fl-]'})`)].map((e) => `${e.className.replace('e-', 'fl-')} ${e.textContent} ${getComputedStyle(e).color}`), root);
 const inText = await looks('#hl');
 await showView(page, 'outline');
-ok(inText.length > 3 && JSON.stringify(await looks('#outline')) === JSON.stringify(inText), `the Outline view colors the same words in the same colors (${inText.length})`);
+ok(inText.length > 3 && JSON.stringify(await looks('#outline')) === JSON.stringify(inText), `the Document view colors the same words in the same colors (${inText.length})`);
 ok(await page.locator('#outline .tv-block').count() === 4 && await page.locator('#outline .tv-blockline').count() === 2, 'and has the block background too');
 await showView(page, 'text'); await at(LISP, 4);
 await page.keyboard.press('Tab');
@@ -84,12 +84,12 @@ ok(await page.locator('#srcbar').isHidden(), 'without the edit bar');
 await at('#+begin_src emacs-lisp\n(a)\n(b)\n#+end_src\n', 2);
 await palette('org-babel-demarcate-block');
 ok((await page.inputValue('#editor')) === '#+begin_src emacs-lisp\n  (a)\n#+end_src\n\n#+begin_src emacs-lisp\n  (b)\n#+end_src\n', 'demarcate splits a block at the cursor');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-src-fontify-natively': 'nil' })));
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-src-fontify-natively': 'nil' })));
 await page.reload(); await page.waitForSelector('.tab.current');
 await at(LISP, 4);
-ok(await page.locator('main.colored').count() === 0 && await page.locator('#hl .fl-keyword').count() === 0, 'Highlight source blocks off leaves the code plain');
-await showView(page, 'outline'); ok(await page.locator('#outline .tv-block').count() === 4 && await page.locator('#outline [class^=fl-]').count() === 0, 'in the Outline view too'); await showView(page, 'text');
-ok(await page.locator('#hl .tv-block').count() === 4 && await page.locator('#hl .tv-blockline').count() === 2, 'but the block keeps its background and begin and end lines');
+ok(await page.locator('#hl .e-keyword').count() === 0 && await page.locator('#hl .e-gray').count() === 4, 'Highlight source blocks off leaves the code plain');
+await showView(page, 'outline'); ok(await page.locator('#outline .tv-block').count() === 4 && await page.locator('#outline [class^=fl-]').count() === 0, 'in the Document view too'); await showView(page, 'text');
+ok(await page.locator('#hl .e-comment').count() === 2, 'but the begin and end lines keep their color');
 
 console.log(errors.length ? errors.join('\n') : '');
 ok(errors.length === 0, 'no page errors');

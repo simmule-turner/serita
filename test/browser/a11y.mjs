@@ -49,9 +49,9 @@ for (const theme of ['light', 'dark']) {
   await page.fill('#editor', text);
   await page.click('#btn-files'); await btn('Save as').click(); await top().getByLabel('File name').fill('a.org'); await btn(/^Save$/).click(); await page.waitForTimeout(500);
   await page.waitForTimeout(700);
-  await look('the Text view');
-  await page.click('#btn-view'); await btn(/^Outline/).click(); await page.waitForTimeout(400);
-  await look('the Outline view');
+  await look('the Emacs view');
+  await page.click('#btn-view'); await btn(/^Document/).click(); await page.waitForTimeout(400);
+  await look('the Document view');
 
   await page.focus('#btn-menu'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => !!document.activeElement.closest('.sheet')), `${theme}: a sheet takes the focus`);

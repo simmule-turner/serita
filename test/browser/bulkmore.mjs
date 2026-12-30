@@ -61,7 +61,7 @@ await page.locator('.sheet.agenda .abar button', { hasText: 'Act on 2' }).click(
 const t6 = await page.evaluate(() => document.getElementById('editor').value);
 ok(/TODO One\s+:x:/.test(t6) && /TODO Two\s+:x:/.test(t6), `the marks kept are on the same entries after the lines moved (${JSON.stringify(t6)})`);
 // C-u B takes dates away, and scatters over weekdays (conformance 0.1.253 ag-*)
-await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); x['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(x)); });
+await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); localStorage.setItem('serita.settings', JSON.stringify(x)); });
 const agendaKeys = async (doc, ...ks) => {
   await page.locator('.sheet.agenda .head button.dismiss').click(); await page.fill('#editor', doc);
   await page.click('#btn-view'); await btn('Agenda').click(); await page.waitForTimeout(300);

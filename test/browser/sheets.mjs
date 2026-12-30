@@ -1,4 +1,4 @@
-// The Outline view's heading, table-cell and list sheets: the same commands as the Text view, in two columns.
+// The Document view's heading, table-cell and list sheets: the same commands as the Emacs view, in two columns.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,11 +11,11 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const view = async (name) => { await page.click('#btn-view'); await page.getByRole('button', { name, exact: true }).click(); };
-const text = async () => { await view('Text'); const v = await page.inputValue('#editor'); await view('Outline'); return v; };
+const text = async () => { await view('Emacs'); const v = await page.inputValue('#editor'); await view('Document'); return v; };
 const sheet = page.locator('#layer .sheet').last();
 const item = (name) => sheet.getByRole('button', { name: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( .*)?$') });
 await page.fill('#editor', '* TODO One\n- first\n- second\n\n| a | b |\n|---+---|\n| 1 | 2 |\n* Two\n');
-await view('Outline');
+await view('Document');
 
 await page.locator('.ol-head .title').first().click();
 ok(await sheet.locator('.cols2 .col').count() === 2, 'the heading sheet has two columns');
@@ -33,9 +33,9 @@ await item('+ Add').click().catch(() => {});
 await page.locator('#layer .chip.add').click().catch(() => {});
 for (const n of ['Property', 'Delete property', 'Timestamp', 'Note']) ok(await item(n).count() === 1, `Add has ${n}`);
 await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
-await view('Text');
+await view('Emacs');
 await page.fill('#editor', (await page.inputValue('#editor')).replace(/ *:ARCHIVE:/, ''));
-await view('Outline');
+await view('Document');
 if (await page.locator('.cell').count() === 0) await page.locator('.ol-head .chev').first().click();
 
 await page.locator('.cell', { hasText: '1' }).first().click();
@@ -50,15 +50,15 @@ ok(!/^- second$/m.test(await text()) && /second/.test(await text()), 'Change bul
 
 await page.click('#btn-menu'); await page.locator('.sheet').getByRole('button', { name: 'Commands', exact: true }).click();
 await page.keyboard.type('add-note');
-ok(await page.locator('.sheet .item', { hasText: 'add-note' }).count() > 0, 'Commands lists org-add-note in the Outline view');
+ok(await page.locator('.sheet .item', { hasText: 'add-note' }).count() > 0, 'Commands lists org-add-note in the Document view');
 await page.locator('.sheet .item', { hasText: 'add-note' }).first().click();
 ok(await page.locator('.sheet h2', { hasText: 'Which heading?' }).count() === 1, 'and asks which heading');
 
-// every heading and list command of the Commands list works from the Outline view, after asking which heading or item
+// every heading and list command of the Commands list works from the Document view, after asking which heading or item
 for (let i = 0; i < 5; i++) { if (await page.locator('#layer .sheet').count()) await page.keyboard.press('Escape'); }
-await view('Text');
+await view('Emacs');
 await page.fill('#editor', '* TODO One\n- [ ] first\n- second\n* Two\n');
-await view('Outline');
+await view('Document');
 const runCommand = async (name) => {
   await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: 'Commands', exact: true }).click();
   await page.keyboard.type(name);
@@ -74,11 +74,11 @@ const runCommand = async (name) => {
 };
 for (const n of ['org-cycle', 'org-todo', 'org-shiftright', 'org-priority-up', 'org-metaright', 'org-metadown', 'org-copy-subtree', 'org-set-effort', 'org-schedule', 'org-set-tags-command', 'org-set-property', 'org-clock-in', 'org-archive-subtree', 'org-add-note', 'org-delete-property']) {
   const r = await runCommand(n);
-  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Outline view after asking which heading (${r.said.slice(0, 30)})`);
+  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Document view after asking which heading (${r.said.slice(0, 30)})`);
 }
 for (const n of ['org-toggle-checkbox', 'org-ctrl-c-minus', 'org-list-repair', 'org-sort']) {
   const r = await runCommand(n);
-  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Outline view after asking which item (${r.said.slice(0, 30)})`);
+  ok(r.asked === 1 && !/^Not (at|in)/.test(r.said), `${n} runs from the Document view after asking which item (${r.said.slice(0, 30)})`);
 }
 
 console.log(errors.length ? errors.join('\n') : '');

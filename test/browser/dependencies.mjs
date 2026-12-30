@@ -11,7 +11,7 @@ async function run(text, settings, line = 0) {
   await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
   await page.evaluate((s) => { localStorage.setItem('serita.settings', JSON.stringify(s)); }, settings);
   await page.reload(); await page.waitForSelector('.tab.current');
-  if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click(); }
+  if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click(); }
   await page.fill('#editor', text);
   await page.evaluate((n) => { const e = document.getElementById('editor'); e.focus(); const i = e.value.split('\n').slice(0, n).join('\n').length + (n ? 1 : 0); e.setSelectionRange(i, i); }, line);
   await page.click('#godbtn');

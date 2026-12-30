@@ -1,7 +1,12 @@
 #+TITLE: Serita Variables
 
-Every Emacs variable Serita keeps, with what it does, the values it takes, its default and where to set it. Names are Emacs's own, so ~C-h v~ (describe-variable) finds them. Set a variable in Settings, Emacs (the section is named in each entry) or in the init file with ~setq~; a value the init file sets shows as ~(init file)~ in Settings and is changed there, not in Settings.
-Settings, Emacs shows each variable as the ~setq~ an init file would hold, so a row can be copied into an init file as it is. Save checks the Lisp the way the init file does; Reset goes back to the default shown here.
+Every Emacs variable Serita keeps: what it does, the values it takes, its default and where to set it. Names are Emacs's own, so ~C-h v~ (describe-variable) finds them.
+
+Set a variable in one of two places:
+
+- Settings, Emacs :: the entry names the row. The sheet shows the ~setq~ an init file would hold, so it can be copied there as it is. Save checks the Lisp the way the init file does; Reset goes back to the default shown here.
+- the init file :: with ~setq~. The value then shows as ~(init file)~ in Settings and is changed in the file.
+
 #+CINDEX: variables
 #+CINDEX: settings
 
@@ -252,7 +257,7 @@ The files of contacts that ~%%(org-contacts-anniversaries)~ and the Calendar rea
 ** org-tags-exclude-from-inheritance
 Tags a heading's children do not inherit, as a list. Default: none. Settings: Tags that are not inherited. In the init file: ~(setq org-tags-exclude-from-inheritance '("project"))~.
 ** org-use-speed-commands
-t makes plain letters commands when the cursor is at the start of a heading or of a ~#+begin_src~ line in the Text view with Emacs keys on. Default nil. ~?~ lists them. Settings: Speed keys. In the init file: ~(setq org-use-speed-commands t)~.
+t makes plain letters commands when the cursor is at the start of a heading or of a ~#+begin_src~ line in the Emacs view. Default nil. ~?~ lists them. Settings: Speed keys. In the init file: ~(setq org-use-speed-commands t)~.
 ** org-speed-commands
 Speed keys of your own: a list of pairs of a key and the name of a command. They come before the usual ones. Settings: Own speed keys. In the init file: ~(setq org-speed-commands '(("z" . org-priority-up)))~.
 ** org-use-property-inheritance
@@ -706,17 +711,36 @@ How a SCHEDULED date is written, a list of ~event-if-todo~, ~event-if-todo-not-d
 * Keys and editing
 Settings, Emacs, Keys and editing.
 ** org-hide-emphasis-markers
-~t~ hides the markers of bold, italic, underline, code and verbatim text in the Outline view. Default: ~nil~. Settings: Hide emphasis markers.
+~t~ hides the markers of bold, italic, underline, code and verbatim text in both views. Default: ~nil~. Settings: Hide emphasis markers.
 ** org-modules
-The optional Org libraries that are on, as a list of names. Default: ~(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)~. Settings: Org modules; or in the init file, for example ~(setq org-modules '(org-habit ol-doi))~. Add ~org-habit~ for habit graphs in the agenda: an entry with ~:STYLE: habit~ sorts by the ~habit-up~ and ~habit-down~ keys. ~ol-doi~ makes a ~doi:~ link open doi.org, and ~ol-irc~ an ~irc:~ link open. A link of another library (~ol-info~, ~ol-gnus~, ~ol-rmail~, ~ol-mhe~, ~ol-bbdb~, ~ol-w3m~, ~ol-eww~, ~ol-bibtex~, ~ol-docview~) stays in the file as written and is exported as Org exports it. Add ~org-tempo~ and TAB expands a template key at the start of a line in the Text view: ~<s~ gives a source block with the cursor after ~src ~, ~<q~ a quote block, likewise ~<e~, ~<v~, ~<c~, ~<C~, ~<a~, ~<h~, ~<l~ and ~<E~, and ~<A~, ~<H~, ~<L~, ~<i~ and ~<I~ give a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line. Add ~org-checklist~ and marking a task DONE with ~:RESET_CHECK_BOXES: t~ on the entry itself, repeating or not, clears every checkbox in it and in its child headings, and updates its cookies. Entry encryption (org-crypt) and ID links (org-id) are part of Serita and need no entry here. Add ~org-inlinetask~ to have headings of fifteen or more stars exported as boxed tasks.
+The optional Org libraries that are on, as a list of names. Default: ~(ol-doi ol-w3m ol-bbdb ol-bibtex ol-docview ol-gnus ol-info ol-irc ol-mhe ol-rmail ol-eww)~. Settings: Org modules. In the init file: ~(setq org-modules '(org-habit ol-doi))~.
+
+- ~org-habit~ :: habit graphs in the agenda. An entry with ~:STYLE: habit~ sorts by the ~habit-up~ and ~habit-down~ keys.
+- ~ol-doi~ :: a ~doi:~ link opens doi.org.
+- ~ol-irc~ :: an ~irc:~ link opens.
+- ~org-tempo~ :: TAB expands a template key at the start of a line in the Emacs view; see below.
+- ~org-checklist~ :: marking a task DONE with ~:RESET_CHECK_BOXES: t~ on the entry itself, repeating or not, clears every checkbox in it and in its child headings, and updates its cookies.
+- ~org-inlinetask~ :: headings of fifteen or more stars are exported as boxed tasks.
+
+A link of another library (~ol-info~, ~ol-gnus~, ~ol-rmail~, ~ol-mhe~, ~ol-bbdb~, ~ol-w3m~, ~ol-eww~, ~ol-bibtex~, ~ol-docview~) stays in the file as written and is exported as Org exports it.
+
+Template keys of ~org-tempo~:
+
+- ~<s~ :: a source block, with the cursor where its language goes
+- ~<q~, ~<e~, ~<v~, ~<c~, ~<C~, ~<a~, ~<h~, ~<l~, ~<E~ :: the other blocks
+- ~<A~, ~<H~, ~<L~, ~<i~, ~<I~ :: a ~#+ascii:~, ~#+html:~, ~#+latex:~, ~#+index:~ or ~#+include:~ line
+
+Entry encryption (org-crypt) and ID links (org-id) are part of Serita and need no entry here.
 ** org-hide-leading-stars
 ~t~ hides all stars of a heading but the last. Default: ~nil~. Settings: Hide leading stars.
+** org-link-descriptive
+~t~ shows a link in the Emacs view as its description, or its address when it has none; ~nil~ shows the brackets and the address too. ~#+STARTUP: descriptivelinks~ or ~literallinks~ decides for one file, and M-x org-toggle-link-display switches the current one. Default: ~t~. Settings: Links show descriptions.
 ** org-startup-align-all-tables
 ~t~ aligns every table of a file when it is opened. ~#+STARTUP: align~ or ~noalign~ decides for one file. Taking a newer copy from storage and M-x org-mode align again. The change can be undone, and Save keeps it. Default: ~nil~. Settings: Align tables.
 ** org-startup-indented
 ~t~ shows deeper headings indented when a file is opened. Default: ~nil~. Settings: Indent files on open.
 ** org-startup-truncated
-~t~ (the default) cuts the long lines of an Org file at the screen edge, so tables keep their shape; ~nil~ wraps them. Files in other modes wrap. A file can choose for itself with a ~truncate-lines~ file variable, and the Wrap lines button in the Text view toolbar toggles the current tab. Settings: Truncate long lines. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
+~t~ (the default) cuts the long lines of an Org file at the screen edge, so tables keep their shape; ~nil~ wraps them. Files in other modes wrap. A file can choose for itself with a ~truncate-lines~ file variable, and the Wrap lines button in the Emacs view toolbar toggles the current tab. Settings: Truncate long lines. The setting also decides whether the long text in Settings screens wraps or scrolls sideways.
 ** fill-column
 The width M-q wraps paragraphs to. Default: 70. Settings: Fill column. In the init file: ~(setq fill-column 80)~.
 ** org-adapt-indentation
@@ -880,7 +904,7 @@ t starts S-up and S-down on a heading without a priority at the default priority
 * Tables and scripts
 Set in Settings, Appearance, or in the init file.
 ** org-pretty-entities
-~t~ shows ~\alpha~ as α and draws scripts lowered or raised in the Outline view. Default: ~nil~. Settings: Show scripts and entities.
+~t~ shows ~\alpha~ as α and draws scripts lowered or raised in the Document view. Default: ~nil~. Settings: Show scripts and entities.
 ** org-pretty-entities-include-sub-superscripts
 ~nil~ keeps scripts as typed even when ~org-pretty-entities~ is on. Default: ~t~. In the init file: ~(setq org-pretty-entities-include-sub-superscripts nil)~.
 ** org-time-stamp-rounding-minutes
@@ -890,15 +914,15 @@ The minutes S-up and S-down round to on a timestamp's minutes: the second number
 ** org-table-tab-jumps-over-hlines
 ~nil~ makes TAB in the last field before a rule add a row there instead of jumping past the rule. Default: ~t~. Settings: TAB skips rules. In the init file: ~(setq org-table-tab-jumps-over-hlines nil)~.
 ** org-table-widget-font-size
-The font size of a table in the Outline view, 6 to 32. Empty is Auto, one pixel under the text size. Settings: Table font size.
+The font size of a table in the Document view, 6 to 32. Empty is Auto, one pixel under the text size. Settings: Table font size.
 ** org-table-widget-max-width-fraction
-The share of the screen a table in the Outline view may use, from 0.3 to 1. Settings: Table width.
+The share of the screen a table in the Document view may use, from 0.3 to 1. Settings: Table width.
 ** org-table-widget-row-spacing
-The space in pixels above and below the text in each row of a table in the Outline view, 0 to 16. Default: 0. Settings: Table row spacing.
+The space in pixels above and below the text in each row of a table in the Document view, 0 to 16. Default: 0. Settings: Table row spacing.
 ** org-table-widget-wrap-columns
-~t~ (the default) wraps long cells in the Outline view so rows grow taller; ~nil~ lets a wide table scroll sideways. Settings: Wrap table cells.
+~t~ (the default) wraps long cells in the Document view so rows grow taller; ~nil~ lets a wide table scroll sideways. Settings: Wrap table cells.
 ** org-table-widget-zebra-stripe
-~t~ shades every other row of a table in the Outline view. Settings: Stripe table rows.
+~t~ shades every other row of a table in the Document view. Settings: Stripe table rows.
 ** org-use-sub-superscripts
 ~t~ makes every ~_~ and ~^~ after a letter a script; ~{}~ only the braced ones (~x_{1}~). Default: ~t~. Settings: Scripts.
 ** org-table-automatic-realign

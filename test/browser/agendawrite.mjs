@@ -7,7 +7,7 @@ const page = await (await browser.newContext({ viewport: { width: 390, height: 8
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 const commands = '(setq org-agenda-custom-commands \'(("w" "Week" agenda "" nil ("week.txt" "week.ics" "week.html")) ("p" "Paper" ((alltodo "")) ((ps-landscape-mode t)) ("paper.pdf")) ("o" "Open" ((alltodo "")) nil ("open.org")) ("x" "None" tags "work")))';
-await page.addInitScript((c) => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:f.org")', 'org-agenda-exporter-settings': "'((ps-paper-type 'a4) (ps-landscape-mode nil))", 'diary-show-holidays-flag': 'nil', 'org-agenda-custom-commands': c })); }, commands);
+await page.addInitScript((c) => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:f.org")', 'org-agenda-exporter-settings': "'((ps-paper-type 'a4) (ps-landscape-mode nil))", 'diary-show-holidays-flag': 'nil', 'org-agenda-custom-commands': c })); }, commands);
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const top = () => page.locator('#layer .sheet').last();
 const btn = (n) => top().getByRole('button', { name: n, exact: true });

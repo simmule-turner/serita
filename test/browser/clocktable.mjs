@@ -9,7 +9,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.reload(); await page.waitForSelector('.tab.current');
 const DOC = '* A\n** B\nCLOCK: [2026-11-23 Mon 09:00]--[2026-11-23 Mon 10:30] =>  1:30\n* C\nCLOCK: [2026-11-24 Tue 14:00]--[2026-11-24 Tue 14:45]\n\n#+BEGIN: clocktable :maxlevel 2\n#+END:\n';
 const cursorAt = async (line) => page.evaluate((l) => { const e = document.getElementById('editor'); const o = e.value.split('\n').slice(0, l - 1).reduce((n, s) => n + s.length + 1, 0); e.focus(); e.setSelectionRange(o, o); }, line);

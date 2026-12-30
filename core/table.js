@@ -204,7 +204,7 @@ function splice(text, start, end, next) {
   return ls.map((l, i) => l.text + (l.eol === '' && i < ls.length - 1 ? '\n' : l.eol)).join('');
 }
 
-// The Outline view reads every table of a file in turn, each against the same text: the lines of the last text are kept (frozen, so nobody changes them).
+// The Document view reads every table of a file in turn, each against the same text: the lines of the last text are kept (frozen, so nobody changes them).
 let linesText = null;
 let linesCache = [];
 const linesOf = (text) => {

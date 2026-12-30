@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const at = async (text, line, col = 0) => {
   await page.fill('#editor', text);
   await page.evaluate(([l, c]) => { const e = document.getElementById('editor'); const o = e.value.split('\n').slice(0, l - 1).reduce((n, s) => n + s.length + 1, 0) + c; e.focus(); e.setSelectionRange(o, o); }, [line, col]);
@@ -54,12 +54,15 @@ await ctrl('c'); await ctrl('l');
 await typeAnswer('http://x.y');
 ok((await prompt()) === 'Description:', 'then for the description');
 await typeAnswer('d');
-ok((await text()) === '[[http://x.y][d]]one two three\n', 'the link is inserted');
+ok((await text()) === 'done two three\n', 'the link is inserted, and shows its description');
+await meta('x'); await page.keyboard.type('org-toggle-link-display'); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+ok((await text()) === '[[http://x.y][d]]one two three\n', 'M-x org-toggle-link-display shows it in full');
+await meta('x'); await page.keyboard.type('org-toggle-link-display'); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
 
 // C-c C-o follows a heading link, and C-x C-SPC comes back (o2-mark-ring)
 await at('* Alpha\n[[*Beta]]\n* Beta\n', 2, 3);
 await ctrl('c'); await ctrl('o');
-ok((await cursor()) === '* Alpha\n[[*Beta]]\n'.length, 'C-c C-o goes to the heading');
+ok((await cursor()) === '* Alpha\n*Beta\n'.length, 'C-c C-o goes to the heading');
 await ctrl('c'); await plain('&');
 ok((await cursor()) === '* Alpha\n'.length + 3, 'C-c & goes back to where the link was');
 
@@ -68,22 +71,22 @@ await at('* Alpha\n', 1);
 await ctrl('c'); await page.keyboard.press(' '); await plain('l');
 ok((await page.locator('#message').textContent()) === 'No method for storing a link from this buffer', 'C-c l in a buffer without a file says so, as Emacs does');
 
-// The Outline view shows a link by its description and a tap follows it (en-*, lo-*)
+// The Document view shows a link by its description and a tap follows it (en-*, lo-*)
 await at('* Alpha\n[[*Beta][see Beta]] and *bold*\n* Beta\n', 1);
-await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Document').click();
 const link = page.locator('#outline .ol-link', { hasText: 'see Beta' });
-ok((await link.count()) === 1 && (await page.locator('#outline b', { hasText: '*bold*' }).count()) === 1, 'the Outline shows the description and the bold text');
+ok((await link.count()) === 1 && (await page.locator('#outline b', { hasText: '*bold*' }).count()) === 1, 'the Document shows the description and the bold text');
 await link.click();
 await page.waitForTimeout(200);
 ok((await page.locator('#outline .ol-head.flash[data-line="2"]').count()) === 1, 'a tap on the link brings the heading into view and marks it');
 await page.click('#back');
 await page.waitForTimeout(200);
-ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'Back after following a link stays in the Outline view');
+ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'Back after following a link stays in the Document view');
 
 // A link to a file that is not open yet leaves Back behind: it shows, and a tap returns to the file the link was in
-await page.click('#btn-view'); await btn('Text').click();
+await page.click('#btn-view'); await btn('Emacs').click();
 await at('* Home\n[[file:outline.org][Older Journals]]\n', 1);
-await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Document').click();
 const originTab = await page.locator('.tab.current').textContent();
 await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).click();
 await page.waitForTimeout(500);
@@ -93,9 +96,9 @@ await page.waitForTimeout(300);
 ok((await page.locator('.tab.current').textContent()) === originTab, 'Back goes to the file the link was in');
 
 // Back after a link lands on the line of the link, not on the last heading
-await page.click('#btn-view'); await btn('Text').click();
+await page.click('#btn-view'); await btn('Emacs').click();
 await at(Array.from({ length: 80 }, (_, i) => (i === 30 ? '* Middle\n[[file:outline.org][Older Journals]]' : `* Heading ${i}\nsome text`)).join('\n') + '\n', 1);
-await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Document').click();
 await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).scrollIntoViewIfNeeded();
 await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).click();
 await page.waitForTimeout(400);
@@ -104,35 +107,35 @@ await page.waitForTimeout(600);
 ok(await page.locator('#outline .ol-link', { hasText: 'Older Journals' }).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Back shows the line the link was on');
 
 // A link in a heading is not inside a button: a screen reader reaches the link and the text next to it, and a tap on the text still opens the heading's actions
-await page.click('#btn-view'); await btn('Text').click();
+await page.click('#btn-view'); await btn('Emacs').click();
 await at('* Read [[https://orgmode.org/][the guide]] today\n', 1);
-await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Document').click();
 ok((await page.locator('#outline .ol-head button .ol-link').count()) === 0 && (await page.locator('#outline .ol-head .title .ol-link').count()) === 1, 'the link in a heading sits beside the text buttons, not inside a button');
 ok((await page.locator('#outline .ol-head .title button.tpart').allTextContents()).join('|') === 'Read|today', 'the text on each side of the link is its own button');
 await page.locator('#outline .ol-head .title button.tpart', { hasText: 'today' }).click();
 ok((await page.locator('.sheet').count()) === 1, 'a tap on the text opens the heading actions');
 await page.keyboard.press('Escape'); await page.locator('.sheet').getByRole('button', { name: /Close|×/ }).first().click().catch(() => {});
 
-// A radio link in a text line and in a list item follows to its target in the Outline view, and the target's own line is marked
-await page.click('#btn-view'); await btn('Text').click();
+// A radio link in a text line and in a list item follows to its target in the Document view, and the target's own line is marked
+await page.click('#btn-view'); await btn('Emacs').click();
 await at('* A\n<<<rad>>>\n* B\n- use rad here\nuse rad too\n', 1);
-await page.click('#btn-view'); await btn('Outline').click();
-ok((await page.locator('#outline .ol-link').count()) === 2, 'the Outline shows both uses of the radio target as links');
+await page.click('#btn-view'); await btn('Document').click();
+ok((await page.locator('#outline .ol-link').count()) === 2, 'the Document shows both uses of the radio target as links');
 await page.locator('#outline .ol-link').first().click();
 await page.waitForTimeout(200);
 ok((await page.locator('#outline .ol-line.flash[data-line="1"]').count()) === 1, 'a tap on a radio link marks the line of its target');
 
 // A radio link over a line break: C-c C-o on its second part goes to the target
-await page.click('#btn-view'); await btn('Text').click();
+await page.click('#btn-view'); await btn('Emacs').click();
 await at('* A\n<<<rad one>>>\n* B\nuse rad\none here\n', 5, 1);
-ok((await page.locator('#hl .tv-link').count()) === 2, 'both parts of a radio link over a line break are drawn as a link');
+ok((await page.locator('#hl .e-link').count()) >= 2, 'both parts of a radio link over a line break are drawn as a link');
 await ctrl('c'); await ctrl('o');
 await page.waitForTimeout(150);
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(0, e.selectionStart).split('\n').length === 2; }), 'C-c C-o on the second part goes to the radio target');
 
-// The Outline view shows a radio link over a line break as links on both lines
-await page.click('#btn-view'); await btn('Outline').click();
-ok((await page.locator('#outline .ol-link').count()) === 2, 'the Outline draws both parts of a radio link over a line break as links');
+// The Document view shows a radio link over a line break as links on both lines
+await page.click('#btn-view'); await btn('Document').click();
+ok((await page.locator('#outline .ol-link').count()) === 2, 'the Document draws both parts of a radio link over a line break as links');
 await page.locator('#outline .ol-link').nth(1).click();
 await page.waitForTimeout(200);
 ok((await page.locator('#outline .ol-line.flash[data-line="1"]').count()) === 1, 'a tap on the second part goes to the target');

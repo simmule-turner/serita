@@ -2,7 +2,7 @@
 # CC0 1.0: public domain.
 
 Setting a TODO state does more than change one word: it can close the task, move a repeating date on, and log what happened.
-To try a Before, open it in a tab of its own: put the cursor in it and press C-c ', or in the Outline view tap it, then Edit code. Tap Commands, type org-todo and tap ✓ to do the same as C-c C-t. On a task of your own, tap the word TODO in the Outline view.
+To try a Before, open it in a tab of its own: put the cursor in it and press C-c ', or in the Document view tap it, then Edit code. Tap Commands, type org-todo and tap ✓ to do the same as C-c C-t. On a task of your own, tap the word TODO in the Document view.
 
 Each section shows a heading before and after it is set to DONE. The After texts were made with the clock at Sunday 2026-10-11 16:30; in the app the stamps carry the time you press the key.
 

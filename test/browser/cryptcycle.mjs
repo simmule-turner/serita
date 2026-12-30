@@ -14,7 +14,7 @@ const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const msg = () => page.evaluate(() => document.getElementById('message').textContent);
 const value = () => page.inputValue('#editor');
 const cmd = async (name) => { await page.evaluate(() => document.getElementById('editor').focus()); await page.keyboard.press('Alt+x'); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.waitForTimeout(200);
 

@@ -1,4 +1,4 @@
-// Buffer modes in the Text view, in headless Chrome: M-x text-mode, TAB and RET outside Org, Org-only keys undefined, the Outline view only for Org.
+// Buffer modes in the Emacs view, in headless Chrome: M-x text-mode, TAB and RET outside Org, Org-only keys undefined, the Document view only for Org.
 import { start, godKeys } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click().catch(() => {});
 await page.keyboard.press('Escape');
 const at = async (text, o) => { await page.fill('#editor', text); await page.evaluate((x) => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(x, x); }, o); };
 const text = () => page.inputValue('#editor');

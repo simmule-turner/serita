@@ -1,5 +1,5 @@
 // The first thing drawn has the right theme: with the main program held back, a dark device shows a dark page, and so do a chosen theme and
-// the person's own background. And the view a file opens in: Outline until one is chosen; an empty new file opens as text.
+// the person's own background. And the view a file opens in: Document until one is chosen; an empty new file opens as text.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -45,8 +45,8 @@ for (const [device, first] of [['dark', DARK], ['light', LIGHT]]) {
   ok(!(await outline()), 'and stays there while typing');
   const sample = async (f) => { await page.click('#btn-files'); await tap('Sample documents'); await sheet.locator('.item', { hasText: f }).click(); await page.waitForFunction((n) => document.querySelector('.tab.current').textContent.includes(n), f); };
   await sample('habits.org');
-  ok(await outline(), 'a file with text opens in the Outline view');
-  await page.click('#btn-view'); await sheet.getByRole('button', { name: /^Text/ }).click(); await gone();
+  ok(await outline(), 'a file with text opens in the Document view');
+  await page.click('#btn-view'); await sheet.getByRole('button', { name: /^Emacs/ }).click(); await gone();
   await sample('capture.org');
   ok(!(await outline()), 'after Text is chosen, the next file opens as text');
 }

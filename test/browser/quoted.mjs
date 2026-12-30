@@ -12,7 +12,7 @@ await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const { leave } = godKeys(page);
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click().catch(() => {});
 await btn('Dismiss').click().catch(() => {});
 const value = () => page.evaluate(() => document.getElementById('editor').value);
 const fresh = async () => { await page.evaluate(() => { const e = document.getElementById('editor'); e.value = 'ab\n'; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(0, 0); }); };

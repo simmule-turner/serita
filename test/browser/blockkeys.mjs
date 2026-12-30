@@ -13,7 +13,7 @@ const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, t
 await ctx.addInitScript(([now, commands]) => {
   const Real = Date; const skew = now * 1000 - Real.now();
   window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + skew); } static now() { return Real.now() + skew; } };
-  localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:f.org" "local:g.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-use-time-grid': 'nil', 'org-agenda-span': '10', 'org-agenda-start-on-weekday': 'nil', 'org-agenda-custom-commands': commands }));
+  localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:f.org" "local:g.org")', 'diary-show-holidays-flag': 'nil', 'org-agenda-use-time-grid': 'nil', 'org-agenda-span': '10', 'org-agenda-start-on-weekday': 'nil', 'org-agenda-custom-commands': commands }));
 }, [fx.now, fx.commands]);
 
 /** Waits `ms` by the page's own clock, which starts only when the page has finished what it was doing; a slow machine then gets the time it needs. */

@@ -15,7 +15,7 @@ const field = () => page.locator('.sheet textarea');
 const view = async (name) => { await page.click('#btn-view'); await btn(name).click(); };
 
 await page.fill('#editor', '* TODO Plan the review :work:\nbody\n* Other\n');
-await view('Outline');
+await view('Document');
 await page.locator('.ol-head .title').first().click();
 await btn('Edit title').click();
 const fits = await page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].pop(); return [...s.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); const o = s.getBoundingClientRect(); return r.left >= o.left && r.right <= o.right && r.width >= 40; }); });

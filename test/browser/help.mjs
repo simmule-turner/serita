@@ -34,7 +34,6 @@ await page.waitForFunction(() => /undefined/.test(document.querySelector('#messa
 ok(/undefined/.test(await page.locator('#message').innerText()), 'an unbound key is reported as undefined');
 
 await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
 await page.reload(); await page.waitForSelector('.tab.current');
 await palette('describe-key');
 const field = page.locator('#findbar input');
@@ -62,37 +61,37 @@ await page.keyboard.type('schedule');
 ok(await page.locator('.choice').count() > 0, 'matches are listed');
 
 const outlinePalette = async (name) => { await page.click('#btn-menu'); await page.locator('.sheet').getByRole('button', { name: 'Commands', exact: true }).click(); await page.keyboard.type(name); await page.locator('.sheet .item', { hasText: name }).first().click(); };
-// the same commands in the Outline view, as dialogs
+// the same commands in the Document view, as dialogs
 await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 const sheetFocus = () => page.evaluate(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.closest('.sheet') !== null);
 await outlinePalette('describe-key');
-ok(await sheetFocus(), 'Outline: the describe-key dialog has focus with no click');
+ok(await sheetFocus(), 'Document: the describe-key dialog has focus with no click');
 await page.keyboard.press('Control+c');
 await page.keyboard.press('Control+s');
 await page.waitForSelector('#infopane .infoview.help .inote', { timeout: 3000 });
-ok(/org-schedule/.test(await page.locator('#infopane .inote').innerText()), 'Outline: a pressed chord is described');
+ok(/org-schedule/.test(await page.locator('#infopane .inote').innerText()), 'Document: a pressed chord is described');
 await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
 await outlinePalette('describe-variable');
-ok(await sheetFocus(), 'Outline: the describe-variable dialog has focus with no click');
+ok(await sheetFocus(), 'Document: the describe-variable dialog has focus with no click');
 await page.keyboard.type('org-tag');
-ok(await page.locator('.sheet .choice').count() > 0, 'Outline: matching variables are listed');
+ok(await page.locator('.sheet .choice').count() > 0, 'Document: matching variables are listed');
 await page.keyboard.press('Enter');
 await page.waitForSelector('#infopane .infoview.help .inote', { timeout: 3000 });
-ok(/Value:/.test(await page.locator('#infopane .inote').innerText()), 'Outline: the variable shows its value');
+ok(/Value:/.test(await page.locator('#infopane .inote').innerText()), 'Document: the variable shows its value');
 await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
 await outlinePalette('describe-key');
 await page.locator('.sheet').getByRole('button', { name: 'Ctrl', exact: true }).click();
 await page.locator('.sheet input[aria-label="Describe key"]').focus();
 await page.keyboard.insertText('c');
-ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) === 'C-c ', 'Outline: Ctrl then c types C-c in the describe-key field');
+ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) === 'C-c ', 'Document: Ctrl then c types C-c in the describe-key field');
 await page.locator('.sheet').getByRole('button', { name: 'Meta', exact: true }).click();
 await page.keyboard.insertText('x');
-ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) === 'C-c M-x ', 'Outline: Meta then x types M-x');
+ok((await page.locator('.sheet input[aria-label="Describe key"]').inputValue()) === 'C-c M-x ', 'Document: Meta then x types M-x');
 await page.locator('.sheet').last().locator('button.dismiss').click();
 await outlinePalette('apropos-command');
 await page.keyboard.type('schedule');
-ok(await page.locator('.sheet .choice').count() > 0, 'Outline: apropos lists matches');
+ok(await page.locator('.sheet .choice').count() > 0, 'Document: apropos lists matches');
 await page.keyboard.press('Escape');
 
 console.log(errors.length ? errors.join('\n') : '');

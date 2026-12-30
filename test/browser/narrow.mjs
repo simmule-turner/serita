@@ -18,7 +18,7 @@ DEADLINE: <2026-12-27 Sun 17:00> SCHEDULED: <2026-12-27 Sun 9:00-11:30 +1w>
 `);
 const sheet = page.locator('.sheet').last();
 const shut = async () => { while (await page.locator('.sheet').count()) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } };
-await page.click('#btn-view'); await sheet.getByRole('button', { name: /^Outline/ }).click(); await page.waitForSelector('.ol-head');
+await page.click('#btn-view'); await sheet.getByRole('button', { name: /^Document/ }).click(); await page.waitForSelector('.ol-head');
 /** Texts of the open sheet that are cut: `which` picks the elements. */
 const cut = (which) => page.evaluate((w) => [...[...document.querySelectorAll('.sheet')].pop().querySelectorAll(w)].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), which);
 const lines = (loc) => loc.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((q) => Math.round(q.bottom / 6))).size; });

@@ -14,7 +14,6 @@ const at = async (text) => { await page.fill('#editor', text); await page.evalua
 const mx = async (name) => { await page.keyboard.press('Alt+x'); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
 const value = () => page.inputValue('#editor');
 const REP = '* TODO Chores [2/3]\nSCHEDULED: <2026-11-26 Thu +1d>\n:PROPERTIES:\n:RESET_CHECK_BOXES: t\n:END:\n- [X] one\n- [X] two\n- [ ] three\n';
-await set('view.emacsKeys', 'true');
 await page.reload(); await page.waitForSelector('.tab.current');
 await at(REP); await mx('org-shiftright');
 ok(/- \[X\] one/.test(await value()) && /- \[X\] two/.test(await value()), `without org-checklist in org-modules the boxes stay (${JSON.stringify(await value())})`);
@@ -33,14 +32,14 @@ ok((await value()) === '* A\n- [ ] a\n** B\n- [ ] b\n- [ ] c\n* C\n- [X] z\n', `
 await at('text\n- [X] a\n* H\n'); await mx('org-reset-checkbox-state-subtree');
 ok(/Not inside a tree/.test(await page.locator('#message').textContent()), 'before the first heading it says Not inside a tree');
 await page.fill('#editor', '* TODO Once [2/3]\n:PROPERTIES:\n:RESET_CHECK_BOXES: t\n:END:\n- [X] one\n- [X] two\n- [ ] three\n* TODO Weekly\nSCHEDULED: <2026-11-26 Thu +1d>\n:PROPERTIES:\n:RESET_CHECK_BOXES: t\n:END:\n- [X] a\n');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 await page.locator('.ol-head .st').first().click();
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click();
 const o = await value();
-ok(/^\* DONE Once \[0\/3\]/.test(o) && /- \[ \] one\n- \[ \] two/.test(o) && /\* DONE Once/.test(o), `the State chip of the Outline view clears the boxes of a task marked DONE (${JSON.stringify(o)})`);
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+ok(/^\* DONE Once \[0\/3\]/.test(o) && /- \[ \] one\n- \[ \] two/.test(o) && /\* DONE Once/.test(o), `the State chip of the Document view clears the boxes of a task marked DONE (${JSON.stringify(o)})`);
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 await page.locator('.ol-head .st').nth(1).click();
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click();
 const o2 = await value();
 ok(/\* TODO Weekly\nSCHEDULED: <2026-11-27 Fri \+1d>/.test(o2) && /- \[ \] a/.test(o2), `the chip on a repeating task moves the date on and clears its boxes (${JSON.stringify(o2)})`);
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);

@@ -5,7 +5,7 @@ The first part explains the keys by task. The parts after it describe every comm
 #+CINDEX: commands
 
 * Keys by task
-The keys of the Text view, by what you are doing. Settings, Emacs, Emacs keys, turns them on.
+The keys of the Emacs view, by what you are doing.
 #+CINDEX: Emacs keys
 
 ** Moving and selecting text
@@ -71,7 +71,7 @@ Keys that delete, swap, wrap and undo text, and the modes a file can be in.
 - C-x z :: repeats the last command; z again repeats it once more.
 - M-/, C-M-/ :: complete the word before the cursor from the words of the text. M-/ again takes the next one, and C-M-/ completes what they all share.
 - C-x C-o, C-x C-t, C-j :: delete blank lines around the cursor; swap the line with the one above; insert a line break (in a heading's title the rest of the title moves down and the tags stay).
-- M-x org-mode, text-mode, fundamental-mode :: a file opens in the mode its name gives (.org is Org, .txt is text, anything else is plain text); these change the mode of the buffer. Only Org buffers have the Outline view, folding and the Org keys.
+- M-x org-mode, text-mode, fundamental-mode :: a file opens in the mode its name gives (.org is Org, .txt is text, anything else is plain text); these change the mode of the buffer. Only Org buffers have the Document view, folding and the Org keys.
 - M-x emacs-lisp-mode :: colors and indents Emacs Lisp (its keys are below).
 
 In Emacs Lisp:
@@ -170,7 +170,7 @@ With Settings, Emacs, Speed keys on, plain letters are commands when the cursor 
 At the start of a ~#+begin_src~ line, e runs the block, n and p go to the next and previous one, t tangles, v shows the expanded code and k removes the result. ~org-speed-commands~ adds keys of your own: ~(setq org-speed-commands '(("z" . org-priority-up)))~.
 
 ** List keys
-The same list commands as the Outline view, from the keyboard.
+The same list commands as the Document view, from the keyboard.
 
 - C-c C-c :: toggles the checkbox on the line and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it.
 - M-RET, M-S-RET :: on a list item, start a new item (M-S-RET with a checkbox): above the item when the cursor is at the start of its text, otherwise the line breaks at the cursor and the rest becomes the new item. Numbered lists renumber.
@@ -326,11 +326,15 @@ The other macro keys begin with C-x C-k:
 A macro opens for editing in an *Edit Macro* tab, one key per line, with what you typed in searches and questions. Letters can be written as a word: ~C-s foo RET~, ~2*foo~, or ~<<goto-line>>~ for a command by name. C-c C-c there makes the text the macro, C-c C-q adds a key, a ~Key:~ line names a key for it, and C-x k RET leaves it as it was. C-x C-k b takes a key such as ~M-j~ or ~C-c a~: a digit goes under C-x C-k, a key in use asks first, and a plain letter is refused.
 
 * Folding and visibility
-Folding is the same in the Outline and Text views.
-- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree. On a heading or an item with nothing in it yet, each press gives it another level. In a table it aligns the table and moves to the next field. On any other line of the Text view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
+Folding is the same in the Document and Emacs views.
+- org-cycle :: folds or unfolds the heading or list item at the cursor: folded, children, then the whole subtree.
+  - On a heading or an item with nothing in it yet, each press gives it another level.
+  - In a table it aligns the table and moves to the next field.
+  - On any other line of the Emacs view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
 - org-shifttab :: cycles the whole buffer: overview, contents, show all.
 - org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
+- org-toggle-link-display :: switches the Emacs view of the file between links that show their description and links written in full, ~[[address][description]]~.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.
 - org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in, in both views; the mode line says Narrow.
@@ -351,10 +355,10 @@ Folding is the same in the Outline and Text views.
 - org-metaright :: demotes the heading, or moves the table column right, or indents the list item.
 - org-shiftmetaleft :: promotes the whole subtree.
 - org-shiftmetaright :: demotes the whole subtree.
-- org-shiftmetaup :: deletes the table row at the cursor; anywhere else in the Text view it moves the line up, a prefix argument moving it that many lines.
-- org-shiftmetadown :: inserts a table row; anywhere else in the Text view it moves the line down, a prefix argument moving it that many lines.
-- org-metaup :: moves the subtree, list item or table row up past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one above.
-- org-metadown :: moves the subtree, list item or table row down past its sibling. On a paragraph, keyword, block or other element in the Text view it swaps the element with the one below.
+- org-shiftmetaup :: deletes the table row at the cursor; anywhere else in the Emacs view it moves the line up, a prefix argument moving it that many lines.
+- org-shiftmetadown :: inserts a table row; anywhere else in the Emacs view it moves the line down, a prefix argument moving it that many lines.
+- org-metaup :: moves the subtree, list item or table row up past its sibling. On a paragraph, keyword, block or other element in the Emacs view it swaps the element with the one above.
+- org-metadown :: moves the subtree, list item or table row down past its sibling. On a paragraph, keyword, block or other element in the Emacs view it swaps the element with the one below.
 - org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
 - org-insert-todo-heading-respect-content :: ~C-S-RET~ inserts a heading with a TODO keyword after the current subtree.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
@@ -385,7 +389,12 @@ Folding is the same in the Outline and Text views.
 - org-timer :: C-c C-x . types the timer's value (H:MM:SS) at the cursor; the first use starts the timer, and with C-u it starts again. With C-u C-u and a region it asks for a time difference (such as 0:00:30, or -0:01:00 to take a minute off) and moves every H:MM:SS in the region by it.
 - org-timer-item :: C-c C-x - starts a new item of a timer list, "- 0:12:40 :: ", with the timer's value; the first use starts the timer. On a line of text it makes that line an item; on an item that is not of a timer list it says so.
 - org-timer-pause-or-continue :: C-c C-x , pauses the timer, or lets it go on.
-- org-timer-set-timer :: C-c C-x ; counts down from a time you type, minutes (5) or h:mm:ss (1:30:00). A heading with an Effort property uses that time and asks nothing; C-u uses org-timer-default-timer without asking, and a number prefix means that many minutes. The time left shows at the end of the mode line as <0:04:59>; the relative timer shows there too. Setting another asks before it replaces the first, and the relative timer must be stopped first. At zero the mode line clears and the heading with ": time out" shows. In the Android app an alarm notification with a sound also arrives at zero, even with the app closed or the screen off.
+- org-timer-set-timer :: C-c C-x ; counts down from a time you type, minutes (5) or h:mm:ss (1:30:00).
+  - A heading with an Effort property uses that time and asks nothing; C-u uses org-timer-default-timer without asking, and a number prefix means that many minutes.
+  - The time left shows at the end of the mode line as <0:04:59>; the relative timer shows there too.
+  - Setting another asks before it replaces the first, and the relative timer must be stopped first.
+  - At zero the mode line clears and the heading with ": time out" shows.
+  - In the Android app an alarm notification with a sound also arrives at zero, even with the app closed or the screen off.
 - org-timer-stop :: C-c C-x _ stops the timer, either kind. A tap on <0:04:59> in the mode line does the same. A long mode line scrolls sideways.
 - org-toggle-timestamp-type :: changes the timestamp at the cursor between active and inactive.
 - org-evaluate-time-range :: C-c C-y says how long a range of two timestamps, such as ~<2026-11-26 Thu>--<2026-11-29 Sun>~, lasts.
@@ -410,7 +419,10 @@ Folding is the same in the Outline and Text views.
 - org-clock-report :: inserts a clock report, a ~clocktable~ dynamic block, at the cursor and fills it. ~C-c C-c~ on a closed ~CLOCK:~ line rewrites its duration; ~C-c C-c~ inside a dynamic block updates it.
 - org-dblock-update :: updates the dynamic block at the cursor.
 - org-update-all-dblocks :: updates every dynamic block of the file.
-- org-columns :: ~C-c C-x C-c~ shows the entry at the cursor and those below it as a table with the columns of the COLUMNS format; with C-u, or above the first heading, the whole file. Tap a cell and press Edit to change it, with the allowed values (=NAME_ALL=) as chips and Prev and Next stepping through them round and round; Value shows the whole value, Widen and Narrow (> and <) change the column and write its width in the COLUMNS line, Quit closes the table. The digits pick an allowed value by its place, 0 the last. In the agenda ~C-c C-x C-c~ shows its entries in columns.
+- org-columns :: ~C-c C-x C-c~ shows the entry at the cursor and those below it as a table with the columns of the COLUMNS format; with C-u, or above the first heading, the whole file.
+  - Tap a cell and press Edit to change it, with the allowed values (=NAME_ALL=) as chips and Prev and Next stepping through them round and round; Value shows the whole value, Widen and Narrow (> and <) change the column and write its width in the COLUMNS line, Quit closes the table.
+  - The digits pick an allowed value by its place, 0 the last.
+  - In the agenda ~C-c C-x C-c~ shows its entries in columns.
 
 * Tags and properties
 - org-set-tags-command :: sets the tags of the heading, with completion over the tags in use.
@@ -422,7 +434,7 @@ Folding is the same in the Outline and Text views.
 - org-delete-property :: removes a property from the entry.
 
 * Babel
-Source blocks run in the Text view; each run first asks, unless Settings, Emacs, Babel turns the question off.
+Source blocks run in the Emacs view; each run first asks, unless Settings, Emacs, Babel turns the question off.
 - org-ctrl-c-ctrl-c :: on a source block, a #+CALL: line or an inline src_ or call_ runs it and writes the result.
 - org-babel-execute-src-block :: runs the source block at the cursor and writes its results under it.
 - org-babel-execute-maybe :: the command C-c C-v e is bound to; it runs the source block at the cursor as org-babel-execute-src-block does.
@@ -446,9 +458,12 @@ Source blocks run in the Text view; each run first asks, unless Settings, Emacs,
 - org-edit-src-abort :: leaves the edit buffer and keeps the block as it was.
 
 * Tables
-Commands for a table act on the table at the cursor. In the Outline view, tap a cell for its sheet.
+Commands for a table act on the table at the cursor. In the Document view, tap a cell for its sheet.
 - org-table-align :: aligns the table and its columns to the widest field.
-- org-table-sort-lines :: sorts the rows between horizontal rules by a column, alphabetically, numerically or by time. With f it asks for a function that extracts each key (a name such as string-to-number, or a lambda) and one that compares two keys (empty for < on numbers and string< on text); F reverses the order. A key function that returns nil makes the key the text of the row from the field to the end of the line. An error in a function is shown and the table stays as it was.
+- org-table-sort-lines :: sorts the rows between horizontal rules by a column, alphabetically, numerically or by time.
+  - With f it asks for a function that extracts each key (a name such as string-to-number, or a lambda) and one that compares two keys (empty for < on numbers and string< on text); F reverses the order.
+  - A key function that returns nil makes the key the text of the row from the field to the end of the line.
+  - An error in a function is shown and the table stays as it was.
 - org-table-blank-field :: empties the field at the cursor.
 - org-table-sum :: sums the numbers of the column, from the cursor upward, and shows the result.
 - org-table-recalculate :: applies the table's formulas to the row or the whole table.
@@ -476,16 +491,18 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-table-paste-rectangle :: pastes copied cells at the cursor, adding rows and columns as needed.
 - org-table-rotate-recalc-marks :: changes the recalculation mark of the row: none, automatic, or manual.
 - org-table-transpose-table-at-point :: swaps rows and columns.
-- org-table-edit-field :: opens the text of the field in a box (C-c `); Save writes it and Cancel leaves it. In god-mode on a table cell of the Outline view, god-mode is back on afterward.
+- org-table-edit-field :: opens the text of the field in a box (C-c `); Save writes it and Cancel leaves it. In god-mode on a table cell of the Document view, god-mode is back on afterward.
 - org-columns-file :: the column view of the whole file, as C-u C-c C-x C-c opens it.
 - org-table-field-info :: shows the coordinates of the field, such as @2$3, and its formula if it has one.
 - org-table-toggle-column-width :: C-c TAB narrows the column of the cursor to the width its ~<N>~ cookie says, or to one character without one, and widens it again; the text of the fields stays. On a heading it shows the headings one level down.
 - org-table-copy-down :: copies the field above into this one and moves down, adding one to a number.
 - org-table-next-row :: moves to the same column of the next row, adding a row at the end.
-- org-plot/gnuplot :: draws the table as a plot in the Outline view.
+- org-plot/gnuplot :: draws the table as a plot in the Document view.
 
 * Lists and checkboxes
-- org-clock-display :: C-c C-x C-d shows the time clocked under each heading, in grey at the end of its line, in the Text view. A parent counts its children, and a heading with no clocked time shows nothing. The totals go away when the text changes and after C-c C-c; C-u removes them and shows nothing; C-u C-u asks for a time block (today, thisweek, 2026-12 and the rest of the clocktable ~:block~ values) and counts only the time inside it.
+- org-clock-display :: C-c C-x C-d shows the time clocked under each heading, in grey at the end of its line, in the Emacs view.
+  - A parent counts its children, and a heading with no clocked time shows nothing.
+  - The totals go away when the text changes and after C-c C-c; C-u removes them and shows nothing; C-u C-u asks for a time block (today, thisweek, 2026-12 and the rest of the clocktable ~:block~ values) and counts only the time inside it.
 - org-toggle-radio-button :: C-c C-x C-r makes the item the only checked one of its list, and gives every item of the list a checkbox; on the checked item it clears them all. C-u only adds the missing checkboxes, and C-u C-u removes the checkbox of this item. The clock report is M-x org-clock-report.
 - org-reset-checkbox-state-subtree :: clears every checkbox of the entry the cursor is in, its child headings included, and brings the ~[n/m]~ and ~[n%]~ cookies of the entry and its items up to date; boxes in source and example blocks, plain text and tables stay. Before the first heading it says Not inside a tree. With ~org-checklist~ in Org modules, marking a task DONE (repeating or not) that has ~:RESET_CHECK_BOXES: t~ does the same.
 - org-update-statistics-cookies :: C-c # counts the statistics cookie of the heading the cursor is under again; with C-u it counts every cookie of the file, a heading's TODO children first and its checkboxes when it has none. The org-hierarchical-todo-statistics and org-provide-todo-statistics settings and a COOKIE_DATA property (todo, checkbox, recursive) decide what is counted.
@@ -497,7 +514,10 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 
 * Agenda and calendar
 - org-agenda-list :: shows the agenda of the week, with scheduled items, deadlines and timestamps.
-- org-agenda :: in the Commands palette (Agenda menu); lists the views (a, t, T, m, M, s, S, ~/~, ?, #, C, e) and the commands of ~org-agenda-custom-commands~, which C-c a and their key run at once; n, the agenda and the TODO list, is there until you set your own. ~<~ before the key limits that one view to the file in front, ~< <~ to the region or the subtree at the cursor, and ~>~ ends a limit set with C-c C-x <. A command shows its blocks (agenda, todo, alltodo, tags, tags-todo, search and stuck) in one view, each under its header. ~org-agenda-block-separator~, ~org-agenda-compact-blocks~, ~org-agenda-overriding-header~, ~org-agenda-span~, ~org-agenda-start-day~, ~org-agenda-use-time-grid~ and ~org-agenda-skip-function~ are read, and so are the variables of the Agenda entries, Agenda line, Agenda opening and Agenda TODO list settings, ~org-agenda-prefix-format~, ~org-agenda-sorting-strategy~, ~org-agenda-tags-column~, ~org-agenda-time-grid~, ~org-agenda-current-time-string~ and ~org-agenda-show-current-time-in-grid~. ~org-agenda-files~ gives a block its own files. ~org-agenda-tag-filter-preset~, ~org-agenda-category-filter-preset~, ~org-agenda-effort-filter-preset~ and ~org-agenda-regexp-filter-preset~, each a list of strings such as ~'("-errand")~, filter the whole view from the start. ~org-agenda-start-with-log-mode~, ~org-agenda-start-with-clockreport-mode~ and ~org-agenda-tags-column~ count in the settings of the command and not in those of one block, as in Emacs. A setting of a block wins over the same one of the command. The skip function is ~'(org-agenda-skip-entry-if CONDITION...)~ or ~'(org-agenda-skip-subtree-if CONDITION...)~; a condition is ~todo~ (alone it skips nothing; with ~'todo~, ~'done~, ~'any~ or a list of keywords, which Emacs reads only when it is the last condition and the only todo or nottodo), ~nottodo~, ~scheduled~, ~notscheduled~, ~deadline~, ~notdeadline~, ~timestamp~, ~nottimestamp~, ~regexp~ or ~notregexp~ with a string. It is asked about each entry the block would list; the subtree form looks at the whole subtree and a skipped subtree hides everything below it. A stuck block lists the projects ~org-stuck-projects~ describes, a list of a match, the TODO keywords and tags that keep a project moving, and a regexp that does the same (default ~("+LEVEL=2/-DONE" ("TODO" "NEXT" "NEXTACTION") nil "")~); a project is stuck when nothing in its subtree, its own heading included, holds one of them. A keyword counts as the text it is at the start of a heading, with case, and ~"*"~ stands for every open state. The tags are those a heading carries itself. A skip function does not act on a stuck block, and an ~org-stuck-projects~ with no keywords, tags or regexp is an error. In the agenda, Views, Stuck projects lists them without a custom command (Emacs's ~#~).
+- org-agenda :: in the Commands palette (Agenda menu); lists the views (a, t, T, m, M, s, S, ~/~, ?, #, C, e) and the commands of ~org-agenda-custom-commands~, which C-c a and their key run at once. More is under [[*Custom agenda commands]].
+  - n, the agenda and the TODO list, is there until you set your own commands.
+  - ~<~ before the key limits that one view to the file in front, ~< <~ to the region or the subtree at the cursor.
+  - ~>~ ends a limit set with C-c C-x <.
 - org-agenda-open-link :: C-c C-o in the agenda opens the link in the highlighted entry; with several it asks which, and RET opens them all. By touch: Views, Show, Follow, then tap a row, and a link in the pane under the agenda. A link to a place in a file closes the agenda, and Back returns to it.
 - org-agenda-set-restriction-lock :: limits the agenda to the subtree at the cursor; with a prefix argument, to this file.
 - org-agenda-remove-restriction-lock :: lets the agenda cover all agenda files again.
@@ -523,6 +543,81 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - sunrise-sunset :: shows the times of sunrise and sunset for today at your latitude and longitude.
 - calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month.
 - org-weather-refresh :: fetches the weather forecast again.
+
+* Custom agenda commands
+A command of ~org-agenda-custom-commands~ shows its blocks in one view, each under its header. A block is agenda, todo, alltodo, tags, tags-todo, search or stuck.
+#+CINDEX: custom agenda commands
+
+A setting of a block wins over the same one of the command.
+
+** Settings a command reads
+How the view looks:
+
+- ~org-agenda-overriding-header~
+- ~org-agenda-block-separator~
+- ~org-agenda-compact-blocks~
+- ~org-agenda-prefix-format~
+- ~org-agenda-tags-column~
+- ~org-agenda-sorting-strategy~
+
+Which days, and the time grid:
+
+- ~org-agenda-span~
+- ~org-agenda-start-day~
+- ~org-agenda-use-time-grid~
+- ~org-agenda-time-grid~
+- ~org-agenda-current-time-string~
+- ~org-agenda-show-current-time-in-grid~
+
+What is listed:
+
+- ~org-agenda-files~ :: gives a block its own files
+- ~org-agenda-skip-function~ :: leaves entries out; see [[*Skipping entries]]
+- ~org-agenda-tag-filter-preset~, ~org-agenda-category-filter-preset~, ~org-agenda-effort-filter-preset~, ~org-agenda-regexp-filter-preset~ :: filter the whole view from the start; each is a list of strings such as ~'("-errand")~
+
+The variables of the Agenda entries, Agenda line, Agenda opening and Agenda TODO list settings are read too.
+
+These count in the settings of the command and not in those of one block, as in Emacs:
+
+- ~org-agenda-start-with-log-mode~
+- ~org-agenda-start-with-clockreport-mode~
+- ~org-agenda-tags-column~
+
+** Skipping entries
+A skip function has one of two forms. The first is asked about each entry the block would list. The second looks at the whole subtree, and a skipped subtree hides everything below it.
+
+#+begin_example
+'(org-agenda-skip-entry-if CONDITION...)
+'(org-agenda-skip-subtree-if CONDITION...)
+#+end_example
+
+| Condition                          | Skips an entry                |
+|------------------------------------+-------------------------------|
+| ~scheduled~, ~notscheduled~        | with or without SCHEDULED     |
+| ~deadline~, ~notdeadline~          | with or without DEADLINE      |
+| ~timestamp~, ~nottimestamp~        | with or without a timestamp   |
+| ~regexp~, ~notregexp~ and a string | that matches it or does not   |
+| ~todo~, ~nottodo~ and keywords     | by its TODO keyword           |
+
+The keywords are ~'todo~, ~'done~, ~'any~ or a list. Emacs reads them only when theirs is the last condition and the only todo or nottodo. ~todo~ alone skips nothing.
+
+** Stuck projects
+A stuck block lists the projects ~org-stuck-projects~ describes. The variable is a list of four:
+
+1. a match that finds the projects
+2. the TODO keywords that keep a project moving
+3. the tags that do the same
+4. a regexp that does the same
+
+The default is ~("+LEVEL=2/-DONE" ("TODO" "NEXT" "NEXTACTION") nil "")~.
+
+- A project is stuck when nothing in its subtree, its own heading included, holds one of them.
+- A keyword counts as the text it is at the start of a heading, with case; ~"*"~ stands for every open state.
+- The tags are those a heading carries itself.
+- A skip function does not act on a stuck block.
+- An ~org-stuck-projects~ with no keywords, tags or regexp is an error.
+
+In the agenda, Views, Stuck projects lists them without a custom command (~#~ in Emacs).
 
 * Find and replace
 - isearch-forward :: searches forward as you type; the next press finds the next match.
@@ -571,7 +666,7 @@ Commands for a table act on the table at the cursor. In the Outline view, tap a 
 - org-toggle-archive-tag :: adds or removes the ARCHIVE tag, which keeps the tree folded.
 
 * Editing and moving
-Emacs's own keys, in the Text view.
+Emacs's own keys, in the Emacs view.
 - undo :: undoes the last change. With a region, C-/ undoes only what changed inside it; C-u C-/ does so for a region that is no longer highlighted.
 - undo-redo :: does again what undo undid.
 - mark-whole-buffer :: selects everything.
@@ -601,7 +696,13 @@ Emacs's own keys, in the Text view.
 - kmacro-call-ring-2nd :: runs the first macro on the ring as many times as the count says, and leaves the ring as it is.
 - kmacro-call-ring-2nd-repeat :: C-x C-k C-l is the same.
 - kmacro-name-last-macro :: C-x C-k n asks for a name; M-x with that name then runs the macro for the rest of the session.
-- kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;. What you typed in a search or a question follows the key that opened it, so ~f o o RET~ after C-s can become ~b a r RET~. A word stands for its letters (~foo~, and SPC for a space), ~2*foo~ is the word twice, ~<<goto-line>>~ runs a command by name, ~ESC f~ is M-f, and ~REM~ or ~;;~ begins a comment. A key repeated is written 2*C-f. Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were. C-x k RET closes the tab and leaves the macro as it was. Long lines wrap or not as the wrap setting says.
+- kmacro-edit-macro :: C-x C-k RET opens the last macro as text in the *Edit Macro* tab: a few header lines, then one key per line with the command it runs after ;;.
+  - What you typed in a search or a question follows the key that opened it, so ~f o o RET~ after C-s can become ~b a r RET~.
+  - A word stands for its letters (~foo~, and SPC for a space), ~2*foo~ is the word twice, ~<<goto-line>>~ runs a command by name, ~ESC f~ is M-f, and ~REM~ or ~;;~ begins a comment.
+  - A key repeated is written 2*C-f.
+  - Change, delete or add keys, then press C-c C-c to make the text the macro; the tab closes and you are back where you were.
+  - C-x k RET closes the tab and leaves the macro as it was.
+  - Long lines wrap or not as the wrap setting says.
 - kmacro-edit-macro-repeat :: C-x C-k C-e is the same.
 - edit-kbd-macro :: C-x C-k e asks which macro to edit: C-x e for the last one, or the name of a macro you named.
 - edmacro-finish-edit :: C-c C-c in the *Edit Macro* tab. A Command: line with another name makes the text a macro of that name; a Key: line with a key, such as M-j or C-c a, binds the macro to it.
@@ -616,7 +717,17 @@ Emacs's own keys, in the Text view.
 - quoted-insert :: C-q inserts the next key as it is: C-q C-a inserts the character 1, C-q TAB a tab. Octal digits insert a character by number (C-q 1 0 1 inserts A, after three digits or any other key); the key that ends the number is typed as usual. C-u 3 C-q repeats the character. C-q RET inserts a newline.
 - recenter-top-bottom :: C-l scrolls so the cursor line is in the middle of the screen; pressed again it goes to the top, then the bottom. With a number, C-u 3 C-l puts the line three lines from the top, and a negative number counts from the bottom.
 - move-to-window-line-top-bottom :: M-r moves the cursor to the middle line of the screen, then the top line, then the bottom line. With a number it goes to that screen line (negative counts from the bottom).
-- list-buffers :: C-x C-b opens the *Buffer List* tab: one row per tab with a mark column (. for the tab you came from, % read-only, * unsaved), its name, size, mode and file. In it n, p and SPC move, RET, f, o, 1, 2 and v go to the tab on the row, d, k and C-k mark it for closing, C-d the same and moves up, s marks it for saving, m marks it with >, u removes the marks of a row and U all of them, x does what the marks say, % makes the tab read-only or not, b moves it to the end of the list, T lists files only, S sorts by the column of the cursor (again turns it round), < and > go to the first and the last row, g makes the list again without marks and q closes it. A row can have both marks. A tap on a name goes to its tab; on a narrow screen each tab is a row with buttons for the marks.
+- list-buffers :: C-x C-b opens the *Buffer List* tab: one row per tab with a mark column (. for the tab you came from, % read-only, * unsaved), its name, size, mode and file.
+  - n, p and SPC move; < and > go to the first and the last row.
+  - RET, f, o, 1, 2 and v go to the tab on the row.
+  - d, k and C-k mark it for closing; C-d does the same and moves up.
+  - s marks it for saving; m marks it with >.
+  - u removes the marks of a row, U all of them; x does what the marks say.
+  - % makes the tab read-only or not; b moves it to the end of the list.
+  - T lists files only; S sorts by the column of the cursor, and again turns it round.
+  - g makes the list again without marks; q closes it.
+  - A row can have both marks.
+  - A tap on a name goes to its tab; on a narrow screen each tab is a row with buttons for the marks.
 - org-toggle-tags-groups :: C-c C-x q turns tag groups on or off. With groups on, a tag that names a group in a #+TAGS line such as [ work : office meeting ] also matches the tags in it when you search by tag (sparse tree, tags view).
 - copy-to-register :: C-x r s asks for a register (one letter or digit) and puts the region in it; with C-u the region is cut.
 - copy-rectangle-to-register :: C-x r r puts the rectangle in a register; with C-u it is cut.
@@ -642,7 +753,11 @@ Emacs's own keys, in the Text view.
 - switch-to-buffer :: C-x b asks for a tab by name, with completion; RET takes the default, the tab you were on. A tap on the file name in the mode line, or C-x b on the god-mode pad, does the same.
 - kill-buffer :: C-x k closes a tab by name; RET closes the current one, and unsaved changes are asked about.
 - diff-buffer-with-file :: M-x asks "Buffer (default NAME): " (empty is the current tab) and opens the read-only ~*Diff*~ tab with that buffer against its saved file, the same tab the ~d~ answer of Save some buffers opens (a tab with no file says so).
-- vc-diff :: C-x v = shows a file in the GitHub repository against the latest commit of its branch in the read-only ~*vc-diff*~ tab, in the form git prints. If the tab has unsaved edits it asks whether to save first; the diff is of the saved file. With C-u it shows the file's commits in two lists to tap, Older revision and then Newer revision: each row has the date and time, the lines it changed, its age, the short id and the commit message (not shown when it is the one Serita wrote itself), the newest is marked, and the newer list starts with Current source (the saved file). Show more lists older commits. "Other revision (branch, tag or commit id)..." at the end of a list asks for one by name instead (~HEAD~, a branch, a tag or an id; an empty newer revision is the saved file). "No changes between A and B" when they are equal, "Not a valid revision range" for an empty older revision with a newer one, and a "Failed (status 128)" error for an unknown revision. A file on other storage says "File is not under version control".
+- vc-diff :: C-x v = shows a file in the GitHub repository against the latest commit of its branch in the read-only ~*vc-diff*~ tab, in the form git prints.
+  - If the tab has unsaved edits it asks whether to save first; the diff is of the saved file.
+  - With C-u it shows the file's commits in two lists to tap, Older revision and then Newer revision: each row has the date and time, the lines it changed, its age, the short id and the commit message (not shown when it is the one Serita wrote itself), the newest is marked, and the newer list starts with Current source (the saved file).
+  - Show more lists older commits. "Other revision (branch, tag or commit id)..." at the end of a list asks for one by name instead (~HEAD~, a branch, a tag or an id; an empty newer revision is the saved file). "No changes between A and B" when they are equal, "Not a valid revision range" for an empty older revision with a newer one, and a "Failed (status 128)" error for an unknown revision.
+  - A file on other storage says "File is not under version control".
 - save-some-buffers :: C-x s asks about each unsaved tab.
 - kill-line :: cuts from the cursor to the end of the line.
 - org-kill-line :: the command C-k is bound to in an Org buffer; it does what kill-line does here.
@@ -725,18 +840,23 @@ Emacs's own keys, in the Text view.
 - keyboard-quit :: stops what is in progress: a prompt, a prefix or a selection.
 
 * Prefix arguments and M-x
-In the minibuffer, the field of Find, M-x and the other one-line questions, C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/ (undo), C-q and C-u with a number edit the text of the field as they do in the Text view, and share its kill ring.
+In the minibuffer, the field of Find, M-x and the other one-line questions, C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/ (undo), C-q and C-u with a number edit the text of the field as they do in the Emacs view, and share its kill ring.
 - universal-argument :: begins a prefix argument; each C-u multiplies by four, and digits give a number.
 - negative-argument :: makes the prefix argument negative.
 - digit-argument :: adds a digit to the prefix argument (C-0 to C-9).
 - execute-extended-command :: asks for a command by name, with completion.
 
 * God-mode
-- god-mode :: Esc or the g button turns it on and off. A plain key is Control (~c t~ is C-c C-t), ~g~ puts Meta on the next key (~g x~ is M-x), ~G~ is Control and Meta, SPC switches literal mode (~c SPC a a~ is C-c a a), and arrows, Tab and Return are never controlled. A card under the top bar lists the keys that can come next and a tap sends one; Esc cancels a half-typed sequence. ~/~ is undo and ~f /~ is redo. A search or a question reads its keys the same way: ~s SPC foo SPC s RET~ searches for foo and goes to the second match, and the pad's space key types a space. After a prefix it is SPC: x r and the space key is C-x r SPC.
+- god-mode :: Esc or the g button turns it on and off.
+  - A plain key is Control (~c t~ is C-c C-t), ~g~ puts Meta on the next key (~g x~ is M-x), ~G~ is Control and Meta, SPC switches literal mode (~c SPC a a~ is C-c a a), and arrows, Tab and Return are never controlled.
+  - A card under the top bar lists the keys that can come next and a tap sends one; Esc cancels a half-typed sequence.
+  - ~/~ is undo and ~f /~ is redo.
+  - A search or a question reads its keys the same way: ~s SPC foo SPC s RET~ searches for foo and goes to the second match, and the pad's space key types a space.
+  - After a prefix it is SPC: x r and the space key is C-x r SPC.
 - describe-mode :: ~C-h m~ opens Info.
 
 * Modes
-A file opens in the mode its name gives: .org is Org, .txt, .text and README are text, .el and .emacs are Emacs Lisp, and every other name is fundamental (plain text). A first line such as # -*- mode: text -*- overrides the name, as in Emacs; a mode Serita does not have is ignored. A buffer with no file is Org. Org buffers have the Outline and Text views; the other modes have the Text view only, with no folding, no Org highlighting and no Org keys (they answer "is undefined", as in Emacs).
+A file opens in the mode its name gives: .org is Org, .txt, .text and README are text, .el and .emacs are Emacs Lisp, and every other name is fundamental (plain text). A first line such as # -*- mode: text -*- overrides the name, as in Emacs; a mode Serita does not have is ignored. A buffer with no file is Org. Org buffers have the Outline and Emacs views; the other modes have the Emacs view only, with no folding, no Org highlighting and no Org keys (they answer "is undefined", as in Emacs).
 - org-mode :: makes the buffer an Org buffer; the text and the undo history stay.
 - text-mode :: makes the buffer plain text.
 - fundamental-mode :: makes the buffer plain text with no mode-specific keys.
@@ -748,7 +868,10 @@ A file opens in the mode its name gives: .org is Org, .txt, .text and README are
 - end-of-defun :: C-M-e moves to the end of the defun at or after the cursor.
 - mark-defun :: C-M-h selects the defun around the cursor (in an Org buffer, the element and the blank line before it). In an Org buffer a number takes in that many, and a negative one the elements before.
 - indent-pp-sexp :: C-M-q indents every line after the first of the expression after point (Emacs Lisp buffers).
-- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40. With a region it comments the lines (or uncomments them when they are all comments), and C-u M-; uncomments. In an Org buffer it opens a "# " line above, fills a blank line with "# ", goes to the text of a comment, and on a heading toggles COMMENT; in an Emacs Lisp source block it does what it does in Emacs Lisp. Text and plain buffers say there is no comment syntax.
+- comment-dwim :: M-; in an Emacs Lisp buffer starts a comment: ";; " on a blank line, ";" in column 40 after code, or moves the comment already there to column 40.
+  - With a region it comments the lines (or uncomments them when they are all comments), and C-u M-; uncomments.
+  - In an Org buffer it opens a "# " line above, fills a blank line with "# ", goes to the text of a comment, and on a heading toggles COMMENT; in an Emacs Lisp source block it does what it does in Emacs Lisp.
+  - Text and plain buffers say there is no comment syntax.
 - transpose-sexps :: C-M-t swaps the expression before point with the one after it (outside Org).
 In an Emacs Lisp buffer TAB indents the line as Lisp (forms line up under their first argument, a body is indented two, tab characters fill the indentation) and highlights the code as Emacs does; RET starts the new line indented; DEL on a tab turns it into spaces and deletes one column.
 In the plain modes TAB lines up with the next word on the line above, or goes to the next tab stop (tab characters, width 8), and RET starts a line indented like the one above; C-j starts one with no indentation.
@@ -757,7 +880,7 @@ In the plain modes TAB lines up with the next word on the line above, or goes to
 - info :: opens the Info reader at the Serita Guide. [[info:info#Starting][The reader's manual]] says how it works.
 - describe-function :: asks for a command by name and shows its entry in the Help tab.
 - describe-variable :: asks for a variable by name or by words of what it does, with its value beside each name, and shows its entry in the Help tab with the value and who set it.
-- describe-key :: waits for a key and shows the entry of the command it runs; a key can also be typed in Emacs notation, such as C-c C-s (c- and m- count as C- and M-), and accepted with RET. In the Outline view the panel has Meta, Ctrl, Shift and Tab buttons: tap Ctrl, then a letter, and the field gets C-c. An unbound key is reported as undefined.
+- describe-key :: waits for a key and shows the entry of the command it runs; a key can also be typed in Emacs notation, such as C-c C-s (c- and m- count as C- and M-), and accepted with RET. In the Document view the panel has Meta, Ctrl, Shift and Tab buttons: tap Ctrl, then a letter, and the field gets C-c. An unbound key is reported as undefined.
 - apropos-command :: searches commands, then keys, then variables, for the words you type.
 - read-only-mode :: toggles read-only for the buffer; the mode line shows %% when it is read-only. A file whose first line is # -*- buffer-read-only: t; -*- opens read-only.
 - org-export-dispatch :: exports to HTML, LaTeX, slides or plain text.

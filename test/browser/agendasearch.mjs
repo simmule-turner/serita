@@ -14,7 +14,7 @@ const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 await page.fill('#editor', '* Alpha heading\nbody foo\n* TODO Beta thing\n');
 await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('a.org'); await btn('Save').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.waitForTimeout(200);
 await page.evaluate(() => document.getElementById('editor').focus());
@@ -30,8 +30,8 @@ ok(await page.locator('.sheet.agenda mark').count() === 0, 'nothing is highlight
 await page.locator('.sheet.agenda .arow').first().click();
 await page.waitForTimeout(300);
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.selectionStart === 2 && e.value.slice(2, 7) === 'Alpha'; }), 'opening the result puts the cursor on the heading text');
-// In the Outline view a result opens in the Outline view: the view in use stays
-await page.click('#btn-view'); await btn('Outline').click();
+// In the Document view a result opens in the Document view: the view in use stays
+await page.click('#btn-view'); await btn('Document').click();
 await page.click('#btn-view'); await btn('Agenda').click();
 await page.locator('.sheet.agenda .abar button', { hasText: 'Views' }).click();
 await btn('Search').click(); await page.waitForTimeout(200);
@@ -39,7 +39,7 @@ await page.keyboard.type('body foo'); await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 await page.locator('.sheet.agenda .arow').first().click();
 await page.waitForTimeout(300);
-ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'a result opened from the Outline view stays in the Outline view');
+ok((await page.locator('#outline').isVisible()) && !(await page.locator('#editor').isVisible()), 'a result opened from the Document view stays in the Document view');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

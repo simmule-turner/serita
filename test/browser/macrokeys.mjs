@@ -1,4 +1,4 @@
-// Keyboard macros key by key against Emacs 30.1 (conformance 0.1.266): each case of test/fixtures/macro-keys.json is typed into the Text view of headless Chrome, and the text, the cursor, whether
+// Keyboard macros key by key against Emacs 30.1 (conformance 0.1.266): each case of test/fixtures/macro-keys.json is typed into the Emacs view of headless Chrome, and the text, the cursor, whether
 // a macro is still being defined, the last macro, the counter and the ring are compared with what the same keys left in a terminal Emacs.
 // node test/browser/macrokeys.mjs [case or group ...]; --share 2/4 runs the second of four shares.
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ async function run(c) {
     await ctx.route('**/app/main.js*', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: await r.text() + INSIDE }); });
     const page = await ctx.newPage(); page.setDefaultTimeout(6000);
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-    await ctx.addInitScript(() => { localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+    await ctx.addInitScript(() => { localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
     await page.goto(`${base}/`); await page.waitForSelector('.tab.current'); await page.waitForFunction(() => window.__s);
     await page.evaluate(([t, l, k]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); const o = t.split('\n').slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + k; e.setSelectionRange(o, o); }, [c.input, c.line, c.col]);
     for (const k of c.keys.split(' ')) {

@@ -1,4 +1,4 @@
-// Reading every table of a large file in turn (what the Outline view does) must not split the whole file for each table.
+// Reading every table of a large file in turn (what the Document view does) must not split the whole file for each table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tableView } from '../core/table.js';

@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}replacekeys: ${m}`
 const page = await (await browser.newContext({ viewport: { width: 390, height: 800 }, godStays: true })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const text = () => page.inputValue('#editor');
 const msg = () => page.locator('#message').textContent();

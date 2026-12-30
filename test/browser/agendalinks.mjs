@@ -9,7 +9,7 @@ page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 const doc = '* TODO One\nsee [[*Goal][the goal]]\n* TODO Two\n[[*Goal]] and [[#cid][by id]] here\n* TODO Three\nno links\n* TODO Four [[elisp:(+ 1 2)][sum]]\n* TODO Five\n[[https://example.org/x][web]]\n* TODO Six\n[[bbdb:who][person]]\n* TODO Seven\n[[file:other.org::*Deep]]\n* TODO Eight\n** Child\n[[*Goal]]\n* TODO Nine\n:PROPERTIES:\n:SITE: https://example.org/prop\n:END:\n- see [[*Goal][the goal]] and [[bbdb:who][person]] or [[https://example.org/y][web]]\n#+begin_src sh\n[[ -f x ]]\n#+end_src\n** Below\n[[#cid]]\n* Goal\ntext\n* Named\n:PROPERTIES:\n:CUSTOM_ID: cid\n:END:\nend\n';
 await page.addInitScript(() => {
-  if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:home.org")' }));
+  if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:home.org")' }));
   window.opened = []; window.open = (u) => { window.opened.push(u); return {}; };
 });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');

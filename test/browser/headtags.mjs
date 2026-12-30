@@ -7,7 +7,7 @@ const ok = (good, what, got = '') => { if (!good) failed++; console.log(`${good 
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const line = (title) => `* ${title}${' '.repeat(77 - 2 - title.length - 5)}:tag:`;

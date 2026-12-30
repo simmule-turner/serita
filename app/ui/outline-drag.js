@@ -1,4 +1,4 @@
-// Dragging a heading by its grip in the Outline view. A blue line snaps between headings; moving sideways steps through the levels
+// Dragging a heading by its grip in the Document view. A blue line snaps between headings; moving sideways steps through the levels
 // that fit there (rightward is deeper) and a tag names the result. Letting go outside the outline or pressing Escape cancels.
 // The places and levels come from the core (dragheading.js); this file reads the screen and draws the line.
 

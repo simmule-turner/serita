@@ -1,4 +1,4 @@
-// 0.17.37 in headless Chrome: god-mode shows where you are (the cursor line in Text, the current heading in Outline, moved by C-n and C-p), narrowing in the Outline view, and no pinch-zoom.
+// 0.17.37 in headless Chrome: god-mode shows where you are (the cursor line in Text, the current heading in Document, moved by C-n and C-p), narrowing in the Document view, and no pinch-zoom.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -12,7 +12,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const set = (text, offset) => page.evaluate(([t, o]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(o, o); }, [text, offset]);
 const buffer = () => page.evaluate(() => document.getElementById('editor').value);
 const visible = (id) => page.locator(id).isVisible();
@@ -24,7 +24,7 @@ ok(await page.evaluate(() => { const e = new WheelEvent('wheel', { ctrlKey: true
 
 await set('* One\nbody one\n* Two\nbody two\n** Child\n* Three\n', 8);
 await page.keyboard.press('Escape');
-ok(await visible('#godline'), 'god-mode tints the line of the cursor in the Text view');
+ok(await visible('#godline'), 'god-mode tints the line of the cursor in the Emacs view');
 const top1 = await page.evaluate(() => document.getElementById('godline').style.top);
 await page.keyboard.press('n');
 await page.waitForTimeout(100);
@@ -42,12 +42,12 @@ ok(wrapped.h >= wrapped.lh * 3, 'the tint of a wrapped line covers every row of 
 await page.keyboard.press('Escape');
 await set('* One\nbody one\n* Two\nbody two\n** Child\nchild text\n* Three\n| a | b |\n|---+---|\n| c | d |\nafter\n', 8);
 
-// Outline view
+// Document view
 await page.evaluate(() => document.getElementById('btn-view').click());
-const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+const view = page.locator('.sheet').getByRole('button', { name: /Document/ });
 if (await view.count()) await view.first().click();
 await page.click('#godbtn');
-ok(await page.locator('.ol-head.godcur').count() === 1, 'one heading is the current one in the Outline view');
+ok(await page.locator('.ol-head.godcur').count() === 1, 'one heading is the current one in the Document view');
 await page.keyboard.press('n');
 ok(await page.locator('.ol-line.godcur').count() === 1 && /body one/.test(await page.locator('.ol-line.godcur').textContent()), 'C-n steps into the body under the heading');
 await page.keyboard.press('n');
@@ -59,11 +59,11 @@ ok(/TODO/.test(await page.locator('.ol-head.godcur').textContent()), 'c t change
 await page.keyboard.press('p'); await page.keyboard.press('p');
 ok((await page.locator('.ol-head.godcur .title').textContent()).trim() === 'One', 'C-p moves back through the body');
 
-// Narrowing in the Outline view: x n s narrows to the current heading, x n w widens.
+// Narrowing in the Document view: x n s narrows to the current heading, x n w widens.
 await page.keyboard.press('n'); await page.keyboard.press('n');
 await page.keyboard.press('x'); await page.keyboard.press('n'); await page.keyboard.press('s');
 await page.waitForTimeout(150);
-ok(await page.locator('.ol-head').count() === 2 && !/One|Three/.test(await page.locator('#outline').textContent()), 'x n s narrows the Outline view to the current subtree');
+ok(await page.locator('.ol-head').count() === 2 && !/One|Three/.test(await page.locator('#outline').textContent()), 'x n s narrows the Document view to the current subtree');
 ok(/Narrow/.test(await page.locator('#modeline').textContent().catch(() => '') || await page.evaluate(() => document.body.textContent)), 'the mode line says Narrow');
 await page.keyboard.press('x'); await page.keyboard.press('n'); await page.keyboard.press('w');
 await page.waitForTimeout(150);
@@ -108,12 +108,12 @@ ok((await page.locator('td.godcell').textContent()).trim() === '' && !(await vis
 for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
 ok(await page.locator('.ol-table.godtable').count() === 0, 'Down from the last row leaves the table');
 
-// Find stays in the Outline view and marks the match.
+// Find stays in the Document view and marks the match.
 await page.keyboard.press('Escape');
 await page.click('#btn-find');
 await page.keyboard.type('body t');
 await page.waitForTimeout(200);
-ok(await visible('#outline') && await page.locator('#outline mark.find').count() === 1, 'Find stays in the Outline view and marks the match');
+ok(await visible('#outline') && await page.locator('#outline mark.find').count() === 1, 'Find stays in the Document view and marks the match');
 ok((await page.locator('#outline mark.find').textContent()) === 'body t', 'the marked words are the match');
 await page.keyboard.press('Escape');
 ok(await page.locator('#outline mark.find').count() === 0, 'the mark goes when the search ends');

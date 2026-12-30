@@ -1,7 +1,7 @@
 #+TITLE: First steps
 # CC0 1.0: public domain. Nine short steps by touch.
 
-You are in the Outline view: headings are rows you can tap. If you see stars in front of them instead, tap View (the eye at the top), then Outline.
+You are in the Document view: headings are rows you can tap. If you see stars in front of them instead, tap View (the eye at the top), then Document.
 
 * Steps [0/9]
 Tap a step's box when you have done it.

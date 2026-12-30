@@ -17,7 +17,7 @@ const init = `(add-hook 'org-export-before-processing-functions
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 await page.evaluate(async (texts) => {
   await new Promise((res, rej) => { const r = indexedDB.open('serita-local', 1); r.onsuccess = () => { const t = r.result.transaction('files', 'readwrite'); for (const [n, text] of Object.entries(texts)) t.objectStore('files').put({ text, version: 'v1' }, n); t.oncomplete = () => { r.result.close(); res(); }; t.onerror = rej; }; r.onerror = rej; });
-  localStorage.setItem('serita.settings', JSON.stringify({ 'serita-init-file': 'local:init.el', 'view.emacsKeys': 'true', 'org-confirm-babel-evaluate': 'nil', 'org-agenda-files': '("local:one.org" "local:two.org")' }));
+  localStorage.setItem('serita.settings', JSON.stringify({ 'serita-init-file': 'local:init.el', 'org-confirm-babel-evaluate': 'nil', 'org-agenda-files': '("local:one.org" "local:two.org")' }));
 }, { 'init.el': init, 'one.org': '* TODO Aaa :x:\n** Bbb\n', 'two.org': '* Ccc\n* TODO Ddd :x:\n', 'list.org': '* Red\n* Blue\n', 'inbox.org': '* Inbox\n' });
 await page.reload();
 await b('Run').click();

@@ -16,7 +16,7 @@ const tool = (name) => page.locator('#tools').getByRole('button', { name });
 const value = () => page.locator('#editor').inputValue();
 const msg = () => page.locator('#message').textContent();
 
-ok((await page.locator('#tools button').count()) === 8, 'the row has eight buttons in the Text view');
+ok((await page.locator('#tools button').count()) === 8, 'the row has eight buttons in the Emacs view');
 await page.fill('#editor', 'one\ntwo\nthree\n');
 await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(5, 5); });
 
@@ -42,7 +42,7 @@ ok((await value()) === 'one\ntwo\ntwo\nthree\n', 'Move line up swaps equal lines
 await tool('Lines and text').click(); await btn(/Delete line/).click();
 ok((await value()) === 'one\ntwo\nthree\n', 'Delete line removes the line');
 await tool('Lines and text').click(); await btn(/Go to line/).click();
-await page.locator('#findbar input').fill('3'); // the Text view asks in the minibuffer
+await page.locator('#findbar input').fill('3'); // the Emacs view asks in the minibuffer
 await page.keyboard.press('Enter');
 ok((await page.evaluate(() => document.getElementById('editor').selectionStart)) === 8, 'Go to line puts the cursor at the start of line 3');
 
@@ -69,16 +69,16 @@ await page.locator('.sheet').getByLabel('Dismiss').click();
 ok((await page.evaluate(() => document.activeElement.id)) === 'editor', 'closing it leaves the focus in the text');
 await page.setViewportSize({ width: 390, height: 800 });
 
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Text view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
-ok(await page.locator('#tools').isHidden(), 'the Text view tool row can be hidden');
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Text view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Emacs view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+ok(await page.locator('#tools').isHidden(), 'the Emacs view tool row can be hidden');
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Emacs view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 ok(await page.locator('#tools').isVisible(), 'and shown again');
 
-await page.click('#btn-view'); await btn('Outline').click();
-ok(await page.locator('#tools').isHidden(), 'the Outline view has no tool row until it is turned on');
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Outline view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
-ok(!(await page.locator('#tools').textContent()).includes('null'), 'no stray text in the Outline row');
-ok((await page.locator('#tools button').count()) === 5, 'the Outline view keeps Undo, Redo, the two size buttons and Narrow');
+await page.click('#btn-view'); await btn('Document').click();
+ok(await page.locator('#tools').isHidden(), 'the Document view has no tool row until it is turned on');
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/^Appearance/).click(); await btn(/Tool row in the Document view/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+ok(!(await page.locator('#tools').textContent()).includes('null'), 'no stray text in the Document row');
+ok((await page.locator('#tools button').count()) === 5, 'the Document view keeps Undo, Redo, the two size buttons and Narrow');
 
 ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 await close();

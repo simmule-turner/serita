@@ -16,7 +16,7 @@ Planned work only. Phase order is in SPEC.md section 12.
 - Reminders on an iPhone arrived only while the PWA was open and in front (tested 2026-12-23). A web page cannot schedule a notification for a closed app without a push server; the Swift shell (Phase 9) can.
 
 * Later: screen and views
-- Large files in the Text view: a 50,000-line file takes about 0.9 s an edit, about half of it the browser's own text-area layout. The Outline view opens and redraws in about 1.3 s because the browser skips the off-screen blocks.
+- Large files in the Emacs view: a 50,000-line file takes about 0.9 s an edit, about half of it the browser's own text-area layout. The Document view opens and redraws in about 1.3 s because the browser skips the off-screen blocks.
 - Search: C-s with the context of the view.
 
 * Later: editing

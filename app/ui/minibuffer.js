@@ -1,7 +1,7 @@
 // The minibuffer: one line at the bottom of the screen where Emacs asks its questions. A field with the prompt inside it, buttons
 // on the right, and a short list of completions that sits above the god-mode pad. Find and every other one-line question use it.
 // Keys in the field: RET accepts, C-g or Escape cancels, TAB completes, up and down choose a completion, M-p and M-n go through
-// earlier answers. With Emacs keys on, the editing keys of the Text view (C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/, C-q and C-u)
+// earlier answers. The editing keys of the Emacs view (C-a, C-e, C-f, C-b, M-f, M-b, C-d, C-k, M-d, M-DEL, C-y, M-y, C-w, M-w, C-t, M-t, M-u, M-l, M-c, C-SPC, C-/, C-q and C-u)
 // work in the field too.
 
 import { h } from './dom.js';

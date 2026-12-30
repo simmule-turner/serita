@@ -1,5 +1,5 @@
 // Emacs's editing keys in a one-line field (the minibuffer): in Emacs the minibuffer has no keys of its own for these, so the global
-// ones work there. The editing itself is core/wordedit.js, the same as in the Text view, and the kill ring is shared with it.
+// ones work there. The editing itself is core/wordedit.js, the same as in the Emacs view, and the kill ring is shared with it.
 import { chordOf } from './keys.js';
 import { deleteChar, killLines, killWord, transposeChars, transposeWords, caseWords } from '../../core/wordedit.js';
 import { forwardWord, backwardWord } from '../../core/motion.js';
@@ -8,10 +8,10 @@ const MODIFIERS = new Set(['Control', 'Alt', 'Meta', 'Shift', 'AltGraph', 'CapsL
 const NO_REGION = 'The mark is not set now, so there is no region';
 
 /**
- * @param {{ killRing: { kill: Function, get: Function, size: Function }, enabled: () => boolean, say: (text: string) => void, beep: () => void }} deps
+ * @param {{ killRing: { kill: Function, get: Function, size: Function }, say: (text: string) => void, beep: () => void }} deps
  * @returns {(e: KeyboardEvent, input: HTMLInputElement) => boolean} true when the key was an editing key and has been dealt with
  */
-export function createFieldKeys({ killRing, enabled, say, beep }) {
+export function createFieldKeys({ killRing, say, beep }) {
   const states = new WeakMap();
   const stateOf = (input) => { if (!states.has(input)) states.set(input, { mark: null, lastKill: false, wasKill: false, yank: null, wasYank: false, undo: [], undoAt: null, active: false, prefix: false, typing: false, arg: null, quote: null }); return states.get(input); };
 
@@ -75,7 +75,7 @@ export function createFieldKeys({ killRing, enabled, say, beep }) {
   }
 
   function handle(e, input) {
-    if (MODIFIERS.has(e.key) || !enabled()) return false;
+    if (MODIFIERS.has(e.key)) return false;
     const st = stateOf(input);
     const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
     const letter = !e.ctrlKey && !e.altKey && !e.metaKey && [...e.key].length === 1;
@@ -94,12 +94,12 @@ export function createFieldKeys({ killRing, enabled, say, beep }) {
     return once(e, input, chord);
   }
   /** Whether the field is in the middle of C-q or C-u, so the next key belongs to it. */
-  handle.waiting = (input) => { const st = states.get(input); return !!st && enabled() && (st.quote !== null || st.arg !== null || st.prefix); };
+  handle.waiting = (input) => { const st = states.get(input); return !!st && (st.quote !== null || st.arg !== null || st.prefix); };
   /** Whether C-q waits for the character to type. */
-  handle.quoting = (input) => enabled() && (states.get(input)?.quote ?? null) !== null;
+  handle.quoting = (input) => (states.get(input)?.quote ?? null) !== null;
   /** Whether C-x waits for its second key, and whether C-u waits for more of its number. */
-  handle.prefixed = (input) => enabled() && !!states.get(input)?.prefix;
-  handle.counting = (input) => enabled() && (states.get(input)?.arg ?? null) !== null;
+  handle.prefixed = (input) => !!states.get(input)?.prefix;
+  handle.counting = (input) => (states.get(input)?.arg ?? null) !== null;
   /** The C-u typed in the field, for a command that runs outside it: null, { list: n } or { num: n }. It is used up. */
   handle.takeArg = (input) => { const st = states.get(input); const a = st?.arg ?? null; if (a) st.arg = null; return a === null ? null : a.digits === '' && a.sign > 0 ? { list: a.n } : { num: a.n * a.sign }; };
   return handle;

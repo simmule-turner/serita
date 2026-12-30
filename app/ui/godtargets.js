@@ -5,15 +5,15 @@
 //   keys      the table of keys (chord to command) that the card of next keys and the label of the last key read
 //   arrow     an arrow with no sequence pending ('<up>', '<down>', '<left>', '<right>')
 //   chord     one chord from god-mode; a sequence is left pending in the target's keymap
-//   enter     god-mode was turned on: the view takes what it needs (the Text view takes the focus)
+//   enter     god-mode was turned on: the view takes what it needs (the Emacs view takes the focus)
 //   paint     tint what god-mode is acting on while it is on, and clear it otherwise
-//   head      the line the Outline view's god-mode cursor is on, or null
+//   head      the line the Document view's god-mode cursor is on, or null
 
 import { INFO_KEYS } from '../../core/info.js';
 
 const ARROW_KEYS = { '<up>': 'ArrowUp', '<down>': 'ArrowDown', '<left>': 'ArrowLeft', '<right>': 'ArrowRight' };
 
-/** The Text view: keys go to the editor, the line of the cursor is tinted. */
+/** The Emacs view: keys go to the editor, the line of the cursor is tinted. */
 export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusPoint, focusEditor, pressKey, runChord, invoke, inTable, active }) {
   return {
     id: 'text', keys,
@@ -56,7 +56,7 @@ export function createTextTarget({ keys, keymap, editor, mirror, tint, h, focusP
 }
 
 /**
- * The Outline view: a row on screen is current (a heading, a line of text, a list item or a table row). Up and Down (C-n and C-p) step through the rows
+ * The Document view: a row on screen is current (a heading, a line of text, a list item or a table row). Up and Down (C-n and C-p) step through the rows
  * on screen, so folded text is skipped; in a table Left and Right step along the row; on a heading they fold and unfold by a level. Return does what a
  * tap on the row does.
  */

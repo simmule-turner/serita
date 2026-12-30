@@ -67,7 +67,7 @@ Exported with that line, the table below is headed /Tableau 1 :/ and the content
 Plain text in ASCII has no letters for Russian or Japanese, so those exports use the English words; choose UTF-8 on the Export sheet for them.
 
 * Symbols
-A name after a backslash is a symbol in every format: \alpha \rarr \beta, 20 \deg{}C, \copy 2026. Put ~{}~ after the name when a letter follows it. With Show scripts and entities on (Settings, Appearance), the Outline view draws them too.
+A name after a backslash is a symbol in every format: \alpha \rarr \beta, 20 \deg{}C, \copy 2026. Put ~{}~ after the name when a letter follows it. With Show scripts and entities on (Settings, Appearance), the Document view draws them too.
 
 |---------------------+---------+-----------------|
 | Write               | Page    | ASCII           |

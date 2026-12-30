@@ -16,7 +16,7 @@ await page.click('#btn-files'); await btn('Save as').click(); await page.locator
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
 await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}');
-  s['view.emacsKeys'] = 'true';
+ 
   s['org-agenda-files'] = '("blk.org")';
   s['org-agenda-custom-commands'] = `(setq org-agenda-custom-commands '(("n" "Next and todo" ((todo "NEXT" ((org-agenda-overriding-header "Up next") (org-agenda-todo-keyword-format "%s:") (org-agenda-remove-tags t))) (todo "TODO" ((org-agenda-overriding-header "Later")))))))`;
   localStorage.setItem('serita.settings', JSON.stringify(s));

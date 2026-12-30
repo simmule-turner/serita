@@ -42,7 +42,7 @@ export function createKeymap(bindings, extra = () => null) {
   };
 }
 
-/** The keys the Text view answers to, and what each does (the commands are in app/main.js). */
+/** The keys the Emacs view answers to, and what each does (the commands are in app/main.js). */
 export const TEXT_KEYS = Object.freeze({
   'C-u': 'universal-argument',
   'C--': 'negative-argument', 'M--': 'negative-argument',

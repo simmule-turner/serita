@@ -7,7 +7,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}buflist: ${m}`); i
 const errors = [];
 const page = await (await browser.newContext({ viewport: { width: 390, height: 700 } })).newPage();
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const top = () => page.locator('#layer .sheet').last();
@@ -79,7 +79,7 @@ await page.setViewportSize({ width: 900, height: 700 }); await wait();
 ok((await line()).same && /\(default /.test((await line()).prompt) && (await line()).gray === '', 'a wide screen shows the prompt as Emacs writes it');
 await page.setViewportSize({ width: 390, height: 700 });
 await page.keyboard.press('Escape'); await wait();
-for (const view of ['Text', 'Outline']) {
+for (const view of ['Emacs', 'Document']) {
   await page.click('#btn-view'); await top().getByRole('button', { name: new RegExp(`^${view}`) }).click(); await wait();
   await page.click('#godbtn'); await wait();
   await page.locator('#godpad').getByRole('button', { name: 'Switch buffer (C-x b)' }).click(); await wait();
@@ -89,7 +89,7 @@ for (const view of ['Text', 'Outline']) {
 }
 
 // --- the tool row
-await page.click('#btn-view'); await top().getByRole('button', { name: /^Text/ }).click(); await wait();
+await page.click('#btn-view'); await top().getByRole('button', { name: /^Emacs/ }).click(); await wait();
 for (const width of [320, 340, 360, 375, 390]) {
   await page.setViewportSize({ width, height: 700 }); await wait();
   const b = await page.evaluate(() => [...document.querySelectorAll('#tools button')].map((x) => { const r = x.getBoundingClientRect(); return { x: r.x, right: r.right, over: x.scrollWidth > x.clientWidth + 1 }; }));

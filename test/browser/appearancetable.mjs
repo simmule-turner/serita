@@ -13,7 +13,7 @@ const sheet = page.locator('.sheet');
 const btn = (name) => sheet.getByRole('button', { name, exact: true });
 const px = (sel) => page.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize), sel);
 await page.fill('#editor', '* TODO Plan the review :work:\nbody\n| a | b |\n| c | d |\n');
-await page.click('#btn-view'); await btn('Outline').click();
+await page.click('#btn-view'); await btn('Document').click();
 ok((await px('#outline .ol-head .title')) === 16, 'a heading is 16px at the default text size');
 await page.click('#btn-menu'); await btn('Settings').click(); await sheet.getByRole('button', { name: /Appearance/ }).click();
 ok((await sheet.textContent()).includes('6 to 32.'), 'the Font size hint says 6 to 32');

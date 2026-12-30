@@ -18,7 +18,7 @@ export function createAttach(ctx) {
   const { h } = ctx;
   const cfg = () => attachConfig(ctx.setting);
   const store = () => ctx.storage;
-  /** Folders already looked up, by the key of the heading's ID or DIR: the storage name, for the sync lookups of the Outline view. */
+  /** Folders already looked up, by the key of the heading's ID or DIR: the storage name, for the sync lookups of the Document view. */
   const known = new Map();
   const counts = new Map();
 
@@ -238,7 +238,7 @@ export function createAttach(ctx) {
     if (!TEXT.test(name)) { ctx.message(`${name} is not a text file; use Open to view it`, true); return; }
     await ctx.visit(full);
   }
-  /** o: as org-file-apps does, a file Emacs edits opens in the app, in the Text view; an HTML page, a picture, a PDF and the rest go to the device. */
+  /** o: as org-file-apps does, a file Emacs edits opens in the app, in the Emacs view; an HTML page, a picture, a PDF and the rest go to the device. */
   const open = (full, name) => (TEXT.test(name) && !/\.html?$/i.test(name) ? inApp(full, name) : view(full, name));
 
   async function remove(line, one) {
@@ -478,7 +478,7 @@ export function createAttach(ctx) {
     await view(full, inside);
   }
 
-  /** The storage name of an attachment for the Outline view's pictures, from what is known; null while the folder is being looked up. */
+  /** The storage name of an attachment for the Document view's pictures, from what is known; null while the folder is being looked up. */
   function nameFor(line, name) {
     const inside = insideName(linkName(name).name);
     if (!inside) return null;

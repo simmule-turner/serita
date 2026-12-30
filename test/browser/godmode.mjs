@@ -1,4 +1,4 @@
-// God-mode in headless Chrome: Escape turns it on, a plain key is Control, the card lists what can follow and a tap sends a key; Outline view too.
+// God-mode in headless Chrome: Escape turns it on, a plain key is Control, the card lists what can follow and a tap sends a key; Document view too.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const set = (text, offset) => page.evaluate(([t, o]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(o, o); }, [text, offset]);
 const value = () => page.evaluate(() => document.getElementById('editor').value);
 const bar = () => page.locator('#message').textContent();
@@ -63,14 +63,14 @@ await page.waitForTimeout(400);
 ok(await visible('#findbar') && !(await visible('#godpad')), 'a question (M-x) puts the pad away');
 await page.keyboard.press('Escape');
 
-// Outline view: a command that needs a heading asks which.
+// Document view: a command that needs a heading asks which.
 await page.evaluate(() => document.getElementById('btn-view').click());
-const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+const view = page.locator('.sheet').getByRole('button', { name: /Document/ });
 if (await view.count()) await view.first().click();
 await page.click('#godbtn');
-ok(await on(), 'god-mode turns on in the Outline view');
+ok(await on(), 'god-mode turns on in the Document view');
 await page.keyboard.press('c'); await page.keyboard.press('t');
-ok(await visible('.sheet') || /Task|Other/.test(await page.locator('#outline').textContent()), 'c t in the Outline view runs the command (it asks which heading)');
+ok(await visible('.sheet') || /Task|Other/.test(await page.locator('#outline').textContent()), 'c t in the Document view runs the command (it asks which heading)');
 // With the on-screen keyboard open the page is shorter: the pad stays in view, and goes back to its place when the keyboard closes
 const full = page.viewportSize();
 const padBox = async () => page.locator('#godpad').boundingBox();

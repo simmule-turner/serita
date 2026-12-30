@@ -1,7 +1,7 @@
 // The outline of a document: its headings, which lines are hidden by folding, and how
 // visibility cycles. Folds are { [headline line number]: 'all' | 'body' }: 'all' hides everything
 // under the heading, 'body' hides only its own text and keeps its sub-headings.
-// Every view (Outline, Text) reads this one model; none keeps folding of its own.
+// Every view (Document, Emacs) reads this one model; none keeps folding of its own.
 
 import { indentColumns } from './flatindent.js';
 import { numberOf } from './editsettings.js';
@@ -350,6 +350,14 @@ const indentIn = lastText(function indentIn(text) {
   for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) {
     for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'indent') on = true; else if (w === 'noindent') on = false; }
   }
+  return on;
+});
+
+/** What #+STARTUP says about links: true for descriptivelinks, false for literallinks, null when it says nothing (the last one wins). */
+export const startupLinks = (text) => linksIn(settingsText(text));
+const linksIn = lastText(function linksIn(text) {
+  let on = null;
+  for (const m of text.matchAll(/^[ \t]*#\+STARTUP:[ \t]*(.*)$/gim)) for (const w of m[1].toLowerCase().split(/\s+/)) { if (w === 'descriptivelinks') on = true; else if (w === 'literallinks') on = false; }
   return on;
 });
 

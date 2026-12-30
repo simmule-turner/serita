@@ -13,7 +13,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click().catch(() => {});
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click().catch(() => {});
 await btn('Dismiss').click().catch(() => {});
 
 const rows = Array.from({ length: 300 }, (_, i) => (i % 5 === 0 ? `** [[github:x${i}.org][link number ${i}]] and more text that wraps around` : i % 9 === 0 ? '' : `line ${i} text`));
@@ -53,7 +53,7 @@ ok(shown.top > 1000 && shown.top >= shown.max - 60, `typing at the end scrolls t
 // a link row is drawn where its text is: the underlined span of the layer lies on the row of the text area
 await page.evaluate(() => { const e = document.getElementById('editor'); e.setSelectionRange(0, 0); document.getElementById('scroller').scrollTop = 0; });
 await page.waitForTimeout(200);
-const link = await page.evaluate(() => { const l = document.querySelector('#hl .tv-link'); return l ? { top: l.getBoundingClientRect().top, h: l.getBoundingClientRect().height } : null; });
+const link = await page.evaluate(() => { const l = document.querySelector('#hl .e-link'); return l ? { top: l.getBoundingClientRect().top, h: l.getBoundingClientRect().height } : null; });
 ok(link !== null, 'a link is drawn in the layer');
 
 // no wrap: the box scrolls sideways and the layer is as wide as the text

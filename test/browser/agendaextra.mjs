@@ -23,7 +23,7 @@ await saveAs('diary', 'Dec 24 Yearly thing\n');
 await saveAs('x.org', '* Area\n** TODO One\nSCHEDULED: <2026-12-24 Thu>\n:PROPERTIES:\n:Effort: 0:30\n:END:\nFirst line\nSecond line\n** TODO Two\nSCHEDULED: <2026-12-24 Thu>\n* TODO Three\nSCHEDULED: <2026-12-24 Thu>\n');
 await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}');
-  Object.assign(s, { 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("x.org")', 'org-agenda-span': "'day", 'diary-file': 'diary', 'org-agenda-include-diary': 't', 'org-use-speed-commands': 't' });
+  Object.assign(s, { 'view.mode': 'text', 'org-agenda-files': '("x.org")', 'org-agenda-span': "'day", 'diary-file': 'diary', 'org-agenda-include-diary': 't', 'org-use-speed-commands': 't' });
   localStorage.setItem('serita.settings', JSON.stringify(s));
 });
 await page.reload(); await page.waitForSelector('.tab.current');

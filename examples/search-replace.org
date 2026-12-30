@@ -44,7 +44,7 @@ Now edit this file without saving, then Files, Save some buffers:
 | C-h    | lists the keys              |
 |--------+-----------------------------|
 
-Answer d: a *Diff* tab opens, and the question stays while you scroll it. With Emacs keys on:
+Answer d: a *Diff* tab opens, and the question stays while you scroll it. In the Emacs view:
 |-----------+---------------------------------------|
 | In *Diff* | Does                                  |
 |-----------+---------------------------------------|

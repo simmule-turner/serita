@@ -7,7 +7,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /**
  * @param {{
  *   version: string, shell: string | null, agent: string, worker: string | null,
- *   started: Date, readyMs: number | null, theme: string, dark: boolean, view: string, emacsKeys: boolean,
+ *   started: Date, readyMs: number | null, theme: string, dark: boolean, view: string,
  *   capabilities: Record<string, { available: boolean, reason?: string }>,
  *   changed: string[], init: { files: { name: string }[], settings: number, at: number | null },
  *   storage: { files: number | string, github: string | null, webdav: string | null, unsent: number, online: boolean },
@@ -33,7 +33,6 @@ export function startupReport(o) {
   part('Available', ['clipboard', 'files', 'links', 'notify'].filter((c) => o.capabilities[c]).map((c) => [c, o.capabilities[c].available ? 'yes' : `no: ${o.capabilities[c].reason ?? 'not given'}`]));
   part('Settings', [
     ['changed', o.changed.length ? `${o.changed.length} (${[...o.changed].sort().join(', ')})` : 'none'],
-    ['Emacs keys', o.emacsKeys ? 'on' : 'off'],
     ['files open in', o.view],
     ['init file', o.init.files.length ? `${o.init.files.map((f) => f.name).join(', ')}: ${count(o.init.settings, 'setting')}${o.init.at ? `, read ${stamp(new Date(o.init.at))}` : ''}` : 'none'],
   ]);

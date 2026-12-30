@@ -1,4 +1,4 @@
-// Inline images in the Outline view, in headless Chrome: files come from the storage that holds the org file (a WebDAV server answered by the test).
+// Inline images in the Document view, in headless Chrome: files come from the storage that holds the org file (a WebDAV server answered by the test).
 import { start, showView } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -71,7 +71,7 @@ await page.waitForSelector('#outline img.ol-image');
 ok((await page.locator('#outline img').count()) === 5, 'remote images are drawn when that option is on');
 
 await settings({ 'view.mode': 'text', 'org-startup-with-inline-images': 't' });
-ok((await page.locator('#outline img:visible').count()) === 0 && (await page.inputValue('#editor')) === TEXT, 'the Text view stays as typed');
+ok((await page.locator('#outline img:visible').count()) === 0 && (await page.inputValue('#editor')) === TEXT.replace(/\[\[(?:[^\]]*\]\[)?([^\]]*)\]\]/g, '$1'), 'the Emacs view shows the links and no pictures');
 
 // the sheet stops above the message line
 await settings({ 'view.mode': 'outline' });

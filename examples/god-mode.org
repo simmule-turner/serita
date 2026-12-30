@@ -1,5 +1,5 @@
 #+TITLE: God-mode
-# CC0 1.0: public domain. Settings, Emacs keys must be on. Press Escape (or the g button) to turn god-mode on, Escape again to turn it off.
+# CC0 1.0: public domain. Press Escape (or the g button) to turn god-mode on, Escape again to turn it off.
 A plain key is Control (t is C-t), g puts Meta on the next key (g x is M-x), SPC switches literal mode (c SPC a a is C-c a a). A card under the top bar lists the keys that can come next; tap one to send it.
 * TODO Try the keys on this heading
 Put the cursor here, press Escape, then:
@@ -11,8 +11,8 @@ Put the cursor here, press Escape, then:
 - [ ] c SPC a a opens the Agenda; x s saves; h SPC m opens Help
 - [ ] s SPC heading SPC s RET searches for "heading" and goes to the second match; g x SPC org-agenda SPC RET runs a command by name
 - [ ] The pad's space key types a space; Settings, Appearance, Pad opacity lets the text show through the pad
-- [ ] The tinted line is where the cursor is; in the Outline view the tinted row is the one C-n, C-p and the Up and Down arrows move through (headings, text, list items, table rows), and c t acts on its heading
-- [ ] In the Outline view, Right on a heading unfolds one level and Left folds one level; Return does what a tap on the row does
+- [ ] The tinted line is where the cursor is; in the Document view the tinted row is the one C-n, C-p and the Up and Down arrows move through (headings, text, list items, table rows), and c t acts on its heading
+- [ ] In the Document view, Right on a heading unfolds one level and Left folds one level; Return does what a tap on the row does
 - [ ] x n s narrows to this subtree and x n w widens again, in either view
 - [ ] In an Info or Help tab (Info in the main menu) the g button and the pad work: one row is tinted, n and p (or Down and Up) move it, Right follows the link in the row, Left goes back, SPC ] is the next node, and the g button turns god-mode off
 * Another heading
@@ -20,14 +20,14 @@ Tab cycles the fold of the heading; Shift then Tab cycles the whole document.
 ** A child
 g Right demotes, g Left promotes.
 * A table to step through
-In the Outline view the whole table is outlined: Up and Down move by row, Left and Right by column, Return opens the current cell.
+In the Document view the whole table is outlined: Up and Down move by row, Left and Right by column, Return opens the current cell.
 | Item | Count |
 |------+-------|
 | Pens |     3 |
 | Ink  |     1 |
 
 * Files and tabs from the keyboard
-With Emacs keys on:
+In the Emacs view:
 |---------+-------------+---------------------------------|
 | Key     | In god-mode | Does                            |
 |---------+-------------+---------------------------------|
@@ -94,8 +94,8 @@ Turn god-mode on and move over these lines with the pad's arrows; the key at its
 #+end_src
 | a cell | another |
 
-* Folding and tables in the Outline view
-In the Outline view turn god-mode on and press Down to the =:PROPERTIES:= line below: Left folds the drawer and Right opens it again. The same keys fold a list item with a sublist. Then press Down onto a table row:
+* Folding and tables in the Document view
+In the Document view turn god-mode on and press Down to the =:PROPERTIES:= line below: Left folds the drawer and Right opens it again. The same keys fold a list item with a sublist. Then press Down onto a table row:
 
 - Left, Right, Tab :: move between cells.
 - c ` :: opens the cell in a box, as the pad's c` key does; Save or Cancel brings god-mode back.

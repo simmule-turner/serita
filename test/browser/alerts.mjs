@@ -30,7 +30,7 @@ await page.getByRole('button', { name: 'Run', exact: true }).click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Init file:'));
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 await page.evaluate(() => { window.__echo = []; new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) window.__echo.push(n.textContent); }).observe(document.getElementById('message'), { childList: true, characterData: true, subtree: true }); });
 const echoes = () => page.evaluate(() => window.__echo);
 const set = (text, from, to = from) => page.evaluate(([t, a, b]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(a, b); }, [text, from, to]);
@@ -67,7 +67,7 @@ const stamp = `<${soon.getFullYear()}-${p2(soon.getMonth() + 1)}-${p2(soon.getDa
 await set(`* Dentist :health:\nSCHEDULED: ${stamp}\n`, 3);
 await page.click('#btn-files'); await btn('Save as').click(); await sheet.getByLabel('File name').fill('appt.org'); await btn('Save').click();
 await page.waitForFunction(() => document.getElementById('message').textContent.startsWith('Wrote'));
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.waitForTimeout(200);
 await page.evaluate(() => document.getElementById('editor').focus());

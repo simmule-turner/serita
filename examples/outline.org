@@ -1,5 +1,5 @@
 #+TITLE: Outline and folding
-# CC0 1.0: public domain. Open this file, then try TAB on a heading, S-TAB anywhere, and the Outline view (View, Outline).
+# CC0 1.0: public domain. Open this file, then try TAB on a heading, S-TAB anywhere, and the Document view (View, Document).
 
 * Projects
 Headings start with stars; the more stars, the deeper the heading. TAB on a heading folds and unfolds it.
@@ -15,7 +15,7 @@ S-TAB cycles the whole buffer: overview, contents, show all.
 ** TODO Finish the book :books:
 ** DONE Return the library copy :books:
 * Notes
-C-c C-x C-w cuts the subtree at the cursor, C-c C-x M-w copies it, and C-c C-x C-y pastes it as a subtree. Cut this whole Notes heading, move to the start of Projects, and paste: Notes goes before it. C-u 2 before C-w takes two siblings. In the Outline view, tap a heading and use Cut subtree, Copy subtree and Paste subtree after.
+C-c C-x C-w cuts the subtree at the cursor, C-c C-x M-w copies it, and C-c C-x C-y pastes it as a subtree. Cut this whole Notes heading, move to the start of Projects, and paste: Notes goes before it. C-u 2 before C-w takes two siblings. In the Document view, tap a heading and use Cut subtree, Copy subtree and Paste subtree after.
 - A list item folds like a heading: TAB on it.
   - A child item
   - Another child
@@ -53,7 +53,7 @@ With Show inline images on, or the STARTUP line above in a file kept on GitHub o
 * Notes and logging
 C-c C-z on this heading asks for a note and files it under the heading as "Note taken on [time]". With org-log-done set to note in the settings file, finishing a TODO adds CLOSED: and a closing note.
 
-* Sheets in the Outline view
+* Sheets in the Document view
 Tap this heading's title for its sheet: Add note, Clock in and out, Archive, the ARCHIVE tag and more sit in two columns.
 - tap this item's text for the list sheet: Change bullet, New item below, Sort
 - [ ] tap the box to toggle it; the text opens the sheet
@@ -70,7 +70,7 @@ Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to th
 - M-TAB :: completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
 
 * Editing keys
-Turn on Emacs keys, then put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.
+In the Emacs view, put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.
 
 Press C-SPC, move the cursor, then C-w cuts what you passed over; M-w copies it, C-y pastes and M-y replaces the paste with the cut before it. M-h selects this whole paragraph.
 
@@ -103,7 +103,8 @@ A file that is not Org opens as plain text: attach a .txt file and open it with 
   indented line
 
 * Radio buttons and Emacs Lisp
-C-c C-x C-r on an item of the list below makes it the only checked one: try it on each item in turn.
+C-c C-x C-r on an item of the list below makes it the only checked one: try it on each item in turn. With the ATTR_ORG line, C-c C-c and a tap do the same.
+#+ATTR_ORG: :radio t
 - [ ] small
 - [ ] medium
 - [ ] large
@@ -115,14 +116,14 @@ M-x emacs-lisp-mode in a scratch buffer colors Lisp, and TAB and RET indent it: 
 (message text)))
 Select the lines of the form and press M-; to comment them out, and M-; again to bring them back; C-u M-; uncomments. With a region, M-q wraps each paragraph in it, and C-u M-q pads the lines to the full width. C-u 3 M-; with a region uses three semicolons in Emacs Lisp.
 
-* Narrowing and finding in the Outline view
+* Narrowing and finding in the Document view
 C-x n s shows only this subtree, and C-x n w brings the rest back; the mode line says Narrow meanwhile. By touch, swipe this heading from left to right to mark it and tap Narrow on the tool row, the two arrows pointing at a bar; the same button then widens.
 
-Find in the Outline view marks the matches in the rows: search for narrow and the word is marked here.
+Find in the Document view marks the matches in the rows: search for narrow and the word is marked here.
 * Marking a heading
 - [ ] Swipe a heading from left to right: a tinted bar marks it and stays. Swipe it again to clear the mark, or swipe another heading to move it. The mark is the row god-mode moves, and what Narrow and Menu, Commands act on.
 * Moving headings by dragging
-- [ ] In the Outline view, drag a heading by the grip ⠿ at its right: the blue line snaps between headings, moving sideways steps through the levels that fit, and the tag names the result. Switch the chip to Heading only to leave its children behind; Escape cancels
+- [ ] In the Document view, drag a heading by the grip ⠿ at its right: the blue line snaps between headings, moving sideways steps through the levels that fit, and the tag names the result. Switch the chip to Heading only to leave its children behind; Escape cancels
 
 * TODO Weekly chores
 SCHEDULED: <2026-12-14 Mon +1w>
@@ -133,7 +134,7 @@ SCHEDULED: <2026-12-14 Mon +1w>
 - [ ] Water the plants
 With org-checklist in Settings, Emacs, Org modules, marking this task DONE moves the date a week on and clears the boxes, ready for next time; a task without a repeater is cleared too when it is marked DONE. M-x org-reset-checkbox-state-subtree clears them any time.
 
-* Moving list items in the Outline view
+* Moving list items in the Document view
 - [ ] First item
 - [ ] Second item [0/1]
   - [X] A sub-item

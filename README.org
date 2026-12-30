@@ -5,7 +5,7 @@
 Serita is an Org-mode app for phones, tablets, Chromebooks and desktop browsers. It is MIT licensed and written from scratch. It reads and writes ordinary Org files and keeps what it does not understand exactly as written.
 
 * Use
-Serita is made for the phone first: tap a heading, a line, a table cell or a list item and a sheet offers what applies there. A keyboard works too, and the Text view answers to Emacs keys. This guide follows a day of use: open a file, edit it, find things, plan, capture, export, then set the app up. A section ends with an Example when the examples folder has one.
+Serita is made for the phone first: tap a heading, a line, a table cell or a list item and a sheet offers what applies there. A keyboard works too, and the Emacs view works as Emacs does. This guide follows a day of use: open a file, edit it, find things, plan, capture, export, then set the app up. A section ends with an Example when the examples folder has one.
 
 ** Getting started
 
@@ -14,7 +14,7 @@ Serita is made for the phone first: tap a heading, a line, a table cell or a lis
 3. Tap a heading's title to see what you can do with it. Tap a TODO word to change its state, a checkbox to toggle it, and the arrow at the left of a heading to fold it.
 4. Tap Save to write the tab to its file; Save as picks another place. Saving is manual.
 
-This is the Outline view. View switches to the Text view, which shows the raw Org text and answers to Emacs keys; your next files then open in the view you chose last. A new, empty file opens in the Text view, ready to type.
+This is the Document view. View switches to the Emacs view, which shows the file's own text and works as Emacs does; your next files then open in the view you chose last. A new, empty file opens in the Emacs view, ready to type.
 
 ~contents.org~, also under Sample documents, lists every example.
 
@@ -127,21 +127,21 @@ Example: ~contents.org~.
 A file is saved in the encoding it had: UTF-8, UTF-16, Latin-1 or Windows-1252, with its byte order mark and its Windows line endings. When you type a letter that a Latin-1 file cannot hold, such as €, Save asks whether to make it UTF-8. In a file that mixes both kinds of line endings, ~␍~ marks the Windows ones.
 
 ** Views
-View switches the tab between Outline and Text; both show the same document and the same folding. Each tab keeps its own view, cursor and scrolling, and a new tab opens in the view you chose last.
+View switches the tab between Document and Emacs; both show the same document and the same folding. Each tab keeps its own view, cursor and scrolling, and a new tab opens in the view you chose last.
 
-The Outline view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Text view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
+The Document view lists headings as a tree, indented two columns for each level and without stars (Hide leading stars and Indent files on open are for the Emacs view). The arrow at the left of a heading cycles its visibility, like TAB in Emacs: folded, children, whole subtree. Tap a TODO word to change its state, a checkbox to toggle it, and a heading's title for its actions.
 
-The Text view shows the raw Org text, with ~...~ after a folded heading. A file's ~#+STARTUP:~ line sets what is folded when it opens; without one, everything is shown.
+The Emacs view shows the file as Emacs does: its colors, a link as its description, and ~...~ after a folded heading. A file's ~#+STARTUP:~ line sets what is folded when it opens; without one, everything is shown.
 
-Two settings (Settings, Emacs) change how the Text view draws headings, without changing the file:
+Two settings (Settings, Emacs) change how the Emacs view draws headings, without changing the file:
 
 - Hide leading stars :: shows only the last star of each heading.
 - Indent files on open :: org-indent-mode: each level is indented two columns, with its text lined up under the heading. ~#+STARTUP: indent~ or ~noindent~ decides for one file, and the command Indent mode toggles it.
 
 Example: ~outline.org~.
 
-** Outline view
-The Outline view is the touch way to work on a file: tap a heading, a line, a table cell or a list item and a sheet offers what applies there. Example: ~outline.org~.
+** Document view
+The Document view is the touch way to work on a file: tap a heading, a line, a table cell or a list item and a sheet offers what applies there. Example: ~outline.org~.
 
 |---------------------------------------------+-----------------------|
 | Tap                                         | To                    |
@@ -196,18 +196,33 @@ The table cell and list item sheets hold:
 | Move item  | up, down, in, out, with or without its sublist |
 |------------+------------------------------------------------|
 
+It shows a file as a page. The file keeps its characters; the Emacs view shows them.
+
+|------------------------+-----------------------------------|
+| In the file            | On the page                       |
+|------------------------+-----------------------------------|
+| ~[ ]~, ~[X]~, ~[-]~    | a checkbox                        |
+| the same after ~#+ATTR_ORG: :radio t~ | radio buttons      |
+| ~-~, ~+~ or ~*~        | a bullet                          |
+| ~term :: text~         | the term, with the text under it  |
+| ~[#A]~, ~:work:~       | a label                           |
+| ~[2/4]~, ~[50%]~       | a bar with the count              |
+| ~-----~                | a line                            |
+| ~#+begin_quote~        | an indented quote                 |
+|------------------------+-----------------------------------|
+
 In the Commands list, a command that acts on a heading or a list item asks which one.
 
 ** Lists and checkboxes
-Lists and checkboxes work in both views: in the Outline view you tap, and in the Text view these keys do the same.
+Lists and checkboxes work in both views: in the Document view you tap, and in the Emacs view these keys do the same.
 
-- Tap a checkbox :: toggles it in the Outline view.
+- Tap a checkbox :: toggles it in the Document view.
 - C-c C-c :: toggles the checkbox on the line and renumbers the list; on a ~[/]~ or ~[%]~ cookie it recounts it. C-u adds or removes a box, and C-u C-u sets it to ~[-]~. On a heading it asks for the tags.
 - C-c C-x C-b :: toggles the item's checkbox. On a heading or a selection it changes every item there, as the first box decides. C-u removes the boxes, C-u C-u makes them ~[-]~.
 - M-RET, M-S-RET :: start a new item (M-S-RET with a checkbox).
 - C-c - :: changes the bullet of the list (-, +, 1., 1)).
 - C-c ^ :: sorts the list alphabetically, numerically, by time or by checkbox.
-- C-c C-x C-r :: makes the item the only checked one of its list (a radio button).
+- C-c C-x C-r :: makes the item the only checked one of its list (a radio button). ~#+ATTR_ORG: :radio t~ on the line above a list makes C-c C-c and a tap do that for the whole list.
 - M-x org-list-repair :: renumbers an ordered list and fixes the counts of the parent.
 - M-x org-reset-checkbox-state-subtree :: clears every checkbox of the entry and its children (see Org modules for ~:RESET_CHECK_BOXES:~).
 
@@ -224,10 +239,10 @@ Changing a state or a checkbox updates the cookies above it. C-c # recounts the 
 
 Toggling a box also updates the box of the item above it. A list item folds with its arrow, like a heading. Edit item opens the item's own lines, without its sublist.
 
-Example: ~outline.org~ (Weekly chores, Moving list items in the Outline view).
+Example: ~outline.org~ (Weekly chores, Moving list items in the Document view).
 
 ** Tables
-In the Text view, with the cursor in a table:
+In the Emacs view, with the cursor in a table:
 |---------------------+--------------------------------------|
 | Key                 | Does                                 |
 |---------------------+--------------------------------------|
@@ -262,7 +277,7 @@ A mark in a row's first column says how formulas treat it. Once a table has mark
 
 ~org-table-export~ (Export in the table sheet) shows the table as csv, tsv, orgtbl, generic, LaTeX, HTML, Texinfo or Unicode text to Copy or Save. LaTeX, HTML and Texinfo convert the Org markup in the cells. ~org-table-import~ turns pasted text or a chosen file into a table at the cursor.
 
-In the Outline view a table is a grid. A width cookie such as ~<10>~ shortens what the grid shows, not the text. These settings (Settings, Emacs) change how it looks:
+In the Document view a table is a grid. A width cookie such as ~<10>~ shortens what the grid shows, not the text. These settings (Settings, Emacs) change how it looks:
 |-------------------+------------------------------------------|
 | Setting           | Changes                                  |
 |-------------------+------------------------------------------|
@@ -275,7 +290,7 @@ In the Outline view a table is a grid. A width cookie such as ~<10>~ shortens wh
 
 Wrap table cells is on by default. With it on, a width cookie sets the column's width; with it off, a wide table scrolls sideways.
 
-In the Text view a table lines up once it is aligned: TAB or C-c C-c does it. ~#+STARTUP: align~ aligns every table when the file opens, and Settings, Emacs, Align tables does it for all files. Undo takes it back, and Save keeps it.
+In the Emacs view a table lines up once it is aligned: TAB or C-c C-c does it. ~#+STARTUP: align~ aligns every table when the file opens, and Settings, Emacs, Align tables does it for all files. Undo takes it back, and Save keeps it.
 
 A formula in a cell (~=~ or ~:=~) is drawn in the formula color. Emphasis in cells shows as it does in text.
 
@@ -383,7 +398,7 @@ Keys:
 | C-u C-c = | sets the field's; empty removes it                         |
 | B3, B&    | typed in a formula: @3$2, and column B of the same row     |
 | C-c '     | edits all formulas in one sheet, one ~$3 = $1+$2~ per line |
-| C-c }     | shows row and column numbers on the Outline view's tables  |
+| C-c }     | shows row and column numbers on the Document view's tables |
 | C-c {     | formula debugging on or off (see below)                    |
 | C-c +     | sums the column                                            |
 |-----------+------------------------------------------------------------|
@@ -402,7 +417,7 @@ C-c " g plots the table, or tap a cell, then Plot. The chart opens in a sheet, a
 |-----------+-------------------------------------------------|
 
 ** Links, footnotes and emphasis
-C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn; a browser may open only the first web page, and the others then stay in a list, a tap for each); in the Outline view a link shows its description and a tap follows it. C-c & goes back.
+C-c C-o follows the link at the cursor, or the links in the entry when the cursor is elsewhere (a list of them when there are several, and RET or All links opens each in turn; a browser may open only the first web page, and the others then stay in a list, a tap for each); in the Document view a link shows its description and a tap follows it. C-c & goes back.
 
 |------------------------------------+-----------------------------------|
 | Link                               | Goes to                           |
@@ -421,7 +436,19 @@ C-c C-o follows the link at the cursor, or the links in the entry when the curso
 
 A radio target, ~<<<name>>>~, turns every matching word of the file into a link to it, also across a line break. A link to a missing heading offers to create it. ~shell:~ links cannot run in a browser.
 
-Bold, italic, underline, code and verbatim text keep their markers in the Outline view, as in Emacs; Hide emphasis markers (Settings, Emacs, or ~org-hide-emphasis-markers~ in the init file) draws only the styled text. The Text view always shows the markers.
+Bold, italic, underline, code and verbatim text keep their markers in the Document view, as in Emacs; Hide emphasis markers (Settings, Emacs, or ~org-hide-emphasis-markers~ in the init file) shows only the styled text, in both views.
+
+The Emacs view shows a link as its description. These show links in full, brackets and address included:
+
+|------------------------------------------+-------------------------------------|
+| Where                                    | What                                |
+|------------------------------------------+-------------------------------------|
+| M-x org-toggle-link-display              | switches the current file           |
+| ~#+STARTUP: literallinks~                | the file, each time it opens        |
+| Settings, Emacs, Links show descriptions | every file (~org-link-descriptive~) |
+|------------------------------------------+-------------------------------------|
+
+Example: ~links.org~.
 
 |-----------------+---------------------------------------|
 | Key             | Does                                  |
@@ -470,7 +497,7 @@ Settings, Emacs, Links and footnotes holds the rest:
 |-----------------+-----------------------------------|
 
 ** Inline images
-In the Outline view a link to an image file, such as ~[[file:diagrams/map.png]]~, shows the picture in place of the link. Tap it to follow the link. The Text view shows the text as typed.
+In the Document view a link to an image file, such as ~[[file:diagrams/map.png]]~, shows the picture in place of the link. Tap it to follow the link. The Emacs view shows the link.
 |-------------------------------+-----------------------------------------------|
 | To show or hide pictures      | Use                                           |
 |-------------------------------+-----------------------------------------------|
@@ -538,12 +565,12 @@ Attachments need the Org file to be on GitHub or WebDAV. The heading's files go 
 
 A name that is already in the folder is refused with "File already exists". Files over 20 MB ask first and files over 95 MB are refused (Settings, Emacs, Attachments).
 
-~[[attachment:report.pdf]]~ links to a file in the entry's folder; ~[[attachment:photo.jpg]]~ shows the picture in the Outline view. An export writes the path of the file in the entry's folder. The Folder view lists the files: tick some, then Open, Download, Delete, or Copy or Move to another heading.
+~[[attachment:report.pdf]]~ links to a file in the entry's folder; ~[[attachment:photo.jpg]]~ shows the picture in the Document view. An export writes the path of the file in the entry's folder. The Folder view lists the files: tick some, then Open, Download, Delete, or Copy or Move to another heading.
 
 Example: ~attachments.org~, with a line to try for each key.
 
 ** Narrowing
-C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Outline view then shows only that subtree, and the mode line says ~Narrow~. The Narrow button on the tool row, two arrows pointing at a bar, does the same by touch; the arrows then point away, and the button widens.
+C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Document view then shows only that subtree, and the mode line says ~Narrow~. The Narrow button on the tool row, two arrows pointing at a bar, does the same by touch; the arrows then point away, and the button widens.
 
 Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
 
@@ -569,9 +596,9 @@ These keys start a search of another kind:
 | M-s M-.        | the region, address or word at the cursor  |
 |----------------+--------------------------------------------|
 
-Past the last match the search fails, and one more press wraps. The prompt says which: ~I-search:~, ~Failing I-search:~ or ~Wrapped I-search:~. In the Outline view the matches are marked in the rows and the view stays where it is.
+Past the last match the search fails, and one more press wraps. The prompt says which: ~I-search:~, ~Failing I-search:~ or ~Wrapped I-search:~. In the Document view the matches are marked in the rows and the view stays where it is.
 
-In the Text view with a keyboard, these also work inside a search. Any other command key, such as C-n, C-a or an arrow, ends the search and then does what it always does. So do C-v and C-x with god-mode on; with it off, a held Ctrl+X and Ctrl+V cut and paste.
+In the Emacs view with a keyboard, these also work inside a search. Any other command key, such as C-n, C-a or an arrow, ends the search and then does what it always does. So do C-v and C-x with god-mode on; with it off, a held Ctrl+X and Ctrl+V cut and paste.
 |------------+-------------------------------------------|
 | Key        | Does                                      |
 |------------+-------------------------------------------|
@@ -719,7 +746,7 @@ The date prompt takes:
 | nothing                 | today, or the date already set           |
 |-------------------------+------------------------------------------|
 
-In the Outline view the prompt also shows a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (~+~, ~++~ or ~.+~, a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
+In the Document view the prompt also shows a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (~+~, ~++~ or ~.+~, a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
 
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one and keeps the task open. The repeater can be on SCHEDULED, DEADLINE or any active timestamp in the entry.
 
@@ -913,7 +940,7 @@ Log into drawer names the drawer, such as LOGBOOK, that holds the notes and log 
 Example: ~logging.org~.
 
 ** Refile and archive
-C-c C-w lists the places the heading can go; tap one, or type part of its name and press RET, and the heading with its subtree moves there, as its last child. C-c M-w files a copy and keeps the original. In the Outline view, a heading's actions include Refile and Archive.
+C-c C-w lists the places the heading can go; tap one, or type part of its name and press RET, and the heading with its subtree moves there, as its last child. C-c M-w files a copy and keeps the original. In the Document view, a heading's actions include Refile and Archive.
 
 Which headings are listed is set as ~init.el~ writes it, in Settings, Emacs, Refile targets:
 
@@ -1238,7 +1265,7 @@ Mark turns a tap into a mark, and All and None mark every row or none. Views ope
 
 On a keyboard, B opens the same list. C-u before B makes s and d take the date away, and S use weekdays only. Example: ~weekly-review.org~.
 
-From the Text view:
+From the Emacs view:
 |---------+------------------------------|
 | Key     | Shows                        |
 |---------+------------------------------|
@@ -1624,7 +1651,7 @@ Org modules (Settings, Emacs, Org modules, ~org-modules~) lists the optional lib
 : *************** END
 
 - org-habit :: turns on the habit graphs (see Habits).
-- org-tempo :: makes TAB expand a template key at the start of a line in the Text view (the keys are below).
+- org-tempo :: makes TAB expand a template key at the start of a line in the Emacs view (the keys are below).
 - org-checklist :: clears the checkboxes of an entry, and of its child headings, when you mark it DONE and it has ~:RESET_CHECK_BOXES: t~. M-x ~org-reset-checkbox-state-subtree~ does it on demand.
 - ol-doi, ol-irc :: ~doi:~ links open doi.org and ~irc:~ links open.
 - ol-info, ol-gnus, ol-rmail, ol-mhe, ol-bbdb, ol-w3m, ol-eww, ol-bibtex, ol-docview :: links of these libraries stay in the file as written.
@@ -1646,7 +1673,7 @@ Inside a source block nothing expands.
 Example: ~outline.org~ (Weekly chores).
 
 ** Babel
-Emacs Lisp (~emacs-lisp~ or ~elisp~) and ~calc~ source blocks run in the Text view, and the value goes under the block as ~#+RESULTS:~.
+Emacs Lisp (~emacs-lisp~ or ~elisp~) and ~calc~ source blocks run in the Emacs view, and the value goes under the block as ~#+RESULTS:~.
 |--------------------+-----------------------------------------|
 | Key                | Does                                    |
 |--------------------+-----------------------------------------|
@@ -2073,7 +2100,7 @@ Menu, Import turns a calendar or a contacts file into a new buffer of Org text.
 An event's time becomes a timestamp, its categories tags, its location a property and its description the body; a task gets ~TODO~ or ~DONE~ with SCHEDULED and DEADLINE. vCard versions 2.1, 3.0 and 4.0 are read, and what Serita exports imports back unchanged. Example: ~contacts.org~.
 
 ** Emacs keys
-Settings, Emacs, Emacs keys, turns on Emacs's keys in the Text view. To type C-c or C-x without a keyboard, use God-mode; a keyboard's own C-c and C-x still copy and cut. C-g and errors give a short beep; Settings, Emacs, Beep on errors, turns it off.
+The Emacs view answers to Emacs's keys: C-a goes to the start of the line, TAB folds and C-s searches. To type C-c or C-x without a keyboard, use God-mode; a keyboard's own C-c and C-x still copy and cut. C-g and errors give a short beep; Settings, Emacs, Beep on errors, turns it off.
 
 These are enough to start:
 |------------------+-----------------------------------------------------|
@@ -2099,7 +2126,7 @@ These are enough to start:
 The Keys manual (Menu, Info, Keys) has the rest: its first part, Keys by task, explains them in groups, and after it come every command and every key. The same text is in ~manual/keys.org~.
 
 ** God-mode
-God-mode reaches Org's keys without a held Ctrl or Alt, in the Text and the Outline view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
+God-mode reaches Org's keys without a held Ctrl or Alt, in the Emacs and the Document view. Press Esc, or tap the floating g button, to turn it on; Esc again turns it off. While it is on, the g button has a colored border and the echo area shows the keys typed so far.
 
 A floating pad (keyboard, Tab, arrows, S for Shift, g for Meta) stands in for a keyboard; drag it by its grip. ~C-g~ quits, and ~C-x b~ switches to another tab. A card lists the keys that can come next, and a tap sends one. Settings, Emacs, Keys and editing, Card of next keys turns the card off.
 
@@ -2125,7 +2152,7 @@ Settings, Appearance, Pad opacity lets the text show through the pad.
 | Esc                 | cancels a half-typed key, or leaves god-mode |
 |---------------------+----------------------------------------------|
 
-The tinted row is where a command acts: the line at the cursor in the Text view, the current row in the Outline view. There these keys move and act on it:
+The tinted row is where a command acts: the line at the cursor in the Emacs view, the current row in the Document view. There these keys move and act on it:
 |-----------------------+--------------------+--------------------------|
 | On                    | Key                | Does                     |
 |-----------------------+--------------------+--------------------------|
@@ -2152,7 +2179,7 @@ In the Info and Help tabs the keys are Info's: ~n~ and ~p~ move the tinted row, 
 Example: with the cursor on a heading, press Esc, ~c t~ to change its TODO state, ~g Up~ to move it up, and Esc to leave.
 
 ** Universal argument
-C-u multiplies the argument of the next command by four, and C-0 to C-9 or C-- give it a number. In the Outline view, Commands has a C-u button and a row of digits; the line above says which prefix the next command gets.
+C-u multiplies the argument of the next command by four, and C-0 to C-9 or C-- give it a number. In the Document view, Commands has a C-u button and a row of digits; the line above says which prefix the next command gets.
 |-----------------+---------------------------------------|
 | Keys            | Do                                    |
 |-----------------+---------------------------------------|
@@ -2191,9 +2218,9 @@ The row under the tabs has:
 | Narrow | the two arrows: narrows, then widens    |
 |--------+-----------------------------------------|
 
-Settings, Appearance turns the row on or off for each view. In the Outline view it has undo, redo, the text size and Narrow.
+Settings, Appearance turns the row on or off for each view. In the Document view it has undo, redo, the text size and Narrow.
 
-Narrow shows only the heading the cursor is in. In the Outline view it takes the marked heading (see Swipe), or one you pick from a list.
+Narrow shows only the heading the cursor is in. In the Document view it takes the marked heading (see Swipe), or one you pick from a list.
 
 Long lines in an Org file run past the edge of the screen, so tables keep their shape; other files start wrapped.
 |-------------------+----------------------------------------------------|
@@ -2231,9 +2258,9 @@ Menu, Settings, Appearance shows a sample that changes as you step:
 | Theme                     | System (the device's), Light, Dark        |
 | Font                      | monospace, another, or one on your device |
 | Font size                 | 6 to 32, as A− and A+ do                  |
-| Paragraph spacing         | 0 to 32 px (Outline view)                 |
+| Paragraph spacing         | 0 to 32 px (Document view)                |
 | Pad opacity               | 40 to 100% (the god-mode pad)             |
-| Light colors, Dark colors | a color for each part; Reset              |
+| Light colors, Dark colors | the document, the app, the Emacs view     |
 | Show tabs                 | on or off                                 |
 | Tool row                  | on or off for each view                   |
 | Tables                    | see Tables                                |
@@ -2241,7 +2268,7 @@ Menu, Settings, Appearance shows a sample that changes as you step:
 | Scripts                   | every _ and ^, or only those in braces    |
 |---------------------------+-------------------------------------------|
 
-Menus and buttons keep a fixed size. The last two are for the Outline view (~org-pretty-entities~ and ~org-use-sub-superscripts~).
+Menus and buttons keep a fixed size. The last two are for the Document view (~org-pretty-entities~ and ~org-use-sub-superscripts~).
 
 ** Tag column
 Menu, Settings, Emacs, Tag column. A negative number ends the heading line at that column (-77 by default); a positive number starts the tags there; 0 puts them one space after the title.
@@ -2264,9 +2291,9 @@ The arrow at the bottom left of the text goes back to where you came from: a pla
 A tinted bar shows the mark. It is the row god-mode moves, and the heading that Narrow and the commands in Menu, Commands use. It follows edits and goes when its heading is deleted.
 
 ** Minibuffer
-A message in the echo area stays until the next command or a tap on its line; an error does too. In the Text view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
+A message in the echo area stays until the next command or a tap on its line; an error does too. In the Emacs view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
 
-In the Outline view, the same questions are touch dialogs. Menu, then Commands, lists the commands that work without a cursor, with their Emacs names and keys; type to narrow the list. The row at the bottom gives the next command a universal argument (see below).
+In the Document view, the same questions are touch dialogs. Menu, then Commands, lists the commands that work without a cursor, with their Emacs names and keys; type to narrow the list. The row at the bottom gives the next command a universal argument (see below).
 
 ** Settings
 Menu, then Settings, sets up GitHub, WebDAV (see Keep files in GitHub for both) and Syncing. They are kept in this browser, on this device; the Android app keeps the token and passwords in the phone's Keystore. The tag beside a token or password says where it is: ~[keystore]~, ~[browser storage]~, or ~[private storage]~ while the Android app has not been able to move it to the Keystore. Each of these sheets ends in ‹ Settings (back, nothing saved), Reset and Save; the × leaves without saving.
@@ -2499,9 +2526,11 @@ Menu, Info opens the manuals in a reader that works like Emacs's Info, in a read
 | Info      | the reader itself                            |
 |-----------+----------------------------------------------|
 
+To add one of your own, tap ⋯, Manuals, Add and choose an Info file (~.info~ or ~.info.gz~) or an Org file. It is copied into Serita and opens offline. For a manual in several parts, choose all of them.
+
 A manual is a tree of nodes, each with Next, Prev and Up links and a menu.
 
-With Emacs keys on, C-h i opens it and Info's keys work; without them the same moves are buttons, and a swipe turns the node.
+C-h i opens it, and Info's keys work; the same moves are buttons, and a swipe turns the node.
 |------------------+-----------------------------------|
 | Key              | Does                              |
 |------------------+-----------------------------------|

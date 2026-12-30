@@ -14,6 +14,14 @@ console.log(one ? 'ok: every row is one line' : 'FAIL: a row wraps');
 await s.last().locator('.item', { hasText: 'guide.org' }).click();
 await p.waitForTimeout(800);
 
+const tabs = () => p.locator('#tabs .tab').count();
+const before = await tabs();
+await p.click('#btn-files'); await b('Sample documents').click(); await s.last().locator('.item', { hasText: 'habits.org' }).click(); await p.waitForTimeout(400);
+await p.click('#btn-files'); await b('Sample documents').click(); await s.last().locator('.item', { hasText: 'guide.org' }).click(); await p.waitForTimeout(400);
+const single = (await tabs()) === before + 1 && (await p.locator('.tab.current').innerText()).includes('guide.org');
+console.log(single ? 'ok: a sample that is open is not opened again; its tab comes to the front' : 'FAIL: a sample opened twice');
+if (!single) process.exitCode = 1;
+
 await p.click('#btn-menu'); await b('Export').click();
 await s.last().getByRole('button', { name: /Format/ }).click(); await b('HTML').click();
 await s.last().getByRole('button', { name: /Page numbers for printing/ }).click();

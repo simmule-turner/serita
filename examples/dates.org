@@ -58,7 +58,7 @@ C-u C-c C-x ; starts a countdown of the Default countdown time setting without a
 
 For a countdown type 5 for five minutes or 1:30:00 for an hour and a half. The time left shows at the end of the mode line, <0:04:59>; swipe the line sideways when it is long, and tap the time to stop. On the heading below, which has an Effort, C-c C-x ; starts a 25 minute countdown with no question.
 
-In the Outline view, Edit title and Edit entry have three buttons that type at the cursor: a stopwatch for the timer's value, a calendar for a timestamp and a footnote. The note screens have the first two.
+In the Document view, Edit title and Edit entry have three buttons that type at the cursor: a stopwatch for the timer's value, a calendar for a timestamp and a footnote. The note screens have the first two.
 
 Press C-c C-x 0, then C-c C-x . on this line: =0:00:00= is typed at the cursor. Then select the list below and press C-u C-u C-c C-x . to move every timer in it by a time you type, such as 0:00:30.
 - 0:00:05 :: first
@@ -68,6 +68,6 @@ Press C-c C-x 0, then C-c C-x . on this line: =0:00:00= is typed at the cursor. 
 :Effort: 0:25
 :END:
 
-* Repeat and remove in the Outline view
+* Repeat and remove in the Document view
 SCHEDULED: <2026-12-14 Mon +1w>
-In the Outline view, tap this heading, then the Scheduled chip: Repeat, Type and Every change the repeater, and Remove takes the date away. Tap any line of this entry, such as this one, to edit the whole entry with its planning line and drawers.
+In the Document view, tap this heading, then the Scheduled chip: Repeat, Type and Every change the repeater, and Remove takes the date away. Tap any line of this entry, such as this one, to edit the whole entry with its planning line and drawers.

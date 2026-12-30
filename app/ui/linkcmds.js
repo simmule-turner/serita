@@ -179,7 +179,7 @@ export function createLinkCommands(ctx) {
     await follow(r.object);
   }
 
-  /** A tap on a link the Outline view shows. */
+  /** A tap on a link the Document view shows. */
   async function openAt(line, col) {
     const r = L.atPoint(text(), line, col);
     if (r.object) await follow(r.object);

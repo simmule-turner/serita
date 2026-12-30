@@ -1,4 +1,4 @@
-// God-mode in the Outline view: Left and Right fold and unfold the drawer or list item under the tinted row, as they do a heading, in headless Chrome.
+// God-mode in the Document view: Left and Right fold and unfold the drawer or list item under the tinted row, as they do a heading, in headless Chrome.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -10,7 +10,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 await page.fill('#editor', '* TODO Task\nSCHEDULED: <2026-12-15 Tue .+1d>\n:PROPERTIES:\n:STYLE: habit\n:END:\n:LOGBOOK:\n- State "DONE" from "TODO" [2026-12-14 Mon 08:00]\n:END:\n- item\n  - child\n');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 await page.click('#godbtn');
 const rows = () => page.evaluate(() => [...document.querySelectorAll('#outline .ol-line')].map((r) => r.textContent.trim()));
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
@@ -26,10 +26,10 @@ await page.keyboard.press('ArrowLeft');
 await page.waitForTimeout(200);
 ok(!(await rows()).includes('- child'), 'Left folds a list item with a sublist');
 // A table: RET edits the cell under the tint, TAB goes to the next cell
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click();
 await page.click('#godbtn'); // god-mode reads what is typed, so the text is filled in without it
 await page.fill('#editor', '| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 if (!(await page.locator('#godpad').isVisible())) await page.click('#godbtn');
 const cur = () => page.evaluate(() => document.querySelector('.godcell')?.textContent.trim());
 for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');

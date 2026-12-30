@@ -1,14 +1,14 @@
-// One marker in the Outline view: a swipe to the right on a heading marks it (god-mode or not), a swipe on the marked heading clears it, god-mode's row is the same marker, and the mark follows edits.
+// One marker in the Document view: a swipe to the right on a heading marks it (god-mode or not), a swipe on the marked heading clears it, god-mode's row is the same marker, and the mark follows edits.
 import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); page.on('pageerror', (e) => console.log('FAIL: page error', e.message));
 const ok = (c, m) => console.log(c ? `ok: ${m}` : `FAIL: ${m}`);
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.emacsKeys': 'true' }))); await page.reload(); await page.waitForSelector('.tab.current');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ }))); await page.reload(); await page.waitForSelector('.tab.current');
 await page.click('#btn-files'); await page.getByRole('button', { name: 'Sample documents', exact: true }).click();
 await page.locator('.item', { hasText: 'project.org' }).first().click(); await page.waitForTimeout(500);
 await page.evaluate(() => document.getElementById('btn-view').click());
-await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click(); await page.waitForTimeout(300);
+await page.locator('.sheet').getByRole('button', { name: /Document/ }).first().click(); await page.waitForTimeout(300);
 const marked = () => page.evaluate(() => [...document.querySelectorAll('#outline .marked, #outline .godcur')].map((e) => `${e.className.includes('godcur') ? 'god' : 'mark'}:${e.querySelector('.title')?.textContent ?? e.textContent.slice(0, 20)}`));
 const swipe = async (i, dx) => {
   const r = await page.locator('.ol-head').nth(i).boundingBox();
@@ -40,10 +40,10 @@ ok((await marked()).length === 0, 'entering and leaving god-mode without moving 
 // the mark follows an edit above it
 await swipe(4, 100); const t4b = await title(4);
 await page.evaluate(() => document.getElementById('btn-view').click());
-await page.locator('.sheet').getByRole('button', { name: /Text/ }).first().click(); await page.waitForTimeout(300);
+await page.locator('.sheet').getByRole('button', { name: /Emacs/ }).first().click(); await page.waitForTimeout(300);
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
 await page.keyboard.type('* A new first heading\n');
 await page.evaluate(() => document.getElementById('btn-view').click());
-await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click(); await page.waitForTimeout(300);
+await page.locator('.sheet').getByRole('button', { name: /Document/ }).first().click(); await page.waitForTimeout(300);
 ok(JSON.stringify(await marked()) === JSON.stringify([`mark:${t4b}`]), 'the mark stays on its heading when a heading is added above');
 await close();

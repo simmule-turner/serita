@@ -1,5 +1,5 @@
 // 0.17.37 in headless Chrome: Save some buffers with Diff (a read-only *Diff* tab, the question comes back, back to the starting tab),
-// and emphasis inside table cells in the Outline view.
+// and emphasis inside table cells in the Document view.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -16,7 +16,7 @@ const ans = (k) => page.getByRole('button', { name: `Answer ${k}`, exact: true }
 const prompt = () => page.locator('#findbar .prompt').textContent();
 const title = () => page.locator('.tab.current .title').textContent();
 
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.fill('#editor', 'one\ntwo\nthree\n');
 await page.click('#btn-files'); await btn('Save as').click();
@@ -76,11 +76,11 @@ await page.waitForTimeout(150);
 ok((await page.locator('#message').textContent()).includes('Buffer is not visiting a file'), 'Diff on a buffer with no file says so');
 await ans('q').click();
 
-// emphasis in table cells, Outline view
+// emphasis in table cells, Document view
 await page.click('#btn-files'); await btn('New').click();
 await page.fill('#editor', '* T\n| a | *b* x | /i *n* j/ |\n|---+---+---|\n| *a | b* | =v= |\n');
 await page.click('#btn-view');
-const v = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+const v = page.locator('.sheet').getByRole('button', { name: /Document/ });
 if (await v.count()) await v.first().click();
 await page.waitForSelector('.ol-table');
 ok(await page.locator('.ol-table b').count() >= 2, 'bold inside cells is drawn');

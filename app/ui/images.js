@@ -1,4 +1,4 @@
-// The pictures the Outline view draws in place of image links: fetched from the storage that holds the org file, kept for offline use in the browser's cache.
+// The pictures the Document view draws in place of image links: fetched from the storage that holds the org file, kept for offline use in the browser's cache.
 
 const CACHE = 'serita-images';
 const keyUrl = (name) => `https://images.serita.invalid/${encodeURIComponent(name)}`;

@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godplace: ${m}`); 
 const page = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const DOC = '#+TITLE: T\n* TODO Head\nplain text\n- [ ] box\n- no box\n#+begin_src emacs-lisp\n(+ 1 2)\n#+end_src\n#+begin_example\nx\n#+end_example\n| a | b |\n|---+---|\n';
 const WANT = ['cc', 'ct', null, 'cc', null, 'cc', 'cc', 'cc', null, null, null, 'c`', null];
@@ -18,7 +18,7 @@ const toLine = async (n) => { await page.evaluate((k) => { const e = document.ge
 await page.fill('#editor', DOC);
 await toLine(0); await page.keyboard.press('Escape'); await pad.waitFor();
 const got = []; for (let i = 0; i < WANT.length; i++) { await toLine(i); got.push(await shown()); }
-ok(JSON.stringify(got) === JSON.stringify(WANT), `the key fits each line of the Text view (${JSON.stringify(got)})`);
+ok(JSON.stringify(got) === JSON.stringify(WANT), `the key fits each line of the Emacs view (${JSON.stringify(got)})`);
 const box = async (n) => page.locator(`#godpad button[aria-label="${n}"]`).boundingBox();
 const place = await box('Up'); await toLine(2); const without = await box('Up'); ok(place.x === without.x && place.y === without.y, 'no other key moves');
 await toLine(1); await key.click(); await page.waitForTimeout(200);
@@ -31,10 +31,10 @@ await toLine((await text()).split('\n').indexOf('(+ 1 2)')); await key.click();
 await page.locator('.sheet h2', { hasText: 'Run this block?' }).waitFor(); ok(true, 'cc on a source block asks to run it');
 await page.locator('.sheet').last().getByRole('button', { name: /^(No|Cancel)$/ }).first().click(); await page.waitForTimeout(200);
 
-// The Outline view
+// The Document view
 await page.fill('#editor', DOC); await page.waitForTimeout(200);
 if (await pad.isVisible()) await page.keyboard.press('Escape');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click(); await page.waitForTimeout(300);
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click(); await page.waitForTimeout(300);
 await page.click('#godbtn'); await pad.waitFor();
 const seen = []; const row = () => page.evaluate(() => { const r = document.querySelector('#outline .godrow, #outline .god, #outline [class*="god"]'); return (r?.innerText ?? '').replace(/\s+/g, ' ').trim(); });
 for (let i = 0; i < 14; i++) { seen.push(`${await row()}=${await shown()}`); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(60); }

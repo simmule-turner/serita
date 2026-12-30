@@ -1,4 +1,4 @@
-// A command that acts on "the heading at the cursor" must use the heading that is current in god-mode in the Outline view, where the text cursor does not move.
+// A command that acts on "the heading at the cursor" must use the heading that is current in god-mode in the Document view, where the text cursor does not move.
 // This reads app/main.js: every command whose code (itself, or a function it calls directly) asks for the cursor's heading has to be in HEADING_NAMES or
 // HEADING_IF_CURRENT, or be listed here with the reason it is right as it is. A new command that reads the cursor's heading fails this test until it is classified.
 import { test } from 'node:test';
@@ -29,21 +29,21 @@ const sheetNames = new Set([...listed('HEADING_NAMES'), ...listed('ITEM_NAMES'),
 
 /** Commands that read the cursor's heading and are right as they are, with why. */
 const EXEMPT = {
-  'cycle-global': 'only the Text view has the empty heading or item it moves; the rest is about the whole file',
+  'cycle-global': 'only the Emacs view has the empty heading or item it moves; the rest is about the whole file',
   'next-visible-heading': 'moves the cursor',
   'previous-visible-heading': 'moves the cursor',
   'forward-heading-same-level': 'moves the cursor',
   'backward-heading-same-level': 'moves the cursor',
   'up-heading': 'moves the cursor',
   'timer-start': 'no heading',
-  'table-next-row': 'in the Outline view it is a table command; only RET in the Text view looks at the text around the cursor',
-  'indent-region': 'needs a region, which only the Text view has',
+  'table-next-row': 'in the Document view it is a table command; only RET in the Emacs view looks at the text around the cursor',
+  'indent-region': 'needs a region, which only the Emacs view has',
   refile: 'its own code takes the current heading (the focus), and asks which one when there is none',
-  shiftmetaup: 'in the Outline view it is the table command Delete row, not a heading command',
-  shiftmetadown: 'in the Outline view it is the table command Insert row, not a heading command',
+  shiftmetaup: 'in the Document view it is the table command Delete row, not a heading command',
+  shiftmetadown: 'in the Document view it is the table command Insert row, not a heading command',
 };
 
-test('every command that reads the heading at the cursor uses the current heading of the Outline view', () => {
+test('every command that reads the heading at the cursor uses the current heading of the Document view', () => {
   const found = [];
   for (const [command, code] of entries) {
     const direct = READS_CURSOR.test(code);
@@ -53,7 +53,7 @@ test('every command that reads the heading at the cursor uses the current headin
   const names = new Map();
   for (const e of PALETTE) { if (!names.has(e.command)) names.set(e.command, []); names.get(e.command).push(e.name); }
   const missing = found.filter((c) => !(c in EXEMPT) && !(names.get(c) ?? []).some((n) => sheetNames.has(n)));
-  assert.deepEqual(missing, [], `these commands read the heading at the cursor, so in the Outline view they ignore the heading that is current in god-mode; add them to HEADING_NAMES, HEADING_IF_CURRENT or ROW_IF_CURRENT in app/main.js, or to EXEMPT here with the reason: ${missing.join(', ')}`);
+  assert.deepEqual(missing, [], `these commands read the heading at the cursor, so in the Document view they ignore the heading that is current in god-mode; add them to HEADING_NAMES, HEADING_IF_CURRENT or ROW_IF_CURRENT in app/main.js, or to EXEMPT here with the reason: ${missing.join(', ')}`);
 });
 
 test('the exemptions are still needed', () => {

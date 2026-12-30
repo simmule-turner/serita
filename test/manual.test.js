@@ -32,9 +32,26 @@ test('manual: every command of the palette and every key is described', () => {
 
 test('manual: the key list has every chord with its command', () => {
   const list = keysManual.nodes.find((n) => n.name === 'Key list');
-  const rows = list.blocks.find((b) => b.type === 'pre').text.split('\n');
-  assert.equal(rows.length - 2, Object.keys(TEXT_KEYS).length);
-  assert.ok(rows.some((r) => /C-c C-t\s*\|\s*org-todo/.test(r)));
+  const { rows, head } = list.blocks.find((b) => b.type === 'table');
+  const text = rows.map((r) => r.map((c) => c.map((s) => s.text).join('')).join('|'));
+  assert.equal(head, 1);
+  assert.equal(rows.length - 1, Object.keys(TEXT_KEYS).length);
+  assert.ok(text.includes('C-c C-t|org-todo'));
+});
+
+test('manual: tables, tables in a list item, and lines of Org in an example', () => {
+  const n = parseManual('#+TITLE: T\n* A\n| <l> | |\n| Key | Does |\n|-----+------|\n| ~a~ | *b* [[x]] |\n\n1. fill in:\n   | F | T |\n\n#+begin_example\n,#+begin_src x\n,* h\n#+end_example\n', 'm').nodes[1];
+  assert.deepEqual(n.blocks[0], { type: 'table', head: 1, rows: [[[{ t: 'text', text: 'Key' }], [{ t: 'text', text: 'Does' }]], [[{ t: 'code', text: 'a' }], [{ t: 'text', text: '*b* [[x]]' }]]] });
+  assert.equal(n.blocks[1].items[0].segs[0].text, 'fill in:');
+  assert.equal(n.blocks[1].items[0].blocks[0].type, 'table');
+  assert.equal(n.blocks[2].text, '#+begin_src x\n* h');
+});
+
+test('manual: an entry of the variables manual has its default and place in Settings on lines of their own, and its init line as an example', () => {
+  const n = MANUALS.find((m) => m.file === 'variables').nodes.find((x) => x.name === 'appt-message-warning-time');
+  assert.deepEqual(n.blocks.map((b) => b.type), ['p', 'list', 'p', 'pre']);
+  assert.deepEqual(n.blocks[1].items.map((i) => i.term[0].text), ['Default', 'Settings']);
+  assert.equal(n.blocks[3].text, '(setq appt-message-warning-time 20)');
 });
 
 test('manual: a node has Next, Prev, Up and a menu', () => {
@@ -122,7 +139,7 @@ test('manual: every Emacs setting has an entry that its Help button finds', () =
 
 test('manual: no text shows a stray ~ marker (code that Org would not mark stays as written)', () => {
   const stray = [];
-  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.t === 'text' && /~/.test(o.text)) stray.push(o.text.slice(0, 60)); Object.values(o).forEach(walk); } };
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object' && o.type !== 'table') { /* a table shows what to type as it is written */ if (o.t === 'text' && /~/.test(o.text)) stray.push(o.text.slice(0, 60)); Object.values(o).forEach(walk); } };
   walk(MANUALS);
   assert.deepEqual(stray, []);
 });

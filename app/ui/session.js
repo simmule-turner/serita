@@ -15,7 +15,7 @@ import { fileReadOnly } from '../../core/filevars.js';
 import { currentFile, ownText } from '../../core/setupfile.js';
 
 export const SCRATCH = '*scratch*';
-/** A buffer with nothing in it yet opens in the Text view, where it can be typed; any other opens in the view chosen last. */
+/** A buffer with nothing in it yet opens in the Emacs view, where it can be typed; any other opens in the view chosen last. */
 const firstView = (text) => (text === '' ? 'text' : undefined);
 
 /** What a change to a read-only buffer raises; the app shows its message, as Emacs's echo area does. */

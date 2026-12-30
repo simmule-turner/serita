@@ -9,7 +9,7 @@ page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 const doc = '* TODO One :home:\n* TODO Two\n* TODO Three :home:\npaper\n* TODO Four\n';
 await page.addInitScript(() => {
-  if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:home.org")' }));
+  if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:home.org")' }));
 });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const s = page.locator('.sheet'); const b = (n) => s.last().getByRole('button', { name: n });

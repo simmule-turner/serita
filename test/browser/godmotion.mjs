@@ -1,10 +1,10 @@
-// God-mode motion keys move point in the Text view and the tinted row in the Outline view: the buffer ends, pages, headings and elements.
+// God-mode motion keys move point in the Emacs view and the tinted row in the Document view: the buffer ends, pages, headings and elements.
 import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
 const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('FAIL: page error', e.message));
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
-await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.emacsKeys': 'true' }))); await page.reload(); await page.waitForSelector('.tab.current');
+await page.evaluate(() => localStorage.setItem('serita.settings', JSON.stringify({ }))); await page.reload(); await page.waitForSelector('.tab.current');
 const ok = (c, m) => console.log(c ? `ok: ${m}` : `FAIL: ${m}`);
 await page.click('#btn-files'); await page.getByRole('button', { name: 'Sample documents', exact: true }).click();
 await page.locator('.item', { hasText: 'outline.org' }).click(); await page.waitForTimeout(500);
@@ -13,7 +13,7 @@ const send = async (keys) => { await on(); for (const k of keys.split(' ')) { if
 const text = () => page.evaluate(() => { const e = document.querySelector('#editor'); const v = e.value, p = e.selectionStart; return { p, line: v.slice(0, p).split('\n').length - 1, len: v.length, v }; });
 const put = (p) => page.evaluate((x) => { const e = document.querySelector('#editor'); e.setSelectionRange(x, x); document.dispatchEvent(new Event('selectionchange')); }, p);
 
-// ---- Text view
+// ---- Emacs view
 await page.locator('#editor').focus(); await page.keyboard.press('Control+Home'); await on();
 const m = (await text()).v;
 const lineStart = (n) => m.split('\n').slice(0, n).join('\n').length + (n ? 1 : 0);
@@ -45,24 +45,24 @@ const sub = heads.find((h, i) => i && /^\*\*/.test(m.split('\n')[h]));
 [b, a] = await at(mid + 4, 'M m'); ok(a.line === b.line, 'Text: M-m stays on its line');
 await page.keyboard.press('Escape');
 
-// ---- Outline view
+// ---- Document view
 await page.evaluate(() => document.getElementById('btn-view').click());
-await page.locator('.sheet').getByRole('button', { name: /Outline/ }).first().click(); await on(); await page.waitForTimeout(300);
+await page.locator('.sheet').getByRole('button', { name: /Document/ }).first().click(); await on(); await page.waitForTimeout(300);
 const rows = await page.evaluate(() => [...document.querySelectorAll('.ol-head, .ol-line:not(.blank), .ol-table tr[data-line]')].map((r) => Number(r.dataset.line)));
 const isHead = (l) => heads.includes(l);
 const cur = () => page.evaluate(() => Number(document.querySelector('.godcur')?.dataset.line));
 const go = async (n) => { await send('M <'); for (let i = 0; i < n; i++) await send('n'); return cur(); };
-let c0 = await go(0); ok(c0 === rows[0], 'Outline: M-< goes to the first row');
-await send('M >'); ok(await cur() === rows[rows.length - 1], 'Outline: M-> goes to the last row');
-c0 = await go(12); await send('v'); ok(await cur() > c0 + 3, 'Outline: C-v goes down a page');
-c0 = await go(40); await send('M v'); ok(await cur() < c0 - 3, 'Outline: M-v goes up a page');
-c0 = await go(0); await send('M v'); ok(/Beginning of buffer/.test(await page.locator('#message').innerText()), 'Outline: M-v at the top says so');
-await send('M >'); await send('v'); ok(/End of buffer/.test(await page.locator('#message').innerText()), 'Outline: C-v at the bottom says so');
-c0 = await go(12); await send('c n'); let c1 = await cur(); ok(isHead(c1) && c1 > c0, 'Outline: C-c C-n goes to the next heading');
-await send('c p'); ok(isHead(await cur()) && await cur() < c1, 'Outline: C-c C-p goes to the previous heading');
-await go(12); await send('c f'); c1 = await cur(); ok(isHead(c1), 'Outline: C-c C-f goes to a heading');
-await send('c b'); ok(isHead(await cur()) && await cur() < c1, 'Outline: C-c C-b goes back a heading of the same level');
-await send('M <'); while ((await cur()) !== sub) await send('n'); await send('c u'); ok(isHead(await cur()) && await cur() < sub, 'Outline: C-c C-u goes up to the parent heading');
-c0 = await go(12); await send('M }'); c1 = await cur(); ok(c1 > c0, 'Outline: M-} goes to the next element');
-await send('M {'); ok(await cur() < c1, 'Outline: M-{ goes to the previous element');
+let c0 = await go(0); ok(c0 === rows[0], 'Document: M-< goes to the first row');
+await send('M >'); ok(await cur() === rows[rows.length - 1], 'Document: M-> goes to the last row');
+c0 = await go(12); await send('v'); ok(await cur() > c0 + 3, 'Document: C-v goes down a page');
+c0 = await go(40); await send('M v'); ok(await cur() < c0 - 3, 'Document: M-v goes up a page');
+c0 = await go(0); await send('M v'); ok(/Beginning of buffer/.test(await page.locator('#message').innerText()), 'Document: M-v at the top says so');
+await send('M >'); await send('v'); ok(/End of buffer/.test(await page.locator('#message').innerText()), 'Document: C-v at the bottom says so');
+c0 = await go(12); await send('c n'); let c1 = await cur(); ok(isHead(c1) && c1 > c0, 'Document: C-c C-n goes to the next heading');
+await send('c p'); ok(isHead(await cur()) && await cur() < c1, 'Document: C-c C-p goes to the previous heading');
+await go(12); await send('c f'); c1 = await cur(); ok(isHead(c1), 'Document: C-c C-f goes to a heading');
+await send('c b'); ok(isHead(await cur()) && await cur() < c1, 'Document: C-c C-b goes back a heading of the same level');
+await send('M <'); while ((await cur()) !== sub) await send('n'); await send('c u'); ok(isHead(await cur()) && await cur() < sub, 'Document: C-c C-u goes up to the parent heading');
+c0 = await go(12); await send('M }'); c1 = await cur(); ok(c1 > c0, 'Document: M-} goes to the next element');
+await send('M {'); ok(await cur() < c1, 'Document: M-{ goes to the previous element');
 await close();

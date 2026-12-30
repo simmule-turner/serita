@@ -1,4 +1,4 @@
-// 0.17.39 in headless Chrome: dragging headings by their grip in the Outline view.
+// 0.17.39 in headless Chrome: dragging headings by their grip in the Document view.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -12,8 +12,8 @@ await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const TEXT = '* A\n** A1\n* B\nb text\n** B1\n*** B11\n* C\n';
-const setText = async () => { if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await btn('Text').click(); } await page.fill('#editor', TEXT); await page.click('#btn-view'); await btn('Outline').click(); await page.waitForSelector('.ol-head'); };
-const text = async () => { await page.click('#btn-view'); await btn('Text').click(); const v = await page.inputValue('#editor'); await page.click('#btn-view'); await btn('Outline').click(); await page.waitForSelector('.ol-head'); return v; };
+const setText = async () => { if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await btn('Emacs').click(); } await page.fill('#editor', TEXT); await page.click('#btn-view'); await btn('Document').click(); await page.waitForSelector('.ol-head'); };
+const text = async () => { await page.click('#btn-view'); await btn('Emacs').click(); const v = await page.inputValue('#editor'); await page.click('#btn-view'); await btn('Document').click(); await page.waitForSelector('.ol-head'); return v; };
 const row = (t) => page.locator('.ol-head', { has: page.locator('.title', { hasText: new RegExp(`^${t}$`) }) });
 const center = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, top: b.y, bottom: b.y + b.height, left: b.x }; };
 await setText();

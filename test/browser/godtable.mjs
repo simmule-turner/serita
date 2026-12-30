@@ -1,4 +1,4 @@
-// God-mode on a cell of a table in the Outline view: the table commands act on that cell, as at the cursor in the Text view, in headless Chrome.
+// God-mode on a cell of a table in the Document view: the table commands act on that cell, as at the cursor in the Emacs view, in headless Chrome.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -9,12 +9,12 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const T = '| a | b |\n|---+---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n';
 const buffer = () => page.evaluate(() => document.querySelector('#editor').value);
-/** Opens the table in the Outline with god-mode on and the tint on cell `want`, presses `keys`, and returns the text and the tinted cell. */
+/** Opens the table in the Document with god-mode on and the tint on cell `want`, presses `keys`, and returns the text and the tinted cell. */
 async function run(keys, want = '3') {
   await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
-  if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click(); }
+  if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click(); }
   await page.fill('#editor', T);
-  if (!(await page.locator('#outline').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click(); }
+  if (!(await page.locator('#outline').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click(); }
   await page.click('#godbtn');
   const cur = () => page.evaluate(() => document.querySelector('.godcell')?.textContent.trim());
   for (let i = 0; i < 8 && (await cur()) !== want; i++) await page.keyboard.press('ArrowDown');
@@ -43,9 +43,9 @@ ok(r.cell === '3', `the tint follows the cell the row moved with (${r.cell})`);
 // The c` key of the pad: shown only in a table, one tap edits the field, in both views
 const key = page.locator('#godpad button[aria-label="Edit field"]');
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
-if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click(); }
+if (!(await page.locator('#editor').isVisible())) { await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click(); }
 await page.fill('#editor', '* Head\nbody\n' + T);
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click();
 await page.click('#godbtn');
 ok(await key.isHidden(), 'the c` key is not shown on a heading');
 for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
@@ -61,13 +61,13 @@ ok((await page.locator('#outline').textContent()).includes('edited') && await pa
 for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowUp');
 ok(await key.isHidden(), 'the c` key hides again off the table');
 await page.keyboard.press('Escape');
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Text', exact: true }).click();
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Emacs', exact: true }).click();
 await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(2, 2); });
 await page.click('#godbtn');
-ok(await key.isHidden(), 'in the Text view the key is hidden on a heading line');
+ok(await key.isHidden(), 'in the Emacs view the key is hidden on a heading line');
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(150);
-ok(await key.isVisible(), 'in the Text view the key shows when the pad moves the cursor into a table row');
+ok(await key.isVisible(), 'in the Emacs view the key shows when the pad moves the cursor into a table row');
 await page.keyboard.press('ArrowUp');
 await page.waitForTimeout(150);
 ok(await key.isHidden(), 'and hides when it moves out');
@@ -78,7 +78,7 @@ await page.waitForSelector('#findbar input', { state: 'visible' });
 await page.locator('#findbar input').fill('text view');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
-ok((await buffer()).includes('text view'), 'in the Text view one tap asks for the field in the minibuffer and writes it');
+ok((await buffer()).includes('text view'), 'in the Emacs view one tap asks for the field in the minibuffer and writes it');
 ok(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await close();
 if (failed) process.exit(1);

@@ -46,7 +46,7 @@ await page.evaluate(() => document.getElementById('editor').setSelectionRange(0,
 await page.click('#btn-find');
 await page.locator('#findbar input').fill('plant');
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(e.selectionStart, e.selectionEnd) === 'plant'; }), 'Find selects the first match, ignoring case');
-ok((await page.locator('#hl mark').textContent()) === 'plant', 'the current match is highlighted');
+ok((await page.locator('#hl mark.isearch').textContent()) === 'plant' && (await page.locator('#hl mark.lazy').count()) > 0, 'the current match is highlighted, and the others in another color');
 await page.getByLabel('Next match').click();
 ok(await page.evaluate(() => { const e = document.getElementById('editor'); return e.value.slice(e.selectionStart, e.selectionEnd) === 'Plant'; }), 'the down button goes to the next match');
 await page.getByLabel('Next match').click();

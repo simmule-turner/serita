@@ -13,13 +13,13 @@ await page.waitForSelector('.tab.current');
 const pad = page.locator('#godpad');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); 
 await btn('‹ Settings').click().catch(() => {}); await btn('Dismiss').click().catch(() => {});
 await page.fill('#editor', 'one\ntwo\n');
 await page.evaluate(() => document.getElementById('editor').focus());
 
 await page.keyboard.press('Escape');
-ok(await pad.isVisible(), 'Esc turns god-mode on in the Text view');
+ok(await pad.isVisible(), 'Esc turns god-mode on in the Emacs view');
 await page.click('#btn-menu');
 ok(await pad.isHidden(), 'a sheet that opens ends god-mode');
 await page.keyboard.press('Escape');

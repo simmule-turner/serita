@@ -36,6 +36,20 @@ function variableIndex(text) {
   return text.split('\n').flatMap((l) => { const m = /^\*\* ([a-z0-9-]+)\s*$/.exec(l); return m ? [{ kind: 'vindex', term: m[1], node: m[1] }] : []; });
 }
 
+const FACT = /(?:^| )(Values|Default|Settings|In the init file): ((?:~[^~]*~|[^.~])*)\.(?= |$)/g;
+/** The variables manual on a small screen: what a variable does is a paragraph, its values, default and place in Settings are lines of their own, and the init file's line is an example. */
+function variableFacts(text) {
+  return text.split('\n').flatMap((l) => {
+    if (/^(?:[*#|]|\s*[-+] )/.test(l)) return [l];
+    const facts = [...l.matchAll(FACT)];
+    if (!facts.length) return [l];
+    const code = (f) => f[1] === 'In the init file' && /^~[^~]*~$/.test(f[2]);
+    const listed = facts.filter((f) => !code(f));
+    return [l.replace(FACT, '').trim(), ...(listed.length ? ['', ...listed.map((f) => `- ${f[1]} :: ${f[2]}`)] : []),
+      ...facts.filter(code).flatMap((f) => ['', 'In the init file:', '#+begin_example', f[2].slice(1, -1), '#+end_example'])];
+  }).join('\n');
+}
+
 /** The keys manual: each `- name :: text` item of a command gets its keys, and the keys and names go in the index; the key list is appended as a node. */
 function expandKeys(text) {
   const by = chordsByName();
@@ -53,7 +67,7 @@ function expandKeys(text) {
   });
   const rows = [...by].flatMap(([name, chords]) => chords.map((c) => [c, name])).sort((a, b) => a[0].localeCompare(b[0]));
   const table = ['| Key | Command |', '|-+-|', ...rows.map(([c, n]) => `| ${c} | ${n} |`)];
-  const keyNode = ['* Key list', ':PROPERTIES:', ':DESCRIPTION: Every key of the Text view and the command it runs', ':END:', 'The keys, in order, with the command each one runs.', '', ...table, ''];
+  const keyNode = ['* Key list', ':PROPERTIES:', ':DESCRIPTION: Every key of the Emacs view and the command it runs', ':END:', 'The keys, in order, with the command each one runs.', '', ...table, ''];
   return { text: `${lines.join('\n').replace(/\n*$/, '\n')}\n${keyNode.join('\n')}`, extra, rows };
 }
 
@@ -74,14 +88,14 @@ export function buildManuals() {
     let text = src ? fs.readFileSync(path.join(root, 'manual', src), 'utf8') : guideText();
     let extra = [];
     if (file === 'keys') ({ text, extra } = expandKeys(text));
-    if (file === 'variables') extra = variableIndex(text);
+    if (file === 'variables') { extra = variableIndex(text); text = variableFacts(text); }
     const m = parseManual(text, file);
     m.index.push(...extra);
     manuals.push(m);
   }
   const needs = [...new Set([...PALETTE.map((e) => e.name), ...Object.values(KEY_ONLY), ...appVariables()])];
   problems.push(...check(manuals, { commands: PALETTE.map((e) => e.name), needs }));
-  // every key of the Text view runs a command a manual describes, and every key of the reader is described by the reader's manual
+  // every key of the Emacs view runs a command a manual describes, and every key of the reader is described by the reader's manual
   for (const [chord, command] of Object.entries(TEXT_KEYS)) if (!emacsName(command)) problems.push(`undocumented key: ${chord} (${command})`);
   const infoTerms = new Set(manuals.find((m) => m.file === 'info').index.filter((i) => i.kind === 'kindex').map((i) => i.term));
   for (const key of Object.keys(INFO_KEYS)) if (!infoTerms.has(key)) problems.push(`undocumented key of the reader: ${key}`);

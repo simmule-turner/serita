@@ -1,5 +1,5 @@
 #+TITLE: Tables
-# CC0 1.0: public domain. In the Text view put the cursor in a table and try TAB, RET, S-RET, M-up, M-down, M-left, M-right and C-c -; in the Outline view tap a cell. The formula sections below say which key or sheet to use.
+# CC0 1.0: public domain. In the Emacs view put the cursor in a table and try TAB, RET, S-RET, M-up, M-down, M-left, M-right and C-c -; in the Document view tap a cell. The formula sections below say which key or sheet to use.
 
 * A table to edit
 Columns line up when you press TAB, and numbers are right-aligned. TAB at the last field adds a row.
@@ -23,7 +23,7 @@ With f the sort asks for a function that extracts each key and one that compares
 C-c | asks for a size such as 3x4 and makes an empty table. With text selected, C-c | turns each line into a row, split at tabs, commas or runs of spaces.
 
 * Formulas: a column
-A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Outline view tap a cell, then Recalculate.
+A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Document view tap a cell, then Recalculate.
 | Item   | Qty | Price | Total |
 |--------+-----+-------+-------|
 | Coffee |   2 |  9.50 |       |
@@ -42,7 +42,7 @@ A field formula sets one cell: @5$4 is row 5, column 4. vsum adds a range, and @
 #+TBLFM: @>$2=vsum(@I..@II)
 
 * Recalculate: this row, the table, until stable
-C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Outline view: tap a cell, Recalculate, then pick one.
+C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Document view: tap a cell, Recalculate, then pick one.
 | a | b | c |
 |---+---+---|
 | 1 |   |   |
@@ -58,7 +58,7 @@ This table is typed without spaces. Put the cursor in it and press C-c C-c to li
 
 To do that for every table as a file opens, put #+STARTUP: align in its first lines, or turn on Settings, Emacs, Align tables: ~(setq org-startup-align-all-tables t)~. Undo takes it back.
 
-In the Text view a wide table runs past the edge of the screen, and ⏎ on the tool row wraps it. To open one file wrapped, make this its first line:
+In the Emacs view a wide table runs past the edge of the screen, and ⏎ on the tool row wraps it. To open one file wrapped, make this its first line:
 : # -*- truncate-lines: nil; -*-
 
 * Add or change a formula
@@ -66,7 +66,7 @@ In the Text view a wide table runs past the edge of the screen, and ⏎ on the t
 - C-u C-c = :: asks for a formula for the field you are in. Letters work too: type B2+C2 and it is kept as @2$2+@2$3.
 - C-c ' :: opens every formula of the table in one sheet. Change or delete a line, or add one such as ~$4 = $3*2~, then Save and recalculate with C-u C-c C-c.
 
-In the Outline view tap a cell, Formulas, then Add, or tap a formula to edit it.
+In the Document view tap a cell, Formulas, then Add, or tap a formula to edit it.
 
 | x | y |
 |---+---|
@@ -83,7 +83,7 @@ In the Outline view tap a cell, Formulas, then Add, or tap a formula to edit it.
 
 * Which cell is this? And a quick sum
 - C-c ? :: shows the row and column of the cell, such as @2$1.
-- C-c } :: shows row and column numbers on the tables in the Outline view.
+- C-c } :: shows row and column numbers on the tables in the Document view.
 - C-c { :: turns formula debugging on or off. With it on, C-c * on a row shows the steps for each field and asks Continue or Stop.
 - C-c + :: sums the column and puts the result in the kill ring, so C-y pastes it.
 - C-c TAB :: narrows the column to its ~<N>~ cookie, or to one character without one, and widens it again. The text stays as it is.
@@ -109,7 +109,7 @@ The first field of a row gives names or marks:
 #+TBLFM: $4=$qty*$price;E
 
 * Formulas: a field starting with =
-Type = and an expression in a field and press C-c C-c: the expression becomes the column's formula and the row is calculated. In the Outline view use Formulas, Add instead.
+Type = and an expression in a field and press C-c C-c: the expression becomes the column's formula and the row is calculated. In the Document view use Formulas, Add instead.
 | a | b | c         |
 |---+---+-----------|
 | 1 | 2 | = $1+$2   |
@@ -133,7 +133,7 @@ A row starting with $ holds name=value parameters; rows marked # are the ones re
 #+TBLFM: $3=$2*$rate
 
 ** Plot a table
-C-c " g plots the table at the cursor (in the Outline view: tap a cell, then Plot). Options go on a #+PLOT: line directly above the table. The first row above a rule gives the series names.
+C-c " g plots the table at the cursor (in the Document view: tap a cell, then Plot). Options go on a #+PLOT: line directly above the table. The first row above a rule gives the series names.
 
 #+PLOT: title:"Sales by month" ind:1 deps:(2 3) with:linespoints set:("ylabel 'units'" "grid")
 | month | north | south |
@@ -278,7 +278,7 @@ Without Meta, open the Commands palette in a table and run ~org-table-kill-row~ 
 | Apple |   3 |
 | Pear  |   5 |
 
-Tap a cell in the Outline view for the table sheet: Blank field, Copy down, Transpose, Sum column and Import text work from there as in the Text view.
+Tap a cell in the Document view for the table sheet: Blank field, Copy down, Transpose, Sum column and Import text work from there as in the Emacs view.
 
 * Emphasis in cells
 Each cell is read on its own, so a pair of markers never spans two cells.

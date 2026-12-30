@@ -18,7 +18,7 @@ for (const width of [320, 360, 390, 800]) {
   if (width < 440) ok(Math.max(...gaps) - Math.min(...gaps) < 1, `${width}: the same space between all of them`);
   if (width === 390) {
     const top = () => page.locator('#layer .sheet').last();
-    for (const view of ['Text', 'Outline']) {
+    for (const view of ['Emacs', 'Document']) {
       await page.click('#btn-view'); await top().getByRole('button', { name: new RegExp(`^${view}`) }).click();
       await page.click('#btn-agenda');
       await top().waitFor();
@@ -26,9 +26,9 @@ for (const width of [320, 360, 390, 800]) {
       await top().locator('button.dismiss').click();
       await page.click('#btn-commands');
       await page.waitForTimeout(200);
-      if (view === 'Text') ok(/M-x/.test(await page.evaluate(() => document.body.innerText)), 'Text: Commands asks for M-x');
-      else ok(/^Commands/.test(await top().innerText()), 'Outline: Commands opens the list');
-      if (view === 'Text') await page.keyboard.press('Escape'); else await top().locator('button.dismiss').click();
+      if (view === 'Emacs') ok(/M-x/.test(await page.evaluate(() => document.body.innerText)), 'Emacs: Commands asks for M-x');
+      else ok(/^Commands/.test(await top().innerText()), 'Document: Commands opens the list');
+      if (view === 'Emacs') await page.keyboard.press('Escape'); else await top().locator('button.dismiss').click();
       await page.waitForTimeout(200);
     }
   }

@@ -27,10 +27,10 @@ const run = async (name) => {
 const t0 = Date.now();
 await page.evaluate((d) => { const e = document.getElementById('editor'); e.value = d; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, doc);
 await frames();
-console.log(`load into Text view: ${Date.now() - t0} ms`);
-await run('Text view');
+console.log(`load into Emacs view: ${Date.now() - t0} ms`);
+await run('Emacs view');
 await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Outline', exact: true }).click();
 await frames();
 await page.evaluate(() => { const e = document.getElementById('editor'); e.hidden = false; });
-await run('Outline view (edit made through the editor)');
+await run('Document view (edit made through the editor)');
 await close();

@@ -9,7 +9,7 @@ page.setDefaultTimeout(8000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const templates = '(setq org-capture-templates \'(("h" "Here" entry (here) "* H %?") ("c" "Clock" entry (clock) "* C") ("i" "By ID" item (id "xy") "it %?")))';
-await page.addInitScript((t) => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-agenda-files': '("local:v.org")', 'diary-show-holidays-flag': 'nil', 'org-refile-settings': "(setq org-refile-targets '((nil :maxlevel . 3)))", 'org-capture-templates': t })); }, templates);
+await page.addInitScript((t) => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:v.org")', 'diary-show-holidays-flag': 'nil', 'org-refile-settings': "(setq org-refile-targets '((nil :maxlevel . 3)))", 'org-capture-templates': t })); }, templates);
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const top = () => page.locator('#layer .sheet').last();
 const btn = (name) => top().getByRole('button', { name, exact: true });

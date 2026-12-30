@@ -1,4 +1,4 @@
-// Speed keys and allowed property values in the Text view, against what Emacs 30.1 did (conformance 0.1.244), and an agenda setting from storage.
+// Speed keys and allowed property values in the Emacs view, against what Emacs 30.1 did (conformance 0.1.244), and an agenda setting from storage.
 import { readFileSync } from 'node:fs';
 import { start } from './harness.mjs';
 const fx = JSON.parse(readFileSync(new URL('../fixtures/speedkeys-244.json', import.meta.url), 'utf8'));
@@ -8,7 +8,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}speedkeys: ${m}`);
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
 page.setDefaultTimeout(8000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true', 'org-use-speed-commands': 't' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-use-speed-commands': 't' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const load = async (text, at) => { await page.fill('#editor', text); await page.evaluate((p) => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(p, p); }, at); await page.waitForTimeout(60); };
 const state = () => page.evaluate(() => { const e = document.getElementById('editor'); const p = e.selectionStart; return { value: e.value, line: e.value.slice(0, p).split('\n').length, message: document.getElementById('message').textContent }; });

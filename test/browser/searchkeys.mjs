@@ -1,4 +1,4 @@
-// Keys during an incremental search in the Text view: the ones that belong to it (Emacs manual, Isearch Yank and Special Input), and the others, which end it and do what they always do.
+// Keys during an incremental search in the Emacs view: the ones that belong to it (Emacs manual, Isearch Yank and Special Input), and the others, which end it and do what they always do.
 import { start } from './harness.mjs';
 const { base, browser, close } = await start();
 let failed = 0;
@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}searchkeys: ${m}`)
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const DOC = '* One\nalpha Beta-gamma here\nsecond line\nbeta again\n';
 const field = page.locator('#findbar input');

@@ -32,7 +32,7 @@ await openExport();
 ok(await sheet.locator('h2').innerText() === 'Export', 'the Commands palette opens the dispatcher');
 await page.keyboard.press('Escape');
 await page.click('#btn-menu');
-ok((await sheet.locator('.item').allInnerTexts()).join('|') === 'Commands|Export|Import|Settings|Info', 'the menu lists Commands, Export, Import, Settings and Info in that order');
+ok((await sheet.locator('.item').allTextContents()).join('|') === 'Commands|Export|Import|Settings|InfoC-h i', 'the menu lists Commands, Export, Import, Settings and Info in that order');
 await b('Export').click();
 await sheet.locator('h2', { hasText: 'Export' }).waitFor();
 ok(true, 'Menu, Export opens the dispatcher');

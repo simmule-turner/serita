@@ -1,10 +1,12 @@
 // Commands of the matrix (conformance 0.1.258 and 0.1.259) in the app: each starts at a place of one of nine small documents, some with a setting changed, some with a region or folded, and the
 // text and the cursor afterwards are those Emacs 30.1 gave. The keys are dispatched as events inside the page, which makes a case take a few milliseconds.
-//   node test/browser/matrix.mjs [command ...] [--share 2/6]
+// Where a document has links, the Emacs view hides their brackets and addresses: the whole text and the place in it are compared. A case that starts in a hidden part runs with links in full.
+//   node test/browser/matrix.mjs [command ...] [--share 2/6] [--links]    --links runs only the cases with links
 import { readFileSync } from 'node:fs';
 import { start } from './harness.mjs';
 import { TEXT_KEYS } from '../../app/ui/keys.js';
 import { loadInit } from '../../core/init.js';
+import { orgLooks } from '../../core/orgfaces.js';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/matrix-app.json', import.meta.url), 'utf8'));
 const more = JSON.parse(readFileSync(new URL('../fixtures/matrix-keys.json', import.meta.url), 'utf8')); // selections, folds, searches and query replace, with marks set by C-SPC (conformance 0.1.262)
@@ -18,8 +20,13 @@ fx.inits.push(...tab.inits);
 const region = JSON.parse(readFileSync(new URL('../fixtures/matrix-undoregion.json', import.meta.url), 'utf8')); // undo in the region (conformance 0.1.268)
 const args = process.argv.slice(2);
 const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
+const onlyLinks = args.includes('--links') && args.splice(args.indexOf('--links'), 1).length > 0;
+/** Whether a place of a text, { line, col }, is in a part of a link that the Emacs view hides. */
+const inHidden = (t, line, col) => (orgLooks(t)[line - 1]?.hide ?? []).some(([a, b, opens]) => col > a && (opens ? col <= b : col < b));
 const read = (f) => f.cases.map((c) => ({ ...c, input: f.docs[c.doc], want: c.text === undefined ? f.docs[c.doc] : f.texts[c.text] }));
-const cases = [...read(fx), ...read(more), ...read(undo), ...read(terms), ...read(region), ...read(tab)].filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
+const cases = [...read(fx), ...read(more), ...read(undo), ...read(terms), ...read(region), ...read(tab)]
+  .map((c) => { const links = /\[\[/.test(c.input + c.want); return { ...c, links, literal: links && (inHidden(c.input, c.line, c.col) || (c.mark !== undefined && inHidden(c.input, c.mark[0], c.mark[1]))) }; })
+  .filter((c) => !onlyLinks || c.links).filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
 const PER_PAGE = 40;
 
 /** Runs in the page: types the keys of each case and gives back what the text area holds. A case that leaves a sheet, a field or a mode behind ends the list, and a new page goes on. */
@@ -55,7 +62,7 @@ const inPage = async ([list, bindings]) => {
     const r = { id: c.id }; errors.length = 0;
     try {
       const load = async (t) => { ed.focus(); ed.value = t; ed.setSelectionRange(0, 0); ed.dispatchEvent(new Event('input')); await tick(2); window.__forgetUndo(); window.__skew += 5000; };
-      const at = async (l, k) => { ed.focus(); const rows = ed.value.split('\n'); const row = Array.from(rows[l - 1] ?? ''); const o = rows.slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + row.slice(0, k).join('').length; ed.setSelectionRange(o, o); document.dispatchEvent(new Event('selectionchange')); await tick(2); };
+      const at = async (l, k) => { ed.focus(); const real = window.__org.text(); const rows = (c.links ? real : ed.value).split('\n'); const row = Array.from(rows[l - 1] ?? ''); const o = rows.slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + row.slice(0, k).join('').length; const p = c.links ? window.__org.shown(o) : o; ed.setSelectionRange(p, p); document.dispatchEvent(new Event('selectionchange')); await tick(2); };
       const answers = [...(c.answers ?? [])];
       const answer = async () => { for (let i = 0; i < 6; i++) { if (field() && !oneKey()) break; await new Promise((ok) => setTimeout(ok, 1)); } while (answers.length && field() && !oneKey()) { const a = answers.shift(); for (const k of a.split(' ')) for (const ch of (/^(?:RET|TAB|SPC|[CMS]-.+|<.+>)$/.test(k) ? [k] : [...k])) await press(ch); await new Promise((ok) => setTimeout(ok, 4)); } };
       const typeKeys = async (keys) => {
@@ -83,7 +90,7 @@ const inPage = async ([list, bindings]) => {
       await load(''); await load(c.input);
       const rows = c.input.split('\n'); let line = c.line;
       if (c.killed) { await load('AB\ncd'); await at(1, 0); await press('C-SPC'); await at(2, 2); await press('M-w'); await press('C-g'); await load(''); await load(c.input); }
-      if (c.folded) { await at(1, 0); await press('<backtab>'); line = ed.value.split('\n').findIndex((x) => x.replace(/(…|\.\.\.)$/, '') === rows[c.line - 1]) + 1; }
+      if (c.folded) { await at(1, 0); await press('<backtab>'); if (!c.links) line = ed.value.split('\n').findIndex((x) => x.replace(/(…|\.\.\.)$/, '') === rows[c.line - 1]) + 1; }
       if (c.mark) { await at(c.mark[0], c.mark[1]); await press('C-SPC'); }
       await at(line, c.col);
       if (c.mark && !c.spc) { const p = ed.selectionStart; await at(c.mark[0], c.mark[1]); const q = ed.selectionStart; ed.setSelectionRange(Math.min(p, q), Math.max(p, q), p < q ? 'backward' : 'forward'); document.dispatchEvent(new Event('selectionchange')); await tick(2); }
@@ -93,8 +100,9 @@ const inPage = async ([list, bindings]) => {
       await tick(4); await new Promise((ok) => setTimeout(ok, 2));
       const said = $('message').textContent;
       // what a key folded, such as a drawer that a command makes (conformance 0.1.262), is shown again: the recorded text has every line
-      if (ed.value !== c.want && /\.\.\.$/m.test(ed.value) && !/\.\.\.$/m.test(c.want) && !field()) { if (!god()) await press('ESC'); for (const k of ['u', 'u', 'u', 'TAB', 'ESC']) await press(k); await tick(4); }
+      if (!c.links && ed.value !== c.want && /\.\.\.$/m.test(ed.value) && !/\.\.\.$/m.test(c.want) && !field()) { if (!god()) await press('ESC'); for (const k of ['u', 'u', 'u', 'TAB', 'ESC']) await press(k); await tick(4); }
       Object.assign(r, { text: ed.value, a: ed.selectionStart, b: ed.selectionEnd, message: said, kills: window.__kills, tab: document.querySelector('.tab.current')?.textContent });
+      if (c.links) { const p = ed.selectionStart; Object.assign(r, { ...window.__org.look(p, c.at, /\.\.\.$/m.test(c.want) || /Narrow/.test($('modeline').textContent)) }); }
       if (field()) r.field = document.activeElement.value;
       const sheets = document.querySelectorAll('.sheet').length; if (sheets) r.sheet = sheets;
       if (errors.length) r.errors = [...errors];
@@ -107,9 +115,9 @@ const inPage = async ([list, bindings]) => {
 
 const { base, browser, close } = await start();
 const groups = new Map();
-for (const c of cases) { const k = c.init ?? -1; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+for (const c of cases) { const k = `${c.init ?? -1}${c.literal ? ' literal' : ''}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
 const inits = new Map();
-for (const k of groups.keys()) inits.set(k, k < 0 ? {} : (await loadInit({ file: 'init.el', read: async () => fx.inits[k], trusted: async () => true })).settings);
+for (const k of groups.keys()) { const n = parseInt(k, 10); inits.set(k, { ...(n < 0 ? {} : (await loadInit({ file: 'init.el', read: async () => fx.inits[n], trusted: async () => true })).settings), ...(k.endsWith('literal') ? { 'org-link-descriptive': 'nil' } : {}) }); }
 const queue = [...groups].map(([k, list]) => ({ k, list }));
 /** Answers that other recorded answers contradict: the region of n04463 has no heading, and in t00760 to t00775 of conformance 0.1.262 the cursor goes on to the next one. */
 const KNOWN = new Set(['n04463',
@@ -117,6 +125,20 @@ const KNOWN = new Set(['n04463',
 let passed = 0; let failed = 0;
 const same = (c, r) => r.text === c.want && r.a === c.at;
 
+/** The text with links in full and the cursor in it; `folded`: only the lines that show, with dots, as the recorded text has them. `at` is where Emacs has the cursor: the same place on the screen is the same place. */
+const look = String((p, at, folded) => {
+  const real = currentBuffer().text;
+  if (!folded) return { text: real, a: toShown(cur.proj, at) === p ? at : toFull(cur.proj, p) };
+  const lines = real.split('\n'); const rows = []; const starts = []; let text = '';
+  for (const s of cur.proj.segs) { if (rows.at(-1)?.line !== s.line) { rows.push({ line: s.line, dots: false, full: s.full }); } if (s.dots > 0) rows.at(-1).dots = true; }
+  if (cur.proj.value.endsWith('\n')) { const p = toFull(cur.proj, cur.proj.value.length); rows.push({ line: lines.length, dots: false, full: p }); lines.push(''); }
+  text = rows.map((r) => lines[r.line] + (r.dots ? '...' : '')).join('\n');
+  let n = 0; for (const r of rows) { starts.push(n); n += lines[r.line].length + (r.dots ? 3 : 0) + 1; }
+  const toReal = (o) => { const i = starts.findLastIndex((x) => x <= o); return rows[i].full + Math.min(o - starts[i], lines[rows[i].line].length); };
+  if (toShown(cur.proj, toReal(at)) === p) return { text, a: at };
+  const f = toFull(cur.proj, p); const i = rows.findLastIndex((r) => r.full <= f);
+  return { text, a: starts[i] + f - rows[i].full };
+});
 async function page(k, list) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 800 }, timezoneId: 'America/New_York' });
   try {
@@ -124,13 +146,13 @@ async function page(k, list) {
       window.__kills = []; window.__skew = 0; window.__real = Date.now.bind(Date);
       const Real = Date;
       window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + window.__skew); } static now() { return Real.now() + window.__skew; } };
-      localStorage.setItem('serita.settings', JSON.stringify({ ...init, 'view.mode': 'text', 'view.emacsKeys': 'true' }));
+      localStorage.setItem('serita.settings', JSON.stringify({ ...init, 'view.mode': 'text' }));
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__kills.push(t); }, readText: async () => '' } });
     }, inits.get(k));
     // Undo starts at the text a case begins with: the page gets a way to forget what was there before
     const patched = async (file, change) => ctx.route(`**/${file}`, async (r) => r.fulfill({ contentType: 'text/javascript', body: change(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')) }));
     await patched('app/ui/session.js', (t) => t.replace('    joinLast(id) {', '    forgetUndo(id) { replace(id, { undo: [], redo: [], group: false }); },\n    joinLast(id) {'));
-    await patched('app/main.js', (t) => `${t}\nwindow.__forgetUndo = () => session.forgetUndo(currentBuffer().id);`);
+    await patched('app/main.js', (t) => `${t}\nwindow.__forgetUndo = () => session.forgetUndo(currentBuffer().id);\nwindow.__org = { text: () => currentBuffer().text, shown: (o) => toShown(cur.proj, o), look: ${look} };`);
     const p = await ctx.newPage();
     await p.goto(`${base}/`); await p.waitForSelector('.tab.current');
     return await p.evaluate(`(${inPage})([${JSON.stringify(list)}, new Set(${JSON.stringify(Object.keys(TEXT_KEYS))})])`);

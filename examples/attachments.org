@@ -2,7 +2,7 @@
 # CC0 1.0: public domain. Follow the line at the top of each heading.
 #+STARTUP: showall
 
-Attachments need this file on GitHub or WebDAV. Put the cursor on the heading below and press C-c C-a; in the Outline view tap the heading, then Attach.
+Attachments need this file on GitHub or WebDAV. Put the cursor on the heading below and press C-c C-a; in the Document view tap the heading, then Attach.
 
 * Meeting notes :ATTACH:
 :PROPERTIES:
@@ -13,7 +13,7 @@ This heading already has its folder, data/meeting-notes (the DIR property), with
 
 [[attachment:agenda.pdf]]
 
-A picture shows in the Outline view: [[attachment:whiteboard.jpg]]
+A picture shows in the Document view: [[attachment:whiteboard.jpg]]
 
 Menu, Export writes both links with the path of the folder, data/meeting-notes/agenda.pdf, so the page finds the files beside it.
 

@@ -1,6 +1,6 @@
 #+TITLE: Encrypted entries
 # CC0 1.0: public domain. The passphrase of the encrypted entry below is secret.
-Run these from the Commands list (org-encrypt-entry and the others), or with M-x when Emacs keys are on.
+Run these from the Commands list (org-encrypt-entry and the others), or with M-x.
 - [ ] Put the cursor in the first entry below and run org-encrypt-entry; type a passphrase twice. The text under the heading becomes an OpenPGP message.
 - [ ] Run org-decrypt-entry on it and type the same passphrase to get the text back
 - [ ] Run org-encrypt-entries: every entry tagged :crypt: is encrypted with one passphrase

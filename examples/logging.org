@@ -3,7 +3,7 @@
 #+STARTUP: lognotedone logdrawer lognoterepeat
 #+CATEGORY: log
 
-By touch, in the Outline view:
+By touch, in the Document view:
 |------------------+--------------------------------------------|
 | To               | Tap                                        |
 |------------------+--------------------------------------------|

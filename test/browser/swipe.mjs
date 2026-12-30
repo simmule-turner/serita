@@ -56,11 +56,11 @@ ok(d1 !== d0, `a swipe left moves the Agenda to the next day (${d0} to ${d1})`);
 await swipe(100, 300);
 ok((await day()) === d0, 'a swipe right moves it back');
 
-// With god-mode on in the Outline view, what a finger touches becomes the current row, so the tint is not left on the first row.
+// With god-mode on in the Document view, what a finger touches becomes the current row, so the tint is not left on the first row.
 await page.locator('.sheet .head button.dismiss').click();
 await page.evaluate(() => { const e = document.getElementById('editor'); e.value = '* One\nbody one\n* Two\nbody two\n** Child\n* Three\nbody three\n* Four\n'; e.dispatchEvent(new Event('input')); });
 await page.click('#btn-view');
-const view = page.locator('.sheet').getByRole('button', { name: /Outline/ });
+const view = page.locator('.sheet').getByRole('button', { name: /Document/ });
 if (await view.count()) await view.first().click();
 await page.click('#godbtn');
 const cur = () => page.evaluate(() => document.querySelector('.godcur')?.innerText.replace(/\n/g, '|').slice(0, 20) ?? null);

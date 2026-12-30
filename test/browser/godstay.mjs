@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}godstay: ${m}`); i
 const page = await (await browser.newContext({ viewport: { width: 393, height: 800 }, hasTouch: true, godStays: true })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `no page error: ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const pad = page.locator('#godpad'); const up = async () => { await page.waitForTimeout(80); return pad.isVisible(); };
 const tab = () => page.locator('.tab.current .title').innerText();
@@ -41,13 +41,13 @@ await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar inpu
 ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'text' && document.activeElement.id === 'editor'), 'and it is still up after a question');
 await padKey('Show or hide the keyboard');
 
-// the Outline view keeps its row
-await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Outline', exact: true }).click(); ok(await up(), 'the pad is there in the Outline view');
+// the Document view keeps its row
+await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Document', exact: true }).click(); ok(await up(), 'the pad is there in the Document view');
 await padKey('Down'); const row = () => page.evaluate(() => document.querySelector('.godcur')?.dataset.line); const line = await row();
 await page.click('#btn-menu'); await page.waitForSelector('.sheet'); await page.keyboard.press('Escape'); await up(); ok(line !== undefined && (await row()) === line, `and its row is the same after a sheet (${line})`);
 
 // in a search C-v and C-x are Emacs's with god-mode on, and paste and cut without it; the Undo button only goes back, and C-/ after another key does it again
-await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Text', exact: true }).click(); await up();
+await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: 'Emacs', exact: true }).click(); await up();
 await dismiss(); await page.fill('#editor', 'foo\nbar\n'); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
 const said = () => page.locator('#message').textContent(); const finding = () => page.locator('#findbar').isVisible();
 await page.keyboard.press('Control+s'); await page.keyboard.type('foo'); await page.keyboard.press('Control+x'); await page.waitForTimeout(50); ok(await finding(), 'a held Ctrl+X leaves the search alone'); await page.keyboard.press('Escape');

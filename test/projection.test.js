@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { editEnd, lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
+import { editEnd, editRange, lineAt, project, toFull, toShown, touchedFold } from '../core/projection.js';
 
 const TEXT = '* A\nbody\n* B\nb1\nb2\n* C\n';
 const p = project(TEXT, new Set([3, 4]), new Set([2]));
@@ -65,4 +65,29 @@ test('the end of a text whose last line is folded is past what is hidden, and an
   assert.equal(editEnd(p, 0, 6), 8); // "* A..." and the line under it
   assert.equal(editEnd(p, 7, 13), 17); // the last one, up to its line break
   assert.equal(editEnd(p, 3, 6), 3); // the dots alone: the fold opens instead
+});
+
+test('hidden parts of a link: the places before, in and after it, and what an edit there replaces', () => {
+  const t = 'a [[x:y][de]] b\n';
+  const q = project(t, new Set(), new Set(), { hides: [[[2, 9, true], [11, 13, false]]] });
+  assert.equal(q.value, 'a de b\n');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((p) => toFull(q, p)), [0, 1, 2, 10, 13, 14]);
+  assert.deepEqual([2, 5, 9, 10, 11, 12, 13, 14].map((f) => toShown(q, f)), [2, 2, 2, 3, 4, 4, 4, 5]);
+  const cut = (a, b, by = '') => { const [f, z] = editRange(q, a, b); return t.slice(0, f) + by + t.slice(z); };
+  assert.equal(cut(2, 2, '!'), 'a ![[x:y][de]] b\n'); // before the link
+  assert.equal(cut(3, 3, '!'), 'a [[x:y][d!e]] b\n');
+  assert.equal(cut(4, 4, '!'), 'a [[x:y][de]]! b\n'); // after it
+  assert.equal(cut(2, 3), 'a [[x:y][e]] b\n');
+  assert.equal(cut(3, 4), 'a [[x:y][d]] b\n');
+  assert.equal(cut(2, 4), 'a  b\n'); // all of its text: the link
+  assert.equal(cut(1, 2), 'a[[x:y][de]] b\n');
+  assert.equal(cut(4, 5), 'a [[x:y][de]]b\n');
+  assert.equal(cut(0, 6, 'z'), 'z\n');
+  assert.equal(toFull(q, 6), 15); assert.equal(toFull(q, 7), 16);
+});
+test('two links side by side, with no text between them', () => {
+  const t = '[[a]][[b]]';
+  const q = project(t, new Set(), new Set(), { hides: [[[0, 2, true], [3, 5, false], [5, 7, true], [8, 10, false]]] });
+  assert.equal(q.value, 'ab');
+  assert.deepEqual([0, 1, 2].map((p) => toFull(q, p)), [0, 5, 10]);
 });

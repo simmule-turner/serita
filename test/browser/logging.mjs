@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 const setting = async (s) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify(v)), s); await page.reload(); await page.waitForSelector('.tab.current'); };
 const at = async (text, line) => {
   await page.fill('#editor', text);
@@ -21,27 +21,27 @@ const text = () => page.inputValue('#editor');
 const { ctrl, meta, plain: tap } = godKeys(page);
 const STAMP = '\\[\\d{4}-\\d\\d-\\d\\d \\w{3} \\d\\d:\\d\\d\\]';
 
-await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'time' });
+await setting({ 'org-log-done': 'time' });
 await at('* TODO a\n* b\n', 1);
 await ctrl('c'); await ctrl('t');
 ok(new RegExp(`^\\* DONE a\\nCLOSED: ${STAMP}\\n\\* b\\n$`).test(await text()), 'org-log-done time adds CLOSED');
 await ctrl('c'); await ctrl('t'); await tap('Enter').catch(() => {});
 
-await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'note' });
+await setting({ 'org-log-done': 'note' });
 await at('* TODO a\n* b\n', 1);
 await ctrl('c'); await ctrl('t');
 await page.locator('.sheet textarea').fill('a note');
 await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
 ok(new RegExp(`^\\* DONE a\\nCLOSED: ${STAMP}\\n- CLOSING NOTE ${STAMP} \\\\\\\\\\n  a note\\n\\* b\\n$`).test(await text()), 'org-log-done note adds CLOSED and a closing note');
 
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 await at('* a\n', 1);
 await ctrl('c'); await ctrl('z');
 await page.locator('.sheet textarea').fill('n');
 await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
 ok(new RegExp(`^\\* a\\n- Note taken on ${STAMP} \\\\\\\\\\n  n$`).test(await text()), 'C-c C-z adds a note');
 
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 await at('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* TODO a\n', 2);
 await ctrl('c'); await ctrl('t');
 ok((await page.locator('.sheet .item').allTextContents()).join('|').includes('WAIT') && (await page.locator('.sheet').textContent()).includes('No state'), 'C-c C-t lists the keywords that have letters');
@@ -57,7 +57,7 @@ await page.keyboard.press('d');
 ok((await plain()).startsWith('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* DONE a\n- State "DONE"       from "WAIT"       [T]\n- State "WAIT"'), 'DONE(d!) logs the time, newest first');
 
 // The date prompt starts from the date already set: RET keeps it, ++1d counts from it
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 await at('* TODO a\nSCHEDULED: <2026-11-23 Mon>\n', 1);
 await ctrl('c'); await ctrl('s');
 ok(/Date\+time \[2026-11-23\]/.test(await page.locator('#findbar').textContent()), 'the prompt offers the scheduled date as its default');
@@ -65,13 +65,13 @@ await page.keyboard.type('++1d'); await page.keyboard.press('Enter');
 ok((await text()).includes('SCHEDULED: <2026-11-24 Tue>'), '++1d counts from the date already set');
 
 // org-log-reschedule t (or any value but time) asks for a note, as Emacs does
-await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 't' });
+await setting({ 'org-log-reschedule': 't' });
 await at('* TODO a\nSCHEDULED: <2026-11-23 Mon>\n', 1); await ctrl('c'); await ctrl('s'); await page.keyboard.type('+1d'); await page.keyboard.press('Enter');
 ok(await page.locator('.sheet').getByRole('button', { name: 'Skip', exact: true }).count() === 1, 'org-log-reschedule t asks for a note');
 await page.locator('.sheet').getByRole('button', { name: 'Skip', exact: true }).click();
 
 // org-log-reschedule note: saving it empty logs the line alone; Skip and the cross cancel it, so nothing is logged; the new date stays either way
-await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 'note' });
+await setting({ 'org-log-reschedule': 'note' });
 const planned = '* TODO a\nSCHEDULED: <2026-11-23 Mon>\n';
 await at(planned, 1); await ctrl('c'); await ctrl('s'); await page.keyboard.type('+1d'); await page.keyboard.press('Enter');
 await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click();
@@ -85,7 +85,7 @@ await page.locator('.sheet .dismiss').click();
 ok(/^\* TODO a\nSCHEDULED: <\d{4}-\d\d-\d\d \w{3}>\n$/.test(await text()) && !(await text()).includes('2026-11-23'), 'the cross in the reschedule note keeps the new date and logs nothing');
 
 // A note sheet gives the focus back to the editor, so an open keyboard stays open
-await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'note' });
+await setting({ 'org-log-done': 'note' });
 await at('* TODO a\n', 1);
 await ctrl('c'); await ctrl('t');
 ok(await page.evaluate(() => document.activeElement.tagName) === 'TEXTAREA' && await page.locator('.sheet').count() === 1, 'the note sheet takes the focus');
@@ -96,7 +96,7 @@ await ctrl('c'); await ctrl('t'); await page.locator('.sheet textarea').fill('do
 ok(await page.evaluate(() => document.activeElement.id) === 'editor', 'after Save the editor has the focus again');
 
 // The cursor stays on the same text when an edit adds lines above it
-await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 'note' });
+await setting({ 'org-log-reschedule': 'note' });
 await at('* TODO a\nSCHEDULED: <2026-11-23 Mon>\nbody text\n', 3);
 await page.evaluate(() => { const e = document.getElementById('editor'); const o = e.value.indexOf('text'); e.setSelectionRange(o, o); });
 await ctrl('c'); await ctrl('s'); await page.keyboard.type('+2d'); await page.keyboard.press('Enter');
@@ -105,7 +105,7 @@ ok(await page.evaluate(() => { const e = document.getElementById('editor'); retu
 
 // org-log-refile: texts as Emacs gave them (conformance lg-refile*): the line goes after the planning line, in the drawer when one is set
 const refileWith = async (settings, input, note) => {
-  await setting({ 'view.emacsKeys': 'true', ...settings });
+  await setting({ ...settings });
   await at(input, 1); await ctrl('c'); await ctrl('w');
   await page.locator('.sheet').getByRole('button', { name: /^B/ }).first().click();
   if (note !== undefined) { await page.locator('.sheet textarea').fill(note); await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click(); }
@@ -122,19 +122,19 @@ ok(!(await refileWith({}, '* A\n* B\n')).includes('Refiled'), 'without org-log-r
 // #+STARTUP log options beat the settings; org-log-note-headings and the clock-out note
 const norm = async () => (await text()).replace(/\[\d{4}-\d\d-\d\d \w{3} \d\d:\d\d\]/g, '[T]');
 const saveNote = async (t) => { await page.locator('.sheet textarea').fill(t); await page.locator('.sheet').getByRole('button', { name: 'Save', exact: true }).click(); };
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 await at('#+STARTUP: lognotedone\n* TODO a\n', 2);
 await ctrl('c'); await ctrl('t'); await saveNote('why');
 ok((await norm()) === '#+STARTUP: lognotedone\n* DONE a\nCLOSED: [T]\n- CLOSING NOTE [T] \\\\\n  why', '#+STARTUP: lognotedone asks for a closing note');
-await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'time' });
+await setting({ 'org-log-done': 'time' });
 await at('#+STARTUP: nologdone\n* TODO a\n', 2);
 await ctrl('c'); await ctrl('t');
 ok((await text()) === '#+STARTUP: nologdone\n* DONE a\n', '#+STARTUP: nologdone beats org-log-done');
-await setting({ 'view.emacsKeys': 'true', 'org-log-done': 'note', 'org-log-note-headings': JSON.stringify({ done: 'CLOSE %t' }) });
+await setting({ 'org-log-done': 'note', 'org-log-note-headings': JSON.stringify({ done: 'CLOSE %t' }) });
 await at('* TODO a\n', 1);
 await ctrl('c'); await ctrl('t'); await saveNote('n');
 ok((await norm()) === '* DONE a\nCLOSED: [T]\n- CLOSE [T] \\\\\n  n', 'org-log-note-headings changes the closing note heading');
-await setting({ 'view.emacsKeys': 'true', 'org-log-note-clock-out': 't' });
+await setting({ 'org-log-note-clock-out': 't' });
 await at('* TODO a\n', 1);
 await ctrl('c'); await ctrl('x'); await ctrl('i');
 await ctrl('c'); await ctrl('x'); await ctrl('o'); await saveNote('stopped');
@@ -142,7 +142,7 @@ for (const k of ['Escape', 'u', 'u', 'u', 'Tab', 'Escape']) await page.keyboard.
 ok((await norm()).replace(/=>  0:0\d/, '=>  0:00') === '* TODO a\n:LOGBOOK:\nCLOCK: [T]--[T] =>  0:00\n- stopped\n:END:\n', 'a clock-out note goes under the clock line');
 
 // C-u C-c C-s and C-u C-c C-d take the date away and log it (Emacs: ds-*); a log mark on any keyword makes leaving done drop CLOSED
-await setting({ 'view.emacsKeys': 'true', 'org-log-reschedule': 'time', 'org-log-redeadline': 'time' });
+await setting({ 'org-log-reschedule': 'time', 'org-log-redeadline': 'time' });
 await at('* TODO a\nSCHEDULED: <2026-11-20 Fri>\n', 1);
 await ctrl('u'); await ctrl('c'); await ctrl('s');
 ok(/^\* TODO a\n- Not scheduled, was "\[2026-11-20 Fri\]" on \[[^\]]+\]$/.test(await text()), 'C-u C-c C-s removes the schedule and logs it');
@@ -153,7 +153,7 @@ ok(/^\* TODO a\n- Removed deadline, was "\[2026-11-20 Fri\]" on \[[^\]]+\]$/.tes
 await at('* TODO a\n', 1);
 await ctrl('u'); await ctrl('c'); await ctrl('s');
 ok((await text()) === '* TODO a\n' && (await page.textContent('#message')).includes('Entry was not scheduled'), 'with nothing scheduled it only says so');
-await setting({ 'view.emacsKeys': 'true' });
+await setting({});
 await at('#+TODO: TODO(t) WAIT(w@/!) | DONE(d!)\n* DONE a\nCLOSED: [2026-11-01 Sun 08:00]\n', 2);
 await page.evaluate(() => document.getElementById('editor').dispatchEvent(new Event('input')));
 await ctrl('c'); await ctrl('t');

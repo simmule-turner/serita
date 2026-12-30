@@ -24,7 +24,7 @@ import { movingWarning } from '../core/moving.js';
 import { VERSION } from './version.js';
 import { h, kept } from './ui/dom.js';
 import { fileTruncates } from '../core/filevars.js';
-import { analyze, contents, cycle, showChildren, keepMatch, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, revealContext, withShown, startupFolds, startupIndent, startupOdd, startupLog } from '../core/outline.js';
+import { analyze, contents, cycle, showChildren, keepMatch, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, revealContext, withShown, startupFolds, startupIndent, startupLinks, startupOdd, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
 import { sortEntries } from '../core/sort-entries.js';
 import { changeTodoState, loggingOf, notesNeeded, targetFor } from '../core/todo-state.js';
@@ -124,7 +124,8 @@ import { hashComment } from '../core/pyindent.js';
 import { occurIn } from '../core/occur.js';
 import { HI_FACES, hiPattern, hiRanges, nextFace, phraseRegexp, symbolAt } from '../core/hilock.js';
 import { insertDrawer } from '../core/drawer.js';
-import { editEnd, lineAt, project, toFull, toShown, touchedCut, touchedFold } from '../core/projection.js';
+import { orgLooks, faceClass } from '../core/orgfaces.js';
+import { editRange, lineAt, project, toFull, toShown, touchedCut, touchedFold } from '../core/projection.js';
 import { renderOutline } from './ui/outline-view.js';
 import { createImages } from './ui/images.js';
 import { exportHtml, exportSettings as documentExportSettings } from '../core/export-html.js';
@@ -155,14 +156,14 @@ import { createLinkCommands } from './ui/linkcmds.js';
 import * as F from '../core/footnote.js';
 import * as T from '../core/timer.js';
 import { createAttach } from './ui/attach.js';
-import { decorations, emphasisOf, inlineNodes, display as scriptDisplay, coloredPieces } from './ui/inline.js';
-import { COLORS, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
+import { inlineNodes, display as scriptDisplay, coloredPieces } from './ui/inline.js';
+import { COLOR_GROUPS, COLOR_NAMES, isHex, savedColors, colorStyle, defaultColor } from './ui/colors.js';
 import { blocks as sourceBlocks, languageOf as babelLanguage, blockAt as srcBlockAt, callAt as srcCallAt, sha1 } from '../core/babel.js';
 import { fontify } from '../core/lisp-font.js';
 import { indentLisp } from '../core/lisp-indent.js';
 import { weather, weatherLine, forecastUrl, parseForecast, due as weatherDue, DEFAULT_FORMAT as WEATHER_FORMAT } from '../core/weather.js';
 import { where as solarWhere, sunriseSunset, timeString, monthSunTimes, dateLabel, localZone } from '../core/solar.js';
-import { findId, radioLineSet, radioNames, radioBreaks } from '../core/links.js';
+import { findId } from '../core/links.js';
 import { readForms } from '../core/lisp-read.js';
 import { createGodControl } from './ui/godcontrol.js';
 import { createKeyRouter } from './ui/keyrouter.js';
@@ -170,18 +171,16 @@ import { remapLine } from '../core/linemap.js';
 import { differences, compose, defaultPick } from './storage/conflict.js';
 import { createFieldTarget, createTextTarget, createOutlineTarget, createInfoTarget } from './ui/godtargets.js';
 import { followViewport } from './ui/viewport.js';
+import { partsOfInfo } from '../core/info-file.js';
+import { openIdbKv } from './storage/kv-idb.js';
+import { createManualStore, manualFrom, textOf } from './ui/manual-store.js';
+import { createPromptPlace } from './ui/promptplace.js';
 import { askVersion, watchUpdates } from './ui/update.js';
 import { exportSettings, importSettings, inspectSettingsFile, settingsFileName, SettingsFileError } from '../core/settings-file.js';
 
 const $ = (id) => document.getElementById(id);
-// Sheets stop above the message line, so a message such as "Note stored" stays visible while one is open.
-if (typeof ResizeObserver === 'function') {
-  new ResizeObserver(() => {
-    const m = document.getElementById('message');
-    const h = m && m.offsetParent !== null ? m.getBoundingClientRect().height : 0;
-    document.documentElement.style.setProperty('--message-h', `${h}px`);
-  }).observe(document.getElementById('message'));
-}
+// Sheets stop above the message line, so a message such as "Note stored" stays visible while one is open, and above a question asked from one.
+const promptPlace = createPromptPlace({ layer: $('layer'), bar: $('findbar'), list: $('completions'), message: $('message') });
 
 /** Puts the given content in a panel, leaving out anything empty. */
 /** Set by the x on a sheet: the sheets that would open next to continue the chain do not. Cleared by the next tap or key. */
@@ -229,7 +228,7 @@ const scroller = $('scroller'); // the one thing that scrolls: the text area, th
 let shownId = null;
 let previousId = null; // the tab shown before this one: the default of C-x b and C-x k's other buffer
 const places = createHistory(); // where Back returns to
-let cur = null;        // what the views show now: { id, a (the outline), proj (the Text view's projection) }
+let cur = null;        // what the views show now: { id, a (the outline), proj (the Emacs view's projection) }
 let pendingSel = null; // where the cursor goes after the next render, in the real text
 
 // ---- The init file's settings: what the init file sets wins over the Settings screens ----------------------------------------------
@@ -271,13 +270,12 @@ function rowParts(cols, e, icons, late) {
     { class: `acol${c.spec === 't' && late ? ' late' : ''}${c.spec === 'l' ? ' level' : ''}`, style: c.spec === 'c' || c.spec === 'i' ? `--width:${c.width}ch` : null }, t)));
 }
 
-/** The view a buffer opens in: the one chosen last, Outline until one is. An empty new buffer opens as text (app/ui/session.js), since the Outline view has nothing to tap there. */
+/** The view a buffer opens in: the one chosen last, the Document view until one is. An empty new buffer opens as text (app/ui/session.js), since the Document view has nothing to tap there. */
 const newView = () => (setting('view.mode') === 'text' ? 'text' : 'outline');
 /** The view of a buffer: each keeps its own. A source edit buffer and one that is not Org are always drawn as text. */
 const viewMode = (id = shownId) => { const b = session?.state().buffers.find((x) => x.id === id); return (b?.view ?? newView()) === 'outline' && !babelUI?.inEdit(id) && (b?.mode ?? 'org') === 'org' ? 'outline' : 'text'; };
-/** The major mode of the shown buffer; the Outline view and Org's folding belong to Org buffers only. */
+/** The major mode of the shown buffer; the Document view and Org's folding belong to Org buffers only. */
 const bufferMode = () => session?.state().buffers.find((x) => x.id === shownId)?.mode ?? 'org';
-const emacsKeys = () => setting('view.emacsKeys') === 'true';
 const openArchived = () => setting('org-cycle-open-archived-trees') === 't';
 const imageShow = new Map(); // buffer id -> { on, linked }: what C-c C-x C-v chose for that buffer
 const imagesOn = (b) => imageShow.get(b.id)?.on ?? startupImages(b.text) ?? setting('org-startup-with-inline-images') === 't';
@@ -289,13 +287,18 @@ const wrapCells = () => setting('org-table-widget-wrap-columns') !== 'nil'; // o
 /** The buffers whose tables show row and column numbers (C-c }), for this session only. C-c { is one switch for all buffers, as in Emacs. */
 const numbered = new Set();
 let formulaDebug = false;
-/** The font size of a table in the Outline view in pixels, or null for Auto (one pixel under the text size). */
+/** The font size of a table in the Document view in pixels, or null for Auto (one pixel under the text size). */
 const tableFontSize = () => { const n = Number(setting('org-table-widget-font-size')); return n >= TEXT_SIZES.min && n <= TEXT_SIZES.max ? Math.round(n) : null; };
 /** The space above and below the text in each table row, 0 to 16 pixels. */
 const tableRowSpacing = () => Math.min(16, Math.max(0, Math.round(Number(setting('org-table-widget-row-spacing'))) || 0));
 const zebraRows = () => setting('org-table-widget-zebra-stripe') === 't';
 /** The share of the screen width a table may use, from 0.3 to 1; 1 unless set. */
 const widthFraction = () => { const f = Number(setting('org-table-widget-max-width-fraction')); return f >= 0.3 && f <= 1 ? f : 1; };
+const linkDisplay = new Map(); // buffer id to the person's M-x org-toggle-link-display, kept until the app closes
+/** Whether a link shows its description only: the person's toggle, else what #+STARTUP says, else org-link-descriptive. */
+const linksDescribed = (b) => linkDisplay.get(b.id) ?? startupLinks(b.text) ?? setting('org-link-descriptive') !== 'nil';
+/** The settings that decide how the Emacs view of an Org buffer looks. */
+const lookHow = (b) => ({ descriptive: linksDescribed(b), markers: hideMarkers(), source: setting('org-src-fontify-natively') !== 'nil' });
 const indentSetting = () => setting('org-startup-indented') === 't';
 const indentOverride = new Map(); // buffer id to the person's toggle of org-indent-mode, kept until the app closes
 /** org-indent-mode for a buffer: the person's toggle, else what #+STARTUP says, else org-startup-indented. */
@@ -469,7 +472,7 @@ const logMode = (name) => { const v = startupOf(name) ?? setting(name); if (['or
 const logDoneMode = () => { const v = startupOf('org-log-done') ?? setting('org-log-done'); return !v || v === 'nil' ? 'off' : v === 'note' ? 'note' : 'time'; }; // as Emacs: any other value than note records the time
 const restoreOn = () => setting('session.restore') !== 'false';
 const lineNumbers = () => setting('view.lineNumbers') === 'true';
-/** Whether long lines wrap in the Text view, buffer by buffer as in Emacs: the person's toggle, else the file's truncate-lines variable, else org-startup-truncated for an Org buffer; other modes wrap. */
+/** Whether long lines wrap in the Emacs view, buffer by buffer as in Emacs: the person's toggle, else the file's truncate-lines variable, else org-startup-truncated for an Org buffer; other modes wrap. */
 const wrapOn = () => {
   const b = session.state().buffers.find((x) => x.id === shownId);
   if (!b) return true;
@@ -558,6 +561,7 @@ function panel(build, { keep = null } = {}) {
     function close(value) {
       if (keep) { if (value === undefined) delete scrolls[keep]; else scrolls[keep] = sheet.querySelector('.body')?.scrollTop ?? 0; }
       scrim.remove(); sheet.remove();
+      promptPlace.settle();
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('keydown', onTab);
       if (before?.isConnected && /^(INPUT|TEXTAREA|BUTTON)$/.test(before.tagName) && (!document.activeElement || document.activeElement === document.body)) before.focus({ preventScroll: true });
@@ -581,9 +585,11 @@ function panel(build, { keep = null } = {}) {
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('keydown', onTab);
     $('layer').append(scrim, sheet);
+    promptPlace.settle();
     build(sheet, close);
     // With no field in use, so no keyboard to keep, the focus moves into the sheet and a screen reader reads it from its start.
-    if (!sheet.contains(document.activeElement) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) sheet.focus({ preventScroll: true });
+    const behind = promptPlace.waiting() && $('findbar').contains(document.activeElement) && !document.documentElement.classList.contains('keyboard');
+    if (behind || (!sheet.contains(document.activeElement) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? ''))) sheet.focus({ preventScroll: true });
     // a dialog is named by its heading, so a screen reader says what opened
     sheet.setAttribute('aria-label', sheet.querySelector('h1, h2, h3, .atext')?.textContent.trim() || 'Options');
     if (keep && scrolls[keep]) { const body = sheet.querySelector('.body'); if (body) body.scrollTop = scrolls[keep]; }
@@ -956,7 +962,7 @@ function renderModeLine() {
   const { line, col } = cursorPosition();
   const at = b.name === null ? null : parseName(b.name);
   const name = at === null ? b.title : `${LETTER_OF[at.provider] ? `${LETTER_OF[at.provider]}:` : ''}${at.path}`;
-  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? `Outline${narrowed.has(b.id) ? '  Narrow' : ''}` : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
+  const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? `Document${narrowed.has(b.id) ? '  Narrow' : ''}` : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  `;
   const rest = `  (${bufferModeName(b)})  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
@@ -1024,7 +1030,7 @@ function render() {
   const foldOnly = foldWatch !== null && shown && foldWatch.id === shown.id && foldWatch.mode === mode && foldWatch.text === shown.text && foldWatch.folds !== foldsNow;
   const heldTop = scrolling.scrollTop;
   if (!foldOnly && (foldWatch === null || !shown || foldWatch.id !== shown.id || foldWatch.mode !== mode)) { scroller.style.removeProperty('--fold-pad'); $('outline').style.removeProperty('--fold-pad'); }
-  // The marked row of the Outline view belongs to its buffer and follows the edits of the text.
+  // The marked row of the Document view belongs to its buffer and follows the edits of the text.
   if (foldWatch !== null && shown && foldWatch.id === shown.id && foldWatch.text !== shown.text) { const was = foldWatch.text; outlineTarget.remap((l) => remapLine(was, shown.text, l)); }
   else if (foldWatch !== null && foldWatch.id !== shown?.id) { rowMarks.set(foldWatch.id, outlineTarget.mark()); outlineTarget.setMark(shown ? rowMarks.get(shown.id) ?? null : null); }
   foldWatch = shown ? { id: shown.id, mode, text: shown.text, folds: foldsNow } : null;
@@ -1067,7 +1073,7 @@ function render() {
     $('outline').replaceChildren();
   } else if (shown) {
     const a = shown.mode === 'org' ? analyze(shown.text) : analyze('');
-    const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: shown.mode === 'org' && hideStars(), indent: shown.mode === 'org' && indentOn(shown), cuts: shown.mode === 'org' ? columnCuts(shown) : null });
+    const proj = project(shown.text, withoutOutsideNarrowing(shown.id, a, hiddenLines(a.foldables, shown.folds)), ellipsisLines(a.foldables, shown.folds), { hideStars: shown.mode === 'org' && hideStars(), indent: shown.mode === 'org' && indentOn(shown), cuts: shown.mode === 'org' ? columnCuts(shown) : null, hides: shown.mode === 'org' && mode === 'text' ? orgLooks(shown.text, lookHow(shown)).map((l) => l.hide) : null });
     cur = { id: shown.id, a, proj };
     if (editor.value !== proj.value || spot) {
       const way = editor.selectionDirection; // the cursor stays at its end of the selection
@@ -1140,6 +1146,15 @@ function alignDueTags() {
 function keepRegion() { const p = focusPoint(); editor.setSelectionRange(p, p); markOf().active = false; }
 // The focus can stay in the text while a sheet is open (the keyboard stays as it was): what is typed then is not for the text behind it.
 editor.addEventListener('beforeinput', (e) => { if ($('layer').childElementCount > 0) { e.preventDefault(); e.stopImmediatePropagation(); } });
+// Copy and Cut take the text of the file, as M-w and C-w do: a link with its address, a folded heading with what is under it
+for (const type of ['copy', 'cut']) editor.addEventListener(type, (e) => {
+  if (!cur || editor.selectionStart === editor.selectionEnd || !e.clipboardData) return;
+  const real = currentBuffer().text.slice(...editRange(cur.proj, editor.selectionStart, editor.selectionEnd));
+  if (real === editor.value.slice(editor.selectionStart, editor.selectionEnd)) return;
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', real);
+  if (type === 'cut') document.execCommand('delete');
+});
 editor.addEventListener('beforeinput', (e) => { if (!settingOn('delete-selection-mode', true) && editor.selectionStart !== editor.selectionEnd && /^insert/.test(e.inputType ?? '')) keepRegion(); rememberCursor(); });
 editor.addEventListener('input', (e) => {
   hit = null;
@@ -1151,15 +1166,15 @@ editor.addEventListener('input', (e) => {
   const d = diff(cur.proj.value, editor.value);
   if (touchedCut(cur.proj, d.from, d.to)) { const at = toFull(cur.proj, d.from); expandColumnAt(at); placeOffset(at); return; }
   const open = touchedFold(cur.proj, d.from, d.to, d.insert);
-  const from = toFull(cur.proj, d.from);
+  const [from, until] = editRange(cur.proj, d.from, d.to);
   // among equal characters the difference does not say which one was typed or deleted: the cursor does
   const back = d.from + d.insert.length - editor.selectionStart;
   const alike = back > 0 && editor.selectionStart === editor.selectionEnd && /^(.)\1*$/.test(editor.value.slice(editor.selectionStart, d.from + d.insert.length) + (d.insert || b.text.slice(from, from + 1)));
   pendingSel = from + d.insert.length - (alike ? back : 0);
-  let typed = b.text.slice(0, from) + d.insert + b.text.slice(editEnd(cur.proj, d.from, d.to));
+  let typed = b.text.slice(0, from) + d.insert + b.text.slice(until);
   const fresh = fieldFresh?.text === b.text && fieldFresh.at === pendingSel - 1 && e.inputType === 'insertText' && e.data?.length === 1 && e.data !== '|' && setting('org-table-auto-blank-field') !== 'nil' ? table.replacedField(typed, pendingSel) : null;
   fieldFresh = null;
-  if (fresh) { typed = fresh.text; pendingSel = fresh.pos; } else typed = tagsAfterTyping(typed, pendingSel, e, b.text.slice(from, editEnd(cur.proj, d.from, d.to)));
+  if (fresh) { typed = fresh.text; pendingSel = fresh.pos; } else typed = tagsAfterTyping(typed, pendingSel, e, b.text.slice(from, until));
   markFollows(b.text, typed);
   session.setText(b.id, typed, joinsTyping(b.text, typed, { added: d.insert, gone: d.to - d.from, at: pendingSel, composing: e.isComposing || e.inputType === 'insertCompositionText' }));
   if (open !== null) { // the heading shows its text, and what is under it stays folded, as Emacs's reveal leaves it (conformance 0.1.262 t01967, t02010)
@@ -1413,7 +1428,7 @@ let overlay = { keys: [], nodes: [] };
 const hiLocks = new Map();
 const hiNow = () => hiLocks.get(shownId) ?? [];
 /** Puts the face of each range on the text of an element; the ranges count from the start of its text. */
-function paintFaces(el, ranges) {
+function paintFaces(el, ranges, tag = 'span') {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
   for (let n = walker.nextNode(), at = 0; n; at += n.data.length, n = walker.nextNode()) nodes.push([n, at]);
@@ -1424,13 +1439,13 @@ function paintFaces(el, ranges) {
     let pos = 0;
     for (const r of here) {
       const a = Math.max(0, r.from - at); const z = Math.min(n.data.length, r.to - at);
-      parts.push(n.data.slice(pos, a), h('span', { class: `hi ${r.face}` }, n.data.slice(a, z)));
+      parts.push(n.data.slice(pos, a), h(tag, { class: tag === 'mark' ? r.face : `hi ${r.face}` }, n.data.slice(a, z)));
       pos = z;
     }
     n.replaceWith(...parts, n.data.slice(pos));
   }
 }
-let outlineHi = false; // whether the rows of the Outline view have faces on them
+let outlineHi = false; // whether the rows of the Document view have faces on them
 function paintOutlineHi() {
   const root = $('outline');
   if (outlineHi) { for (const e of [...root.querySelectorAll('span.hi')]) e.replaceWith(...e.childNodes); root.normalize(); }
@@ -1501,20 +1516,65 @@ async function hiRemove() {
   if (!list.some((p) => p.name === name)) { message(`Not highlighted: ${name}`, true); beep(); return; }
   hiChanged(list.filter((p) => p.name !== name));
 }
+let evenMemo = { key: null, even: true };
+/** Whether the bold and italic letters of the text's font are as wide as its plain ones; if not, drawn text would drift from the letters the cursor goes by. */
+function evenFont() {
+  const root = document.documentElement.style;
+  const key = `${root.getPropertyValue('--fs')} ${root.getPropertyValue('--ff')}`;
+  if (evenMemo.key === key) return evenMemo.even;
+  const c = document.createElement('canvas').getContext('2d');
+  const font = getComputedStyle(editor);
+  const width = (style) => { c.font = `${style} ${font.fontSize} ${font.fontFamily}`; return c.measureText('The quick brown fox 0123456789 *[]').width; };
+  const plain = width('normal');
+  evenMemo = { key, even: ['bold', 'italic', 'italic bold'].every((x) => Math.abs(width(x) - plain) < 0.01) };
+  return evenMemo.even;
+}
+/** While a search is on: the other matches in a shown text, as { start, end }. */
+let lazyHits = null;
+const lookNumbers = new WeakMap();
+let lookCount = 0;
+/** A number for the look of a line, the same for the same object, to tell whether a row must be drawn again. */
+const lookNumber = (look) => { if (!lookNumbers.has(look)) lookNumbers.set(look, ++lookCount); return lookNumbers.get(look); };
+/** The pieces of each shown line of a projection, and the lines in the order of their rows. */
+function segsByLine(proj) {
+  const of = new Map(); const order = [];
+  for (const s of proj.segs) { if (of.has(s.line)) of.get(s.line).push(s); else { of.set(s.line, [s]); order.push(s.line); } }
+  return { of, order };
+}
+/** The shown text of the link at a place of the shown text, as { start, end }, or null. */
+function linkAt(proj, p) {
+  const s = proj.segs.find((x) => x.gap && x.inner && x.textLen > 0 && x.pv <= p && x.pv + x.textLen >= p);
+  return s ? { start: s.pv, end: s.pv + s.textLen } : null;
+}
+/** The runs of a look in the columns of its shown row, which starts at `start`: { from, to, cls }. */
+function shownRuns(look, segs, start) {
+  const out = [];
+  const first = segs[0].full;
+  for (const r of look.runs) {
+    const cls = faceClass(r.faces);
+    if (cls === '') continue;
+    for (const s of segs) {
+      const a = Math.max(r.from, s.full - first); const z = Math.min(r.to, s.full - first + s.textLen);
+      const by = s.pv + s.pre - start - (s.full - first);
+      if (z > a) out.push({ from: a + by, to: z + by, cls });
+    }
+  }
+  return out;
+}
 function paintOverlay() {
   const hl = $('hl');
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
-  const layer = !cur || editor.hidden ? { rows: new Map(), colored: false } : org ? sourceLayer(editor.value) : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : bufferMode() === 'diff' ? diffLayer(editor.value) : { rows: new Map(), colored: false };
-  $('main').classList.toggle('colored', layer.colored);
+  const looks = org && cur && !editor.hidden ? orgLooks(currentBuffer().text, lookHow(currentBuffer())) : null;
+  const layer = !cur || editor.hidden || org ? { rows: new Map(), colored: false } : bufferMode() === 'emacs-lisp' ? lispLayer(editor.value) : bufferMode() === 'diff' ? diffLayer(editor.value) : { rows: new Map(), colored: false };
+  $('main').classList.toggle('colored', layer.colored || looks !== null); // the drawn text shows and not the field's own
+  $('main').classList.toggle('uneven', looks !== null && !evenFont());
   const marked = marksNow();
   const faces = !cur || editor.hidden ? [] : hiRanges(editor.value, hiNow());
-  if (!cur || editor.hidden || (!hit && marked.length === 0 && faces.length === 0 && !lineNumbers() && layer.rows.size === 0 && !clockActive() && !(org && /\[\[|<<<|(^|[\s(])[*/_+=~][^\s*/_+=~]/m.test(editor.value)))) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  if (!cur || editor.hidden || (!hit && marked.length === 0 && faces.length === 0 && !lineNumbers() && layer.rows.size === 0 && looks === null)) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   const value = editor.value;
-  const markup = org ? value : '';
-  const emph = emphasisOf(markup);
-  const radios = radioNames(markup);
-  const radioOk = radioLineSet(markup);
-  const broken = radioBreaks(markup, radios);
+  // Org text: the looks of the real lines, moved to where their characters are in the shown rows
+  const segs = looks ? segsByLine(cur.proj) : null;
+  const rowLine = (row) => segs.order[row] ?? null;
   const numbered = lineNumbers();
   const clocks = clockActive() ? clockShown.rows : null;
   const rows = value.split('\n');
@@ -1528,25 +1588,30 @@ function paintOverlay() {
     numbers[row] = number;
     at += text.length + 1;
     const src = layer.rows.get(row);
-    const e = emph.get(row);
-    const br = broken.get(row);
+    const look = looks ? looks[rowLine(row)] : null;
     // Everything a row is drawn from, so a row whose key is unchanged keeps its element.
     const ck = clocks?.get(lineAt(cur.proj, starts[row]))?.display ?? '';
-    keys[row] = e || br || src || numbered || radioOk.has(row) || ck ? `${text}\u0001${numbered ? number : ''}\u0001${e ? JSON.stringify(e) : ''}\u0001${br ? JSON.stringify(br) : ''}\u0001${src ? src.line + JSON.stringify(src.spans ?? []) : ''}\u0001${radioOk.has(row) ? radios.join('\u0002') : ''}\u0001${ck}` : text;
+    keys[row] = look?.runs.length || src || numbered || ck ? `${text}\u0001${numbered ? number : ''}\u0001${look ? lookNumber(look) : ''}\u0001${src ? src.line + JSON.stringify(src.spans ?? []) : ''}\u0001${ck}` : text;
   }
   const regionNow = regionForPaint();
   const span = hit ?? regionNow;
+  const others = looks && hit && lazyHits ? lazyHits().filter((x) => x.end <= hit.start || x.start >= hit.end) : [];
+  const realText = looks ? currentBuffer().text : '';
+  const offsets = new Map();
+  const lineOffsets = (l) => { if (!offsets.has(l)) offsets.set(l, lineOffset(realText, l)); return offsets.get(l); };
   const rowNode = (row) => {
     const text = rows[row];
     const start = starts[row];
     const at = start + text.length + 1;
     const kids = [text];
-    if (span && span.start < at && span.end > start) {
+    const look = looks ? looks[rowLine(row)] : null;
+    if (look?.runs.length) kids.splice(0, 1, ...coloredPieces(text, shownRuns(look, segs.of.get(rowLine(row)), start)));
+    if (!look && span && span.start < at && span.end > start) {
       const a = Math.max(span.start, start) - start;
       const z = Math.min(span.end, at - 1) - start;
       kids.splice(0, 1, text.slice(0, a), h('mark', span.region ? { class: 'region' } : {}, text.slice(a, z)), text.slice(z));
     }
-    if (!span && marked.length) {
+    if (!look && !span && marked.length) {
       const real = lineAt(cur.proj, start);
       const here = marked.filter((x) => x.line === real && x.to <= text.length).sort((a, b) => a.from - b.from);
       if (here.length) {
@@ -1559,16 +1624,19 @@ function paintOverlay() {
     const src = layer.rows.get(row);
     if (src?.spans && kids.length === 1 && typeof kids[0] === 'string') {
       kids.splice(0, 1, ...coloredPieces(text, src.spans));
-    } else if (org && !src && kids.length === 1 && typeof kids[0] === 'string') {
-      const d = decorations(text, emph.get(row) ?? [], radioOk.has(row) ? radios : [], broken.get(row) ?? []);
-      if (d.length) {
-        const cut = [...new Set([0, text.length, ...d.flatMap((x) => [x.from, x.to])])].sort((a, b) => a - b);
-        kids.splice(0, 1, ...cut.slice(0, -1).map((a, i) => { const z = cut[i + 1]; const cls = d.filter((x) => x.from <= a && x.to >= z).map((x) => x.cls).join(' '); return cls ? h('span', { class: cls }, text.slice(a, z)) : text.slice(a, z); }));
-      }
     }
     const total = clocks?.get(lineAt(cur.proj, starts[row]));
     if (total && text.length + 12 <= total.cols) kids.push(h('span', { class: 'clock-total', style: `left:${text.length - 1}ch` }, total.display));
     const el = h('div', { class: src ? `hl-line ${src.line}` : 'hl-line', ...(numbered ? { 'data-n': String(numbers[row]) } : {}) }, ...kids);
+    if (look) { // what is found or marked lies over the colors
+      const over = [];
+      const add = (from, to, face) => { const a = Math.max(from, start) - start; const z = Math.min(to, at - 1) - start; if (z > a) over.push({ from: a, to: z, face }); };
+      if (span) add(span.start, span.end, span.region ? 'region' : 'isearch');
+      for (const x of others) add(x.start, x.end, 'lazy');
+      if (!span && marked.length) for (const x of marked) if (x.line === rowLine(row)) { const from = lineOffsets(x.line); add(toShown(cur.proj, from + x.from), toShown(cur.proj, from + x.to), 'found'); }
+      over.sort((a, b) => a.from - b.from);
+      if (over.length) paintFaces(el, over.filter((x, i) => i === 0 || x.from >= over[i - 1].to), 'mark');
+    }
     const lit = faces.filter((r) => r.from < at && r.to > start);
     if (lit.length) paintFaces(el, lit.map((r) => ({ ...r, from: r.from - start, to: Math.min(r.to, at - 1) - start })));
     return el;
@@ -2033,10 +2101,10 @@ const LAST_STORAGE = 'serita.lastStorage';
 function providerLabel(p) { return { local: 'App storage', device: 'Device files', github: 'GitHub', webdav: 'WebDAV' }[p]; }
 
 /** @returns {Promise<string|undefined>} the chosen storage name */
-function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null, hint = null, renaming = null }) {
+function browse({ mode, suggested = '', current = null, title = mode === 'open' ? 'Open' : 'Save as', back = null, hint = null, renaming = null, storage: start = null }) { // `storage`: the storage to begin with
   // `renaming` ({ from, copy, replace }) makes Save as the sheet that names a file which is there already: `from` is its name now, `copy` leaves it there, and `replace` allows a name that is taken.
   // Save as keeps the storage of the file it is saving; otherwise the storage chosen last is offered again
-  const wanted = mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local';
+  const wanted = start ?? (mode === 'saveas' && current ? parseName(current).provider : localStorage.getItem(LAST_STORAGE) ?? 'local');
   const usable = wanted in providers;
   let provider = usable ? wanted : 'local';
   /** A device file can be named only inside a folder that was chosen, so there the folders are listed instead of the device's own dialog. */
@@ -2165,8 +2233,10 @@ function askSample(back = null) {
   });
 }
 
-/** Opens an example as a new, unsaved tab. */
+/** Opens an example as a new, unsaved tab, or goes to its tab when it is already open, as Emacs does with a file it is visiting. */
 async function openSample(file) {
+  const open = session.state().buffers.find((b) => b.name === null && !b.kind && b.title === `${file}.org`);
+  if (open) { session.select(open.id); return; }
   try {
     const r = await fetch(`examples/${file}.org`);
     if (!r.ok) throw new Error(`Could not load ${file}.org`);
@@ -2184,10 +2254,10 @@ async function openSamples() {
 
 let finding = null;
 let lastSearch = '';
-const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, enabled: emacsKeys, say: (text) => message(text), beep: () => beep() });
-const mini = createMinibuffer({ onOpen: () => keys.askKeys(), watch: (input, q) => kmWatch(input, q), tapped: (k) => kmTapped(k), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); }, notify: (t, e) => kmQuietly(() => message(t, e)) });
+const fieldKeys = createFieldKeys({ killRing: { kill: (...a) => killRing.kill(...a), get: (...a) => killRing.get(...a), size: () => killRing.size() }, say: (text) => message(text), beep: () => beep() });
+const mini = createMinibuffer({ onOpen: () => { keys.askKeys(); promptPlace.asked(); }, watch: (input, q) => kmWatch(input, q), tapped: (k) => kmTapped(k), root: $('findbar'), list: $('completions'), bell: () => beep(), fieldKeys, restoreFocus: () => { if (viewMode() === 'text') editor.focus({ preventScroll: true }); }, notify: (t, e) => kmQuietly(() => message(t, e)) });
 
-/** Query replace. Text view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
+/** Query replace. Emacs view: Emacs's own keys (y SPC n DEL ! . q RET ^), with a button for each on a touch screen. */
 async function queryReplace(regexp = false, preset = null) {
   if (finding || shownId === null) return;
   const given = arg;
@@ -2308,7 +2378,8 @@ async function queryReplace(regexp = false, preset = null) {
         return true;
       },
     });
-    kmLive(mb, () => { s.answer('q'); sync(); });
+    mb.leave = () => { s.answer('q'); sync(); };
+    kmLive(mb, mb.leave);
   };
   if (s.done) { finish(); return; }
   show();
@@ -2408,7 +2479,7 @@ async function sparseDates(mode) {
   message(`${r.count} entries ${mode === 'between' ? `between ${from} and ${to}` : `${mode} ${from}`}`);
 }
 
-/** The match Find shows in the Outline view, which has no cursor: its words are marked in the row. */
+/** The match Find shows in the Document view, which has no cursor: its words are marked in the row. */
 let outlineHit = null;
 function paintOutlineHit() {
   const root = $('outline');
@@ -2422,7 +2493,7 @@ function paintOutlineHit() {
   const lineStart = text.lastIndexOf('\n', outlineHit.start - 1) + 1;
   const word = text.slice(outlineHit.start, Math.min(outlineHit.end, text.indexOf('\n', outlineHit.start) < 0 ? text.length : text.indexOf('\n', outlineHit.start)));
   let nth = 0;
-  for (let i = text.indexOf(word, lineStart); i >= 0 && i < outlineHit.start; i = text.indexOf(word, i + 1)) nth++;
+  for (let i = text.indexOf(word, lineStart + Number(row.dataset.skip ?? 0)); i >= 0 && i < outlineHit.start; i = text.indexOf(word, i + 1)) nth++;
   const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(), seen = 0; node; node = walker.nextNode()) {
     for (let i = node.data.indexOf(word); i >= 0 && word !== ''; i = node.data.indexOf(word, i + 1)) {
@@ -2452,7 +2523,7 @@ const SEARCH_KEYS = Object.fromEntries([['SPC', 'spaces'], ["'", 'accents'], ['i
 /** `whole` is 'word' or 'symbol'; `first` is the text to start with and where it stands: the search shows that match at once. */
 function startFind(backward = false, regexp = false, { whole: asked = null, first = null } = {}) {
   if (finding || shownId === null) return;
-  const inOutline = viewMode() === 'outline'; // Find stays in the Outline view, which has no cursor: it starts at the top of the buffer
+  const inOutline = viewMode() === 'outline'; // Find stays in the Document view, which has no cursor: it starts at the top of the buffer
   let virtual = { start: 0, end: 0 };
   finding = inOutline ? { ...virtual, folds: currentBuffer().folds } : { start: toFull(cur.proj, editor.selectionStart), end: toFull(cur.proj, editor.selectionEnd), folds: currentBuffer().folds };
   let mb;
@@ -2463,6 +2534,19 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
   // The prompt as Emacs words it: I-search:, Regexp I-search:, Failing regexp I-search backward:, Wrapped I-search:
   const name = (lead = '') => `${[lead, regexp ? 'regexp' : kind ?? '', oneShot ? 'search' : 'I-search', dir ? 'backward' : ''].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase())}:`;
   const input = () => mb.input;
+  // The other matches around the one shown, in more text than a screen holds; as in Emacs, not in the whole file at once
+  const allNear = (text, { q, how }, found) => {
+    const from = text.lastIndexOf('\n', Math.max(0, found.start - 8000)) + 1;
+    const part = text.slice(from, found.end + 8000);
+    const list = [];
+    for (let at = 0; list.length < 500;) {
+      const x = search(part, q, { ...how, backward: false, from: at, wrap: false });
+      if (!x || x.end === x.start) break;
+      list.push({ start: x.start + from, end: x.end + from });
+      at = x.end;
+    }
+    return list;
+  };
   const show = (found) => {
     const b = currentBuffer();
     const opened = revealMatch(cur.a.foldables, finding.folds, b.text.slice(0, found.start).split('\n').length - 1);
@@ -2472,7 +2556,8 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
     const m = { start, end: toShown(cur.proj, found.end) };
     editor.setSelectionRange(m.start, m.end);
     showCaret(m.start);
-    hit = m;
+    hit = m.end > m.start ? m : linkAt(cur.proj, m.start) ?? m; // found in the hidden address of a link: the link's text shows it
+    lazyHits = () => (sought ? allNear(currentBuffer().text, sought, found).map((x) => ({ start: toShown(cur.proj, x.start), end: toShown(cur.proj, x.end) })).filter((x) => x.end > x.start) : []);
     paintOverlay();
     renderModeLine();
   };
@@ -2492,6 +2577,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
   const origin = inOutline ? 0 : toFull(cur.proj, editor.selectionStart);
   const plainQuery = () => input().value.replaceAll(LINE_BREAK, '\n');
   /** Looks for the text; whether it was found. `partial`: the last word or symbol may be a part of one, while it is typed. */
+  let sought = null; // what the shown match was looked for with
   const go = (backward, from, wrap = false, partial = false, limit = Infinity) => {
     const q = plainQuery();
     if (q === '') { mb.setPrompt(name()); return false; }
@@ -2509,6 +2595,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
     failing = false;
     current = m;
     pt = backward ? m.start : m.end;
+    sought = { q: kind === null ? q : wholePattern(q, kind, partial), how };
     currentQuery = input().value;
     mb.setPrompt(m.wrapped ? name('wrapped') : name());
     show(m);
@@ -2545,11 +2632,12 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
     const from = finding.start;
     if (!restore) { mb.remember(currentQuery); if (input().value !== '') lastSearch = input().value; }
     finding = null;
+    lazyHits = null;
     hit = null;
     paintOverlay();
     mb.close();
     if (point !== null) placeOffset(point);
-    if (point !== null && point !== from && emacsKeys()) { pushMark(from); message('Mark saved where search started'); } else message('');
+    if (point !== null && point !== from) { pushMark(from); message('Mark saved where search started'); } else message('');
     renderModeLine();
   };
   const selStart = () => (inOutline ? virtual.start : toFull(cur.proj, editor.selectionStart));
@@ -2674,7 +2762,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
   const MOVES = { '<up>': 'C-p', '<down>': 'C-n', '<left>': 'C-b', '<right>': 'C-f' };
   const EDGES = { Home: 'C-a', End: 'C-e', PageDown: 'C-v', PageUp: 'M-v' };
   const before = (e) => {
-    if (!emacsKeys() || inOutline || e.isComposing || (e.metaKey && !e.altKey) || MODIFIER_KEYS.includes(e.key) || fieldKeys.quoting(input())) return false;
+    if (inOutline || e.isComposing || (e.metaKey && !e.altKey) || MODIFIER_KEYS.includes(e.key) || fieldKeys.quoting(input())) return false;
     const typed = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey, shift: e.shiftKey });
     if (until) { until = false; message(''); if (typed === null) upTo(e.key); else if (typed === 'SPC') upTo(' '); else { message(`‘${typed}’ not found`, true); beep(); } return true; }
     if (afterMs) {
@@ -2743,6 +2831,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
     ],
   });
   input().dataset.search = '';
+  mb.leave = () => end(false);
   kmLive(mb, (rang) => {
     if (rang && failing && !dir && current && input().value !== currentQuery) pt = current.start; // a macro that stops because more of the text is not found leaves the cursor before what was (conformance 0.1.266 v0016)
     end(false);
@@ -2757,7 +2846,7 @@ function startFind(backward = false, regexp = false, { whole: asked = null, firs
   stable = now();
   input().addEventListener('beforeinput', (e) => {
     const n = input().value.length;
-    if (!emacsKeys() || inOutline || e.inputType !== 'deleteContentBackward' || !e.cancelable || e.isComposing || editing || oneShot || !steps.length || input().selectionStart !== n || input().selectionEnd !== n) return;
+    if (inOutline || e.inputType !== 'deleteContentBackward' || !e.cancelable || e.isComposing || editing || oneShot || !steps.length || input().selectionStart !== n || input().selectionEnd !== n) return;
     e.preventDefault();
     undoStep();
   });
@@ -3117,12 +3206,12 @@ const EMACS_ROWS = [
   ['Links and footnotes', 'fn-section', 'Footnote section', () => (setting('org-footnote-section') === 'nil' ? 'None' : (setting('org-footnote-section') || 'Footnotes')), ''],
   ['Links and footnotes', 'fn-inline', 'Define footnotes inline', () => yesNo(setting('org-footnote-define-inline') === 't'), ''],
   ['Links and footnotes', 'fn-adjust', 'Renumber footnotes', () => yesNo(setting('org-footnote-auto-adjust') === 't'), ''],
-  ['Keys and editing', 'emacs', 'Emacs keys', () => yesNo(emacsKeys()), 'keyboard bindings'],
   ['Keys and editing', 'shift-select', 'Shift-selection', () => ({ t: 'On', always: 'Always' }[tabSetting('org-support-shift-select', 'nil')] ?? 'Off'), 'S-left S-right shift arrow'],
   ['Keys and editing', 'god-card', 'Card of next keys', () => yesNo(godCardOn()), 'god-mode which-key list of keys that can follow'],
   ['Keys and editing', 'beep', 'Beep on errors', () => yesNo(beepOn()), 'sound'],
   ['Keys and editing', 'markers', 'Hide emphasis markers', () => yesNo(hideMarkers()), 'bold italic underline code verbatim asterisk slash markup'],
   ['Keys and editing', 'stars', 'Hide leading stars', () => yesNo(hideStars()), 'headings'],
+  ['Keys and editing', 'link-descriptive', 'Links show descriptions', () => yesNo(setting('org-link-descriptive') !== 'nil'), 'brackets address literal descriptive'],
   ['Keys and editing', 'indented', 'Indent files on open', () => yesNo(indentSetting()), 'org-indent-mode'],
   ['Keys and editing', 'tags-column', 'Tag column', () => String(tagsColumn()), 'tags align'],
   ['Keys and editing', 'adapt-indent', 'Indent text under headlines', () => ({ nil: 'Off', t: 'On', 'headline-data': 'Headline data' }[tabSetting('org-adapt-indentation', 'nil')] ?? 'Off'), 'org-adapt-indentation tab indent line'],
@@ -3141,7 +3230,7 @@ const EMACS_ROWS = [
 /** The setting each row of Settings, Emacs, changes; a row whose setting the init file sets cannot be changed there. */
 const LOCK = { 'fast-todo': 'org-use-fast-todo-selection', 'new-blank': 'org-blank-before-new-entry', 'new-respect': 'org-insert-heading-respect-content', 'adapt-indent': 'org-adapt-indentation', 'cycle-emulate': 'org-cycle-emulate-tab', 'tab-indent': 'tab-always-indent', 'fill-column': 'fill-column', 'babel-confirm': 'org-confirm-babel-evaluate', 'babel-fontify': 'org-src-fontify-natively', 'babel-tab': 'org-src-tab-acts-natively', 'yank-folded': 'org-yank-folded-subtrees', 'attach-archive': 'org-attach-archive-delete', 'attach-tag': 'org-attach-auto-tag', 'attach-folder': 'org-attach-id-dir', 'attach-layouts': 'org-attach-id-to-path-function-list', 'attach-inherit': 'org-attach-use-inheritance', 'attach-method': 'org-attach-method', 'attach-relative': 'org-attach-dir-relative', 'attach-new': 'org-attach-preferred-new-method', 'attach-expert': 'org-attach-expert', 'attach-link': 'org-attach-store-link-p', 'ics-body': 'org-icalendar-include-body', 'ics-deadline': 'org-icalendar-use-deadline', 'ics-exclude': 'org-icalendar-exclude-tags', 'ics-scheduled': 'org-icalendar-use-scheduled', 'ics-sexps': 'org-icalendar-include-sexps', 'ics-todo': 'org-icalendar-include-todo', 'agenda-files': 'org-agenda-files', 'search-extra': 'org-agenda-text-search-extra-files', duration: 'org-duration-format', 'tag-inherit': 'org-use-tag-inheritance', 'tag-inherit-exclude': 'org-tags-exclude-from-inheritance', 'archive-reversed': 'org-archive-reversed-order', 'archive-itags': 'org-archive-subtree-add-inherited-tags', archive: 'org-archive-location', 'archive-done': 'org-archive-mark-done', 'archive-context': 'org-archive-save-context-info', 'time-grid': 'org-agenda-use-time-grid',
   'agenda-commands': 'org-agenda-custom-commands', 'capture-templates': 'org-capture-templates', 'contacts-files': 'org-contacts-files', 'birthday-property': 'org-contacts-birthday-property', 'birthday-format': 'org-contacts-birthday-format', 'date-style': 'calendar-date-style', 'diary-file': 'diary-file', 'diary-on': 'org-agenda-include-diary',
-  markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
+  markers: 'org-hide-emphasis-markers', stars: 'org-hide-leading-stars', 'link-descriptive': 'org-link-descriptive', indented: 'org-startup-indented', holidays: 'calendar-holidays', 'holidays-agenda': 'diary-show-holidays-flag', 'holidays-local': 'holiday-local-holidays', 'latex-packages': 'org-latex-packages-alist', 'log-drawer': 'org-log-into-drawer',
   'todo-dependencies': 'org-enforce-todo-dependencies', 'todo-checkbox-dependencies': 'org-enforce-todo-checkbox-dependencies', 'checkbox-statistics': 'org-checkbox-hierarchical-statistics', 'todo-statistics': 'org-hierarchical-todo-statistics', 'alert-appt': 'appt-active', 'alert-clock-sound': 'org-clock-sound', 'alert-sound': 'appt-audible', 'alert-warning': 'appt-message-warning-time', 'alert-interval': 'appt-display-interval', 'timer-default': 'org-timer-default-timer', 'todo-provide': 'org-provide-todo-statistics', 'clock-drawer': 'org-clock-into-drawer', 'clock-display': 'org-clock-clocked-in-display', 'clock-goto-recent': 'org-clock-goto-may-find-recent-task', 'clock-string-limit': 'org-clock-string-limit', 'clock-zero': 'org-clock-out-remove-zero-time-clocks', 'clock-in-state': 'org-clock-in-switch-to-state', 'clock-out-state': 'org-clock-out-switch-to-state', 'clock-when-done': 'org-clock-out-when-done', 'clock-idle': 'org-clock-idle-time', 'clock-open': 'org-clock-auto-clock-resolution', 'crypt-reuse': 'epa-file-cache-passphrase-for-symmetric-encryption', 'clock-total': 'org-clock-mode-line-total', 'duration-units': 'org-duration-units', 'log-done': 'org-log-done', 'log-reschedule': 'org-log-reschedule', 'log-redeadline': 'org-log-redeadline', 'log-refile': 'org-log-refile', 'log-clock-out': 'org-log-note-clock-out', 'shift-select': 'org-support-shift-select',
   'log-repeat': 'org-log-repeat', 'link-abbrev': 'org-link-abbrev-alist', 'agenda-sorting': 'org-agenda-sorting-strategy', 'agenda-tags-column': 'org-agenda-tags-column', 'agenda-user-cmp': 'org-agenda-cmp-user-defined', 'habit-column': 'org-habit-graph-column', 'habit-preceding': 'org-habit-preceding-days', 'habit-following': 'org-habit-following-days', 'habit-show': 'org-habit-show-habits', 'habit-today-only': 'org-habit-show-habits-only-for-today', 'habit-all-today': 'org-habit-show-all-today', 'habit-green': 'org-habit-show-done-always-green', 'habit-today-glyph': 'org-habit-today-glyph', 'habit-done-glyph': 'org-habit-completed-glyph', 'habit-past-days': 'org-habit-scheduled-past-days', 'modules': 'org-modules', 'time-grid-spec': 'org-agenda-time-grid', 'grid-now': 'org-agenda-show-current-time-in-grid', 'grid-now-text': 'org-agenda-current-time-string', 'notime-late': 'org-sort-agenda-notime-is-late', 'noeffort-high': 'org-sort-agenda-noeffort-is-high', 'priority-highest': 'org-priority-highest', 'priority-lowest': 'org-priority-lowest', 'priority-default': 'org-priority-default', 'link-search': 'org-link-search-must-match-exact-headline', 'link-keep': 'org-link-keep-stored-after-insertion', 'contact-photos': 'serita-contact-photos', 'search-context': 'serita-agenda-search-context', 'cycle-archived': 'org-cycle-open-archived-trees', 'align-tables': 'org-startup-align-all-tables', truncated: 'org-startup-truncated', 'inline-images': 'org-startup-with-inline-images', 'image-width': 'org-image-actual-width', 'remote-images': 'org-display-remote-inline-images', 'link-id': 'org-id-link-to-org-use-id', 'fn-label': 'org-footnote-auto-label', 'fn-section': 'org-footnote-section', 'fn-inline': 'org-footnote-define-inline', 'fn-adjust': 'org-footnote-auto-adjust', 'agenda-prefix': 'org-agenda-prefix-settings', refile: 'org-refile-settings', 'refile-new': 'org-refile-allow-creating-parent-nodes', 'tags-column': 'org.tagsColumn', 'html-head': 'org-html-head' };
 for (const [, , name] of [...AGENDA_ROWS, ...EXPORT_ROWS, ...EDIT_ROWS]) LOCK[rowId(name)] = name;
@@ -3178,7 +3267,7 @@ function settingsIndex() {
   const onOff = (b) => (b ? 'On' : 'Off');
   const rows = EMACS_ROWS.map(([sec, key, label, meta, words]) => ({ where: `Emacs · ${sec}`, label, meta: `${shownValue(key, meta())}${fromInit(LOCK[key]) ? ' (init file)' : ''}`, names: emacsNames(key), words, run: () => emacsAction(key) }));
   const look = (label, meta, words) => ({ where: 'Appearance', label, meta, names: '', words, run: () => appearance() });
-  const appearanceRows = [['tabs', 'Show tabs', onOff(tabsOn()), 'hide tab bar row buffers', 'view.tabs'], ['tools-text', 'Tool row in the Text view', onOff(toolRowOn('text')), 'buttons undo redo', 'view.toolRowText'], ['tools-outline', 'Tool row in the Outline view', onOff(toolRowOn('outline')), 'buttons undo redo', 'view.toolRowOutline'],
+  const appearanceRows = [['tabs', 'Show tabs', onOff(tabsOn()), 'hide tab bar row buffers', 'view.tabs'], ['tools-text', 'Tool row in the Emacs view', onOff(toolRowOn('text')), 'buttons undo redo', 'view.toolRowText'], ['tools-outline', 'Tool row in the Document view', onOff(toolRowOn('outline')), 'buttons undo redo', 'view.toolRowOutline'],
     ['table-wrap', 'Wrap table cells', onOff(wrapCells()), 'grid', 'org-table-widget-wrap-columns'], ['table-width', 'Table width', `${Math.round(widthFraction() * 100)}%`, 'grid', 'org-table-widget-max-width-fraction'],
     ['table-zebra', 'Stripe table rows', onOff(zebraRows()), 'grid zebra', 'org-table-widget-zebra-stripe'], ['pretty', 'Show scripts and entities', onOff(prettyEntities()), 'subscript superscript entity alpha', 'org-pretty-entities'], ['scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All', 'subscript superscript braces underscore', 'org-use-sub-superscripts']].map(([key, label, meta, words, names]) => ({ where: 'Appearance · ' + (key.startsWith('t') && !key.startsWith('table') ? 'Tabs and tool rows' : ['pretty', 'scripts'].includes(key) ? 'Text' : 'Tables'), label, meta, names, words, run: () => appearanceRow(key) }));
   const accounts = ['github', 'webdav'].flatMap((p) => [...FIELDS[p].fields.map(([, label]) => label.replace(/ \(.*\)$/, '')), FIELDS[p].secret[1]].map((label) => ({ where: FIELDS[p].title, label, meta: summary(p), names: '', words: p === 'github' ? 'repo repository branch owner storage' : 'url server storage', run: () => setup(p) })));
@@ -3271,7 +3360,7 @@ async function lispScreen(row) {
 }
 
 /** The rows with no Emacs variable: a setting of Serita's own, shown as its settings-file key and value. */
-const PLAIN = { emacs: ['view.emacsKeys', 'bool', () => emacsKeys()], beep: ['view.beep', 'bool', () => beepOn()], 'god-card': ['view.godCard', 'bool', () => godCardOn()], restore: ['session.restore', 'bool', () => restoreOn()],
+const PLAIN = { beep: ['view.beep', 'bool', () => beepOn()], 'god-card': ['view.godCard', 'bool', () => godCardOn()], restore: ['session.restore', 'bool', () => restoreOn()],
   'attach-warn': ['attach.warnMb', 'mb', () => setting('attach.warnMb') || '20'], 'attach-max': ['attach.maxMb', 'mb', () => setting('attach.maxMb') || '95'] };
 async function plainScreen(row) {
   const [key, kind, now] = PLAIN[row];
@@ -3306,7 +3395,7 @@ async function tableWidthDialog() {
     const input = h('input', { value: String(Math.round(widthFraction() * 100)), inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Table width in percent' });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close(input.value); } });
     put(sheet, h('h2', {}, 'Table width'),
-      h('p', {}, 'The share of the screen width, from 30 to 100 percent, that a table in the Outline view may use before it scrolls sideways or, with Wrap table cells on, wraps. The default is 100.'),
+      h('p', {}, 'The share of the screen width, from 30 to 100 percent, that a table in the Document view may use before it scrolls sideways or, with Wrap table cells on, wraps. The default is 100.'),
       input,
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Appearance'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(input.value) }, 'Set')));
     input.focus();
@@ -3322,22 +3411,31 @@ async function tableWidthDialog() {
 async function colorsDialog(mode) {
   const title = mode === 'dark' ? 'Dark colors' : 'Light colors';
   const saved = colorsOf(mode);
-  const values = Object.fromEntries(COLORS.map(([name]) => [name, saved[name] ?? defaultColor(mode, name)]));
+  const values = Object.fromEntries(COLOR_NAMES.map((name) => [name, saved[name] ?? defaultColor(mode, name)]));
   const result = await panel((sheet, close) => {
-    const rows = COLORS.map(([name, label]) => {
+    const row = ({ name, label: word, about, paint = true }) => {
+      const label = name.startsWith('--ev-') ? `Emacs view ${word}` : word; // the Document group has some of the same names
       const picker = h('input', { type: 'color', value: values[name], 'aria-label': `${label} picker` });
       const text = h('input', { value: values[name], autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': `${label} as #rrggbb`, class: 'hex' });
-      picker.addEventListener('input', () => { values[name] = picker.value; text.value = picker.value; });
-      text.addEventListener('input', () => { if (isHex(text.value.trim())) { values[name] = text.value.trim().toLowerCase(); picker.value = values[name]; } });
-      return h('div', { class: 'colorrow' }, h('span', {}, label), picker, text);
-    });
-    put(sheet, h('h2', {}, title), h('p', {}, 'Each color as #rrggbb. A color left at its default follows the app.'), h('div', { class: 'list' }, ...rows),
+      const shown = h('span', { class: 'colorname' }, word);
+      const show = () => { if (paint) shown.style.color = values[name]; };
+      show();
+      picker.addEventListener('input', () => { values[name] = picker.value; text.value = picker.value; show(); });
+      text.addEventListener('input', () => { if (isHex(text.value.trim())) { values[name] = text.value.trim().toLowerCase(); picker.value = values[name]; show(); } });
+      return h('div', { class: 'colorrow' }, h('span', { class: 'cwhat' }, shown, h('span', { class: 'cabout' }, about)), text, picker);
+    };
+    const group = (g) => {
+      if (!g.more.length) return [h('div', { class: 'sec' }, g.title), ...g.rows.map(row)];
+      const more = h('button', { class: 'item', onclick: () => more.replaceWith(...g.more.map(row)) }, h('span', {}, `More ${g.title === 'App' ? 'app' : 'code'} colors`), h('span', { class: 'meta' }, `${g.more.length} ›`));
+      return [h('div', { class: 'sec' }, g.title), ...g.rows.map(row), more];
+    };
+    put(sheet, h('h2', {}, title), h('div', { class: `list colors ${mode}` }, ...COLOR_GROUPS.flatMap(group)),
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Appearance'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(values) }, 'Save')));
   });
   if (result === undefined) return;
   const key = `view.colors.${mode}`;
   if (result === RESET) { config.update({ settings: { [key]: '' } }); message(`${title} are the defaults`); return; }
-  const changed = Object.fromEntries(COLORS.filter(([name]) => result[name].toLowerCase() !== defaultColor(mode, name).toLowerCase()).map(([name]) => [name, result[name].toLowerCase()]));
+  const changed = Object.fromEntries(COLOR_NAMES.filter((name) => result[name].toLowerCase() !== defaultColor(mode, name).toLowerCase()).map((name) => [name, result[name].toLowerCase()]));
   config.update({ settings: { [key]: Object.keys(changed).length ? JSON.stringify(changed) : '' } });
 }
 
@@ -3356,7 +3454,7 @@ async function appearanceRow(what) {
   return true;
 }
 
-/** A two-row table drawn with the Outline view's own table styles, so a size or spacing change shows as it will look. */
+/** A two-row table drawn with the Document view's own table styles, so a size or spacing change shows as it will look. */
 const tableSample = () => {
   const cell = (t) => h('td', {}, h('button', { class: 'cell', tabindex: '-1', 'aria-hidden': 'true' }, t));
   return h('div', { class: 'sample' }, h('div', { class: 'ol-table' }, h('table', {}, h('tbody', {}, h('tr', {}, cell('Item'), cell('Qty')), h('tr', {}, cell('Milk'), cell('2'))))));
@@ -3383,13 +3481,13 @@ async function appearance() {
           h('p', {}, 'With a font that is not monospace, columns such as the tag column do not line up on screen.')),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Font size'), step('Font size', `${fontSize()}px`, 'size:-1', 'size:1'), h('p', {}, '6 to 32. The A− and A+ buttons change the same size.'),
           h('div', { class: 'sample' }, h('div', { class: 'ol-head' }, h('span', { class: 'title' }, '* TODO Plan the review')), h('div', { class: 'ol-line' }, 'Body text at this size.'))),
-        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Paragraph spacing'), step('Paragraph spacing', `${paragraphSpacing()}px`, 'space:-1', 'space:1'), h('p', {}, 'The gap between paragraphs in the Outline view, 0 to 32.'),
+        h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Paragraph spacing'), step('Paragraph spacing', `${paragraphSpacing()}px`, 'space:-1', 'space:1'), h('p', {}, 'The gap between paragraphs in the Document view, 0 to 32.'),
           h('div', { class: 'sample' }, h('div', { class: 'ol-line' }, 'First paragraph of a note.'), h('div', { class: 'ol-line blank' }), h('div', { class: 'ol-line' }, 'Second paragraph.'))),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Pad opacity'), step('Pad opacity', `${padOpacity()}%`, 'pad:-10', 'pad:10'), h('p', {}, 'How solid the god-mode pad is, 40 to 100%.'), padSample()),
         h('div', { class: 'sec' }, 'Text'),
         h('div', { class: 'list' }, row('pretty', 'Show scripts and entities', prettyEntities() ? 'On' : 'Off'), row('scripts', 'Scripts', setting('org-use-sub-superscripts') === '{}' ? 'Braces only' : 'All')),
         h('div', { class: 'sec' }, 'Tabs and tool rows'),
-        h('div', { class: 'list' }, row('tabs', 'Show tabs', tabsOn() ? 'On' : 'Off'), row('tools-text', 'Tool row in the Text view', toolRowOn('text') ? 'On' : 'Off'), row('tools-outline', 'Tool row in the Outline view', toolRowOn('outline') ? 'On' : 'Off')),
+        h('div', { class: 'list' }, row('tabs', 'Show tabs', tabsOn() ? 'On' : 'Off'), row('tools-text', 'Tool row in the Emacs view', toolRowOn('text') ? 'On' : 'Off'), row('tools-outline', 'Tool row in the Document view', toolRowOn('outline') ? 'On' : 'Off')),
         h('div', { class: 'sec' }, 'Tables'),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Table font size'), step('Table font size', tableFontSize() === null ? 'Auto' : `${tableFontSize()}px`, 'tsize:-1', 'tsize:1'), h('p', {}, 'Auto is one pixel under the text size. 6 to 32.'), tableSample()),
         h('div', { class: 'card' }, h('div', { class: 'cap' }, 'Table row spacing'), step('Table row spacing', `${tableRowSpacing()}px`, 'tspace:-1', 'tspace:1'), h('p', {}, 'The space above and below the text in each table row, 0 to 16.'), tableSample()),
@@ -3630,6 +3728,8 @@ async function filesMenu() {
   else if (what === 'some') await saveSomeBuffers();
 }
 
+// As in Emacs, another command ends a search where it stands, and a query replace too: here a tap on the toolbar, a tab or an edit tool.
+for (const id of ['toolbar', 'tabs', 'tools']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button, .tab'); if (b && b.id !== 'btn-find') mini.active()?.leave?.(); }, true);
 $('btn-files').addEventListener('click', filesMenu);
 $('btn-save').addEventListener('click', () => { if (shownId !== null) saveBuffer(shownId); });
 // The source edit bar: its buttons leave the focus where it is, so an open keyboard stays open.
@@ -3641,7 +3741,7 @@ $('btn-agenda').addEventListener('click', () => customAgenda());
 $('btn-commands').addEventListener('click', () => commandPalette());
 $('btn-find').addEventListener('click', () => { if (!finding) kmPush({ k: 'cmd', name: 'isearch-forward' }); startFind(); });
 $('btn-view').addEventListener('click', async () => {
-  const what = await choose('View', [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Outline' : 'Text', meta: viewMode() === v ? 'current' : null, value: v }))]);
+  const what = await choose('View', [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Document' : 'Emacs', meta: viewMode() === v ? 'current' : null, value: v }))]);
   if (what === 'agenda') await agendaScreen();
   else if (what === 'calendar') await calendarScreen();
   else if (what === 'contacts') await contactsScreen();
@@ -3656,7 +3756,9 @@ const babelUI = createBabel({ runLisp, h, panel, put, message, failure, session,
   write: async (name, text) => { const there = await app.storage.read(name); return app.storage.write(name, text, there ? { baseVersion: there.version } : undefined); }, // detangling: the code goes back into its source file
   askText: (o) => askText(o), placeOffset: (p) => placeOffset(p), placeLine: (n) => placeCursor(n), showText: (title, text) => showText(title, text), fullName: (n) => fileNameOf(n),
   region: () => regionSpan() });
-const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(f), message,
+const info = createInfo({ h, panel, put, swipe: (f, skip) => sidewaysSwipe(f, skip), moved: () => renderModeLine(), asking: () => mini.active() !== null, message,
+  manuals: { ...createManualStore(() => openIdbKv({ indexedDB: window.indexedDB, name: 'serita-manuals' })), from: manualFrom }, chooseManual: () => chooseManual(),
+  confirm: (title, text, yes) => ask(title, text, [{ label: 'Cancel', value: false }, { label: yes, value: true }]).then(Boolean),
   show: (kind) => { if (!settingHelped) leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
   toSetting: () => { if (places.peek(placeValid)?.kind !== 'settings') return false; goBack(); return true; },
@@ -3664,6 +3766,45 @@ const info = createInfo({ h, panel, put, emacsKeys, swipe: (f) => sidewaysSwipe(
   closeTab: (kind) => { const b = session.state().buffers.find((x) => x.kind === kind); if (b) closeBuffer(b.id); },
   run: async (name) => { const e = PALETTE.find((x) => x.name === name); if (e) await invoke(e.command); },
   openExample: (name) => openSample(name) });
+
+/** The files of a manual to add to Info, as [name, text] pairs: null for the sheet before, undefined to leave. A manual in parts needs all of them, from the device or from the same folder. */
+async function chooseManual() {
+  for (;;) {
+    const from = await panel((sheet, close) => put(sheet, h('h2', {}, 'Add a manual'),
+      h('p', {}, 'An Info file (.info or .info.gz) or an Org file. It is copied into Serita and opens offline.'),
+      h('div', { class: 'list' }, ...['device', 'local', 'github', 'webdav'].filter((p) => p === 'device' || p in providers).sort((a, b) => providerLabel(a).localeCompare(providerLabel(b)))
+        .map((p) => h('button', { class: 'item', onclick: () => close(p) }, h('span', {}, providerLabel(p)), h('span', { class: 'meta' }, '›')))),
+      h('div', { class: 'row' }, h('button', { onclick: () => close(BACK) }, '‹ Manuals'))));
+    if (from === undefined) return undefined;
+    if (from === BACK) return null;
+    try {
+      if (from === 'device') {
+        const picked = await new Promise((resolve) => {
+          const input = h('input', { type: 'file', multiple: 'multiple', hidden: 'hidden' });
+          input.addEventListener('change', () => { resolve([...input.files]); input.remove(); });
+          input.addEventListener('cancel', () => { resolve([]); input.remove(); });
+          document.body.append(input); input.click();
+        });
+        if (!picked.length) continue;
+        return await Promise.all(picked.map(async (f) => [f.name, await textOf(f.name, f)]));
+      }
+      const name = await browse({ mode: 'open', title: 'Add a manual', storage: from, back: '‹ Add a manual' });
+      if (name === undefined) return undefined;
+      if (name === BACK) continue;
+      const read = async (n) => {
+        const blob = await app.storage.readBytes(n);
+        if (blob) return textOf(n, blob);
+        const r = await app.storage.read(n);
+        if (!r) throw new Error(`${n} does not exist`);
+        return r.text;
+      };
+      const text = await read(name);
+      const folder = name.slice(0, name.length - shortName(name).length);
+      const gz = /\.gz$/i.test(name) ? '.gz' : '';
+      return [[shortName(name), text], ...await Promise.all(partsOfInfo(text).map(async (p) => [p, await read(`${folder}${p}${gz}`)]))];
+    } catch (e) { failure(e); }
+  }
+}
 
 /** Opens the Info reader (at a node, or at the entry of a command or setting) and carries out what a link in it asks: running a command or opening an example. */
 async function openInfo(at = null) {
@@ -3724,7 +3865,7 @@ async function builtinMenu() {
     { label: 'Export', value: 'export' },
     { label: 'Import', value: 'import' },
     { label: 'Settings', value: 'settings' },
-    { label: 'Info', value: 'info', meta: emacsKeys() ? 'C-h i' : null }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debug', value: 'debugging' }], cancelInRow: true });
+    { label: 'Info', value: 'info', meta: 'C-h i' }].filter(Boolean), { buttons: [{ label: 'Help', value: 'help' }, { label: 'Debug', value: 'debugging' }], cancelInRow: true });
   if (what === 'restart') restart();
   else if (what === 'commands') await commandPalette(held);
   else if (what === 'export') await (held?.head != null ? withFocus({ line: outlineTarget.headingAbove(held.head) }, () => exportDispatch()) : exportDispatch());
@@ -3869,7 +4010,7 @@ function askCapture(title, target, initial, caret) {
       h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close({ text: input.value }) }, 'Save')));
     // C-c C-c files the entry, C-u C-c C-c goes to it as well, C-c C-k cancels
     let typed = '';
-    if (emacsKeys()) input.addEventListener('keydown', (ev) => {
+    input.addEventListener('keydown', (ev) => {
       if (MODIFIER_KEYS.includes(ev.key)) return;
       const chord = chordOf({ key: ev.key, ctrl: ev.ctrlKey, meta: ev.altKey || ev.metaKey, shift: ev.shiftKey }) ?? ev.key;
       const seq = `${typed}${chord}`;
@@ -3890,7 +4031,7 @@ const targetName = (t) => t.file ?? { here: 'at the cursor', clock: 'the clocked
 /** Where a target with no file of its own is now: the buffer, and the line or the cursor. */
 async function liveTarget(tpl) {
   const { kind, via, id, fn } = tpl.target;
-  if (kind === 'here') { const b = currentBuffer(); const pos = hereNow()?.offset ?? 0; const end = b.text.indexOf('\n', pos); return { buffer: b, pos: viewMode() === 'text' ? pos : end < 0 ? b.text.length : end }; } // in the Outline view: after the row
+  if (kind === 'here') { const b = currentBuffer(); const pos = hereNow()?.offset ?? 0; const end = b.text.indexOf('\n', pos); return { buffer: b, pos: viewMode() === 'text' ? pos : end < 0 ? b.text.length : end }; } // in the Document view: after the row
   if (via === 'clock') { const c = runningClock(); if (!c) throw new Error('No running clock that could be used as capture target'); return { buffer: c.buffer, line: c.headLine }; }
   if (via === 'id') {
     for (const b of session.state().buffers) { const line = findId(b.text, id); if (line !== null) return { buffer: b, line }; }
@@ -3983,9 +4124,9 @@ async function runCapture(tpl, initial) {
   }
   const b = currentBuffer();
   const hd = b ? enclosingHead() : null;
-  const above = b ? editor.value.split('\n')[kindAtCursor().line] ?? '' : '';
+  const above = b ? b.text.split('\n')[kindAtCursor().line] ?? '' : '';
   const link = b?.name ? (hd ? `[[file:${b.name}::*${hd.title}][${hd.title}]]` : above.trim() ? `[[file:${b.name}::${above.trim()}]]` : `[[file:${b.name}]]`) : '';
-  const sel = initial ?? (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? editor.value.slice(editor.selectionStart, editor.selectionEnd) : '');
+  const sel = initial ?? (viewMode() === 'text' && editor.selectionStart !== editor.selectionEnd ? b.text.slice(...editRange(cur.proj, editor.selectionStart, editor.selectionEnd)) : '');
   const files = new Map(); // %[file] reads files of the app's own storage
   for (const m of tpl.template.matchAll(/%\[([^\]]*)\]/g)) {
     const name = storageName(b ?? { name: '' }, m[1]);
@@ -4108,7 +4249,7 @@ async function bufferFor(name) {
 /** C-c C-w (C-c M-w keeps the original): choose where the heading and its subtree go. */
 let lastRefile = null;
 
-/** Takes the buffer shown to the line of a heading, as visiting it does; the view stays as it is, and in the Outline view the heading is scrolled into view. */
+/** Takes the buffer shown to the line of a heading, as visiting it does; the view stays as it is, and in the Document view the heading is scrolled into view. */
 async function visitLine(name, line) {
   const here = currentBuffer();
   const from = hereNow();
@@ -4122,7 +4263,7 @@ async function visitLine(name, line) {
   const opened = reveal(analyze(b.text).foldables, b.folds, Math.max(0, line), { entry: true });
   if (JSON.stringify(opened) !== JSON.stringify(b.folds)) session.setFolds(b.id, opened);
   placeCursor(Math.max(0, line));
-  // The Outline view stays: its row for the heading is brought into view
+  // The Document view stays: its row for the heading is brought into view
   if (outline) {
     await new Promise((r) => setTimeout(r, 0));
     $('outline').querySelector(`.ol-head[data-line="${Math.max(0, line)}"]`)?.scrollIntoView({ block: 'center' });
@@ -4574,7 +4715,7 @@ async function openAgenda(kind, { todoOnly = false, keyword = null, match = null
  * vertical drift do on a panel taller than the screen (the Calendar), and the swipe is lost; touch events go on to the end of the gesture.
  * A mouse or a pen still uses pointer events.
  */
-function sidewaysSwipe(onSwipe) {
+function sidewaysSwipe(onSwipe, skip = () => false) { // `skip(element)`: a swipe that starts there is not one
   let from = null;
   const end = (x, y) => {
     if (!from) return;
@@ -4584,10 +4725,10 @@ function sidewaysSwipe(onSwipe) {
     if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) onSwipe(dx < 0 ? 1 : -1);
   };
   return {
-    onpointerdown: (e) => { if (e.pointerType !== 'touch') from = { x: e.clientX, y: e.clientY }; },
+    onpointerdown: (e) => { if (e.pointerType !== 'touch') from = skip(e.target) ? null : { x: e.clientX, y: e.clientY }; },
     onpointercancel: (e) => { if (e.pointerType !== 'touch') from = null; },
     onpointerup: (e) => { if (e.pointerType !== 'touch') end(e.clientX, e.clientY); },
-    ontouchstart: (e) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    ontouchstart: (e) => { from = e.touches.length === 1 && !skip(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
     // A mostly sideways drag is the swipe, so the page must not pan with the finger (iOS pans the whole screen otherwise): cancel it once it is clearly sideways.
     ontouchmove: (e) => {
       if (!from || e.touches.length !== 1) return;
@@ -6117,7 +6258,7 @@ const unique = (xs) => [...new Set(xs)];
 
 // ---- Narrowing (C-x n s, C-x n w) ----------------------------------------------------------------------
 
-/** The heading line each buffer is narrowed to. Narrowing leaves the lines outside the subtree out of the Text view, as folding does. */
+/** The heading line each buffer is narrowed to. Narrowing leaves the lines outside the subtree out of the Emacs view, as folding does. */
 const narrowed = new Map();
 
 /** `hidden` with every line outside the buffer's narrowed subtree added. Narrowing ends when its heading is gone. */
@@ -6146,8 +6287,8 @@ function narrowToSubtree() {
 }
 
 /**
- * The tool row's button: widens when the buffer is narrowed, otherwise narrows to a subtree. In the Text view that is the subtree the cursor is in;
- * in the Outline view the marked row's, and without a mark the heading is asked for, as for the other commands.
+ * The tool row's button: widens when the buffer is narrowed, otherwise narrows to a subtree. In the Emacs view that is the subtree the cursor is in;
+ * in the Document view the marked row's, and without a mark the heading is asked for, as for the other commands.
  */
 async function toggleNarrow() {
   const b = currentBuffer();
@@ -6171,7 +6312,7 @@ function widen() {
 
 /** M-TAB: completes the tag, #+ keyword, #+OPTIONS key, #+STARTUP value, TODO keyword, property name or entity at the cursor. A sole match is inserted; otherwise the longest shared prefix is, and the rest are listed. */
 async function completeAtPoint() {
-  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  if (viewMode() !== 'text') { message('The Document view has no cursor; use the Emacs view', true); return; }
   const b = currentBuffer();
   const at = cursorOffset();
   const r = completionAt(b.text, at, { tags: unique(cur.a.heads.flatMap((x) => x.tags ?? [])), todo: [...cur.a.todo.open, ...cur.a.todo.done] });
@@ -6189,7 +6330,7 @@ async function completeAtPoint() {
 
 /** C-c C-n, C-c C-p, C-c C-f, C-c C-b and C-c C-u: moves the cursor to another heading. */
 function headingMotion(how, dir = 1) {
-  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  if (viewMode() !== 'text') { message('The Document view has no cursor; use the Emacs view', true); return; }
   try {
     const r = headingTarget(how, dir, kindAtCursor().line + (afterLastLine() ? 1 : 0), argN() ?? 1);
     if (r.edge) goTo(r.edge === 'end' ? editor.value.length : 0); else if (r.line >= cur.a.nodes.length) goTo(editor.value.length); else placeCursor(r.line);
@@ -6205,7 +6346,7 @@ function headingTarget(how, dir, line, n = 1) {
   return upHeading(heads, line, n);
 }
 
-/** What the heading and element keys do in the Outline view's god-mode: the row to go to, { edge } at an end of the buffer, or { error }. */
+/** What the heading and element keys do in the Document view's god-mode: the row to go to, { edge } at an end of the buffer, or { error }. */
 function outlineMotion(command, line) {
   const text = currentBuffer().text;
   try {
@@ -6239,7 +6380,7 @@ function toggleCommentHere() {
 
 /** C-c C-,: asks for a block type and wraps the selected lines in it, or inserts an empty block at the cursor. */
 async function structureTemplateHere() {
-  if (viewMode() !== 'text') { message('The Outline view has no cursor; use the Text view', true); return; }
+  if (viewMode() !== 'text') { message('The Document view has no cursor; use the Emacs view', true); return; }
   const marked = editor.selectionStart !== editor.selectionEnd || markOf().active ? regionPM() : null;
   const region = marked !== null && marked.point !== marked.mark;
   const from = region ? Math.min(marked.point, marked.mark) : null;
@@ -6251,7 +6392,7 @@ async function structureTemplateHere() {
   if (r) { placeOffset(r.point); markOf().active = false; paintOverlay(); }
 }
 
-// ---- Structure commands, the Outline view's taps, and the Emacs keys ------------------------------------
+// ---- Structure commands, the Document view's taps, and the keys ------------------------------------
 
 const lineOffset = (text, line) => {
   let i = 0;
@@ -6263,7 +6404,7 @@ const lineOffset = (text, line) => {
   return i;
 };
 
-/** Puts the cursor at the start (or end) of a line of the real text, in the Text view. */
+/** Puts the cursor at the start (or end) of a line of the real text, in the Emacs view. */
 function placeCursor(line, atEnd = false) {
   const b = currentBuffer();
   const at = atEnd ? Math.max(lineOffset(b.text, line), lineOffset(b.text, line + 1) - (line + 1 < b.text.split('\n').length ? 1 : 0)) : lineOffset(b.text, line);
@@ -6356,7 +6497,7 @@ function runEdit(fn) {
 const afterLastLine = () => !sheetFocus && viewMode() === 'text' && editor.selectionStart === editor.value.length && editor.value.endsWith('\n');
 /** The line at the cursor and what it is: a heading, a list item, or neither. */
 let sheetFocus = null;
-/** Runs `fn` with a sheet's target (a heading, cell or item of the Outline view) standing in for the cursor, so one implementation of each command serves both views. */
+/** Runs `fn` with a sheet's target (a heading, cell or item of the Document view) standing in for the cursor, so one implementation of each command serves both views. */
 async function withFocus(at, fn) {
   const prev = sheetFocus;
   sheetFocus = at;
@@ -6525,7 +6666,7 @@ function occurKey(chord, e) {
   e.preventDefault(); act(); return true;
 }
 
-/** The shrunk table columns of each buffer in the Text view: { at: where the table starts, cols }. */
+/** The shrunk table columns of each buffer in the Emacs view: { at: where the table starts, cols }. */
 const shrunkTables = new Map();
 function columnCuts(b) {
   const list = shrunkTables.get(b.id);
@@ -6555,7 +6696,7 @@ function expandColumnAt(offset) {
 const redraw = () => { const p = cursorOffset(); editor.value = ''; render(); placeOffset(p); };
 /** C-c TAB in a table: the column shrinks or opens again; C-u shrinks every column with a width cookie, C-u C-u opens all; outside the fields it asks which. */
 async function shrinkColumn() {
-  if (viewMode() !== 'text') { message('C-c TAB shrinks columns in the Text view', true); return; }
+  if (viewMode() !== 'text') { message('C-c TAB shrinks columns in the Emacs view', true); return; }
   const here = tableHere();
   const c = table.columnsAt(currentBuffer().text, here.line, here.col);
   const cols = shrunkAt(c.start).cols;
@@ -6586,7 +6727,7 @@ function tabOrChildren() {
   childrenHere();
 }
 
-/** Runs a table edit `fn(text, line, col)` at a line and column and puts the cursor where it says (in the Text view); an error is shown after the edit. */
+/** Runs a table edit `fn(text, line, col)` at a line and column and puts the cursor where it says (in the Emacs view); an error is shown after the edit. */
 function tableEditAt(line, col, fn, { place = !sheetFocus } = {}) {
   const text = currentBuffer().text;
   let r;
@@ -6639,7 +6780,7 @@ function subtreeKill(cut, at) {
   } catch (e) { failure(e); }
 }
 
-/** Paste subtree after, in the Outline view's heading sheet: the last kill goes after the heading's whole subtree, at its level (C-u C-c C-x C-y). */
+/** Paste subtree after, in the Document view's heading sheet: the last kill goes after the heading's whole subtree, at its level (C-u C-c C-x C-y). */
 function subtreePasteAfter(line) {
   runEdit((t) => { const x = pasteSubtree(t, line, 1, killRing.get(), { after: true, column: tagsColumn() }); return { text: x.text, line: x.line }; });
 }
@@ -6653,7 +6794,7 @@ function subtreePaste() {
   if (r && viewMode() === 'text') placeOffset(lineStart(r.text, r.line + 1));
 }
 
-/** The cursor as a line and column of the text, and the lines a selection covers (the Outline view has the focused line and no column). */
+/** The cursor as a line and column of the text, and the lines a selection covers (the Document view has the focused line and no column). */
 function listPoint() {
   const text = currentBuffer().text;
   if (viewMode() !== 'text') { const line = kindAtCursor().line; return { line, col: (text.split('\n')[line] ?? '').length, region: null }; }
@@ -6686,7 +6827,7 @@ function listEdit(fn) {
   return r;
 }
 
-/** The cursor is on the line an item starts on (in the Text view); a line under it is not the item's for sorting and radio buttons. */
+/** The cursor is on the line an item starts on (in the Emacs view); a line under it is not the item's for sorting and radio buttons. */
 const onItemLine = () => { const l = listPoint().line; return inItem() && (viewMode() !== 'text' || cur.a.items.some((x) => x.line === l)); };
 const inItem = () => { const l = listPoint().line; return cur.a.items.some((x) => x.line <= l && l < x.end); };
 
@@ -6751,7 +6892,7 @@ async function tableSort() {
 
 const columnName = (n) => { let s = ''; for (let k = n + 1; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(65 + ((k - 1) % 26)) + s; return s; };
 
-/** C-c ^ f in the Outline view: two lists, each line saying how the rows will be ordered; undefined when cancelled. */
+/** C-c ^ f in the Document view: two lists, each line saying how the rows will be ordered; undefined when cancelled. */
 async function chooseSortFunctions() {
   const other = async (prompt) => askText({ prompt, title: 'Sort with a function', help: 'A function name, or a Lisp expression such as (lambda (s) (string-to-number s)).', ok: 'Next' });
   let key = await choose('Sort by', [...table.SORT_KEY_HELP.map(([n, d]) => ({ label: n, meta: d, value: n })), { label: 'Another function…', meta: 'a name or a lambda', value: '' }]);
@@ -7009,7 +7150,7 @@ async function editFormulas(line) {
   message(r.message);
 }
 
-/** C-c = (the column's formula) and C-u C-c = (the field's formula) in the Text view. */
+/** C-c = (the column's formula) and C-u C-c = (the field's formula) in the Emacs view. */
 async function formulaCommand() {
   const at = tableHere();
   if (!at) { message('Not in table', true); return; }
@@ -7031,7 +7172,7 @@ async function formulaCommand() {
   applyFormula(at.line, at.col, lhs, v, true);
 }
 
-/** The Formulas sheet of a table in the Outline view: its formulas, and the two ways to add one. True when the chain should end. */
+/** The Formulas sheet of a table in the Document view: its formulas, and the two ways to add one. True when the chain should end. */
 async function formulasSheet(line, j, rowNo) {
   for (;;) {
     const b = currentBuffer();
@@ -7071,7 +7212,7 @@ async function editCell(line, j) {
   if (v2 !== undefined) tableEditAt(line, table.cellCol(currentBuffer().text, line, j), (t, l) => table.setField(t, l, j, v2), { place: false });
 }
 
-/** What a tap on a cell of a table in the Outline view opens. */
+/** What a tap on a cell of a table in the Document view opens. */
 async function cellSheet(line, j) {
   for (;;) {
     const b = currentBuffer();
@@ -7138,7 +7279,7 @@ async function tableCreate() {
   const m = v.trim() === '' ? [null, '5', '2'] : /^(\d+)\s*x\s*(\d+)$/.exec(v.trim());
   if (!m || Number(m[1]) < 1 || Number(m[2]) < 1) { message('Invalid size', true); return; }
   const line = lineAt(cur.proj, focusPoint());
-  const r = table.createTable(b.text, line, Number(m[1]), Number(m[2]), editor.selectionStart - lineOffset(b.text, line));
+  const r = table.createTable(b.text, line, Number(m[1]), Number(m[2]), toFull(cur.proj, editor.selectionStart) - lineOffset(b.text, line));
   session.apply(b.id, { text: r.text });
   placeOffset(lineOffset(r.text, r.line) + r.col);
 }
@@ -7243,7 +7384,7 @@ const fastTodoOn = () => setting('org-use-fast-todo-selection') !== 'nil';
 const tagTriggers = () => { const v = setting('org-todo-state-tags-triggers'); if (!v || v === 'nil') return []; try { return JSON.parse(v); } catch { return []; } };
 const todoContext = (a, ring = false, shift = false, target = undefined) => ({ a, ring, shift, target, tagTriggers: tagTriggers(), repeatToState: (v => (v && v !== 'nil' ? v : undefined))(setting('org-todo-repeat-to-state')), doneWithTime: setting('org-log-done-with-time') !== 'nil', logReversed: setting('org-log-states-order-reversed') !== 'nil', shiftChange: setting('org-treat-S-cursor-todo-selection-as-state-change') !== 'nil', tagsColumn: tagsColumn(), logDone: logDoneMode(), logRepeat: logRepeatMode(), drawer: (t, l) => logDrawer(t, l), now: localNow(), headings: customHeadings(), checklist: modulesList().includes('org-checklist') });
 
-/** With a region in the Text view a command on headings works on each one that begins in it, and on nothing when there is none (org-loop-over-headlines-in-active-region). False without a region. */
+/** With a region in the Emacs view a command on headings works on each one that begins in it, and on nothing when there is none (org-loop-over-headlines-in-active-region). False without a region. */
 async function eachInRegion(run, { first = false } = {}) {
   if (sheetFocus || viewMode() !== 'text' || !markOf().active || !regionPM()) return false;
   const how = setting('org-loop-over-headlines-in-active-region') || 't';
@@ -7325,7 +7466,7 @@ const localClock = () => { const n = new Date(); return `${String(n.getHours()).
 const todayDate = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
 const dayOf = (d) => d.toISOString().slice(0, 10);
 
-/** The date prompt of the Outline view: the typed field with a month to tap, the time, and for a new timestamp whether it is active. */
+/** The date prompt of the Document view: the typed field with a month to tap, the time, and for a new timestamp whether it is active. */
 function askDateSheet({ label, base, active, canToggle, initial = '', plan = null }) {
   commandAsks();
   return panel((sheet, close) => {
@@ -8129,7 +8270,7 @@ function globalVisibility(a, fromTab) {
   set(r.folds, r.state.toUpperCase());
 }
 
-/** Puts the cursor at an offset of the current buffer; the Outline view has no cursor, so the heading the place is under is brought into view. */
+/** Puts the cursor at an offset of the current buffer; the Document view has no cursor, so the heading the place is under is brought into view. */
 function placeAt(offset) {
   if (viewMode() === 'text') { placeOffset(offset); return; }
   const line = currentBuffer().text.slice(0, offset).split('\n').length - 1;
@@ -8330,7 +8471,7 @@ const COMMANDS = {
     if (a?.list >= 16) return lastCaptured();
     return capture(undefined, undefined, a?.list === 4 ? 'goto' : a?.num === 0 ? 'here' : null);
   },
-  // In the Outline view there is no cursor, so Refile from the palette is for the argument forms; a heading is refiled from its own menu
+  // In the Document view there is no cursor, so Refile from the palette is for the argument forms; a heading is refiled from its own menu
   'refile': () => refileHere(false, viewMode() === 'outline' && !sheetFocus ? null : undefined),
   'refile-copy': () => refileHere(true),
   'refile-cache-clear': () => { refileCache.clear(); message('Refile cache has been cleared'); },
@@ -8366,7 +8507,7 @@ const COMMANDS = {
   'clock-report': () => clockReportHere(),
   'clock-display': async () => {
     if (bufferMode() !== 'org') { message('org-clock-display is undefined', true); return; }
-    if (viewMode() !== 'text') { message('The clock display is shown in the Text view'); return; }
+    if (viewMode() !== 'text') { message('The clock display is shown in the Emacs view'); return; }
     const b = currentBuffer();
     clockShown = null;
     if (arg?.list === 4) { paintOverlay(); return; } // C-u removes the display and shows nothing
@@ -8437,6 +8578,7 @@ const COMMANDS = {
     runEdit((t) => (d.text === t ? null : { text: d.text }));
     placeOffset(d.pos);
   },
+  'toggle-link-display': () => { const b = currentBuffer(); linkDisplay.set(b.id, !linksDescribed(b)); render(); },
   'indent': () => { const st = session.state(); const b = st.buffers.find((x) => x.id === st.current); if (!b) return; indentOverride.set(b.id, !indentOn(b)); render(); message(indentOn(b) ? 'Indent mode on' : 'Indent mode off'); },
   'export': () => exportDispatch(),
   'ics-buffer': () => { exportChoice.format = 'ics'; return exportDispatch(); },
@@ -8620,7 +8762,7 @@ const COMMANDS = {
     // (conformance 0.1.227)
     const at = editor.selectionStart;
     const line = viewMode() === 'text' ? lineAt(cur.proj, at) : kindAtCursor().line;
-    const col = viewMode() === 'text' ? at - lineOffset(currentBuffer().text, line) : (currentBuffer().text.split('\n')[line] ?? '').length;
+    const col = viewMode() === 'text' ? toFull(cur.proj, at) - lineOffset(currentBuffer().text, line) : (currentBuffer().text.split('\n')[line] ?? '').length;
     const row = currentBuffer().text.split('\n')[line] ?? '';
     const counted = updateCookieAt(currentBuffer().text, line, col, { click: true });
     if (counted) { runEdit(() => counted); cookieEnd(line); return; }
@@ -8629,6 +8771,7 @@ const COMMANDS = {
     if (!inItem()) { message('\u2018C-c C-c\u2019 can do nothing useful here', true); return; }
     if (arg?.list === 4 || arg?.list === 16) { listEdit((t, l, c) => lists.boxCommand(t, l, c, { list: arg.list, dashMissing: true })); return; }
     const own = kindAtCursor().kind === 'item' && viewMode() === 'text';
+    if (lists.inRadioList(currentBuffer().text, kindAtCursor().line)) { listEdit((t, l, c) => lists.toggleRadio(t, l, c)); return; }
     const r = runEdit((t) => toggleCheckbox(t, kindAtCursor().line, { fix: true }));
     if (r && r.col !== undefined) placeOffset(lineOffset(r.text, r.line) + r.col);
     else if (r && own) placeOffset(lineOffset(r.text, line) + lists.itemColumn(row, r.text.split('\n')[line], col));
@@ -9561,7 +9704,7 @@ const focusPoint = () => (editor.selectionDirection === 'backward' ? editor.sele
 const cursorOffset = () => toFull(cur.proj, focusPoint());
 
 /** Where the cursor is now, as a place Back can return to; null when no buffer is shown. */
-/** The line last tapped in the Outline view: taps do not move the hidden cursor, so this is where the person was. */
+/** The line last tapped in the Document view: taps do not move the hidden cursor, so this is where the person was. */
 let tappedLine = null;
 $('outline').addEventListener('click', (ev) => {
   const row = ev.target.closest?.('[data-line]');
@@ -9789,7 +9932,7 @@ function lineDrag(dir) {
   if (mark !== null && m.at !== null) m.at = mark;
 }
 
-/** M-up / M-down on a line that is not a heading, list item or table row in the Text view: true when it was handled. */
+/** M-up / M-down on a line that is not a heading, list item or table row in the Emacs view: true when it was handled. */
 function plainDrag(dir) {
   if (viewMode() !== 'text') return false;
   const { kind } = kindAtCursor();
@@ -9857,7 +10000,7 @@ function killWith(fn, { append = false }) {
 }
 
 /**
- * One line of input. In the Text view the minibuffer asks, as Emacs does; in the Outline view a touch dialog does.
+ * One line of input. In the Emacs view the minibuffer asks, as Emacs does; in the Document view a touch dialog does.
  * Resolves with the text, or undefined when cancelled.
  */
 /** `fill`: choosing a completion puts it in the field (to finish typing) instead of answering with it, and RET answers with the text as typed. */
@@ -10627,7 +10770,7 @@ function colSheet(title, columns, { head = null, note = null } = {}) {
   });
 }
 
-/** The Outline's way of C-c . on a timestamp: the date sheet starts from its date, a repeater stays, and the stamp is replaced. */
+/** The Document view's way of C-c . on a timestamp: the date sheet starts from its date, a repeater stays, and the stamp is replaced. */
 async function changeStampAt(line, col) {
   const t = currentBuffer().text;
   const start = lineOffset(t, line) + col;
@@ -10654,7 +10797,7 @@ function lineAction(line) {
   return /^[ \t]*#\+(?!results)[^\s:]+:/i.test(row) && type === 'keyword' ? at(() => refreshSetup()) : null;
 }
 
-/** The lines that do something besides hold text, in the Outline view: a source block, a #+CALL, #+RESULTS, a dynamic block and #+TBLFM. Offers what C-c C-c and its relatives do at that line; resolves to 'edit' when the line should open the entry editor. */
+/** The lines that do something besides hold text, in the Document view: a source block, a #+CALL, #+RESULTS, a dynamic block and #+TBLFM. Offers what C-c C-c and its relatives do at that line; resolves to 'edit' when the line should open the entry editor. */
 async function lineSheet(line) {
   const t = currentBuffer().text;
   const text = t.split('\n')[line] ?? '';
@@ -10689,7 +10832,7 @@ async function lineSheet(line) {
   return pick;
 }
 
-/** A tap on a line of the Outline that has no action of its own: the entry it is in opens for editing with the cursor on that line, or the file header for a line before the first heading. */
+/** A tap on a line of the Document view that has no action of its own: the entry it is in opens for editing with the cursor on that line, or the file header for a line before the first heading. */
 async function editLineAt(line) {
   const b = currentBuffer();
   const special = await lineSheet(line);
@@ -10856,7 +10999,7 @@ const sampleImage = async (n) => {
 };
 const images = createImages({ readBytes: async (n) => (await app.storage.readBytes(n)) ?? (await sampleImage(n)), changed: () => render(), report: (t) => message(t) });
 let textLines = { text: null, lines: [] };
-/** What a tap on a list item of the Outline view opens (its checkbox toggles from the box itself). */
+/** What a tap on a list item of the Document view opens (its checkbox toggles from the box itself). */
 async function itemSheet(line) {
   const b = currentBuffer();
   const m = /^(\s*(?:[-+*]|\d+[.)])\s+(?:\[[ X-]\]\s+)?)(.*)$/.exec(b.text.split('\n')[line] ?? '');
@@ -10898,7 +11041,7 @@ async function itemSheet(line) {
   });
 }
 
-/** The heading a command from the Commands list acts on in the Outline view, chosen from the outline. */
+/** The heading a command from the Commands list acts on in the Document view, chosen from the outline. */
 async function pickHeading() {
   return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
 }
@@ -10915,7 +11058,7 @@ const HEADING_IF_CURRENT = byName(['org-update-statistics-cookies', 'org-columns
 /** These work on the line that is current in god-mode (a dynamic block is a line of text, not a heading). */
 const ROW_IF_CURRENT = byName(['org-dblock-update', 'org-update-all-dblocks']);
 const ITEM_COMMANDS = byName(ITEM_NAMES);
-/** The list item a command from the Commands list acts on in the Outline view, chosen from the outline. */
+/** The list item a command from the Commands list acts on in the Document view, chosen from the outline. */
 async function pickItem() {
   const lines = currentBuffer().text.split('\n');
   return choose('Which item?', cur.a.items.map((x) => ({ label: (lines[x.line] ?? '').trim().slice(0, 40), value: x.line })));
@@ -10942,21 +11085,21 @@ const outlineOn = {
   },
   cycle: cycleHeading,
   todo: (line) => withFocus({ line }, () => todoStep(1)),
-  checkbox: (line) => runEdit((t) => toggleCheckbox(t, line)),
+  checkbox: (line) => runEdit((t) => (lists.inRadioList(t, line) ? lists.toggleRadio(t, line, 0) : toggleCheckbox(t, line))),
   actions: headingActions,
   edit: editLineAt,
   cell: cellSheet,
   drag: true,
 };
 
-/** A heading let go at a place of the Outline: moved there, with its subtree or alone, at the level the line showed. */
+/** A heading let go at a place of the Document view: moved there, with its subtree or alone, at the level the line showed. */
 function dropHeadingAt({ line, at, level, subtree }) {
   const r = runEdit((t) => { const d = dropHeading(t, line, at, level, { subtree, column: tagsColumn() }); return d.text === t ? null : d; });
   if (!r) return;
   message(subtree ? 'Moved with its subtree' : 'Moved the heading alone');
   setTimeout(() => $('outline').querySelector(`.ol-head[data-line="${r.line}"]`)?.classList.add('flash'), 0);
 }
-createOutlineDrag({ root: $('outline'), heads: () => cur?.a.heads ?? [], endAt: () => { const b = currentBuffer(); return narrowRange(b.id, cur.a)?.to ?? splitLines(b.text).length; }, drop: dropHeadingAt });
+const headingDrag = createOutlineDrag({ root: $('outline'), heads: () => cur?.a.heads ?? [], endAt: () => { const b = currentBuffer(); return narrowRange(b.id, cur.a)?.to ?? splitLines(b.text).length; }, drop: dropHeadingAt });
 
 // ---- The command palette --------------------------------------------------------------------------------
 
@@ -11018,7 +11161,7 @@ function describeChords(seq) {
 /** The name of a day button: the number first, so voice control can say "11", then the month and year (11 December 2026). */
 const dayName = (y, m, d) => `${d} ${MONTH_NAMES[m - 1]} ${y}`;
 
-/** The Describe key prompt that is open in the Text view, so the god-mode pad types into it instead of pressing keys in the editor. */
+/** The Describe key prompt that is open in the Emacs view, so the god-mode pad types into it instead of pressing keys in the editor. */
 let describing = null;
 /** A key typed into a Describe key field in Emacs notation (Ctrl and c give C-c), the same in both views. */
 const appendKey = (input, text) => { input.value += `${input.value && !input.value.endsWith(' ') ? ' ' : ''}${text} `; input.focus(); };
@@ -11143,17 +11286,17 @@ const holdGod = () => (viewMode() === 'outline' ? { head: godControl.head(), cel
 let godHeld = null;
 const godHead = () => (godHeld ? godHeld.head : godControl.head());
 
-/** Runs a command by name; in the Outline view a command that needs a heading or an item asks which. */
-/** The commands that act on a table when the cursor, or the tinted cell of the Outline view, is in one. */
+/** Runs a command by name; in the Document view a command that needs a heading or an item asks which. */
+/** The commands that act on a table when the cursor, or the tinted cell of the Document view, is in one. */
 const TABLE_AWARE = new Set(['cycle', 'cycle-global', 'move-up', 'move-down', 'shiftmetaup', 'shiftmetadown', 'promote', 'demote', 'promote-subtree', 'demote-subtree', 'toggle-checkbox',
   'ctrl-c-star', 'ctrl-c-minus', 'sort', 'cut-special', 'copy-special', 'paste-special', 'insert-heading-here']);
 
 async function runCommand(command) {
   goal = null;
-  if (command === 'toggle-checkbox' && viewMode() === 'outline' && godHead() !== null) { const line = godHead(); const act = godHeld?.cell || outlineTarget.cell() ? undefined : lineAction(line); if (act) { await act(); return; } if (act === null) { await withFocus({ line, col: 0 }, () => invoke(command)); return; } } // C-c C-c acts on the tinted row, as at the cursor of the Text view
+  if (command === 'toggle-checkbox' && viewMode() === 'outline' && godHead() !== null) { const line = godHead(); const act = godHeld?.cell || outlineTarget.cell() ? undefined : lineAction(line); if (act) { await act(); return; } if (act === null) { await withFocus({ line, col: 0 }, () => invoke(command)); return; } } // C-c C-c acts on the tinted row, as at the cursor of the Emacs view
   const tint = viewMode() === 'outline' ? (godHeld ? godHeld.cell : outlineTarget.cell()) : null;
   if (tint && (TABLE_AWARE.has(command) || command.startsWith('table-'))) {
-    // god-mode on a cell of a table: the command acts on that cell, as at the cursor in the Text view, and the tint follows where it leaves the cursor
+    // god-mode on a cell of a table: the command acts on that cell, as at the cursor in the Emacs view, and the tint follows where it leaves the cursor
     const focus = { line: tint.line, col: table.cellCol(currentBuffer().text, tint.line, tint.j) };
     await withFocus(focus, () => invoke(command));
     if (focus.moved && !godHeld) outlineTarget.moveTo(focus.moved.line, focus.moved.col);
@@ -11182,7 +11325,7 @@ async function runCommand(command) {
   await invoke(command);
 }
 
-// Emacs keys in the Text view: a key press becomes a chord, and a chord a command. A key held by god-mode
+// The keys of the Emacs view: a key press becomes a chord, and a chord a command. A key held by god-mode
 // (Meta, Ctrl, Shift) applies to the next key only.
 const KEYS_LIVE = { ...TEXT_KEYS }; // the Text keys, plus the keys a macro is bound to (kmacro-bind-to-key)
 const keymap = createKeymap(KEYS_LIVE, customAgendaKey);
@@ -12025,7 +12168,7 @@ editor.addEventListener('keydown', (e) => {
   if (repeatArmed && e.key === 'z' && !e.ctrlKey && !e.altKey && !e.metaKey && keymap.pending() === '') { e.preventDefault(); COMMANDS.repeat(); return; }
   if (!(e.key === 'x' && e.ctrlKey) && !(e.key === 'z' && keymap.pending() !== '')) repeatArmed = false;
   if (e.key !== 'Tab') { lastCycle = null; lastGlobal = null; }
-  if (!emacsKeys() || viewMode() !== 'text') return;
+  if (viewMode() !== 'text') return;
   if (!settingOn('delete-selection-mode', true) && editor.selectionStart !== editor.selectionEnd && !e.altKey && !e.metaKey && (e.ctrlKey ? /^[dy]$/.test(e.key) : e.key === 'Enter' || e.key.length === 1)) keepRegion();
   const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
   if (occurKey(chord ?? (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey ? e.key : null), e)) return;
@@ -12068,7 +12211,7 @@ async function startupLines() {
     version: VERSION, shell: bridge?.info.version ?? null, agent: navigator.userAgent,
     worker: bridge ? null : navigator.serviceWorker?.controller ? 'yes' : 'no',
     started: new Date(performance.timeOrigin), readyMs: startup.readyMs,
-    theme: theme(), dark: document.documentElement.dataset.theme === 'dark', view: newView(), emacsKeys: emacsKeys(),
+    theme: theme(), dark: document.documentElement.dataset.theme === 'dark', view: newView(),
     capabilities: app.capabilities(), changed: Object.keys(s),
     init: { files: initResult.files ?? [], settings: Object.keys(initResult.settings ?? {}).length, at: initResult.at },
     storage: { files: await saying(async () => (await providers.local.list()).length), github: config.githubReady() ? `${s['github.owner']}/${s['github.repo']}, ${s['github.branch'] || 'main'}` : null, webdav: config.webdavReady() ? s['webdav.url'] : null, unsent, online: navigator.onLine },
@@ -12088,7 +12231,7 @@ let layerReport = [];
 function layerCheck() {
   const out = [];
   const hl = $('hl');
-  if (!cur || editor.hidden) { layerReport = ['layer check: open a file in the Text view first']; return; }
+  if (!cur || editor.hidden) { layerReport = ['layer check: open a file in the Emacs view first']; return; }
   const num = (v) => Math.round(v * 100) / 100;
   const cs = (el) => getComputedStyle(el);
   const e = cs(editor);
@@ -12113,7 +12256,7 @@ function layerCheck() {
     expect = top + r.height;
   }
   out.push(first ? `the layer's rows stop being evenly stacked at row ${first.row + 1}: top ${first.top}, expected ${first.expect}` : 'the layer stacks its rows evenly');
-  const link = hl.querySelector('.tv-link');
+  const link = hl.querySelector('.e-link');
   if (link) { const lr = link.getBoundingClientRect(); out.push(`first link: row top in the layer ${num(lr.top - hr.top)}, expected for its row ${num(pad + lh * [...hl.children].indexOf(link.parentElement))}`); }
   layerReport = out;
 }
@@ -12170,7 +12313,7 @@ for (const type of ['keydown', 'keyup', 'beforeinput', 'input', 'compositionstar
 
 // Typed text and Backspace or Delete go into a macro that is being defined.
 editor.addEventListener('input', (e) => {
-  if (!emacsKeys() || viewMode() !== 'text') return;
+  if (viewMode() !== 'text') return;
   const typed = (e.inputType === 'insertText' && e.data) || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph';
   const text = e.inputType === 'insertText' ? e.data : '\n';
   const step = typed ? { k: 'ins', text } : e.inputType === 'deleteContentBackward' ? { k: 'del', n: -1 } : e.inputType === 'deleteContentForward' ? { k: 'del', n: 1 } : null;
@@ -12186,7 +12329,7 @@ editor.addEventListener('input', (e) => {
 // An on-screen keyboard reports its letters as typed text, not as key presses. After a prefix such as
 // C-c, such a letter is a key chord and not text to insert.
 editor.addEventListener('beforeinput', (e) => {
-  if (!emacsKeys() || viewMode() !== 'text' || e.inputType !== 'insertText' || e.data?.length !== 1) return;
+  if (viewMode() !== 'text' || e.inputType !== 'insertText' || e.data?.length !== 1) return;
   if (keymap.pending() === '') { if (!e.isComposing && (argDigit(e.data) || speedKey(e.data) || typeRepeated(e.data))) e.preventDefault(); return; }
   const chord = chordOf({ key: e.data });
   e.preventDefault();
@@ -12231,17 +12374,17 @@ const outlineTarget = createOutlineTarget({ onPaint: () => godControl.refresh(),
   active: () => viewMode() === 'outline' && !currentBuffer()?.kind });
 const infoTargets = {};
 const infoTarget = (kind) => (infoTargets[kind] ??= createInfoTarget({ kind, reader: info, message: (...a) => message(...a), beep: () => beep() }));
-/** The target of the view in front: the Info or Help tab, else the Text or Outline view. */
+/** The target of the view in front: the Info or Help tab, else the Text or Document view. */
 const keyTarget = () => { const kind = currentBuffer()?.kind; return kind ? infoTarget(kind) : viewMode() === 'text' ? textTarget : outlineTarget; };
 const godControl = createGodControl({
   els: { card: $('godcard'), button: $('godbtn'), pad: $('godpad'), editor, input: godInput }, store: localStorage,
   targets: () => [textTarget, outlineTarget, infoTarget('info'), infoTarget('help')], current: keyTarget, label: commandLabel,
-  settings: { card: godCardOn, emacsKeys }, message: (...a) => message(...a), busy: () => describing !== null,
+  settings: { card: godCardOn }, message: (...a) => message(...a), busy: () => describing !== null || headingDrag.active(), // Escape ends these and does not turn god-mode on
   ignores: (e) => MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.keyCode === 229,
   place: () => godPlace(), editField: () => runCommand('table-edit-field'),
   question: ({ sending }) => { const mb = mini.active(); return mb && $('layer').childElementCount === 0 ? createFieldTarget({ mb, fieldKeys, sending, message: (...a) => message(...a), beep: () => beep() }) : null; },
 });
-/** Whether the cursor, or in the Outline view the tinted row, is in a table: when the pad shows its c` key. */
+/** Whether the cursor, or in the Document view the tinted row, is in a table: when the pad shows its c` key. */
 function godInTable() {
   const kind = currentBuffer()?.kind;
   if (kind === 'info' || kind === 'help') return false;

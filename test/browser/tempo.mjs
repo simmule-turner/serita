@@ -1,4 +1,4 @@
-// org-tempo in headless Chrome: with org-tempo in org-modules, <s then TAB expands in the Text view; without it TAB does what it did before.
+// org-tempo in headless Chrome: with org-tempo in org-modules, <s then TAB expands in the Emacs view; without it TAB does what it did before.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -13,12 +13,11 @@ const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const tabKey = async () => { await page.keyboard.press('Tab'); };
 const type = async (text) => { await page.fill('#editor', text); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }); };
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
 await page.reload(); await page.waitForSelector('.tab.current');
 await type('* H\n<s');
 await page.keyboard.press('Tab');
 ok((await page.inputValue('#editor')) === '* H\n<s', 'without org-tempo in org-modules <s stays as typed');
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-modules'] = 'org-tempo'; s['view.emacsKeys'] = 'true'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('serita.settings') ?? '{}'); s['org-modules'] = 'org-tempo'; localStorage.setItem('serita.settings', JSON.stringify(s)); });
 await page.reload(); await page.waitForSelector('.tab.current');
 await type('* H\n<s');
 await page.keyboard.press('Tab');

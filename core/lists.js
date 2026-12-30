@@ -424,6 +424,33 @@ function boxesOver(text, line, col, { list = null, region = null }) {
   return { text: out, line, col };
 }
 
+const RADIO = /^[ \t]*#\+attr_org:.*?:radio[ \t]+(?!nil\b)\S/i;
+/**
+ * The items of the lists that `#+ATTR_ORG: :radio t` makes radio lists, where at most one checkbox is checked (the Org manual, Checkboxes):
+ * { items: Set of lines, marks: the lines that say so }. The items are those of the list itself, not the ones under them.
+ */
+export function radioItems(nodes, items) {
+  const out = { items: new Set(), marks: [] };
+  if (!nodes.some((n) => n.type === 'keyword' && RADIO.test(n.line.text))) return out;
+  const on = new Map(items.map((x) => [x.line, x]));
+  nodes.forEach((n, line) => {
+    if (n.type !== 'keyword' || !RADIO.test(n.line.text)) return;
+    let l = line + 1;
+    while (nodes[l]?.type === 'keyword') l++;
+    const first = on.get(l);
+    if (!first) return;
+    out.marks.push(line);
+    for (let it = first; it && it.indent === first.indent;) { out.items.add(it.line); let e = it.end; while (nodes[e]?.type === 'blank' && e < it.end + 2) e++; it = e - it.end < 2 ? on.get(e) : undefined; }
+  });
+  return out;
+}
+/** Whether the item on a line is one of a radio list. */
+export function inRadioList(text, line) {
+  if (!/#\+attr_org:/i.test(text)) return false;
+  const a = analyze(text);
+  return radioItems(a.nodes, a.items).items.has(line);
+}
+
 /**
  * org-toggle-radio-button (C-c C-x C-r): the item gets a checkbox and is the only checked one of its list, which gets a checkbox on every
  * item; on the checked item it clears them all. C-u only adds the missing checkboxes; C-u C-u removes the checkbox of this item.

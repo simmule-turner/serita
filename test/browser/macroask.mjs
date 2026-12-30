@@ -6,7 +6,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}macroask: ${m}`); 
 const page = await (await browser.newContext({ viewport: { width: 393, height: 800 }, hasTouch: true, godStays: true })).newPage();
 page.setDefaultTimeout(6000);
 page.on('pageerror', (e) => ok(false, `no page error: ${e.message}`));
-await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })); });
+await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const text = () => page.inputValue('#editor'); const said = () => page.locator('#message').textContent(); const open = () => page.locator('#findbar').isVisible();
 const at = () => page.evaluate(() => document.getElementById('editor').selectionStart);

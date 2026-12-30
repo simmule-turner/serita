@@ -10,7 +10,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 await page.click('#btn-menu');
-await page.locator('.sheet').getByRole('button', { name: 'Info', exact: true }).click();
+await page.locator('.sheet').getByRole('button', { name: /^Info/ }).click();
 await page.waitForSelector('#infopane .infoview');
 const node = () => page.locator('#infopane .abar .title, #infopane .abar span').last().textContent();
 const where = () => page.locator('#infopane').innerText();

@@ -5,7 +5,7 @@ let failed = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}motioncount: ${m}`); if (!c) failed++; };
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
 page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
-await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'view.emacsKeys': 'true' })));
+await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })));
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 await page.fill('#editor', Array.from({ length: 12 }, (_, i) => `line ${String.fromCharCode(97 + i)} abcdef`).join('\n').replace('line d abcdef', 'x'));
 const C = { u: 'Control+u', f: 'Control+f', b: 'Control+b', n: 'Control+n', p: 'Control+p' };

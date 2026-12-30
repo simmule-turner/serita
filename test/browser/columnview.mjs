@@ -1,4 +1,4 @@
-// The interactive column view in headless Chrome: opened by C-c C-x C-c and by the command, in the Text and the Outline view; the table, the
+// The interactive column view in headless Chrome: opened by C-c C-x C-c and by the command, in the Emacs and the Document view; the table, the
 // cell picked, the edit sheet with the allowed values, and Widen, Narrow and Quit.
 import { start, showView } from './harness.mjs';
 
@@ -12,7 +12,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const DOC = '#+COLUMNS: %25ITEM %TODO %Effort{:}\n* TODO A\n:PROPERTIES:\n:Effort_ALL: 0:30 1:00 2:00\n:END:\n** B\n:PROPERTIES:\n:Effort: 1:00\n:END:\n** C\n:PROPERTIES:\n:Effort: 0:30\n:END:\n';
 for (const mode of ['text', 'outline']) {
-  const setMode = async (m) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': v, 'view.emacsKeys': 'true' })), m); await page.reload(); await page.waitForSelector('.tab.current'); await showView(page, m); };
+  const setMode = async (m) => { await page.evaluate((v) => localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': v })), m); await page.reload(); await page.waitForSelector('.tab.current'); await showView(page, m); };
   await setMode('text');
   await page.fill('#editor', DOC);
   await page.evaluate((n) => document.getElementById('editor').setSelectionRange(n, n), DOC.indexOf('TODO A')); // the view holds the entry at the cursor and those below it

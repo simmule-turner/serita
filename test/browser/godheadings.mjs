@@ -1,4 +1,4 @@
-// In the Outline view, heading commands that were not on the list of heading commands (set timer, toggle comment, reset checkboxes, insert property drawer) act on the heading that is current in god-mode, not on the text cursor.
+// In the Document view, heading commands that were not on the list of heading commands (set timer, toggle comment, reset checkboxes, insert property drawer) act on the heading that is current in god-mode, not on the text cursor.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -11,7 +11,7 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet');
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click(); await btn('Dismiss').click();
 // god-mode types the C-c keys: c is C-c, x is C-x, u is C-u
 const set = (text, from, to = from) => page.evaluate(([t, a, b]) => { const e = document.getElementById('editor'); e.value = t; e.dispatchEvent(new Event('input')); e.focus(); e.setSelectionRange(a, b); }, [text, from, to]);
 const value = () => page.evaluate(() => document.getElementById('editor').value);
@@ -21,7 +21,7 @@ const god = async (...ks) => { await page.locator('#editor').focus(); if (!(awai
 
 const timerText = () => page.evaluate(() => document.querySelector('#modeline .timer-string')?.textContent ?? '');
 await set('* One\n* Two\n:PROPERTIES:\n:Effort: 0:05\n:END:\n* Three\n', 40);
-await page.click('#btn-view'); await page.getByRole('button', { name: 'Outline', exact: true }).click(); await page.waitForSelector('.ol-head');
+await page.click('#btn-view'); await page.getByRole('button', { name: 'Document', exact: true }).click(); await page.waitForSelector('.ol-head');
 await page.click('#godbtn');
 ok(await page.locator('.ol-head.godcur').count() === 1, 'a heading is current');
 await page.keyboard.press('n');

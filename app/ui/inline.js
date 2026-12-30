@@ -1,5 +1,5 @@
 // Inline markup as it is shown: links show their description (or their path), emphasis is styled with its markers kept, as Emacs shows them.
-// The Outline view draws nodes; the Text view, whose letters must keep their width, only decorates ranges of the text.
+// The Document view draws nodes; the Emacs view, whose letters must keep their width, only decorates ranges of the text.
 
 import { scanLine, unescapeLink } from '../../core/links.js';
 import { scanEmphasis, emphasisByLine } from '../../core/emphasis.js';
@@ -7,7 +7,7 @@ import { analyze } from '../../core/outline.js';
 import { h } from './dom.js';
 import { pretty } from '../../core/pretty.js';
 
-/** What the Outline view draws of \\name and of _ and ^ scripts (org-pretty-entities and org-use-sub-superscripts); the app sets it from the settings. */
+/** What the Document view draws of \\name and of _ and ^ scripts (org-pretty-entities and org-use-sub-superscripts); the app sets it from the settings. */
 export const display = { markers: false, entities: false, scripts: false, braces: false };
 
 /** `text` with entities and scripts drawn as `display` says; a plain string when there is nothing to draw. */
@@ -75,19 +75,6 @@ export function inlineNodes(line, onLink, base = 0, spans = undefined, radios = 
     pos = o.end;
   }
   if (pos < line.length) out.push(...[drawn(line.slice(pos))].flat());
-  return out;
-}
-
-/** Ranges of a line the Text view decorates: { from, to, cls }. Only what keeps the letters where they are. */
-export function decorations(line, spans, radios = [], pieces = []) {
-  if (!/[[*/_+=~<:]/.test(line) && !(spans && spans.length) && radios.length === 0) return [];
-  const { links, emphasis } = objects(line, spans ?? [], radios);
-  const out = [...links, ...pieces].map((o) => ({ from: o.start, to: o.end, cls: 'tv-link' }));
-  for (const e of emphasis) {
-    if (e.kind === 'underline') out.push({ from: e.start, to: e.end, cls: 'tv-u' });
-    else if (e.kind === 'strike-through') out.push({ from: e.start, to: e.end, cls: 'tv-s' });
-    else if (e.kind === 'verbatim' || e.kind === 'code') out.push({ from: e.start, to: e.end, cls: 'tv-code' });
-  }
   return out;
 }
 

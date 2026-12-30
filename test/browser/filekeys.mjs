@@ -14,7 +14,7 @@ const { ctrl, plain, leave } = godKeys(page);
 const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 const title = () => page.locator('.tab.current .title').textContent();
 const msg = () => page.locator('#message').textContent();
-await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn(/Emacs keys/).click(); await btn('On').click(); await btn('Save').click(); await btn('‹ Settings').click();
+await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click();
 await btn('Dismiss').click();
 await page.fill('#editor', 'first\n');
 await page.click('#btn-files'); await btn('Save as').click();
