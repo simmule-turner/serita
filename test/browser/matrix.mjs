@@ -1,6 +1,6 @@
 // Commands of the matrix (conformance 0.1.258 and 0.1.259) in the app: each starts at a place of one of nine small documents, some with a setting changed, some with a region or folded, and the
 // text and the cursor afterwards are those Emacs 30.1 gave. The keys are dispatched as events inside the page, which makes a case take a few milliseconds.
-// Where a document has links, the Emacs view hides their brackets and addresses: the whole text and the place in it are compared. A case that starts in a hidden part runs with links in full.
+// Where a document has links, or a case hides the markers of emphasis, the Emacs view hides a part of the text: the whole text and the place in it are compared. A case that starts in a hidden part runs with links in full.
 //   node test/browser/matrix.mjs [command ...] [--share 2/6] [--links]    --links runs only the cases with links
 import { readFileSync } from 'node:fs';
 import { start } from './harness.mjs';
@@ -21,11 +21,11 @@ const region = JSON.parse(readFileSync(new URL('../fixtures/matrix-undoregion.js
 const args = process.argv.slice(2);
 const [share, shares] = args.includes('--share') ? args.splice(args.indexOf('--share'), 2)[1].split('/').map(Number) : [1, 1];
 const onlyLinks = args.includes('--links') && args.splice(args.indexOf('--links'), 1).length > 0;
-/** Whether a place of a text, { line, col }, is in a part of a link that the Emacs view hides. */
-const inHidden = (t, line, col) => (orgLooks(t)[line - 1]?.hide ?? []).some(([a, b, opens]) => col > a && (opens ? col <= b : col < b));
+/** Whether a place of a text is in a part of a link, or a marker of emphasis, that the Emacs view hides. */
+const inHidden = (t, line, col, markers) => (orgLooks(t, { markers })[line - 1]?.hide ?? []).some(([a, b, opens]) => col > a && (opens ? col <= b : col < b));
 const read = (f) => f.cases.map((c) => ({ ...c, input: f.docs[c.doc], want: c.text === undefined ? f.docs[c.doc] : f.texts[c.text] }));
 const cases = [...read(fx), ...read(more), ...read(undo), ...read(terms), ...read(region), ...read(tab)]
-  .map((c) => { const links = /\[\[/.test(c.input + c.want); return { ...c, links, literal: links && (inHidden(c.input, c.line, c.col) || (c.mark !== undefined && inHidden(c.input, c.mark[0], c.mark[1]))) }; })
+  .map((c) => { const markers = /org-hide-emphasis-markers t/.test(fx.inits[c.init] ?? ''); const links = markers || /\[\[/.test(c.input + c.want); return { ...c, links, literal: links && (inHidden(c.input, c.line, c.col, markers) || (c.mark !== undefined && inHidden(c.input, c.mark[0], c.mark[1], markers))) }; })
   .filter((c) => !onlyLinks || c.links).filter((c, i) => (args.length ? args.includes(c.cmd) : i % shares === share - 1));
 const PER_PAGE = 40;
 
@@ -117,7 +117,7 @@ const { base, browser, close } = await start();
 const groups = new Map();
 for (const c of cases) { const k = `${c.init ?? -1}${c.literal ? ' literal' : ''}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
 const inits = new Map();
-for (const k of groups.keys()) { const n = parseInt(k, 10); inits.set(k, { ...(n < 0 ? {} : (await loadInit({ file: 'init.el', read: async () => fx.inits[n], trusted: async () => true })).settings), ...(k.endsWith('literal') ? { 'org-link-descriptive': 'nil' } : {}) }); }
+for (const k of groups.keys()) { const n = parseInt(k, 10); inits.set(k, { ...(n < 0 ? {} : (await loadInit({ file: 'init.el', read: async () => fx.inits[n], trusted: async () => true })).settings), ...(k.endsWith('literal') ? { 'org-link-descriptive': 'nil', 'org-hide-emphasis-markers': 'nil' } : {}) }); }
 const queue = [...groups].map(([k, list]) => ({ k, list }));
 /** Answers that other recorded answers contradict: the region of n04463 has no heading, and in t00760 to t00775 of conformance 0.1.262 the cursor goes on to the next one. */
 const KNOWN = new Set(['n04463',
