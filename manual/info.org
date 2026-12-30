@@ -11,7 +11,7 @@ Add, in the directory, copies a manual of your own into Serita: an Info file (~.
 #+CINDEX: Info files
 
 * Starting
-Info opens at the Top node of the Serita Guide, or, when you ask for help from a command or a setting, at the node that describes it. The title line shows the manual and the node. The line under it is the node's header: File, Node, Next, Prev and Up, where a tap on a name goes to that node.
+Info opens at the Top node of the Serita Guide, or, when you ask for help from a command or a setting, at the node that describes it. The line at the top is the node's header: File, Node, Next, Prev and Up, where a tap on a name goes to that node.
 #+CINDEX: Top node
 #+CINDEX: header line
 
@@ -50,7 +50,7 @@ A node is one headline of the manual's Org source. Its menu lists the headlines 
 
 SPC scrolls down a page, and at the end of the node goes on to the one that follows. DEL scrolls up, and at the top of the node goes back to the one before.
 
-Prev, Up, Next, Back and Index are buttons at the bottom. A swipe left goes to the next node and a swipe right to the previous one; on a table or example wider than the screen it scrolls that instead.
+Back, Prev, Up, Next and Index are buttons at the bottom: Back returns to the node you were at, and Prev, Up and Next follow the manual. A swipe left goes to the next node and a swipe right to the previous one; on a table or example wider than the screen it scrolls that instead.
 
 * Menus and references
 A tap follows a reference or a menu item.
@@ -86,7 +86,7 @@ g asks for a node name; ~(keys)Key list~ goes to a node of another manual, and a
 #+CINDEX: table of contents
 
 * Searching and the index
-s asks for a regexp (an Emacs regexp, as in Find) and goes to the next node whose text matches, wrapping round the manual. The matches show highlighted.
+s, or Find in the toolbar, asks for a regexp (an Emacs regexp, as in Find) and goes to the next node whose text matches, wrapping round the manual. The matches show highlighted.
 
 - s ignores case unless the regexp has an uppercase letter, as in Emacs.
 - S does the same, but case matters.
@@ -132,4 +132,4 @@ In the Commands list, Help shows the entry of the command that is selected. On a
 #+CINDEX: context help
 
 * Keys and buttons
-Info answers to the keys this manual describes. The same moves are buttons: Prev, Up, Next, Back and Index sit at the bottom, and the ⋯ button opens a sheet with Bookmarks, Contents, History, Manuals, Menu and Search. [[*Moving]] and [[*Searching and the index]] say what each does.
+Info answers to the keys this manual describes. The same moves are buttons: Back, Prev, Up, Next and Index sit at the bottom, and the ⋯ button at the right of the header opens a sheet with Bookmarks, Contents, History, Manuals, Menu and Search. [[*Moving]] and [[*Searching and the index]] say what each does.

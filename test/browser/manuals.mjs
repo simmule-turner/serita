@@ -12,7 +12,9 @@ await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const top = () => page.locator('#layer .sheet').last();
 const info = page.locator('#infopane .infoview');
-const title = () => info.locator('.atitlebar').innerText();
+// the manual and the node, from the header line
+const HEADER = /^File: (.*?)\.info, Node: (.*?)(?:, (?:Next|Prev|Up): .*)?$/s;
+const title = async () => (await info.locator('.itrail').innerText()).replace(HEADER, '($1) $2');
 const msg = () => page.locator('#message').innerText();
 const node = (name, links, text) => `\x1f\nFile: demo.info,  Node: ${name},  ${links}\n\n${text}\n`;
 const demo = `Made by hand.\n\n${node('Top', 'Next: One,  Up: (dir)', 'Demo Manual\n***********\n\nHello.\n\n* Menu:\n\n* One::   The first.')}${node('One', 'Prev: Top,  Up: Top', '1 One\n=====\n\nBack to *note Top::.')}`;

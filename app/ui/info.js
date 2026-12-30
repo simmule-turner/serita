@@ -97,7 +97,6 @@ export function createInfo(ui) {
 
     // A swipe left goes to the next node and a swipe right to the previous one; one that starts on a wide example or table scrolls that instead.
     const body = h('div', { class: 'abody ibody', ...swipe((dir) => { if (dir > 0 ? reader.next() : reader.prev()) { current = -1; draw(); body.scrollTop = 0; } }, (el) => { const w = el.closest?.('.ipre, .itable'); return !!w && w.scrollWidth > w.clientWidth; }) });
-    const titleEl = h('div', { class: 'atitlebar' });
     const trail = h('div', { class: 'itrail' });
     const footButton = (label, name) => h('button', { onclick: () => commands[name]() }, label);
     const prevButton = footButton('Prev', 'Info-prev');
@@ -131,7 +130,6 @@ export function createInfo(ui) {
       links = [];
       const n = reader.node;
       const m = reader.manual;
-      titleEl.textContent = `(${m.file}) ${n.name}`;
       if (started) try { localStorage.setItem(PLACE + kind, JSON.stringify({ file: m.file, node: n.name })); } catch { /* storage may be unavailable */ }
       // The header line as Info writes it; only the names of nodes are links
       const ref = (label, name) => (name ? [`, ${label}: `, register(link({ 'aria-label': `${label}: ${name}`, onclick: () => go(() => reader.goto(m.file, name)) }, name), { node: name, file: m.file })] : []);
@@ -209,7 +207,7 @@ export function createInfo(ui) {
       const text = await panel((sheet2, close2) => {
         const input = h('input', { value: marks ?? '', placeholder: 'Regexp', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Search' });
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close2(input.value); } });
-        put(sheet2, h('h2', {}, caseSensitive ? 'Search, matching case' : 'Search'), h('p', {}, 'An Emacs regexp. Without a capital letter, case does not matter.'), input,
+        put(sheet2, h('h2', {}, caseSensitive ? 'Search, matching case' : 'Search'), h('p', {}, caseSensitive ? 'Emacs regexp. Capital and small letters differ.' : 'Emacs regexp. Ignores case unless you type a capital.'), input,
           h('div', { class: 'row' }, h('button', { onclick: () => close2(undefined) }, 'Close'), h('button', { onclick: () => close2({ list: input.value }) }, 'List'), h('button', { class: 'primary', onclick: () => close2(input.value) }, 'Search')));
         input.focus();
       });
@@ -338,15 +336,15 @@ export function createInfo(ui) {
     if (showFoot) {
       draw();
       sheet.replaceChildren(
-        h('div', { class: 'abar' }, h('button', { 'aria-label': 'More', onclick: more }, '⋯'), titleEl),
-        trail, body,
+        h('div', { class: 'abar' }, trail, h('button', { 'aria-label': 'More', onclick: more }, '⋯')),
+        body,
         h('div', { class: 'abar ifoot' }, h('button', { onclick: () => commands['Info-history-back']() }, '‹ Back'), h('button', { onclick: () => commands['Info-history-forward']() }, 'Forward ›'), h('button', { onclick: () => searchSheet() }, 'Search'), h('button', { onclick: () => ui.show('info') }, 'Info')));
     } else {
       draw();
       sheet.replaceChildren(
-        h('div', { class: 'abar' }, h('button', { 'aria-label': 'More', onclick: more }, '⋯'), titleEl),
-        trail, body,
-        h('div', { class: 'abar ifoot' }, prevButton, upButton, nextButton, backButton, h('button', { onclick: indexSheet }, 'Index')));
+        h('div', { class: 'abar' }, trail, h('button', { 'aria-label': 'More', onclick: more }, '⋯')),
+        body,
+        h('div', { class: 'abar ifoot' }, backButton, h('span', { class: 'gap' }), prevButton, upButton, nextButton, h('span', { class: 'gap' }), h('button', { onclick: indexSheet }, 'Index')));
     }
     return {
       el: sheet, reader,
@@ -354,12 +352,12 @@ export function createInfo(ui) {
       /** The added manuals are there now: back to the place in one of them, unless the person has moved on. */
       resume() { const was = wanted; wanted = null; if (was && reader.position === 0 && reader.at.node === 'Top' && reader.goto(was.file, was.node, { record: false })) { draw(); body.scrollTop = 0; } },
       where: () => `(${reader.at.file}) ${reader.at.node}`,
-      press, key: onKey, paintGod, pending: () => keymap.pending(), reset: () => keymap.reset(),
+      search: () => searchSheet(), press, key: onKey, paintGod, pending: () => keymap.pending(), reset: () => keymap.reset(),
       /** Moves to what was asked for; false when there is no such entry. */
       go(at) {
         if (at?.help) { if (!helpFor(at.help)) { message(`No documentation for ${[].concat(at.help).at(-1)}`, true); return false; } }
         else if (at?.node) reader.goto(at.file ?? 'serita', at.node);
-        else if (!started) { const was = savedPlace(kind); if (!(was && reader.goto(was.file, was.node))) { reader.goto('serita', 'Top'); wanted = was; } }
+        else if (!started) { const was = savedPlace(kind); if (!(was && reader.goto(was.file, was.node))) { reader.goto('serita', 'Top', { record: false }); wanted = was; } }
         opened = at?.setting ? { ...reader.at } : null;
         notes = at?.note ? { file: reader.at.file, node: reader.at.node, lines: at.note } : null;
         started = true; marks = null; current = -1; draw(); body.scrollTop = 0;
@@ -383,6 +381,9 @@ export function createInfo(ui) {
   /** Where a tab is in the manuals, for the mode line. */
   const where = (kind) => (views[kind] ? views[kind].where() : '');
 
+  /** The toolbar's Find in the tab `kind`: the search of the manual. */
+  const search = (kind) => views[kind]?.search();
+
   /** A chord from god-mode for the reader in the tab `kind`. */
   const press = (kind, chord) => (views[kind] ? views[kind].press(chord) : { kind: 'none' });
   const pending = (kind) => (views[kind] ? views[kind].pending() : '');
@@ -392,5 +393,5 @@ export function createInfo(ui) {
   /** A key press for the reader in the tab `kind`: the router hands it over when god-mode is not reading the keys. */
   const key = (kind, e) => views[kind]?.key(e);
 
-  return { open, element, where, press, pending, reset, key, paintGod };
+  return { open, element, where, search, press, pending, reset, key, paintGod };
 }

@@ -11,7 +11,9 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const info = page.locator('#infopane .infoview');
-const title = () => info.locator('.atitlebar').innerText();
+// the manual and the node, from the header line
+const HEADER = /^File: (.*?)\.info, Node: (.*?)(?:, (?:Next|Prev|Up): .*)?$/s;
+const title = async () => (await info.locator('.itrail').innerText()).replace(HEADER, '($1) $2');
 const top = () => page.locator('#layer .sheet').last();
 const sheetTitle = () => top().locator('h2').first().innerText();
 
@@ -21,9 +23,11 @@ await page.locator('.sheet .item', { hasText: 'Info' }).click();
 await info.waitFor();
 ok(await title() === '(serita) Top', 'Info opens at the Top node of the Guide');
 ok(await info.locator('.imenu .item').count() > 20, 'the Top node has a menu of the Guide');
+ok(await info.locator('.ifoot').getByRole('button', { name: 'Back', exact: true }).isDisabled(), 'Back is dimmed: there is nowhere to go back to yet');
 ok(await info.locator('.imenu .item').evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 44.5)), 'each menu item is one line of at most 44px');
 ok(await info.locator('.ifoot button').evaluateAll((els) => els.every((e) => Math.round(e.getBoundingClientRect().height) === 44)), 'the Info buttons are 44px, as in the agenda');
-ok(await page.evaluate(() => { const b = document.querySelector('#back').getBoundingClientRect(); const f = document.querySelector('#infopane .ifoot').getBoundingClientRect(); return b.hidden || b.bottom <= f.top + 1; }), 'the back button sits above the Info buttons');
+const arrow = () => page.locator('#back').evaluate((b) => { const was = b.hidden; b.hidden = false; const shows = getComputedStyle(b).display !== 'none'; b.hidden = was; return shows; });
+ok(!(await arrow()), 'the arrow that goes back to a file is not over Info, which has a Back of its own');
 
 await info.locator('.imenu .item', { has: page.locator('span:first-child', { hasText: /^\d*\s*Tables$/ }) }).first().click();
 ok((await title()).includes('Tables'), 'a menu item goes to its node');
@@ -40,7 +44,7 @@ ok((await title()).includes('Files'), 'Prev goes back');
 // the header is a line of text in which only the names of nodes are links, and the buttons at the bottom make the same moves
 ok(await info.locator('.itrail').innerText() === 'File: serita.info, Node: Files, Next: Views, Prev: The toolbar and the menu, Up: Top', `the header line (${await info.locator('.itrail').innerText()})`);
 ok((await info.locator('.itrail .ilink').allInnerTexts()).join('|') === 'Views|The toolbar and the menu|Top', 'only the names are links');
-ok((await info.locator('.ifoot button').allInnerTexts()).join('|') === 'Prev|Up|Next|Back|Index', 'the buttons at the bottom');
+ok((await info.locator('.ifoot button').allInnerTexts()).join('|') === 'Back|Prev|Up|Next|Index', 'the buttons at the bottom');
 const foot = (n) => info.locator('.ifoot').getByRole('button', { name: n, exact: true });
 await foot('Next').click(); ok(await title() === '(serita) Views', 'Next at the bottom');
 ok((await page.locator('#modeline').innerText()).includes('(serita) Views'), 'the mode line names the node');
@@ -50,6 +54,10 @@ await foot('Back').click();
 const drag = async (dx) => { const b = await info.locator('.ibody').boundingBox(); await page.mouse.move(b.x + 200, b.y + 60); await page.mouse.down(); await page.mouse.move(b.x + 200 + dx, b.y + 62, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(60); };
 await drag(-120); ok(await title() === '(serita) Views', 'a swipe left goes to the next node');
 await drag(120); ok(await title() === '(serita) Files', 'a swipe right goes to the previous one');
+
+// the header line is at the left in line with the text, and the menu at the right; the toolbar's Find searches the manual
+ok(await info.evaluate((v) => { const [name, more] = v.querySelector('.abar').children; const start = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left; }; return more.getAttribute('aria-label') === 'More' && more.getBoundingClientRect().left >= name.getBoundingClientRect().right && Math.abs(start(name) - start(v.querySelector('.ititle'))) <= 2; }), 'the header line is in line with the text, and the menu is at the right');
+await page.click('#btn-find'); ok((await top().locator('h2').innerText()) === 'Search', "the toolbar's Find opens the search of Info"); await top().getByRole('button', { name: 'Close', exact: true }).click();
 
 // the ⋯ sheet lists its rows in alphabetical order
 await info.getByRole('button', { name: 'More' }).click();

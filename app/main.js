@@ -3739,7 +3739,7 @@ $('src-save').addEventListener('click', () => COMMANDS['edit-special']());
 $('src-abort').addEventListener('click', () => COMMANDS['src-edit-abort']());
 $('btn-agenda').addEventListener('click', () => customAgenda());
 $('btn-commands').addEventListener('click', () => commandPalette());
-$('btn-find').addEventListener('click', () => { if (!finding) kmPush({ k: 'cmd', name: 'isearch-forward' }); startFind(); });
+$('btn-find').addEventListener('click', () => { const kind = currentBuffer()?.kind; if (kind) { info.search(kind); return; } if (!finding) kmPush({ k: 'cmd', name: 'isearch-forward' }); startFind(); });
 $('btn-view').addEventListener('click', async () => {
   const what = await choose('View', [{ label: 'Agenda', value: 'agenda' }, { label: 'Calendar', value: 'calendar' }, { label: 'Contacts', value: 'contacts' }, ...['outline', 'text'].map((v) => ({ label: v === 'outline' ? 'Document' : 'Emacs', meta: viewMode() === v ? 'current' : null, value: v }))]);
   if (what === 'agenda') await agendaScreen();

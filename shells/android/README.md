@@ -16,6 +16,15 @@ Open the app, then run the shell's self-test: it is the page `selftest.html` ser
 
 Tap Run, choose an empty folder. Every line should say `ok`; it ends with `all ok`. The same script runs in the unit tests against `test/native-mock.js`.
 
+## Build on Linux (no Android Studio)
+
+For Debian or Ubuntu on x86_64, such as the Linux of a Chromebook. From the web app's folder:
+
+    tools/build-apk.sh setup    # once; about 3 GB
+    tools/build-apk.sh
+
+Put the two values of the GitHub secrets below in `~/.serita`, as `serita-keystore-base64.txt` and `serita-keystore-password.txt`. The signed APK goes to `~/serita-apk`.
+
 ## Build on GitHub (no Android Studio)
 
 Add the signing key once: in the repository, Settings > Secrets and variables > Actions, create `SERITA_KEYSTORE_BASE64` (the keystore file as one line of base64) and `SERITA_KEYSTORE_PASSWORD`. Then Actions > android > Run workflow; the APK is the run's artifact, named `serita-android-v<web version>+shell.<shell version>.apk`. Every build uses the same key, so a new APK installs over the old one and keeps its data. Never commit the keystore.

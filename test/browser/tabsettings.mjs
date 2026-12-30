@@ -77,7 +77,7 @@ await btn('Help').click();
 await page.locator('.infoview').waitFor();
 ok((await page.locator('#layer .sheet').count()) === 0 && (await page.locator('.tab.current').innerText()).includes('*Help*'), 'Help puts the sheet away and shows the *Help* tab');
 ok(/fill-column/.test(await page.locator('.infoview').innerText()), 'at the entry of the setting');
-await page.click('#back');
+await page.locator('.ifoot').getByRole('button', { name: '‹ Back', exact: true }).click();
 ok(await top().locator('textarea').inputValue() === '(setq fill-column 61)', 'Back brings the sheet up with what was typed');
 ok((await page.locator('.tab.current').innerText()).includes('scratch') && !(await outline()), 'over the tab it was opened from, in its own view');
 await btn('Help').click();

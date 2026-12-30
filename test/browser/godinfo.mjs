@@ -35,7 +35,9 @@ ok(await page.locator('#godpad').isHidden(), 'the g button turns god-mode off in
 // The current row: tinted, moved by C-n and C-p and the arrows, Right follows its link, Left goes back
 await page.click('#godbtn');
 const rowText = () => page.evaluate(() => document.querySelector('#infopane .godcur')?.innerText.slice(0, 30) ?? null);
-const nodeName = () => page.locator('#infopane .atitlebar').first().textContent();
+// the manual and the node, from the header line
+const HEADER = /^File: (.*?)\.info, Node: (.*?)(?:, (?:Next|Prev|Up): .*)?$/s;
+const nodeName = async () => (await page.locator('#infopane .itrail').first().textContent()).replace(HEADER, '($1) $2');
 ok((await page.locator('#infopane .godcur').count()) === 1, 'god-mode tints one row of the node');
 const r0 = await rowText();
 await page.keyboard.press('n'); // C-n

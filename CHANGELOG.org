@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.131
+The Info reader leaves more room for the text and is easier to find your way in. Back is first at the bottom, apart from Prev, Up and Next, because it returns to where you were while they follow the manual. The menu is beside the header line, and the title line above it is gone. Find in the toolbar searches the manual, and the search says in plain words when case counts. New scripts build the Android app and run GitHub's tests on a Linux computer, and put Serita on a web server of your own.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.130
 The two views have their own characters now, and their names say so. Document (before, Outline) shows a page, with real checkboxes, radio buttons and bullets. Emacs (before, Text) looks as Emacs does: its colors, links as their description, and its search colors; M-x org-toggle-link-display shows links in full. Copy and Cut take the whole link. The Info reader has its buttons at the bottom, swipes, and opens Info files from other programs. Colors are grouped by what they are for. A search no longer covers the bottom of a sheet, and a sample opens once.
 Verified: with the unit tests, recorded Emacs answers and the browser tests of the changed areas.
