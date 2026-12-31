@@ -13,7 +13,7 @@ const pad = page.locator('#godpad'); const row = page.locator('#findbar');
 const keys = async (s) => { for (const k of s.split(' ')) { await page.keyboard.press({ SPC: 'Space', RET: 'Enter', DEL: 'Backspace' }[k] ?? k); await page.waitForTimeout(25); } };
 const padKey = async (name) => { await pad.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(50); };
 const text = () => page.inputValue('#editor'); const said = () => page.locator('#message').textContent();
-const typed = () => row.locator('input').inputValue(); const at = () => page.evaluate(() => document.getElementById('editor').selectionStart);
+const typed = () => row.locator('.field > :is(input, textarea)').inputValue(); const at = () => page.evaluate(() => document.getElementById('editor').selectionStart);
 const god = async (on) => { if (((await page.getAttribute('#godbtn', 'aria-pressed')) === 'true') !== on) { await page.click('#godbtn'); await page.waitForTimeout(50); } };
 const load = async (t) => { await god(false); await page.fill('#editor', t); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); }); await god(true); };
 

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.135
+In visual-line-mode, C-a, C-e, C-k and the arrows now go by the lines you see; before, they could stop in the wrong place. A count works as in Emacs: C-u 2 C-k cuts two lines of the screen. Home and End go to the ends of the whole line. A question at the bottom shows its default in full, and in a long answer the arrows move between its lines before they go to earlier answers, with the cursor always in view. M-x toggle-truncate-lines also ends visual-line-mode.
+Verified: with recorded Emacs answers, the unit tests and the browser tests of the changed areas.
+
 * 0.17.134
 Prompts and long lines look as in Emacs. The date prompt shows a month over it, moved with Org's keys or a tap, and the date your answer gives. Questions at the bottom keep to one line until the answer needs more. In the Emacs view a cut line ends in $ and a wrapped one in \, and M-x visual-line-mode wraps at words. The Calendar has a mark, M-= to count days, and asks for a year, month and day in turn; C-v moves three months. Info takes M-x, and the Contacts list n, p, RET and q.
 Verified: with recorded Emacs answers, the unit tests and the browser tests of the changed areas.

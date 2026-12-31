@@ -18,6 +18,7 @@ Keys that move the cursor, select text and quit.
 | M-f, M-b     | a word forward or back                   |
 | C-n, C-p     | a screen line down or up                 |
 | C-a, C-e     | to the start or end of the line          |
+| Home, End    | the same                                 |
 | M-m          | to the first character of the line       |
 | M-a, M-e     | to the start or end of the sentence      |
 | M-{, M-}     | to the start of this or the next element |
@@ -199,7 +200,7 @@ Keys for searching, running a command by name and answering one-line questions.
 - C-s, C-r :: search forward or backward; again inside the search, the next or previous match; on an empty field, the last search. C-g or the cancel button returns to where you started.
 - C-s RET :: searches once: type the text, then RET.
 - M-x :: runs a command by name. Type any words of the label or name; TAB completes, RET runs.
-- Editing keys :: C-a, C-e, C-k, C-y, M-d and the other editing keys work in the minibuffer as in the text, with the same kill ring. C-x h takes the whole answer, so C-x h C-w clears it, and C-x C-x swaps cursor and mark.
+- Editing keys :: C-a, C-e, C-k, C-y, M-d and the other editing keys work in the minibuffer as in the text, with the same kill ring. In an answer of several lines the up and down arrows go from line to line, and past the first or the last one through earlier answers; C-p and C-n only go from line to line. C-x h takes the whole answer, so C-x h C-w clears it, and C-x C-x swaps cursor and mark.
 - M-p, M-n :: go through earlier answers and then the default, as the up and down arrows do. M-r and M-s look for an answer by regexp.
 - SPC, ? :: in M-x, complete the next word and list the matches.
 
@@ -335,7 +336,7 @@ Folding is the same in the Document and Emacs views.
 - org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
 - toggle-truncate-lines :: wraps the long lines of this tab, or cuts them at the edge of the screen. A line that wraps ends in ~\~, and one that is cut in ~$~. With C-u 1 it cuts them, with C-u 0 it wraps them.
-- visual-line-mode :: wraps the long lines of this tab at words, with no marks; C-a, C-e and C-k then work on the line of the screen. Again turns it off.
+- visual-line-mode :: wraps the long lines of this tab at words; C-a, C-e and C-k then work on the line of the screen, and C-u 2 C-k cuts two of them. A ~\~ stands only where a word is too long for a line. Again turns it off, as M-x toggle-truncate-lines does.
 - org-toggle-link-display :: switches the Emacs view of the file between links that show their description and links written in full, ~[[address][description]]~.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.

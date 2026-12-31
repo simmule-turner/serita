@@ -33,7 +33,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     input.value = value;
     const wraps = h('div', { class: 'wraps', 'aria-hidden': 'true' }); // the \ right after the last character of each line that goes on in the next one, as Emacs shows it on a text terminal
     const field = h('label', { class: 'field' }, label, input, wraps);
-    let asked = prompt; // the whole prompt, also while a narrow screen shows less of it
+    let asked = prompt;
     /** How many lines the prompt takes, where its last one ends, and the width of a line. */
     const measure = () => {
       const range = document.createRange();
@@ -44,14 +44,12 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       return { lines: Math.max(1, lines.length), end: Math.max(0, end - label.getBoundingClientRect().left), width: label.clientWidth - MARK };
     };
     /** Puts a \ after each line of the prompt and of the answer but the last. A field's own text cannot be measured, so a copy that lies the same way is. */
+    const copyOf = () => { const copy = h('div', { class: 'copy' }, input.value); copy.style.paddingTop = input.style.paddingTop; copy.style.textIndent = input.style.textIndent; wraps.append(copy); return copy; };
     const markWraps = (tall) => {
       wraps.replaceChildren();
       const rows = Math.round(tall / LINE);
       if (rows < 2 || secret) return;
-      const copy = h('div', { class: 'copy' }, input.value);
-      copy.style.paddingTop = input.style.paddingTop;
-      copy.style.textIndent = input.style.textIndent;
-      wraps.append(copy);
+      const copy = copyOf();
       const from = wraps.getBoundingClientRect();
       const ends = [];
       for (const el of [label, copy]) {
@@ -65,14 +63,11 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     };
     /**
      * The answer starts right after the prompt and runs on to the next line at the edge, as in Emacs, whose minibuffer grows with its text up to a quarter of the
-     * screen and scrolls from there. Where a prompt with a default leaves no room on its line, the default shows in the empty field instead.
+     * screen and scrolls from there. A prompt with a long default runs on as well.
      */
     const fit = () => {
       label.textContent = asked;
-      input.placeholder = '';
-      let at = measure();
-      const given = /^(.*?) \(default (.*)\)(:? *)$/.exec(asked);
-      if (given && (at.lines > 1 || at.width - at.end < 96 - MARK)) { label.textContent = `${given[1]}${given[3]}`; input.placeholder = given[2]; at = measure(); }
+      const at = measure();
       const fits = at.width - at.end >= 12; // room for the cursor, else the answer starts on the next line
       input.style.paddingTop = `${(fits ? at.lines - 1 : at.lines) * LINE}px`;
       input.style.textIndent = fits ? `${at.end + 6}px` : '0';
@@ -80,7 +75,44 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       const tall = Math.max((fits ? at.lines : at.lines + 1) * LINE, secret ? 0 : input.scrollHeight);
       input.style.height = `${tall}px`;
       markWraps(tall);
-      field.style.maxHeight = `${Math.max(3 * LINE, Math.round((window.visualViewport?.height ?? window.innerHeight) / 4))}px`;
+      field.style.maxHeight = `${Math.max(2, Math.floor((window.visualViewport?.height ?? window.innerHeight) / 4 / LINE)) * LINE + 14}px`; // whole lines, and what is around them
+      follow();
+    };
+    /** Where each character of the answer stands, as [line of the field, left edge], with one more for the end. */
+    const places = () => {
+      const copy = copyOf();
+      const from = wraps.getBoundingClientRect();
+      const range = document.createRange();
+      const out = [];
+      let end = [Math.round(parseFloat(input.style.paddingTop) / LINE), parseFloat(input.style.textIndent)];
+      for (let i = 0; i < input.value.length; i++) {
+        range.setStart(copy.firstChild, i); range.setEnd(copy.firstChild, i + 1);
+        const r = range.getClientRects()[0];
+        const row = Math.floor(((r.top + r.bottom) / 2 - from.top) / LINE);
+        out.push([row, r.left - from.left]);
+        end = [row, r.right - from.left];
+      }
+      copy.remove();
+      return [...out, end];
+    };
+    /** Scrolls a field that has grown as far as it goes, so the line of the cursor shows; the prompt goes out of sight with the first line, as in Emacs. */
+    const follow = () => {
+      if (secret || field.scrollHeight <= field.clientHeight + 1) return;
+      const row = places()[input.selectionEnd ?? input.value.length][0];
+      const view = field.clientHeight - 12;
+      if (row * LINE < field.scrollTop) field.scrollTop = row * LINE; else if ((row + 1) * LINE > field.scrollTop + view) field.scrollTop = (row + 1) * LINE - view;
+    };
+    /** Moves the cursor a line of the field up or down; false on the first or the last one, where the arrows go through earlier answers. */
+    const byLine = (dir) => {
+      if (secret) return false;
+      const all = places();
+      const [row, x] = all[input.selectionEnd ?? input.value.length];
+      let to = null;
+      for (const [i, [r, left]] of all.entries()) if (r === row + dir && (to === null || Math.abs(left - x) < Math.abs(all[to][1] - x))) to = i;
+      if (to === null) return false;
+      input.setSelectionRange(to, to);
+      follow();
+      return true;
     };
     let items = [];
     let at = 0;
@@ -128,7 +160,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     }
     // RET answers, so the field takes no line break: one pasted is left out, as in any field of one line (a search shows it), and an on-screen keyboard that sends the break and not the key means RET
     let entered = false;
-    input.addEventListener('keydown', (e) => { entered = e.key === 'Enter'; });
+    input.addEventListener('keydown', (e) => { entered = e.key === 'Enter'; requestAnimationFrame(() => { if (active === self) follow(); }); });
     input.addEventListener('beforeinput', (e) => {
       if (!/^insert(?:LineBreak|Paragraph)$/.test(e.inputType)) return;
       e.preventDefault();
@@ -186,8 +218,9 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       const alt = e.altKey && !e.ctrlKey && !e.metaKey;
       if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); at = (at + 1) % Math.min(6, items.length); showList(); }
       else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); at = (at + Math.min(6, items.length) - 1) % Math.min(6, items.length); showList(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); older(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); newer(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (!byLine(-1)) older(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (!byLine(1)) newer(); }
+      else if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'n' || e.key === 'p')) { e.preventDefault(); byLine(e.key === 'n' ? 1 : -1); }
       else if (e.key === 'Tab' && items.length) { e.preventDefault(); input.value = items[at].value; showList(); onInput(input.value); }
       else if (alt && e.key === 'p') { e.preventDefault(); older(); }
       else if (alt && e.key === 'n') { e.preventDefault(); newer(); }

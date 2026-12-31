@@ -24,7 +24,7 @@ await page.fill('#editor', DOC); await caret(0); await wait();
 { const m = await marks(); ok(m.length === 2 && m.every((x) => x.text === '$' && x.inside) && m.map((x) => x.row).join() === '1,4', `a $ ends each line that is cut ${JSON.stringify(m)}`); }
 await page.evaluate(() => { document.getElementById('scroller').scrollLeft = 96; }); await wait();
 { const m = await marks(); ok(m.filter((x) => x.row === 1).length === 2 && m.every((x) => x.text === '$' && x.inside), `scrolled sideways, the start of the line has one as well (${m.length})`); }
-await page.evaluate(() => { document.getElementById('scroller').scrollLeft = 0; });
+ok((await marks()).some((x) => x.row === 2 && x.text === '$'), 'a short line that is all out of sight too'); await page.evaluate(() => { document.getElementById('scroller').scrollLeft = 0; });
 
 // wrapped lines
 await mx('toggle-truncate-lines'); ok((await page.locator('#message').innerText()) === 'Truncate long lines disabled', 'M-x toggle-truncate-lines wraps them');
@@ -49,6 +49,9 @@ await page.keyboard.press('Control+e'); ok((await at()) === 6 + first - 1, `C-e 
 await page.keyboard.press('Control+f'); await page.keyboard.press('Control+f'); await page.keyboard.press('Control+a'); ok((await at()) === 6 + first, 'C-a to its start');
 await page.keyboard.press('Control+k'); ok((await page.inputValue('#editor')).split('\n')[1] === LONG.slice(0, first) + LONG.slice(first + (await page.evaluate(() => 0)) + LONG.length - first - (await page.inputValue('#editor')).split('\n')[1].length + first), 'C-k cuts that line of the screen');
 await mx('visual-line-mode'); ok((await marks()).some((x) => x.text === '\\'), 'and again brings back the wrapping from before');
+
+await mx('visual-line-mode'); await mx('toggle-truncate-lines'); ok((await page.locator('#message').innerText()) === 'Truncate long lines enabled and ‘visual-line-mode’ disabled' && (await marks()).some((x) => x.text === '\\'), 'toggle-truncate-lines ends the mode, and the buffer is as it was');
+await mx('visual-line-mode'); await page.fill('#editor', `go to ${'w'.repeat(90)} now\n`); await wait(); { const m = await marks(); ok(m.length === 2 && m.every((x) => x.text === '\\'), `a word that is too long for a line breaks with a \\ (${m.length})`); } await mx('visual-line-mode');
 
 // other modes, a large font and a long file
 await page.click('#btn-files'); await page.locator('.sheet').getByRole('button', { name: 'New', exact: true }).click(); await page.fill('#editor', `${LONG}\n`); await mx('text-mode'); await wait(); ok((await marks()).every((x) => x.text === '\\') && (await marks()).length > 1, 'a text file wraps with a \\ from the start');

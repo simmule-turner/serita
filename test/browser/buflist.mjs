@@ -69,11 +69,11 @@ ok(await named() !== '*Buffer List*' && await page.locator('.tab').count() === 2
 // --- the name in the mode line, and the pad
 await page.click('.buffer-name'); await wait();
 ok((await page.locator('body').innerText()).includes('Switch to buffer'), 'a tap on the name in the mode line asks for a buffer');
-const line = () => page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); const p = document.querySelector('#findbar .prompt'); const r = document.createRange(); r.selectNodeContents(p); const l = [...r.getClientRects()].at(-1); const a = i.getBoundingClientRect(); const x = parseFloat(i.style.textIndent); return { same: x > 0 && a.left + x >= l.right && a.left + x < l.right + 12, height: document.querySelector('#findbar .field').offsetHeight, prompt: p.textContent, gray: i.placeholder, room: a.width - x }; });
+const line = () => page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); const p = document.querySelector('#findbar .prompt'); const r = document.createRange(); r.selectNodeContents(p); const l = [...r.getClientRects()].at(-1); const a = i.getBoundingClientRect(); const x = parseFloat(i.style.textIndent); return { next: x === 0 && a.right - l.right < 24, same: x > 0 && a.left + x >= l.right && a.left + x < l.right + 12, height: document.querySelector('#findbar .field').offsetHeight, prompt: p.textContent, gray: i.placeholder, room: a.width - x }; });
 for (const width of [320, 390]) {
   await page.setViewportSize({ width, height: 700 }); await wait();
   const l = await line();
-  ok(l.same && l.height <= 38 && l.gray !== '' && l.prompt === 'Switch to buffer: ' && l.room > 60, `${width}: the cursor is on the line of the prompt, with the default in gray (${JSON.stringify(l)})`);
+  ok((l.same || l.next) && l.height <= 60 && l.gray === '' && /^Switch to buffer \(default .+\): $/.test(l.prompt), `${width}: the whole prompt shows with its default, and the answer goes on from there (${JSON.stringify(l)})`);
 }
 await page.setViewportSize({ width: 900, height: 700 }); await wait();
 ok((await line()).same && /\(default /.test((await line()).prompt) && (await line()).gray === '', 'a wide screen shows the prompt as Emacs writes it');

@@ -35,7 +35,7 @@ await cal.getByRole('button', { name: 'Later' }).click(); await is('31 December 
 const prompt = () => page.locator('#findbar .prompt').textContent();
 const type = async (t) => { await page.keyboard.type(t); await key('Enter'); };
 await key('g', 'd'); ok((await prompt()) === 'Year (>0) (default 2026):', `g d asks for the year (${await prompt()})`); await type('2027');
-ok(/^Month name/.test(await prompt()) && (await page.locator('#findbar textarea').getAttribute('placeholder')) === 'December', 'then for the month, with the default in gray where there is no room for it'); await type('mar'); ok((await prompt()) === 'Day (1-31):', `then for the day (${await prompt()})`); await type('40'); ok(await page.locator('#findbar').isVisible(), 'a day out of range asks again'); await type('14');
+ok((await prompt()) === 'Month name (default December):', 'then for the month'); await type('mar'); ok((await prompt()) === 'Day (1-31):', `then for the day (${await prompt()})`); await type('40'); ok(await page.locator('#findbar').isVisible(), 'a day out of range asks again'); await type('14');
 await is('14 March 2027', 'March 2027', 'g d goes to a date');
 await key('o'); await type('2028'); await type('June'); await is('1 June 2028', 'June 2028', 'o goes to a month');
 await key('o'); await type(''); await key('Control+g'); await is('1 June 2028', 'June 2028', 'C-g leaves the Calendar as it was');

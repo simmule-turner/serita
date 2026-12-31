@@ -204,7 +204,7 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 #tools button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 main.nums #editor, main.nums #hl, main.nums #mirror { padding-left: 4em; }
 main.nowrap :is(#editor, #hl, #mirror) { white-space: pre; }
-main.words :is(#editor, #hl, #mirror) { white-space: pre-wrap; line-break: auto; overflow-wrap: break-word; }
+main.words :is(#editor, #hl, #mirror) { line-break: auto; word-break: keep-all; overflow-wrap: break-word; }
 main.nowrap #editor { width: auto; min-width: 100%; }
 .hl-line { position: relative; min-height: 1lh; }
 .clock-total { position: absolute; top: 0; white-space: pre; color: var(--muted); pointer-events: none; }
@@ -286,7 +286,6 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #findbar .field > .wraps { position: absolute; left: 10px; right: 10px; top: 6px; color: var(--fg); font-size: 16px; line-height: 22px; pointer-events: none; }
 #findbar .wraps > .copy { width: 100%; visibility: hidden; white-space: break-spaces; line-break: anywhere; padding-right: 7px; }
 #findbar .wraps > span { position: absolute; }
-#findbar textarea::placeholder { white-space: nowrap; } /* a default in gray does not make the field taller */
 /* The date prompt of the Emacs view: a month and the date the answer gives, over the question */
 #findbar.above { flex-wrap: wrap; }
 .dateask { flex: 1 1 100%; min-width: 0; padding: 4px 6px 0; }

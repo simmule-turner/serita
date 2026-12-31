@@ -9116,12 +9116,21 @@ const COMMANDS = {
   'read-only-mode': () => { const b = currentBuffer(); if (!b) return; message(session.setReadOnly(b.id, !b.readOnly) ? 'Read-only mode enabled' : 'Read-only mode disabled'); },
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
-  'toggle-truncate-lines': () => { const n = argN(); const wrap = n === null ? !wrapOn() : n <= 0; session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`); },
+  'toggle-truncate-lines': () => {
+    const n = argN();
+    if (wordsOn() && (n === null || n > 0)) { session.setWords(shownId, false); message('Truncate long lines enabled and ‘visual-line-mode’ disabled'); return; } // the buffer is then as it was before the mode (conformance 0.1.274)
+    const wrap = n === null ? !wrapOn() : n <= 0; session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`);
+  },
   'visual-line-mode': () => { const n = argN(); const on = n === null ? !wordsOn() : n > 0; session.setWords(shownId, on); message(`Visual-Line mode ${on ? 'enabled' : 'disabled'} in current buffer`); },
   'kill-line': () => keyEdit((t, p) => {
-    if (wordsOn() && argN() === null) { const end = screenLine().next; const to = end === null ? 0 : toFull(cur.proj, end); if (to > p) return { text: t.slice(0, p) + t.slice(to), killed: t.slice(p, to), pos: p }; }
     const special = argN() === null && bufferMode() === 'org' && settingOn('org-special-ctrl-k') ? headingKill(t, p, tagsColumn()) : null;
     if (special) return special;
+    if (wordsOn()) { // to the end of the line of the screen, or with a number to the start of the line so many further on (conformance 0.1.274)
+      const n = argN();
+      const l = n === null ? screenLine() : screenRow(focusPoint(), n);
+      const to = toFull(cur.proj, n === null ? l.next ?? 0 : l.past ? l.end : l.start);
+      if (n !== null || to > p) { const [a, z] = [Math.min(p, to), Math.max(p, to)]; return { text: t.slice(0, a) + t.slice(z), killed: t.slice(a, z), pos: a, before: to < p }; }
+    }
     const to = argN() === null && bufferMode() === 'org' ? shownLineEnd() : 0;
     if (argN() === null && settingOn('kill-whole-line') && (p === 0 || t[p - 1] === '\n') && p < t.length) { const e = Math.max(to, t.indexOf('\n', p) < 0 ? t.length : t.indexOf('\n', p)); const end = Math.min(t.length, e + 1); return { text: t.slice(0, p) + t.slice(end), killed: t.slice(p, end), pos: p }; }
     return t.slice(p, to).includes('\n') ? { text: t.slice(0, p) + t.slice(to), killed: t.slice(p, to), pos: p } : killLines(t, p, argN());
@@ -11604,6 +11613,15 @@ function screenLine(p = focusPoint()) {
   return { start: starts[i], next: starts[i + 1] ?? null, end };
 }
 
+/** The line of the screen `n` lines after (or before) the one that holds a position; `past` is set when the text ends sooner. */
+function screenRow(p, n) {
+  const v = editor.value;
+  let l = screenLine(p);
+  for (let i = 0; i < n; i++) { if (l.next !== null) l = screenLine(l.next); else if (l.end < v.length) l = screenLine(l.end + 1); else return { ...l, past: true }; }
+  for (let i = 0; i > n && l.start > 0; i--) l = screenLine(l.start - 1);
+  return l;
+}
+
 /** Scrolls the text so the position `p` of the shown text is on screen; when it was not, it is put in the middle, as Emacs recenters. */
 /** How far below the top of the text area's content the line holding position `p` of the shown text starts, in pixels (the text area's top padding included). */
 function caretTop(p) {
@@ -11640,11 +11658,15 @@ function bufferEnd(dir) {
 /** C-a and C-e. With org-special-ctrl-a/e they stop at the start of a heading's or item's text, or before the tags, and go to the edge of the line the second time (reversed: the other way round). */
 let lastEdge = null; // { which, at }: where the last of these left the cursor
 function lineEdge(which) {
-  if (wordsOn()) { const l = screenLine(lineAway()); goTo(which === 'a' ? l.start : l.next === null ? l.end : l.next - 1); return; }
-  const v = editor.value; const here = focusPoint(); const p = lineAway();
+  const v = editor.value; const here = focusPoint();
+  const row = wordsOn() ? screenRow(here, (argN() ?? 1) - 1) : null;
+  const p = row ? (row.past ? row.end : row.start) : lineAway();
+  // with visual-line-mode the stops of org-special-ctrl-a/e are on the first and the last line of the screen of a heading or an item
+  if (row && (which === 'a' ? row.start !== startOfLine(v, p) : row.next !== null)) { goTo(which === 'a' ? row.start : row.next - 1); return; }
   const edge = which === 'a' ? startOfLine(v, p) : endOfLine(v, p);
   const how = bufferMode() === 'org' ? specialEdges(setting('org-special-ctrl-a/e'))[which] : null;
   const inner = how ? innerEdge(v.slice(startOfLine(v, p), endOfLine(v, p)), which, [...cur.a.todo.open, ...cur.a.todo.done]) : null;
+  if (row && which === 'a' && inner !== null && here > row.start && here <= row.start + inner) { goTo(row.start); return; }
   const again = lastEdge?.which === which && lastEdge.at === here;
   const to = inner === null ? edge : pickEdge(which, how, p, edge, startOfLine(v, p) + inner, again);
   const at = which === 'e' ? toShown(cur.proj, toFull(cur.proj, to)) : to; // before the ... of a folded heading (conformance 0.1.262 t01965)
@@ -12420,6 +12442,8 @@ editor.addEventListener('keydown', (e) => {
   if (chord === 'RET' && keymap.pending() === '' && bufferMode() !== 'org' && editor.selectionStart === editor.selectionEnd) { e.preventDefault(); { const st = { k: 'fn', name: 'newline' }; lossageAdd(st); kmPush(st); } kmNewline(); return; } // RET outside Org starts a line indented like the one above
   if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && argDigit(e.key)) { e.preventDefault(); return; }
   if (chord === 'RET' && argValue(argState) !== null && keymap.pending() === '' && !inTable() && bufferMode() !== 'edmacro') { e.preventDefault(); { const st = { k: 'fn', name: 'newline' }; lossageAdd(st); kmPush(st); } invoke('org-return'); return; } // C-u 3 RET
+  const edge = { Home: 'beginning-of-line', End: 'end-of-line' }[e.key];
+  if (edge && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && keymap.pending() === '') { e.preventDefault(); goal = null; invoke(edge); return; }
   const arrow = { '<up>': 'previous-line', '<down>': 'next-line', '<left>': 'backward-char', '<right>': 'forward-char' }[chord];
   if (arrow && keymap.pending() === '' && argValue(argState) !== null) { e.preventDefault(); if (arrow.endsWith('-char')) goal = null; invoke(arrow); return; } // an arrow after C-u moves that often
   if (chord === 'RET' && keymap.pending() === '' && settingOn('org-return-follows-link') && bufferMode() === 'org' && editor.selectionStart === editor.selectionEnd && links.atLink()) { e.preventDefault(); links.openAtPoint(); return; }
