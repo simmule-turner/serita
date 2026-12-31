@@ -125,3 +125,22 @@ SCHEDULED: <2026-10-12 Mon +1w>
 - State "DONE"       from "TODO"       [2026-10-11 Sun 16:30]
 :END:
 #+end_src
+
+* Several sets of keywords
+A file can have more than one line of keywords. C-S-right on a heading goes to the first keyword of the next set, and C-S-left to that of the set before; C-c C-t then stays in the set.
+
+Try it: open the Before in a tab of its own, press C-c C-c on a #+TODO: line, then C-S-right on the heading.
+
+Before:
+#+begin_src org
+,#+TODO: TODO NEXT | DONE
+,#+TODO: BUG KNOWN | FIXED
+,* TODO The date is wrong
+#+end_src
+
+After:
+#+begin_src org
+,#+TODO: TODO NEXT | DONE
+,#+TODO: BUG KNOWN | FIXED
+,* BUG The date is wrong
+#+end_src

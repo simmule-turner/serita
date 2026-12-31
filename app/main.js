@@ -102,7 +102,8 @@ import { INFO_COMMANDS, INFO_KEYS } from '../core/info.js';
 import { createLineMarks } from './ui/line-marks.js';
 import { createDatePrompt } from './ui/date-prompt.js';
 import { scrollDate, scrollOf } from '../core/date-prompt.js';
-import { CALENDAR_KEYS, CALENDAR_PAD, dateInMonth, dayOfYear, daysBetween, daysIn, isoDate, isoWeek, isoWeeks, markPop, markSwap, moveDate, sayDayOfYear, sayIsoDate } from '../core/calendar-keys.js';
+import { CALENDAR_KEYS, CALENDAR_PAD, dateInMonth, dayOfYear, daysBetween, daysIn, diaryDays, isoDate, isoWeek, isoWeeks, markPop, markSwap, moveDate, sayDayOfYear, sayHolidays, sayIsoDate } from '../core/calendar-keys.js';
+import { cellPad, CONTACT_PAD, HEADING_PAD, INFO_PAD, itemPad, keysOfPad, LINE_PADS } from '../core/sheet-pads.js';
 import { AGENDA_KEYS, AGENDA_PAD, followFile, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
 import { propertyInheritanceFrom, valuesFor } from '../core/property-get.js';
 import { BLOCK_KEYS, HEADING_KEYS, speedCommand, userKeys } from '../core/speedkeys.js';
@@ -431,10 +432,10 @@ async function moonAround(day) {
   await showText('Phases of the moon', lines.join('\n'));
 }
 /** i in the agenda: asks what kind of diary entry to make for a day, and adds it at the end of the diary file, which stays unsaved. */
-async function diaryEntryDialog(day) {
+async function diaryEntryDialog(day, given = null, quiet = false) {
   if (!diaryFile()) { message('Set the diary file first (Settings, Emacs, Diary)', true); return false; }
   const date = (d) => ({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() });
-  const kind = await choose(`Diary entry for ${dateLabel(date(day), true)}`, [['d', 'day', 'This day'], ['w', 'weekly', 'Every week'], ['m', 'monthly', 'Every month'], ['y', 'yearly', 'Every year'], ['a', 'anniversary', 'Anniversary'], ['b', 'block', 'Up to another day'], ['c', 'cyclic', 'Every few days']]
+  const kind = given ?? await choose(`Diary entry for ${dateLabel(date(day), true)}`, [['d', 'day', 'This day'], ['w', 'weekly', 'Every week'], ['m', 'monthly', 'Every month'], ['y', 'yearly', 'Every year'], ['a', 'anniversary', 'Anniversary'], ['b', 'block', 'Up to another day'], ['c', 'cyclic', 'Every few days']]
     .map(([key, value, label]) => ({ key, value, label, meta: key })));
   if (!kind) return false;
   const o = { style: dateStyle() };
@@ -451,10 +452,36 @@ async function diaryEntryDialog(day) {
   }
   const text = await askText({ prompt: 'Diary entry:', title: 'Diary entry', ok: 'Add' });
   if (!text?.trim()) return false;
-  const line = diaryLine(kind, date(day), text.trim(), o);
+  const line = `${quiet ? '&' : ''}${diaryLine(kind, date(day), text.trim(), o)}`;
   await inFile(diaryFile(), (b) => session.apply(b.id, { text: `${b.text}${b.text && !b.text.endsWith('\n') ? '\n' : ''}${line}\n` }));
   message(`Added to ${shortName(diaryFile())}: ${line}`);
   return true;
+}
+/** What i and a letter write at the end of the diary from the Calendar, up to where the text goes; `quiet` puts & before it, so the day is not marked. */
+async function diaryStart(kind, at, mark, quiet) {
+  const o = { style: dateStyle() };
+  if (kind === 'block') {
+    if (!mark) throw new Error('No mark set in this buffer');
+    const [from, to] = [mark, at].sort((a, b) => Date.UTC(a.y, a.m - 1, a.d) - Date.UTC(b.y, b.m - 1, b.d));
+    return `${quiet ? '&' : ''}${diaryLine(kind, from, '', { ...o, end: to })}`;
+  }
+  if (kind === 'cyclic') {
+    const n = await askText({ prompt: 'Repeat every how many days (default nil):', title: 'Every few days', inputMode: 'numeric' });
+    if (n === undefined) return null;
+    if (!/^[1-9]\d*$/.test(n.trim())) throw new Error('Expected a number of days');
+    o.every = Number(n);
+  }
+  return `${quiet ? '&' : ''}${diaryLine(kind, at, '', o)}`;
+}
+/** Opens the diary file, with `line` begun at its end when there is one, and the cursor after it. */
+async function openDiary(line = null) {
+  const name = diaryFile();
+  let id = session.state().buffers.find((b) => b.name === name)?.id;
+  if (id === undefined) { const opened = await openFile(name); if (!opened.ok) throw new Error(`Diary file ‘${name}’ does not exist`); id = opened.id; }
+  session.select(id);
+  if (line === null) return;
+  session.apply(id, (b => ({ text: `${b.text}${b.text && !b.text.endsWith('\n') ? '\n' : ''}${line}` }))(session.state().buffers.find((b) => b.id === id)));
+  placeOffset(currentBuffer().text.length);
 }
 /** Does something in the buffer of a file, opened when it is not, and comes back to the tab that was in front. */
 async function inFile(name, fn) {
@@ -546,7 +573,15 @@ const failure = (e) => message(e?.message ?? String(e), true);
  */
 /** Where a panel that is drawn again after each change was scrolled to, by name; dropped when the panel is left. */
 const scrolls = {};
-function panel(build, { keep = null } = {}) {
+/** The panel left on the screen, dead to taps and keys, until the one that takes its place is drawn: without it the page behind shows for a moment. */
+let leaving = null;
+function dropLeaving() {
+  const parts = leaving;
+  leaving = null;
+  for (const x of parts ?? []) x.remove();
+}
+/** `next(value)` says whether another panel follows when this one closes with that value; this one then stays up until it does. */
+function panel(build, { keep = null, next = null } = {}) {
   return new Promise((resolve) => {
     if (dismissed) { resolve(undefined); return; }
     keys.takeKeys();
@@ -567,8 +602,13 @@ function panel(build, { keep = null } = {}) {
       all[to]?.focus();
     };
     function close(value) {
+      if (leaving?.includes(sheet)) return;
       if (keep) { if (value === undefined) delete scrolls[keep]; else scrolls[keep] = sheet.querySelector('.body')?.scrollTop ?? 0; }
-      scrim.remove(); sheet.remove();
+      if (value !== undefined && next?.(value)) {
+        leaving = [scrim, sheet];
+        if (sheet.contains(document.activeElement)) document.activeElement.blur();
+        sheet.inert = true;
+      } else { scrim.remove(); sheet.remove(); }
       promptPlace.settle();
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('keydown', onTab);
@@ -592,6 +632,7 @@ function panel(build, { keep = null } = {}) {
     sheet.addEventListener('mousedown', keepFocus);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('keydown', onTab);
+    dropLeaving();
     $('layer').append(scrim, sheet);
     promptPlace.settle();
     build(sheet, close);
@@ -3775,7 +3816,7 @@ const info = createInfo({ h, panel, put, swipe: (f, skip) => sidewaysSwipe(f, sk
   show: (kind) => { if (!settingHelped) leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
   toSetting: () => { if (places.peek(placeValid)?.kind !== 'settings') return false; goBack(); return true; },
-  godOn: () => godControl.on(), kill: (text) => killRing.kill(text), palette: () => { invoke('execute-command').catch(failure); },
+  keyPad: (press) => keyPad('info', INFO_PAD, { press }), godOn: () => godControl.on(), kill: (text) => killRing.kill(text), palette: () => { invoke('execute-command').catch(failure); },
   closeTab: (kind) => { const b = session.state().buffers.find((x) => x.kind === kind); if (b) closeBuffer(b.id); },
   run: async (name) => { const e = PALETTE.find((x) => x.name === name); if (e) await invoke(e.command); },
   openExample: (name) => openSample(name) });
@@ -5247,6 +5288,7 @@ async function agendaKey(name, ctx) {
     if (command === 'todo' && finishedState && next.held && onDay(view, e)) showFinished(e, finishedState);
     return next;
   }
+  if (name.startsWith('plain:')) { await invoke(name.slice(6)); return afterChange(ctx); }
   if (name.startsWith('span:')) {
     dated();
     const span = name === 'span:reset' ? rulesNow()['org-agenda-span'] : name.slice(5);
@@ -5375,6 +5417,7 @@ async function agendaKey(name, ctx) {
       return { held: view };
     }
     case 'peek': { const e = here(); if (st.peek === entryKey(e)) pane.scroll(1); else pane.show(e); return undefined; }
+    case 'recenter': pane.show(here()); return undefined;
     case 'peek-back': pane.scroll(-1); return undefined;
     case 'peek-close': pane.close(); return undefined;
     case 'write': {
@@ -5555,18 +5598,19 @@ let writeNext = false; // the view asks for a file to be written to as soon as i
 let touched = false; // a key of the panel is doing its work: what it asks is a sheet to tap, since the echo area would need a keyboard
 /** Whether a question goes to the echo area, as in Emacs, and not to a sheet. */
 const promptsBelow = () => viewMode() === 'text' && !touched;
-const padShown = { agenda: { open: false, page: 0 }, calendar: { open: false, page: 0 } };
+const padShown = Object.fromEntries(['agenda', 'calendar', 'contacts', 'info'].map((x) => [x, { open: false, page: 0 }]));
 /**
  * The keys a finger can press under the agenda and the Calendar: a handle above the bottom row that slides them out (a swipe up or down on it or on the row, or a
  * tap) and pages of them, turned by a sideways swipe. `which` names the screen, `press` runs a chord, `able` tells whether a key can be used, and `opened` hears of
  * a change. Returns the parts and what the bottom row takes for its swipe.
  */
-function keyPad(which, pages, { press, busy, able = () => true, opened = () => {} }) {
-  const shown = padShown[which];
+function keyPad(which, pages, { press, busy = () => false, able = () => true, opened = () => {}, fixed = null }) {
+  const shown = fixed ?? padShown[which];
   const pad = h('div', { class: 'keypad', role: 'group', 'aria-label': 'Keys' });
   const grab = h('button', { class: 'grab', onclick: () => turn(!shown.open) }, h('i', {}));
   const tap = async (k) => {
     if (busy()) return;
+    if (fixed) { press(k); return; }
     touched = true;
     try { if (k.run) await invoke(k.run); else for (const chord of k.key.split(' ')) await press(chord); } finally { touched = false; }
   };
@@ -5574,8 +5618,8 @@ function keyPad(which, pages, { press, busy, able = () => true, opened = () => {
     grab.setAttribute('aria-label', shown.open ? 'Hide the keys' : 'Show the keys');
     grab.setAttribute('aria-expanded', String(shown.open));
     pad.hidden = !shown.open;
-    pad.replaceChildren(...pages[shown.page].map((row) => h('div', { class: 'keys' }, ...row.map((k) => h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, onclick: () => tap(k) },
-      h('b', {}, k.key.replace('<left>', '←').replace('<right>', '→')), h('small', {}, k.label))))),
+    pad.replaceChildren(...pages[shown.page].map((row) => h('div', { class: 'keys' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
+      h('b', { class: k.key.includes('<') || k.key.length < 9 ? null : k.key.length > 9 ? 'long' : 'mid' }, k.key.replace('<left>', '←').replace('<right>', '→').replace('<up>', '↑').replace('<down>', '↓')), h('small', {}, k.label)) : h('span', {}))))),
     ...(pages.length > 1 ? [h('button', { class: 'dots', 'aria-label': `More keys, page ${shown.page + 1} of ${pages.length}`, onclick: () => flip(1) }, ...pages.map((p, i) => h('i', { class: i === shown.page ? 'on' : '' })))] : []));
   };
   const turn = (open) => { if (open === shown.open) return; shown.open = open; draw(); opened(open); };
@@ -5583,7 +5627,7 @@ function keyPad(which, pages, { press, busy, able = () => true, opened = () => {
   let from = null;
   const swipe = {
     ontouchstart: (e) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
-    ontouchmove: (e) => { if (from && Math.hypot(e.touches[0].clientX - from.x, e.touches[0].clientY - from.y) > 8 && e.cancelable) e.preventDefault(); },
+    ontouchmove: (e) => { if (!from) return; const x = Math.abs(e.touches[0].clientX - from.x), y = Math.abs(e.touches[0].clientY - from.y); if (Math.hypot(x, y) > 8 && !(fixed && y > x) && e.cancelable) e.preventDefault(); }, // in a sheet of buttons a move up or down scrolls
     ontouchcancel: () => { from = null; },
     ontouchend: (e) => {
       if (!from) return;
@@ -5591,19 +5635,41 @@ function keyPad(which, pages, { press, busy, able = () => true, opened = () => {
       from = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       if (e.cancelable) e.preventDefault(); // the button under the finger is not pressed
-      if (Math.abs(dy) > Math.abs(dx)) turn(dy < 0); else if (shown.open && pages.length > 1) flip(dx < 0 ? 1 : -1);
+      if (Math.abs(dy) > Math.abs(dx)) { if (!fixed) turn(dy < 0); } else if (shown.open && pages.length > 1) flip(dx < 0 ? 1 : -1);
     },
   };
   for (const el of [grab, pad]) for (const [name, fn] of Object.entries(swipe)) el.addEventListener(name.slice(2), fn, { passive: false });
   draw();
-  return { parts: [grab, pad], swipe, open: () => shown.open, draw };
+  return { parts: fixed ? [pad] : [grab, pad], swipe, open: () => shown.open, draw };
+}
+/**
+ * A sheet of buttons in rows of four, each with its key: closes with the `value` of the one tapped, or whose key was typed. `head` goes above the buttons,
+ * `note` is a line under the title; `at` holds the page, for a sheet that comes back.
+ */
+function padSheet(title, pages, { head = null, note = null, able, at = { page: 0 } } = {}) {
+  const table = keysOfPad(pages);
+  const map = createKeymap(table);
+  let off = null;
+  return panel((sheet, close) => {
+    const press = (chord) => {
+      const got = map.press(chord);
+      if (got.kind === 'run') { const it = pages.flat(2).find((x) => x.value === got.command); if (able && !able(it)) beep(); else close(got.command); } else { message(got.echo ?? `${chord} is undefined`, got.kind === 'none'); if (got.kind === 'none') beep(); }
+    };
+    off = sheetKeys({ onTop: () => sheet.isConnected && $('layer').lastElementChild === sheet, table, map, busy: () => false, press, pass: ['Tab'] });
+    at.open = true;
+    sheet.classList.add('pads');
+    put(sheet, h('h2', {}, title), note ? h('p', { class: 'note' }, note) : null, head);
+    const body = sheet.querySelector('.body');
+    if (!body.childElementCount) body.remove();
+    sheet.append(...keyPad(null, pages, { press: (k) => close(k.value), able, fixed: at }).parts); // under what scrolls, so the buttons always show
+  }).then((v) => { off?.(); return v; });
 }
 
 /**
  * The Emacs keys of a full-screen sheet, the agenda's or the Calendar's: `table` has the keys, `map` is the keymap made of it, `press` runs one, and
  * `before` hears each key first. C-u and digits are the argument of the key after them. Returns what stops listening.
  */
-function sheetKeys({ onTop, table, map, busy, press, before = () => {} }) {
+function sheetKeys({ onTop, table, map, busy, press, before = () => {}, pass = [] }) { // `pass`: keys the sheet leaves to the browser
   const take = (typed) => {
     const chord = typed === ' ' ? 'SPC' : typed;
     if (map.pending() === '' && (chord === 'C-u' || /^\d$/.test(chord))) { invoke(chord === 'C-u' ? 'universal-argument' : `argument-${chord}`); return; }
@@ -5613,9 +5679,10 @@ function sheetKeys({ onTop, table, map, busy, press, before = () => {} }) {
     const typed = e.type === 'beforeinput';
     if (!onTop() || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the sheet is not one)
     if (typed) { if (e.target.id !== 'editor') return; e.preventDefault(); e.stopPropagation(); if (e.data?.length === 1 && !busy()) take(chordOf({ key: e.data }) ?? e.data); return; }
-    if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.key === 'Escape') return;
+    if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.key === 'Escape' || pass.includes(e.key)) return;
     if (e.target?.closest?.('button') && ['Enter', ' ', 'Tab'].includes(e.key)) return; // a button that has the focus is pressed
-    const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.key.length === 1 ? e.key : null);
+    const paging = { PageDown: '<next>', PageUp: '<prior>' }[e.key];
+    const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.key.length === 1 ? e.key : table[paging] ? paging : null);
     if (!chord) return;
     before(chord);
     if ((e.ctrlKey || e.metaKey || e.altKey) && map.pending() === '' && chord !== 'C-u' && !Object.keys(table).some((k) => k === chord || k.startsWith(`${chord} `))) return; // the browser's own keys
@@ -5754,8 +5821,8 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${front.limited ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${((f) => (filterActive(f) ? ` ${filterLabel(f)}` : ''))(st.kind === 'blocks' ? withPresets(st.filter, st.command) : st.filter)}`), front.limited ? h('button', { class: 'aonly', 'aria-label': `${front.limited} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${front.limited} only`) : null), nav[1] ?? null),
         Object.assign(h('div', { class: 'abody', onscroll: (ev) => { st.scroll = ev.currentTarget.scrollTop; } }, ...body, ...(st.kind === 'agenda' && st.report ? clockReportRows(scope, view, close) : [])), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         (pane = agendaPane(st, shownFiles, openLink)).el,
-        st.kind === 'agenda' ? h('div', { class: 'abar spans' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         ...pad.parts,
+        st.kind === 'agenda' ? h('div', { class: 'abar spans', ...pad.swipe }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar foot', ...pad.swipe },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, viewsButton(), h('button', { onclick: () => close({ marking: false }) }, 'Done')]
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
@@ -5784,7 +5851,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       back = false;
       if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; if (st.row !== null) showRow(st.row); }); }
       if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true, keepRow: true }); }); }
-    });
+    }, { next: (v) => !(v.quit || v.menu || v.command || v.left || v.jump || v.view?.closeView) });
     keysOff?.();
     front.st = viewState();
     const was = st.row === null ? null : rowsOf[st.row];
@@ -5865,7 +5932,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       return;
     }
   }
-  } finally { frontView = null; }
+  } finally { frontView = null; dropLeaving(); }
 }
 
 /** Opens the heading of an agenda or calendar entry in the view in use; Back returns to `from`. */
@@ -5902,7 +5969,7 @@ async function jumpTo(files, e, from, onText = false) {
 
 // ---- The calendar -----------------------------------------------------------------------------------
 
-const calendarState = { y: null, m: null, day: null, marks: [] };
+const calendarState = { y: null, m: null, day: null, marks: [], dots: { holiday: true, diary: true } };
 const isoOf = (d) => d.toISOString().slice(0, 10);
 
 /** A month to tap, with the year above it: { y, m }, or undefined. */
@@ -5987,13 +6054,14 @@ async function calendarScreen() {
   let files;
   try { files = await agendaSources(false, true); } catch (e) { failure(e); return; }
   placeForWeather(); // the saved forecast, so the diary line shows without the Agenda having been opened
-  const diary = await diaryData();
+  let diary = await diaryData();
   const keymapHere = createKeymap(CALENDAR_KEYS);
   const dateOf = () => { const [yy, mm, dd] = calendarState.day.split('-').map(Number); return { y: yy, m: mm, d: dd }; };
   const { marks } = calendarState;
   const NO_MARK = 'No mark set in this buffer';
   const go = (at) => { calendarState.y = at.y; calendarState.m = at.m; calendarState.day = isoOf(new Date(Date.UTC(at.y, at.m - 1, at.d))); };
   const scroll = (k) => go(scrollDate(dateOf(), k, dayParts(t))); // the chosen day comes along, as the cursor does in Emacs
+  try {
   for (;;) {
     const { y, m } = calendarState;
     placeForSun();
@@ -6010,6 +6078,18 @@ async function calendarScreen() {
         if (got.kind === 'prefix') { message(got.echo); return; }
         if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
         const here = { 'negative-argument': () => invoke(got.command), 'execute-command': () => invoke(got.command), holidays: () => holidaysAround(new Date(`${calendarState.day}T00:00:00Z`)), moon: () => moonAround(new Date(`${calendarState.day}T00:00:00Z`)),
+          'holiday-here': () => message(sayHolidays(dateOf(), hol.get(calendarState.day) ?? [])),
+          'diary-view': () => {
+            const a = argValue(argState); argState = NO_ARG;
+            const n = a === null ? 1 : a.num ?? a.list;
+            if (n < 1) return undefined;
+            if (!diaryFile()) throw new Error('Set the diary file first (Settings, Emacs, Diary)');
+            const first = dateOf();
+            const shown = agenda([], { start: new Date(Date.UTC(first.y, first.m - 1, first.d)), span: n, today: todayDate(), now: null, timeGrid: false, diary });
+            const some = diaryDays(shown.days.map((d) => { const on = dayParts(d.date); return { at: on, holidays: holidayList(on.y, on.m, holidayOpts()).filter((x) => x.y === on.y && x.m === on.m && x.d === on.d).map((x) => x.name), entries: d.entries.filter((e) => e.diary && !e.holiday).map((e) => [e.clock || e.time, e.title].filter(Boolean).join(' ')) }; }));
+            if (some.none) { message(some.none); return undefined; }
+            return showText('Diary', some.text);
+          },
           'say-day-of-year': () => message(sayDayOfYear(dateOf())), 'say-iso-date': () => message(sayIsoDate(dateOf())),
           'count-days': () => { const mark = marks[0]; if (!mark) throw new Error(NO_MARK); const n = daysBetween(mark, dateOf()); message(`Region has ${n} day${n === 1 ? '' : 's'} (inclusive)`); } }[got.command]; // these leave the Calendar as it is
         if (here) { message(''); busy = true; try { await here(); } catch (e) { failure(e); beep(); } finally { busy = false; } return; }
@@ -6020,6 +6100,17 @@ async function calendarScreen() {
         try {
           if (got.command === 'set-mark' && a === null) { marks.unshift(dateOf()); marks.length = Math.min(marks.length, 16); message('Mark set'); return; }
           if (got.command === 'set-mark' || got.command === 'exchange-mark') { const to = (got.command === 'set-mark' ? markPop : markSwap)(marks, dateOf()); if (!to) throw new Error(NO_MARK); close({ to }); return; }
+          if (got.command === 'diary-file' || got.command.startsWith('insert:')) {
+            if (!diaryFile()) { message('Set the diary file first (Settings, Emacs, Diary)', true); return; }
+            const kind = got.command.slice(7);
+            if (got.command === 'diary-file') close({ write: null });
+            else if (promptsBelow()) { const line = await diaryStart(kind, dateOf(), marks[0], a !== null); if (line !== null) close({ write: line }); }
+            else if (await diaryEntryDialog(new Date(`${calendarState.day}T00:00:00Z`), kind, a !== null)) close({ again: true }); // tapped: a sheet asks for the text, and the Calendar stays
+            return;
+          }
+          const dots = { 'mark-holidays': { holiday: true }, 'mark-diary': { diary: true }, unmark: { holiday: false, diary: false } }[got.command];
+          if (dots) { Object.assign(calendarState.dots, dots); if (got.command !== 'unmark') message(`Marking ${dots.holiday ? 'holidays' : 'diary entries'}...done`); close({ redraw: true }); return; }
+          if (got.command === 'redraw') { close({ redraw: true }); return; }
           const answer = await calendarAnswer(got.command); dismissed = false; close({ key: got.command, n: a === null ? 1 : a.num ?? a.list, ...answer }); } catch (e) { failure(e); beep(); } finally { busy = false; }
       };
       keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CALENDAR_KEYS, map: keymapHere, busy: () => busy, press });
@@ -6028,7 +6119,7 @@ async function calendarScreen() {
       const cell = (c) => {
         const iso = `${c.y}-${two(c.m)}-${two(c.d)}`;
         const here = (byDay.get(iso) ?? []).filter((e) => !e.quiet);
-        const marks = [here.some((e) => e.birthday) ? 'birthday' : null, hol.has(iso) || here.some((e) => e.holiday) ? 'holiday' : null, here.some((e) => !e.birthday && !e.holiday) ? 'other' : null].filter(Boolean);
+        const marks = [here.some((e) => e.birthday) ? 'birthday' : null, hol.has(iso) || here.some((e) => e.holiday) ? 'holiday' : null, here.some((e) => !e.birthday && !e.holiday) ? 'other' : null].filter((k) => k && calendarState.dots[k === 'holiday' ? 'holiday' : 'diary']);
         return h('button', { class: `day${c.other ? ' other' : ''}${iso === isoOf(t) ? ' today' : ''}${iso === calendarState.day ? ' on' : ''}`, 'aria-label': dayName(c.y, c.m, c.d), ...(marks.length ? { 'aria-description': marks.join(', ') } : {}), onclick: () => close({ day: iso }) },
           h('span', { class: 'dn' }, String(c.d)), h('span', { class: 'marks' }, ...marks.map((k) => h('i', { class: k }))));
       };
@@ -6048,9 +6139,11 @@ async function calendarScreen() {
           ...(picked.length || holidays.length ? [...holidays, ...picked].map(row) : [h('p', { class: 'aempty' }, 'Nothing on this day')])), sidewaysSwipe((dir) => close({ move: dir }))),
         ...pad.parts,
         h('div', { class: 'abar foot', ...pad.swipe }, h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { onclick: () => close({ today: true }) }, 'Today')));
-    });
+    }, { next: (v) => v.key !== 'quit' && !v.jump && v.write === undefined });
     keysOff?.(); // none when the sheet did not open
     if (!act || act.key === 'quit') return;
+    if (act.write !== undefined) { try { await openDiary(act.write); } catch (e) { failure(e); beep(); } return; }
+    if (act.again) diary = await diaryData();
     if (act.key === 'sun') {
       const o = sunPlace();
       if (o) message(`${dateLabel(dateOf())}: ${sunriseSunset(dateOf(), o)}`);
@@ -6064,6 +6157,7 @@ async function calendarScreen() {
     else if (act.agenda || act.key === 'agenda') { if (sticky()) freshView(); viewTrail = []; agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
     else if (act.jump) { await jumpTo(files, act.jump, 'calendar'); return; }
   }
+  } finally { dropLeaving(); }
 }
 
 
@@ -6117,6 +6211,7 @@ async function contactsScreen(query) {
       };
       keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CONTACT_KEYS, map: keymapHere, busy: () => busy, press });
       const list = h('div', { class: 'abody' });
+      const pad = keyPad('contacts', CONTACT_PAD, { press, busy: () => busy, able: (k) => !k.entry || shown.length > 0 });
       const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name, #tag, email:text', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
       const draw = () => {
         contactState.query = search.value;
@@ -6126,6 +6221,7 @@ async function contactsScreen(query) {
           h('span', { class: 'ctop' }, h('span', { class: 'atitle' }, c.title), c.tags.length ? h('span', { class: 'atags' }, `:${c.tags.join(':')}:`) : null),
           contactDetail(c) ? h('span', { class: 'csub' }, contactDetail(c)) : null)),
         h('p', { class: 'aempty' }, all.length ? `${found.length} of ${all.length} ${all.length === 1 ? 'contact' : 'contacts'}` : 'No contacts in these files'));
+        pad.draw();
       };
       search.addEventListener('input', () => { contactState.row = null; draw(); });
       search.addEventListener('keydown', (e) => {
@@ -6134,7 +6230,7 @@ async function contactsScreen(query) {
         else if (CONTACT_FIELD_KEYS.includes(chord)) { e.preventDefault(); press(chord); }
       });
       put(sheet, h('h2', {}, 'Contacts'), h('div', { class: 'abar' }, h('button', { onclick: () => close({ add: true }) }, '+ New')),
-        h('div', { class: 'abar' }, search), list);
+        h('div', { class: 'abar' }, search), list, ...pad.parts);
       draw();
       if (contactState.row !== null) mark(Math.min(contactState.row, shown.length - 1));
     });
@@ -7160,7 +7256,6 @@ async function offlineDialog() {
 
 // ---- Table formulas -----------------------------------------------------------------------------
 
-const formulaCount = (text, line) => { const n = tblcmd.formulasOf(text, line)?.length ?? 0; return n === 0 ? '' : `${n} formula${n === 1 ? '' : 's'}`; };
 
 /** The table line (or #+TBLFM: line) the cursor is on, or null. */
 const formulaHere = () => {
@@ -7429,6 +7524,7 @@ async function editCell(line, j) {
 
 /** What a tap on a cell of a table in the Document view opens. */
 async function cellSheet(line, j) {
+  const page = { page: 0 };
   for (;;) {
     const b = currentBuffer();
     const v = table.tableView(b.text, line);
@@ -7438,13 +7534,7 @@ async function cellSheet(line, j) {
     const value = row.cells[j] ?? '';
     const at = () => table.cellCol(currentBuffer().text, line, j);
     const run = (fn) => tableEditAt(line, at(), fn, { place: false });
-    const what = await colSheet(`${columnName(j)}${rowNo}${value ? ` · ${value}` : ''}`, [
-      [{ group: 'Cell', items: [['Edit cell', 'edit'], ['Blank field', 'blank'], ['Copy down', 'copy-down'], ['Field info', 'field-info']] },
-        { group: 'Cells', items: [['Copy cells', 'copy-cells'], ['Cut cells', 'cut-cells'], ['Paste cells', 'paste-cells']] },
-        { group: 'Table', items: [['Import text', 'import'], ['Export', 'export'], ['Transpose', 'transpose']] }],
-      [{ group: 'Structure', items: [['Row', 'row', '▾'], ['Column', 'column', '▾'], ['Sort', 'sort', '▾']] },
-        { group: 'Calculate', items: [['Recalculate', 'recalculate', '▾'], ['Sum column', 'sum'], ['Formulas', 'formulas', formulaCount(b.text, line)], ['Debug formulas', 'debug', formulaDebug ? 'on' : 'off'], ['Recalc mark', 'mark'], ['Plot', 'plot']] }],
-    ]);
+    const what = await padSheet(`${columnName(j)}${rowNo}${value ? ` · ${value}` : ''}`, cellPad({ formulas: tblcmd.formulasOf(b.text, line)?.length || null, debug: formulaDebug }), { at: page });
     if (what === undefined) return;
     if (what === 'recalculate') { if (await recalculateSheet(line, at(), 'outline')) return; continue; }
     if (what === 'plot') { await plotTable(line); if (dismissed) return; continue; }
@@ -7454,11 +7544,14 @@ async function cellSheet(line, j) {
       import: 'table-import', transpose: 'table-transpose', sum: 'table-sum', debug: 'table-toggle-debug', mark: 'table-rotate-recalc-marks' };
     if (direct[what]) { await withFocus({ line, col: at() }, () => COMMANDS[direct[what]]()); if (what === 'field-info' || what === 'debug') continue; return; }
     if (what === 'edit') { await editCell(line, j); continue; }
+    const change = {
+      'row-above': (t, l, c) => table.insertRow(t, l, c), 'row-below': (t, l, c) => table.insertRow(t, l, c, true), 'row-up': (t, l, c) => table.moveRow(t, l, c, -1), 'row-down': (t, l, c) => table.moveRow(t, l, c, 1),
+      rule: (t, l, c) => table.insertHline(t, l, c), 'row-delete': table.deleteRow,
+      'column-left': table.insertColumn, 'column-right': (t, l, c) => { const a = table.insertColumn(t, l, c); return table.moveColumn(a.text, l, table.cellCol(a.text, l, j), 1); },
+      'column-back': (t, l, c) => table.moveColumn(t, l, c, -1), 'column-on': (t, l, c) => table.moveColumn(t, l, c, 1), 'column-delete': table.deleteColumn,
+    }[what];
+    if (change) { run(change); return; }
     const sub = {
-      row: ['Row', [['Insert above', (t, l, c) => table.insertRow(t, l, c)], ['Insert below', (t, l, c) => table.insertRow(t, l, c, true)], ['Move up', (t, l, c) => table.moveRow(t, l, c, -1)], ['Move down', (t, l, c) => table.moveRow(t, l, c, 1)],
-        ['Add rule below', (t, l, c) => table.insertHline(t, l, c)], ['Delete', table.deleteRow]]],
-      column: ['Column', [['Insert left', table.insertColumn], ['Insert right', (t, l, c) => { const a = table.insertColumn(t, l, c); return table.moveColumn(a.text, l, table.cellCol(a.text, l, j), 1); }],
-        ['Move left', (t, l, c) => table.moveColumn(t, l, c, -1)], ['Move right', (t, l, c) => table.moveColumn(t, l, c, 1)], ['Delete', table.deleteColumn]]],
       sort: ['Sort', [['Alphabetic', 'a'], ['Alphabetic, reversed', 'A'], ['Numeric', 'n'], ['Numeric, reversed', 'N'], ['Time', 't'], ['Time, reversed', 'T']].map(([l, k]) => [l, (t, ln, c) => table.sortRows(t, ln, c, k)]).concat([['With a function', 'f'], ['With a function, reversed', 'F']])],
     }[what];
     const pick = await choose(sub[0], sub[1].map(([label], i) => ({ label, value: i })));
@@ -7614,11 +7707,11 @@ async function eachInRegion(run, { first = false } = {}) {
   return true;
 }
 
-async function todoStep(dir, { ring = false, shift = false, target = undefined } = {}) {
+async function todoStep(dir, { ring = false, shift = false, target = undefined, set = 'next' } = {}) {
   const a = arg;
   // S-LEFT and S-RIGHT on a list bullet change the list's bullet
   if (!ring && a?.num !== undefined && a.num < 0 && givenArg.digits !== '-') { message(`Prefix argument ${a.num} not supported`, true); beep(); return; }
-  if (!shift && await eachInRegion(() => todoStep(dir, { ring, target }))) return;
+  if (!shift && await eachInRegion(() => todoStep(dir, { ring, target, set }))) return;
   if (shift && viewMode() === 'text' && !sheetFocus && !a) { const p = listPoint(); if (lists.onItemLine(currentBuffer().text, p.line)) { listEdit((t, l, c) => lists.ctrlCMinus(t, l, c, { which: dir < 0 ? 'previous' : undefined })); return; } }
   if (!ring && target === undefined && fastTodoOn() && (!a || a.list === 4)) { // keywords with letters, as in #+TODO: TODO(t) | DONE(d): the letter picks the state
     const hd = enclosingHead();
@@ -7639,13 +7732,13 @@ async function todoStep(dir, { ring = false, shift = false, target = undefined }
       const t = currentBuffer().text;
       const before = analyze(t);
       const from = before.heads.find((x) => x.line === hd.line)?.todo ?? null;
-      const refused = blockedChange(t, hd.line, from, cycleTodo(t, hd.line, dir, tagsColumn(), targetFor(todoContext(a, ring, shift, target), before.todo, from, dir)).state);
+      const refused = blockedChange(t, hd.line, from, cycleTodo(t, hd.line, dir, tagsColumn(), targetFor({ ...todoContext(a, ring, shift, target), set }, before.todo, from, dir)).state);
       if (refused) { message(refused); return; }
     }
   }
   let note;
   let kwNote;
-    const ctx = todoContext(a, ring, shift, target);
+    const ctx = { ...todoContext(a, ring, shift, target), set };
   {
     const hd = enclosingHead();
     const need = hd ? notesNeeded(currentBuffer().text, hd.line, dir, ctx) : { first: null, kw: null };
@@ -8862,6 +8955,8 @@ const COMMANDS = {
   'insert-heading': () => { insertHeadingCommand({ a: arg?.list >= 16 ? 16 : 4 }); },
   'insert-todo-heading-respect': () => { insertHeadingCommand({ a: arg?.list >= 16 ? 16 : 4, todo: true }); },
   'todo': () => todoStep(1),
+  'todo-nextset': () => { arg = { list: 16 }; return todoStep(1); },
+  'todo-previousset': () => { arg = { list: 16 }; return todoStep(1, { set: 'previous' }); },
   'todo-next': () => shiftDayOrTodo(1),
   'todo-previous': () => shiftDayOrTodo(-1),
   'priority-up': () => shiftOrPriority(-1),
@@ -11045,12 +11140,12 @@ async function lineSheet(line) {
   const dyn = dynamicBlocks(t).find((x) => line >= x.line && line <= x.end);
   const edit = { label: 'Edit entry', value: 'edit' };
   let title; let items;
-  if (blk) { title = `Source block${blk.lang ? ` · ${blk.lang}` : ''}`; items = [{ label: 'Run block', value: 'run' }, { label: 'Edit code', value: 'code' }, { label: 'Remove result', value: 'remove' }, edit]; }
-  else if (srcCallAt(t, line)) { title = 'Call'; items = [{ label: 'Run call', value: 'run' }, edit]; }
-  else if (/^[ \t]*CLOCK:/.test(text) && updateClockLine(t, line)) { title = 'Clock line'; items = [{ label: 'Update time', value: 'clock' }, edit]; }
-  else if (/^[ \t]*#\+results(?:\[[0-9a-f]+\])?:/i.test(text)) { title = 'Results'; items = [{ label: 'Remove result', value: 'remove' }, edit]; }
-  else if (dyn) { title = `Dynamic block · ${dyn.name ?? ''}`.replace(/ · $/, ''); items = [{ label: 'Update block', value: 'update' }, edit]; }
-  else if (/^[ \t]*#\+TBLFM:/i.test(text) && tblcmd.formulaLines(t, line)) { title = 'Table formulas'; items = [{ label: 'Recalculate table', value: 'recalc' }, edit]; }
+  if (blk) { title = `Source block${blk.lang ? ` · ${blk.lang}` : ''}`; items = LINE_PADS.block; }
+  else if (srcCallAt(t, line)) { title = 'Call'; items = LINE_PADS.call; }
+  else if (/^[ \t]*CLOCK:/.test(text) && updateClockLine(t, line)) { title = 'Clock line'; items = LINE_PADS.clock; }
+  else if (/^[ \t]*#\+results(?:\[[0-9a-f]+\])?:/i.test(text)) { title = 'Results'; items = LINE_PADS.results; }
+  else if (dyn) { title = `Dynamic block · ${dyn.name ?? ''}`.replace(/ · $/, ''); items = LINE_PADS.dynamic; }
+  else if (/^[ \t]*#\+TBLFM:/i.test(text) && tblcmd.formulaLines(t, line)) { title = 'Table formulas'; items = LINE_PADS.formulas; }
   else {
     // a timestamp or a footnote in the text: change the date, or go to the other end of the footnote
     const at = lineOffset(t, line);
@@ -11060,7 +11155,7 @@ async function lineSheet(line) {
     title = stamps.length ? 'Timestamp' : 'Footnote';
     items = [...stamps.map((m) => ({ label: `Change ${m[0]}`, value: `stamp:${m.index}` })), ...notes.map((m) => ({ label: `Go to ${/^\[fn:/.test(text) && m.index === 0 ? 'the reference of' : ''} ${m[0]}`.replace('  ', ' '), value: `note:${m.index}` })), edit];
   }
-  const pick = await choose(title, items);
+  const pick = await (Array.isArray(items[0]) ? padSheet(title, items) : choose(title, items));
   if (pick === undefined || pick === 'edit') return pick;
   if (pick === 'clock') { runEdit((x) => updateClockLine(x, line)); return pick; }
   if (pick.startsWith('stamp:')) { await changeStampAt(line, Number(pick.slice(6))); return pick; }
@@ -11111,26 +11206,18 @@ async function headingActions(line) {
     { value: 'tags', label: 'Tags', now: hd.tags.length ? `:${hd.tags.join(':')}:` : null, set: 'Tags' },
     { value: 'effort', label: 'Effort', now: effort, set: 'Effort' },
   ];
-  const what = await panel((sheet, close) => {
-    put(sheet,
-      h('h2', {}, hd.title || '(empty heading)'),
-      h('div', { class: 'chips set' }, [
-        ...fields.filter((f) => f.now).map((f) => h('button', { class: f.value === 'schedule' || f.value === 'deadline' ? 'chip date' : 'chip', onclick: () => close(f.value) }, h('small', {}, f.label), h('span', {}, f.now))),
-        hd.tags.includes('ATTACH') ? h('button', { class: 'chip', onclick: () => close('attach-folder') }, h('small', {}, 'Attach'), attachCount ?? 'files') : null,
-        h('button', { class: 'chip add', onclick: () => close('add') }, '+ Add'),
-      ]),
-      h('div', { class: 'cols2' }, ...[
-        [{ group: 'Text', items: [['Edit title', 'edit'], ['Edit entry', 'body'], ['Add note', 'note']] },
-          { group: 'Attach', items: [['Attach a file', 'attach-file'], ['Folder', 'attach-folder', attachCount], ['More…', 'attach-menu', '▾']] },
-          { group: `Subtree · ${subtreeSize}`, items: [['Cut', 'cut-subtree'], ['Copy', 'copy-subtree'], pending ? ['Paste after', 'paste-after', pending] : null, ['Refile', 'refile-menu', '▾'], ['Archive', 'archive-menu', '▾']] }],
-        [{ group: 'Insert', items: [['Heading below', 'insert'], ['TODO heading', 'insert-todo'], ['Heading ↔ text', 'heading-text']] },
-          { group: 'Clock', items: [['Clock in', 'clock-in'], ['Clock out', 'clock-out'], ['Cancel clock', 'clock-cancel']] },
-          { group: 'Move', items: [['Promote', 'promote-subtree'], ['Demote', 'demote-subtree'], ['Move up', 'move-up'], ['Move down', 'move-down']] }],
-      ].map((groups) => h('div', { class: 'col' }, ...groups.flatMap((g) => [h('div', { class: 'group' }, g.group),
-        ...g.items.filter(Boolean).map(([l, v, m]) => h('button', { class: 'item', onclick: () => close(v) }, h('span', {}, l), m ? h('span', { class: 'meta' }, m) : null))])))),
-      h('p', { class: 'note' }, 'Tap a chip to change it. + Add lists what is not set.'),
-    );
+  let chosen = null; // a chip: it is above the buttons and closes the sheet with its own value
+  const chip = (value, attrs, ...kids) => h('button', { ...attrs, onclick: (e) => { chosen = value; e.currentTarget.closest('.sheet').closeSheet(); } }, ...kids);
+  const picked = await padSheet(hd.title || '(empty heading)', HEADING_PAD, {
+    note: `${subtreeSize}${pending ? ` · Paste adds ${pending}` : ''}`,
+    able: (k) => k.value !== 'paste-after' || pending !== null,
+    head: h('div', { class: 'chips set' }, [
+      ...fields.filter((f) => f.now).map((f) => chip(f.value, { class: f.value === 'schedule' || f.value === 'deadline' ? 'chip date' : 'chip' }, h('small', {}, f.label), h('span', {}, f.now))),
+      hd.tags.includes('ATTACH') ? chip('attach-folder', { class: 'chip' }, h('small', {}, 'Attach'), attachCount ?? 'files') : null,
+      chip('add', { class: 'chip add' }, '+ Add'),
+    ]),
   });
+  const what = chosen ?? picked;
   if (what === 'add') {
     const unset = fields.filter((f) => !f.now).map((f) => [f.set, f.value]);
     const more = await colSheet('Add', [[{ items: [...unset, ['Note', 'note']] }], [{ items: [['Property', 'property'], ['Delete property', 'delete-property'], ['Timestamp', 'timestamp']] }]]);
@@ -11140,8 +11227,7 @@ async function headingActions(line) {
   return headingDo(what, hd, line, next);
 }
 
-async function headingDo(what0, hd, line, next) {
-  let what = what0;
+async function headingDo(what, hd, line, next) {
   const b = currentBuffer();
   const run = {
     promote: () => (t, l) => changeLevel(t, l, -1, false), demote: () => (t, l) => changeLevel(t, l, 1, false),
@@ -11149,8 +11235,6 @@ async function headingDo(what0, hd, line, next) {
     'move-up': () => (t, l) => moveSubtree(t, l, -1), 'move-down': () => (t, l) => moveSubtree(t, l, 1),
   };
   if (what === undefined) return;
-  if (what === 'refile-menu') { what = await colSheet('Refile', [[{ items: [['Refile', 'refile'], ['Refile copy', 'refile-copy']] }]]); if (what === undefined) return; }
-  if (what === 'archive-menu') { what = await colSheet('Archive', [[{ items: [['Archive', 'archive'], ['To sibling', 'archive-sibling'], ['ARCHIVE tag', 'archive-tag']] }]]); if (what === undefined) return; }
   if (what === 'todo') await withFocus({ line }, () => todoStep(1));
   else if (run[what]) runEdit((t) => run[what]()(t, line));
   else if (what === 'tags') await setTagsDialog(line);
@@ -11245,11 +11329,7 @@ async function itemSheet(line) {
   const m = /^(\s*(?:[-+*]|\d+[.)])\s+(?:\[[ X-]\]\s+)?)(.*)$/.exec(b.text.split('\n')[line] ?? '');
   if (!m) return;
   const cookie = /\[(?:\d*\/\d*|\d*%)\]/.exec(b.text.split('\n')[line]);
-  const what = await colSheet(m[2].slice(0, 40) || '(empty item)', [
-    [{ group: 'Item', items: [['Edit item', 'edit'], ['New item below', 'new'], ['With checkbox', 'new-box'], ['Toggle checkbox', 'box'], cookie ? ['Update cookie', 'cookie'] : null, ['Item ↔ heading', 'heading']] },
-      { group: 'List', items: [['Change bullet', 'bullet'], ['Sort', 'sort', '▾'], ['Repair numbers', 'repair']] }],
-    [{ group: 'Move', items: [['Move up', 'up'], ['Move down', 'down'], ['Outdent', 'out'], ['Indent', 'in'], ['Outdent with sublist', 'out-all'], ['Indent with sublist', 'in-all']] }],
-  ]);
+  const what = await padSheet(m[2].slice(0, 40) || '(empty item)', itemPad(cookie !== null));
   if (what === undefined) return;
   const direct = { up: (t) => moveItem(t, line, -1), down: (t) => moveItem(t, line, 1), out: (t) => indentItem(t, line, -1, false), in: (t) => indentItem(t, line, 1, false), 'out-all': (t) => indentItem(t, line, -1, true), 'in-all': (t) => indentItem(t, line, 1, true),
     box: (t) => lists.boxCommand(t, line, 0, { list: 4 }), cookie: (t) => updateCookieAt(t, line, cookie.index + 1) };
@@ -11285,7 +11365,7 @@ async function itemSheet(line) {
 async function pickHeading() {
   return choose('Which heading?', cur.a.heads.map((x) => ({ label: `${'*'.repeat(x.level)} ${x.title || '(empty heading)'}`, value: x.line })));
 }
-const HEADING_NAMES = ['org-inc-effort', 'org-agenda-set-restriction-lock', 'org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
+const HEADING_NAMES = ['org-shiftcontrolright', 'org-shiftcontrolleft', 'org-inc-effort', 'org-agenda-set-restriction-lock', 'org-cycle', 'org-todo', 'org-shiftright', 'org-shiftleft', 'org-schedule', 'org-deadline', 'org-priority', 'org-priority-up', 'org-priority-down', 'org-set-tags-command', 'org-set-property', 'org-metaleft', 'org-metaright',
   'org-shiftmetaleft', 'org-shiftmetaright', 'org-metaup', 'org-metadown', 'org-insert-heading-respect-content', 'org-insert-todo-heading-respect-content', 'org-mark-subtree', 'org-clone-subtree-with-time-shift', 'org-cut-subtree', 'org-copy-subtree', 'org-narrow-to-subtree', 'org-paste-subtree', 'org-set-effort', 'org-archive-subtree', 'org-clock-in', 'org-encrypt-entry', 'org-decrypt-entry',
   'org-timer-set-timer', 'org-toggle-comment', 'org-reset-checkbox-state-subtree', 'org-insert-property-drawer', 'org-force-cycle-archived',
   'org-add-note', 'org-delete-property', 'org-archive-to-archive-sibling', 'org-toggle-archive-tag', 'org-refile-copy',
@@ -12453,6 +12533,7 @@ editor.addEventListener('keydown', (e) => {
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === undefined) return;
   if (chord === 'RET' && keymap.pending() === '' && editor.value[editor.selectionStart] === '\n') return; // at the end of the line RET stays a newline
   if (shiftSelectRefused(chord)) { e.preventDefault(); return; }
+  if (/^C-S-<(left|right)>$/.test(chord) && kindAtCursor().kind !== 'heading') return; // off a heading they select by words
   if (HEADING_ONLY.has(chord) && !shiftArrowActs(chord)) return; // elsewhere the arrows select, as usual
   if ((chord === 'C-c' || chord === 'C-x' || (chord === 'C-v' && kmacro.chain !== 'view')) && keymap.pending() === '') return; // after C-x C-k C-v, C-v shows the macro before; else a keyboard's own C-c, C-x and C-v stay copy, cut and paste; the prefixes come from god-mode
   // DEL deletes an active region; with an argument it deletes that many characters; in a headline it keeps the tags aligned. Elsewhere the text area deletes as it always did.

@@ -23,7 +23,7 @@ With f the sort asks for a function that extracts each key and one that compares
 C-c | asks for a size such as 3x4 and makes an empty table. With text selected, C-c | turns each line into a row, split at tabs, commas or runs of spaces.
 
 * Formulas: a column
-A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Document view tap a cell, then Recalculate.
+A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Document view tap a cell, the dots, then recalculate.
 | Item   | Qty | Price | Total |
 |--------+-----+-------+-------|
 | Coffee |   2 |  9.50 |       |
@@ -42,7 +42,7 @@ A field formula sets one cell: @5$4 is row 5, column 4. vsum adds a range, and @
 #+TBLFM: @>$2=vsum(@I..@II)
 
 * Recalculate: this row, the table, until stable
-C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Document view: tap a cell, Recalculate, then pick one.
+C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Document view: tap a cell, the dots, recalculate, then pick one.
 | a | b | c |
 |---+---+---|
 | 1 |   |   |

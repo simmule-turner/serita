@@ -554,7 +554,8 @@ sup.em-script { top: -0.3em; }
 #godcard .k { font-family: monospace; font-weight: 600; flex: none; }
 #godcard .c { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #godbtn { position: absolute; right: 10px; bottom: 56px; z-index: 6; height: 36px; min-height: 36px; width: 36px; min-width: 36px; padding: 0; font-size: 18px; background: var(--bar); }
-main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
+main:has(#infopane:not([hidden])) #godbtn { bottom: 146px; } /* above the handle of the keys, or above the keys */
+main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px; }
 #godinput { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 #godpad[hidden] { display: none; }
 #godpad { position: fixed; z-index: 7; width: 272px; height: 146px; }
@@ -734,28 +735,40 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #layer .sheet.agenda .abar { margin: 0 20px; }
 #layer .sheet.agenda .abody ~ .abar, #layer .sheet.calendar .abody ~ .abar { border-bottom: 0; border-top: 0.5px solid var(--line); }
 #layer .sheet.agenda .abar button, #layer .sheet.calendar .abar button { padding: 0 8px; white-space: nowrap; }
-/* The keys under the agenda and the Calendar, which the handle above the bottom row slides out */
-#layer .sheet button.grab { flex: none; display: flex; align-items: center; justify-content: center; min-height: 30px; height: 30px; padding: 0; border: 0; border-top: 0.5px solid var(--line); border-radius: 0; background: transparent; }
-.sheet .grab i { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.6; }
-#layer .sheet .abody ~ .abar.foot { border-top: 0; min-height: 57px; padding-top: 0; }
+/* The keys under the agenda, the Calendar, the contacts and an Info page, which the handle above the bottom row slides out */
+:is(#layer .sheet, .info) button.grab { flex: none; display: flex; align-items: center; justify-content: center; min-height: 30px; height: 30px; padding: 0; border: 0; border-top: 0.5px solid var(--line); border-radius: 0; background: transparent; }
+:is(.sheet, .info) .grab i { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.6; }
+#layer .sheet .abody ~ .abar:is(.foot, .spans) { border-top: 0; min-height: 57px; padding-top: 0; }
 #layer .sheet.agenda .grab, #layer .sheet.agenda .keypad { margin: 0 20px; }
-#layer .sheet .grab, #layer .sheet .keypad, #layer .sheet .keypad *, #layer .sheet .abar.foot, #layer .sheet .abar.foot * { touch-action: none; }
-.sheet .keypad { flex: none; display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; }
-.sheet .keypad[hidden] { display: none; }
-.sheet .keypad .keys { display: flex; gap: 7px; }
-#layer .sheet .keypad .keys button { flex: 1 1 0; min-width: 0; height: 52px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bar); color: var(--fg); white-space: nowrap; overflow: hidden; }
-.sheet .keypad b { font-size: 17px; font-weight: 700; line-height: 1.1; }
-.sheet .keypad small { font-size: 12.5px; line-height: 1.15; }
-#layer .sheet .keypad .dots { align-self: center; display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 30px; height: 30px; width: 88px; margin: -7px 0 -13px; padding: 0; border: 0; background: transparent; }
-.sheet .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.35; }
-.sheet .dots i.on { opacity: 1; }
+:is(#layer .sheet, .info) .grab, :is(#layer .sheet, .info) .keypad, :is(#layer .sheet, .info) .keypad *, #layer .sheet .abar:is(.foot, .spans), #layer .sheet .abar:is(.foot, .spans) * { touch-action: none; }
+:is(.sheet, .info) .keypad { flex: none; display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; }
+:is(.sheet, .info) .keypad[hidden] { display: none; }
+:is(.sheet, .info) .keypad .keys { display: flex; gap: 7px; }
+:is(#layer .sheet, .info) .keypad .keys button { flex: 1 1 0; min-width: 0; height: 52px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bar); color: var(--fg); white-space: nowrap; overflow: hidden; }
+:is(.sheet, .info) .keypad b { font-size: 17px; font-weight: 700; line-height: 1.1; }
+:is(.sheet, .info) .keypad small { font-size: 12.5px; line-height: 1.15; }
+:is(#layer .sheet, .info) .keypad .dots { align-self: center; display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 30px; height: 30px; width: 88px; margin: -7px 0 -13px; padding: 0; border: 0; background: transparent; }
+:is(.sheet, .info) .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.35; }
+:is(.sheet, .info) .dots i.on { opacity: 1; }
 #layer .sheet.keysopen .abar.spans { display: none; }
+:is(#layer .sheet, .info) .keypad b.mid { font-size: 15px; }
+:is(#layer .sheet, .info) .keypad b.long { font-size: 12px; letter-spacing: -0.2px; }
+#layer .info .grab, #layer .info .keypad, .info .keypad { margin: 0 14px; }
+/* A sheet of such buttons for a heading, a list item, a table cell or a block */
+.sheet.pads > .body { gap: 12px; }
+.sheet.pads .note { margin: 0; padding: 0; border: 0; text-align: left; }
+#layer .sheet.pads .keypad .dots { margin: -4px 0 -8px; }
+:is(.sheet, .info) .keypad .keys span { flex: 1 1 0; box-sizing: border-box; border: 1px solid transparent; }
+#layer .sheet.pads .keypad, #layer .sheet.pads .keypad * { touch-action: pan-y; }
+@media (max-height: 480px) { :is(#layer .sheet, .info) .keypad .keys button { flex-direction: row; gap: 6px; height: 34px; } .info:has(.keypad:not([hidden])) .ifoot { display: none; } main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 216px; }
+  .sheet.pads { overflow: auto; } .sheet.pads > .body { flex: none; overflow: visible; } } /* a phone on its side: all of it scrolls */
+.sheet.pads .keypad { padding-bottom: 0; }
 .sheet .yearrow { display: flex; align-items: center; gap: 8px; }
 .sheet .yearrow button { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
 .sheet .yearrow .myear { flex: 1; text-align: center; font-size: 18px; }
 .sheet .months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .sheet .months button { height: 44px; padding: 0; justify-content: center; text-align: center; }
-@media (max-width: 389px) { #layer .sheet .keypad b { font-size: 15px; } .sheet .keypad small { font-size: 11.5px; } }
+@media (max-width: 389px) { :is(#layer .sheet, .info) .keypad b { font-size: 15px; } :is(#layer .sheet, .info) .keypad b.mid { font-size: 12px; } :is(#layer .sheet, .info) .keypad b.long { font-size: 10.5px; } :is(.sheet, .info) .keypad small { font-size: 11.5px; } }
 @media (max-width: 389px) { #layer .sheet.agenda .abar { gap: 6px; } #layer .sheet.agenda .abar button { padding: 0 6px; } }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
 #findbar .field > .away { opacity: 0; } /* out of sight behind the list of keys, but it keeps the focus */

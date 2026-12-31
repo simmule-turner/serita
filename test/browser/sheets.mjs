@@ -1,4 +1,4 @@
-// The Document view's heading, table-cell and list sheets: the same commands as the Emacs view, in two columns.
+// The Document view's heading, table-cell and list sheets: the same commands as the Emacs view, on buttons in rows of four.
 import { start } from './harness.mjs';
 
 const { base, browser, close } = await start();
@@ -18,14 +18,14 @@ await page.fill('#editor', '* TODO One\n- first\n- second\n\n| a | b |\n|---+---
 await view('Document');
 
 await page.locator('.ol-head .title').first().click();
-ok(await sheet.locator('.cols2 .col').count() === 2, 'the heading sheet has two columns');
+ok(await sheet.locator('.keypad .keys').count() === 3, 'the heading sheet has three rows of buttons');
 const touch = await page.evaluate(() => [document.querySelector('#layer .scrim'), document.querySelector('#layer .sheet'), document.querySelector('#layer .sheet button'), document.querySelector('#layer .sheet .body') ?? document.querySelector('#layer .sheet')].map((e) => getComputedStyle(e).touchAction));
 ok(touch.every((t) => t === 'pan-x pan-y'), `a panel and its scrim do not pinch-zoom (${touch.join(', ')})`);
-for (const n of ['Add note', 'TODO heading', 'Heading ↔ text', 'Clock in', 'Clock out', 'Cancel clock', 'Cut', 'Copy', 'Refile', 'Archive', 'Promote', 'Demote', 'Move up', 'Move down']) ok(await item(n).count() === 1, `heading sheet has ${n}`);
-ok(await sheet.locator('.cols2 .col').nth(1).locator('.group').allTextContents().then((g) => g.join(',') === 'Insert,Clock,Move'), 'the right column holds Insert, Clock and Move');
-await item('Archive').click();
+for (const n of ['Add note', 'TODO heading', 'Heading ↔ text', 'Clock in', 'Clock out', 'Cancel clock']) ok(await item(n).count() === 1, `heading sheet has ${n}`);
+await sheet.locator('.dots').click();
+for (const n of ['Cut', 'Copy', 'Refile copy', 'Archive', 'Promote', 'Demote', 'Move up', 'Move down']) ok(await item(n).count() === 1, `heading sheet has ${n}`);
 await item('ARCHIVE tag').click();
-ok(/^\* TODO One\s+:ARCHIVE:/m.test(await text()), 'Archive, ARCHIVE tag tags the heading');
+ok(/^\* TODO One\s+:ARCHIVE:/m.test(await text()), 'ARCHIVE tag tags the heading');
 ok(await page.locator('.cell').count() === 0, 'and hides the subtree, as Emacs does');
 
 await page.locator('.ol-head .title').first().click();
@@ -39,7 +39,10 @@ await view('Document');
 if (await page.locator('.cell').count() === 0) await page.locator('.ol-head .chev').first().click();
 
 await page.locator('.cell', { hasText: '1' }).first().click();
-for (const n of ['Blank field', 'Copy down', 'Field info', 'Copy cells', 'Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
+for (const n of ['Blank field', 'Copy down', 'Field info']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
+await sheet.locator('.dots').click();
+for (const n of ['Copy cells', 'Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
+await sheet.locator('.dots').click();
 await item('Blank field').click();
 ok(/\|\s*\|\s*2\s*\|/.test(await text()), 'Blank field clears the cell');
 

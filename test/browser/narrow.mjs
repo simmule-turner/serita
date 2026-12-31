@@ -35,8 +35,8 @@ ok(of('Scheduled').t === 'Scheduled<2026-12-27 Sun 9:00-11:30 +1w>' && (await cu
 ok(chips.every((c) => c.h <= 50), `every button is two lines (${chips.map((c) => c.h).join(' ')})`);
 await shut();
 
-await page.locator('.ol-table td button.cell').first().click(); await sheet.locator('.cols2').waitFor();
-ok((await cut('.item .meta')).length === 0, `the table sheet's values are whole ${await cut('.item .meta')}`);
+await page.locator('.ol-table td button.cell').first().click(); await sheet.locator('.keypad').waitFor();
+ok((await cut('.keypad :is(b, small)')).length === 0, `the table sheet's buttons are whole ${await cut('.keypad :is(b, small)')}`);
 await shut();
 await page.click('#btn-commands'); await sheet.locator('.item').first().waitFor();
 ok((await cut('.item > span')).length === 0, `every command shows its label, its Emacs name and its key ${(await cut('.item > span')).slice(0, 3)}`);

@@ -126,6 +126,7 @@ Keys that set what a heading says about itself.
 
 - C-c C-t :: changes the TODO state, from the heading or anywhere in its body.
 - S-right, S-left :: go to the next or previous state of any keyword set.
+- C-S-right, C-S-left (org-shiftcontrolright, org-shiftcontrolleft) :: go to the first keyword of the next or previous set, for a file with several ~#+TODO:~ lines. Off a heading they select text by words.
 - S-up, S-down :: raise or lower the priority of the heading. A heading with none gets the default (B) first; stepping past an end removes it. C-c , asks for it: A, B, C (or the range Settings, Emacs, Highest priority and Lowest priority set), or SPC to remove.
 - C-c C-x p :: sets a property: asks for the name, then the value. The drawer is created when needed and starts folded. Before the first heading it sets a property of the whole file. M-x org-delete-property removes one; M-x org-insert-property-drawer adds an empty drawer.
 - S-right, S-left on a property line :: set the next or previous value that the property's =_ALL= line allows, for example =:Size_ALL: small medium large=.
@@ -383,6 +384,8 @@ Folding is the same in the Document and Emacs views.
 
 * Dates, states and priorities
 - org-todo :: changes the TODO keyword of the heading, with a menu of the keywords. With C-u it asks for a note about the change.
+- org-shiftcontrolright :: C-S-right goes to the first keyword of the next set of TODO keywords.
+- org-shiftcontrolleft :: C-S-left goes to the first keyword of the set before.
 - org-shiftright :: moves to the next TODO keyword, or to the next date or option where the cursor is on one.
 - org-shiftleft :: moves to the previous TODO keyword, or to the previous date or option.
 - org-schedule :: sets the SCHEDULED date of the entry.
@@ -542,7 +545,7 @@ Commands for a table act on the table at the cursor. In the Document view, tap a
 - org-agenda-file-to-front :: adds the file to the agenda files, at the front.
 - org-remove-file :: removes the file from the agenda files.
 - org-cycle-agenda-files :: C-' and C-, visit the next file on the agenda files list, or the first one when the current buffer is not on it or is the last.
-- calendar :: shows a month, with the holidays and diary entries marked. C-f, C-b, C-n, C-p, M-}, M-{, C-x ] and C-x [ move by a day, a week, a month and a year; > and < scroll; g d asks for a date and o for a month; ~.~ is today, S the sun times, q goes back.
+- calendar :: shows a month, with the holidays and diary entries marked. C-f, C-b, C-n, C-p, M-}, M-{, C-x ] and C-x [ move by a day, a week, a month and a year; > and < scroll; g d asks for a date and o for a month; ~.~ is today, S the sun times, h the holidays of the day, d its diary entries, q goes back. x and m mark the holidays and the diary entries, and u takes the marks away. i and d, w, m, y, a, b or c begins an entry at the end of the diary file (C-u first: one that is not marked), and s opens that file.
 - sunrise-sunset :: shows the times of sunrise and sunset for today at your latitude and longitude.
 - calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month the Calendar was last at, or of this month when it has not been open. To choose one: M-x calendar, o, a month such as March 2027, then M-x and this command; on a phone, month… and sun month in the keys that slide up from the bottom of the Calendar.
 - org-weather-refresh :: fetches the weather forecast again.

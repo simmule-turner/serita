@@ -38,7 +38,7 @@ await view('Document');
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Dx'), 'the edit is in the document the Document view shows');
 
 await page.locator('.ol-head .title').first().click();
-ok((await sheet.textContent()).includes('Cut') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
+ok((await sheet.textContent()).includes('clock in') && (await sheet.locator('.chip').first().textContent()) === 'StateTODO', 'tapping a heading opens its actions, with the state as a chip');
 await sheet.locator('.chip', { hasText: 'State' }).click();
 ok((await page.locator('.ol-head .st').first().textContent()) === 'DONE', 'the State chip moves TODO to DONE');
 
@@ -64,16 +64,18 @@ await sheet.getByRole('button', { name: 'OK', exact: true }).click();
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Document view');
 
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
+await sheet.locator('.dots').click();
 await btn(/^Cut$/).click();
 ok(!(await page.locator('.ol-head .title').allTextContents()).includes('Fresh'), 'Cut subtree in the heading sheet removes the heading');
 await page.locator('.ol-head .title').first().click();
-ok(await btn(/^Paste after/).isVisible(), 'Paste subtree after shows once something is cut');
+await sheet.locator('.dots').click();
+ok(await btn(/^Paste after/).isEnabled() && (await sheet.locator('.note').innerText()).includes('Paste adds Fresh'), 'Paste subtree after can be used once something is cut, and the sheet says what it adds');
 await btn(/^Paste after/).click();
 ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Paste subtree after puts it after the heading');
 
-// The heading actions are chips for what is set, then Text and Structure; Edit entry edits the text under the heading
+// The heading actions are chips for what is set, then rows of buttons; Edit entry edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-ok(JSON.stringify(await page.locator('.sheet .group').allTextContents()) === '["Text","Attach","Subtree · 1 heading","Insert","Clock","Move"]', 'the heading actions are grouped Text, Attach, Subtree, Insert, Clock, Move, with the values that are set as chips above');
+ok((await page.locator('.sheet .note').innerText()).startsWith('1 heading') && await page.locator('.sheet .keypad .keys').count() === 3, 'the heading actions are rows of buttons under the size of the subtree, with the values that are set as chips above');
 await btn('Edit entry').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
@@ -210,8 +212,8 @@ await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.item', { hasText: 'org-refile  ' }).first().click();
 ok((await page.locator('#message').textContent()).includes('Tap a heading, then Refile'), 'Refile from the Commands list without a prefix says to tap a heading');
 await page.getByText('Beta', { exact: true }).first().click();
-await sheet.locator('.item', { hasText: /^Refile/ }).first().click();
-await sheet.locator('.item', { hasText: /^Refile$/ }).first().click();
+await sheet.locator('.dots').click();
+await btn(/^Refile$/).click();
 await sheet.locator('.item', { hasText: 'Gamma' }).first().click();
 await page.click('#btn-menu'); await btn(/Commands/).click();
 await sheet.locator('.row.prefix button.cu').click(); await sheet.locator('.row.prefix button.cu').click();
@@ -240,16 +242,16 @@ await view('Document');
 ok((await page.locator('.ol-table td button.cell').count()) === 6, 'a table is drawn as a grid of cells');
 await page.locator('.ol-table td button.cell', { hasText: 'Tea' }).click();
 ok((await sheet.locator('h2').textContent()).startsWith('A2'), 'tapping a cell opens its sheet');
-await sheet.locator('.item', { hasText: 'Row' }).click();
-await sheet.locator('.item', { hasText: 'Delete' }).click();
+await btn('Delete row').click();
 await view('Emacs');
-ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Cake | 2 |\n', 'Row, Delete removes the row');
+ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Cake | 2 |\n', 'Delete row removes the row');
 
 // Sort with a function from the grid: two lists that say what each choice does
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'pear' }).click();
-await sheet.locator('.item', { hasText: 'Sort' }).click();
+await sheet.locator('.dots').click();
+await btn('Sort').click();
 await sheet.locator('.item', { hasText: /^With a function$/ }).click();
 ok((await sheet.textContent()).includes('ignore case'), 'Sort, With a function lists the key functions and what each does');
 await sheet.locator('.item', { hasText: /^upcase/ }).click();
@@ -262,8 +264,9 @@ ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Apple | 12 |\n| apple 
 await page.fill('#editor', '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 4 | y |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'y' }).first().click();
-ok(!(await sheet.locator('.item', { hasText: 'Recalculate' }).getAttribute('class')).includes('dim'), 'Recalculate in the cell sheet is live');
-await sheet.locator('.item', { hasText: /^Formulas/ }).click();
+await sheet.locator('.dots').click();
+ok(await btn('Recalculate').isEnabled(), 'Recalculate in the cell sheet is live');
+await btn('Formulas').click();
 ok((await sheet.locator('h2').textContent()) === 'Formulas' && (await sheet.textContent()).includes('Column formula for C'), 'Formulas lists the ways to add one');
 await sheet.locator('.item', { hasText: 'Column formula for C' }).click();
 await sheet.locator('input').fill('$1+$2');
@@ -276,9 +279,9 @@ ok((await value()) === '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| Tea | 10 |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'Tea' }).click();
-await sheet.locator('.item', { hasText: 'Row' }).click();
-await sheet.locator('.item', { hasText: 'Insert below' }).click();
-ok((await page.locator('.sheet').count()) === 0 && (await page.locator('.ol-table tr:not(.cookies):not(.rule)').count()) === 3, 'Row, Insert below shows a blank row and closes the menu');
+await sheet.locator('.dots').click();
+await btn('Insert row below').click();
+ok((await page.locator('.sheet').count()) === 0 && (await page.locator('.ol-table tr:not(.cookies):not(.rule)').count()) === 3, 'Insert row below shows a blank row and closes the menu');
 await view('Emacs');
 
 // Wrapping long cells in the grid

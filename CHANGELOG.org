@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.136
+The sheets of a heading, list item, table cell and source block are now buttons in rows of four, each with its Emacs key, like those under the Agenda and the Calendar; Info and Contacts have them too. One style everywhere, and the keys are there to learn: typing one does the same as tapping it. The Calendar gains its missing keys for holidays and the diary (h, x, m, u, d, s, and i with a letter), and C-S-right and C-S-left change the set of TODO keywords. Going between the Agenda and the Calendar no longer flashes.
+Verified: with the key tables of Emacs 30.1, the unit tests and the browser tests of the changed areas.
+
 * 0.17.135
 In visual-line-mode, C-a, C-e, C-k and the arrows now go by the lines you see; before, they could stop in the wrong place. A count works as in Emacs: C-u 2 C-k cuts two lines of the screen. Home and End go to the ends of the whole line. A question at the bottom shows its default in full, and in a long answer the arrows move between its lines before they go to earlier answers, with the cursor always in view. M-x toggle-truncate-lines also ends visual-line-mode.
 Verified: with recorded Emacs answers, the unit tests and the browser tests of the changed areas.

@@ -16,6 +16,7 @@ export const AGENDA_KEYS = Object.freeze({
   ':': 'run:set-tags', 'C-c C-q': 'run:set-tags', 'C-c C-c': 'run:set-tags', T: 'show-tags', e: 'run:effort', 'C-c C-x e': 'run:effort', 'C-c C-x E': 'run:effort', 'C-c C-x C-c': 'columns', 'C-c C-x p': 'run:set-property', z: 'run:add-note', 'C-c C-z': 'run:add-note',
   'C-c C-s': 'run:schedule', 'C-c C-d': 'run:deadline', 'S-<right>': 'later', 'C-c C-x <right>': 'later', 'S-<left>': 'earlier', 'C-c C-x <left>': 'earlier', '>': 'date',
   I: 'run:clock-in', 'C-c C-x C-i': 'run:clock-in', O: 'clock-out', 'C-c C-x C-o': 'clock-out', X: 'clock-cancel', 'C-c C-x C-x': 'clock-cancel', J: 'clock-goto', 'C-c C-x C-j': 'clock-goto',
+  'C-S-<right>': 'run:todo-nextset', 'C-S-<left>': 'run:todo-previousset', 'C-c C-a': 'run:attach', 'C-c C-x <up>': 'raise', 'C-c C-x <down>': 'lower', 'C-c C-x C-e': 'plain:clock-modify-effort', ';': 'plain:timer-set', 'C-c C-x _': 'plain:timer-stop', L: 'recenter', h: 'holidays',
   'M-x': 'execute-command', $: 'take:archive-subtree', 'C-c $': 'take:archive-subtree', 'C-c C-x C-a': 'take:archive-subtree', 'C-c C-x C-s': 'take:archive-subtree', a: 'archive-ask', 'C-c C-x a': 'run:archive-tag', 'C-c C-x A': 'take:archive-sibling', 'C-k': 'kill', 'C-c C-w': 'take:refile',
   'C-/': 'undo', 'C-_': 'undo', 'C-x u': 'undo',
   m: 'mark', 'M-m': 'mark-toggle', u: 'unmark', U: 'unmark-all', '*': 'mark-all', 'M-*': 'mark-toggle-all', '%': 'mark-regexp', B: 'bulk',
@@ -36,7 +37,7 @@ export const AGENDA_PAD = Object.freeze([
   ], [
     [{ key: 'C-c C-w', label: 'refile', entry: true }, { key: 'e', label: 'effort', entry: true }, { key: 'z', label: 'note', entry: true }, { key: 'C-k', label: 'delete', entry: true }],
     [{ key: 'm', label: 'mark', entry: true }, { key: 'u', label: 'unmark', entry: true }, { key: 'B', label: 'act on…', entry: true }, { key: 'C-/', label: 'undo' }],
-    [{ key: 'l', label: 'log' }, { key: 'R', label: 'clock table' }, { key: 'g', label: 'refresh' }, { key: 'M-x', label: 'other…' }],
+    [{ key: 'l', label: 'log' }, { key: 'R', label: 'clock table' }, { key: 'g', label: 'refresh' }, { key: 'k', label: 'capture' }],
   ],
 ]);
 

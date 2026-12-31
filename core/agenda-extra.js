@@ -71,10 +71,10 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 export function diaryLine(kind, date, text, { style = 'american', end = null, every = 1 } = {}) {
   const month = MONTHS[date.m - 1].slice(0, 3);
   const two = (n) => String(n).padStart(2, '0');
-  const args = (x) => (style === 'european' ? `${x.d} ${x.m} ${x.y}` : style === 'iso' ? `${x.y} ${x.m} ${x.d}` : `${x.m} ${x.d} ${x.y}`);
+  const args = (x) => (style === 'european' ? `${x.d} ${x.m} ${x.y}` : style === 'iso' ? `${x.y} ${two(x.m)} ${two(x.d)}` : `${x.m} ${x.d} ${x.y}`);
   const written = {
     day: { american: `${month} ${date.d}, ${date.y}`, european: `${date.d} ${month} ${date.y}`, iso: `${date.y}-${two(date.m)}-${two(date.d)}` },
-    monthly: { american: `* ${date.d}`, european: `${date.d} *`, iso: `*-*-${two(date.d)}` },
+    monthly: { american: `* ${date.d}`, european: `${date.d} * `, iso: `*-*-${two(date.d)}` },
     yearly: { american: `${month} ${date.d}`, european: `${date.d} ${month}`, iso: `*-${two(date.m)}-${two(date.d)}` },
   };
   const head = {

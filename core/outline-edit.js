@@ -195,8 +195,9 @@ export function todoTarget(a, todo, from, set = 'next') {
   if (a?.num > 0) { const all = sq.flatMap((x) => [...x.open, ...x.done]); return a.num <= all.length ? all[a.num - 1] : null; } // the Nth keyword of all of them
   if (a?.list === 16) {
     const at = sq.findIndex((x) => [...x.open, ...x.done].includes(from));
-    if (at < 0) return (set === 'previous' ? sq.at(-1) : sq[0]).open[0] ?? null; // with no keyword: the first set going on, the last going back
-    return sq[(at + (set === 'previous' ? sq.length - 1 : 1)) % sq.length].open[0] ?? null;
+    const first = (x) => x.open[0] ?? x.done[0] ?? null; // a set may hold only done keywords
+    if (at < 0) return first(set === 'previous' ? sq.at(-1) : sq[0]); // with no keyword: the first set going on, the last going back
+    return first(sq[(at + (set === 'previous' ? sq.length - 1 : 1)) % sq.length]);
   }
   return undefined;
 }

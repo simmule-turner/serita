@@ -337,18 +337,19 @@ export function createInfo(ui) {
     const $top = () => document.getElementById('layer').lastElementChild;
 
     const showFoot = kind === 'help';
+    const pad = ui.keyPad(press);
     if (showFoot) {
       draw();
       sheet.replaceChildren(
         h('div', { class: 'abar' }, trail, h('button', { 'aria-label': 'More', onclick: more }, '⋯')),
         body,
-        h('div', { class: 'abar ifoot' }, h('button', { onclick: () => commands['Info-history-back']() }, '‹ Back'), h('button', { onclick: () => commands['Info-history-forward']() }, 'Forward ›'), h('button', { onclick: () => searchSheet() }, 'Search'), h('button', { onclick: () => ui.show('info') }, 'Info')));
+        ...pad.parts, h('div', { class: 'abar ifoot' }, h('button', { onclick: () => commands['Info-history-back']() }, '‹ Back'), h('button', { onclick: () => commands['Info-history-forward']() }, 'Forward ›'), h('button', { onclick: () => searchSheet() }, 'Search'), h('button', { onclick: () => ui.show('info') }, 'Info')));
     } else {
       draw();
       sheet.replaceChildren(
         h('div', { class: 'abar' }, trail, h('button', { 'aria-label': 'More', onclick: more }, '⋯')),
         body,
-        h('div', { class: 'abar ifoot' }, backButton, h('span', { class: 'gap' }), prevButton, upButton, nextButton, h('span', { class: 'gap' }), h('button', { onclick: indexSheet }, 'Index')));
+        ...pad.parts, h('div', { class: 'abar ifoot' }, backButton, h('span', { class: 'gap' }), prevButton, upButton, nextButton, h('span', { class: 'gap' }), h('button', { onclick: indexSheet }, 'Index')));
     }
     return {
       el: sheet, reader,

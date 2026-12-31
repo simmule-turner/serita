@@ -83,6 +83,7 @@ export const RUNS = {
     'A repeater from today': done(),
     'Repeats in a drawer': done({ drawer: () => 'LOGBOOK' }),
     'A note when done': done({ logDone: 'note' }, { note: 'Sent to Ada' }),
+    'Several sets of keywords': (text) => nl(changeTodoState(text, 2, 1, todoCtx({ ring: false, target: undefined, a: { list: 16 } })).text),
   },
   'cookies.org': {
     'Counting items': cookies,

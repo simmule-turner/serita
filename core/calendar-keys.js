@@ -6,8 +6,11 @@ export const CALENDAR_KEYS = Object.freeze({
   'C-f': 'move:day', '<right>': 'move:day', 'C-b': '-move:day', '<left>': '-move:day', 'C-n': 'move:week', '<down>': 'move:week', 'C-p': '-move:week', '<up>': '-move:week',
   'M-}': 'move:month', 'M-{': '-move:month', 'C-x ]': 'move:year', 'C-x [': '-move:year',
   'C-a': 'start:week', 'C-e': 'end:week', 'M-a': 'start:month', 'M-e': 'end:month', 'M-<': 'start:year', 'M->': 'end:year',
-  '>': 'scroll', '<': '-scroll', 'C-x >': 'scroll', 'C-x <': '-scroll', 'C-v': 'scroll:3', 'M-v': '-scroll:3',
-  'g d': 'goto-date', 'g D': 'goto-day-of-year', 'g w': 'goto-iso-week', 'g c': 'goto-iso-date', o: 'other-month', 'p d': 'say-day-of-year', 'p c': 'say-iso-date', '.': 'today', S: 'sun', a: 'holidays', M: 'moon', c: 'agenda', q: 'quit', 'C-SPC': 'set-mark', 'C-@': 'set-mark', 'C-x C-x': 'exchange-mark', 'M-=': 'count-days', 'M-x': 'execute-command', '-': 'negative-argument',
+  '>': 'scroll', '<': '-scroll', 'C-x >': 'scroll', 'C-x <': '-scroll', 'C-v': 'scroll:3', 'M-v': '-scroll:3', '<next>': 'scroll:3', '<prior>': '-scroll:3', 'C-c C-l': 'redraw', 'C-l': 'redraw',
+  'g d': 'goto-date', 'g D': 'goto-day-of-year', 'g w': 'goto-iso-week', 'g c': 'goto-iso-date', o: 'other-month', 'p d': 'say-day-of-year', 'p c': 'say-iso-date', '.': 'today', S: 'sun', a: 'holidays', h: 'holiday-here', x: 'mark-holidays', M: 'moon',
+  d: 'diary-view', m: 'mark-diary', s: 'diary-file', u: 'unmark',
+  'i d': 'insert:day', 'i w': 'insert:weekly', 'i m': 'insert:monthly', 'i y': 'insert:yearly', 'i a': 'insert:anniversary', 'i b': 'insert:block', 'i c': 'insert:cyclic',
+  c: 'agenda', q: 'quit', 'C-SPC': 'set-mark', 'C-@': 'set-mark', 'C-x C-x': 'exchange-mark', 'M-=': 'count-days', 'M-x': 'execute-command', '-': 'negative-argument',
 });
 
 const utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
@@ -71,8 +74,25 @@ export function markSwap(marks, at) { if (!marks.length) return null; const to =
 export function markPop(marks, at) { if (!marks.length) return null; const to = marks.shift(); marks.push(at); return to; }
 
 /** The keys of the panel under the Calendar, for a finger: rows of { key, label }; `run` is a command of the app that has no key of its own. */
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** A date in full: Wednesday, March 17, 2027. */
+export const sayDate = ({ y, m, d }) => `${DAY_NAMES[utc(y, m, d).getUTCDay()]}, ${MONTHS[m - 1]} ${d}, ${y}`;
+/** What h says of a day, with the names of its holidays. */
+export const sayHolidays = (at, names) => (names.length ? `${sayDate(at)}:  ${names.join(';  ')}` : `No holidays known for ${sayDate(at)}`);
+/** What d shows of some days, { at, holidays, entries }: the entries under each day that has any, or that there are none. */
+export function diaryDays(days) {
+  const has = days.filter((x) => x.entries.length);
+  const named = (x) => `${sayDate(x.at)}${x.holidays.length ? `: ${x.holidays.join('; ')}` : ''}`;
+  return has.length ? { text: has.map((x) => [named(x), ...x.entries.map((e) => `  ${e}`)].join('\n')).join('\n\n') } : { none: `No diary entries for ${named(days[0])}` };
+}
+
 export const CALENDAR_PAD = Object.freeze([[
   [{ key: 'C-b', label: '‹ day' }, { key: 'C-f', label: 'day ›' }, { key: 'C-p', label: '‹ week' }, { key: 'C-n', label: 'week ›' }],
   [{ key: 'C-x [', label: '‹ year' }, { key: 'C-x ]', label: 'year ›' }, { key: 'g d', label: 'date…' }, { key: 'o', label: 'month…' }],
-  [{ key: 'S', label: 'sun' }, { key: 'M-x', label: 'sun month', run: 'sunrise-sunset-month' }, { key: 'a', label: 'holidays' }, { key: 'M', label: 'moon' }, { key: 'M-x', label: 'other…' }],
+  [{ key: 'S', label: 'sun' }, { key: 'M-x', label: 'sun month', run: 'sunrise-sunset-month' }, { key: 'a', label: 'holidays' }, { key: 'M', label: 'moon' }],
+], [
+  [{ key: 'i d', label: 'add entry' }, { key: 'i w', label: 'weekly' }, { key: 'i m', label: 'monthly' }, { key: 'i y', label: 'yearly' }],
+  [{ key: 'i a', label: 'anniversary' }, { key: 'i b', label: 'to a day' }, { key: 'i c', label: 'every…' }, { key: 's', label: 'diary file' }],
+  [{ key: 'x', label: '+ holidays' }, { key: 'm', label: '+ diary' }, { key: 'u', label: 'no marks' }, { key: 'h', label: 'holiday' }],
 ]]);

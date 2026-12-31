@@ -10,11 +10,11 @@ By touch, in the Document view, on headings and lists of your own (~first-steps.
 |------------------------------+---------------------------------------------|
 | To                           | Tap                                         |
 |------------------------------+---------------------------------------------|
-| promote or demote a subtree  | the heading's title, then Promote or Demote |
-| move a subtree               | the heading's title, then Move up           |
+| promote or demote a subtree  | the title, the dots, then promote or demote |
+| move a subtree               | the title, the dots, then move up           |
 | tick a checkbox              | the box                                     |
-| sort a list                  | an item's text, Sort, then Alphabetically   |
-| make an item a child         | an item's text, then Indent                 |
+| sort a list                  | an item's text, sort, then Alphabetically   |
+| make an item a child         | an item's text, then indent                 |
 |------------------------------+---------------------------------------------|
 
 C-x on a keyboard stays cut, so keys that start with C-x are typed in god-mode: Esc turns it on, x is C-x, and Esc again goes back to typing. The last sections give those keys in brackets; ~god-mode.org~ has more.

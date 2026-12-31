@@ -63,6 +63,7 @@ export const TEXT_KEYS = Object.freeze({
   'C-S-RET': 'insert-todo-heading-respect',
   'S-<up>': 'priority-up',
   'S-<down>': 'priority-down',
+  'C-S-<right>': 'todo-nextset', 'C-S-<left>': 'todo-previousset',
   'S-<right>': 'todo-next',
   'S-<left>': 'todo-previous',
   'C-c C-t': 'todo',

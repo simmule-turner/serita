@@ -58,7 +58,7 @@ With Show inline images on, or the STARTUP line above in a file kept on GitHub o
 C-c C-z on this heading asks for a note and files it under the heading as "Note taken on [time]". With org-log-done set to note in the settings file, finishing a TODO adds CLOSED: and a closing note.
 
 * Sheets in the Document view
-Tap this heading's title for its sheet: Add note, Clock in and out, Archive, the ARCHIVE tag and more sit in two columns.
+Tap this heading's title for its sheet: Add note, Clock in and out, Property and more are buttons with their Emacs keys. Swipe them sideways, or tap the dots, for Archive, Refile and the moves.
 - tap this item's text for the list sheet: Change bullet, New item below, Sort
 - [ ] tap the box to toggle it; the text opens the sheet
 

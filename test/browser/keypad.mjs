@@ -54,8 +54,7 @@ await tap('sun month M-x'); ok(/for March 2027 /.test(await top().locator('h2').
 await top().getByRole('button', { name: 'Close', exact: true }).last().tap(); await page.waitForTimeout(100);
 await tap('holidays a'); ok((await top().locator('h2').innerText()) === 'Holidays', 'a lists the holidays'); await top().getByRole('button', { name: 'Close', exact: true }).last().tap();
 await tap('sun S'); ok(/Mar 1, 2027: Sunrise/.test(await page.locator('#message').innerText()), 'S says the sun times of the day');
-await page.locator('.keypad').getByRole('button', { name: 'other M-x', exact: true }).tap().catch(() => {}); await page.waitForTimeout(150);
-ok(await page.locator('.sheet.palette').count() === 1, 'other shows the commands'); await page.locator('.sheet.palette button.dismiss').tap(); await page.waitForTimeout(150);
+ok(JSON.stringify(await page.locator('.keypad .keys').evaluateAll((rows) => rows.map((r) => r.querySelectorAll('button').length))) === '[4,4,4]', 'every row of the Calendar has four keys');
 ok(await cal.count() === 1 && await pad(), 'and the Calendar is still there');
 await page.locator('.sheet.calendar button.dismiss').tap(); await page.waitForTimeout(150);
 
@@ -64,6 +63,7 @@ await page.click('#btn-view'); await s.getByRole('button', { name: /^Agenda/ }).
 const ag = page.locator('.sheet.agenda').first();
 const cur = () => page.evaluate(() => document.querySelector('.arow.current')?.innerText.replace(/\s+/g, ' ').trim() ?? null);
 ok(await ag.locator('.spans').isVisible() && !(await pad()), 'the agenda has its keys away');
+ok(await ag.evaluate((e) => { const y = (s) => e.querySelector(s).getBoundingClientRect(); return y('.grab').bottom <= y('.spans').top + 1 && y('.spans').bottom <= y('.foot').top + 1; }), 'the handle is above both rows of buttons');
 await swipe(ag.locator('.grab'), 0, -80);
 ok(await pad() && !(await ag.locator('.spans').isVisible()), 'with the keys out, the row of spans makes room');
 ok(/Call Ann/.test(await cur()), `an entry is highlighted: ${await cur()}`);

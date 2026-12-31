@@ -63,7 +63,7 @@ await key('ArrowDown', 'Control+k');
 ok(/Meeting/.test(await cur()), 'the row to delete'); await b('No').count() && await b('Yes').click(); await page.waitForTimeout(300);
 ok(!(await rows()).some((x) => /Meeting/.test(x)), 'C-k deletes the entry');
 await key('%'); await page.waitForTimeout(150); await page.keyboard.type('Second'); await key('Enter'); ok((await msg()) === '1 entries marked for bulk action', '% marks by regexp'); await key('U');
-await key('h'); ok((await msg()) === 'h is undefined', 'a key with no command says so, and types nothing');
+await key('W'); ok((await msg()) === 'W is undefined', 'a key with no command says so, and types nothing');
 await key('j'); await page.keyboard.type('+7'); await key('Enter'); await page.waitForTimeout(200);
 ok((await page.locator('.atext').textContent()).startsWith('Day-agenda') && !(await rows()).some((x) => /Second/.test(x)), 'j goes to the date you type');
 await key('j'); await key('Enter'); await page.waitForTimeout(200);

@@ -44,8 +44,8 @@ await step('weekly-review.org: the week of the file', async () => {
   return /W48/.test(t) && ['Plan the week', 'Team meeting', 'Submit the expense report', 'Water the plants', 'Call the bank'].every((x) => t.includes(x));
 });
 await step('refile-archive.org: refile and archive to sibling', async () => {
-  await sample('refile-archive.org'); await title('Call the plumber'); await sheet.getByText('Refile', { exact: true }).click(); await tap('Refile'); await tap('Projects'); await gone();
-  await title('Buy stamps'); await sheet.getByText('Archive', { exact: true }).click(); await tap('To sibling'); await gone();
+  await sample('refile-archive.org'); await title('Call the plumber'); await sheet.locator('.dots').click(); await tap('Refile'); await tap('Projects'); await gone();
+  await title('Buy stamps'); await sheet.locator('.dots').click(); await tap('To sibling'); await gone();
   const t = await text(); return /\*\* Alpha\n\*\* Call the plumber/.test(t) && /\*\* Archive +:ARCHIVE:/.test(t);
 });
 await step('logging.org: a note, a new date, no date', async () => {
@@ -73,8 +73,8 @@ await step('todo-states.org: a Before in a tab of its own', async () => {
 await step('editing.org: sort, indent, promote and move on the lists and headings of a file', async () => {
   await page.click('#btn-files'); await tap('New'); await gone(); await page.locator('#editor').waitFor(); // an empty file opens as text
   await page.fill('#editor', '* A\n** B\n** C\n- pear\n- apple\n'); await outline();
-  await title('C'); await tap('Move up'); await title('C'); await tap('Promote'); await page.waitForTimeout(200);
-  await page.locator('.ol-line', { hasText: 'apple' }).click(); await sheet.getByText('Sort', { exact: true }).click(); await tap('Alphabetically'); await gone();
+  await title('C'); await sheet.locator('.dots').click(); await tap('Move up'); await title('C'); await sheet.locator('.dots').click(); await tap('Promote'); await page.waitForTimeout(200);
+  await page.locator('.ol-line', { hasText: 'apple' }).click(); await tap('Sort'); await tap('Alphabetically'); await gone();
   const sorted = await has(/^\* C\n- apple\n- pear\n\*\* B$/m);
   await page.locator('.ol-line', { hasText: 'pear' }).click(); await tap('Indent'); return sorted && has(/- apple\n {2}- pear/);
 });

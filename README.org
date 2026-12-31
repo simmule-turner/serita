@@ -163,17 +163,20 @@ The Document view is the touch way to work on a file: tap a heading, a line, a t
 
 Lines with an action of their own offer Edit entry too.
 
-The heading sheet shows the values that are set as chips (state, priority, scheduled, deadline, tags, effort); tap one to change it. + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Below are the commands:
-|---------+-------------------------------------------|
-| Group   | Commands                                  |
-|---------+-------------------------------------------|
-| Text    | edit the title or entry, add a note       |
-| Insert  | a heading or TODO below, heading ↔ text   |
-| Attach  | files (see Attachments)                   |
-| Clock   | in, out, cancel                           |
-| Subtree | cut, copy, paste, refile, archive         |
-| Move    | up, down, promote, demote (whole subtree) |
-|---------+-------------------------------------------|
+The heading sheet shows the values that are set as chips (state, priority, scheduled, deadline, tags, effort); tap one to change it. + Add lists what is not set, plus Note, Property, Delete property and Timestamp. Under the title is the size of the subtree, and what Paste would add.
+
+Below are the commands, four to a row, each with its Emacs key; ✎ marks one that Emacs has no key for. Tap a button, or type its key. Tap the dots, or swipe sideways, for the second page:
+|------+-----------------------------------------------------|
+| Page | Commands                                            |
+|------+-----------------------------------------------------|
+| 1    | edit the title or the entry, note, attach           |
+|      | a heading or TODO below, heading ↔ text, property   |
+|      | clock in, out, cancel; timestamp                    |
+| 2    | promote, demote, move up or down, the whole subtree |
+|      | cut, copy, paste, refile                            |
+|      | archive: to the file, to a sibling, the tag; copy   |
+|      | attach a file, open its folder                      |
+|------+-----------------------------------------------------|
 
 Edit title, Heading below and TODO heading take one line, and Enter accepts it. Edit entry opens everything under the heading up to its first sub-heading: planning line, drawers and body. Three buttons there type at the cursor: a footnote, the timer's value (the first tap starts the timer) and a timestamp. The note screens have the last two.
 
@@ -181,20 +184,20 @@ Drag a heading by the grip ⠿ at its right to move it. A blue line shows where 
 
 The chip says what moves: Subtree, or Heading only, which leaves the children where they are. Tap the other with a second finger, or press Shift, to change it. To cancel, press Escape or let go over the top bar or the mode line.
 
-The table cell and list item sheets hold:
-|------------+------------------------------------------------|
-| Sheet      | Commands                                       |
-|------------+------------------------------------------------|
-| Cell       | edit, blank, copy down, field info             |
-| Cells      | copy, cut, paste                               |
-| Table      | rows, columns, sort, transpose                 |
-| Formulas   | edit, recalculate, sum, debug, plot            |
-| Table text | import, export                                 |
-| Item       | edit, new item, to heading                     |
-| Checkbox   | add or remove, update cookie                   |
-| List       | change bullet, sort, repair numbers            |
-| Move item  | up, down, in, out, with or without its sublist |
-|------------+------------------------------------------------|
+The sheets of a table cell, a list item and a source block have the same buttons:
+|--------------+------------------------------------------------------|
+| Sheet        | Commands                                             |
+|--------------+------------------------------------------------------|
+| Cell, page 1 | edit, blank, copy down, field info                   |
+|              | insert, delete and move rows and columns             |
+| Cell, page 2 | copy, cut and paste cells, sort                      |
+|              | recalculate, sum, formulas, plot, debug              |
+|              | import, export, transpose                            |
+| Item         | edit, new item, new checkbox, check                  |
+|              | up, down, in, out, with or without its sublist       |
+|              | bullet, sort, to heading, renumber                   |
+| Source block | run, edit the code, remove the result, edit the entry |
+|--------------+------------------------------------------------------|
 
 It shows a file as a page. The file keeps its characters; the Emacs view shows them. A list typed as ~1.~, ~1.~, ~1.~ shows as 1, 2, 3; C-c C-c on an item, or Repair numbers in its sheet, writes those numbers to the file.
 
@@ -554,7 +557,7 @@ C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A
 | z    | syncs the tag             |
 |------+---------------------------|
 
-With ~o~, a text file opens in the app, a picture or PDF in the browser, and anything else is saved. Moving asks before it deletes the original. The heading sheet has an Attach group, and an Attach chip opens the Folder view of a heading tagged ~ATTACH~.
+With ~o~, a text file opens in the app, a picture or PDF in the browser, and anything else is saved. Moving asks before it deletes the original. The heading sheet has Attach on its first page and Attach a file on its second, and an Attach chip opens the Folder view of a heading tagged ~ATTACH~.
 
 Attachments need the Org file to be on GitHub or WebDAV. The heading's files go in a folder next to it:
 |---------------------+-------------------------------------------------------------|
@@ -1141,7 +1144,7 @@ Marking and Filter act on the entries of all the blocks. The date keys act on th
 ** Calendar and diary
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else. Tap a day to list its entries; Agenda opens that day in the agenda.
 
-On a phone, swipe up on the small bar above the buttons, or tap it, for keys to tap; swipe down to put them away. For example, C-n goes a week on, and month… shows the twelve months.
+On a phone, swipe up on the small bar above the buttons, or tap it, for keys to tap; swipe down to put them away. For example, C-n goes a week on, and month… shows the twelve months. The second page adds diary entries and shows or hides the squares.
 
 With a keyboard, the Calendar takes these keys. A number or C-u first repeats a move, as in 3 C-f.
 
@@ -1155,7 +1158,7 @@ With a keyboard, the Calendar takes these keys. A number or C-u first repeats a 
 | M-a, M-e           | the start, the end of the month             |
 | M-<, M->           | the start, the end of the year              |
 | >, <               | the next month, the one before              |
-| C-v, M-v           | three months later, earlier                 |
+| C-v, M-v           | three months later, earlier; or Page Down, Page Up |
 | g d                | a date: the year, the month, the day        |
 | g D, g w, g c      | a day of the year, a week, a day of a week  |
 | o                  | a month: the year, then the month           |
@@ -1165,6 +1168,11 @@ With a keyboard, the Calendar takes these keys. A number or C-u first repeats a 
 | M-=                | counts the days from the mark               |
 | p d, p c           | the number of the day, the week             |
 | S, M, a            | the sun times, the moon, the holidays       |
+| h, d               | the day's holidays, its diary entries       |
+| x, m, u            | mark holidays, mark diary entries, no marks |
+| i d, i w, i m, i y | begin a diary entry: a day, weekly, monthly, yearly |
+| i a, i b, i c      | an anniversary, from the mark, every few days |
+| s                  | the diary file                              |
 | c                  | the day in the agenda                       |
 | M-x, q             | a command, back                             |
 |--------------------+---------------------------------------------|
@@ -1466,6 +1474,8 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | RET, TAB             | goes to the entry: to its timestamp, to its title              |
 | C-c C-o              | opens the entry's link, or asks which of several; RET for all  |
 | t , + -              | TODO state; priority; raise or lower it                        |
+| C-S-right, C-S-left  | the next, the previous set of TODO keywords                    |
+| C-c C-a              | attachments                                                    |
 | : C-c C-c T          | sets the tags; shows them                                      |
 | e z                  | effort; note                                                   |
 | S-right, S-left      | moves the date a day; C-u by an hour                           |
@@ -1485,12 +1495,13 @@ With a keyboard, n highlights the first entry, and the keys below act on the hig
 | C-c C-x C-c          | shows the entries in columns; e changes a value, q goes back   |
 | E                    | the first lines of each entry; 3 E for three lines             |
 | SPC, DEL             | shows the entry in a pane, then scrolls it; scrolls back       |
+| L                    | shows the entry in the pane                                    |
 | F o                  | keeps the pane on the highlighted entry; closes it             |
 | ~                    | at most so many entries, or minutes of effort; C-u ~ for all   |
 | M-up, M-down         | moves the line until the next r                                |
 | A                    | adds another view below                                        |
 | C-c C-x <, C-c C-x > | only this subtree; all files again                             |
-| H M S                | holidays, phases of the moon and eclipses, sunrise and sunset  |
+| h M S                | holidays, phases of the moon and eclipses, sunrise and sunset  |
 | i                    | adds a diary entry for the day                                 |
 |----------------------+----------------------------------------------------------------|
 
@@ -2590,7 +2601,7 @@ To add one of your own, tap ⋯, Manuals, Add and choose an Info file (~.info~ o
 
 A manual is a tree of nodes, each with Next, Prev and Up links and a menu.
 
-C-h i opens it, and Info's keys work; the same moves are buttons, and a swipe turns the node.
+On a phone, swipe up on the small bar above the buttons for more keys: search, contents, a node by name. C-h i opens it, and Info's keys work; the same moves are buttons, and a swipe turns the node.
 |------------------+-----------------------------------|
 | Key              | Does                              |
 |------------------+-----------------------------------|

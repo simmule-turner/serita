@@ -79,6 +79,8 @@ In the command palette, org-weather-refresh fetches it now; a refresh that fails
 * Sunrise and sunset commands
 In the Calendar, C-SPC sets a mark, and M-= after moving counts the days from it; g D 2027 RET 100 RET goes to the hundredth day of 2027.
 
+Also in the Calendar: go to a day and type i w for an entry on that day of every week, such as Wednesday Choir; the diary file opens with the line begun. h says the holidays of the day, and u, then x, leaves only the holidays marked.
+
 On a phone, swipe up on the small bar in the Calendar: S says the sun times of the chosen day, sun month lists the month, and month… goes to another.
 
 In the command palette, sunrise-sunset says today's times. With C-u it asks for a date and starts the message with it (Sun, Jun 21, 2026: Sunrise 6:00am (EDT), ...). calendar-sunrise-sunset-month lists the month the Calendar shows, one line a day: for March 2027, open the Calendar, type o and March 2027, then run it with M-x. In the Calendar, S says the times of the chosen day. They use calendar-latitude and calendar-longitude from the init file.

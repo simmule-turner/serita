@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.135';
+const VERSION = '0.17.136';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -112,6 +112,7 @@ const FILES = [
   'core/agenda-filter.js',
   'core/agenda-extra.js',
   'core/agenda-keys.js',
+  'core/sheet-pads.js',
   'core/moon.js',
   'core/lineedge.js',
   'core/width.js',
