@@ -97,7 +97,12 @@ import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import { agendaRules, keywordText, shownTags, tagsText, weekStart } from '../core/agenda-rules.js';
 import { logSpec } from '../core/agenda-log.js';
-import { CALENDAR_KEYS, CALENDAR_PAD, dateInMonth, moveDate, readMonth } from '../core/calendar-keys.js';
+import { CONTACT_FIELD_KEYS, CONTACT_KEYS } from '../core/contact-keys.js';
+import { INFO_COMMANDS, INFO_KEYS } from '../core/info.js';
+import { createLineMarks } from './ui/line-marks.js';
+import { createDatePrompt } from './ui/date-prompt.js';
+import { scrollDate, scrollOf } from '../core/date-prompt.js';
+import { CALENDAR_KEYS, CALENDAR_PAD, dateInMonth, dayOfYear, daysBetween, daysIn, isoDate, isoWeek, isoWeeks, markPop, markSwap, moveDate, sayDayOfYear, sayIsoDate } from '../core/calendar-keys.js';
 import { AGENDA_KEYS, AGENDA_PAD, followFile, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
 import { propertyInheritanceFrom, valuesFor } from '../core/property-get.js';
 import { BLOCK_KEYS, HEADING_KEYS, speedCommand, userKeys } from '../core/speedkeys.js';
@@ -476,10 +481,12 @@ const lineNumbers = () => setting('view.lineNumbers') === 'true';
 /** Whether long lines wrap in the Emacs view, buffer by buffer as in Emacs: the person's toggle, else the file's truncate-lines variable, else org-startup-truncated for an Org buffer; other modes wrap. */
 const wrapOn = () => {
   const b = session.state().buffers.find((x) => x.id === shownId);
-  if (!b) return true;
+  if (!b || b.words) return true;
   const cuts = fileTruncates(b.text);
   return b.wrap ?? (cuts === undefined ? b.mode !== 'org' || setting('org-startup-truncated') === 'nil' : !cuts);
 };
+/** visual-line-mode: long lines wrap at words, and C-a, C-e and C-k keep to the line of the screen. */
+const wordsOn = () => !!session.state().buffers.find((x) => x.id === shownId)?.words;
 const wrapLisp = () => setting('org-startup-truncated') !== 't'; // the text boxes of the Settings screens
 const TEXT_SIZES = { min: 6, max: 32, normal: 16 };
 const fontSize = () => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Number(setting('view.fontSize')) || TEXT_SIZES.normal));
@@ -965,7 +972,7 @@ function renderModeLine() {
   const name = at === null ? b.title : `${LETTER_OF[at.provider] ? `${LETTER_OF[at.provider]}:` : ''}${at.path}`;
   const place = b.kind ? info.where(b.kind) : viewMode() === 'outline' ? `Document${narrowed.has(b.id) ? '  Narrow' : ''}` : `${scrollPosition()}  L${line} C${col}${narrowed.has(b.id) ? '  Narrow' : ''}`;
   const base = `${b.readOnly ? (b.dirty ? '%*' : '%%') : (b.dirty ? '**' : '--')}  `;
-  const rest = `  (${bufferModeName(b)})  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
+  const rest = `  (${bufferModeName(b)}${b.words && viewMode() === 'text' ? ' Wrap' : ''})  ${place}${pendingCount > 0 ? `  ${pendingCount} to send` : ''}`;
   const clock = clockModeText();
   const timer = timerModeText();
   $('modeline').replaceChildren(base, h('span', { class: 'buffer-name', role: 'button', title: 'Switch buffer (C-x b)' }, name), rest, ...(clock ? ['  ', h('span', { class: 'clock-string', role: 'button', title: 'Go to the clocked heading' }, clock)] : []),
@@ -1054,6 +1061,8 @@ function render() {
   applyTheme();
   $('main').classList.toggle('nums', lineNumbers());
   $('main').classList.toggle('nowrap', !wrapOn());
+  $('main').classList.toggle('words', wordsOn());
+  lineMarks.refresh();
   editor.wrap = wrapOn() ? 'soft' : 'off';
   const special = shown?.kind ?? null; // the *Info* and *Help* tabs are drawn by the Info reader, not the editor
   editor.hidden = mode !== 'text' || special !== null;
@@ -1425,6 +1434,9 @@ function editorCols() {
 }
 /** The keys and elements of the rows paintOverlay drew last. */
 let overlay = { keys: [], nodes: [] };
+const lineMarks = createLineMarks({ h, rows: $('hl'), scroller, layer: $('linemarks'), wraps: () => (!cur || editor.hidden ? null : !wrapOn() ? 'off' : wordsOn() ? 'words' : 'chars'),
+  cursor: () => { const p = focusPoint(); const v = editor.value; const from = v.lastIndexOf('\n', p - 1) + 1; let row = 0; for (let i = v.indexOf('\n'); i >= 0 && i < from; i = v.indexOf('\n', i + 1)) row++; return { row, col: p - from }; } });
+document.addEventListener('selectionchange', () => { if (!wrapOn()) lineMarks.refresh(); });
 /** Hi Lock (M-s h): the patterns kept highlighted in each buffer. */
 const hiLocks = new Map();
 const hiNow = () => hiLocks.get(shownId) ?? [];
@@ -1563,6 +1575,7 @@ function shownRuns(look, segs, start) {
   return out;
 }
 function paintOverlay() {
+  lineMarks.refresh();
   const hl = $('hl');
   const org = bufferMode() === 'org'; // the other modes have no Org markup to draw
   const looks = org && cur && !editor.hidden ? orgLooks(currentBuffer().text, lookHow(currentBuffer())) : null;
@@ -1571,7 +1584,7 @@ function paintOverlay() {
   $('main').classList.toggle('uneven', looks !== null && !evenFont());
   const marked = marksNow();
   const faces = !cur || editor.hidden ? [] : hiRanges(editor.value, hiNow());
-  if (!cur || editor.hidden || (!hit && marked.length === 0 && faces.length === 0 && !lineNumbers() && layer.rows.size === 0 && looks === null)) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
+  if (!cur || editor.hidden) { hl.replaceChildren(); overlay = { keys: [], nodes: [] }; return; }
   const value = editor.value;
   // Org text: the looks of the real lines, moved to where their characters are in the shown rows
   const segs = looks ? segsByLine(cur.proj) : null;
@@ -1919,9 +1932,8 @@ function askSave(b, onDiff) {
     let viewing = false;
     let helping = false;
     let mb;
-    const bar = $('findbar');
     const ask = `Save ${b.title}?`;
-    const unhelp = () => { if (!helping) return; helping = false; mb.setPrompt(ask); bar.classList.remove('longprompt'); mb.input.classList.remove('away'); };
+    const unhelp = () => { if (!helping) return; helping = false; mb.setPrompt(ask); mb.input.classList.remove('away'); };
     const done = (v) => { if (viewing) session.setReadOnly(b.id, readOnly); mb.close(); resolve(v); };
     const press = (key) => {
       if (key !== 'C-h') unhelp();
@@ -1932,7 +1944,7 @@ function askSave(b, onDiff) {
       else if (key === 'q') done('quit');
       else if (key === 'd') onDiff();
       else if (key === 'C-r') { viewing = true; session.setReadOnly(b.id, true); session.select(b.id); }
-      else if (key === 'C-h') { helping = true; mb.setPrompt('y save, n skip, ! save all, . save this and stop, q stop, d diff, C-r view the buffer, C-h this help'); bar.classList.add('longprompt'); mb.input.classList.add('away'); /* out of sight, but it keeps the focus and with it the on-screen keyboard */ }
+      else if (key === 'C-h') { helping = true; mb.setPrompt('y save, n skip, ! save all, . save this and stop, q stop, d diff, C-r view the buffer, C-h this help'); mb.input.classList.add('away'); /* out of sight, but it keeps the focus and with it the on-screen keyboard */ }
     };
     const take = (typed) => { const key = { Y: 'y', N: 'n', '?': 'C-h' }[typed] ?? typed; if (['y', 'n', '!', '.', 'q', 'd', 'C-h'].includes(key)) press(key); };
     const keys = [['y', 'y'], ['n', 'n'], ['!', '!'], ['.', '.'], ['q', 'q'], ['d', 'd'], ['C-r', 'C-r'], ['C-h', 'C-h']];
@@ -3763,7 +3775,7 @@ const info = createInfo({ h, panel, put, swipe: (f, skip) => sidewaysSwipe(f, sk
   show: (kind) => { if (!settingHelped) leaveHere(); session.openSpecial(kind, SPECIAL_TITLES[kind]); },
   isShown: (kind) => currentBuffer()?.kind === kind,
   toSetting: () => { if (places.peek(placeValid)?.kind !== 'settings') return false; goBack(); return true; },
-  godOn: () => godControl.on(),
+  godOn: () => godControl.on(), kill: (text) => killRing.kill(text), palette: () => { invoke('execute-command').catch(failure); },
   closeTab: (kind) => { const b = session.state().buffers.find((x) => x.kind === kind); if (b) closeBuffer(b.id); },
   run: async (name) => { const e = PALETTE.find((x) => x.name === name); if (e) await invoke(e.command); },
   openExample: (name) => openSample(name) });
@@ -5890,7 +5902,7 @@ async function jumpTo(files, e, from, onText = false) {
 
 // ---- The calendar -----------------------------------------------------------------------------------
 
-const calendarState = { y: null, m: null, day: null };
+const calendarState = { y: null, m: null, day: null, marks: [] };
 const isoOf = (d) => d.toISOString().slice(0, 10);
 
 /** A month to tap, with the year above it: { y, m }, or undefined. */
@@ -5906,25 +5918,69 @@ function pickMonth({ y, m }) {
   });
 }
 
-/** What g d and o in the Calendar ask for: { to: the date }, or nothing when the key asks nothing or the question was cancelled. */
+/** A whole number asked for as Emacs asks for one in the Calendar, with a default; undefined when the question is left. It asks again until the number is in the range. */
+async function askNumber(prompt, given, ok, title) {
+  for (;;) {
+    const t = await askText({ prompt: `${prompt}${given === null ? '' : ` (default ${given})`}:`, title: `${title}: ${prompt}`, inputMode: 'numeric', future: given === null ? [] : [String(given)] });
+    if (t === undefined) return undefined;
+    const n = t.trim() === '' ? given : /^-?\d+$/.test(t.trim()) ? Number(t) : null;
+    if (n !== null && ok(n)) return n;
+    beep();
+  }
+}
+/** The year, the month and, for g d, the day, one question after another as in Emacs; the defaults are today's. */
+async function askCalendarDate(withDay) {
+  const now = dayParts(todayDate());
+  const title = withDay ? 'Go to date' : 'Go to month';
+  const y = await askNumber('Year (>0)', now.y, (n) => n > 0, title);
+  if (y === undefined) return undefined;
+  let m = 0;
+  while (m === 0) {
+    const t = await askText({ prompt: `Month name (default ${MONTH_NAMES[now.m - 1]}):`, title, require: true, wordComplete: true, future: [MONTH_NAMES[now.m - 1]],
+      complete: (s) => (s === '' ? [] : MONTH_NAMES.filter((n) => n.toLowerCase().startsWith(s.toLowerCase())).map((n) => ({ label: n, value: n }))) });
+    if (t === undefined) return undefined;
+    m = t === '' ? now.m : MONTH_NAMES.indexOf(t) + 1;
+    if (m === 0) { message('[No match]', true); beep(); }
+  }
+  if (!withDay) return { y, m };
+  const last = daysIn(y, m);
+  const d = await askNumber(`Day (1-${last})`, y === now.y && m === now.m ? now.d : null, (n) => n >= 1 && n <= last, title);
+  return d === undefined ? undefined : { y, m, d };
+}
+/** What the keys of the Calendar that ask something ask for: { to } or { month }, with { say } for the message; {} when the question is left. From the Emacs view's keyboard they are Emacs's questions, else a sheet. */
 async function calendarAnswer(command) {
   if (command === 'goto-date') {
+    if (promptsBelow()) { const to = await askCalendarDate(true); return to ? { to } : {}; }
     const stamp = await askStamp('', true, false, todayDate(), '', 'Go to date');
     const m = stamp ? /(\d{4})-(\d\d)-(\d\d)/.exec(stamp).slice(1).map(Number) : null;
     return m ? { to: { y: m[0], m: m[1], d: m[2] } } : {};
   }
-  if (command === 'other-month' && touched) { const at = await pickMonth(calendarState); return at ? { to: { ...at, d: 1 } } : {}; }
-  if (command === 'other-month') {
-    const text = await askText({ prompt: 'Month and year:', title: 'Go to month', help: 'Such as March 2027 or 3 2027. Without a year it is the one the Calendar shows.' });
-    if (text === undefined || text.trim() === '') return {};
-    const at = readMonth(text, calendarState.y);
-    if (!at) throw new Error(`Not a month: ${text}`);
-    return { to: { ...at, d: 1 } };
+  if (command === 'other-month') { const month = promptsBelow() ? await askCalendarDate(false) : await pickMonth(calendarState); return month ? { month } : {}; }
+  const now = dayParts(todayDate());
+  if (command === 'goto-day-of-year') {
+    const y = await askNumber('Year (>0)', now.y, (n) => n > 0, 'Go to day of the year');
+    if (y === undefined) return {};
+    const last = daysIn(y);
+    const n = await askNumber(`Day number (+/- 1-${last})`, Math.round((Date.UTC(now.y, now.m - 1, now.d) - Date.UTC(now.y, 0, 0)) / 86400000), (k) => k !== 0 && Math.abs(k) <= last, 'Go to day of the year');
+    if (n === undefined) return {};
+    const to = dayOfYear(y, n);
+    return { to, say: sayDayOfYear(to) };
+  }
+  if (command === 'goto-iso-week' || command === 'goto-iso-date') {
+    const y = await askNumber('ISO calendar year (>0)', isoWeek(now).y, (n) => n > 0, 'Go to week');
+    if (y === undefined) return {};
+    const week = await askNumber(`ISO calendar week (1-${isoWeeks(y)})`, null, (n) => n >= 1 && n <= isoWeeks(y), 'Go to week');
+    if (week === undefined) return {};
+    const day = command === 'goto-iso-week' ? 1 : await askNumber('ISO day (1-7)', null, (n) => n >= 1 && n <= 7, 'Go to week');
+    if (day === undefined) return {};
+    const to = isoDate(y, week, day);
+    return { to, say: sayIsoDate(to) };
   }
   return {};
 }
 
 /** A month to look at: a dot under each day that has something in the agenda files, and the entries of the day you tap. */
+const dayParts = (d) => ({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() });
 async function calendarScreen() {
   const t = todayDate();
   calendarState.y ??= t.getUTCFullYear(); calendarState.m ??= t.getUTCMonth() + 1; calendarState.day ??= isoOf(t);
@@ -5934,8 +5990,10 @@ async function calendarScreen() {
   const diary = await diaryData();
   const keymapHere = createKeymap(CALENDAR_KEYS);
   const dateOf = () => { const [yy, mm, dd] = calendarState.day.split('-').map(Number); return { y: yy, m: mm, d: dd }; };
+  const { marks } = calendarState;
+  const NO_MARK = 'No mark set in this buffer';
   const go = (at) => { calendarState.y = at.y; calendarState.m = at.m; calendarState.day = isoOf(new Date(Date.UTC(at.y, at.m - 1, at.d))); };
-  const scroll = (k) => { const n = stepMonth(calendarState.y, calendarState.m, k); go(dateInMonth(dateOf(), n.y, n.m)); }; // the chosen day comes along, as the cursor does in Emacs
+  const scroll = (k) => go(scrollDate(dateOf(), k, dayParts(t))); // the chosen day comes along, as the cursor does in Emacs
   for (;;) {
     const { y, m } = calendarState;
     placeForSun();
@@ -5951,13 +6009,18 @@ async function calendarScreen() {
         const got = keymapHere.press(chord);
         if (got.kind === 'prefix') { message(got.echo); return; }
         if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
-        const here = { 'negative-argument': () => invoke(got.command), 'execute-command': () => invoke(got.command), holidays: () => holidaysAround(new Date(`${calendarState.day}T00:00:00Z`)), moon: () => moonAround(new Date(`${calendarState.day}T00:00:00Z`)) }[got.command]; // these leave the Calendar as it is
+        const here = { 'negative-argument': () => invoke(got.command), 'execute-command': () => invoke(got.command), holidays: () => holidaysAround(new Date(`${calendarState.day}T00:00:00Z`)), moon: () => moonAround(new Date(`${calendarState.day}T00:00:00Z`)),
+          'say-day-of-year': () => message(sayDayOfYear(dateOf())), 'say-iso-date': () => message(sayIsoDate(dateOf())),
+          'count-days': () => { const mark = marks[0]; if (!mark) throw new Error(NO_MARK); const n = daysBetween(mark, dateOf()); message(`Region has ${n} day${n === 1 ? '' : 's'} (inclusive)`); } }[got.command]; // these leave the Calendar as it is
         if (here) { message(''); busy = true; try { await here(); } catch (e) { failure(e); beep(); } finally { busy = false; } return; }
         const a = argValue(argState);
         argState = NO_ARG;
         message('');
         busy = true;
-        try { const answer = await calendarAnswer(got.command); dismissed = false; close({ key: got.command, n: a === null ? 1 : a.num ?? a.list, ...answer }); } catch (e) { failure(e); beep(); } finally { busy = false; }
+        try {
+          if (got.command === 'set-mark' && a === null) { marks.unshift(dateOf()); marks.length = Math.min(marks.length, 16); message('Mark set'); return; }
+          if (got.command === 'set-mark' || got.command === 'exchange-mark') { const to = (got.command === 'set-mark' ? markPop : markSwap)(marks, dateOf()); if (!to) throw new Error(NO_MARK); close({ to }); return; }
+          const answer = await calendarAnswer(got.command); dismissed = false; close({ key: got.command, n: a === null ? 1 : a.num ?? a.list, ...answer }); } catch (e) { failure(e); beep(); } finally { busy = false; }
       };
       keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CALENDAR_KEYS, map: keymapHere, busy: () => busy, press });
       const pad = keyPad('calendar', CALENDAR_PAD, { press, busy: () => busy });
@@ -5992,8 +6055,9 @@ async function calendarScreen() {
       const o = sunPlace();
       if (o) message(`${dateLabel(dateOf())}: ${sunriseSunset(dateOf(), o)}`);
     } else if (act.move) scroll(act.move);
-    else if (act.to) go(act.to);
-    else if (act.key === 'scroll' || act.key === '-scroll') scroll(act.key === 'scroll' ? act.n : -act.n);
+    else if (act.to) { go(act.to); if (act.say) message(act.say); }
+    else if (act.month) go(dateInMonth({}, act.month.y, act.month.m, dayParts(t)));
+    else if (scrollOf(act.key ?? '') !== null) scroll(scrollOf(act.key, act.n));
     else if (/:/.test(act.key ?? '')) go(moveDate(dateOf(), act.key, act.n));
     else if (act.today || act.key === 'today') { calendarState.y = t.getUTCFullYear(); calendarState.m = t.getUTCMonth() + 1; calendarState.day = isoOf(t); }
     else if (act.day) { calendarState.day = act.day; const [yy, mm] = act.day.split('-').map(Number); calendarState.y = yy; calendarState.m = mm; }
@@ -6005,7 +6069,7 @@ async function calendarScreen() {
 
 // ---- Contacts ---------------------------------------------------------------------------------------------------------------------
 
-const contactState = { query: '' };
+const contactState = { query: '', row: null };
 /** The contacts a search matches: a name (an Emacs regexp, any case) or a #tag, or both. */
 function contactMatches(all, text) {
   const tag = /(?:^|\s)#(\S+)/.exec(text)?.[1] ?? '';
@@ -6024,24 +6088,60 @@ async function contactsScreen(query) {
     let files;
     try { files = await contactSources(); } catch (e) { failure(e); return; }
     const all = listContacts(files);
+    let keysOff = null;
     const act = await panel((sheet, close) => {
       sheet.classList.add('full', 'agenda');
+      let shown = [];
+      const keymapHere = createKeymap(CONTACT_KEYS);
+      /** Highlights a contact and brings it into view. */
+      const mark = (i) => { contactState.row = i; [...list.querySelectorAll('.crow')].forEach((el, k) => { el.classList.toggle('current', k === i); if (k === i) { el.setAttribute('aria-current', 'true'); el.scrollIntoView({ block: 'nearest' }); } else el.removeAttribute('aria-current'); }); };
+      let busy = false;
+      const press = async (chord) => {
+        const got = keymapHere.press(chord);
+        if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
+        const a = argValue(argState);
+        const n = a === null ? 1 : a.num ?? a.list;
+        message('');
+        if (got.command === 'execute-command') { busy = true; try { await invoke(got.command); } finally { busy = false; } return; }
+        argState = NO_ARG;
+        if (got.command === 'quit') close();
+        else if (got.command === 'redo') close({ again: true });
+        else if (got.command === 'filter') search.focus();
+        else if (!shown.length) beep();
+        else if (got.command === 'next' || got.command === 'previous') {
+          const to = (contactState.row ?? (n > 0 && got.command === 'next' ? -1 : 0)) + (got.command === 'next' ? n : -n);
+          if (to < 0 || to >= shown.length) beep();
+          mark(Math.max(0, Math.min(shown.length - 1, to)));
+        } else if (contactState.row === null) beep();
+        else close({ [got.command === 'goto' ? 'goto' : 'card']: shown[contactState.row] });
+      };
+      keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CONTACT_KEYS, map: keymapHere, busy: () => busy, press });
       const list = h('div', { class: 'abody' });
       const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name, #tag, email:text', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
       const draw = () => {
         contactState.query = search.value;
         const found = contactMatches(all, search.value);
+        shown = found;
         list.replaceChildren(...found.map((c) => h('button', { class: 'arow crow', onclick: () => close({ card: c }) },
           h('span', { class: 'ctop' }, h('span', { class: 'atitle' }, c.title), c.tags.length ? h('span', { class: 'atags' }, `:${c.tags.join(':')}:`) : null),
           contactDetail(c) ? h('span', { class: 'csub' }, contactDetail(c)) : null)),
         h('p', { class: 'aempty' }, all.length ? `${found.length} of ${all.length} ${all.length === 1 ? 'contact' : 'contacts'}` : 'No contacts in these files'));
       };
-      search.addEventListener('input', draw);
+      search.addEventListener('input', () => { contactState.row = null; draw(); });
+      search.addEventListener('keydown', (e) => {
+        const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey });
+        if (e.key === 'Enter') { e.preventDefault(); search.blur(); if (shown.length && contactState.row === null) mark(0); } // the search is done: the next keys are for the list
+        else if (CONTACT_FIELD_KEYS.includes(chord)) { e.preventDefault(); press(chord); }
+      });
       put(sheet, h('h2', {}, 'Contacts'), h('div', { class: 'abar' }, h('button', { onclick: () => close({ add: true }) }, '+ New')),
         h('div', { class: 'abar' }, search), list);
       draw();
+      if (contactState.row !== null) mark(Math.min(contactState.row, shown.length - 1));
     });
+    keysOff?.();
     if (!act) return;
+    if (act.again) continue;
+    if (act.goto) { await visitLine(act.goto.file, act.goto.line); return; }
     if (act.add) { await contactEdit(null, files); continue; }
     const r = await contactCard(act.card);
     if (r === 'edit') await contactEdit(act.card, files);
@@ -7662,25 +7762,38 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
 
 /** Asks for a date ("2026-12-01", "+3d", "tomorrow 14:30") and returns the stamp text, or null when cancelled. */
 async function askStamp(label, active = true, canToggle = false, preset = null, initial = '', sheetLabel = '', defaultTime = null, keepTyped = false, onSheet = false, plan = null) {
-  const base = preset ?? todayDate();
-  let typed;
+  const first = preset ?? todayDate();
   let suffix = '';
-  if (promptsBelow() && !onSheet) { commandAsks(); typed = await kmAnswer(() => mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' })); }
-  else {
-    const got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base, active, canToggle, initial, plan });
+  /** The stamp an answer means; C-u: an answer without a time takes the time shown in the prompt. */
+  const stampOf = (typed, base, chosen) => {
+    const d = readDate(typed, base, chosen);
+    if (defaultTime && !d.time) { const [hh, mm] = defaultTime.split(':').map(Number); return formatStamp(new Date(d.date.getTime() + (hh * 60 + mm) * 60000), { time: true, active, repeater: suffix }); }
+    return formatStamp(d.date, { time: d.time, until: d.until, active, repeater: suffix });
+  };
+  let got;
+  if (promptsBelow() && !onSheet) {
+    commandAsks();
+    got = await kmAnswer(() => askDate({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(first)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, base: first, today: todayDate(),
+      calendar: setting('org-read-date-popup-calendar') !== 'nil', live: setting('org-read-date-display-live') !== 'nil', stampOf: (...a) => { try { return stampOf(...a); } catch { return null; } } }));
+    if (got === undefined) return null;
+  } else {
+    got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base: first, active, canToggle, initial, plan });
     if (got === undefined) return null;
     if (got.remove) return { removed: true };
-    typed = got.typed; active = got.active; suffix = got.suffix ?? '';
+    active = got.active; suffix = got.suffix ?? '';
   }
-  if (typed === undefined) return null;
   try {
-    const d = readDate(typed, base);
-    // C-u: an answer without a time takes the time shown in the prompt
-    if (defaultTime && !d.time) { const [hh, mm] = defaultTime.split(':').map(Number); return formatStamp(new Date(d.date.getTime() + (hh * 60 + mm) * 60000), { time: true, active, repeater: suffix }); }
-    const stamp = formatStamp(d.date, { time: d.time, until: d.until, active, repeater: suffix });
-    return keepTyped ? { stamp, typed } : stamp;
+    const stamp = stampOf(got.typed, got.base ?? first, got.chosen);
+    return keepTyped ? { stamp, typed: got.chosen ? stamp.slice(1, -1) : got.typed } : stamp; // a day chosen in the calendar is an answer of its own
   } catch (e) { failure(e); return null; }
 }
+/** ! in the date prompt: the diary of the day, in the message line. */
+async function sayDiary(day) {
+  const diary = await diaryData(true);
+  const found = agenda([], { start: day, span: 'day', today: todayDate(), now: null, timeGrid: false, diary, contacts: contactOpts() }).days[0].entries.map((e) => e.title);
+  message(found.length ? found.join('; ') : `No diary entries for ${dayHead(day, rulesNow())}`);
+}
+const askDate = createDatePrompt({ h, mini, pasteKey: () => !godControl.on(), diary: (day) => { sayDiary(day).catch(failure); }, dayName: (...a) => dayName(...a) });
 
 /** After a timestamp on a CLOCK line changes, its "=> H:MM" is written again (org-clock-update-time-maybe). */
 function withClockTime(text, offset) {
@@ -7698,7 +7811,7 @@ function stampNow() {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours(), Math.round(now.getUTCMinutes() / n[0]) * n[0]));
 }
 /** A date as typed in the date prompt, with org-read-date-prefer-future. */
-const readDate = (typed, base) => parseDate(typed, base, todayDate(), { future: setting('org-read-date-prefer-future') || 't', now: [localNow().getUTCHours(), localNow().getUTCMinutes()] });
+const readDate = (typed, base, chosen = false) => parseDate(typed, base, todayDate(), { chosen, future: setting('org-read-date-prefer-future') || 't', now: [localNow().getUTCHours(), localNow().getUTCMinutes()] });
 let lastStamp = null; // the timestamp C-c . or C-c ! has just inserted: the same key again makes it a range
 
 /** S-up and S-down: on a timestamp they change the part under the cursor; elsewhere they are the priority keys. */
@@ -9003,7 +9116,10 @@ const COMMANDS = {
   'read-only-mode': () => { const b = currentBuffer(); if (!b) return; message(session.setReadOnly(b.id, !b.readOnly) ? 'Read-only mode enabled' : 'Read-only mode disabled'); },
   'select-all': () => { editor.setSelectionRange(0, editor.value.length); renderModeLine(); },
   'goto-line': () => gotoLine(),
+  'toggle-truncate-lines': () => { const n = argN(); const wrap = n === null ? !wrapOn() : n <= 0; session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`); },
+  'visual-line-mode': () => { const n = argN(); const on = n === null ? !wordsOn() : n > 0; session.setWords(shownId, on); message(`Visual-Line mode ${on ? 'enabled' : 'disabled'} in current buffer`); },
   'kill-line': () => keyEdit((t, p) => {
+    if (wordsOn() && argN() === null) { const end = screenLine().next; const to = end === null ? 0 : toFull(cur.proj, end); if (to > p) return { text: t.slice(0, p) + t.slice(to), killed: t.slice(p, to), pos: p }; }
     const special = argN() === null && bufferMode() === 'org' && settingOn('org-special-ctrl-k') ? headingKill(t, p, tagsColumn()) : null;
     if (special) return special;
     const to = argN() === null && bufferMode() === 'org' ? shownLineEnd() : 0;
@@ -10207,7 +10323,7 @@ function renderTools(mode) {
     tool(svgIcon(UNDO_ICON), 'Undo', () => stepHistory('undo')),
     tool(svgIcon(REDO_ICON), 'Redo', () => COMMANDS.redo()),
     text ? tool('#', 'Line numbers', () => config.update({ settings: { 'view.lineNumbers': String(!lineNumbers()) } }), lineNumbers()) : null,
-    text ? tool('⏎', 'Wrap lines', () => { const wrap = !wrapOn(); session.setWrap(shownId, wrap); message(`Truncate long lines ${wrap ? 'disabled' : 'enabled'}`); }, wrapOn()) : null,
+    text ? tool('⏎', 'Wrap lines', () => invoke('toggle-truncate-lines'), wrapOn()) : null,
     tool('A−', 'Smaller text', () => setTextSize(-1)),
     tool('A+', 'Larger text', () => setTextSize(1)),
     text ? tool('Line', 'Lines and text', linesMenu) : null,
@@ -11348,7 +11464,9 @@ async function aproposAll() {
 async function commandPalette(held = holdGod()) {
   const text = viewMode() === 'text';
   const given = arg === null ? NO_ARG : givenArg;
-  const entries = text ? PALETTE : PALETTE.filter((e) => e.outline);
+  const kind = currentBuffer()?.kind;
+  // in Info its own commands come first, as M-x offers them there
+  const entries = [...(kind === 'info' || kind === 'help' ? INFO_COMMANDS.map(([name, label]) => ({ name, label, key: Object.keys(INFO_KEYS).find((k) => INFO_KEYS[k] === name) ?? '', info: kind })) : []), ...(text ? PALETTE : PALETTE.filter((e) => e.outline))];
   const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name, e.label.replace(/ /g, '-'))); // SPC in M-x types the hyphen of a command name, so "open link" arrives as open-link
   let entry;
   if (promptsBelow()) {
@@ -11391,6 +11509,7 @@ async function commandPalette(held = holdGod()) {
     if (!entry) { argState = NO_ARG; return; }
     if (entry.help) { argState = NO_ARG; await openInfo({ help: entry.help.name }); return; }
   }
+  if (entry.info) { argState = NO_ARG; await info.run(entry.info, entry.name, given === NO_ARG ? 1 : Math.max(1, argValue(given)?.num ?? argValue(given)?.list ?? 1)); return; }
   godHeld = held;
   try { await runCommand(entry.command); } finally { godHeld = null; }
 }
@@ -11476,6 +11595,15 @@ function rowStarts(start, end) {
   return rows;
 }
 
+/** The line of the screen that holds a position of the shown text: its start, the end of the whole line, and where the next line of the screen starts, or null when it is the last one. */
+function screenLine(p = focusPoint()) {
+  const v = editor.value; const from = startOfLine(v, p); const end = endOfLine(v, p);
+  const starts = rowStarts(from, end);
+  let i = starts.length - 1;
+  while (starts[i] > p) i--;
+  return { start: starts[i], next: starts[i + 1] ?? null, end };
+}
+
 /** Scrolls the text so the position `p` of the shown text is on screen; when it was not, it is put in the middle, as Emacs recenters. */
 /** How far below the top of the text area's content the line holding position `p` of the shown text starts, in pixels (the text area's top padding included). */
 function caretTop(p) {
@@ -11512,6 +11640,7 @@ function bufferEnd(dir) {
 /** C-a and C-e. With org-special-ctrl-a/e they stop at the start of a heading's or item's text, or before the tags, and go to the edge of the line the second time (reversed: the other way round). */
 let lastEdge = null; // { which, at }: where the last of these left the cursor
 function lineEdge(which) {
+  if (wordsOn()) { const l = screenLine(lineAway()); goTo(which === 'a' ? l.start : l.next === null ? l.end : l.next - 1); return; }
   const v = editor.value; const here = focusPoint(); const p = lineAway();
   const edge = which === 'a' ? startOfLine(v, p) : endOfLine(v, p);
   const how = bufferMode() === 'org' ? specialEdges(setting('org-special-ctrl-a/e'))[which] : null;

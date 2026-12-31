@@ -11,7 +11,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`${base}/`);
 await page.waitForSelector('.tab.current');
 const palette = async (name) => { await page.click('#btn-menu'); await page.locator('.sheet').getByRole('button', { name: 'Commands', exact: true }).click(); await page.keyboard.type(name); await page.keyboard.press('Enter'); };
-const focused = () => page.evaluate(() => document.activeElement?.closest('#findbar') !== null && document.activeElement?.tagName === 'INPUT');
+const focused = () => page.evaluate(() => document.activeElement?.closest('#findbar .field') != null);
 
 await palette('describe-key');
 ok(await focused(), 'the describe-key prompt has focus with no click');
@@ -36,7 +36,7 @@ ok(/undefined/.test(await page.locator('#message').innerText()), 'an unbound key
 await page.getByRole('button', { name: 'Close *Help*' }).click().catch(() => {});
 await page.reload(); await page.waitForSelector('.tab.current');
 await palette('describe-key');
-const field = page.locator('#findbar input');
+const field = page.locator('#findbar .field > :is(input, textarea)');
 await page.keyboard.type('C-c C-t');
 ok(await field.inputValue() === 'C-c C-t', 'Text: keys typed in Emacs notation fill the describe-key field');
 ok(await focused(), 'Text: the describe-key field keeps the focus');

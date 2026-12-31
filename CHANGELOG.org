@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.134
+Prompts and long lines look as in Emacs. The date prompt shows a month over it, moved with Org's keys or a tap, and the date your answer gives. Questions at the bottom keep to one line until the answer needs more. In the Emacs view a cut line ends in $ and a wrapped one in \, and M-x visual-line-mode wraps at words. The Calendar has a mark, M-= to count days, and asks for a year, month and day in turn; C-v moves three months. Info takes M-x, and the Contacts list n, p, RET and q.
+Verified: with recorded Emacs answers, the unit tests and the browser tests of the changed areas.
+
 * 0.17.133
 The Calendar and the agenda can be worked from a phone with the keys Emacs has. Swipe up on the small bar above the bottom buttons, or tap it, for keys to tap; what they ask is a sheet, so the phone's keyboard stays away. From a keyboard the Calendar takes Emacs's keys too, such as g d and o, and calendar-sunrise-sunset-month lists the month it is at. S in these keys replaces the Sun button. The Calendar's days sit in the middle of their rows, and a week that is all of the next month is left out.
 Verified: with the unit tests and the browser tests of the changed areas.

@@ -1,6 +1,6 @@
 // Offline cache. The version below must equal package.json's version (a test checks this),
 // so every release gets a new cache and replaces the old one.
-const VERSION = '0.17.133';
+const VERSION = '0.17.134';
 const CACHE = `serita-${VERSION}`;
 const FILES = [
   './',
@@ -30,6 +30,8 @@ const FILES = [
   'app/storage/xml.js',
   'app/ui/clockaway.js',
   'app/ui/config.js',
+  'app/ui/date-prompt.js',
+  'app/ui/line-marks.js',
   'app/ui/scrollbar.js',
   'app/ui/secret-store.js',
   'app/ui/startup-report.js',
@@ -119,6 +121,7 @@ const FILES = [
   'core/agenda-write.js',
   'core/agenda-rules.js',
   'core/diary.js',
+  'core/contact-keys.js',
   'core/contacts.js',
   'core/contactbook.js',
   'core/agenda-skip.js',
@@ -265,6 +268,7 @@ const FILES = [
   'core/subtree.js',
   'core/orgmarkup.js',
   'core/entities.js',
+  'core/date-prompt.js',
   'core/datetree.js',
   'core/drawer.js',
   'core/emphasis.js',

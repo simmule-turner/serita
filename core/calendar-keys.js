@@ -1,15 +1,13 @@
-// The Calendar's own keys: the table of them, and where each motion goes. Written from the Emacs manual's chapter on the calendar; the month the cursor is in after
-// scrolling is as Emacs showed it to the maintainer. No Emacs source was read.
+// The Calendar's own keys: the table of them, and where each motion goes. Written from the Emacs manual's chapter on the calendar; where the
+// cursor lands is as Emacs showed it to the maintainer (conformance 0.1.273). No Emacs source was read.
 
-import { MONTH_NAMES } from './calendar.js';
-
-/** Key to action: `move:UNIT` by a day, week, month or year, `start:UNIT` and `end:UNIT`, `scroll`, and those the Calendar's screen does. A minus sign in front goes earlier. */
+/** Key to action: `move:UNIT` by a day, week, month or year, `start:UNIT` and `end:UNIT`, `scroll` by a month or `scroll:3` by three, and those the Calendar's screen does. A minus sign in front goes earlier. */
 export const CALENDAR_KEYS = Object.freeze({
   'C-f': 'move:day', '<right>': 'move:day', 'C-b': '-move:day', '<left>': '-move:day', 'C-n': 'move:week', '<down>': 'move:week', 'C-p': '-move:week', '<up>': '-move:week',
   'M-}': 'move:month', 'M-{': '-move:month', 'C-x ]': 'move:year', 'C-x [': '-move:year',
   'C-a': 'start:week', 'C-e': 'end:week', 'M-a': 'start:month', 'M-e': 'end:month', 'M-<': 'start:year', 'M->': 'end:year',
-  '>': 'scroll', '<': '-scroll', 'C-v': 'scroll', 'M-v': '-scroll',
-  'g d': 'goto-date', o: 'other-month', '.': 'today', S: 'sun', a: 'holidays', M: 'moon', c: 'agenda', q: 'quit', 'M-x': 'execute-command', '-': 'negative-argument',
+  '>': 'scroll', '<': '-scroll', 'C-x >': 'scroll', 'C-x <': '-scroll', 'C-v': 'scroll:3', 'M-v': '-scroll:3',
+  'g d': 'goto-date', 'g D': 'goto-day-of-year', 'g w': 'goto-iso-week', 'g c': 'goto-iso-date', o: 'other-month', 'p d': 'say-day-of-year', 'p c': 'say-iso-date', '.': 'today', S: 'sun', a: 'holidays', M: 'moon', c: 'agenda', q: 'quit', 'C-SPC': 'set-mark', 'C-@': 'set-mark', 'C-x C-x': 'exchange-mark', 'M-=': 'count-days', 'M-x': 'execute-command', '-': 'negative-argument',
 });
 
 const utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
@@ -41,18 +39,36 @@ export function moveDate(at, action, n = 1) {
   return { y: at.y + (at.m === 12 && at.d === 31 ? n : n - 1), m: 12, d: 31 };
 }
 
-/** The date after scrolling to a month: it stays when the month has it, else it is the first of that month. */
-export const dateInMonth = (at, y, m) => (at.y === y && at.m === m ? at : { y, m, d: 1 });
+/** The date after going to a month: it stays when the month has it, else it is today when the month has that, else the first. */
+export const dateInMonth = (at, y, m, today = null) => [at, today].find((x) => x && x.y === y && x.m === m) ?? { y, m, d: 1 };
 
-/** The month an answer names: March 2027, mar 2027, 3 2027, 3/2027 or 2027-03; without a year it is `year`. Null when it names none. */
-export function readMonth(text, year) {
-  const t = text.trim().toLowerCase();
-  const iso = /^(\d{4})[-/ ](\d{1,2})$/.exec(t);
-  const m = iso ? [t, iso[2], iso[1]] : /^([a-z]+|\d{1,2})\.?(?:[-/, ]+(\d{4}))?$/.exec(t);
-  if (!m) return null;
-  const month = /\d/.test(m[1]) ? Number(m[1]) : m[1].length < 3 ? 0 : MONTH_NAMES.findIndex((n) => n.toLowerCase().startsWith(m[1])) + 1;
-  return month >= 1 && month <= 12 ? { y: m[2] ? Number(m[2]) : year, m: month } : null;
+const dayNumber = ({ y, m, d }) => Date.UTC(y, m - 1, d) / 86400000;
+/** The days from one date to another, both counted. */
+export const daysBetween = (a, b) => Math.abs(dayNumber(a) - dayNumber(b)) + 1;
+export const daysIn = (y, m = null) => (m === null ? (lastDay(y, 2) === 29 ? 366 : 365) : lastDay(y, m));
+/** The date with a number in its year; a negative number counts from the end (-1 is December 31). */
+export const dayOfYear = (y, n) => parts(utc(y, 1, n < 0 ? daysIn(y) + n + 1 : n));
+/** The ISO week a date is in: { y, week, day }, Monday being day 1. */
+export function isoWeek(at) {
+  const day = (utc(at.y, at.m, at.d).getUTCDay() + 6) % 7 + 1;
+  const thursday = parts(utc(at.y, at.m, at.d + 4 - day));
+  return { y: thursday.y, week: Math.ceil((dayNumber(thursday) - dayNumber({ y: thursday.y, m: 1, d: 1 }) + 1) / 7), day };
 }
+export const isoWeeks = (y) => isoWeek({ y, m: 12, d: 28 }).week;
+export function isoDate(y, week, day = 1) {
+  const jan4 = { y, m: 1, d: 4 };
+  return parts(utc(y, 1, 4 - (isoWeek(jan4).day - 1) + 7 * (week - 1) + day - 1));
+}
+/** What p d and p c say of a date. */
+export function sayDayOfYear(at) { const n = dayNumber(at) - dayNumber({ y: at.y, m: 1, d: 1 }) + 1; const left = daysIn(at.y) - n; return `Day ${n} of ${at.y}; ${left} day${left === 1 ? '' : 's'} remaining in the year`; }
+export function sayIsoDate(at) { const w = isoWeek(at); return `ISO date: Day ${w.day} of week ${w.week} of ${w.y}`; }
+
+/**
+ * The Calendar's marks, the newest first, as the mark ring keeps them. Each function returns where the cursor goes, or null when no mark is set: `swap` trades places
+ * with the newest one, `pop` goes to it and puts the place left at the end of the ring.
+ */
+export function markSwap(marks, at) { if (!marks.length) return null; const to = marks[0]; marks[0] = at; return to; }
+export function markPop(marks, at) { if (!marks.length) return null; const to = marks.shift(); marks.push(at); return to; }
 
 /** The keys of the panel under the Calendar, for a finger: rows of { key, label }; `run` is a command of the app that has no key of its own. */
 export const CALENDAR_PAD = Object.freeze([[

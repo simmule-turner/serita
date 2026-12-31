@@ -12,6 +12,8 @@ export const EDIT_ROWS = Object.freeze([
   ['Column view', 'Agenda columns', 'org-columns-default-format-for-agenda', 'nil', null, 'format property', 'text'],
   ['Column view', 'Archived trees in columns', 'org-columns-skip-archived-trees', 't', [['t', 'Hidden'], ['nil', 'Shown']], 'skip archive', 'word'],
   ['Column view', 'Default columns', 'org-columns-default-format', '"%25ITEM %TODO %3PRIORITY %TAGS"', null, 'format property', 'text'],
+  ['Dates', 'Calendar in the prompt', 'org-read-date-popup-calendar', 't', ON_OFF, 'date popup month', 'word'],
+  ['Dates', 'Date while typing', 'org-read-date-display-live', 't', ON_OFF, 'prompt live display', 'word'],
   ['Dates', 'Dates without a year', 'org-read-date-prefer-future', 't', [['t', 'Next one'], ["'time", 'Next one, times too'], ['nil', 'This year']], 'future past prompt', 'word'],
   ['Dates', 'Round new times', 'org-time-stamp-rounding-minutes', "'(0 5)", null, 'minutes C-u C-c . S-up step', 'rounding'],
   ['Dates', 'S-down on a date', 'org-edit-timestamp-down-means-later', 'nil', [['nil', 'Earlier'], ['t', 'Later']], 'shift down timestamp', 'word'],

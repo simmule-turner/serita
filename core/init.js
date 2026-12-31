@@ -105,7 +105,7 @@ const SIMPLE = {
   // settings that only the init file changes: they have no row on the Settings screens
   ...Object.fromEntries(['org-special-ctrl-k', 'org-odd-levels-only', 'org-list-allow-alphabetical', 'org-list-use-circular-motion', 'org-priority-start-cycle-with-default', 'org-cycle-global-at-bob', 'org-cycle-level-after-item/entry-creation', 'org-sparse-tree-open-archived-trees',
     'org-table-automatic-realign', 'org-table-auto-blank-field', 'org-edit-timestamp-down-means-later', 'org-yank-adjusted-subtrees', 'org-src-preserve-indentation', 'org-return-follows-link', 'delete-selection-mode', 'sentence-end-double-space',
-    'kill-whole-line'].map((n) => [n, [n, bool]])),
+    'kill-whole-line', 'org-read-date-popup-calendar', 'org-read-date-display-live'].map((n) => [n, [n, bool]])),
   ...Object.fromEntries(['org-list-indent-offset', 'org-cycle-separator-lines', 'org-edit-src-content-indentation'].map((n) => [n, [n, (v) => { if (!Number.isInteger(v)) throw new Error('Expected a whole number'); return String(v); }]])),
   ...Object.fromEntries(['org-M-RET-may-split-line', 'org-list-demote-modify-bullet', 'org-list-automatic-rules', 'org-loop-over-headlines-in-active-region', 'org-read-date-prefer-future']
     .map((n) => [n, [n, (v) => (v === null ? 'nil' : printLisp(v))]])),

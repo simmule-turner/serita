@@ -7,6 +7,9 @@
 import { h } from './dom.js';
 import { emacsRegexp } from '../../core/regexp.js';
 
+const LINE = 22; // the height of a line in the field, as in app.css
+const MARK = 7; // the room at the end of a line for the \ of one that goes on, as in app.css
+
 /**
  * @param {{ root: HTMLElement, list: HTMLElement, bell: () => void, restoreFocus?: () => void }} deps  `root` is the row, `list` the completions,
  * `watch(input, question)` sees each question before its own keys do, `tapped(keys)` is told the keys that a tapped button or completion stands for (both for keyboard macros),
@@ -20,36 +23,64 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * Opens the minibuffer. `onInput(text)` is called as the text changes. `buttons` are { label, aria, onclick }.
    * `complete(text)` gives [{ label, value, hint? }]; the list follows the text.
    * With `onChar(key)` the field takes one key at a time and stays empty: an on-screen keyboard, which sends text and not keys, stays up and types the answers.
-   * @returns {{ input: HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
+   * @returns {{ input: HTMLTextAreaElement | HTMLInputElement, setPrompt: (text: string, failing?: boolean) => void, close: () => void, setValue: (v: string) => void }}
    */
-  function open({ prompt, stack = false, rows = false, god = {}, longPrompt = false, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, onChar = null, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
+  function open({ prompt, stack = false, rows = false, god = {}, above = null, showAll = false, value = '', buttons = [], onInput = () => {}, onKey = () => false, onChar = null, before = () => false, complete = null, onPick = null, inputMode = 'text', secret = false, historyKey = null, future = [], wordComplete = false, label: name = prompt.replace(/:\s*$/, '') }) {
     onOpen();
     active?.close();
     const label = h('span', { class: 'prompt' }, prompt);
-    const input = h('input', { type: secret ? 'password' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });
+    const input = h(secret ? 'input' : 'textarea', { ...(secret ? { type: 'password' } : { rows: 1 }), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: inputMode, 'aria-label': name });
     input.value = value;
-    const field = h('label', { class: 'field' }, label, input);
+    const wraps = h('div', { class: 'wraps', 'aria-hidden': 'true' }); // the \ right after the last character of each line that goes on in the next one, as Emacs shows it on a text terminal
+    const field = h('label', { class: 'field' }, label, input, wraps);
     let asked = prompt; // the whole prompt, also while a narrow screen shows less of it
-    /** The width left after the prompt, on its last line, and how many lines the prompt takes. */
-    const left = () => {
-      const lines = [...label.getClientRects()];
-      const pad = getComputedStyle(field);
-      return { lines: lines.length, room: field.getBoundingClientRect().right - parseFloat(pad.paddingRight) - parseFloat(pad.borderRightWidth) - (lines.at(-1)?.right ?? 0) - 5 };
+    /** How many lines the prompt takes, where its last one ends, and the width of a line. */
+    const measure = () => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const lines = []; // the bottoms of the lines the text stands on
+      let end = 0;
+      for (const r of range.getClientRects()) { if (!lines.some((b) => Math.abs(b - r.bottom) < 6)) { lines.push(r.bottom); end = 0; } end = Math.max(end, r.right); }
+      return { lines: Math.max(1, lines.length), end: Math.max(0, end - label.getBoundingClientRect().left), width: label.clientWidth - MARK };
+    };
+    /** Puts a \ after each line of the prompt and of the answer but the last. A field's own text cannot be measured, so a copy that lies the same way is. */
+    const markWraps = (tall) => {
+      wraps.replaceChildren();
+      const rows = Math.round(tall / LINE);
+      if (rows < 2 || secret) return;
+      const copy = h('div', { class: 'copy' }, input.value);
+      copy.style.paddingTop = input.style.paddingTop;
+      copy.style.textIndent = input.style.textIndent;
+      wraps.append(copy);
+      const from = wraps.getBoundingClientRect();
+      const ends = [];
+      for (const el of [label, copy]) {
+        if (!el.firstChild) continue;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        for (const r of range.getClientRects()) { const row = Math.floor(((r.top + r.bottom) / 2 - from.top) / LINE); ends[row] = Math.max(ends[row] ?? 0, r.right - from.left); }
+      }
+      copy.remove();
+      for (let row = 0; row < rows - 1; row++) if (ends[row] !== undefined) { const mark = h('span', {}, '\\'); mark.style.left = `${ends[row]}px`; mark.style.top = `${row * LINE}px`; wraps.append(mark); }
     };
     /**
-     * The answer starts right after the prompt, as in Emacs. Where a prompt with a default leaves no room on its line, the default shows in the empty field instead;
-     * any other long prompt runs on, and an answer too long for what is left after it gets a line of its own.
+     * The answer starts right after the prompt and runs on to the next line at the edge, as in Emacs, whose minibuffer grows with its text up to a quarter of the
+     * screen and scrolls from there. Where a prompt with a default leaves no room on its line, the default shows in the empty field instead.
      */
     const fit = () => {
       label.textContent = asked;
       input.placeholder = '';
-      if (!root.classList.contains('longprompt')) { input.style.width = ''; return; }
-      input.style.width = '0';
-      let { lines, room } = left();
+      let at = measure();
       const given = /^(.*?) \(default (.*)\)(:? *)$/.exec(asked);
-      if (given && (lines > 1 || room < 96)) { label.textContent = `${given[1]}${given[3]}`; input.placeholder = given[2]; ({ room } = left()); }
-      input.style.width = `${Math.max(0, room)}px`;
-      if (room < 48 || input.scrollWidth > input.clientWidth + 1) input.style.width = '100%';
+      if (given && (at.lines > 1 || at.width - at.end < 96 - MARK)) { label.textContent = `${given[1]}${given[3]}`; input.placeholder = given[2]; at = measure(); }
+      const fits = at.width - at.end >= 12; // room for the cursor, else the answer starts on the next line
+      input.style.paddingTop = `${(fits ? at.lines - 1 : at.lines) * LINE}px`;
+      input.style.textIndent = fits ? `${at.end + 6}px` : '0';
+      input.style.height = '0';
+      const tall = Math.max((fits ? at.lines : at.lines + 1) * LINE, secret ? 0 : input.scrollHeight);
+      input.style.height = `${tall}px`;
+      markWraps(tall);
+      field.style.maxHeight = `${Math.max(3 * LINE, Math.round((window.visualViewport?.height ?? window.innerHeight) / 4))}px`;
     };
     let items = [];
     let at = 0;
@@ -78,7 +109,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         if (active !== self) return;
         active = null;
         root.hidden = true;
-        root.classList.remove('stack', 'rows', 'longprompt');
+        root.classList.remove('stack', 'rows', 'above');
         root.replaceChildren();
         list.hidden = true;
         list.replaceChildren();
@@ -95,6 +126,15 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       });
       input.addEventListener('input', (e) => { e.stopImmediatePropagation(); const c = [...input.value].at(-1); input.value = ''; if (c) onChar(c); }); // the last one: a keyboard that composes words sends the earlier ones again
     }
+    // RET answers, so the field takes no line break: one pasted is left out, as in any field of one line (a search shows it), and an on-screen keyboard that sends the break and not the key means RET
+    let entered = false;
+    input.addEventListener('keydown', (e) => { entered = e.key === 'Enter'; });
+    input.addEventListener('beforeinput', (e) => {
+      if (!/^insert(?:LineBreak|Paragraph)$/.test(e.inputType)) return;
+      e.preventDefault();
+      if (!entered) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    input.addEventListener('input', () => { if (/[\r\n]/.test(input.value) && !('search' in input.dataset)) { const p = input.selectionStart; const gone = input.value.slice(0, p).replace(/[^\r\n]/g, '').length; input.value = input.value.replace(/[\r\n]/g, ''); input.setSelectionRange(p - gone, p - gone); } }, true);
     input.addEventListener('input', () => { at = 0; listAll = false; fit(); showList(); onInput(input.value); });
     // History: M-p and the up arrow go to older answers, M-n and the down arrow to newer ones and then to the defaults the question offers.
     // M-r and M-s ask for a regexp and go to the older or newer answer that matches it.
@@ -173,8 +213,8 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     });
     root.classList.toggle('stack', stack);
     root.classList.toggle('rows', rows);
-    root.classList.toggle('longprompt', longPrompt);
-    root.replaceChildren(field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: () => { if (b.key) tapped([b.key]); b.onclick(); } }, b.label)));
+    root.classList.toggle('above', above !== null);
+    root.replaceChildren(...(above ? [above] : []), field, ...buttons.map((b) => h('button', { 'aria-label': b.aria, onclick: () => { if (b.key) tapped([b.key]); b.onclick(); } }, b.label)));
     root.hidden = false;
     active = self;
     fit();
@@ -192,8 +232,9 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
    * With completions, RET takes the highlighted one when the text is not one of them yet and `require` is set.
    * @returns {Promise<string | undefined>}
    */
+  /** `above` is an element shown over the question, `own(event)` takes a key before the question does, `onText(text)` hears each change, and `opened(mb, accept)` the start. */
   /** `key` is a regexp: an answer it matches is taken at once, like a question Emacs reads one key for. */
-  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false, future = [], wordComplete = false, select = false }) {
+  function ask({ prompt, value = '', complete = null, require = false, historyKey = null, inputMode = 'text', secret = false, key = null, showAll = false, fill = false, future = [], wordComplete = false, select = false, above = null, own = () => false, onText = () => {}, opened = () => {} }) {
     return new Promise((resolve) => {
       let mb;
       const done = (v) => { mb.remember(v ?? ''); mb.close(); resolve(v); };
@@ -204,8 +245,9 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         done(require && pick && !complete(text).some((c) => c.value === text) ? pick.value : text);
       };
       mb = open({
-        prompt, value, complete, historyKey, inputMode, secret, showAll, future, god: { direct: key !== null }, wordComplete: wordComplete && complete !== null, longPrompt: prompt.length > 24,
-        onInput: (t) => { if (key?.test(t)) done(t); },
+        prompt, value, complete, historyKey, inputMode, secret, showAll, future, god: { direct: key !== null }, wordComplete: wordComplete && complete !== null,
+        above, before: own,
+        onInput: (t) => { onText(t); if (key?.test(t)) done(t); },
         buttons: [{ label: '✓', aria: 'Accept', key: 'RET', onclick: accept }, { label: '✕', aria: 'Cancel', key: 'C-g', onclick: cancel }],
         onPick: complete && !fill ? (it) => done(it.value) : null,
         onKey(e) {
@@ -214,6 +256,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
           return false;
         },
       });
+      opened(mb, accept);
       if (select) mb.input.select(); // the default is replaced by what is typed
     });
   }
@@ -229,7 +272,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
       const done = (k) => { mb.close(); resolve(k); };
       const NAMES = { Enter: 'RET', Backspace: 'DEL', Tab: 'TAB', ' ': 'SPC' };
       mb = open({
-        prompt, longPrompt: prompt.length > 24, god: { direct: true },
+        prompt, god: { direct: true },
         onInput: (t) => { const c = [...t][0]; if (c) done(c === ' ' ? 'SPC' : c); }, // an on-screen keyboard types the letter
         buttons: [{ label: '✓', aria: 'Accept', key: 'RET', onclick: () => done('RET') }, { label: '✕', aria: 'Cancel', key: 'C-g', onclick: () => { bell(); done(null); } }],
         onKey(e) {

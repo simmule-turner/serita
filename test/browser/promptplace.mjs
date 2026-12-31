@@ -21,7 +21,7 @@ const open = async (view = 'text') => {
   }
   return page;
 };
-const command = async (page, name) => { await page.click('#btn-commands'); await page.waitForSelector('#findbar input'); await page.keyboard.type(name); await page.keyboard.press('Enter'); await page.waitForTimeout(250); };
+const command = async (page, name) => { await page.click('#btn-commands'); await page.waitForSelector('#findbar .field > :is(input, textarea)'); await page.keyboard.type(name); await page.keyboard.press('Enter'); await page.waitForTimeout(250); };
 /** What stands where: the question, the top sheet and what is at the middle of the sheet's last line. */
 const look = (page) => page.evaluate(() => {
   const s = [...document.querySelectorAll('#layer .sheet')].at(-1);
@@ -34,7 +34,7 @@ const look = (page) => page.evaluate(() => {
     whole: !!s && [8, box.width / 2, box.width - 8].every((x) => s.contains(at(box.left + x, box.bottom - 3))), // nothing lies over the last line of the sheet
     front: !bar.hidden && bar.contains(at(q.left + q.width / 2, q.top + q.height / 2)),
     list: (() => { const l = document.getElementById('completions'); if (l.hidden || !l.getClientRects().length) return null; const r = l.getBoundingClientRect(); return l.contains(at(r.left + r.width / 2, r.bottom - 6)) && l.contains(at(r.left + r.width / 2, r.top + 6)); })(),
-    bottom: box ? Math.round(innerHeight - box.bottom) : null, focus: s?.contains(document.activeElement) ?? false, value: bar.querySelector('input')?.value ?? '',
+    bottom: box ? Math.round(innerHeight - box.bottom) : null, focus: s?.contains(document.activeElement) ?? false, value: bar.querySelector('.field > :is(input, textarea)')?.value ?? '',
   };
 });
 
@@ -90,7 +90,7 @@ await page.waitForSelector('.sheet');
 ok(await page.evaluate(() => { const m = document.getElementById('message').getBoundingClientRect(); return m.height > 0; }), 'the message line has its place, as with any sheet');
 await page.keyboard.press('Escape');
 await page.waitForTimeout(100);
-{ const r = await look(page); ok(r.asked && r.front && r.value === '3' && await page.evaluate(() => document.querySelector('#findbar input') === document.activeElement), 'it is back with what was typed when the sheet closes'); }
+{ const r = await look(page); ok(r.asked && r.front && r.value === '3' && await page.evaluate(() => document.querySelector('#findbar .field > :is(input, textarea)') === document.activeElement), 'it is back with what was typed when the sheet closes'); }
 await page.keyboard.press('Enter');
 await page.waitForTimeout(100);
 ok(await page.evaluate(() => editor.value.slice(0, editor.selectionStart).split('\n').length === 3), 'and it can be answered');

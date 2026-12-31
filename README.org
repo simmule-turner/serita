@@ -747,7 +747,20 @@ The date prompt takes:
 | nothing                 | today, or the date already set           |
 |-------------------------+------------------------------------------|
 
-In the Document view the prompt also shows a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (~+~, ~++~ or ~.+~, a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
+In the Emacs view a month stands over the prompt, with the date your answer gives after ~=>~. Tap a day to take it, or move with these keys and press RET; a time you type goes with the chosen day. For example, S-down 10:30 RET is a week later at 10:30.
+|---------------------+--------------------------------|
+| Key                 | Goes to                        |
+|---------------------+--------------------------------|
+| S-right, S-left     | a day later, earlier           |
+| S-down, S-up        | a week later, earlier          |
+| M-S-right, M-S-left | a month later, earlier         |
+| >, <                | the next month, the one before |
+| C-v, M-v            | three months later, earlier    |
+| C-.                 | today                          |
+| !                   | shows the diary of the day     |
+|---------------------+--------------------------------|
+
+In the Document view the prompt is a sheet with a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (~+~, ~++~ or ~.+~, a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
 
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one and keeps the task open. The repeater can be on SCHEDULED, DEADLINE or any active timestamp in the entry.
 
@@ -1141,10 +1154,16 @@ With a keyboard, the Calendar takes these keys. A number or C-u first repeats a 
 | C-a, C-e           | the start, the end of the week              |
 | M-a, M-e           | the start, the end of the month             |
 | M-<, M->           | the start, the end of the year              |
-| >, <, C-v, M-v     | the next month, the one before              |
-| g d                | a date you type                             |
-| o                  | a month you type, such as March 2027        |
+| >, <               | the next month, the one before              |
+| C-v, M-v           | three months later, earlier                 |
+| g d                | a date: the year, the month, the day        |
+| g D, g w, g c      | a day of the year, a week, a day of a week  |
+| o                  | a month: the year, then the month           |
 | .                  | today                                       |
+| C-SPC, C-x C-x     | set the mark; go to it and back             |
+| C-u C-SPC          | the marks before that one                   |
+| M-=                | counts the days from the mark               |
+| p d, p c           | the number of the day, the week             |
 | S, M, a            | the sun times, the moon, the holidays       |
 | c                  | the day in the agenda                       |
 | M-x, q             | a command, back                             |
@@ -1612,6 +1631,17 @@ View, then Contacts, lists the contacts. Type in the search field:
 | #friend ^an       | friends whose name starts with An    |
 | email:example.org | contacts whose field holds the text  |
 |-------------------+--------------------------------------|
+
+With a keyboard, RET ends the search, and these keys work in the list. For example, type an, press RET, then n and SPC.
+|----------+----------------------------------|
+| Key      | Does                             |
+|----------+----------------------------------|
+| n, p     | the next contact, the one before |
+| RET, TAB | goes to its heading in the file  |
+| SPC      | opens its card                   |
+| /        | goes back to the search field    |
+| q        | leaves the list                  |
+|----------+----------------------------------|
 
 A tap opens the card, which lists the fields that hold something, then the note and the photo.
 |---------------------------------+-------------------------------|
@@ -2247,14 +2277,17 @@ Settings, Appearance turns the row on or off for each view. In the Document view
 
 Narrow shows only the heading the cursor is in. In the Document view it takes the marked heading (see Swipe), or one you pick from a list.
 
-Long lines in an Org file run past the edge of the screen, so tables keep their shape; other files start wrapped.
-|-------------------+----------------------------------------------------|
-| To wrap Org files | Use                                                |
-|-------------------+----------------------------------------------------|
-| this tab          | ⏎                                                  |
-| every file        | Settings, Emacs, Truncate long lines               |
-| one file, always  | ~# -*- truncate-lines: nil; -*-~ as its first line |
-|-------------------+----------------------------------------------------|
+Long lines in an Org file run past the edge of the screen, so tables keep their shape; other files start wrapped. In the Emacs view a ~$~ in the last column marks a line that is cut, and a ~\~ one that goes on in the next line of the screen.
+|--------------------+----------------------------------------------------|
+| To wrap Org files  | Use                                                |
+|--------------------+----------------------------------------------------|
+| this tab           | ⏎, or M-x toggle-truncate-lines                    |
+| this tab, at words | M-x visual-line-mode                               |
+| every file         | Settings, Emacs, Truncate long lines               |
+| one file, always   | ~# -*- truncate-lines: nil; -*-~ as its first line |
+|--------------------+----------------------------------------------------|
+
+With visual-line-mode, C-a, C-e and C-k work on the line of the screen, and the mode line says Wrap. For example, turn it on for a letter you write in long paragraphs.
 
 What you type in one go is one undo step, up to about twenty characters; a line break, a move of the cursor or a command starts a new one. Undo takes back a keyboard macro one command at a time.
 
@@ -2316,7 +2349,7 @@ The arrow at the bottom left of the text goes back to where you came from: a pla
 A tinted bar shows the mark. It is the row god-mode moves, and the heading that Narrow and the commands in Menu, Commands use. It follows edits and goes when its heading is deleted.
 
 ** Minibuffer
-A message in the echo area stays until the next command or a tap on its line; an error does too. In the Emacs view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
+A message in the echo area stays until the next command or a tap on its line; an error does too. In the Emacs view, questions are asked on the line at the bottom, as in Emacs: the prompt sits in the field, a long answer runs on to more lines, RET accepts and C-g or Esc cancels. The buttons ✓ and ✕ do the same by touch. Completions appear above the line.
 
 In the Document view, the same questions are touch dialogs. Menu, then Commands, lists the commands that work without a cursor, with their Emacs names and keys; type to narrow the list. The row at the bottom gives the next command a universal argument (see below).
 
@@ -2366,13 +2399,15 @@ Column view:
 |---------------------------+---------------------------------+---------+---------------------------|
 
 Dates:
-|----------------------+-------------------------------------+---------+----------------------------------|
-| Row                  | Variable                            | Example | With the example                 |
-|----------------------+-------------------------------------+---------+----------------------------------|
-| Dates without a year | org-read-date-prefer-future         | 'time   | 14:00 typed at 15:00 is tomorrow |
-| Round new times      | org-time-stamp-rounding-minutes     | '(0 15) | S-up on minutes goes by 15       |
-| S-down on a date     | org-edit-timestamp-down-means-later | t       | S-down makes a date later        |
-|----------------------+-------------------------------------+---------+----------------------------------|
+|------------------------+-------------------------------------+---------+-----------------------------------|
+| Row                    | Variable                            | Example | With the example                  |
+|------------------------+-------------------------------------+---------+-----------------------------------|
+| Calendar in the prompt | org-read-date-popup-calendar        | nil     | no month over the date prompt     |
+| Date while typing      | org-read-date-display-live          | nil     | the prompt does not show the date |
+| Dates without a year   | org-read-date-prefer-future         | 'time   | 14:00 typed at 15:00 is tomorrow  |
+| Round new times        | org-time-stamp-rounding-minutes     | '(0 15) | S-up on minutes goes by 15        |
+| S-down on a date       | org-edit-timestamp-down-means-later | t       | S-down makes a date later         |
+|------------------------+-------------------------------------+---------+-----------------------------------|
 
 Headings and folding:
 |---------------------------+-------------------------------------------+--------------+------------------------------------|
@@ -2567,6 +2602,9 @@ C-h i opens it, and Info's keys work; the same moves are buttons, and a swipe tu
 | s                | searches with an Emacs regexp     |
 | l, r             | back, forward                     |
 | L                | lists the nodes you have read     |
+| b, e             | the start, the end of the node    |
+| w                | copies the name of the node       |
+| M-x              | runs a command by its name        |
 | t, d             | the top node, the list of manuals |
 | C-x r m, C-x r b | sets a bookmark, goes to one      |
 | q                | leaves                            |

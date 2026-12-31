@@ -14,7 +14,7 @@ const btn = (n) => sheet.getByRole('button', { name: n, exact: true });
 await page.click('#btn-menu'); await btn('Settings').click(); await btn(/\d+ settings/).click(); await btn('‹ Settings').click().catch(() => {});
 await btn('Dismiss').click().catch(() => {});
 await page.locator('#editor').focus();
-const field = page.locator('#findbar input');
+const field = page.locator('#findbar .field > :is(input, textarea)');
 const msg = () => page.locator('#message').textContent();
 const mx = async () => { await page.keyboard.press('Alt+x'); await page.waitForSelector('#findbar:not([hidden])'); };
 const run = async (name) => { await mx(); await page.keyboard.type(name); await page.keyboard.press('Enter'); await page.waitForTimeout(80); };

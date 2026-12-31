@@ -334,6 +334,8 @@ Folding is the same in the Document and Emacs views.
 - org-shifttab :: cycles the whole buffer: overview, contents, show all.
 - org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
+- toggle-truncate-lines :: wraps the long lines of this tab, or cuts them at the edge of the screen. A line that wraps ends in ~\~, and one that is cut in ~$~. With C-u 1 it cuts them, with C-u 0 it wraps them.
+- visual-line-mode :: wraps the long lines of this tab at words, with no marks; C-a, C-e and C-k then work on the line of the screen. Again turns it off.
 - org-toggle-link-display :: switches the Emacs view of the file between links that show their description and links written in full, ~[[address][description]]~.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.

@@ -9,13 +9,13 @@ page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
 await page.addInitScript(() => { if (!localStorage.getItem('serita.settings')) localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text' })); });
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const DOC = '* One\nalpha Beta-gamma here\nsecond line\nbeta again\n';
-const field = page.locator('#findbar input');
+const field = page.locator('#findbar .field > :is(input, textarea)');
 const run = async (...keys) => {
   if (await field.count()) await page.keyboard.press('Escape');
   await page.fill('#editor', DOC); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
   for (const k of keys) { if (k.startsWith('"')) await page.keyboard.type(k.slice(1)); else await page.keyboard.press(k); await page.waitForTimeout(30); }
   await page.waitForTimeout(60);
-  return page.evaluate(() => { const e = document.getElementById('editor'); const before = e.value.slice(0, e.selectionStart).split('\n'); const f = document.querySelector('#findbar input'); return { text: e.value, at: `${before.length}:${before.at(-1).length}`, empty: e.selectionStart === e.selectionEnd, query: document.getElementById('findbar').hidden ? null : f?.value, prompt: document.querySelector('#findbar .prompt')?.textContent, message: document.getElementById('message').textContent, focus: document.activeElement.id }; });
+  return page.evaluate(() => { const e = document.getElementById('editor'); const before = e.value.slice(0, e.selectionStart).split('\n'); const f = document.querySelector('#findbar .field > :is(input, textarea)'); return { text: e.value, at: `${before.length}:${before.at(-1).length}`, empty: e.selectionStart === e.selectionEnd, query: document.getElementById('findbar').hidden ? null : f?.value, prompt: document.querySelector('#findbar .prompt')?.textContent, message: document.getElementById('message').textContent, focus: document.activeElement.id }; });
 };
 const S = ['Control+s', '"alpha'];
 const ends = async (keys, at, what) => { const r = await run(...S, ...keys); ok(r.query === null && r.at === at && r.empty && r.text === DOC && r.focus === 'editor', `${keys.join(' ')} ends the search and ${what} (${r.at}, ${r.query})`); };

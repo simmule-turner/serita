@@ -28,3 +28,6 @@ The lamp in the hall needs a new bulb. A lamp for the desk would help too.
 - [[file:contents.org][All the examples]], by subject.
 - Help, in Menu, opens the guide. Its section Keep files in GitHub shows how to use the same files on every device.
 - To see this file in the agenda every day, tap Commands, type agenda files, and tap Add file to agenda files.
+
+* Long lines
+This paragraph is one long line. In the Emacs view it is cut at the edge of the screen and ends in a dollar sign; M-x toggle-truncate-lines wraps it, with a backslash where each line of the screen goes on, and M-x visual-line-mode wraps it at the words instead.

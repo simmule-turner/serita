@@ -370,6 +370,10 @@ The columns of the agenda's column view, before those of the files. Default: ~ni
 nil lists archived trees in column view too. Default: ~t~. Settings: Archived trees in columns. In the init file: ~(setq org-columns-skip-archived-trees nil)~.
 * Dates
 Settings, Emacs, Dates.
+** org-read-date-popup-calendar
+t shows a month over the date prompt of the Emacs view, which the prompt's keys and a tap choose a day in; nil asks for the text alone. Default: ~t~. Settings: Calendar in the prompt. In the init file: ~(setq org-read-date-popup-calendar nil)~.
+** org-read-date-display-live
+t shows the date an answer gives while you type it; nil leaves it out. Default: ~t~. Settings: Date while typing. In the init file: ~(setq org-read-date-display-live nil)~.
 ** org-read-date-prefer-future
 t reads a date typed without its year, or a day without its month, as the next one to come; ~time~ does so for a time of day that has passed too; nil keeps to this year and month. Default: ~t~. Settings: Dates without a year. In the init file: ~(setq org-read-date-prefer-future 'time)~.
 ** org-edit-timestamp-down-means-later

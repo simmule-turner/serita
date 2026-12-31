@@ -213,7 +213,9 @@ The match that finds projects, the TODO words and the tags that show one is movi
 
 ** Settings for editing
 #+begin_src emacs-lisp
-(setq org-read-date-prefer-future 'time
+(setq org-read-date-popup-calendar nil
+      org-read-date-display-live nil
+      org-read-date-prefer-future 'time
       org-time-stamp-rounding-minutes '(0 15)
       org-edit-timestamp-down-means-later t
       org-cycle-separator-lines 1
@@ -253,6 +255,8 @@ The match that finds projects, the TODO words and the tags that show one is movi
 |-------------------------------------------+-------------------------------------|
 | Setting                                   | What the line above does            |
 |-------------------------------------------+-------------------------------------|
+| org-read-date-popup-calendar              | no month over the date prompt       |
+| org-read-date-display-live                | the prompt does not show the date   |
 | org-read-date-prefer-future               | 14:00 typed at 15:00 is tomorrow    |
 | org-time-stamp-rounding-minutes           | S-up on minutes goes by 15          |
 | org-edit-timestamp-down-means-later       | S-down makes a date later           |

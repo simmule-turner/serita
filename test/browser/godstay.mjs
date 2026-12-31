@@ -18,10 +18,10 @@ await page.click('#godbtn'); ok(await up(), 'g shows the pad');
 const spot = await pad.boundingBox();
 
 // C-x b: cancelled, then answered
-await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input');
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar .field > :is(input, textarea)');
 ok(await up(), 'the pad stays while C-x b asks'); ok((await page.getAttribute('#godbtn', 'aria-pressed')) === 'true', 'and the g button still says god-mode is on');
 await page.keyboard.press('Escape'); ok(await up(), 'cancelled: the pad is back');
-await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input'); await page.keyboard.type(' notes '); await page.keyboard.press('Enter');
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar .field > :is(input, textarea)'); await page.keyboard.type(' notes '); await page.keyboard.press('Enter');
 await page.waitForTimeout(200); if (await page.locator('.sheet').count()) await page.keyboard.press('Escape');
 ok(await up(), `answered: the pad is back (${await tab()})`);
 const again = await pad.boundingBox(); ok(Math.abs(again.x - spot.x) < 1 && Math.abs(again.y - spot.y) < 1, 'where it was');
@@ -37,7 +37,7 @@ await page.keyboard.press('q'); ok(await up(), 'q in the agenda: the pad is back
 
 // with the on-screen keyboard asked for
 await padKey('Show or hide the keyboard'); ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'text'), 'the pad raises the keyboard');
-await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar input'); await page.keyboard.press('Escape'); await up();
+await padKey('Switch buffer (C-x b)'); await page.waitForSelector('#findbar .field > :is(input, textarea)'); await page.keyboard.press('Escape'); await up();
 ok(await page.evaluate(() => document.getElementById('editor').inputMode === 'text' && document.activeElement.id === 'editor'), 'and it is still up after a question');
 await padKey('Show or hide the keyboard');
 
@@ -51,7 +51,7 @@ await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', 
 await dismiss(); await page.fill('#editor', 'foo\nbar\n'); await page.evaluate(() => { const e = document.getElementById('editor'); e.focus(); e.setSelectionRange(0, 0); });
 const said = () => page.locator('#message').textContent(); const finding = () => page.locator('#findbar').isVisible();
 await page.keyboard.press('Control+s'); await page.keyboard.type('foo'); await page.keyboard.press('Control+x'); await page.waitForTimeout(50); ok(await finding(), 'a held Ctrl+X leaves the search alone'); await page.keyboard.press('Escape');
-await page.click('#godbtn'); await page.keyboard.press('s'); await page.waitForSelector('#findbar input'); await page.keyboard.type(' foo '); await page.keyboard.press('Control+x'); await page.waitForTimeout(50);
+await page.click('#godbtn'); await page.keyboard.press('s'); await page.waitForSelector('#findbar .field > :is(input, textarea)'); await page.keyboard.type(' foo '); await page.keyboard.press('Control+x'); await page.waitForTimeout(50);
 ok(!(await finding()) && (await said()) === 'C-x-', `with god-mode on C-x ends the search and waits for the next key (${await said()})`);
 await page.keyboard.press('x'); await page.waitForTimeout(50); ok(await page.evaluate(() => document.getElementById('editor').selectionStart === 0), 'C-x C-x goes back to where the search began');
 await page.keyboard.press('k'); await page.waitForTimeout(50); const killed = await page.inputValue('#editor');

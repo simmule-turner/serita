@@ -14,7 +14,7 @@ await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
 const NAMES = { SPC: 'Space', RET: 'Enter', DEL: 'Backspace' };
 const keys = async (seq) => { for (const k of seq.split(' ')) { const m = /^((?:[CM]-)*)(.+)$/.exec(k); const mods = m[1].replace(/C-/g, 'Control+').replace(/M-/g, 'Alt+'); if (mods || NAMES[m[2]]) await page.keyboard.press(mods + (NAMES[m[2]] ?? m[2])); else await page.keyboard.type(m[2]); await page.waitForTimeout(25); } };
 const load = async (text, line = 1, col = 0) => {
-  if (await page.locator('#findbar input').count()) { await page.keyboard.press('Control+g'); await page.waitForTimeout(30); if (await page.locator('#findbar input').count()) await page.keyboard.press('Control+g'); }
+  if (await page.locator('#findbar .field > :is(input, textarea)').count()) { await page.keyboard.press('Control+g'); await page.waitForTimeout(30); if (await page.locator('#findbar .field > :is(input, textarea)').count()) await page.keyboard.press('Control+g'); }
   await page.fill('#editor', text);
   await page.evaluate(([l, c]) => { const e = document.getElementById('editor'); const at = e.value.split('\n').slice(0, l - 1).join('\n').length + (l > 1 ? 1 : 0) + c; e.focus(); e.setSelectionRange(at, at); }, [line, col]);
 };
@@ -27,7 +27,7 @@ for (const c of JSON.parse(readFileSync('test/fixtures/search-toggles.json', 'ut
   if (/M-s (o|h r)|M-s i$|M-s h/.test(c.keys)) continue; // these go on in another place: below
   await load(c.input, c.line, c.col);
   await keys(c.keys);
-  if (await page.locator('#findbar input').count()) await keys('C-g');
+  if (await page.locator('#findbar .field > :is(input, textarea)').count()) await keys('C-g');
   if (/C-g$/.test(c.keys) || !/RET$/.test(c.keys)) continue;
   ok((await at()) === `${c.emacs.line}:${c.emacs.col}`, `${c.id} ${c.keys} from ${c.line}:${c.col} (${await at()}, Emacs ${c.emacs.line}:${c.emacs.col})`);
 }

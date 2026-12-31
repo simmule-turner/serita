@@ -22,7 +22,7 @@ const at = async (text, line) => {
 };
 const text = () => page.inputValue('#editor');
 const { ctrl, meta, plain, leave } = godKeys(page);
-const mini = () => page.locator('#findbar input');
+const mini = () => page.locator('#findbar .field > :is(input, textarea)');
 const sel = () => page.evaluate(() => { const e = document.getElementById('editor'); return `${e.selectionStart}-${e.selectionEnd}`; });
 const prompt = () => page.locator('#findbar .prompt').textContent();
 
@@ -230,7 +230,7 @@ await page.keyboard.press('Escape');
 await at('one two one two one\nthree\n', 1);
 await page.keyboard.press('Control+s'); await page.keyboard.type('onx');
 await page.keyboard.press('Control+g');
-ok(await page.locator('#findbar input').inputValue() === 'on' && await page.locator('#findbar .prompt').textContent() === 'I-search:', 'the first C-g in a failing search removes the failing text');
+ok(await page.locator('#findbar .field > :is(input, textarea)').inputValue() === 'on' && await page.locator('#findbar .prompt').textContent() === 'I-search:', 'the first C-g in a failing search removes the failing text');
 await page.keyboard.press('Control+g');
 ok(await page.locator('#findbar').isHidden(), 'a second C-g ends the search');
 
@@ -807,7 +807,7 @@ await page.keyboard.type('(lambda (s) (- (string-to-number s)))'); await page.ke
 await page.keyboard.type('<'); await page.keyboard.press('Enter');
 ok((await text()) === '| b | 30 |\n| a | 2 |\n| c | 1 |\n', 'C-c ^ f takes a lambda as the key function');
 await at('\n', 1); await ctrl('c'); await plain('|');
-const room = await page.evaluate(() => Math.round(document.querySelector('#findbar input').getBoundingClientRect().width));
+const room = await page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); return Math.round(i.getBoundingClientRect().width - parseFloat(i.style.textIndent)); });
 ok(room >= 120, `the size question leaves room to type (${room}px)`);
 await page.keyboard.type('3x2'); await page.keyboard.press('Enter');
 ok((await text()).startsWith('|   |   |   |\n|---+---+---|\n|   |   |   |'), 'C-c | takes a typed size');

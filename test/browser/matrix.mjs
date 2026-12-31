@@ -53,7 +53,7 @@ const inPage = async ([list, bindings]) => {
     await tick(3);
   };
   const god = () => { const p = $('godpad'); return p.offsetParent !== null || p.getClientRects().length > 0; };
-  const field = () => document.activeElement?.tagName === 'INPUT';
+  const field = () => document.activeElement?.tagName === 'INPUT' || document.activeElement?.closest('#findbar') != null;
   const oneKey = () => [...document.querySelectorAll('#findbar .prompt')].some((x) => x.offsetParent && /\(\? for help\)/.test(x.textContent)); // query replace waits for a key, not for an answer
   const pending = () => /^\S.*-$/.test($('message').textContent.trim());
   const res = [];

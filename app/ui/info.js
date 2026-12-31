@@ -306,6 +306,10 @@ export function createInfo(ui) {
       'bookmark-set': async () => { const list = bookmarks(); const a = reader.at; if (!list.some((b) => b.file === a.file && b.node === a.node)) { list.push({ ...a }); saveBookmarks(list); } message(`Bookmark set: ${a.node}`); },
       'bookmark-jump': bookmarkSheet,
     };
+    commands['beginning-of-buffer'] = () => MOVES['M-<']();
+    commands['end-of-buffer'] = () => MOVES['M->']();
+    commands['Info-copy-current-node-name'] = () => { const name = `(${reader.at.file}) ${reader.at.node}`; ui.kill(name); message(name); };
+    commands['execute-command'] = () => ui.palette();
     const keymap = createKeymap(Object.fromEntries(Object.entries(INFO_KEYS).filter(([k]) => k !== '1-9')));
     // Keys from god-mode that Info has no binding for: they move the text, as in Emacs.
     const MOVES = {
@@ -352,7 +356,7 @@ export function createInfo(ui) {
       /** The added manuals are there now: back to the place in one of them, unless the person has moved on. */
       resume() { const was = wanted; wanted = null; if (was && reader.position === 0 && reader.at.node === 'Top' && reader.goto(was.file, was.node, { record: false })) { draw(); body.scrollTop = 0; } },
       where: () => `(${reader.at.file}) ${reader.at.node}`,
-      search: () => searchSheet(), press, key: onKey, paintGod, pending: () => keymap.pending(), reset: () => keymap.reset(),
+      search: () => searchSheet(), run: (name) => commands[name](), press, key: onKey, paintGod, pending: () => keymap.pending(), reset: () => keymap.reset(),
       /** Moves to what was asked for; false when there is no such entry. */
       go(at) {
         if (at?.help) { if (!helpFor(at.help)) { message(`No documentation for ${[].concat(at.help).at(-1)}`, true); return false; } }
@@ -384,6 +388,9 @@ export function createInfo(ui) {
   /** The toolbar's Find in the tab `kind`: the search of the manual. */
   const search = (kind) => views[kind]?.search();
 
+  /** Runs a command of the reader (INFO_COMMANDS) in the tab `kind`, `n` times. */
+  const run = async (kind, name, n = 1) => { for (let i = 0; i < n; i++) await views[kind]?.run(name); };
+
   /** A chord from god-mode for the reader in the tab `kind`. */
   const press = (kind, chord) => (views[kind] ? views[kind].press(chord) : { kind: 'none' });
   const pending = (kind) => (views[kind] ? views[kind].pending() : '');
@@ -393,5 +400,5 @@ export function createInfo(ui) {
   /** A key press for the reader in the tab `kind`: the router hands it over when god-mode is not reading the keys. */
   const key = (kind, e) => views[kind]?.key(e);
 
-  return { open, element, where, search, press, pending, reset, key, paintGod };
+  return { open, element, where, search, run, press, pending, reset, key, paintGod };
 }

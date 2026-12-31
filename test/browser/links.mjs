@@ -47,7 +47,7 @@ await ctrl('c'); await ctrl('l');
 await page.keyboard.type('*be');
 ok((await page.locator('.choice').first().textContent()).startsWith('*Beta plan'), 'a * offers the headings of the buffer');
 await page.locator('.choice').first().click();
-ok((await page.locator('#findbar input').inputValue()) === '*Beta plan' && (await prompt()).startsWith('Insert link'), 'a tap on a completion fills the field and keeps asking');
+ok((await page.locator('#findbar .field > :is(input, textarea)').inputValue()) === '*Beta plan' && (await prompt()).startsWith('Insert link'), 'a tap on a completion fills the field and keeps asking');
 await page.keyboard.press('Control+g');
 await at('one two three\n', 1);
 await ctrl('c'); await ctrl('l');

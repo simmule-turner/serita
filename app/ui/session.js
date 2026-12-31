@@ -132,7 +132,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return {
         current,
         buffers: buffers.map((b) => ({
-          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode, wrap: b.wrap, view: b.view,
+          id: b.id, name: b.name, text: b.text, saved: b.saved, version: b.version, folds: b.folds, mode: b.mode, wrap: b.wrap, words: b.words, view: b.view,
           title: b.name === null ? b.title : baseName(b.name),
           kind: b.kind ?? null, readOnly: Boolean(b.readOnly), dirty: b.name === null ? b.text !== b.saved : b.text !== b.saved || b.version === null,
         })),
@@ -224,7 +224,7 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       return {
         current: at < 0 ? 0 : at,
         buffers: kept.map((b) => ({
-          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode, wrap: b.wrap, view: b.view,
+          name: b.name, title: b.name === null ? b.title : undefined, folds: b.folds, mode: b.mode, wrap: b.wrap, words: b.words, view: b.view,
           ...(b.name === null || b.text !== b.saved ? { draft: b.text } : {}),
           ...(b.undo.length || b.redo.length ? { history: { of: hashOf(b.text), undo: packList(b.text, b.undo), redo: packList(b.text, b.redo) } } : {}),
         })),
@@ -244,14 +244,14 @@ export function createSession({ app, openArchived = () => false, alignTables = (
       for (const [i, e] of snap.buffers.entries()) {
         const id = nextId++;
         if (e.name === null) {
-          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', wrap: e.wrap, view: e.view, ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
+          buffers = [...buffers, { id, name: null, title: e.title ?? scratchTitle(id), text: e.draft ?? '', saved: '', version: null, folds: validFolds(analyze(e.draft ?? '').foldables, e.folds ?? {}), mode: e.mode ?? 'org', wrap: e.wrap, words: e.words, view: e.view, ...unpackHistory(e, e.draft ?? ''), group: false, at: 0, readOnly: fileReadOnly(e.draft ?? '') }];
           ids.push(id);
           continue;
         }
         const r = await reads[i];
         if (!r) { skipped.push(e.name); continue; }
         const text = e.draft ?? r.text;
-        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), wrap: e.wrap, view: e.view, folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
+        buffers = [...buffers, { id, name: e.name, text, saved: r.text, version: r.version, mode: e.mode ?? chooseMode(e.name, r.text), wrap: e.wrap, words: e.words, view: e.view, folds: (e.mode ?? chooseMode(e.name, r.text)) === 'org' ? validFolds(analyze(text).foldables, e.folds ?? startupFolds(r.text, { openArchived: openArchived() })) : {}, ...unpackHistory(e, text), group: false, at: 0, readOnly: fileReadOnly(r.text) }];
         ids.push(id);
       }
       current = ids[Math.min(snap.current, ids.length - 1)] ?? null;
@@ -298,7 +298,10 @@ export function createSession({ app, openArchived = () => false, alignTables = (
     realign(id) { const b = find(id); const text = startText(b.text, b.mode); if (text !== b.text) { replace(id, record(b, retext(b, text), false)); changed(); } },
 
     /** Whether long lines wrap in this buffer: the person's choice, kept while the tab is open. */
-    setWrap(id, value) { find(id); replace(id, { wrap: value }); changed(); },
+    setWrap(id, value) { find(id); replace(id, { wrap: value, words: false }); changed(); },
+
+    /** visual-line-mode in this buffer: long lines wrap at words. Without it the buffer wraps as it did before. */
+    setWords(id, value) { find(id); replace(id, { words: value }); changed(); },
 
     /** The view (text or outline) of one buffer. A buffer that never had a view of its own keeps the one it is in, `others`. */
     setView(id, view, others) { find(id); buffers = buffers.map((b) => ({ ...b, view: b.id === id ? view : b.view ?? others })); changed(); },

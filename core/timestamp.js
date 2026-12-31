@@ -145,12 +145,14 @@ export function toggleStampType(text, offset) {
  * @param {string} input
  * @param {Date} base the default date (a UTC date); `+3d` counts from `today`, `++3d` from the default (observed, dq-*)
  * @param {Date} [today] the current date, a UTC date
- * @param {{ future?: string, now?: number[] }} [o] org-read-date-prefer-future (t, nil or time), and the time of day now ([hours, minutes])
+ * @param {{ future?: string, now?: number[], chosen?: boolean }} [o] org-read-date-prefer-future (t, nil or time), the time of day now ([hours, minutes]), and whether
+ *   `base` was chosen in the prompt's calendar: a day number alone does not move it then (conformance 0.1.273)
  * @returns {{ date: Date, time: boolean }}
  */
-export function parseDate(input, base, today = base, { future = 't', now = null } = {}) {
+export function parseDate(input, base, today = base, { future = 't', now = null, chosen = false } = {}) {
   const realToday = today;
-  let rest = input.trim().toLowerCase().replace(/^\d{1,2}:\d\d(?=\d{1,2}\/\d|\d{4}-\d)/, ''); // a date typed right after the time that was shown
+  let rest = input.trim().toLowerCase();
+  if (!chosen) rest = rest.replace(/^\d{1,2}:\d\d(?=\d{1,2}\/\d|\d{4}-\d)/, ''); // a date typed right after the time that was shown
   let time = null;
   let until = null;
   // 14:30, 2pm, 9:05pm, and a range 10:00-11:30
@@ -160,7 +162,7 @@ export function parseDate(input, base, today = base, { future = 't', now = null 
   let timeFirst = false;
   const cut = () => { timeFirst = rest.slice(t.index + t[0].length).trim() !== '' && rest.slice(0, t.index).trim() === ''; rest = `${rest.slice(0, t.index)} ${rest.slice(t.index + t[0].length)}`.trim(); };
   // 10:30+1 and 10:30+1:25: a start and how long it lasts (a single digit of hours, as Emacs reads it)
-  const dur = /(?:^|\s)(\d{1,2}):(\d\d)(am|pm)?\+(\d)(?::(\d\d))?(?![\ddwmy])/.exec(rest) ?? (/(?:^|\s)(\d{1,2})()(am|pm)\+(\d)(?::(\d\d))?(?![\ddwmy])/.exec(rest));
+  const dur = /(?:^|\s)(\d{1,2}):(\d\d)(am|pm)?\+(\d)(?::(\d\d)(?=\s|$))?(?![\ddwmy:])/.exec(rest) ?? (/(?:^|\s)(\d{1,2})()(am|pm)\+(\d)(?::(\d\d))?(?![\ddwmy])/.exec(rest));
   let durationUsed = false;
   if (!t && dur) {
     t = dur; durationUsed = true;
@@ -227,7 +229,7 @@ export function parseDate(input, base, today = base, { future = 't', now = null 
     const today = utc(b.y, b.m, b.d);
     // a weekday is the next one after the real today, whatever date the prompt started from
     if (wd >= 0) { const t0 = parts(realToday); const ahead = ((wd - utc(t0.y, t0.m, t0.d).getUTCDay() + 6) % 7) + 1; date = utc(t0.y, t0.m, t0.d + ahead); }
-    else if (y === null && mo === null && d !== null) date = utc(b.y, b.m + (d < b.d && future !== 'nil' ? 1 : 0), d);
+    else if (y === null && mo === null && d !== null) date = chosen ? today : utc(b.y, b.m + (d < b.d && future !== 'nil' ? 1 : 0), d);
     else if (y !== null || mo !== null || d !== null) {
       // Without a year, a date that has gone by this year means the next one.
       date = utc(y ?? b.y, mo ?? b.m, d ?? b.d);

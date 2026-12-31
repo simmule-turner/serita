@@ -285,5 +285,15 @@ export const INFO_KEYS = Object.freeze({
   t: 'Info-top-node', T: 'Info-toc', '<': 'Info-top-node', '>': 'Info-final-node', d: 'Info-directory', m: 'Info-menu', g: 'Info-goto-node',
   i: 'Info-index', ',': 'Info-index-next', s: 'Info-search', S: 'Info-search-case-sensitively', ']': 'Info-forward-node', '[': 'Info-backward-node',
   SPC: 'Info-scroll-up', DEL: 'Info-scroll-down', q: 'Info-exit', TAB: 'Info-next-reference', '<backtab>': 'Info-prev-reference', RET: 'Info-follow-nearest-node',
+  b: 'beginning-of-buffer', '.': 'beginning-of-buffer', e: 'end-of-buffer', c: 'Info-copy-current-node-name', w: 'Info-copy-current-node-name', 'M-x': 'execute-command',
   '1-9': 'Info-nth-menu-item', 'C-x r m': 'bookmark-set', 'C-x r b': 'bookmark-jump',
 });
+
+/** What the commands of the reader do, for M-x in Info: [name, words], in the order of the names. */
+export const INFO_COMMANDS = Object.freeze([
+  ['Info-backward-node', 'Node before in the manual'], ['Info-copy-current-node-name', 'Copy the name of the node'], ['Info-directory', 'Manuals'], ['Info-final-node', 'Last node'],
+  ['Info-follow-nearest-node', 'Follow the link'], ['Info-forward-node', 'Node after in the manual'], ['Info-goto-node', 'Go to a node'], ['Info-history', 'History'], ['Info-history-back', 'Back'],
+  ['Info-history-forward', 'Forward'], ['Info-index', 'Index'], ['Info-index-next', 'Next index match'], ['Info-menu', 'Menu'], ['Info-next', 'Next node'], ['Info-next-reference', 'Next link'],
+  ['Info-prev', 'Previous node'], ['Info-prev-reference', 'Previous link'], ['Info-search', 'Search the manual'], ['Info-search-case-sensitively', 'Search, matching case'], ['Info-toc', 'Contents'],
+  ['Info-top-node', 'Top node'], ['Info-up', 'Up'], ['beginning-of-buffer', 'Start of the node'], ['end-of-buffer', 'End of the node'],
+]);

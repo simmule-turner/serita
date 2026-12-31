@@ -69,7 +69,7 @@ ok(await named() !== '*Buffer List*' && await page.locator('.tab').count() === 2
 // --- the name in the mode line, and the pad
 await page.click('.buffer-name'); await wait();
 ok((await page.locator('body').innerText()).includes('Switch to buffer'), 'a tap on the name in the mode line asks for a buffer');
-const line = () => page.evaluate(() => { const i = document.querySelector('#findbar input'); const p = document.querySelector('#findbar .prompt'); const a = i.getBoundingClientRect(); const l = [...p.getClientRects()].at(-1); return { same: a.top < l.bottom && a.bottom > l.top && a.left >= l.right - 1, height: document.querySelector('#findbar .field').offsetHeight, prompt: p.textContent, gray: i.placeholder, room: a.width }; });
+const line = () => page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); const p = document.querySelector('#findbar .prompt'); const r = document.createRange(); r.selectNodeContents(p); const l = [...r.getClientRects()].at(-1); const a = i.getBoundingClientRect(); const x = parseFloat(i.style.textIndent); return { same: x > 0 && a.left + x >= l.right && a.left + x < l.right + 12, height: document.querySelector('#findbar .field').offsetHeight, prompt: p.textContent, gray: i.placeholder, room: a.width - x }; });
 for (const width of [320, 390]) {
   await page.setViewportSize({ width, height: 700 }); await wait();
   const l = await line();

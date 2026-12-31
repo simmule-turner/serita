@@ -61,6 +61,16 @@ ok(await rows().count() === 3, 'a deleted contact leaves the list');
 await page.locator('.sheet.agenda .head button.dismiss').click();
 const body = await text();
 ok(/:PHONE: 555 0199/.test(body) && !/Eve Adams/.test(body), 'the buffer holds the edit and not the deleted contact');
+// the keys of the list
+await page.evaluate(() => { while (document.querySelector('#layer .sheet')) document.querySelector('#layer .sheet:last-child button.dismiss, #layer .sheet button.dismiss').click(); }).catch(() => {}); await page.waitForTimeout(200);
+await page.click('#btn-view'); await btn('Contacts').click(); await page.fill('.cfind', ''); const total = await rows().count();
+const current = () => page.locator('.crow.current').count().then((n) => (n ? rows().evaluateAll((l) => l.findIndex((e) => e.classList.contains('current'))) : -1));
+await page.locator('.cfind').press('Enter'); ok(await current() === 0, 'RET in the search highlights the first contact');
+await page.keyboard.press('n'); ok(await current() === Math.min(1, total - 1), 'n goes to the next'); await page.keyboard.press('p'); ok(await current() === 0 && (await page.locator('.cfind').inputValue()) === '', 'p goes back, and nothing is typed');
+await page.keyboard.press(' '); await page.waitForTimeout(150); ok(await sheet.last().getByRole('button', { name: '‹ Contacts' }).count() === 1, 'SPC opens the card'); await btn('‹ Contacts').click(); await page.waitForTimeout(150); ok(await current() === 0, 'and the contact is still highlighted');
+await page.keyboard.press('/'); ok(await page.evaluate(() => document.activeElement.classList.contains('cfind')), '/ goes to the search field'); await page.keyboard.press('Control+n'); ok(await current() === Math.min(1, total - 1), 'C-n moves while searching');
+await page.locator('.cfind').press('Enter'); await page.keyboard.press('Enter'); await page.waitForTimeout(250); ok(await page.locator('.sheet').count() === 0, 'RET goes to the heading');
+await page.click('#btn-view'); await btn('Contacts').click(); await page.waitForTimeout(150); await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press('q'); await page.waitForTimeout(150); ok(await page.locator('.sheet').count() === 0, 'q leaves the list');
 ok(errors.length === 0, `no page errors ${errors.join('; ')}`);
 await close();
 process.exit(failed ? 1 : 0);

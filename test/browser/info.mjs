@@ -165,5 +165,13 @@ await page.waitForSelector('.tab.current');
 await page.click('#btn-menu'); await page.locator('#layer .sheet').getByRole('button', { name: /^Info/ }).click();
 await info.waitFor();
 ok((await title()) === '(serita) Tables', 'Info opens at the node it was left at, after a reload');
+// b, e, w and M-x
+await page.evaluate(() => document.activeElement?.blur?.()); const at = () => info.locator('.ibody, .abody').first().evaluate((e) => ({ top: e.scrollTop, end: e.scrollTop + e.clientHeight >= e.scrollHeight - 2 }));
+await page.keyboard.press('e'); ok((await at()).end, 'e goes to the end of the node'); await page.keyboard.press('b'); ok((await at()).top === 0, 'b goes to its start');
+await page.keyboard.press('w'); ok((await page.locator('#message').innerText()) === '(serita) Tables', 'w copies the name of the node');
+const node = await title(); await page.keyboard.press('Alt+x'); await page.waitForTimeout(150);
+await page.keyboard.type('Info-next'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+if (await page.locator('.sheet.palette').count()) { await page.locator('.sheet.palette .item', { hasText: 'Info-next' }).first().click(); await page.waitForTimeout(150); }
+ok((await title()) !== node, `M-x runs a command of Info (${node} to ${await title()})`);
 await close();
 process.exit(failed ? 1 : 0);

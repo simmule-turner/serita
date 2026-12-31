@@ -55,7 +55,7 @@ async function run(c) {
   for (const k of keys) {
     at += 1;
     const direct = k === 'C-u' && !(await god()) && /^(?:"|C-.$|M-|RET|TAB|DEL)/.test(keys.slice(at + 1).find((x) => !/^(?:\d|-|C-u)$/.test(x)) ?? '') && !/^C-[xchgk]$/.test(keys.slice(at + 1).find((x) => !/^(?:\d|-|C-u)$/.test(x)) ?? ''); // a count before a key that is typed outside god-mode
-    const inField = await page.evaluate(() => document.activeElement?.tagName === 'INPUT');
+    const inField = await page.evaluate(() => document.activeElement?.tagName === 'INPUT' || document.activeElement?.closest('#findbar') != null);
     if (k.startsWith('"')) await page.keyboard.type(k.slice(1, -1), { delay: 10 });
     else if (NAMES[k]) { if (await god()) await g.plain(NAMES[k]); else await page.keyboard.press(NAMES[k]); }
     else if (k === 'C-SPC') await page.keyboard.press('Control+Space');

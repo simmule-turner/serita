@@ -114,6 +114,18 @@ l goes back to the node you were at before, and r forward again, as many steps a
 #+FINDEX: Info-history
 #+CINDEX: history
 
+- b or . :: goes to the start of the node, and e to its end
+- c or w :: copies the name of the node, such as (serita) Tables
+- M-x :: runs a command by its name; the ones of the reader, such as Info-next, are listed first
+#+KINDEX: b
+#+KINDEX: .
+#+KINDEX: e
+#+KINDEX: c
+#+KINDEX: w
+#+KINDEX: M-x
+#+FINDEX: Info-copy-current-node-name
+#+CINDEX: name of the node
+
 C-x r m keeps the node as a bookmark; C-x r b asks for a bookmark, with completion, and goes to it. Bookmarks stay on this device.
 #+KINDEX: C-x r m
 #+KINDEX: C-x r b
