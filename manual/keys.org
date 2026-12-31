@@ -539,9 +539,9 @@ Commands for a table act on the table at the cursor. In the Document view, tap a
 - org-agenda-file-to-front :: adds the file to the agenda files, at the front.
 - org-remove-file :: removes the file from the agenda files.
 - org-cycle-agenda-files :: C-' and C-, visit the next file on the agenda files list, or the first one when the current buffer is not on it or is the last.
-- calendar :: shows a calendar of three months, with the holidays and diary entries marked.
+- calendar :: shows a month, with the holidays and diary entries marked. C-f, C-b, C-n, C-p, M-}, M-{, C-x ] and C-x [ move by a day, a week, a month and a year; > and < scroll; g d asks for a date and o for a month; ~.~ is today, S the sun times, q goes back.
 - sunrise-sunset :: shows the times of sunrise and sunset for today at your latitude and longitude.
-- calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month.
+- calendar-sunrise-sunset-month :: shows the times of sunrise and sunset for each day of the month the Calendar was last at, or of this month when it has not been open. To choose one: M-x calendar, o, a month such as March 2027, then M-x and this command; on a phone, month… and sun month in the keys that slide up from the bottom of the Calendar.
 - org-weather-refresh :: fetches the weather forecast again.
 
 * Custom agenda commands

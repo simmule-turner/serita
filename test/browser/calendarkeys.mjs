@@ -1,0 +1,44 @@
+// The Emacs keys of the Calendar: motion by day, week, month and year, scrolling with the chosen day, g d, o, arguments, M-x and q.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}calendarkeys: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 800 }, timezoneId: 'America/New_York' })).newPage();
+page.setDefaultTimeout(6000);
+page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
+await page.clock.setFixedTime(new Date('2026-12-31T17:00:00Z'));
+await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'calendar-latitude': '40.7', 'calendar-longitude': '-74.0' })));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const cal = page.locator('.sheet.calendar');
+const key = async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await page.waitForTimeout(90); } };
+const day = () => cal.locator('.day.on').getAttribute('aria-label');
+const month = () => cal.locator('.atitlebar').innerText();
+const msg = () => page.locator('#message').innerText();
+const is = async (d, m, what) => ok((await day()) === d && (await month()) === m, `${what}: ${await day()} in ${await month()}`);
+await page.click('#btn-view'); await page.locator('.sheet').getByRole('button', { name: /^Calendar/ }).click(); await cal.waitFor();
+
+await key('Control+f'); await is('1 January 2027', 'January 2027', 'C-f goes to the next day, and the month follows');
+await key('ArrowLeft', 'ArrowDown'); await is('7 January 2027', 'January 2027', 'the arrows move by a day and a week');
+await key('Control+u', 'Control+p'); await is('10 December 2026', 'December 2026', 'C-u C-p goes back four weeks');
+await key('3', 'Control+f'); await is('13 December 2026', 'December 2026', '3 C-f goes three days on');
+await key('Alt+}'); await is('13 January 2027', 'January 2027', 'M-} goes a month on');
+await key('Control+x', ']'); await is('13 January 2028', 'January 2028', 'C-x ] goes a year on');
+await key('Control+a'); await is('9 January 2028', 'January 2028', 'C-a goes to the start of the week');
+await key('Alt+e'); await is('31 January 2028', 'January 2028', 'M-e goes to the end of the month');
+await key('.'); await is('31 December 2026', 'December 2026', '. goes to today');
+await key('>', '>'); await is('1 February 2027', 'February 2027', '> scrolls, and the chosen day comes along');
+await key('S'); ok(/^\w{3} 1, 2027: Sunrise/.test(await msg()) || /Feb 1, 2027: Sunrise/.test(await msg()), `S says the times of that day: ${await msg()}`);
+await key('Alt+v'); await is('1 January 2027', 'January 2027', 'M-v scrolls back');
+await cal.getByRole('button', { name: 'Later' }).click(); await is('1 February 2027', 'February 2027', 'the arrow button does as >');
+await key('g', 'd'); await page.keyboard.type('2027-03-14'); await key('Enter'); await is('14 March 2027', 'March 2027', 'g d goes to a date');
+await key('o'); await page.keyboard.type('june 2028'); await key('Enter'); await is('1 June 2028', 'June 2028', 'o goes to a month');
+await key('o'); await page.keyboard.type('nothing'); await key('Enter'); ok(/Not a month: nothing/.test(await msg()), 'an answer that is no month says so'); await is('1 June 2028', 'June 2028', 'and the Calendar stays');
+await key('Alt+x'); await page.keyboard.type('calendar-sunrise-sunset-month'); await key('Enter'); await page.locator('.sheet textarea').waitFor();
+ok(/for June 2028 /.test(await page.locator('.sheet').last().locator('h2').innerText()), 'M-x runs a command over the Calendar, for its month');
+await page.locator('.sheet').last().getByRole('button', { name: 'Close', exact: true }).last().click();
+await key('z'); ok(/z is undefined/.test(await msg()), 'a key without a command says so');
+await key('q'); ok(await page.locator('.sheet').count() === 0, 'q closes the Calendar');
+await close();
+process.exit(failed ? 1 : 0);

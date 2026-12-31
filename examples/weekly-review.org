@@ -49,6 +49,8 @@ Put the cursor on Plan the week and press C-c C-x <, then C-c a a: only that tas
 | i w     | adds a weekly diary entry (needs a diary file)   |
 |---------+--------------------------------------------------|
 
+On a phone, swipe up on the small bar above the buttons: tap Plan the week, then t for its state or C-c C-s for its date.
+
 By touch: Views, Show, Follow, close Show, tap Call the bank, then tap /weekly notes/ in the pane.
 
 * Filter the agenda by top headline

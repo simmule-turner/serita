@@ -365,9 +365,9 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .arow.marked { background: var(--bar); box-shadow: inset 3px 0 0 var(--accent, currentColor); }
 .sheet.calendar .cal { padding: 8px 4px; }
 .sheet .cal .day { position: relative; }
-.sheet .cal .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 4px; }
+.sheet .cal .day { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .sheet .cal .day .dn { line-height: 20px; }
-.sheet .cal .day .marks { display: flex; gap: 2px; height: 5px; margin-top: 2px; align-items: center; justify-content: center; }
+.sheet .cal .day .marks { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; gap: 2px; height: 5px; align-items: center; justify-content: center; } /* under the number, which stays in the middle */
 .sheet .cal .day .marks i { display: block; width: 4px; height: 4px; }
 .sheet .cal .day .marks .birthday { background: #3B6D11; }
 .sheet .cal .day .marks .holiday { background: #EF9F27; }
@@ -713,6 +713,28 @@ main:has(#infopane:not([hidden])) #godbtn { bottom: 116px; }
 #layer .sheet.agenda .abar { margin: 0 20px; }
 #layer .sheet.agenda .abody ~ .abar, #layer .sheet.calendar .abody ~ .abar { border-bottom: 0; border-top: 0.5px solid var(--line); }
 #layer .sheet.agenda .abar button, #layer .sheet.calendar .abar button { padding: 0 8px; white-space: nowrap; }
+/* The keys under the agenda and the Calendar, which the handle above the bottom row slides out */
+#layer .sheet button.grab { flex: none; display: flex; align-items: center; justify-content: center; min-height: 30px; height: 30px; padding: 0; border: 0; border-top: 0.5px solid var(--line); border-radius: 0; background: transparent; }
+.sheet .grab i { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.6; }
+#layer .sheet .abody ~ .abar.foot { border-top: 0; min-height: 57px; padding-top: 0; }
+#layer .sheet.agenda .grab, #layer .sheet.agenda .keypad { margin: 0 20px; }
+#layer .sheet .grab, #layer .sheet .keypad, #layer .sheet .keypad *, #layer .sheet .abar.foot, #layer .sheet .abar.foot * { touch-action: none; }
+.sheet .keypad { flex: none; display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; }
+.sheet .keypad[hidden] { display: none; }
+.sheet .keypad .keys { display: flex; gap: 7px; }
+#layer .sheet .keypad .keys button { flex: 1 1 0; min-width: 0; height: 52px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bar); color: var(--fg); white-space: nowrap; overflow: hidden; }
+.sheet .keypad b { font-size: 17px; font-weight: 700; line-height: 1.1; }
+.sheet .keypad small { font-size: 12.5px; line-height: 1.15; }
+#layer .sheet .keypad .dots { align-self: center; display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 30px; height: 30px; width: 88px; margin: -7px 0 -13px; padding: 0; border: 0; background: transparent; }
+.sheet .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.35; }
+.sheet .dots i.on { opacity: 1; }
+#layer .sheet.keysopen .abar.spans { display: none; }
+.sheet .yearrow { display: flex; align-items: center; gap: 8px; }
+.sheet .yearrow button { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+.sheet .yearrow .myear { flex: 1; text-align: center; font-size: 18px; }
+.sheet .months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sheet .months button { height: 44px; padding: 0; justify-content: center; text-align: center; }
+@media (max-width: 389px) { #layer .sheet .keypad b { font-size: 15px; } .sheet .keypad small { font-size: 11.5px; } }
 @media (max-width: 389px) { #layer .sheet.agenda .abar { gap: 6px; } #layer .sheet.agenda .abar button { padding: 0 6px; } }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
 #findbar input.away { position: absolute; width: 1px !important; height: 1px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }

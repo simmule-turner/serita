@@ -1123,3 +1123,9 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.132 (Numbers of ordered lists in the Document view)
 - The Document view shows an ordered list with the numbers it has once repaired: `core/lists.js`, `app/ui/outline-view.js`, `README.org`, `core/manuals.js`, `examples/outline.org`, `test/ordered-bullets.test.js` (new), `test/browser/outlineview.mjs`: our own code, words and tests; the numbers are those of our own list repair, which was compared with Emacs's recorded answers.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.133 (The keys of the Calendar and the agenda for a finger)
+- The Emacs keys of the Calendar, whose chosen day comes along when it scrolls: `core/calendar-keys.js` (new), `app/main.js`, `sw.js`, `README.org`, `manual/keys.org`, `core/manuals.js`, `examples/diary.org`, `test/calendar-keys.test.js` (new), `test/browser/calendarkeys.mjs` (new): our own code, words and tests, from the Emacs manual's chapter on the calendar and what the maintainer's Emacs showed after scrolling. The agenda's key handling moved, unchanged, to a function that both screens use.
+- The keys that slide up under the Calendar and the agenda, the month picker, the Calendar's keys a, M and c, and M-x in the agenda: `core/calendar-keys.js`, `core/agenda-keys.js`, `app/main.js`, `app.css`, `README.org`, `manual/keys.org`, `core/manuals.js`, `examples/diary.org`, `examples/weekly-review.org`, `test/calendar-keys.test.js`, `test/browser/keypad.mjs` (new), `test/browser/sun.mjs`, `test/browser/barspacing.mjs`: our own code, design, words and tests; the keys are the ones the Emacs and Org manuals name.
+- The number in the middle of its day, and no week that is all of the next month: `core/calendar.js`, `app/main.js`, `app.css`: our own code.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

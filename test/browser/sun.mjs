@@ -43,13 +43,14 @@ await page.keyboard.press('Shift+S');
 await page.waitForFunction(() => /^\w{3} \d+, \d{4}: Sunrise/.test(document.getElementById('message').innerText));
 ok(/^\w{3} \d+, \d{4}: Sunrise .* at 40\.7N, 74\.0W /.test(await said()), 'S in the Calendar says the times of the chosen day, starting with its date');
 
-await page.locator('.sheet.calendar').getByRole('button', { name: 'Sun', exact: true }).click();
+await page.locator('.sheet.calendar .grab').click();
+await page.locator('.sheet.calendar').getByRole('button', { name: 'sun S', exact: true }).click();
 await page.waitForFunction(() => /^\w{3} \d+, \d{4}: Sunrise/.test(document.getElementById('message').innerText));
-ok(/^\w{3} \d+, \d{4}: Sunrise .* at 40\.7N, 74\.0W /.test(await said()), 'the Sun button in the Calendar says the same');
+ok(/^\w{3} \d+, \d{4}: Sunrise .* at 40\.7N, 74\.0W /.test(await said()), 'the S of the keys under the Calendar says the same');
 const clear = await page.evaluate(() => { const r = document.getElementById('message').getBoundingClientRect(); return document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.id === 'message'; });
 ok(clear, 'the message is not under the dimming layer in the Calendar');
 const names = await page.locator('.sheet.calendar .abar:last-child button').allInnerTexts();
-ok(names.join(',') === 'Sun,Agenda,Today', `the bottom row is ${names.join(',')}`);
+ok(names.join(',') === 'Agenda,Today', `the bottom row is ${names.join(',')}`);
 const boxes = await page.locator('.sheet.calendar .abar:last-child button').evaluateAll((b) => b.map((x) => Math.round(x.getBoundingClientRect().width)));
 await page.screenshot({ path: '/tmp/cal-sun.png' });
 const right = await page.locator('.sheet.calendar .abar:last-child button').last().evaluate((x) => Math.round(x.getBoundingClientRect().right));

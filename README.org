@@ -1128,6 +1128,28 @@ Marking and Filter act on the entries of all the blocks. The date keys act on th
 ** Calendar and diary
 View, then Calendar, shows a month with up to three small squares under each day: green for a birthday, yellow for a holiday, blue for anything else. Tap a day to list its entries; Agenda opens that day in the agenda.
 
+On a phone, swipe up on the small bar above the buttons, or tap it, for keys to tap; swipe down to put them away. For example, C-n goes a week on, and month… shows the twelve months.
+
+With a keyboard, the Calendar takes these keys. A number or C-u first repeats a move, as in 3 C-f.
+
+|--------------------+---------------------------------------------|
+| Key                | Goes to                                     |
+|--------------------+---------------------------------------------|
+| C-f, C-b, C-n, C-p | a day or a week later or earlier; or arrows |
+| M-}, M-{           | a month later, earlier                      |
+| C-x ], C-x [       | a year later, earlier                       |
+| C-a, C-e           | the start, the end of the week              |
+| M-a, M-e           | the start, the end of the month             |
+| M-<, M->           | the start, the end of the year              |
+| >, <, C-v, M-v     | the next month, the one before              |
+| g d                | a date you type                             |
+| o                  | a month you type, such as March 2027        |
+| .                  | today                                       |
+| S, M, a            | the sun times, the moon, the holidays       |
+| c                  | the day in the agenda                       |
+| M-x, q             | a command, back                             |
+|--------------------+---------------------------------------------|
+
 Settings, Emacs, Diary names a file of diary entries (any storage name), and Diary in the agenda shows them with the category Diary, in the calendar too. Date style chooses American, European or ISO dates. An entry starts at the left edge with a date:
 
 |------------------------+-------------------------|
@@ -1173,6 +1195,8 @@ Birthdays and holidays show in the agenda too; see Contacts and Holidays.
 
 ** Agenda
 View, then Agenda, lists what is scheduled, due or dated in the agenda files, by Day, Week, 2 weeks, Month or Year. Tap a row to go to its heading.
+
+On a phone, swipe up on the small bar above the buttons, or tap it, for the agenda's keys; swipe sideways for more of them, and down to put them away. They act on the highlighted entry: tap another to choose it, and tap it again to go to it. For example, C-c C-s asks for the date to schedule it.
 
 |--------------------+-----------------------------------------------|
 | To                 | Use                                           |
@@ -1504,9 +1528,9 @@ These are diary lines (a ~%%(...)~ line in the diary or an agenda file; see Cale
 | %%(diary-lunar-phases)            | each phase of the moon, and eclipses    |
 | %%(org-weather)                   | today's weather and forecast            |
 | M-x sunrise-sunset                | today's sun times; C-u asks for a date  |
-| M-x calendar-sunrise-sunset-month | the sun times of a month                |
+| M-x calendar-sunrise-sunset-month | the month the Calendar was last at      |
 | M-x lunar-phases                  | the moon and its eclipses, three months |
-| S, or Sun, in the Calendar        | the sun times of the chosen day         |
+| S in the Calendar                 | the sun times of the chosen day         |
 | M-x org-weather-refresh           | fetches the forecast now                |
 |-----------------------------------+-----------------------------------------|
 

@@ -41,7 +41,7 @@ import { clockDisplay } from '../core/clockdisplay.js';
 import { parseFormat as parseDurationFormat, fromMinutes, DEFAULT_FORMAT_TEXT, setUnits as setDurationUnits } from '../core/duration.js';
 import { parseTemplates, promptsOf, expand, place, menuAt, templateByKey } from '../core/capture.js';
 import { bodyOf, setBody, headerOf, setHeader } from '../core/body.js';
-import { MONTH_NAMES, monthGrid, stepMonth, stepTime } from '../core/calendar.js';
+import { MONTH_NAMES, monthGrid, stepMonth, stepTime, weeksOf } from '../core/calendar.js';
 import { columnRows, withSums, columnTable, allowedValues, stepValue, editable, setCell, formatText, moveColumn, setAllowed, storeFormat } from '../core/columnview.js';
 import { parseArchiveLocation, archiveFinished, archiveSubtree, archiveLocationOf, ARCHIVE_CONTEXT, checkTarget, newChild, archiveToSibling, listTargets, parseRefileSettings, RefileCache, refile, refileMessage, toggleArchiveTag } from '../core/refile.js';
 import { isEffort, effortMinutes } from '../core/effort.js';
@@ -97,7 +97,8 @@ import { createKillRing } from '../core/killring.js';
 import { tagInheritanceFrom } from '../core/inherit.js';
 import { agendaRules, keywordText, shownTags, tagsText, weekStart } from '../core/agenda-rules.js';
 import { logSpec } from '../core/agenda-log.js';
-import { AGENDA_KEYS, followFile, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
+import { CALENDAR_KEYS, CALENDAR_PAD, dateInMonth, moveDate, readMonth } from '../core/calendar-keys.js';
+import { AGENDA_KEYS, AGENDA_PAD, followFile, entryStamp, followEdit, moveEntryDate } from '../core/agenda-keys.js';
 import { propertyInheritanceFrom, valuesFor } from '../core/property-get.js';
 import { BLOCK_KEYS, HEADING_KEYS, speedCommand, userKeys } from '../core/speedkeys.js';
 import * as table from '../core/table.js';
@@ -5539,6 +5540,80 @@ function undoAgenda() {
 const agendaCode = () => [initLisp(), setting('org-agenda-skip-function-global'), setting('org-agenda-custom-commands')].join('\n');
 /** `loaded`: the files, when the caller has them. `made`: the view is made new even when it is kept. */
 let writeNext = false; // the view asks for a file to be written to as soon as it is on the screen
+let touched = false; // a key of the panel is doing its work: what it asks is a sheet to tap, since the echo area would need a keyboard
+/** Whether a question goes to the echo area, as in Emacs, and not to a sheet. */
+const promptsBelow = () => viewMode() === 'text' && !touched;
+const padShown = { agenda: { open: false, page: 0 }, calendar: { open: false, page: 0 } };
+/**
+ * The keys a finger can press under the agenda and the Calendar: a handle above the bottom row that slides them out (a swipe up or down on it or on the row, or a
+ * tap) and pages of them, turned by a sideways swipe. `which` names the screen, `press` runs a chord, `able` tells whether a key can be used, and `opened` hears of
+ * a change. Returns the parts and what the bottom row takes for its swipe.
+ */
+function keyPad(which, pages, { press, busy, able = () => true, opened = () => {} }) {
+  const shown = padShown[which];
+  const pad = h('div', { class: 'keypad', role: 'group', 'aria-label': 'Keys' });
+  const grab = h('button', { class: 'grab', onclick: () => turn(!shown.open) }, h('i', {}));
+  const tap = async (k) => {
+    if (busy()) return;
+    touched = true;
+    try { if (k.run) await invoke(k.run); else for (const chord of k.key.split(' ')) await press(chord); } finally { touched = false; }
+  };
+  const draw = () => {
+    grab.setAttribute('aria-label', shown.open ? 'Hide the keys' : 'Show the keys');
+    grab.setAttribute('aria-expanded', String(shown.open));
+    pad.hidden = !shown.open;
+    pad.replaceChildren(...pages[shown.page].map((row) => h('div', { class: 'keys' }, ...row.map((k) => h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, onclick: () => tap(k) },
+      h('b', {}, k.key.replace('<left>', '←').replace('<right>', '→')), h('small', {}, k.label))))),
+    ...(pages.length > 1 ? [h('button', { class: 'dots', 'aria-label': `More keys, page ${shown.page + 1} of ${pages.length}`, onclick: () => flip(1) }, ...pages.map((p, i) => h('i', { class: i === shown.page ? 'on' : '' })))] : []));
+  };
+  const turn = (open) => { if (open === shown.open) return; shown.open = open; draw(); opened(open); };
+  const flip = (dir) => { shown.page = (shown.page + dir + pages.length) % pages.length; draw(); };
+  let from = null;
+  const swipe = {
+    ontouchstart: (e) => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    ontouchmove: (e) => { if (from && Math.hypot(e.touches[0].clientX - from.x, e.touches[0].clientY - from.y) > 8 && e.cancelable) e.preventDefault(); },
+    ontouchcancel: () => { from = null; },
+    ontouchend: (e) => {
+      if (!from) return;
+      const dx = e.changedTouches[0].clientX - from.x; const dy = e.changedTouches[0].clientY - from.y;
+      from = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (e.cancelable) e.preventDefault(); // the button under the finger is not pressed
+      if (Math.abs(dy) > Math.abs(dx)) turn(dy < 0); else if (shown.open && pages.length > 1) flip(dx < 0 ? 1 : -1);
+    },
+  };
+  for (const el of [grab, pad]) for (const [name, fn] of Object.entries(swipe)) el.addEventListener(name.slice(2), fn, { passive: false });
+  draw();
+  return { parts: [grab, pad], swipe, open: () => shown.open, draw };
+}
+
+/**
+ * The Emacs keys of a full-screen sheet, the agenda's or the Calendar's: `table` has the keys, `map` is the keymap made of it, `press` runs one, and
+ * `before` hears each key first. C-u and digits are the argument of the key after them. Returns what stops listening.
+ */
+function sheetKeys({ onTop, table, map, busy, press, before = () => {} }) {
+  const take = (typed) => {
+    const chord = typed === ' ' ? 'SPC' : typed;
+    if (map.pending() === '' && (chord === 'C-u' || /^\d$/.test(chord))) { invoke(chord === 'C-u' ? 'universal-argument' : `argument-${chord}`); return; }
+    press(chord);
+  };
+  const onKeys = (e) => {
+    const typed = e.type === 'beforeinput';
+    if (!onTop() || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the sheet is not one)
+    if (typed) { if (e.target.id !== 'editor') return; e.preventDefault(); e.stopPropagation(); if (e.data?.length === 1 && !busy()) take(chordOf({ key: e.data }) ?? e.data); return; }
+    if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.key === 'Escape') return;
+    if (e.target?.closest?.('button') && ['Enter', ' ', 'Tab'].includes(e.key)) return; // a button that has the focus is pressed
+    const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.key.length === 1 ? e.key : null);
+    if (!chord) return;
+    before(chord);
+    if ((e.ctrlKey || e.metaKey || e.altKey) && map.pending() === '' && chord !== 'C-u' && !Object.keys(table).some((k) => k === chord || k.startsWith(`${chord} `))) return; // the browser's own keys
+    e.preventDefault(); e.stopPropagation();
+    if (!busy()) take(chord);
+  };
+  for (const t of ['keydown', 'beforeinput']) document.addEventListener(t, onKeys, true);
+  return () => { for (const t of ['keydown', 'beforeinput']) document.removeEventListener(t, onKeys, true); };
+}
+
 async function agendaScreen(loaded = null, { made = false } = {}) {
   if (agendaState.anchor === null) agendaStart();
   // A saved forecast shows at once and is refreshed behind the screen when it is due; only the first time, with nothing saved, does the screen wait.
@@ -5595,7 +5670,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
     frontView = front;
     front.st = viewState();
     if (sticky()) keptViews.set(front.key, front);
-    let onKeys = null;
+    let keysOff = null;
     let rowsOf = []; // the entries in the order of their rows, for the current row
     let showRow = () => {};
     let pane = null; // the entry in its file, under the agenda
@@ -5609,33 +5684,19 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
         message('');
         busy = true;
+        if (got.command === 'execute-command') { try { await invoke(got.command); } finally { busy = false; dismissed = false; } if (onTop()) close({ reload: true, keepRow: true }); return; }
         try {
           const run = () => agendaKey(got.command, { st, files: shownFiles, view, entries: rowsOf, show: showRow, pane });
           const done = got.command === 'undo' ? await run() : await agendaStep(shownFiles, run);
+          dismissed = false; // the x of a sheet that the key opened ends that question and not the agenda
           if (done) close(done);
         } catch (e) { failure(e); beep(); } finally { busy = false; argState = NO_ARG; }
       };
-      onKeys = (e) => {
-        const typed = e.type === 'beforeinput';
-        if (!onTop() || (e.target?.closest?.('input, textarea, [contenteditable]') && e.target.id !== 'editor')) return; // a field being typed in keeps its letters (the editor behind the agenda is not one)
-        if (typed) { if (e.target.id !== 'editor') return; e.preventDefault(); e.stopPropagation(); if (e.data?.length === 1 && !busy) agendaChord(chordOf({ key: e.data }) ?? e.data); return; }
-        if (MODIFIER_KEYS.includes(e.key) || SOFT_KEYS.includes(e.key) || e.key === 'Escape') return;
-        if (e.target?.closest?.('button') && ['Enter', ' ', 'Tab'].includes(e.key)) return; // a button that has the focus is pressed
-        const chord = chordOf({ key: e.key, ctrl: e.ctrlKey, meta: e.altKey || e.metaKey, shift: e.shiftKey }) ?? (e.key.length === 1 ? e.key : null);
-        if (!chord) return;
-        if (!['C-/', 'C-_', 'C-x', 'u'].includes(chord)) undoAt = null; // any other key ends a row of undos
-        if ((e.ctrlKey || e.metaKey || e.altKey) && keymapHere.pending() === '' && chord !== 'C-u' && !Object.keys(AGENDA_KEYS).some((k) => k === chord || k.startsWith(`${chord} `))) return; // the browser's own keys
-        e.preventDefault(); e.stopPropagation();
-        if (!busy) agendaChord(chord);
-      };
-      // C-u and digits are the argument of the key after them
-      const agendaChord = (typed) => {
-        const chord = typed === ' ' ? 'SPC' : typed;
-        if (keymapHere.pending() === '' && (chord === 'C-u' || /^\d$/.test(chord))) { invoke(chord === 'C-u' ? 'universal-argument' : `argument-${chord}`); return; }
-        press(chord);
-      };
-      document.addEventListener('keydown', onKeys, true);
-      document.addEventListener('beforeinput', onKeys, true);
+      const endUndos = (chord) => { if (!['C-/', 'C-_', 'C-x', 'u'].includes(chord)) undoAt = null; }; // any other key ends a row of undos
+      keysOff = sheetKeys({ onTop, table: AGENDA_KEYS, map: keymapHere, busy: () => busy, press, before: endUndos });
+      const pad = keyPad('agenda', AGENDA_PAD, { press: (chord) => { endUndos(chord); return press(chord); }, busy: () => busy, able: (k) => !k.entry || rowsOf.length > 0,
+        opened: (open) => { sheet.classList.toggle('keysopen', open); if (!open) return; if (st.row === null && rowsOf.length) press('n'); else if (st.row !== null) showRow(st.row); } });
+      sheet.classList.toggle('keysopen', pad.open());
       const openLink = async (e, at) => {
         if (busy) return;
         message('');
@@ -5658,6 +5719,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       const phoneRow = (c, e) => rowParts(c, e, prefixOpts().icons, e.late > 0 && !e.again && e.kind !== 'stamp' && !LOGGED.has(e.kind));
       const row = (e, c = cols, rules = rowRules) => { const dim = rules['org-agenda-dim-blocked-tasks'] && isBlockedEntry(shownFiles, e, dependencyRules()); if (dim && rules['org-agenda-dim-blocked-tasks'] === 'invisible') return null; const at = rowsOf.push(e) - 1; return h('button', { 'data-row': at, 'aria-current': st.row === at ? 'true' : null, class: `arow${st.row === at ? ' current' : ''}${e.graph || e.context?.length || (st.entryText !== null && e.file >= 0) ? ' habit' : ''}${dim ? ' blocked' : ''}${st.marking && st.marked.has(entryKey(e)) ? ' marked' : ''}`, 'aria-pressed': st.marking ? String(st.marked.has(entryKey(e))) : null, onclick: (ev) => {
         if (!st.marking && st.follow && e.file >= 0 && (st.row !== at || st.peek !== entryKey(e))) { showRow(at); return; } // with Follow on, a tap shows the entry, and a tap on the entry the pane shows goes to it
+        if (!st.marking && pad.open() && st.row !== at) { showRow(at); return; } // with the keys out, a tap chooses what they act on, and a second tap goes to it
         if (!st.marking) { close({ jump: e }); return; }
         const k = entryKey(e);
         if (st.marked.has(k)) st.marked.delete(k); else st.marked.add(k);
@@ -5680,11 +5742,13 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         h('div', { class: 'abar' }, nav[0] ?? null, h('div', { class: `atitlebar${front.limited ? ' withtag' : ''}` }, h('span', { class: 'atext' }, `${view.title.replace(/:\s*$/, '')}${((f) => (filterActive(f) ? ` ${filterLabel(f)}` : ''))(st.kind === 'blocks' ? withPresets(st.filter, st.command) : st.filter)}`), front.limited ? h('button', { class: 'aonly', 'aria-label': `${front.limited} only; show all agenda files`, onclick: () => close({ lift: true }) }, `${front.limited} only`) : null), nav[1] ?? null),
         Object.assign(h('div', { class: 'abody', onscroll: (ev) => { st.scroll = ev.currentTarget.scrollTop; } }, ...body, ...(st.kind === 'agenda' && st.report ? clockReportRows(scope, view, close) : [])), st.kind === 'agenda' ? sidewaysSwipe((dir) => close({ move: dir })) : {}),
         (pane = agendaPane(st, shownFiles, openLink)).el,
-        st.kind === 'agenda' ? h('div', { class: 'abar' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
-        h('div', { class: 'abar' },
+        st.kind === 'agenda' ? h('div', { class: 'abar spans' }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
+        ...pad.parts,
+        h('div', { class: 'abar foot', ...pad.swipe },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, viewsButton(), h('button', { onclick: () => close({ marking: false }) }, 'Done')]
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
               viewsButton(), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
+      pad.draw(); // now that the entries are known
       count();
       const scroller = sheet.querySelector('.abody');
       showRow = (at) => {
@@ -5709,8 +5773,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; if (st.row !== null) showRow(st.row); }); }
       if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true, keepRow: true }); }); }
     });
-    document.removeEventListener('keydown', onKeys, true);
-    document.removeEventListener('beforeinput', onKeys, true);
+    keysOff?.();
     front.st = viewState();
     const was = st.row === null ? null : rowsOf[st.row];
     stays = act?.to ? act.to : was?.file >= 0 && act && !act.held && !act.keepRow && (act.refresh || act.reload || act.lift || act.view?.set) ? { key: entryKey(was), kind: was.kind, day: daysOf(view).find((d) => d.entries.includes(was))?.date.getTime() ?? null } : null;
@@ -5830,6 +5893,37 @@ async function jumpTo(files, e, from, onText = false) {
 const calendarState = { y: null, m: null, day: null };
 const isoOf = (d) => d.toISOString().slice(0, 10);
 
+/** A month to tap, with the year above it: { y, m }, or undefined. */
+function pickMonth({ y, m }) {
+  return panel((sheet, close) => {
+    let year = y;
+    const name = h('b', { class: 'myear', 'aria-live': 'polite' });
+    const list = h('div', { class: 'months' });
+    const draw = () => { name.textContent = String(year); list.replaceChildren(...MONTH_NAMES.map((n, i) => h('button', { class: year === y && i + 1 === m ? 'primary' : '', 'aria-label': `${n} ${year}`, onclick: () => close({ y: year, m: i + 1 }) }, n.slice(0, 3)))); };
+    const step = (dir) => h('button', { 'aria-label': dir < 0 ? 'Year before' : 'Year after', onclick: () => { year += dir; draw(); } }, h('span', { class: `chev ${dir < 0 ? 'left' : 'right'}` }));
+    draw();
+    put(sheet, h('h2', {}, 'Go to month'), h('div', { class: 'yearrow' }, step(-1), name, step(1)), list);
+  });
+}
+
+/** What g d and o in the Calendar ask for: { to: the date }, or nothing when the key asks nothing or the question was cancelled. */
+async function calendarAnswer(command) {
+  if (command === 'goto-date') {
+    const stamp = await askStamp('', true, false, todayDate(), '', 'Go to date');
+    const m = stamp ? /(\d{4})-(\d\d)-(\d\d)/.exec(stamp).slice(1).map(Number) : null;
+    return m ? { to: { y: m[0], m: m[1], d: m[2] } } : {};
+  }
+  if (command === 'other-month' && touched) { const at = await pickMonth(calendarState); return at ? { to: { ...at, d: 1 } } : {}; }
+  if (command === 'other-month') {
+    const text = await askText({ prompt: 'Month and year:', title: 'Go to month', help: 'Such as March 2027 or 3 2027. Without a year it is the one the Calendar shows.' });
+    if (text === undefined || text.trim() === '') return {};
+    const at = readMonth(text, calendarState.y);
+    if (!at) throw new Error(`Not a month: ${text}`);
+    return { to: { ...at, d: 1 } };
+  }
+  return {};
+}
+
 /** A month to look at: a dot under each day that has something in the agenda files, and the entries of the day you tap. */
 async function calendarScreen() {
   const t = todayDate();
@@ -5838,6 +5932,10 @@ async function calendarScreen() {
   try { files = await agendaSources(false, true); } catch (e) { failure(e); return; }
   placeForWeather(); // the saved forecast, so the diary line shows without the Agenda having been opened
   const diary = await diaryData();
+  const keymapHere = createKeymap(CALENDAR_KEYS);
+  const dateOf = () => { const [yy, mm, dd] = calendarState.day.split('-').map(Number); return { y: yy, m: mm, d: dd }; };
+  const go = (at) => { calendarState.y = at.y; calendarState.m = at.m; calendarState.day = isoOf(new Date(Date.UTC(at.y, at.m - 1, at.d))); };
+  const scroll = (k) => { const n = stepMonth(calendarState.y, calendarState.m, k); go(dateInMonth(dateOf(), n.y, n.m)); }; // the chosen day comes along, as the cursor does in Emacs
   for (;;) {
     const { y, m } = calendarState;
     placeForSun();
@@ -5845,11 +5943,24 @@ async function calendarScreen() {
     const byDay = new Map(view.days.map((d) => [isoOf(d.date), d.entries]));
     const hol = new Map();
     for (const x of holidayList(y, m, holidayOpts())) { const k = `${x.y}-${String(x.m).padStart(2, '0')}-${String(x.d).padStart(2, '0')}`; hol.set(k, [...(hol.get(k) ?? []), x.name]); }
-    let sunKey;
+    let keysOff = null;
     const act = await panel((sheet, close) => {
       sheet.classList.add('full', 'calendar');
-      sunKey = (e) => { if (e.key === 'S' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); close({ sun: true }); } };
-      document.addEventListener('keydown', sunKey);
+      let busy = false;
+      const press = async (chord) => {
+        const got = keymapHere.press(chord);
+        if (got.kind === 'prefix') { message(got.echo); return; }
+        if (got.kind === 'none') { message(got.echo ?? `${chord} is undefined`, true); beep(); return; }
+        const here = { 'negative-argument': () => invoke(got.command), 'execute-command': () => invoke(got.command), holidays: () => holidaysAround(new Date(`${calendarState.day}T00:00:00Z`)), moon: () => moonAround(new Date(`${calendarState.day}T00:00:00Z`)) }[got.command]; // these leave the Calendar as it is
+        if (here) { message(''); busy = true; try { await here(); } catch (e) { failure(e); beep(); } finally { busy = false; } return; }
+        const a = argValue(argState);
+        argState = NO_ARG;
+        message('');
+        busy = true;
+        try { const answer = await calendarAnswer(got.command); dismissed = false; close({ key: got.command, n: a === null ? 1 : a.num ?? a.list, ...answer }); } catch (e) { failure(e); beep(); } finally { busy = false; }
+      };
+      keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CALENDAR_KEYS, map: keymapHere, busy: () => busy, press });
+      const pad = keyPad('calendar', CALENDAR_PAD, { press, busy: () => busy });
       const two = (n) => String(n).padStart(2, '0');
       const cell = (c) => {
         const iso = `${c.y}-${two(c.m)}-${two(c.d)}`;
@@ -5869,20 +5980,24 @@ async function calendarScreen() {
       put(sheet, h('h2', {}, 'Calendar'),
         h('div', { class: 'abar' }, h('button', { 'aria-label': 'Earlier', onclick: () => close({ move: -1 }) }, h('span', { class: 'chev left' })), h('div', { class: 'atitlebar' }, `${MONTH_NAMES[m - 1]} ${y}`), h('button', { 'aria-label': 'Later', onclick: () => close({ move: 1 }) }, h('span', { class: 'chev right' }))),
         Object.assign(h('div', { class: 'abody' },
-          h('div', { class: 'cal' }, ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)), ...monthGrid(y, m).map(cell)),
+          h('div', { class: 'cal' }, ...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)), ...weeksOf(monthGrid(y, m)).map(cell)),
           h('div', { class: 'aday' }, dayHead(new Date(`${calendarState.day}T00:00:00Z`), rulesNow())),
           ...(picked.length || holidays.length ? [...holidays, ...picked].map(row) : [h('p', { class: 'aempty' }, 'Nothing on this day')])), sidewaysSwipe((dir) => close({ move: dir }))),
-        h('div', { class: 'abar' }, h('button', { onclick: () => close({ sun: true }) }, 'Sun'), h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { onclick: () => close({ today: true }) }, 'Today')));
+        ...pad.parts,
+        h('div', { class: 'abar foot', ...pad.swipe }, h('button', { onclick: () => close({ agenda: true }) }, 'Agenda'), h('button', { onclick: () => close({ today: true }) }, 'Today')));
     });
-    document.removeEventListener('keydown', sunKey);
-    if (!act) return;
-    if (act.sun) {
+    keysOff?.(); // none when the sheet did not open
+    if (!act || act.key === 'quit') return;
+    if (act.key === 'sun') {
       const o = sunPlace();
-      if (o) { const [yy, mm, dd] = calendarState.day.split('-').map(Number); message(`${dateLabel({ y: yy, m: mm, d: dd })}: ${sunriseSunset({ y: yy, m: mm, d: dd }, o)}`); }
-    } else if (act.move) { const n = stepMonth(y, m, act.move); calendarState.y = n.y; calendarState.m = n.m; }
-    else if (act.today) { calendarState.y = t.getUTCFullYear(); calendarState.m = t.getUTCMonth() + 1; calendarState.day = isoOf(t); }
+      if (o) message(`${dateLabel(dateOf())}: ${sunriseSunset(dateOf(), o)}`);
+    } else if (act.move) scroll(act.move);
+    else if (act.to) go(act.to);
+    else if (act.key === 'scroll' || act.key === '-scroll') scroll(act.key === 'scroll' ? act.n : -act.n);
+    else if (/:/.test(act.key ?? '')) go(moveDate(dateOf(), act.key, act.n));
+    else if (act.today || act.key === 'today') { calendarState.y = t.getUTCFullYear(); calendarState.m = t.getUTCMonth() + 1; calendarState.day = isoOf(t); }
     else if (act.day) { calendarState.day = act.day; const [yy, mm] = act.day.split('-').map(Number); calendarState.y = yy; calendarState.m = mm; }
-    else if (act.agenda) { if (sticky()) freshView(); viewTrail = []; agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
+    else if (act.agenda || act.key === 'agenda') { if (sticky()) freshView(); viewTrail = []; agendaState.kind = 'agenda'; agendaState.span = 'day'; agendaState.anchor = new Date(`${calendarState.day}T00:00:00Z`); await agendaScreen({ files, diary }); return; }
     else if (act.jump) { await jumpTo(files, act.jump, 'calendar'); return; }
   }
 }
@@ -7550,7 +7665,7 @@ async function askStamp(label, active = true, canToggle = false, preset = null, 
   const base = preset ?? todayDate();
   let typed;
   let suffix = '';
-  if (viewMode() === 'text' && !onSheet) { commandAsks(); typed = await kmAnswer(() => mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' })); }
+  if (promptsBelow() && !onSheet) { commandAsks(); typed = await kmAnswer(() => mini.ask({ prompt: `${label ? `${label} ` : ''}Date+time [${dayOf(base)}${defaultTime ? ` ${defaultTime}` : ''}]:`, value: initial, complete: null, inputMode: 'text' })); }
   else {
     const got = await askDateSheet({ label: sheetLabel || label || (active ? 'Timestamp' : 'Inactive timestamp'), base, active, canToggle, initial, plan });
     if (got === undefined) return null;
@@ -10007,7 +10122,7 @@ function killWith(fn, { append = false }) {
 function askText(opts) { return kmAnswer(() => askTextRaw(opts), opts.secret); }
 function askTextRaw({ prompt, title, help = null, value = '', complete = null, inputMode = 'text', secret = false, ok = 'OK', key = null, showAll = false, require = false, historyKey = null, fill = false, future = [], select = false, wordComplete = false }) {
   commandAsks();
-  if (viewMode() === 'text') return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill, future, wordComplete, select });
+  if (promptsBelow()) return mini.ask({ prompt, value, complete, inputMode, secret, key, showAll, require, historyKey, fill, future, wordComplete, select });
   return panel((sheet, close) => {
     const input = h('input', { type: secret ? 'password' : 'text', inputmode: inputMode, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': title });
     input.value = value;
@@ -10485,11 +10600,11 @@ async function priorityDialog(line) {
   const hd = cur.a.heads.find((x) => x.line === line);
   applyPriorityRange();
   const all = priorityList();
-  const oneKey = viewMode() === 'text' && all.every((x) => String(x).length === 1); // Emacs reads one key unless a priority can have two digits (conformance 0.1.251 pr-*)
+  const oneKey = promptsBelow() && all.every((x) => String(x).length === 1); // Emacs reads one key unless a priority can have two digits (conformance 0.1.251 pr-*)
   const prompt = `Priority ${all[0]}-${all.at(-1)}, SPC to remove:`;
   const key = oneKey ? await kmAnswer(async () => (await mini.readKey({ prompt })) ?? undefined) : null;
   const value = oneKey ? (key === 'SPC' ? '' : key)
-    : viewMode() === 'text' ? await kmAnswer(() => mini.ask({ prompt, value: '' }))
+    : promptsBelow() ? await kmAnswer(() => mini.ask({ prompt, value: '' }))
     : await choose('Priority', [...all.map((p) => ({ label: p, meta: hd.priority === p ? 'current' : null, value: p })), { label: 'None', value: '' }]);
   if (value === undefined) return;
   const p = value.trim().toUpperCase();
@@ -11236,7 +11351,7 @@ async function commandPalette(held = holdGod()) {
   const entries = text ? PALETTE : PALETTE.filter((e) => e.outline);
   const found = (t) => entries.filter((e) => matchWords(t, e.label, e.name, e.label.replace(/ /g, '-'))); // SPC in M-x types the hyphen of a command name, so "open link" arrives as open-link
   let entry;
-  if (text) {
+  if (promptsBelow()) {
     const name = await kmAnswer(() => mini.ask({ prompt: argLabel(given) ? `${argLabel(given)} M-x` : 'M-x', historyKey: 'M-x', require: true, wordComplete: true,
       complete: (t) => (t.trim() === '' ? [] : found(t).map((e) => ({ label: e.label, value: e.name, hint: `${e.name}  ${e.key}`.trim() }))) }));
     if (name === undefined) { argState = NO_ARG; return; }

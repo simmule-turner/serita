@@ -1,0 +1,85 @@
+// The keys a finger can press under the Calendar and the agenda: the handle, the swipes, the pages, and that what a key asks is a sheet to tap.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok    ' : 'FAIL  '}keypad: ${m}`); if (!c) failed++; };
+const page = await (await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, timezoneId: 'America/New_York' })).newPage();
+page.setDefaultTimeout(6000);
+page.on('pageerror', (e) => ok(false, `page error ${e.message}`));
+await page.clock.setFixedTime(new Date('2026-12-31T17:00:00Z'));
+await page.addInitScript(() => localStorage.setItem('serita.settings', JSON.stringify({ 'org-agenda-files': '("local:home.org")', 'calendar-latitude': '40.7', 'calendar-longitude': '-74.0' })));
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const s = page.locator('.sheet');
+const top = () => s.last();
+const cdp = await page.context().newCDPSession(page);
+const swipe = async (loc, dx, dy) => {
+  const r = await loc.boundingBox(); const x = r.x + r.width / 2; const y = r.y + r.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 4; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 4, y: y + (dy * i) / 4 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(150);
+};
+const field = () => page.evaluate(() => !document.getElementById('findbar').hidden || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
+const DOC = '* TODO [#A] Book the hotel :travel:\nSCHEDULED: <2026-12-31 Thu>\n* TODO Call Ann\nSCHEDULED: <2026-12-31 Thu 14:00>\n';
+await page.fill('#editor', DOC);
+await page.click('#btn-files'); await s.getByRole('button', { name: 'Save as' }).click(); await top().getByLabel('File name').fill('home.org'); await top().getByRole('button', { name: /^Save$/ }).click(); await page.waitForTimeout(400);
+await page.evaluate(() => document.activeElement.blur());
+
+// ---- the Calendar
+await page.click('#btn-view'); await s.getByRole('button', { name: /^Calendar/ }).click();
+const cal = page.locator('.sheet.calendar'); await cal.waitFor();
+const pad = () => page.locator('.sheet .keypad').isVisible();
+const month = () => cal.locator('.atitlebar').innerText();
+const day = () => cal.locator('.day.on').getAttribute('aria-label');
+const tap = async (name) => { await page.locator('.keypad').getByRole('button', { name, exact: true }).tap(); await page.waitForTimeout(150); };
+ok(!(await pad()), 'the keys are away at first');
+ok(await cal.locator('.day').count() === 35 && await cal.locator('.day').last().getAttribute('aria-label') === '2 January 2027', 'a week that is all of the next month is left out');
+const middle = await cal.locator('.day.on').evaluate((d) => { const a = d.getBoundingClientRect(); const b = d.querySelector('.dn').getBoundingClientRect(); return Math.abs((b.top - a.top) - (a.bottom - b.bottom)); });
+ok(middle <= 1, 'the number is in the middle of its day');
+await swipe(cal.locator('.grab'), 0, -80); ok(await pad(), 'a swipe up on the handle slides them out');
+await swipe(cal.locator('.grab'), 0, 60); ok(!(await pad()), 'a swipe down puts them away');
+await swipe(cal.locator('.foot').getByRole('button', { name: 'Agenda' }), 0, -60); ok(await pad() && await cal.count() === 1, 'a swipe up that starts on a button of the bottom row does not press it');
+await cal.locator('.grab').tap(); ok(!(await pad()), 'a tap on the handle does it too'); await cal.locator('.grab').tap();
+ok(await page.locator('.keypad button').evaluateAll((l) => l.every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth)), 'every key fits on a phone of 360 pixels');
+await tap('day C-f'); ok((await day()) === '1 January 2027' && await pad(), 'C-f goes to the next day, and the keys stay');
+await tap('year C-x ]'); ok((await month()) === 'January 2028', 'C-x ] goes a year on');
+await tap('month o'); ok((await top().locator('h2').innerText()) === 'Go to month' && !(await field()), 'o shows months to tap, with no field');
+await top().getByRole('button', { name: 'Year before' }).tap(); await top().getByRole('button', { name: 'March 2027' }).tap(); await page.waitForTimeout(150);
+ok((await day()) === '1 March 2027', 'a month tapped is where the Calendar goes');
+await tap('date g d'); ok(await top().locator('.cal').count() === 1 && await page.locator('#findbar').isHidden(), 'g d shows the date picker');
+await top().locator('button.dismiss').tap(); await page.waitForTimeout(150);
+await tap('sun month M-x'); ok(/for March 2027 /.test(await top().locator('h2').innerText()), 'sun month lists the month of the Calendar');
+await top().getByRole('button', { name: 'Close', exact: true }).last().tap(); await page.waitForTimeout(100);
+await tap('holidays a'); ok((await top().locator('h2').innerText()) === 'Holidays', 'a lists the holidays'); await top().getByRole('button', { name: 'Close', exact: true }).last().tap();
+await tap('sun S'); ok(/Mar 1, 2027: Sunrise/.test(await page.locator('#message').innerText()), 'S says the sun times of the day');
+await page.locator('.keypad').getByRole('button', { name: 'other M-x', exact: true }).tap().catch(() => {}); await page.waitForTimeout(150);
+ok(await page.locator('.sheet.palette').count() === 1, 'other shows the commands'); await page.locator('.sheet.palette button.dismiss').tap(); await page.waitForTimeout(150);
+ok(await cal.count() === 1 && await pad(), 'and the Calendar is still there');
+await page.locator('.sheet.calendar button.dismiss').tap(); await page.waitForTimeout(150);
+
+// ---- the agenda
+await page.click('#btn-view'); await s.getByRole('button', { name: /^Agenda/ }).click(); await page.waitForSelector('.arow'); await page.waitForTimeout(200);
+const ag = page.locator('.sheet.agenda').first();
+const cur = () => page.evaluate(() => document.querySelector('.arow.current')?.innerText.replace(/\s+/g, ' ').trim() ?? null);
+ok(await ag.locator('.spans').isVisible() && !(await pad()), 'the agenda has its keys away');
+await swipe(ag.locator('.grab'), 0, -80);
+ok(await pad() && !(await ag.locator('.spans').isVisible()), 'with the keys out, the row of spans makes room');
+ok(/Call Ann/.test(await cur()), `an entry is highlighted: ${await cur()}`);
+ok(await page.locator('.keypad button').evaluateAll((l) => l.every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth)), 'every key fits');
+await tap('entry n'); ok(/Book the hotel/.test(await cur()), 'n goes to the next entry');
+await page.locator('.arow', { hasText: 'Call Ann' }).tap(); await page.waitForTimeout(150); ok(/Call Ann/.test(await cur()) && await pad(), 'a tap on a row highlights it');
+await page.locator('.arow', { hasText: 'Book the hotel' }).tap(); await page.waitForTimeout(150);
+await tap('priority ,'); ok(!(await field()) && (await top().locator('h2').innerText()) === 'Priority', 'priority is a sheet to tap'); await top().getByRole('button', { name: /^B/ }).tap(); await page.waitForTimeout(250);
+ok(/\[#B\] Book the hotel/.test(await cur()) && await pad(), 'and sets it');
+await tap('state t'); ok(/DONE/.test(await cur()), 't changes the state');
+await tap('day S-<right>'); ok(/2027-01-01/.test(await page.locator('#message').innerText()), 'S-right moves the date');
+await tap('schedule C-c C-s'); ok(await top().locator('.cal').count() === 1 && await page.locator('#findbar').isHidden(), 'schedule shows the date picker'); await top().locator('button.dismiss').tap(); await page.waitForTimeout(150);
+await swipe(page.locator('.keypad'), -120, 0); ok(await page.locator('.keypad').getByRole('button', { name: 'refile C-c C-w' }).isVisible(), 'a sideways swipe shows more keys');
+await tap('log l'); ok(/Log mode is on/.test(await page.locator('#message').innerText()), 'l turns log mode on');
+await page.locator('.keypad .dots').tap(); await page.waitForTimeout(100); ok(await page.locator('.keypad').getByRole('button', { name: 'entry n' }).isVisible(), 'a tap on the dots turns the page');
+await page.locator('.sheet.agenda button.dismiss[aria-label="Dismiss"]').tap(); await page.waitForTimeout(100);
+await page.click('#btn-view'); await s.getByRole('button', { name: /^Agenda/ }).click(); await page.waitForSelector('.arow'); ok(await pad(), 'the keys are as they were left');
+await close();
+process.exit(failed ? 1 : 0);

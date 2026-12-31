@@ -14,13 +14,14 @@ for (const [width, height] of [[393, 780], [320, 600]]) {
     const sheet = [...document.querySelectorAll('.sheet')].pop(); const box = (e) => e.getBoundingClientRect(); const bars = [...sheet.querySelectorAll('.abar')];
     const gaps = (bar) => { const o = box(bar); const all = [...bar.querySelectorAll('button')].map(box); return [Math.round(Math.min(...all.map((r) => r.top)) - o.top), Math.round(o.bottom - Math.max(...all.map((r) => r.bottom)))]; };
     const [first, last] = [bars[0], bars[bars.length - 1]];
-    return { title: Math.round(box(sheet.querySelector('h2')).top), top: Math.round(box(first).top), body: Math.round(box(sheet.querySelector('.abody')).top), foot: Math.round(box(last).top), left: Math.round(box(last.querySelector('button')).left), under: Math.round(box(sheet).bottom - box(last.querySelector('button')).bottom), gaps: bars.map(gaps) };
+    return { title: Math.round(box(sheet.querySelector('h2')).top), top: Math.round(box(first).top), body: Math.round(box(sheet.querySelector('.abody')).top), foot: Math.round(box(last).top), left: Math.round(box(last.querySelector('button')).left), under: Math.round(box(sheet).bottom - box(last.querySelector('button')).bottom), handle: [Math.round(box(sheet.querySelector('.grab i')).top - box(sheet.querySelector('.grab')).top), Math.round(box(last.querySelector('button')).top - box(sheet.querySelector('.grab i')).bottom)], gaps: bars.map((bar) => (bar === last ? [12, gaps(bar)[1]] : gaps(bar))) }; // the handle of the keys is above the last row
   });
   await page.click('#btn-view'); await b(/^Agenda/).click(); await page.waitForSelector('.sheet.agenda .abody'); await page.waitForTimeout(300);
   const { gaps: ga, ...agenda } = await read();
   await b('Calendar').click(); await page.waitForSelector('.sheet.calendar'); await page.waitForTimeout(300);
   const { gaps: gc, ...calendar } = await read();
   ok(JSON.stringify(agenda) === JSON.stringify(calendar), `${width}px: the bars are in the same places ${JSON.stringify(agenda)} ${JSON.stringify(calendar)}`);
+  ok(Math.abs(agenda.handle[0] - agenda.handle[1]) <= 1, `${width}px: the handle is midway between the line and the buttons ${agenda.handle}`);
   ok([...ga, ...gc].every(([x, y]) => x >= 12 && x <= 13 && y >= 12 && y <= 13), `${width}px: 12px above and below the buttons ${JSON.stringify([ga, gc])}`);
 }
 await browser.close(); await close();

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.133
+The Calendar and the agenda can be worked from a phone with the keys Emacs has. Swipe up on the small bar above the bottom buttons, or tap it, for keys to tap; what they ask is a sheet, so the phone's keyboard stays away. From a keyboard the Calendar takes Emacs's keys too, such as g d and o, and calendar-sunrise-sunset-month lists the month it is at. S in these keys replaces the Sun button. The Calendar's days sit in the middle of their rows, and a week that is all of the next month is left out.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.132
 The Document view numbers an ordered list the way the finished page will: a list typed as 1., 1., 1. shows as 1, 2, 3, and lists inside items count on their own. The file and the Emacs view keep what you typed; C-c C-c on an item, or Repair numbers in its sheet, writes the numbers.
 Verified: with the unit tests and the browser tests of the changed areas.

@@ -26,3 +26,6 @@ export function stepTime(hour, minute, part, dir) {
   const m = dir > 0 ? Math.floor(minute / 5) * 5 + 5 : Math.ceil(minute / 5) * 5 - 5;
   return { hour, minute: (m + 60) % 60 };
 }
+
+/** The weeks of a grid that have a day of the month: one that is all of the next month is left out. */
+export const weeksOf = (grid) => grid.slice(0, 7 * Math.ceil((grid.findLastIndex((c) => !c.other) + 1) / 7));
