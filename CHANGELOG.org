@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.132
+The Document view numbers an ordered list the way the finished page will: a list typed as 1., 1., 1. shows as 1, 2, 3, and lists inside items count on their own. The file and the Emacs view keep what you typed; C-c C-c on an item, or Repair numbers in its sheet, writes the numbers.
+Verified: with the unit tests and the browser tests of the changed areas.
+
 * 0.17.131
 The Info reader leaves more room for the text and is easier to find your way in. Back is first at the bottom, apart from Prev, Up and Next, because it returns to where you were while they follow the manual. The menu is beside the header line, and the title line above it is gone. Find in the toolbar searches the manual, and the search says in plain words when case counts. New scripts build the Android app and run GitHub's tests on a Linux computer, and put Serita on a web server of your own.
 Verified: with the unit tests and the browser tests of the changed areas.

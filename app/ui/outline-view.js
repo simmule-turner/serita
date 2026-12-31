@@ -2,7 +2,7 @@
 // It only draws; the folds and the text come from the document, and taps go to `on`.
 
 import { analyze, ellipsisLines, hiddenLines } from '../../core/outline.js';
-import { radioItems } from '../../core/lists.js';
+import { orderedBullets, radioItems } from '../../core/lists.js';
 import { tableView } from '../../core/table.js';
 import { h } from './dom.js';
 import { coloredPieces, inlineNodes, emphasisOf } from './inline.js';
@@ -66,7 +66,7 @@ function parts(nodes, items) {
   });
   const { items: radio, marks } = radioItems(nodes, items);
   for (const l of marks) hidden.add(l);
-  return { owner, depth, radio, quote, hidden };
+  return { owner, depth, radio, quote, hidden, numbers: orderedBullets(nodes, items) };
 }
 
 /** The width of a character of the Document view's text font, in pixels. */
@@ -146,7 +146,7 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       const box = lead[3];
       const text = raw.slice(skip);
       const term = /^(.*?)[ \t]+::(?:[ \t]+|$)/.exec(text);
-      const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, /^[-+*]$/.test(lead[1]) ? (dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]);
+      const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, dressed.numbers.get(line) ?? (/^[-+*]$/.test(lead[1]) ? (dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]));
       rows.push(h('div', props(` li${src ? ` ${src.line}` : ''}`), chev, mark, h('span', { class: 'itext' },
         ...(term && !/^\d/.test(lead[1]) ? [h('b', { class: 'term' }, ...dress(rich(term[1], skip))), h('span', { class: 'def' }, ...dress(rich(text.slice(term[0].length), skip + term[0].length)))] : dress(rich(text, skip))),
         dots.has(line) ? h('span', { class: 'dots' }, '…') : null)));

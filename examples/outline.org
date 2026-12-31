@@ -34,6 +34,10 @@ Put the cursor on an item and try the keys. M-RET adds an item, M-S-RET one with
 Select the next two lines and press C-c - to make them items.
 a line of text
 another line of text
+This list is typed with 1. on every line. The Document view counts the items; C-c C-c on one of them writes the numbers here.
+1. pack
+1. lock the door
+1. go
 
 * Scripts and entities
 With Show scripts and entities on (Settings → Appearance), this line reads: water is H_{2}O, x_{1} and x^{2}, and \alpha, \beta and \rarr.

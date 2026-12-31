@@ -56,6 +56,27 @@ const groups = (a, lines, items) => {
   return out;
 };
 
+/** The number of an item in an ordered list: one more than the item before it, 1 for the first, or what its [@n] says. */
+const numberAfter = (n, counter) => counter ?? (n === null ? 1 : n + 1);
+
+/** The bullet each item of the ordered lists has once its list is repaired, by line: what the Document view shows, whatever numbers the file has. */
+export function orderedBullets(nodes, items) {
+  const out = new Map();
+  const last = new Map(); // the item before, for each level: by the item above it and the indent
+  for (const it of items) {
+    const m = info(nodes[it.line].line.text);
+    if (!last.has(it.parent)) last.set(it.parent, new Map());
+    const level = last.get(it.parent);
+    const p = level.get(it.indent);
+    const goes = p && it.line - p.end <= 1 && (it.line === p.end || nodes[p.end].line.text.trim() === ''); // as in chainOf
+    const kind = goes ? p.kind : m.bullet;
+    const n = numberAfter(goes ? p.n : null, m.counter);
+    if (/[\dA-Za-z]/.test(kind)) out.set(it.line, bulletAt(kind, n));
+    level.set(it.indent, { end: it.end, kind, n });
+  }
+  return out;
+}
+
 const shiftLine = (l, d) => (d === 0 || l.text.trim() === '' ? l : { ...l, text: d > 0 ? ' '.repeat(d) + l.text : l.text.slice(Math.min(-d, indentOf(l.text))) });
 
 /**
@@ -70,7 +91,7 @@ function fix(a, lines, chain, shift, style) {
   let n = null;
   for (const it of chain) {
     const m = info(lines[it.line].text);
-    if (ordered) n = m.counter ?? (n === null ? 1 : n + 1); // the first item starts at 1 unless it has a counter
+    if (ordered) n = numberAfter(n, m.counter);
     const bullet = ordered ? bulletAt(want, n) : want;
     const spaces = keepKids ? null : spacesAfter(bullet, emacsRegexp);
     const own = keepKids ? 0 : bullet.length - m.bullet.length + (spaces === null ? 0 : spaces - m.space.length);

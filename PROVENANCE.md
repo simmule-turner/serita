@@ -1119,3 +1119,7 @@ A separate repository holds questions (case files written by us) and results rec
 - `test/browser/matrix.mjs`: cases with hidden emphasis markers are compared by the whole text, as those with links are; our own test.
 - The buttons of the Info reader in groups, with Back first, the menu at the right of the header line and no title line above it, Find in the toolbar, and no arrow over it: `app/main.js`, `app/ui/info.js`, `app.css`, `manual/info.org`, `core/manuals.js`, `test/browser/info.mjs`, `test/browser/manuals.mjs`, `test/browser/godinfo.mjs`, `test/browser/tabsettings.mjs`: our own code, words and tests, chosen by the maintainer from a mockup.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.132 (Numbers of ordered lists in the Document view)
+- The Document view shows an ordered list with the numbers it has once repaired: `core/lists.js`, `app/ui/outline-view.js`, `README.org`, `core/manuals.js`, `examples/outline.org`, `test/ordered-bullets.test.js` (new), `test/browser/outlineview.mjs`: our own code, words and tests; the numbers are those of our own list repair, which was compared with Emacs's recorded answers.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

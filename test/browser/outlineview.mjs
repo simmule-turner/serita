@@ -82,6 +82,15 @@ const color = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyl
 ok(await color('#hl .e-link') === 'rgb(58, 95, 205)' && await color('#hl .e-u:not(.e-link)') === 'rgb(28, 28, 26)', 'Emacs view: a link has its color in Emacs, underlined text that of the text');
 await view('Document');
 ok(await color('#outline .ol-link') === 'rgb(26, 95, 180)' && await color('#outline u') === 'rgb(28, 28, 26)' && await color('#outline .title') === 'rgb(28, 28, 26)', 'Document view: a link has the link color, underlined text and a heading has the text color');
+// an ordered list shows the numbers it will have, and the file keeps those it has
+await view('Emacs');
+const NUMBERS = '1. one\n1. two\n   1. in two\n   1. also\n1. three\n\n\n1. another list\n';
+await page.fill('#editor', NUMBERS);
+await view('Document');
+ok((await o.locator('.bullet').allInnerTexts()).join(' ') === '1. 2. 1. 2. 3. 1.', 'a list typed as 1. 1. 1. shows as 1. 2. 3.');
+ok(await value() === NUMBERS, 'and the file is as it was');
+await row('three').click(); await page.locator('.sheet').getByRole('button', { name: 'Repair numbers' }).click(); await page.waitForTimeout(120);
+ok((await value()).startsWith('1. one\n2. two\n   1. in two\n   2. also\n3. three\n'), 'Repair numbers writes them');
 ok(errors.length === 0, `no page errors ${errors.join(' ')}`);
 await close();
 process.exit(failed ? 1 : 0);

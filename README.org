@@ -196,7 +196,7 @@ The table cell and list item sheets hold:
 | Move item  | up, down, in, out, with or without its sublist |
 |------------+------------------------------------------------|
 
-It shows a file as a page. The file keeps its characters; the Emacs view shows them.
+It shows a file as a page. The file keeps its characters; the Emacs view shows them. A list typed as ~1.~, ~1.~, ~1.~ shows as 1, 2, 3; C-c C-c on an item, or Repair numbers in its sheet, writes those numbers to the file.
 
 |------------------------+-----------------------------------|
 | In the file            | On the page                       |
@@ -204,6 +204,7 @@ It shows a file as a page. The file keeps its characters; the Emacs view shows t
 | ~[ ]~, ~[X]~, ~[-]~    | a checkbox                        |
 | the same after ~#+ATTR_ORG: :radio t~ | radio buttons      |
 | ~-~, ~+~ or ~*~        | a bullet                          |
+| ~1.~ or ~1)~           | the item's number, counted from 1 |
 | ~term :: text~         | the term, with the text under it  |
 | ~[#A]~, ~:work:~       | a label                           |
 | ~[2/4]~, ~[50%]~       | a bar with the count              |
