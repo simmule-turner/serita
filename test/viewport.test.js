@@ -7,7 +7,7 @@ function fakeWindow() {
   const listeners = {};
   const vv = { height: 800, width: 400, offsetTop: 0, addEventListener: (n, f) => { (listeners[n] ??= []).push(f); }, removeEventListener() {} };
   const style = {};
-  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { activeElement: { tagName: 'BODY' }, addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
+  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { body: { scrollTop: 0 }, activeElement: { tagName: 'BODY' }, addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
   return { win, vv, focus: (on) => { win.document.activeElement = { tagName: on ? 'TEXTAREA' : 'BODY' }; }, resize: () => listeners.resize.forEach((f) => f()) };
 }
 
@@ -40,4 +40,11 @@ test('viewport: a window that shrinks with no field in focus is not a keyboard',
   followViewport(win, (open) => seen.push(open));
   win.innerHeight = 500; vv.height = 500; resize();
   assert.deepEqual(seen, []);
+});
+
+test('viewport: a body the browser scrolled to bring a field into view goes back to its top', () => {
+  const { win, resize } = fakeWindow();
+  followViewport(win);
+  win.document.body.scrollTop = 53; resize();
+  assert.equal(win.document.body.scrollTop, 0);
 });

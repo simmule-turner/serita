@@ -22,7 +22,7 @@ import { withCoding } from '../core/coding.js';
 import { attachConfig } from '../core/attach.js';
 import { movingWarning } from '../core/moving.js';
 import { VERSION } from './version.js';
-import { h, kept } from './ui/dom.js';
+import { h, kept, sign, signs } from './ui/dom.js';
 import { fileTruncates } from '../core/filevars.js';
 import { analyze, contents, cycle, showChildren, keepMatch, revealMatch, cycleGlobal, stepFold, diff, ellipsisLines, hiddenLines, reveal, revealContext, withShown, startupFolds, startupIndent, startupLinks, startupOdd, startupLog } from '../core/outline.js';
 import { backwardChar, backwardWord, forwardChar, forwardWord, lineEnd as endOfLine, lineStart as startOfLine, moveVertical } from '../core/motion.js';
@@ -684,7 +684,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
   });
 }
 /** The value at the end of a row. When it is too long for the row it is cut, and an arrow after it stays. */
-const metaOf = (text) => (typeof text === 'string' && text.endsWith(' ›') ? h('span', { class: 'meta go' }, h('span', {}, text.slice(0, -2)), h('span', {}, ' ›')) : h('span', { class: 'meta' }, text));
+const metaOf = (text) => (typeof text === 'string' && text.endsWith(' ›') ? h('span', { class: 'meta go' }, h('span', {}, text.slice(0, -2)), h('span', {}, ' ', sign('›'))) : h('span', { class: 'meta' }, ...(typeof text === 'string' && /^›$|✓$/.test(text) ? signs(text) : [text])));
 const BACK = Symbol('back');
 
 /** A sheet of one-line fields, [label, value] each, over another sheet; resolves to what they hold. */
@@ -705,7 +705,7 @@ function openRestSheet(rows) {
     put(sheet, h('h2', {}, 'Open the other links'), h('div', { class: 'list' }, rows.map((r) => {
       const meta = h('span', { class: 'meta' });
       const row = h('button', { class: 'item', onclick: () => { app.links.open(r.url).catch(failure); mark(); } }, h('span', {}, r.label), meta);
-      const mark = () => { row.classList.add('dim'); meta.textContent = 'opened ✓'; };
+      const mark = () => { row.classList.add('dim'); meta.replaceChildren(...signs('opened ✓')); };
       if (r.opened) mark(); else meta.textContent = r.meta;
       return row;
     })));
@@ -910,8 +910,8 @@ async function exportDispatch() {
   for (;;) {
     const c = exportChoice;
     const pick = await panel((sheet, close) => {
-      const row = (label, value, act) => h('button', { class: 'item', onclick: () => close(act) }, h('span', {}, label), h('span', { class: 'meta' }, value));
-      put(sheet, h('h2', {}, 'Export'),
+      const row = (label, value, act) => h('button', { class: 'item', onclick: () => close(act) }, h('span', {}, label), metaOf(value));
+      put(sheet, h('h2', {}, 'Export'), h('div', { class: 'list' },
         row('Format', `${EXPORT_FORMATS.find((f) => f[0] === c.format)[1]} ›`, 'format'),
         c.format === 'ics-agenda' ? null : row('Scope', c.scope === 'buffer' ? 'Whole buffer' : 'Subtree at cursor', 'scope'),
         c.format === 'slides' || c.format === 'ics' || c.format === 'ics-agenda' || c.format === 'vcf' ? null : row('Body only', c.body ? 'On' : 'Off', 'body'),
@@ -921,7 +921,7 @@ async function exportDispatch() {
         c.format === 'vcf' ? row('Contact layout', CONTACT_LAYOUTS.find((x) => x[0] === c.layout)[1], 'layout') : null,
         c.format === 'vcf' ? row('vCard version', c.vcard, 'vcard') : null,
         c.format === 'ics-agenda' ? null : row('Visible part only', c.visible ? 'On' : 'Off', 'visible'),
-        canSaveBeside(b) && c.format !== 'ics-agenda' ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null,
+        canSaveBeside(b) && c.format !== 'ics-agenda' ? row('Save beside the file', c.beside ? 'On' : 'Off', 'beside') : null),
         h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: () => close('go') }, 'Export')));
     }, { keep: 'export' });
     if (pick === undefined) return;
@@ -2075,7 +2075,7 @@ function mergeSheet(name, segments) {
   const picks = changes.map(defaultPick);
   return panel((sheet, close) => {
     const boxes = [];
-    const sync = () => { for (const { el, i, side } of boxes) { const on = picks[i][side]; el.classList.toggle('on', on); el.textContent = on ? '✓' : ''; el.setAttribute('aria-checked', String(on)); el.closest('.mside').classList.toggle('off', !on); } };
+    const sync = () => { for (const { el, i, side } of boxes) { const on = picks[i][side]; el.classList.toggle('on', on); el.replaceChildren(...(on ? [sign('✓')] : [])); el.setAttribute('aria-checked', String(on)); el.closest('.mside').classList.toggle('off', !on); } };
     const show = (lines) => (lines.length ? lines.join('').replace(/\n$/, '') : '(nothing)');
     const side = (i, which, label, lines) => {
       const el = h('button', { class: 'mbox', role: 'checkbox', 'aria-label': `Include ${label.toLowerCase()}` });
@@ -2933,8 +2933,7 @@ async function setup(p) {
     const secret = h('input', { type: 'password', placeholder: hasSecret ? 'Unchanged' : '', autocomplete: 'off', 'aria-label': def.secret[1] });
     put(sheet, h('h2', {}, def.title),
       ...inputs.map(([key, input], i) => h('div', {}, h('label', {}, def.fields[i][1]), input)),
-      h('div', {}, h('label', {}, `${def.secret[1]} [${vault.where()}]`), secret),
-      h('p', {}, SECRETS_NOTE[vault.where()]),
+      h('div', {}, h('label', {}, def.secret[1]), secret, h('p', { class: 'kept' }, SECRETS_NOTE[vault.where()])),
       h('div', { class: 'row' },
         h('button', { onclick: () => close(undefined) }, '‹ Settings'),
         h('button', { class: 'danger', onclick: async () => {
@@ -3035,11 +3034,11 @@ async function syncingSheet() {
     syncing.resume();
   };
   await panel((sheet, close) => {
-    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass), h('p', { class: 'kept' }, `Password kept in: [${vault.where()}]`));
+    const login = h('div', { class: 'login' }, h('div', {}, h('label', {}, 'User name'), user), h('div', {}, h('label', {}, 'Password'), pass), h('p', { class: 'kept' }, SECRETS_NOTE[vault.where()]));
     const box = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { useWebdav = !useWebdav; draw(); } });
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
-      box.replaceChildren(h('span', {}, useWebdav ? '☑' : '☐'), h('span', {}, 'Use WebDAV credentials'));
+      box.replaceChildren(tickBox(useWebdav), h('span', {}, 'Use WebDAV credentials'));
       login.hidden = useWebdav;
       for (const kind of ['calendar', 'contacts']) status[kind].textContent = busy ? 'syncing…' : syncing.line(kind);
     };
@@ -3048,7 +3047,7 @@ async function syncingSheet() {
     let busy = false;
     const pick = (kind, label) => {
       const b = h('button', { class: 'item check sync', role: 'checkbox', onclick: () => { chosen[kind] = !chosen[kind]; mark(); } });
-      const mark = () => { b.setAttribute('aria-checked', String(chosen[kind])); b.replaceChildren(h('span', {}, chosen[kind] ? '☑' : '☐'), h('span', { class: 'kind' }, label), status[kind]); };
+      const mark = () => { b.setAttribute('aria-checked', String(chosen[kind])); b.replaceChildren(tickBox(chosen[kind]), h('span', { class: 'kind' }, label), status[kind]); };
       mark();
       return b;
     };
@@ -3668,7 +3667,9 @@ async function openNamed(name) {
 const recentLabel = (name) => `${parseName(name).path} (${STORAGE_LABEL[parseName(name).provider]})`;
 
 /** One row of a list with a check box before the label. */
-const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? '✓' : ''), h('span', { class: 'cbname' }, label)), meta ? h('span', { class: 'meta' }, meta) : null);
+/** The check box of a row that is a button. */
+const tickBox = (on) => h('span', { class: `cb${on ? ' on' : ''}`, 'aria-hidden': 'true' }, on ? sign('✓') : null);
+const pickRow = (on, label, meta, toggle) => h('button', { class: 'item', role: 'checkbox', 'aria-checked': String(on), onclick: toggle }, h('span', { class: 'cbl' }, tickBox(on), h('span', { class: 'cbname' }, label)), meta ? h('span', { class: 'meta' }, meta) : null);
 
 /** Recents: pick names to take off the list of recently opened files. The files are not touched. Resolves 'back' to return to the Files sheet. */
 function recentsPanel() {
@@ -5626,7 +5627,7 @@ function keyPad(which, pages, { press, busy = () => false, able = () => true, op
     grab.setAttribute('aria-expanded', String(shown.open));
     pad.hidden = !shown.open;
     pad.replaceChildren(...pages[shown.page].map((row) => h('div', { class: 'keys' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
-      h('b', { class: k.key.includes('<') || k.key.length < 9 ? null : k.key.length > 9 ? 'long' : 'mid' }, k.key.replace('<left>', '←').replace('<right>', '→').replace('<up>', '↑').replace('<down>', '↓')), h('small', {}, k.label)) : h('span', {}))))),
+      h('b', { class: k.key.includes('<') || k.key.length < 9 ? null : k.key.length > 9 ? 'long' : 'mid' }, ...signs(k.key.replace('<left>', '←').replace('<right>', '→').replace('<up>', '↑').replace('<down>', '↓'))), h('small', {}, ...signs(k.label))) : h('span', {}))))),
     ...(pages.length > 1 ? [h('button', { class: 'dots', 'aria-label': `More keys, page ${shown.page + 1} of ${pages.length}`, onclick: () => flip(1) }, ...pages.map((p, i) => h('i', { class: i === shown.page ? 'on' : '' })))] : []));
   };
   const turn = (open) => { if (open === shown.open) return; shown.open = open; draw(); opened(open); };
@@ -5832,7 +5833,7 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         st.kind === 'agenda' ? h('div', { class: 'abar spans', ...pad.swipe }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar foot', ...pad.swipe },
           ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, viewsButton(), h('button', { onclick: () => close({ marking: false }) }, 'Done')]
-            : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, filterActive(st.filter) ? 'Filter ●' : 'Filter'), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
+            : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, ...(filterActive(st.filter) ? ['Filter ', sign('●')] : ['Filter'])), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
               viewsButton(), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
       pad.draw(); // now that the entries are known
       count();
@@ -6334,7 +6335,7 @@ function contactCard(c) {
       c.body ? h('pre', { class: 'cbody clamp' }, c.body) : null,
       c.tags.length ? h('p', { class: 'cap' }, `Tags: ${c.tags.join(' ')}`) : null,
       c.fields.length || c.body ? null : h('p', { class: 'aempty' }, 'No fields yet'),
-      h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Contacts'), h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { onclick: () => close('delete') }, 'Delete')));
+      h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Contacts'), h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { class: 'danger', onclick: () => close('delete') }, 'Delete')));
     requestAnimationFrame(() => addShowMore(sheet));
   });
 }
@@ -7428,7 +7429,7 @@ async function plotTable(line) {
       box.addEventListener('pointerup', () => { from = undefined; });
     }
     put(sheet, h('h2', {}, model.title || 'Plot'), box, ...(model.kind === '3d' ? [h('p', { class: 'hint' }, 'Drag to rotate')] : []),
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Close'), h('button', { class: 'primary', onclick: () => close('save') }, 'Save image')));
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => close('save') }, 'Save image')));
   });
   if (v !== 'save') return;
   const svg = new Blob([plot.plotSvg(model, { width: 640, height: 440, titleInside: true, view })], { type: 'image/svg+xml' });
@@ -7957,7 +7958,7 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
       const sel = p ? iso(p.date.getUTCFullYear(), p.date.getUTCMonth() + 1, p.date.getUTCDate()) : '';
       title.textContent = `${MONTH_NAMES[shown.m - 1]} ${shown.y}`;
       grid.replaceChildren(...['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((n) => h('span', { class: 'dow' }, n)),
-        ...monthGrid(shown.y, shown.m).map((c) => {
+        ...weeksOf(monthGrid(shown.y, shown.m)).map((c) => {
           const key = iso(c.y, c.m, c.d);
           return h('button', { class: `day${c.other ? ' other' : ''}${key === dayOf(todayDate()) ? ' today' : ''}${key === sel ? ' on' : ''}`, 'aria-label': dayName(c.y, c.m, c.d), 'aria-pressed': String(key === sel),
             onclick: () => write(new Date(Date.UTC(c.y, c.m - 1, c.d)), p?.time ?? null, p?.until) }, String(c.d));
@@ -7986,8 +7987,8 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
     const stepper = (part, shownEl, name) => h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} earlier`, onclick: () => bump(part, -1) }, '−'), shownEl, h('button', { 'aria-label': `${name} later`, onclick: () => bump(part, 1) }, '+'));
     put(sheet, h('h2', {}, label),
       h('p', {}, `Date+time [${dayOf(base)}]:`), input,
-      h('div', { class: 'calhead' }, h('button', { 'aria-label': 'Previous month', onclick: () => { shown = stepMonth(shown.y, shown.m, -1); draw(); } }, '‹'), title,
-        h('button', { 'aria-label': 'Next month', onclick: () => { shown = stepMonth(shown.y, shown.m, 1); draw(); } }, '›')),
+      h('div', { class: 'calhead' }, h('button', { 'aria-label': 'Previous month', onclick: () => { shown = stepMonth(shown.y, shown.m, -1); draw(); } }, h('span', { class: 'chev left' })), title,
+        h('button', { 'aria-label': 'Next month', onclick: () => { shown = stepMonth(shown.y, shown.m, 1); draw(); } }, h('span', { class: 'chev right' }))),
       grid,
       h('div', { class: 'timerow' }, h('span', {}, 'Time'), h('div', { class: 'tpair' }, stepper('hour', hours, 'Hour'), h('span', {}, ':'), stepper('minute', minutes, 'Minutes'))),
       h('div', { class: 'timerow' }, h('span', {}, 'No time'), noTime),
@@ -10823,7 +10824,7 @@ function askTitle(title, initial, text = currentBuffer().text) {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); accept(); } });
     put(sheet, h('h2', {}, title), iconRow(input, { footnote: true, text }),
       input,
-      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { onclick: accept }, 'OK')));
+      h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, 'Cancel'), h('button', { class: 'primary', onclick: accept }, 'Save')));
     input.focus();
   });
 }
@@ -11431,7 +11432,7 @@ async function headingDo(what, hd, line, next) {
   else if (what === 'refile-copy') await refileHere(true, hd);
   else if (what === 'archive-sibling') archiveSibling(hd);
   else if (what === 'archive-tag') archiveTag(hd);
-  else if (what === 'heading-text') await withFocus({ line }, () => listEdit(lists.toggleHeading));
+  else if (what === 'heading-text') await withFocus({ line }, () => listEdit((t, l, c) => lists.toggleHeading(t, l, c)));
   else if (what === 'insert-todo') {
     const title = await askTitle('New TODO heading', '');
     if (title !== undefined) runEdit((t) => { const r = withNotes(insertHeadingAfter(t, line, `${newTodoKeyword(t, line)} ${title}`)); return { ...r, text: updateAncestors(r.text, r.line) }; }); // the parent's cookie counts the new task (conformance 0.1.204)
@@ -11531,7 +11532,7 @@ async function itemSheet(line) {
   await withFocus({ line }, async () => {
     if (what === 'new') listEdit((t, l, c) => lists.insertItem(t, l, c, {}));
     else if (what === 'new-box') COMMANDS['insert-todo-item']();
-    else if (what === 'heading') listEdit(lists.toggleHeading);
+    else if (what === 'heading') listEdit((t, l, c) => lists.toggleHeading(t, l, c));
     else if (what === 'bullet') COMMANDS['ctrl-c-minus']();
     else if (what === 'sort') await sortHere();
     else if (what === 'repair') COMMANDS['list-repair']();
@@ -13093,7 +13094,7 @@ function renderChangeBar() {
   const main = bar.kind === 'updated' ? null : gone ? (bar.kind === 'save' ? 'Recreate' : 'Keep') : 'Merge';
   const kids = buttons.filter(Boolean);
   for (const k of kids) if (k.textContent === main) k.classList.add('main');
-  el.replaceChildren(h('span', { class: 'i', 'aria-hidden': 'true' }, bar.kind === 'updated' ? '✓' : '⚠'), h('span', { class: 't' }, text), ...kids);
+  el.replaceChildren(h('span', { class: 'i', 'aria-hidden': 'true' }, sign(bar.kind === 'updated' ? '✓' : '⚠')), h('span', { class: 't' }, text), ...kids);
 }
 
 // A file changed by another tab of the app is checked at once; this tab's own saves are not.

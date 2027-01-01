@@ -35,7 +35,7 @@ const check = async (where, above) => {
   ok(sun.parts.join('|') === 'Diary|15:49' && report.parts.join('|') === 'Household-projects|Scheduled:' && plumber.parts.join('|') === 'Household-projects|10:00-11:00|Scheduled:', `${where}: each has only its own parts, the category whole (${sun.parts.join(' ')})`);
   ok(all.every((r) => (above ? r.meta.b <= r.at.y + 1 : r.meta.r <= r.at.x + 1)), `${where}: the title is ${above ? 'under' : 'beside'} them`);
   ok(all.every((r) => apart(r.meta, r.at) && apart(r.meta, r.tags) && apart(r.at, r.tags) && [r.meta, r.at, r.tags].every((b) => !b || b.r <= r.row.r + 1)), `${where}: nothing overlaps or runs off the row`);
-  if (above) ok(all.every((r) => r.at.r - r.at.x > (r.row.r - r.row.x) * 0.85), `${where}: the title has the width of the screen`);
+  if (above) ok(all.every((r) => r.at.r - r.at.x > (r.row.r - r.row.x) * 0.8), `${where}: the title has the width of the screen`);
   ok(all.every((r) => r.current === null), `${where}: no row says it is the current one`);
 };
 await page.click('#btn-agenda'); await sheet.getByRole('button', { name: /^Week or day/ }).click(); await page.waitForSelector('.arow');

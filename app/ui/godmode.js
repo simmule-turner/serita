@@ -1,6 +1,6 @@
 // The god-mode screen parts: the card of keys that can come next, the g button and the line at the bottom. The key rules are in core/godmode.js.
 
-import { h } from './dom.js';
+import { h, sign } from './dom.js';
 
 /**
  * @param {{ card: HTMLElement, button: HTMLElement, pad: HTMLElement, store: Storage, label(command: string): string, send(chord: string): void, toggle(): void, press(key: string, shift: boolean): void, toggleKeyboard(): void }} o
@@ -21,7 +21,7 @@ export function createGodScreen({ card, button, pad, store, label, send, toggle,
   const sBtn = h('button', { type: 'button', class: 'gk', 'aria-label': 'Shift', 'aria-pressed': 'false', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => setShift(!shift) }, 'S');
   const gBtn = key('g', 'g', 'Meta');
   const setShift = (on) => { shift = on; sBtn.classList.toggle('on', on); sBtn.setAttribute('aria-pressed', String(on)); };
-  const grip = h('span', { class: 'ggrip', 'aria-hidden': 'true' }, '⠿');
+  const grip = h('span', { class: 'ggrip', 'aria-hidden': 'true' }, sign('⠿'));
   const kbd = h('button', { type: 'button', class: 'gk kbd', 'aria-label': 'Show or hide the keyboard', onpointerdown: noFocus, onmousedown: noFocus, onclick: () => toggleKeyboard() }, '⌨');
   // One outline in the shape of a cross: blue blocks first, dark blocks inset 3px over them, so the arms and the row share an edge. Sizes follow the layout the user supplied.
   const at_ = (cls, el, x, y) => { el.classList.add(cls); el.style.left = `${x}px`; el.style.top = `${y}px`; return el; };

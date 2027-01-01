@@ -30,7 +30,7 @@ await step('fold and open', async () => { const c = page.locator('.ol-head', { h
 await step('finish a task', async () => { await page.locator('.ol-head', { hasText: 'Buy milk' }).locator('.st').click(); return /\*\* DONE Buy milk/.test(await text()); });
 await step('tick a box', async () => { const box = page.locator('.ol-line', { hasText: /^\s*find the number/ }).locator('.box'); await box.evaluate((e) => e.scrollIntoView({ block: 'center' })); await box.click(); return has(/TODO Call Ada \[1\/2\]/); });
 await step('a date', async () => { await title('Call Ada'); await tap(/Add$/, false); await tap(/^Scheduled/, false); await tap('Today'); await tap('Set'); return has(/TODO Call Ada \[1\/2\]\nSCHEDULED: <\d{4}-\d\d-\d\d \w{3}>/); });
-await step('a new task', async () => { await title('Buy milk'); await tap('TODO heading'); await sheet.locator('textarea').fill('Water the plants'); await tap('OK'); await gone(); return /\*\* TODO Water the plants/.test(await text()); });
+await step('a new task', async () => { await title('Buy milk'); await tap('TODO heading'); await sheet.locator('textarea').fill('Water the plants'); await tap('Save'); await gone(); return /\*\* TODO Water the plants/.test(await text()); });
 await step('find', async () => { await page.click('#btn-find'); await page.keyboard.type('lamp'); await page.locator('button:visible', { hasText: '▼' }).last().click(); await page.locator('button:visible', { hasText: '✕' }).last().click(); return true; });
 await step('save', async () => { await saveAs('first-steps.org'); return has(/Wrote local:first-steps\.org/, msg); });
 await step('the agenda', async () => { await weekOfFile(); await sheet.getByText('Call Ada').first().click(); await gone(); return true; });

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.140
+Every screen now has the same sizes, distances and margins, so the app reads as one piece. Arrows, ticks, grips and other signs are drawn shapes, which line up on every phone whatever its font. The buttons of a popup stay above the keyboard and can always be tapped. The calendar of Timestamp no longer shows a week that is all next month, which leaves room for No time and Active below it. A popup over the Agenda dims it. A heading's title is saved with Save, and C-c * works from a list item's buttons.
+Verified: with the unit tests, the browser tests of the changed screens, and a walk through every popup that compares the sizes.
+
 * 0.17.139
 Headings in the Document view are tidier. The arrow, the TODO state, the tags and the grip now stay on the first line, a long title goes around its tags, and the row grows down. Many tags stack at the right instead of pushing the title away, and in a deep heading on a narrow phone they go under it. The … of a folded heading stands above its grip, so folding no longer makes a row higher.
 Verified: with the unit tests and the browser tests of the Document view.

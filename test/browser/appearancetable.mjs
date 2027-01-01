@@ -27,7 +27,7 @@ ok((await sheet.locator('.sample').count()) === 5, 'the five cards each have a s
 ok((await sheet.locator('.sample .ol-head .title').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))) === 16, 'the Font size sample is drawn at the text size');
 // Table font size
 await btn('Table font size larger').scrollIntoViewIfNeeded();
-ok((await sheet.locator('.cap', { hasText: 'Table font size' }).locator('xpath=..').locator('.stepper span').textContent()) === 'Auto', 'Table font size starts on Auto');
+ok((await sheet.locator('.cap', { hasText: 'Table font size' }).locator('xpath=..').locator('.stepper > span').textContent()) === 'Auto', 'Table font size starts on Auto');
 ok((await px('#outline .ol-table table')) === 15, 'Auto is one pixel under the text size');
 await btn('Table font size larger').click();
 ok((await px('#outline .ol-table table')) === 16, 'the first tap on + starts from the Auto size and adds one');
@@ -42,11 +42,11 @@ const c0 = await cell();
 await btn('Table row spacing larger').click(); await btn('Table row spacing larger').click();
 const c2 = await cell();
 ok(Math.abs(c2 - c0 - 4) < 0.6, `two steps of row spacing add 4px to a row (${c0} to ${c2})`);
-ok(await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.stepper span').textContent() === '2px', 'the card shows 2px');
+ok(await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.stepper > span').textContent() === '2px', 'the card shows 2px');
 const s0 = await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.sample .cell').first().evaluate((e) => e.getBoundingClientRect().height);
 ok(Math.abs(s0 - c2) < 0.6, 'the spacing sample row is as tall as a real row');
 for (let i = 0; i < 20; i++) await btn('Table row spacing larger').click();
-ok((await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.stepper span').textContent()) === '16px', 'the spacing stops at 16px');
+ok((await sheet.locator('.cap', { hasText: 'Table row spacing' }).locator('xpath=..').locator('.stepper > span').textContent()) === '16px', 'the spacing stops at 16px');
 // Columns fit their data, wrapped or not
 const tw = () => page.evaluate(() => { const t = document.querySelector('#outline .ol-table table'); return [t.getBoundingClientRect().width, document.querySelector('#outline .ol-table').clientWidth]; });
 for (const wrap of ['', 't']) {

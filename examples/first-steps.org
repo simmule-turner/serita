@@ -10,7 +10,7 @@ Tap a step's box when you have done it.
 - [ ] Finish a task: tap the word TODO beside Buy milk. It changes to DONE.
 - [ ] Tick a box: tap the box of "find the number". The count beside Call Ada changes to [1/2].
 - [ ] Give a task a date: tap the title Call Ada, then + Add, Scheduled, Today and Set.
-- [ ] Add a task: tap the title Buy milk, then TODO heading. Type a title and tap OK.
+- [ ] Add a task: tap the title Buy milk, then TODO heading. Type a title and tap Save.
 - [ ] Find a word: tap Find (the magnifier) and type lamp. ▲ and ▼ go to the other matches, and ✕ closes it.
 - [ ] Save: tap Save, change untitled.org to first-steps.org, and tap Save. The file is now on this device.
 - [ ] See your day: tap Agenda, scroll down to To this file and tap it, then tap Week or day. Call Ada is under today; tap it to go back to it.

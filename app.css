@@ -32,18 +32,20 @@ main.nowrap #stack { width: max-content; min-width: 100%; }
 #modeline::-webkit-scrollbar { display: none; }
 #message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }
 #message.error { color: var(--danger); }
-body:has(#layer .scrim) #message { position: relative; z-index: 11; background: var(--bg); color: var(--fg); }
-html:not(.waiting) body:has(#layer .scrim) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 11; } /* a question asked from a sheet is answered here, so it is not under the shade */
+body:has(#layer .scrim) #message { position: relative; z-index: 12; background: var(--bg); color: var(--fg); }
+html:not(.waiting) body:has(#layer .scrim) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 12; } /* a question asked from a sheet is answered here, so it is not under the shade */
 body:has(#layer .scrim) #message.error { color: var(--danger); }
 body:has(#layer .scrim):has(#findbar[hidden]) #message { order: 2; } /* below the bar of an edit in progress, where the sheet leaves room for it */
 html.waiting #findbar { position: absolute; bottom: 0; left: 0; right: 0; opacity: 0; pointer-events: none; } /* a question from before the sheet waits out of sight; it keeps its focus and with it the keyboard */
 html.waiting #completions { display: none; }
 html.waiting body:has(#findbar) #message:empty:empty { display: block; }
-#layer .scrim { z-index: 10; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
-#layer .sheet { z-index: 11; position: fixed; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+#layer .scrim { z-index: 11; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
+/* placed in the body, which ends where the keyboard starts, and not in the window, which on iOS goes on behind it */
+#layer .sheet { z-index: 11; position: absolute; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
 #layer .scrim, #layer .sheet, #layer .sheet * { touch-action: pan-x pan-y; } /* panels scroll and pan but do not pinch-zoom, like the views */
 #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: pan-y; } /* a sideways swipe here moves the day or month, so the browser must not take it as a pan (that cancels the swipe); pan-y still blocks pinch-zoom */
 @supports (-webkit-touch-callout: none) { #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: auto; } } /* iOS: these panels have the touch rules they had before 0.17.23, when the Calendar swiped there; a pinch is cancelled in script (gesturestart), and .abody keeps pan-y */
+#layer .sheet > .row:last-child { position: sticky; bottom: 0; z-index: 1; background: var(--panel); box-shadow: 0 22px 0 var(--panel), 0 -6px 0 var(--panel); } /* in a sheet too tall for the screen the buttons stay in view and the rest scrolls behind them */
 #layer .sheet::before { content: ''; align-self: center; width: 52px; height: 5px; border-radius: 3px; background: var(--line); flex: none; }
 .sheet .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet .head button.dismiss { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 26px; line-height: 1; margin-right: -10px; }
@@ -153,11 +155,12 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 #backnote { position: absolute; left: 10px; bottom: 56px; z-index: 6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); font-size: 13px; }
 .ol-head { font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); display: flex; align-items: flex-start; gap: 0; --hh: calc(var(--fs, 16px) * 1.5 + 17px); min-height: calc(var(--hh) + 4px); padding: 2px 0 1px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .ol-head button { min-height: var(--hh); border: 0; background: transparent; padding: 0 6px; }
-.ol-head .chev { line-height: 1; width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
-.ol-head .gap { flex: none; white-space: pre; pointer-events: none; }
+.ol-head .chev { line-height: 1; width: 37px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
+.ol-head .gap { flex: none; width: 8px; pointer-events: none; } /* with the arrow 32px, where the lines under the heading begin; a width of letters would differ from font to font */
 .ol-head .title { display: block; padding: 8.5px 0; text-align: left; font-weight: 600; color: var(--heading); overflow-wrap: anywhere; cursor: pointer; }
 .ol-head .tpart { min-height: 0; padding: 0; display: inline; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.ol-head .st { margin-top: calc((var(--hh) - 2.05em) / 2); min-height: 2.05em; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
+.ol-head .st { margin-top: calc((var(--hh) - 2.05em) / 2); min-height: 2.05em; padding: 0 6px; margin-right: 8px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
+.ol-head .st span { text-box: trim-both cap alphabetic; } /* capitals, in the middle of the chip in every font */
 .ol-head .st.todo { color: var(--todo); }
 .ol-head .st.done { color: var(--done); }
 /* The arrow, the TODO state, the tags and the grip are on the first line of the title, and the row grows down. The tags take at most half of the width, one row of them under the other. */
@@ -173,10 +176,10 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 }
 .ol-head .tags { color: var(--tag); font-size: 0.8em; }
 .ol-head .dots { color: var(--muted); font-size: 0.8em; }
-.ol-head .grip { flex-direction: column; position: relative; width: 37.5px; padding-right: 6.5px; box-sizing: border-box; } /* as far from a tag as the arrow is from the title */
-.ol-head .grip::before { content: ''; position: absolute; inset: 0 0 0 -6.5px; } /* 44px to touch */
-.ol-head .grip span { line-height: 1; }
-.ol-head .grip .dots { font-size: 15px; height: min(9px, calc(var(--hh) - 20px)); line-height: 2px; }
+.ol-head .grip { flex-direction: column; position: relative; width: 28px; padding-right: 4px; box-sizing: border-box; } /* as far from a tag as the arrow is from the title */
+.ol-head .grip::before { content: ''; position: absolute; inset: 0 0 0 -12px; } /* 40px to touch */
+.ol-head .grip .gmark { flex: none; width: 10px; height: 15px; background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 5px 5px; } /* drawn and not letters, so both are centered in every font */
+.ol-head .grip .dots { flex: none; width: 10px; height: 3px; margin-bottom: 5px; background: radial-gradient(circle, currentColor 0.85px, transparent 1.25px) 0 0 / calc(10px / 3) 3px; }
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 16px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line.li .ichev { top: 4px; }
 .ol-line.li { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; padding-bottom: 4px; }
@@ -199,13 +202,13 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .sheet textarea { width: 100%; min-height: 140px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); resize: vertical; }
 .sheet .plot { color: var(--fg); }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 16px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: 0; }
+.sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: -2px; } /* inside, as the sheet cuts what stands out at its sides */
 .ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
-.ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 24px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 25px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .ol-line .dots { color: var(--muted); }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
-#tools button.tool { min-height: 38px; min-width: 38px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
+#tools button.tool { min-height: 36px; min-width: 36px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
 #tools button[aria-label="Lines and text"] { flex: 1; font-size: 16px; }
 @media (max-width: 389px) { /* a narrow phone: the whole row fits */
   #tools { gap: clamp(2px, calc((100vw - 300px) / 14), 8px); }
@@ -230,7 +233,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .opt { min-height: 40px; padding: 0 6px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet .opt.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .sheet .stepper { display: flex; align-items: center; gap: 12px; }
-.sheet .stepper button { min-height: 40px; min-width: 40px; padding: 0; font-size: 18px; }
+.sheet .stepper button { min-height: 36px; min-width: 40px; padding: 0; font-size: 18px; }
 .sheet .stepper span { min-width: 56px; text-align: center; font-size: 16px; }
 .ol-head { touch-action: pan-y; }
 
@@ -250,12 +253,12 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .apeek[hidden] { display: none; }
 .apeekhead { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-neutral); font-size: 13px; font-weight: 500; }
 #layer .sheet.agenda .apeek pre.mono { flex: 1; min-height: 0; margin: 0; padding: 8px 20px; border: 0; border-radius: 0; overflow: auto; touch-action: pan-x pan-y; }
-.aday { padding: 6px 12px; background: var(--bg-neutral); font-weight: 500; font-size: 13px; }
+.aday { padding: 6px 20px; background: var(--bg-neutral); font-weight: 500; font-size: 13px; }
 :root[data-theme="dark"] .aday { background: #3a3a3a; } /* the usual gray is the sheet's own there */
 /* the line between two blocks of the agenda (org-agenda-block-separator): as wide as the screen */
 .asep { padding: 4px 12px; overflow: hidden; white-space: nowrap; font-family: var(--mono, monospace); font-size: 13px; color: var(--muted); }
 .aday.today { color: var(--text-accent); }
-.arow { display: flex; justify-content: flex-start; gap: 1ch; width: 100%; text-align: left; padding: 8px 12px 8px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; align-items: baseline; }
+.arow { display: flex; justify-content: flex-start; gap: 1ch; width: 100%; text-align: left; padding: 8px 20px 8px calc(20px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; align-items: baseline; }
 .acol { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: pre; flex: none; }
 .ameta { display: flex; flex: none; gap: 1ch; font-family: var(--font-mono); font-size: 12px; }
 .ameta .acol { min-width: var(--width); }
@@ -288,7 +291,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 :root[data-theme="dark"] .hb.habit-alert { background: gold; color: #000; } :root[data-theme="dark"] .hb.habit-alert-future { background: darkgoldenrod; }
 :root[data-theme="dark"] .hb.habit-overdue { background: firebrick; } :root[data-theme="dark"] .hb.habit-overdue-future { background: darkred; }
 .atags { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
-.aempty { padding: 12px; color: var(--text-secondary); }
+.aempty { padding: 12px 20px; color: var(--text-secondary); }
 #layer .sheet.agenda { padding: 0; gap: 0; overflow: hidden; }
 #layer .sheet.agenda::before { margin: 12px 0; }
 #layer .sheet.agenda .abar:first-child { margin: 0 20px; }
@@ -319,8 +322,8 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 #editbar[hidden], #findbar:not([hidden]) ~ #editbar { display: none; }
 #editbar .prompt { flex: 1 1 100%; color: var(--muted); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; }
 #editbar button { flex: 1 1 0; height: 36px; min-height: 0; padding: 0; border-radius: 8px; }
-.sheet .tabs2 { display: flex; flex: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.sheet .tabs2 button { flex: 1 1 0; min-height: 40px; border: 0; border-radius: 0; background: transparent; }
+.sheet .tabs2 { display: flex; flex: none; gap: 8px; }
+.sheet .tabs2 button { flex: 1 1 0; min-height: 36px; }
 .sheet .tabs2 button[aria-selected=true] { background: var(--accent); color: var(--accent-fg); }
 .sheet .tabs2 button:focus-visible { outline-offset: -3px; }
 .sheet .debugnote { min-height: 2.8em; } /* two lines, so that the sheet keeps its height */
@@ -346,7 +349,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet pre.debuglogtext.wraps { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* The agenda's time grid: thin rows between the timed entries. */
-.agrid { display: flex; align-items: center; gap: 8px; padding: 2px 8px; font-size: 12px; color: var(--muted); }
+.agrid { display: flex; align-items: center; gap: 8px; padding: 2px 20px; font-size: 12px; color: var(--muted); }
 .agrid .agtime { min-width: 96px; }
 .agrid .agline { flex: 1; border-top: 1px dashed var(--line); }
 .agrid.now { color: var(--danger); }
@@ -361,6 +364,8 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .cal .day.today { border: 1px solid var(--line); }
 .sheet .cal .day.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .sheet .timerow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 15px; }
+.sheet .timerow + div:not(.row) { margin-top: -12px; } /* 8px between the buttons of one row and the next */
+.sheet :has(> .calhead) > p { margin-bottom: -8px; }
 .sheet .timerow > button { min-height: 36px; padding: 0 14px; }
 .sheet .tpair { display: flex; align-items: center; gap: 4px; }
 .sheet .timerow .stepper { gap: 4px; }
@@ -390,9 +395,9 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .chip small { font-size: 11px; color: var(--muted); }
 .sheet .chip.add { flex-direction: row; align-items: center; border-style: dashed; color: var(--muted); }
 .arow.current { background: color-mix(in srgb, var(--accent) 16%, transparent); scroll-margin: 40px; }
-.rrow { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; align-items: center; padding: 6px 12px 6px calc(12px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; text-align: left; font-size: 15px; }
-.rrow.total { padding-left: 12px; font-weight: 500; }
-.rrow.deep { padding-left: calc(12px + 5ch); }
+.rrow { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; align-items: center; padding: 6px 20px 6px calc(20px + 2ch); border: 0; border-bottom: 0.5px solid var(--line); border-radius: 0; background: transparent; text-align: left; font-size: 15px; }
+.rrow.total { padding-left: 20px; font-weight: 500; }
+.rrow.deep { padding-left: calc(20px + 5ch); }
 .rrow .rtime { font-variant-numeric: tabular-nums; }
 .arow.marked { background: var(--bar); box-shadow: inset 3px 0 0 var(--accent, currentColor); }
 .sheet.calendar .cal { padding: 8px 4px; }
@@ -548,13 +553,12 @@ sup.em-script { top: -0.3em; }
 .sheet .colorrow input.hex { flex: none; width: 6.2em; padding: 0 6px; font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .sheet .item.check { justify-content: flex-start; gap: 8px; }
 .sheet .syncstatus { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sheet .row.rebuild { align-items: center; }
 /* every row with a check box is one height, on every sheet */
 .sheet .item[role=checkbox] { padding-top: 2px; padding-bottom: 2px; min-height: 27px; flex: none; }
 .sheet .item.check.sync .kind { flex: none; }
-.sheet .row.rebuild { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sheet .login { display: flex; flex-wrap: wrap; gap: 2px 8px; }
-.sheet .login .kept { flex: 1 0 100%; margin: 0; font-size: 13px; line-height: 1.3; }
+.sheet .kept:is(p) { margin: 4px 0 0; font-size: 13px; line-height: 1.3; }
+.sheet .login .kept { flex: 1 0 100%; }
 .sheet .login > div { flex: 1 1 0; min-width: 0; }
 .sheet .row.rebuild > button { min-width: 0; }
 .sheet .login[hidden] { display: none; }
@@ -637,13 +641,13 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .ol-table td.godcell { background: color-mix(in srgb, var(--accent) 38%, transparent); }
 
 .ol-block { content-visibility: auto; contain-intrinsic-size: auto 1100px; } /* a block of rows of a large file; the browser skips it while it is off screen */
-.crow { flex-direction: column; align-items: stretch; gap: 2px; padding-left: 12px; }
+.crow { flex-direction: column; align-items: stretch; gap: 2px; padding-left: 20px; }
 .crow .ctop { display: flex; gap: 8px; align-items: baseline; }
 .crow .csub { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .cfind { flex: 1; min-width: 0; }
-.sheet .cfield { align-items: flex-start; gap: 12px; min-height: 36px; padding: 8px 4px; font-size: 14px; }
+.sheet .cfield { align-items: flex-start; gap: 12px; min-height: 36px; padding: 8px 14px; font-size: 14px; }
 .sheet .cfield.tall { flex-direction: column; align-items: flex-start; gap: 2px; }
-.sheet .cfield.tall .meta { text-align: left; }
+.sheet .cfield .meta { text-align: left; }
 .sheet .cfield.tall .cvals { align-items: flex-start; text-align: left; }
 .cname { border: 0; background: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; text-align: left; overflow-wrap: anywhere; }
 .cfield .meta { flex: none; min-width: 7ch; }
@@ -658,6 +662,7 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .cval.ell { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmore { border: 0; background: none; padding: 4px 0; min-height: 0; font: inherit; font-size: 13px; color: var(--accent); text-align: left; align-self: flex-start; }
 .cform textarea { width: 100%; box-sizing: border-box; }
+.cform .field :is(input, textarea, select) { font-size: 16px; color: var(--fg); }
 .cphoto { max-width: 100%; max-height: 40vh; object-fit: contain; align-self: center; border-radius: 6px; }
 .cbody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; font: inherit; }
 .sheet .sample { background: var(--bar); border-radius: 8px; padding: 6px 8px; overflow: hidden; }
@@ -665,14 +670,12 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .sheet .sample .ol-head span.title { min-height: 0; padding: 0; cursor: default; }
 .sheet .sample .ol-line { padding: 0; }
 .sheet .sample .ol-table { padding: 0; border-bottom: 0; }
-.sheet .seg { display: flex; }
-.sheet .seg button { min-height: 36px; min-width: 40px; padding: 0 10px; border-radius: 0; margin-left: -1px; }
-.sheet .seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
-.sheet .seg button:last-child { border-radius: 0 8px 8px 0; }
-.sheet .seg button.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.sheet .seg { display: flex; gap: 8px; }
+.sheet .seg button { flex: 1 1 auto; min-height: 36px; min-width: 40px; padding: 0 10px; }
+.sheet .seg button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* the fonts, whose names do not fit on one row of a phone */
 .sheet .seg.fonts { display: grid; }
-.sheet .seg.fonts button { margin-left: 0; padding: 0 4px; border-radius: 8px; }
+.sheet .seg.fonts button { padding: 0 4px; }
 .sheet .timerow .tpair { gap: 8px; }
 
 #changebar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--bar); border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -772,7 +775,9 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 #layer .sheet.pads .keypad .dots { margin: -4px 0 -8px; }
 :is(.sheet, .info) .keypad .keys span { flex: 1 1 0; box-sizing: border-box; border: 1px solid transparent; }
 #layer .sheet.pads .keypad, #layer .sheet.pads .keypad * { touch-action: pan-y; }
-@media (max-height: 480px) { :is(#layer .sheet, .info) .keypad .keys button { flex-direction: row; gap: 6px; height: 34px; } .info:has(.keypad:not([hidden])) .ifoot { display: none; } main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 216px; }
+@media (max-height: 480px) and (max-width: 559px) { :is(#layer .sheet, .info) .keypad .keys button { height: 40px; gap: 0; } } /* a phone upright with its keyboard open: no room for the key and the word side by side */
+@media (max-height: 480px) and (min-width: 560px) { :is(#layer .sheet, .info) .keypad .keys button { flex-direction: row; gap: 6px; height: 34px; } }
+@media (max-height: 480px) { .info:has(.keypad:not([hidden])) .ifoot { display: none; } main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 216px; }
   .sheet.pads { overflow: auto; } .sheet.pads > .body { flex: none; overflow: visible; } } /* a phone on its side: all of it scrolls */
 .sheet.pads .keypad { padding-bottom: 0; }
 .sheet .yearrow { display: flex; align-items: center; gap: 8px; }
@@ -784,3 +789,36 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 @media (max-width: 389px) { #layer .sheet.agenda .abar { gap: 6px; } #layer .sheet.agenda .abar button { padding: 0 6px; } }
 .sheet .item[aria-disabled="true"]:not(.rev) { opacity: 0.5; cursor: default; } /* a row that cannot be used now, dimmed as a disabled button is */
 #findbar .field > .away { opacity: 0; } /* out of sight behind the list of keys, but it keeps the focus */
+/* The signs that stand alone, drawn and not letters: every phone has other fonts, and each sets such a sign at another place and in another size. app/ui/dom.js (sign) puts them in;
+   the letter stays in the page for a screen reader and for what is copied, and only the shape shows. */
+.sign { display: inline-block; box-sizing: border-box; flex: none; width: 1em; height: 1em; overflow: hidden; line-height: 1; white-space: pre; vertical-align: -0.15em; text-indent: 0; background: currentColor; forced-color-adjust: preserve-parent-color; -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; }
+.sign.s-x { width: 0.6667em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 0 16 24'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-check { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-pen { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l1.3-5.3L16.5 3.5l4 4L8.3 19.7zM13.7 6.3l4 4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-right { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 6v12l8-6z' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-down { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 8.5h12l-6 8z' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-up { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 17h14L12 6.5z' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-fall { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 7h14l-7 10.5z' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-box { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5h14v14H5z' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-boxon { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 5h14v14H5zM8.5 12l2.7 2.8 4.6-5.3' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-menu { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 7h14M5 12h14M5 17h14' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-more { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5.5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='18.5' cy='12' r='1.7'/%3E%3C/svg%3E"); }
+.sign.s-grip { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8.5' cy='5' r='1.9'/%3E%3Ccircle cx='8.5' cy='12' r='1.9'/%3E%3Ccircle cx='8.5' cy='19' r='1.9'/%3E%3Ccircle cx='15.5' cy='5' r='1.9'/%3E%3Ccircle cx='15.5' cy='12' r='1.9'/%3E%3Ccircle cx='15.5' cy='19' r='1.9'/%3E%3C/svg%3E"); }
+.sign.s-keyboard { width: 1.3em; height: 1.3em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14.5h8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-wrap { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 6v7.5H6M10 9.5l-4 4 4 4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-warn { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5l8.5 15h-17zM12 10.5v4M12 17v.01' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-dot { width: 0.5833em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 24'%3E%3Ccircle cx='7' cy='12' r='4.5'/%3E%3C/svg%3E"); }
+.sign.s-bullet { width: 0.5833em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 24'%3E%3Ccircle cx='7' cy='12' r='3.4'/%3E%3C/svg%3E"); }
+.sign.s-ring { width: 0.5833em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 24'%3E%3Ccircle cx='7' cy='12' r='2.9' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.sign.s-back { width: 0.4167em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 24'%3E%3Cpath d='M7.5 6l-5 6 5 6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-on { width: 0.4167em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 24'%3E%3Cpath d='M2.5 6l5 6-5 6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-aup { width: 0.75em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 24'%3E%3Cpath d='M9 19V5.5M4 10.5l5-5 5 5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-adown { width: 0.75em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 24'%3E%3Cpath d='M9 5v13.5M4 13.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-aleft { width: 0.9167em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cpath d='M19 12H3.5M9 6.5L3.5 12 9 17.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-aright { width: 0.9167em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cpath d='M3 12h15.5M13 6.5l5.5 5.5-5.5 5.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-minus { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12h12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.sign.s-plus { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12h12M12 6v12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#layer .sheet.agenda .abar:is(.foot, .spans) button, #layer .sheet.calendar .abar:is(.foot, .spans) button { flex: 1 1 auto; } /* the row of buttons is as wide as in any sheet */
+#layer .sheet.calendar > .body { margin: 0 -20px; padding: 0 20px; }
+#layer .sheet.calendar .abody { margin: 0 -20px; } /* the day under the months as a day of the Agenda */
+#layer .sheet.calendar .cal { padding: 8px 20px; }

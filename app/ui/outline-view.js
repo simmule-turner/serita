@@ -4,7 +4,7 @@
 import { analyze, ellipsisLines, hiddenLines } from '../../core/outline.js';
 import { orderedBullets, radioItems } from '../../core/lists.js';
 import { tableView } from '../../core/table.js';
-import { h } from './dom.js';
+import { h, sign } from './dom.js';
 import { coloredPieces, inlineNodes, emphasisOf } from './inline.js';
 import { radioNames, radioBreaks } from '../../core/links.js';
 
@@ -109,21 +109,21 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       const v = tableView(text, line);
       tableEnd = v.end;
       const under = dressed.owner.get(line); // a table in a list item starts where the text of the item does
-      rows.push(drawTable(v, on, tables, `calc(${under && level === 0 ? 37 : 13}px + var(--ind) * ${level}${under ? ` + ${dressed.depth.get(under)} * var(--item)` : ''})`));
+      rows.push(drawTable(v, on, tables, `calc(${edge(level, under ? 37 : 13)}${under ? ` + ${dressed.depth.get(under)} * var(--item)` : ''})`));
       return;
     }
     if (hd) {
-      const folded = dots.has(line) ? h('span', { class: 'dots' }, '…') : null; // over the grip, where it takes no room from the title; beside the title when there is no grip
+      const folded = dots.has(line) ? h('span', { class: 'dots' }, on.drag ? '' : '…') : null; // over the grip, both drawn in app.css as fonts set such signs at different places, where it takes no room from the title; beside the title when there is no grip
       const hasContent = hd.end > hd.line + 1;
       const isDone = hd.todo !== null && todo.done.includes(hd.todo);
       rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: calc(var(--ind) * ${hd.level - 1})` },
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
-        h('span', { class: 'gap' }, '  '),
-        hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
+        h('span', { class: 'gap' }),
+        hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, h('span', {}, hd.todo)),
         h('span', { class: 'htext' }, h('span', { class: 'hflow' }, // the tags are on the first line at the right, and the title wraps around them; where there is too little room to share they go under it (app.css)
           hd.tags.length ? h('span', { class: 'tags' }, ...hd.tags.map((t) => h('span', { class: 'tag' }, t))) : null,
           titleOf(line, hd, node, on, radios), on.drag ? null : folded)),
-        on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, folded, h('span', {}, '⠿')) : null));
+        on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, folded, h('span', { class: 'gmark' })) : null));
       return;
     }
     const raw = node.line.text;
@@ -139,15 +139,15 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
     const plainLine = node.type === 'text' || isItem;
     const rich = (str, from) => (on.link && plainLine ? inlineNodes(str, (c) => on.link(line, c), from, from === 0 ? (spans.get(line) ?? []) : shift(spans.get(line), from), radios, (broken.get(line) ?? []).map((p) => ({ ...p, start: p.start - from, end: p.end - from })).filter((p) => p.start >= 0), on.image ? (o) => on.image(line, o) : null) : [str]);
     const tap = isItem && on.item ? { onclick: (e) => { if (!e.target.closest('button, a, input')) on.item(line); } } : on.edit && raw.trim() !== '' ? { onclick: (e) => { if (!e.target.closest('button, a, input, [role=link]')) on.edit(line); } } : {};
-    const room = level === 0 && (chev || owner) ? 37 : 13; // before the first heading the arrow needs the room
+    const room = chev || owner ? 37 : 13; // before the first heading the arrow needs the room
     const inset = owner ? ` + ${dressed.depth.get(owner) - 1} * var(--item)` : '';
-    const props = (cls) => ({ class: `ol-line${cls}`, 'data-line': String(line), 'data-skip': skip ? String(skip) : null, style: `--pad: calc(${room}px + var(--ind) * ${level}${inset})`, ...tap });
+    const props = (cls) => ({ class: `ol-line${cls}`, 'data-line': String(line), 'data-skip': skip ? String(skip) : null, style: `--pad: calc(${edge(level, room)}${inset})`, ...tap });
     if (RULE.test(raw) && node.type === 'text') { rows.push(h('div', props(' rule'), h('hr'))); return; }
     if (lead) {
       const box = lead[3];
       const text = raw.slice(skip);
       const term = /^(.*?)[ \t]+::(?:[ \t]+|$)/.exec(text);
-      const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, dressed.numbers.get(line) ?? (/^[-+*]$/.test(lead[1]) ? (dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]));
+      const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, dressed.numbers.get(line) ?? (/^[-+*]$/.test(lead[1]) ? sign(dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]));
       rows.push(h('div', props(` li${src ? ` ${src.line}` : ''}`), chev, mark, h('span', { class: 'itext' },
         ...(term && !/^\d/.test(lead[1]) ? [h('b', { class: 'term' }, ...dress(rich(term[1], skip))), h('span', { class: 'def' }, ...dress(rich(text.slice(term[0].length), skip + term[0].length)))] : dress(rich(text, skip))),
         dots.has(line) ? h('span', { class: 'dots' }, '…') : null)));
@@ -168,6 +168,9 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
  * A heading's title. With no link in it the title is one button that opens the heading's actions. With links it is a row of text buttons and links in the order they
  * are written, because a link cannot sit inside a button: a screen reader reaches each one, and a tap on the text, or on the gap after it, still opens the actions.
  */
+/** Where the lines under a heading of `level` begin: at its title, which stands 32px into its row (app.css). Before the first heading that is `room`. */
+function edge(level, room) { return level === 0 ? `${room}px` : `32px + var(--ind) * ${level - 1}`; }
+
 function titleOf(line, hd, node, on, radios) {
   const lead = hd.priority ? h('span', { class: 'pri', 'aria-label': `Priority ${hd.priority}` }, String(hd.priority)) : null;
   // text wraps around the tags only when it is not in a button element, so these are spans that act as buttons

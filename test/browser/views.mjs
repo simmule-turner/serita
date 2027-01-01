@@ -60,7 +60,7 @@ ok((await page.locator('.ol-head .title').first().textContent()) === 'Done list'
 await page.locator('.ol-head .title').first().click();
 await btn('Heading below').click();
 await page.locator('.sheet textarea').fill('Fresh');
-await sheet.getByRole('button', { name: 'OK', exact: true }).click();
+await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Document view');
 
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();

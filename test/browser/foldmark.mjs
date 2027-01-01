@@ -15,7 +15,7 @@ await page.waitForTimeout(200);
 const rows = () => page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((r) => {
   const box = (e) => e?.getBoundingClientRect();
   const d = r.querySelector('.dots'); const g = box(r.querySelector('.grip > span:last-child')); const me = box(r);
-  return { height: Math.round(me.height), dots: Boolean(d), over: !d || (d.closest('.grip') !== null && box(d).top >= me.top + 2 && box(d).bottom <= g.top + 1), inside: g.bottom <= me.bottom - 2 };
+  return { height: Math.round(me.height), dots: Boolean(d), over: !d || (d.closest('.grip') !== null && box(d).top >= me.top + 2 && box(d).bottom <= g.top + 1), inside: g.bottom <= me.bottom - 2, centered: !d || Math.abs((box(d).left + box(d).right) / 2 - (g.left + g.right) / 2) < 0.1, drawn: r.querySelector('.grip').textContent === '' };
 }));
 const open = await rows();
 for (const n of [4, 3, 2, 1]) { await page.locator('.ol-head').nth(n).locator('.chev').tap(); await page.waitForTimeout(80); }
@@ -24,6 +24,7 @@ const shut = await rows();
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 check('only folded headings have it', [open.map((r) => r.dots), shut.map((r) => r.dots)], [[false, false, false, false, false, false], [false, true, true, true, true, false]]);
 check('it is over the grip, inside the row', shut.every((r) => r.over && r.inside), true);
+check('it is centered over the grip, and neither is a letter of a font, which each phone sets at another place', shut.filter((r) => !r.centered || !r.drawn), []);
 check('folding makes no row higher', shut.map((r) => r.height), open.map((r) => r.height));
 await close();
 process.exit(failed ? 1 : 0);

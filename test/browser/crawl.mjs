@@ -3,7 +3,7 @@
 // Per sheet: it has a title and an x that closes the whole chain; Cancel, when shown, is leftmost and not beside an x; buttons in a row are
 // equal; no row button's label wraps; nothing runs past the screen or under the button row; every button has a name and a tap target.
 // Per tap: nothing may throw, and a button must change something (the screen, the text, a message, a setting) or it is reported as dead.
-import { start } from './harness.mjs';
+import { oddSizes, start } from './harness.mjs';
 import { writeFileSync } from 'node:fs';
 
 const view = process.argv[2] ?? 'text';
@@ -79,6 +79,8 @@ async function tap(page, a) {
 async function check(page, path) {
   const where = `${view}/${width} ${path.map((a) => a.label).join(' > ')}`;
   const r = await page.evaluate(() => {
+    // the lines a text takes: pieces that stand beside each other count once, also when a drawn sign is not as high as the letters
+    const rowsOf = (r) => { let n = 0, end = -Infinity; for (const q of [...r.getClientRects()].filter((c) => c.width).sort((c, d) => c.top - d.top)) { if (q.top >= end - 3) { n++; end = q.bottom; } else end = Math.max(end, q.bottom); } return n; };
     const out = [];
     const s = [...document.querySelectorAll('#layer .sheet')].pop();
     const vw = innerWidth, vh = innerHeight;
@@ -101,7 +103,7 @@ async function check(page, path) {
       if (ci > 0) out.push('Cancel is not leftmost');
       if (ci >= 0 && x && bs.length === 1) out.push('Cancel beside an x');
       if (x && ci >= 0) out.push('has both an x and Cancel');
-      for (const b of bs) { const rg = document.createRange(); rg.selectNodeContents(b); const lines = new Set([...rg.getClientRects()].map((q) => Math.round(q.top))).size; if (lines > 1) out.push(`button "${b.textContent.trim()}" wraps`); if (b.scrollWidth > b.clientWidth + 1) out.push(`button "${b.textContent.trim()}" is cut off`); }
+      for (const b of bs) { const rg = document.createRange(); rg.selectNodeContents(b); const lines = rowsOf(rg); if (lines > 1) out.push(`button "${b.textContent.trim()}" wraps`); if (b.scrollWidth > b.clientWidth + 1) out.push(`button "${b.textContent.trim()}" is cut off`); }
       if (body) { const br = body.getBoundingClientRect(), rr = row.getBoundingClientRect(); if (br.bottom > rr.top + 1) out.push('content runs under the button row'); }
       if (!row.getBoundingClientRect().height) out.push('empty button row');
     } else if (body && body.scrollHeight > body.clientHeight + 1 && false) out.push('');
@@ -115,7 +117,7 @@ async function check(page, path) {
       if (q.width && q.right > sr.right + 2 && !b.closest('.digits')) out.push(`button "${name.slice(0, 20)}" runs past its panel`);
     }
     // a settings-style row: label and value on one line
-    for (const l of s.querySelectorAll('.item .label, .item > span:first-child')) { const rg = document.createRange(); rg.selectNodeContents(l); if (new Set([...rg.getClientRects()].map((q) => Math.round(q.top))).size > 1) out.push(`row label "${l.textContent.trim().slice(0, 30)}" wraps`); }
+    for (const l of s.querySelectorAll('.item .label, .item > span:first-child')) { const rg = document.createRange(); rg.selectNodeContents(l); if (rowsOf(rg) > 1) out.push(`row label "${l.textContent.trim().slice(0, 30)}" wraps`); }
     for (const e of s.querySelectorAll('*')) { const q = e.getBoundingClientRect(); if (q.width && q.right > vw + 2 && !e.closest('.digits') && getComputedStyle(e).position !== 'fixed') { out.push(`${e.tagName.toLowerCase()}.${e.className} runs past the screen edge`); break; } }
     if (!s.getAttribute('aria-label')) out.push('dialog has no label');
     return out;
@@ -160,6 +162,7 @@ async function visit(context, path) {
   const sig = `${sheet.title}|${sheet.labels.join(',')}`;
   if (seen.has(sig)) return;
   seen.add(sig);
+  for (const odd of await oddSizes(page)) note('SIZE', where, odd);
   await check(page, path).catch((e) => note('ERROR', where, `check failed: ${e.message.slice(0, 120)}`));
   // the x closes the whole chain; Escape closes the top sheet
   if (sheet.n >= 1) {

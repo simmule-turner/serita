@@ -23,7 +23,7 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   const watch = () => { if (!report) return; clearInterval(polls); let n = 0; polls = setInterval(() => { note(); if (++n >= 10) clearInterval(polls); }, 200); };
   const fit = () => {
     root.style.setProperty('--vvh', `${vv.height}px`);
-    root.style.setProperty('--vvt', `${vv.offsetTop}px`);
+    root.style.setProperty('--vvt', `${Math.max(0, vv.offsetTop)}px`); // never above the screen, where the toolbar would be out of reach
     if (vv.width !== width) { width = vv.width; tallest = vv.height; }
     const typing = (() => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); })();
     tallest = typing ? Math.max(tallest, vv.height) : vv.height;
@@ -31,13 +31,17 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
     root.classList.toggle('keyboard', now);
     if (now !== open) { open = now; onKeyboard(now); }
     if (win.scrollY || win.scrollX) win.scrollTo(0, 0);
+    if (win.document.body.scrollTop) win.document.body.scrollTop = 0; // a browser that brings a field into view may scroll the body, which has nothing to scroll to
     note(); watch();
   };
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
+  win.addEventListener('resize', fit); // the window and the visual viewport do not always settle in the same order
   win.addEventListener('scroll', fit);
+  const slid = (e) => { if (e.target === win.document.body) fit(); };
+  win.document.addEventListener('scroll', slid, true);
   win.document.addEventListener('focusin', fit);
   win.document.addEventListener('focusout', () => setTimeout(fit, 0));
   fit();
-  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('scroll', fit); win.document.removeEventListener('focusin', fit); };
+  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('resize', fit); win.removeEventListener('scroll', fit); win.document.removeEventListener('scroll', slid, true); win.document.removeEventListener('focusin', fit); };
 }
