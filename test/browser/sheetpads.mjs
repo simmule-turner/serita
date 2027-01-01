@@ -35,7 +35,7 @@ await heading();
 const rows = () => s.last().locator('.keypad .keys').evaluateAll((r) => r.map((x) => x.querySelectorAll('button').length));
 check('the heading has four rows of four, and a line with its size', [await rows(), await s.last().locator('.note').innerText()], [[4, 4, 4, 4], '2 headings']);
 await s.last().locator('.dots').tap();
-check('and a second page', await rows(), [4, 4, 2]);
+check('and a second page, as high as the first', await rows(), [4, 4, 2, 0]);
 await s.last().locator('.dots').tap();
 check('with nothing to paste, Paste is dimmed', await tile('Paste after').isDisabled(), true);
 check('every button shows, whole', await s.last().locator('.keypad button').evaluateAll((all) => { const box = all[0].closest('.sheet').getBoundingClientRect(); return all.filter((b) => { const r = b.getBoundingClientRect(); return r.bottom > box.bottom || r.top < box.top || [...b.children].some((c) => c.getBoundingClientRect().width > r.width); }).length; }), 0);

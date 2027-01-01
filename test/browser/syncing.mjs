@@ -61,7 +61,7 @@ const box = sheet.getByRole('checkbox', { name: /Use WebDAV credentials/ });
 ok(await box.getAttribute('aria-checked') === 'false', 'the checkbox starts off with no WebDAV login saved');
 ok(await sheet.getByLabel('Password').isVisible(), 'its own user name and password show');
 await box.click();
-ok(await box.getAttribute('aria-checked') === 'true' && !(await sheet.getByLabel('Password').isVisible()), 'checking it hides the login fields');
+ok(await box.getAttribute('aria-checked') === 'true' && await sheet.getByLabel('Password').isDisabled(), 'checking it turns the login fields off');
 await box.click();
 const over = await sheet.locator('.body').evaluate((b) => b.scrollHeight - b.clientHeight);
 ok(over <= 0, `the tallest Syncing sheet does not scroll (${over}px over)`);

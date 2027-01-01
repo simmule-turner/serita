@@ -24,7 +24,7 @@ const text = await page.locator('.debuglogtext').textContent();
 ok(/^App\n {2}version: \d/.test(text) && /WebDAV: https:\/\/dav\.test\/n\//.test(text) && /kept in: browser storage/.test(text) && /WebDAV password: saved/.test(text) && /GitHub token: none/.test(text) && /ready after: [\d.]+ s/.test(text), 'the text says how the app started');
 ok(/init file: local:init\.el: 1 setting, read \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\n/.test(text) && !/object Object|undefined|null|NaN/.test(text), `the init file by name, with the time it was read (${/init file.*/.exec(text)?.[0]})`);
 ok(!text.includes('hunter2'), 'the password is not in it');
-ok(await sheet.getByRole('button', { name: 'Clear', exact: true }).count() === 0, 'there is nothing to clear');
+ok(await sheet.getByRole('button', { name: 'Clear', exact: true }).isDisabled(), 'there is nothing to clear');
 ok((await page.locator('.debuglogtext').evaluate((e) => e.scrollTop)) === 0, 'it opens at its top');
 await sheet.getByRole('button', { name: 'Copy', exact: true }).click(); await page.waitForTimeout(200);
 ok((await page.evaluate(() => navigator.clipboard.readText())) === text, 'Copy copies it, without the breaks of Wrap lines');

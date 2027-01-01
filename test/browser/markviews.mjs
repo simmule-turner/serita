@@ -25,7 +25,7 @@ for (const sticky of [true, false]) {
   await b('Mark').tap(); await w(); await page.locator('.arow', { hasText: 'Delta' }).tap(); await w();
   ok((await marked()) === 'Delta' && (await act()) === 'Act on 1', `${say}: an entry is marked (${await marked()}, ${await act()})`);
   const bar = await page.evaluate(() => { const d = [...document.querySelectorAll('.sheet.agenda button')].find((e) => e.textContent === 'Done'); return [...d.parentElement.children].map((e) => [e.textContent, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().right)]); });
-  ok(bar.map((e) => e[0]).join('/') === 'All/None/Act on 1/Views/Done' && new Set(bar.map((e) => e[1])).size === 1 && bar.at(-1)[2] <= 393, `${say}: the row has Views and fits (${JSON.stringify(bar)})`);
+  ok(bar.map((e) => e[0]).join('/') === 'All/Done/Views/Act on 1' && new Set(bar.map((e) => e[1])).size === 1 && bar.at(-1)[2] <= 393, `${say}: the row has Views and fits (${JSON.stringify(bar)})`);
   await b('Views').tap(); if (sticky) { await b(/^Open views/).tap(); await b(/^Week-agenda/).tap(); } else await b(/^Agenda/).tap(); await w();
   ok((await s.last().innerText()).includes('Week-agenda') && [null, 'Act on 0'].includes(await act()), `${say}: Views goes to the week, which has no marks to act on (${await act()})`);
   await b('Views').tap(); if (sticky) { await b(/^Open views/).tap(); await b(/^TODO list/).tap(); } else await b(/^TODO list/).tap(); await w();

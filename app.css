@@ -20,7 +20,11 @@ input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line)
 .tab.current { background: var(--bg); border-bottom-color: var(--accent); color: var(--accent); }
 .tab.current .title { font-weight: 600; }
 .tab button { border: 0; border-radius: 0; background: transparent; min-height: 44px; padding: 0 12px; color: inherit; }
-.tab .title { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; }
+.tab .title { max-width: 15em; display: inline-flex; align-items: center; white-space: nowrap; padding: 0; }
+.tab .tname { display: grid; min-width: 0; text-align: left; }
+.tab .tname > span { overflow: hidden; text-overflow: ellipsis; }
+.tab .tname::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } /* the room of the bold name, and of the star, is kept, so the × stays where it is */
+.tab .star { flex: none; width: 0.8em; white-space: pre; text-align: left; }
 main { flex: 1; min-height: 0; display: flex; position: relative; background: var(--bg); }
 #scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; overflow-anchor: none; position: relative; padding-bottom: var(--fold-pad, 0px); }
 #scroller:has(#editor[hidden]) { display: none; }
@@ -159,7 +163,7 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .ol-head .gap { flex: none; width: 8px; pointer-events: none; } /* with the arrow 32px, where the lines under the heading begin; a width of letters would differ from font to font */
 .ol-head .title { display: block; padding: 8.5px 0; text-align: left; font-weight: 600; color: var(--heading); overflow-wrap: anywhere; cursor: pointer; }
 .ol-head .tpart { min-height: 0; padding: 0; display: inline; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.ol-head .st { margin-top: calc((var(--hh) - 2.05em) / 2); min-height: 2.05em; padding: 0 6px; margin-right: 8px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
+.ol-head .st { box-sizing: border-box; min-width: 4.4em; text-align: center; margin-top: calc((var(--hh) - 2.05em) / 2); min-height: 2.05em; padding: 0 6px; margin-right: 8px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
 .ol-head .st span { text-box: trim-both cap alphabetic; } /* capitals, in the middle of the chip in every font */
 .ol-head .st.todo { color: var(--todo); }
 .ol-head .st.done { color: var(--done); }
@@ -179,7 +183,7 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .ol-head .grip { flex-direction: column; position: relative; width: 28px; padding-right: 4px; box-sizing: border-box; } /* as far from a tag as the arrow is from the title */
 .ol-head .grip::before { content: ''; position: absolute; inset: 0 0 0 -12px; } /* 40px to touch */
 .ol-head .grip .gmark { flex: none; width: 10px; height: 15px; background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 5px 5px; } /* drawn and not letters, so both are centered in every font */
-.ol-head .grip .dots { flex: none; width: 10px; height: 3px; margin-bottom: 5px; background: radial-gradient(circle, currentColor 0.85px, transparent 1.25px) 0 0 / calc(10px / 3) 3px; }
+.ol-head .grip .dots { position: absolute; left: 7px; top: calc(50% - 15.5px); width: 10px; height: 3px; background: radial-gradient(circle, currentColor 0.85px, transparent 1.25px) 0 0 / calc(10px / 3) 3px; }
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 16px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line.li .ichev { top: 4px; }
 .ol-line.li { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; padding-bottom: 4px; }
@@ -205,7 +209,8 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: -2px; } /* inside, as the sheet cuts what stands out at its sides */
 .ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
 .ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 25px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
-.ol-line .dots { color: var(--muted); }
+.ol-line:has(> .ichev) { position: relative; padding-right: 36px; } /* the place of the …, kept when there is none */
+.ol-line > .dots, .ol-line > .itext > .dots { position: absolute; right: 11px; top: calc(0.75em + 2px); width: 10px; height: 3px; color: var(--muted); background: radial-gradient(circle, currentColor 0.85px, transparent 1.25px) 0 0 / calc(10px / 3) 3px; }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
 #tools button.tool { min-height: 36px; min-width: 36px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
@@ -309,7 +314,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .pcal .phead b { font-weight: 600; font-size: 15px; }
 #findbar .pcal button { display: flex; align-items: center; justify-content: center; width: auto; height: 32px; border: 0; background: transparent; color: var(--fg); font-size: 15px; }
 #findbar .pcal .phead button { width: calc(100% / 7); }
-.pcal .pgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.pcal .pgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, 32px); }
 .pcal .dow { text-align: center; font-size: 12px; line-height: 22px; color: var(--muted); }
 #findbar .pcal .day.other { color: var(--text-secondary); }
 #findbar .pcal .day.today { font-weight: 700; color: var(--accent); }
@@ -328,6 +333,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .tabs2 button:focus-visible { outline-offset: -3px; }
 .sheet .debugnote { min-height: 2.8em; } /* two lines, so that the sheet keeps its height */
 .sheet .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+.sheet .debugnote + .pairs { min-height: 96px; align-content: start; }
 .sheet .pairs.ticks { height: 96px; overflow-y: auto; scrollbar-width: none; } /* two rows; more of them scroll */
 .sheet .pairs.ticks::-webkit-scrollbar { display: none; }
 .sheet .scrollbox { position: relative; flex: none; }
@@ -345,8 +351,10 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .lastlines .wrap input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent); }
 .sheet .lastlines select { width: 110px; font-size: 16px; color: var(--fg); }
 .sheet pre.debuglogtext { margin: 0; flex: none; height: 30vh; min-height: 120px; max-height: none; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 11px/1.3 monospace; white-space: pre; user-select: text; }
-.sheet pre.debuglogtext.tall { height: calc(30vh + 52px); } /* Immediate has one row of buttons fewer: as tall as Logging */
 .sheet pre.debuglogtext.wraps { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#layer .sheet .login.off { opacity: 0.45; }
+#layer .sheet .keypad .keys:not(:has(button))::before { content: ''; height: 52px; }
 
 /* The agenda's time grid: thin rows between the timed entries. */
 .agrid { display: flex; align-items: center; gap: 8px; padding: 2px 20px; font-size: 12px; color: var(--muted); }
@@ -357,16 +365,17 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 
 .sheet .calhead { display: flex; align-items: center; justify-content: space-between; }
 .sheet .calhead button { width: 44px; min-width: 44px; padding: 0; }
-.sheet .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.sheet .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, 34px); gap: 0 2px; /* room for six weeks in every month, so nothing under it moves */ text-align: center; }
 .sheet .cal .dow { color: var(--muted); font-size: 12px; padding: 4px 0; }
-.sheet .cal .day { min-height: 38px; min-width: 0; padding: 0; border: 0; background: transparent; font-size: 15px; }
+.sheet .cal .day { min-height: 34px; min-width: 0; padding: 0; border: 0; background: transparent; font-size: 15px; }
 .sheet .cal .day.other { color: var(--muted); }
 .sheet .cal .day.today { border: 1px solid var(--line); }
 .sheet .cal .day.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .sheet .timerow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 15px; }
 .sheet .timerow + div:not(.row) { margin-top: -12px; } /* 8px between the buttons of one row and the next */
+.sheet div:not([class]) > .timerow + .timerow { margin-top: 0; } /* the rows of Repeat and Warning, which have no gap to take away */
 .sheet :has(> .calhead) > p { margin-bottom: -8px; }
-.sheet .timerow > button { min-height: 36px; padding: 0 14px; }
+.sheet .timerow > button { min-height: 36px; min-width: 84px; padding: 0 12px; }
 .sheet .tpair { display: flex; align-items: center; gap: 4px; }
 .sheet .timerow .stepper { gap: 4px; }
 .sheet .timerow .stepper span { min-width: 28px; }
@@ -671,7 +680,7 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .sheet .sample .ol-line { padding: 0; }
 .sheet .sample .ol-table { padding: 0; border-bottom: 0; }
 .sheet .seg { display: flex; gap: 8px; }
-.sheet .seg button { flex: 1 1 auto; min-height: 36px; min-width: 40px; padding: 0 10px; }
+.sheet .seg button { flex: 1 1 0; min-height: 36px; min-width: 40px; padding: 0 10px; }
 .sheet .seg button.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* the fonts, whose names do not fit on one row of a phone */
 .sheet .seg.fonts { display: grid; }
@@ -818,7 +827,17 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .sign.s-aright { width: 0.9167em; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cpath d='M3 12h15.5M13 6.5l5.5 5.5-5.5 5.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .sign.s-minus { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12h12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .sign.s-plus { --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12h12M12 6v12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-#layer .sheet.agenda .abar:is(.foot, .spans) button, #layer .sheet.calendar .abar:is(.foot, .spans) button { flex: 1 1 auto; } /* the row of buttons is as wide as in any sheet */
+#layer .sheet.agenda .abar:is(.foot, .spans) button, #layer .sheet.calendar .abar:is(.foot, .spans) button { flex: 1 1 auto; }
+#layer .sheet.agenda .abar.foot button { flex: 1 1 0; min-width: 0; padding: 0; }
+#layer .sheet.agenda .abar.foot button:nth-child(4) { flex-grow: 1.3; } /* Calendar, and Act on */
+.sheet .timerow .tpair .stepper button { width: 36px; min-width: 36px; padding: 0; }
+/* a number and its units: beside their word, each unit 36px wide and less where there is no room, never cut off */
+.sheet .timerow .tpair:has(.seg) { flex: 1 1 0; min-width: 0; margin-left: 8px; justify-content: flex-end; gap: 8px; }
+.sheet .timerow .tpair .seg { flex: 0 1 212px; min-width: 0; }
+.sheet .timerow .tpair .seg:not(:has(:nth-child(5))) { flex-basis: 168px; }
+.sheet .timerow .tpair .seg button { flex: 1 1 0; min-width: 0; max-width: 36px; padding: 0; }
+.sheet .timerow .tpair:has(.seg) .stepper { flex: none; gap: 2px; }
+.sheet .timerow .tpair:has(.seg) .stepper span:not(.sign) { min-width: 22px; } /* the row of buttons is as wide as in any sheet */
 #layer .sheet.calendar > .body { margin: 0 -20px; padding: 0 20px; }
 #layer .sheet.calendar .abody { margin: 0 -20px; } /* the day under the months as a day of the Agenda */
 #layer .sheet.calendar .cal { padding: 8px 20px; }

@@ -1070,7 +1070,7 @@ function render() {
   const s = session.state();
   $('tabs').hidden = !tabsOn();
   $('tabs').replaceChildren(...s.buffers.map((b) => h('span', { class: `tab${b.id === s.current ? ' current' : ''}` },
-    h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, b.title + (b.dirty ? ' *' : '')),
+    h('button', { class: 'title', onclick: () => { if (b.id !== shownId) leaveHere(); session.select(b.id); checkChanged(b.id); }, title: b.name ?? b.title }, h('span', { class: 'tname', 'data-name': b.title }, h('span', {}, b.title)), h('span', { class: 'star' }, b.dirty ? ' *' : '')),
     h('button', { 'aria-label': `Close ${b.title}`, onclick: () => closeBuffer(b.id) }, '×'))));
   renderChangeBar();
   const tabKey = `${s.current}\u0000${s.buffers.length}`; // the current buffer's tab is always in view; asking for it makes the browser lay the page out, which is slow on a large file
@@ -3039,7 +3039,7 @@ async function syncingSheet() {
     const draw = () => {
       box.setAttribute('aria-checked', String(useWebdav));
       box.replaceChildren(tickBox(useWebdav), h('span', {}, 'Use WebDAV credentials'));
-      login.hidden = useWebdav;
+      login.classList.toggle('off', useWebdav); for (const f of [user, pass]) f.disabled = useWebdav; // dimmed and not gone, so what is under them stays
       for (const kind of ['calendar', 'contacts']) status[kind].textContent = busy ? 'syncing…' : syncing.line(kind);
     };
     const chosen = { calendar: true, contacts: true };
@@ -5626,7 +5626,8 @@ function keyPad(which, pages, { press, busy = () => false, able = () => true, op
     grab.setAttribute('aria-label', shown.open ? 'Hide the keys' : 'Show the keys');
     grab.setAttribute('aria-expanded', String(shown.open));
     pad.hidden = !shown.open;
-    pad.replaceChildren(...pages[shown.page].map((row) => h('div', { class: 'keys' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
+    const most = Math.max(...pages.map((p) => p.length)); // a page with fewer rows keeps the height of the others, so nothing moves from page to page
+    pad.replaceChildren(...[...pages[shown.page], ...Array(most - pages[shown.page].length).fill([])].map((row) => h('div', { class: 'keys' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
       h('b', { class: k.key.includes('<') || k.key.length < 9 ? null : k.key.length > 9 ? 'long' : 'mid' }, ...signs(k.key.replace('<left>', '←').replace('<right>', '→').replace('<up>', '↑').replace('<down>', '↓'))), h('small', {}, ...signs(k.label))) : h('span', {}))))),
     ...(pages.length > 1 ? [h('button', { class: 'dots', 'aria-label': `More keys, page ${shown.page + 1} of ${pages.length}`, onclick: () => flip(1) }, ...pages.map((p, i) => h('i', { class: i === shown.page ? 'on' : '' })))] : []));
   };
@@ -5797,7 +5798,9 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
       const counter = h('button', { class: 'primary', onclick: async () => { const did = await agendaStep(scope, () => bulkAction(st, scope, view)); if (did) close(afterBulk({ st, files: shownFiles, view, entries: rowsOf }, did)); } }, '');
       const all = view.days ? view.days.flatMap((d) => d.entries) : view.entries;
       const markable = new Set(all.map(entryKey));
-      const count = () => { const n = [...st.marked].filter((k) => markable.has(k)).length; counter.textContent = `Act on ${n}`; counter.disabled = n === 0; }; // the marks this view shows: a view without a limit can hold more
+      let allMarked = false;
+      const allButton = h('button', { onclick: () => close(allMarked ? { markNone: true } : { markAll: true }) }, 'All');
+      const count = () => { const n = [...st.marked].filter((k) => markable.has(k)).length; counter.textContent = `Act on ${n}`; counter.disabled = n === 0; allMarked = n > 0 && n === markable.size; allButton.textContent = allMarked ? 'None' : 'All'; }; // the marks this view shows: a view without a limit can hold more
       const writeView = async (from = null) => { try { return await agendaKey('write', { st, files: shownFiles, view, entries: rowsOf, show: showRow, pane, from }); } catch (e) { failure(e); beep(); return undefined; } };
       if (writeNext) { writeNext = false; setTimeout(() => { if (onTop()) writeView(); }); }
       const viewsButton = () => h('button', { onclick: async () => { const pick = await pickView(st.row === null ? null : rowsOf[st.row], shownFiles, () => writeView('‹ Views')); if (pick) close({ view: pick, keepRow: !!pick.set }); } }, 'Views');
@@ -5832,7 +5835,8 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         ...pad.parts,
         st.kind === 'agenda' ? h('div', { class: 'abar spans', ...pad.swipe }, ...SPANS.map(([v, l]) => h('button', { class: st.span === v ? 'primary' : '', onclick: () => close({ span: v }) }, l))) : null,
         h('div', { class: 'abar foot', ...pad.swipe },
-          ...(st.marking ? [h('button', { onclick: () => close({ markAll: true }) }, 'All'), h('button', { onclick: () => close({ markNone: true }) }, 'None'), counter, viewsButton(), h('button', { onclick: () => close({ marking: false }) }, 'Done')]
+          // each of them where the button is that it stands in for, so Mark and Done are one place and Views and Today stay
+          ...(st.marking ? [allButton, h('button', { class: 'primary', onclick: () => close({ marking: false }) }, 'Done'), viewsButton(), counter, st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null]
             : [h('button', { onclick: async () => { if (await agendaFilterDialog(st, view)) close({ refresh: true }); } }, ...(filterActive(st.filter) ? ['Filter ', sign('●')] : ['Filter'])), h('button', { onclick: () => close({ marking: true }) }, 'Mark'),
               viewsButton(), h('button', { onclick: () => close({ calendar: true }) }, 'Calendar'), st.kind === 'agenda' ? h('button', { onclick: () => close({ today: true }) }, 'Today') : null])));
       pad.draw(); // now that the entries are known
@@ -7973,12 +7977,12 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
       const seg = (items, now, pick) => h('div', { class: 'seg' }, ...items.map(([l, v]) => h('button', { class: v === now ? 'on' : '', 'aria-pressed': String(v === now), onclick: () => { pick(v); draw(); } }, l)));
       const step = (o, name, units) => h('div', { class: 'tpair' }, h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} fewer`, onclick: () => { o.n = Math.max(1, o.n - 1); draw(); } }, '−'), h('span', {}, String(o.n)), h('button', { 'aria-label': `${name} more`, onclick: () => { o.n += 1; draw(); } }, '+')),
         seg(units.map((u) => [u, u]), o.unit, (v) => { o.unit = v; }));
+      const off = (o, row) => { if (!o.on) for (const b of row.querySelectorAll('button')) b.disabled = true; return row; }; // dimmed and not gone, so the rows stay where they are
       const units = (o) => (o.unit === 'h' ? ['h', 'd', 'w', 'm', 'y'] : ['d', 'w', 'm', 'y']);
-      const kids = [h('div', { class: 'timerow' }, h('span', {}, 'Repeat'), seg([['Off', 'off'], ['On', 'on']], rp.on ? 'on' : 'off', (v) => { rp.on = v === 'on'; }))];
-      if (rp.on) kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Type'), seg([['+', '+'], ['++', '++'], ['.+', '.+']], rp.type, (v) => { rp.type = v; })), h('div', { class: 'timerow' }, h('span', {}, 'Every'), step(rp, 'Repeat', units(rp))));
+      const kids = [h('div', { class: 'timerow' }, h('span', {}, 'Repeat'), seg([['Off', 'off'], ['+', '+'], ['++', '++'], ['.+', '.+']], rp.on ? rp.type : 'off', (v) => { rp.on = v !== 'off'; if (rp.on) rp.type = v; })), off(rp, h('div', { class: 'timerow' }, h('span', {}, 'Every'), step(rp, 'Repeat', units(rp))))];
       if (plan.warning) {
         kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Warning'), seg([['Off', 'off'], ['On', 'on']], wn.on ? 'on' : 'off', (v) => { wn.on = v === 'on'; })));
-        if (wn.on) kids.push(h('div', { class: 'timerow' }, h('span', {}, 'Before'), step(wn, 'Warning', units(wn))));
+        kids.push(off(wn, h('div', { class: 'timerow' }, h('span', {}, 'Before'), step(wn, 'Warning', units(wn)))));
       }
       planBox.replaceChildren(...kids);
     }
@@ -12809,7 +12813,7 @@ async function debugging(back) {
     else if (debugCheck === 'layers') { layerCheck(); lines = layerReport; } else lines = debugCheck === 'startup' ? started ?? await startupLines() : [];
     started = null;
     const act = await panel((sheet, close) => {
-      const log = h('pre', { class: `debuglogtext${logging ? '' : ' tall'}${debugWraps() ? ' wraps' : ''}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
+      const log = h('pre', { class: `debuglogtext${debugWraps() ? ' wraps' : ''}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
       if (logging) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
       const go = async (act, startup) => { if (startup) started = await startupLines(); if (sheet.isConnected) close(act); };
       const wrap = h('input', { type: 'checkbox', ...(debugWraps() ? { checked: '' } : {}), onchange: () => { config.update({ settings: { 'view.debugWrap': wrap.checked ? '' : 'false' } }); log.classList.toggle('wraps', wrap.checked); if (logging) log.scrollTop = log.scrollHeight; } });
@@ -12826,7 +12830,7 @@ async function debugging(back) {
           : h('div', { class: 'pairs' }, check('layers', 'Layers'), check('startup', 'Startup')),
         h('div', { class: 'lastlines' }, h('label', { class: 'wrap' }, wrap, 'Wrap lines'), logging ? h('label', {}, 'Last lines', count) : null),
         log,
-        h('div', { class: 'row' }, logging ? h('button', { disabled: !lines.length, onclick: () => close('clear') }, 'Clear') : null, copy),
+        h('div', { class: 'row' }, h('button', { disabled: !logging || !lines.length, onclick: () => close('clear') }, 'Clear'), copy),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
     }, { keep: 'debugging' });
     if (act === undefined) return;

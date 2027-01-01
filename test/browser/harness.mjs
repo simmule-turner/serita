@@ -35,6 +35,8 @@ export const oddSizes = (page) => page.evaluate(() => {
   for (const e of seen('input:not([type=checkbox], [type=radio], [type=color], [type=range], [type=file]), textarea:not([readonly]), select')) want(e, 'the corner', radius(e), 8);
   for (const e of seen('.list > .item, .list > * > .item')) want(e, 'the room before the text of a row', parseFloat(getComputedStyle(e).paddingLeft), 14);
   for (const e of seen('.aday, .agrid, .aempty, .crow')) want(e, 'the left edge of the list', box(e).left + parseFloat(getComputedStyle(e).paddingLeft) - me.left, 20);
+  const all = seen('button:not(.item, .cal *, .pcal *, .dots)').filter((e) => !e.disabled || e.textContent).map((e) => [e, box(e)]); // no button lies on another
+  all.forEach(([e, b], i) => { for (const [f, c] of all.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && Math.min(b.right, c.right) - Math.max(b.left, c.left) > 1 && Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top) > 1 && e.closest('.body, .abody') === f.closest('.body, .abody')) out.add(`${name(e)}: lies on ${name(f)}`); });
   for (const e of seen('.sign')) if (/[☐☑]/.test(e.textContent)) out.add(`${name(e.parentElement)}: a check box of its own kind`);
   return [...out];
 });

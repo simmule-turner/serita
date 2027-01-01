@@ -113,7 +113,7 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       return;
     }
     if (hd) {
-      const folded = dots.has(line) ? h('span', { class: 'dots' }, on.drag ? '' : '…') : null; // over the grip, both drawn in app.css as fonts set such signs at different places, where it takes no room from the title; beside the title when there is no grip
+      const folded = dots.has(line) ? h('span', { class: 'dots' }, on.drag ? '' : '…') : null; // over the grip, each at a place of its own (app.css), so nothing moves when a heading is folded; beside the title when there is no grip
       const hasContent = hd.end > hd.line + 1;
       const isDone = hd.todo !== null && todo.done.includes(hd.todo);
       rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: calc(var(--ind) * ${hd.level - 1})` },
@@ -150,11 +150,11 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, dressed.numbers.get(line) ?? (/^[-+*]$/.test(lead[1]) ? sign(dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]));
       rows.push(h('div', props(` li${src ? ` ${src.line}` : ''}`), chev, mark, h('span', { class: 'itext' },
         ...(term && !/^\d/.test(lead[1]) ? [h('b', { class: 'term' }, ...dress(rich(term[1], skip))), h('span', { class: 'def' }, ...dress(rich(text.slice(term[0].length), skip + term[0].length)))] : dress(rich(text, skip))),
-        dots.has(line) ? h('span', { class: 'dots' }, '…') : null)));
+        dots.has(line) ? h('span', { class: 'dots' }) : null)));
       return;
     }
     rows.push(h('div', props(`${src ? ` ${src.line}` : raw.trim() === '' ? ' blank' : ''}${owner ? ' cont' : ''}${dressed.quote.has(line) ? ' quote' : ''}`), chev,
-      ...(raw === '' ? [' '] : src?.spans?.length ? coloredPieces(raw, src.spans) : src ? [raw] : dress(rich(raw.slice(skip), skip))), dots.has(line) ? h('span', { class: 'dots' }, '…') : null));
+      ...(raw === '' ? [' '] : src?.spans?.length ? coloredPieces(raw, src.spans) : src ? [raw] : dress(rich(raw.slice(skip), skip))), dots.has(line) ? h('span', { class: 'dots' }) : null));
   });
   // A large file is drawn in blocks of rows: the browser skips the layout and painting of a block that is off screen (content-visibility in app.css), which is most of
   // the time a 50,000-line file took. A small file is drawn as plain rows, so what the page measures right after a redraw is always real.

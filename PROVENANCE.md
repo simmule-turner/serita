@@ -1185,5 +1185,10 @@ A separate repository holds questions (case files written by us) and results rec
 - The … and the grip of a heading are drawn with CSS, our own shapes, instead of font signs: `app/ui/outline-view.js`, `app.css`, `test/browser/foldmark.mjs`.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.
 
-### After 0.17.140
+### 0.17.141 (controls that stay where they are)
+- What stands on a screen stays where it is when a state, a page or a month changes, from our own measurements and mockups Estes approved: room for six weeks in every month, the rows of Repeat and Warning and the login of Syncing dimmed and not gone, pages of buttons of one height, the list of a question as high as it was, Done and Act on where Mark and Calendar are, room for the star of a tab, equal widths of choices and of TODO states: `app/main.js`, `app/ui/minibuffer.js`, `app.css`, `README.org`, `examples/dates.org`.
+- Tests of it: `test/browser/still.mjs` (new), `test/browser/planedit.mjs`, `test/browser/markviews.mjs`, `test/browser/commands.mjs`, `test/browser/startupreport.mjs`, `test/browser/sheetpads.mjs`, `test/browser/syncing.mjs`.
+- The … and the grip of a heading each have a place of their own, and the … of a list item is in the same column, so folding moves nothing: `app/ui/outline-view.js`, `app.css`, `test/browser/foldmark.mjs`, `README.org`, `core/manuals.js` built from it; asked by Estes.
+- The rows of Repeat and Warning no longer lie on each other: `app.css`, with a check that no button does in `test/browser/harness.mjs`.
 - Two tests that expected the old signs and layers look at what shows: `test/browser/a11y.mjs`, `test/browser/sun.mjs`.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.

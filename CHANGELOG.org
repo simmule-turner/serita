@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.141
+Controls stay where they are. The … and the grip of a heading have fixed places, and folding moves nothing. Every month has room for six weeks, so what is under it stays. The rows of Repeat and Warning are always there, dimmed when off, and no longer lie on each other. Button pages have one height, the list of commands keeps its height while you type, and the × of a tab stays when a file is changed. With Mark on in the Agenda, Done stands where Mark was, and All and None are one button.
+Verified: with the unit tests, the browser tests of the changed screens, and a new one that fails when a control moves.
+
 * 0.17.140
 Every screen now has the same sizes, distances and margins, so the app reads as one piece. Arrows, ticks, grips and other signs are drawn shapes, which line up on every phone whatever its font. The buttons of a popup stay above the keyboard and can always be tapped. The calendar of Timestamp no longer shows a week that is all next month, which leaves room for No time and Active below it. A popup over the Agenda dims it. A heading's title is saved with Save, and C-c * works from a list item's buttons.
 Verified: with the unit tests, the browser tests of the changed screens, and a walk through every popup that compares the sizes.

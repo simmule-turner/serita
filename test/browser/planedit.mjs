@@ -37,7 +37,7 @@ ok((await value()).includes('* TODO A\nDEADLINE: <2026-12-20 Sun -2d>\n:PROPERTI
 await reset('* TODO A\nSCHEDULED: <2026-12-14 Mon +1w>\n');
 await page.locator('#outline .ol-head .title').first().click();
 await sheet.locator('.chip', { hasText: 'Scheduled' }).click();
-ok((await rrow().locator('button.on', { hasText: 'On' }).count()) === 1 && (await btn('Remove').count()) === 1, 'the Scheduled picker has Repeat on for +1w and a Remove button');
+ok((await rrow().locator('button.on').allTextContents()).join() === '+' && (await btn('Remove').count()) === 1, 'the Scheduled picker has Repeat on for +1w and a Remove button');
 ok((await sheet.locator('.seg button.on', { hasText: 'w' }).count()) >= 1, 'it shows the unit w');
 await btn('Set').click();
 ok((await value()) === '* TODO A\nSCHEDULED: <2026-12-14 Mon +1w>\n', `setting without changes keeps the repeater (${JSON.stringify(await value())})`);

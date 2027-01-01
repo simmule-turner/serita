@@ -124,7 +124,7 @@ ok(logged.includes(' key keydown') && !/ (sync|export|github) /.test(logged), 'o
 await sheet.getByLabel('Last lines').selectOption('25'); ok((await page.locator('.debuglogtext').textContent()).split('\n').length <= 25, 'Last lines limits how many lines show');
 await sheet.getByLabel('Keys').uncheck(); ok((await page.locator('.debuglogtext').textContent()).includes('keydown') && (await btn('Copy').isEnabled()), 'taking the tick away keeps the lines');
 const tallLog = (await sheet.boundingBox()).height; await sheet.getByRole('tab', { name: 'Immediate' }).click();
-ok(Math.abs((await sheet.boundingBox()).height - tallLog) < 2 && (await btn('Clear').count()) === 0 && (await sheet.getByLabel('Last lines').count()) === 0 && (await btn('Copy').isDisabled()), `Immediate is as tall and has nothing to clear or copy yet (${tallLog}, ${(await sheet.boundingBox()).height})`);
+ok(Math.abs((await sheet.boundingBox()).height - tallLog) < 2 && (await btn('Clear').isDisabled()) && (await sheet.getByLabel('Last lines').count()) === 0 && (await btn('Copy').isDisabled()), `Immediate is as tall and has nothing to clear or copy yet (${tallLog}, ${(await sheet.boundingBox()).height})`);
 await sheet.getByRole('tab', { name: 'Logging' }).click(); await btn('Clear').click(); ok((await page.locator('.debuglogtext').textContent()) === '(nothing recorded yet)' && (await btn('Clear').isDisabled()), 'Clear empties the log');
 await btn('‹ Settings').click(); await btn('Dismiss').click();
 

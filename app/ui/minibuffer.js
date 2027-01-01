@@ -117,12 +117,14 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
     let items = [];
     let at = 0;
     let listAll = false;
+    let listRoom = 0;
     const showList = () => {
       items = complete ? complete(input.value) : [];
       at = Math.min(at, Math.max(0, items.length - 1));
       list.replaceChildren(...items.slice(0, listAll ? 30 : showAll ? 8 : 6).map((it, i) => h('button', { class: `choice${i === at ? ' on' : ''}`, onclick: () => { tapped(['C-a', 'C-k', ...[...it.value].map((c) => (c === ' ' ? 'SPC' : c)), ...(onPick ? ['RET'] : [])]); if (onPick) onPick(it); else { input.value = it.value; showList(); input.focus(); } } },
         h('span', {}, it.label), it.hint ? h('span', { class: 'hint' }, it.hint) : null)));
-      list.hidden = items.length === 0;
+      list.hidden = items.length === 0 && !listRoom;
+      if (!list.hidden) { listRoom = Math.max(listRoom, list.offsetHeight); list.style.minHeight = `${listRoom}px`; } // as high as it was while this question is asked, so the text over it stays
       const on = list.querySelector('.on');
       if (on) { if (on.offsetTop < list.scrollTop) list.scrollTop = on.offsetTop; else if (on.offsetTop + on.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = on.offsetTop + on.offsetHeight - list.clientHeight; }
     };
@@ -143,7 +145,7 @@ export function createMinibuffer({ root, list, bell, restoreFocus = () => {}, fi
         root.hidden = true;
         root.classList.remove('stack', 'rows', 'above');
         root.replaceChildren();
-        list.hidden = true;
+        list.hidden = true; list.style.minHeight = '';
         list.replaceChildren();
         window.removeEventListener('resize', fit);
         restoreFocus();

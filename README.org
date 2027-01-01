@@ -180,7 +180,7 @@ Below are the commands, four to a row, each with its Emacs key; ✎ marks one th
 
 Edit title, Heading below and TODO heading take one line, and Enter accepts it. Edit entry opens everything under the heading up to its first sub-heading: planning line, drawers and body. Three buttons there type at the cursor: a footnote, the timer's value (the first tap starts the timer) and a timestamp. The note screens have the last two.
 
-Drag a heading by the grip ⠿ at its right to move it. An … above the grip says that the heading has folded text. The tags stand before the grip on the first line, and a long title goes around them; in a deep heading on a narrow screen they go under it. A blue line shows where it will land, and a tag says Into a heading, Same level or Top level. Move sideways to change the level: right is deeper. Let go to drop.
+Drag a heading by the grip ⠿ at its right to move it. An … above the grip says that the heading has folded text. The … of a list item is in the same column. The tags stand before the grip on the first line, and a long title goes around them; in a deep heading on a narrow screen they go under it. A blue line shows where it will land, and a tag says Into a heading, Same level or Top level. Move sideways to change the level: right is deeper. Let go to drop.
 
 The chip says what moves: Subtree, or Heading only, which leaves the children where they are. Tap the other with a second finger, or press Shift, to change it. To cancel, press Escape or let go over the top bar or the mode line.
 
@@ -791,7 +791,7 @@ In the Emacs view a month stands over the prompt, with the date your answer give
 | !                   | shows the diary of the day     |
 |---------------------+--------------------------------|
 
-In the Document view the prompt is a sheet with a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (~+~, ~++~ or ~.+~, a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
+In the Document view the prompt is a sheet with a month to tap, steppers for the time and a No time switch. Scheduled and Deadline add Repeat (Off, ~+~, ~++~ or ~.+~), Every (a number and h, d, w, m or y) and Remove, and Deadline adds Warning (~-2d~).
 
 Marking a task with a repeater (~+1w~, ~++1w~, ~.+1w~) DONE moves its date to the next one and keeps the task open. The repeater can be on SCHEDULED, DEADLINE or any active timestamp in the entry.
 
@@ -1327,7 +1327,7 @@ An entry with no effort stays only for ~>~. The filters show in the title, and C
 
 Views, Show, Archived entries, adds headings tagged ARCHIVE (Archived trees) and the archive files as well (Trees and archive files). ~org-agenda-text-search-extra-files~ in the init file adds files, or ~agenda-archives~, to what Search reads.
 
-Mark turns a tap into a mark, and All and None mark every row or none. Views opens other views while your marks stay. Act on N then works on all the marked entries:
+Mark turns a tap into a mark, and Done ends it. All marks every row; once all are marked it says None and takes the marks away. Views opens other views while your marks stay. Act on N then works on all the marked entries:
 |------+---------------------+----------------------------------------------------------------|
 | Key  | Action              | Does                                                           |
 |------+---------------------+----------------------------------------------------------------|
