@@ -28,7 +28,7 @@ ok(/^Sunrise\/sunset times for \w+ \d{4} at New York:$/.test(title), 'the month 
 ok(lines.length >= 28 && /^\w{3} {1,2}1: Sunrise \d+:\d\d[ap]m \(E[SD]T\), sunset \d+:\d\d[ap]m \(E[SD]T\) \(\d+:\d\d hrs daylight\)$/.test(lines[0]), 'one line a day, without the place');
 await btn('Copy').click();
 await page.waitForFunction(() => document.getElementById('message').innerText.trim() !== '');
-ok(await page.evaluate(() => getComputedStyle(document.getElementById('message')).zIndex === '11'), 'the message line is above the dimming layer behind any sheet, such as this one');
+ok(await page.evaluate(() => { const r = document.getElementById('message').getBoundingClientRect(); return !!document.querySelector('#layer .scrim') && document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.id === 'message'; }), 'the message line is above the dimming layer behind any sheet, such as this one');
 await btn('Close').click();
 
 await setting({});

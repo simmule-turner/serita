@@ -31,7 +31,7 @@ for (const theme of ['light', 'dark']) {
       const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, r.top + r.height / 2));
       if (!hit || !(el.contains(hit) || hit.contains(el))) continue;
       const chain = []; let fade = 1;
-      for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x); chain.unshift(c.backgroundColor); fade *= Number(c.opacity); }
+      for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x); if (!x.classList.contains('sign')) chain.unshift(c.backgroundColor); fade *= Number(c.opacity); } // the background of a sign is its shape, in the color of the text
       const back = over(chain); const front = over([...chain, s.color]).map((v, i) => v * fade + back[i] * (1 - fade));
       const [a, b] = [light(front), light(back)].sort((p, q) => q - p);
       const ratio = (a + 0.05) / (b + 0.05);

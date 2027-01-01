@@ -1184,3 +1184,6 @@ A separate repository holds questions (case files written by us) and results rec
 - The signs that stand alone (the arrows, crosses, ticks, bullets, pencil, grip and others) are shapes and not letters of a font: `app/ui/dom.js`, `app.css`, `index.html`, `app/main.js`, `app/ui/godmode.js`, `app/ui/outline-view.js`, `test/browser/signs.mjs` (new). The shapes are our own drawings.
 - The … and the grip of a heading are drawn with CSS, our own shapes, instead of font signs: `app/ui/outline-view.js`, `app.css`, `test/browser/foldmark.mjs`.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.
+
+### After 0.17.140
+- Two tests that expected the old signs and layers look at what shows: `test/browser/a11y.mjs`, `test/browser/sun.mjs`.
