@@ -25,6 +25,8 @@ export const COLOR_GROUPS = [
     { name: '--bar', label: 'Bars', about: 'Behind the tabs and tools', paint: false },
     { name: '--accent-fg', label: 'Button text', about: 'The word on Save', paint: false },
     { name: '--line', label: 'Lines', about: 'Between rows, around buttons', paint: false },
+    { name: '--ml', label: 'Mode line', about: 'Behind the line with the file name', paint: false },
+    { name: '--ml-fg', label: 'Mode line text', about: 'The file name, the mode, the clock', paint: false },
     { name: '--panel', label: 'Panels', about: 'Behind a sheet such as this one', paint: false },
   ] },
   { title: 'Headings and code', rows: [

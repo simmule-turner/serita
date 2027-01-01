@@ -23,7 +23,7 @@ With f the sort asks for a function that extracts each key and one that compares
 C-c | asks for a size such as 3x4 and makes an empty table. With text selected, C-c | turns each line into a row, split at tabs, commas or runs of spaces.
 
 * Formulas: a column
-A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Document view tap a cell, the dots, then recalculate.
+A column formula fills every row below the first rule. Put the cursor in the table and press C-c C-c on the #+TBLFM: line, or press C-c * in a row. In the Document view tap a cell, then recalculate.
 | Item   | Qty | Price | Total |
 |--------+-----+-------+-------|
 | Coffee |   2 |  9.50 |       |
@@ -42,7 +42,7 @@ A field formula sets one cell: @5$4 is row 5, column 4. vsum adds a range, and @
 #+TBLFM: @>$2=vsum(@I..@II)
 
 * Recalculate: this row, the table, until stable
-C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Document view: tap a cell, the dots, recalculate, then pick one.
+C-c * recalculates the row you are in. C-u C-c * recalculates the whole table. C-u C-u C-c * repeats until nothing changes, which is what you want when a formula uses the result of another. In the Document view: tap a cell, recalculate, then pick one.
 | a | b | c |
 |---+---+---|
 | 1 |   |   |
@@ -83,7 +83,8 @@ In the Document view tap a cell, Formulas, then Add, or tap a formula to edit it
 
 * Which cell is this? And a quick sum
 - C-c ? :: shows the row and column of the cell, such as @2$1.
-- C-c } :: shows row and column numbers on the tables in the Document view.
+- C-c } :: shows row and column numbers on the tables in the Document view. By touch, tap a cell, then numbers.
+- C-c TAB :: shrinks the column of the cell, and expands it again. By touch, tap a cell, the dots, then shrink. Put ~<8>~ alone in a cell of the column first, and its first 8 characters stay.
 - C-c { :: turns formula debugging on or off. With it on, C-c * on a row shows the steps for each field and asks Continue or Stop.
 - C-c + :: sums the column and puts the result in the kill ring, so C-y pastes it.
 - C-c TAB :: narrows the column to its ~<N>~ cookie, or to one character without one, and widens it again. The text stays as it is.

@@ -33,6 +33,8 @@ C-u C-c C-x f asks for s (sort), r (renumber), n (normalize) or d (delete); the 
 - C-c C-l inserts a link at the cursor: it asks for the link (a URL, =file:name=, *Heading, #custom-id or text) and a description. On a link it edits it. With text selected, the text is the description.
 - C-u C-c C-l asks for a file; C-u C-u C-c C-l writes its full path.
 - C-c l on a heading stores a link to it; the next C-c C-l offers it.
+- C-c M-l puts the last stored link in without asking, and C-c C-M-l all of them as a list.
+- C-c C-x C-n and C-c C-x C-p go from link to link in this file.
 
 * Footnotes
 [fn:2] The second note, to try C-u C-c C-x f with n or d.

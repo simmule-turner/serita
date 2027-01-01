@@ -26,6 +26,7 @@ Tap Menu, Settings, Emacs, Clock idle minutes, type ~(setq org-clock-idle-time 1
 ** TODO Take a walk
 * A clock left open
 When a clock was started somewhere else and never stopped, press C-c C-x C-z: Clock left open asks about each one. To try it, delete the end of a CLOCK line above, from ~--~ on, then press the keys and tap Cancel the clock.
+To move a clock without changing how long it took, put the cursor on the hour of one of its times and press C-S-<up>: both move by an hour.
 * Where clock lines go
 Settings, Emacs, Tasks and logging, Clock lines go in takes:
 |--------+------------------------------------|

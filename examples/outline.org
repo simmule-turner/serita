@@ -63,7 +63,7 @@ Tap this heading's title for its sheet: Add note, Promote, Cut, Clock in and mor
 - [ ] tap the box to toggle it; the text opens the sheet
 
 * Moving between headings
-Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to the next and previous heading that is showing. C-c C-f and C-c C-b go to the next and previous heading with the same parent, and C-c C-u goes up to the parent.
+Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to the next and previous heading that is showing. C-c C-f and C-c C-b go to the next and previous heading with the same parent, and C-c C-u goes up to the parent. C-c C-j lists every heading, to pick one: try Grandchild.
 ** First child
 ** Second child
 *** Grandchild
@@ -72,6 +72,20 @@ Put the cursor in the text view and try these keys. C-c C-n and C-c C-p go to th
 - C-c ; :: toggles COMMENT on a heading.
 - C-c C-, :: wraps the selected lines in a block of the type you pick.
 - M-TAB :: completes a tag after a colon at the end of a heading, a keyword after #+, or a property name inside a drawer.
+
+* More keys
+Put the cursor in the text view for these. In god-mode, SPC before ~^~ or ~*~ picks the key with C-.
+
+C-c C-^ on the word deep goes out to its item, then the list, then this heading; C-c C-_ goes back in.
+- one
+  deep
+- [X] two
+C-c C-* anywhere in the list makes it headings; C-/ brings it back. C-c : here makes this line fixed-width.
+C-M-S-<right> on the number adds one: page 41.
+C-x n e shows only this paragraph, and C-x n w the whole file.
+C-c C-x P, then ~Size: big~, gives this heading a property. C-c C-x o says that its subtasks go in order.
+To copy only what shows, fold some headings, select the file with C-x h and press C-c C-x v.
+C-c C-x \ shows \alpha and \rarr as characters.
 
 * Editing keys
 In the Emacs view, put the cursor on a word of this paragraph. M-d cuts the word after the cursor, M-DEL the one before it, C-t swaps two characters and M-t two words. M-u, M-l and M-c change the case of the word. C-o opens a line without moving.

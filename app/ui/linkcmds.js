@@ -231,6 +231,18 @@ export function createLinkCommands(ctx) {
     if (!settings().keep) stored = stored.filter((x) => !(L.normalizeFile(x.link, dirAbs.replace(/^\//, '')) === L.normalizeFile(link, dirAbs.replace(/^\//, ''))));
   }
 
+  /** C-c M-l: the last `n` stored links, each on a line of its own (every one when `n` is null), and they leave the list; C-c C-M-l puts them in as list items, and C-u keeps them. */
+  function insertStored(n, { keep = false, items = false } = {}) {
+    if (!stored.length) { ctx.message('No link to insert'); return; }
+    const take = n === null ? stored : stored.slice(0, Math.max(1, n));
+    const at = ctx.offset();
+    const put = take.map((x) => `${items ? '- ' : ''}${L.makeString(x.link, x.title ?? '<no description>')}\n`).join('');
+    const t = text();
+    ctx.apply(t.slice(0, at) + put + t.slice(at));
+    ctx.place(at + put.length);
+    if (!keep) stored = stored.slice(take.length);
+  }
+
   /** Puts the cursor where a footnote result says and shows its message. */
   function show(r, from) {
     if (r.text !== undefined && r.text !== from) ctx.apply(r.text);
@@ -292,5 +304,5 @@ export function createLinkCommands(ctx) {
   const keepLink = (link, title) => { stored = [{ link, title }, ...stored.filter((x) => x.link !== link)]; };
   /** Whether the cursor is on a link or a timestamp, for RET with org-return-follows-link. */
   const atLink = () => { const b = ctx.buffer(); const { line, col } = here(); return L.scanLine(b.text.split('\n')[line] ?? '').some((o) => ['bracket', 'angle', 'plain'].includes(o.kind) && col >= o.start && col < o.end); };
-  return { atLink, searchHere, keepLink, openAtPoint, openInEntry, openAt, storeLink, insertLink, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
+  return { atLink, searchHere, keepLink, openAtPoint, openInEntry, openAt, storeLink, insertLink, insertStored, footnote, emphasize: emphasizeCmd, stored: () => stored, isSym };
 }

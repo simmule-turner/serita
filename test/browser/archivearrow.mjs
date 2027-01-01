@@ -1,0 +1,33 @@
+// In the Document view the arrow of an archived heading opens and closes it; opening its parent, a swipe and TAB in the Emacs view leave it closed, as Emacs does.
+import { start } from './harness.mjs';
+
+const { base, browser, close } = await start();
+let failed = 0;
+const check = (what, got, want) => { const good = JSON.stringify(got) === JSON.stringify(want); if (!good) failed++; console.log(`${good ? 'ok    ' : 'FAIL  '}archivearrow: ${what}${good ? '' : ` ${JSON.stringify(got)} for ${JSON.stringify(want)}`}`); };
+const page = await (await browser.newContext({ viewport: { width: 393, height: 740 }, hasTouch: true, isMobile: true })).newPage();
+page.setDefaultTimeout(5000);
+await page.goto(`${base}/`);
+await page.waitForSelector('.tab.current');
+const s = page.locator('.sheet');
+const view = async (name) => { await page.click('#btn-view'); await s.getByRole('button', { name }).click(); await page.waitForTimeout(250); };
+await page.fill('#editor', '* Plain :ARCHIVE:\nplain text\n* Parent\nparent text\n** Old :ARCHIVE:\nold text\n*** Child\nchild text\n* Last\n');
+await page.evaluate(() => document.activeElement.blur());
+await view(/^Document/);
+const seen = async () => { const t = await page.locator('#outline').innerText(); return ['plain text', 'parent text', 'Old', 'old text', 'Child', 'child text'].filter((x) => t.includes(x)); };
+const arrow = async (title) => { await page.locator('.ol-head', { hasText: title }).first().locator('.chev').tap(); await page.waitForTimeout(120); return seen(); };
+const rest = ['parent text', 'Old', 'old text', 'Child', 'child text'];
+check('a tap closes', await arrow('Plain'), rest);
+check('a tap opens', await arrow('Plain'), ['plain text', ...rest]);
+check('and closes again', await arrow('Plain'), rest);
+check('the parent closes', await arrow('Parent'), []);
+check('the parent opens, with the archived tree closed', await arrow('Parent'), ['parent text', 'Old']);
+check('all of it: still closed', await arrow('Parent'), ['parent text', 'Old']);
+check('its own arrow opens it', await arrow('Old'), ['parent text', 'Old', 'old text', 'Child']);
+check('then all of it', await arrow('Old'), rest);
+check('then closes it', await arrow('Old'), ['parent text', 'Old']);
+await view(/^Emacs/);
+await page.locator('#editor').evaluate((e) => { e.focus(); e.setSelectionRange(0, 0); });
+await page.keyboard.press('Tab'); await page.waitForTimeout(150); await page.keyboard.press('Tab'); await page.waitForTimeout(150);
+check('TAB in the Emacs view leaves it closed', [(await page.locator('#editor').inputValue()).includes('plain text'), await page.locator('#message').textContent()], [false, 'CHILDREN']);
+await close();
+process.exit(failed ? 1 : 0);

@@ -24,15 +24,16 @@ export const itemPad = (cookie) => [[
   [k('C-c *', 'heading', 'Item ↔ heading', 'heading'), k('M-x', 'renumber', 'Repair numbers', 'repair'), ...(cookie ? [k('C-c #', 'cookie', 'Update cookie', 'cookie')] : [])],
 ]];
 
-export const cellPad = ({ formulas = null, debug = false } = {}) => [[
-  [k(PEN, 'edit', 'Edit cell', 'edit'), k('C-c SPC', 'blank', 'Blank field', 'blank'), k('S-RET', 'copy down', 'Copy down', 'copy-down'), k('C-c ?', 'field info', 'Field info', 'field-info')],
+export const cellPad = ({ formulas = null, debug = false, numbers = false, shrunk = false } = {}) => [[
+  [k(PEN, 'edit', 'Edit cell', 'edit'), k('C-c " g', 'plot', 'Plot', 'plot'), k('C-c *', 'recalculate…', 'Recalculate', 'recalculate'), k('C-c ?', 'field info', 'Field info', 'field-info')],
   [k('M-S-<down>', '+ row', 'Insert row above', 'row-above'), k('M-S-<up>', '− row', 'Delete row', 'row-delete'), k('M-S-<right>', '+ column', 'Insert column left', 'column-left'), k('M-S-<left>', '− column', 'Delete column', 'column-delete')],
   [k('M-<up>', 'row up', 'Move row up', 'row-up'), k('M-<down>', 'row down', 'Move row down', 'row-down'), k('M-<left>', '‹ column', 'Move column left', 'column-back'), k('M-<right>', 'column ›', 'Move column right', 'column-on')],
-  [k('C-c C-x M-w', 'copy cells', 'Copy cells', 'copy-cells'), k('C-c C-x C-w', 'cut cells', 'Cut cells', 'cut-cells'), k('C-c C-x C-y', 'paste cells', 'Paste cells', 'paste-cells'), k('C-c ^', 'sort…', 'Sort', 'sort')],
+  [k('C-c C-x M-w', 'copy cells', 'Copy cells', 'copy-cells'), k('C-c C-x C-w', 'cut cells', 'Cut cells', 'cut-cells'), k('C-c C-x C-y', 'paste cells', 'Paste cells', 'paste-cells'), k('C-c }', numbers ? 'numbers: on' : 'numbers: off', 'Row and column numbers', 'numbers')],
 ], [
-  [k('C-c *', 'recalculate…', 'Recalculate', 'recalculate'), k('C-c +', 'sum', 'Sum column', 'sum'), k("C-c '", formulas ? `formulas ${formulas}` : 'formulas', 'Formulas', 'formulas'), k('C-c -', 'rule', 'Add rule below', 'rule')],
+  [k('S-RET', 'copy down', 'Copy down', 'copy-down'), k('C-c +', 'sum', 'Sum column', 'sum'), k("C-c '", formulas ? `formulas ${formulas}` : 'formulas', 'Formulas', 'formulas'), k('C-c -', 'rule', 'Add rule below', 'rule')],
   [k('C-u M-S-↓', 'row below', 'Insert row below', 'row-below', { tap: true }), k('M-x', 'column right', 'Insert column right', 'column-right'), k('C-#', 'recalc mark', 'Recalc mark', 'mark'), k('C-c {', debug ? 'debug: on' : 'debug: off', 'Debug formulas', 'debug')],
-  [k('M-x', 'import text', 'Import text', 'import'), k('M-x', 'export', 'Export', 'export'), k('M-x', 'transpose', 'Transpose', 'transpose'), k('C-c " g', 'plot', 'Plot', 'plot')],
+  [k('M-x', 'import text', 'Import text', 'import'), k('M-x', 'export', 'Export', 'export'), k('M-x', 'transpose', 'Transpose', 'transpose'), k('C-c SPC', 'blank', 'Blank field', 'blank')],
+  [k('C-c ^', 'sort…', 'Sort', 'sort'), k('C-c TAB', shrunk ? 'expand' : 'shrink', shrunk ? 'Expand column' : 'Shrink column', 'shrink')],
 ]];
 
 const ENTRY = k(PEN, 'entry', 'Edit entry', 'edit');

@@ -39,10 +39,9 @@ await view('Document');
 if (await page.locator('.cell').count() === 0) await page.locator('.ol-head .chev').first().click();
 
 await page.locator('.cell', { hasText: '1' }).first().click();
-for (const n of ['Blank field', 'Copy down', 'Field info', 'Copy cells']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
+for (const n of ['Plot', 'Recalculate', 'Field info', 'Copy cells']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
 await sheet.locator('.dots').click();
-for (const n of ['Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
-await sheet.locator('.dots').click();
+for (const n of ['Blank field', 'Copy down', 'Import text', 'Transpose', 'Sum column', 'Debug formulas', 'Recalc mark']) ok(await item(n).count() === 1, `cell sheet has ${n}`);
 await item('Blank field').click();
 ok(/\|\s*\|\s*2\s*\|/.test(await text()), 'Blank field clears the cell');
 

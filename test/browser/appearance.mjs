@@ -32,7 +32,7 @@ ok((await sheet.locator('.colors .sec').allInnerTexts()).join('|') === 'Document
 ok(await sheet.locator('.colorrow', { hasText: 'the booking page' }).first().locator('.colorname').evaluate((e) => getComputedStyle(e).color) === 'rgb(120, 174, 237)', 'a name is written in its color');
 const few = await sheet.locator('.colorrow').count();
 await sheet.getByRole('button', { name: /More app colors/ }).click();
-ok((await sheet.locator('.colorrow').count()) === few + 4, 'More shows the colors few people change');
+ok((await sheet.locator('.colorrow').count()) === few + 6, 'More shows the colors few people change');
 await sheet.getByLabel('Background as #rrggbb', { exact: true }).fill('#102030');
 await btn('Save').click();
 ok(await page.evaluate(() => document.getElementById('user-colors').textContent.includes('--bg: #102030') && document.getElementById('user-colors').textContent.includes('data-theme="dark"')), 'saving a color applies it to the Dark theme only');
@@ -40,6 +40,16 @@ ok((await sheet.getByRole('button', { name: /Dark colors/ }).textContent()).incl
 await sheet.getByRole('button', { name: /Dark colors/ }).click();
 await btn('Reset').click();
 ok(await page.evaluate(() => document.getElementById('user-colors').textContent.trim() === ''), 'Reset goes back to the defaults');
+const line = () => page.evaluate(() => { const c = getComputedStyle(document.getElementById('modeline')); return `${c.backgroundColor} ${c.color}`; });
+ok(await line() === 'rgb(95, 99, 104) rgb(255, 255, 255)', 'the mode line is white on gray');
+await sheet.getByRole('button', { name: /Light colors/ }).click();
+await sheet.getByRole('button', { name: /More app colors/ }).click();
+await sheet.getByLabel('Mode line as #rrggbb', { exact: true }).fill('#d0e0f0');
+await sheet.getByLabel('Mode line text as #rrggbb', { exact: true }).fill('#102030');
+await btn('Save').click();
+ok(await line() === 'rgb(208, 224, 240) rgb(16, 32, 48)', 'Mode line and Mode line text color it');
+await sheet.getByRole('button', { name: /Light colors/ }).click();
+await btn('Reset').click();
 await btn('Font size larger').click();
 ok((await css('#editor', 'fontSize')) === '17px', 'the size stepper changes the text size');
 await btn('Paragraph spacing larger').click();

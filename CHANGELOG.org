@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.138
+Most of the Org keys that were missing now work: to the next link or block, in and out of an element, narrowing to one, stored links, the Calendar and back with a date, a list as headings, copying what shows, and moving both times of a clock. C-c TAB shrinks a table column in the Document view too, and typing in a shrunk column opens it, as in Emacs. Plot and recalculate are on the first page of a table cell's buttons. The arrow of an archived heading opens it in the Document view, and the mode line has its own colors in Settings.
+Verified: with the answers of Emacs 30.1 to 2,418 cases, the unit tests and the browser tests of the changed areas.
+
 * 0.17.137
 The buttons of a heading and a table cell are in a better order, so the second page is needed less. A heading's first page now has four rows, with promote, demote, move, cut, copy and paste ahead of the clock; refile, archive and the attachments share the second. Copy, cut, paste and sort are on a table cell's first page. In Contacts, adding a contact is the first button of the panel that slides up, which leaves only the search above the list and more room for it.
 Verified: with the unit tests and the browser tests of the changed sheets.

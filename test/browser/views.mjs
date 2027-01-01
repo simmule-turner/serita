@@ -248,6 +248,7 @@ ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Cake | 2 |\n', 'Delete
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'pear' }).click();
+await sheet.locator('.dots').click();
 await btn('Sort').click();
 await sheet.locator('.item', { hasText: /^With a function$/ }).click();
 ok((await sheet.textContent()).includes('ignore case'), 'Sort, With a function lists the key functions and what each does');
@@ -261,8 +262,8 @@ ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Apple | 12 |\n| apple 
 await page.fill('#editor', '* T\n| a | b | c |\n|---+---+---|\n| 1 | 2 | x |\n| 3 | 4 | y |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'y' }).first().click();
-await sheet.locator('.dots').click();
 ok(await btn('Recalculate').isEnabled(), 'Recalculate in the cell sheet is live');
+await sheet.locator('.dots').click();
 await btn('Formulas').click();
 ok((await sheet.locator('h2').textContent()) === 'Formulas' && (await sheet.textContent()).includes('Column formula for C'), 'Formulas lists the ways to add one');
 await sheet.locator('.item', { hasText: 'Column formula for C' }).click();

@@ -9,6 +9,7 @@ import { INFO_KEYS } from '../core/info.js';
 import { analyze } from '../core/outline.js';
 import { todoTarget } from '../core/outline-edit.js';
 import { cellPad, HEADING_PAD, itemPad, keysOfPad, LINE_PADS } from '../core/sheet-pads.js';
+import { movedColumns } from '../core/table.js';
 import { TEXT_KEYS } from '../app/ui/keys.js';
 
 const emacs = JSON.parse(readFileSync(new URL('./fixtures/emacs-panel-keys-275.json', import.meta.url), 'utf8'));
@@ -62,4 +63,10 @@ test('the buttons of the sheets show keys the text has, four to a row, each once
     assert.deepEqual(Object.keys(keysOfPad(pad)).filter((k) => !TEXT_KEYS[k]), []);
     assert.equal(Object.keys(keysOfPad(pad)).length, all.filter((x) => !x.tap).length);
   }
+});
+test('a shrunk column stays with its text when columns move', () => {
+  const after = (what, j) => [...movedColumns(new Set([1]), what, j, 3)];
+  assert.deepEqual([after('column-left', 1), after('column-left', 2), after('column-right', 0), after('column-right', 1)], [[2], [1], [2], [1]]);
+  assert.deepEqual([after('column-delete', 0), after('column-delete', 1), after('column-delete', 2)], [[0], [], [1]]);
+  assert.deepEqual([after('column-back', 1), after('column-back', 2), after('column-back', 0), after('column-on', 1), after('column-on', 0), after('column-on', 2)], [[0], [2], [1], [2], [0], [1]]);
 });

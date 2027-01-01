@@ -102,7 +102,7 @@ Blocks with :tangle yes are written to a file beside this one (babel.el) by C-c 
 #+end_src
 
 * Expand and demarcate
-C-c C-v v on the block below shows the code it would run, with x bound, in its own buffer.
+C-c C-v n and C-c C-v p go from one block to the next, and C-c C-v u to the first line of the one you are in. C-c C-v v on the block below shows the code it would run, with x bound, in its own buffer.
 C-c C-v d with the cursor on the line (setq y (* x 2)) splits the block there into two; C-u C-c C-v k removes every result in the file.
 #+begin_src emacs-lisp :var x=5
 (setq y 1)

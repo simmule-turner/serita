@@ -132,7 +132,7 @@ export function createAttach(ctx) {
   }
 
   async function fromUrl(line) {
-    const url = await ctx.ask({ prompt: 'URL to attach:', title: 'Attach from a URL', help: 'The address of the file. The site must allow it to be fetched from a web page.', require: true });
+    const url = await ctx.ask({ prompt: 'URL of the file to attach:', title: 'Attach from a URL', help: 'The address of the file. The site must allow it to be fetched from a web page.', require: true });
     if (!url) return;
     const folder = await folderForNew(line);
     if (!folder) return;

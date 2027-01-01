@@ -479,7 +479,7 @@ ok(await page.locator('.sheet.calendar .day.today .marks i').count() >= 1, 'toda
 ok((await page.locator('.sheet.calendar .arow', { hasText: 'Timed' }).count()) >= 1, 'the entries of the selected day are listed under the month');
 { const cells = await page.locator('.sheet.calendar .day').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   ok(new Set(cells.map((c) => Math.round(c))).size === 1, 'every calendar cell has the same height, with or without markers');
-  const r = await page.locator('.sheet.calendar .arow').first().evaluate((el) => [el.querySelectorAll('.ameta .acol').length, el.children.length, el.lastElementChild.className]);
+  const r = await page.locator('.sheet.calendar .arow:not(.holiday)').first().evaluate((el) => [el.querySelectorAll('.ameta .acol').length, el.children.length, el.lastElementChild.className]);
   ok(r.join() === '2,2,atitle', `a row is the category and the time, then the text (${r})`); }
 await page.getByLabel('Later').click();
 ok((await page.locator('.sheet.calendar .atitlebar').textContent()) !== `${monthName} ${nowDate.getFullYear()}`, 'the arrow moves to the next month');
@@ -658,7 +658,7 @@ ok((await btn(/^Holidays General/).textContent()).includes('General +5'), 'a hol
 await sheet.getByLabel('Dismiss').click();
 // Holidays: the calendar lists them for the chosen day
 await page.click('#btn-view'); await btn(/^Calendar/).click();
-for (let i = 0; i < 13 && !/December/.test(await page.locator('.sheet.calendar .atitlebar').textContent()); i++) await page.locator('.sheet.calendar [aria-label="Later"]').click();
+for (let i = 0; i < 1000 && (await page.locator('.sheet.calendar .atitlebar').textContent()) !== 'December 2026'; i++) await page.locator('.sheet.calendar [aria-label="Earlier"]').click();
 await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^25$/ }).click();
 ok((await page.locator('.sheet.calendar .arow.holiday').allTextContents()).some((t) => t.includes('Christmas')), 'the calendar lists Christmas on December 25');
 await page.locator('.sheet.calendar .day:not(.other)', { hasText: /^5$/ }).click();
@@ -807,9 +807,10 @@ await page.keyboard.type('(lambda (s) (- (string-to-number s)))'); await page.ke
 await page.keyboard.type('<'); await page.keyboard.press('Enter');
 ok((await text()) === '| b | 30 |\n| a | 2 |\n| c | 1 |\n', 'C-c ^ f takes a lambda as the key function');
 await at('\n', 1); await ctrl('c'); await plain('|');
-const room = await page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); return Math.round(i.getBoundingClientRect().width - parseFloat(i.style.textIndent)); });
-ok(room >= 120, `the size question leaves room to type (${room}px)`);
-await page.keyboard.type('3x2'); await page.keyboard.press('Enter');
+await page.keyboard.type('5x2');
+const seen = await page.evaluate(() => { const i = document.querySelector('#findbar .field > :is(input, textarea)'); return [i.value, i.scrollHeight <= i.clientHeight + 1]; });
+ok(JSON.stringify(seen) === '["5x2",true]', `the answer to the size question shows whole, on a second line when the first is full (${seen})`);
+await page.keyboard.press('Control+a'); await page.keyboard.press('Control+k'); await page.keyboard.type('3x2'); await page.keyboard.press('Enter');
 ok((await text()).startsWith('|   |   |   |\n|---+---+---|\n|   |   |   |'), 'C-c | takes a typed size');
 // C-u C-u C-c C-w goes to where the last refile put its subtree, and C-u C-c C-w only visits a target
 await at('* Alpha\n* Beta\nbody\n* Gamma\n', 2);

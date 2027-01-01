@@ -72,5 +72,8 @@ Press C-c C-x 0, then C-c C-x . on this line: =0:00:00= is typed at the cursor. 
 SCHEDULED: <2026-12-14 Mon +1w>
 In the Document view, tap this heading, then the Scheduled chip: Repeat, Type and Every change the repeater, and Remove takes the date away. Tap any line of this entry, such as this one, to edit the whole entry with its planning line and drawers.
 
+* A date from the Calendar
+Put the cursor on <2027-03-17 Wed 10:00> and press C-c >: the Calendar opens at that day. Move to another day, close it with q and press C-c <: the date changes and the time stays.
+
 * Choose a date with the keys
 In the Emacs view, put the cursor on this heading and press C-c C-s: S-right and S-down move the day in the month over the prompt, > shows the next month, and C-. goes to today. Type 10:30 for a time, and RET takes it.

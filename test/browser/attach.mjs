@@ -76,6 +76,7 @@ const pick = async (name, text) => {
 
 // attach a file from the heading sheet
 await page.locator('#outline .ol-head', { hasText: 'Meeting' }).locator('.title').click();
+await page.locator('.sheet .dots').click();
 let p = await pick('a.txt', 'hello');
 await b('Attach a file').click();
 await p.give();
@@ -95,6 +96,7 @@ ok(/(?<!\[)attachment:a\.txt(?!\])/.test(buf), 'the link is untouched');
 // the same name again is refused
 await settings({ 'view.mode': 'outline' });
 await page.locator('#outline .ol-head', { hasText: 'Meeting' }).locator('.title').click();
+await page.locator('.sheet .dots').click();
 p = await pick('a.txt', 'again');
 await b('Attach a file').click();
 await p.give();
@@ -103,6 +105,7 @@ ok(files.get(dirOf).toString() === 'hello', 'the existing file was not replaced'
 
 // the Folder view lists it, and Delete removes it
 await page.locator('#outline .ol-head', { hasText: 'Meeting' }).locator('.title').click();
+await page.locator('.sheet .dots').click();
 await b('Folder').click();
 await sheet.getByLabel('a.txt').check();
 await b('Delete').click();
@@ -113,12 +116,14 @@ await page.locator('.sheet .dismiss').click();
 
 // the org-pwa layout is found only when the layout list names it
 await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
+await page.locator('.sheet .dots').click();
 await b('Folder').click();
 await sheet.getByText(/No attachments|in data\//).first().waitFor();
 ok(await sheet.getByLabel('old.txt').count() === 0, 'the org-pwa folder is not found by default (Emacs layouts only)');
 await page.locator('.sheet .dismiss').click();
 await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
+await page.locator('.sheet .dots').click();
 await b('Folder').click();
 await sheet.getByText(/in data\//).waitFor();
 ok(await sheet.getByLabel('old.txt').count() === 1, 'with prefix-id in the layout list, your existing folder is found');
@@ -138,7 +143,7 @@ await settings({ 'view.mode': 'text' });
 await page.fill('#editor', '* Plain\n');
 await settings({ 'view.mode': 'outline' });
 await page.locator('#outline .ol-head', { hasText: 'Plain' }).locator('.title').click();
-await sheet.getByRole('button', { name: /More…/ }).click();
+await page.locator('.sheet .dots').click(); await b('Attach…').click();
 await page.keyboard.press('s');
 await page.locator('.sheet input').first().fill('handouts');
 await page.keyboard.press('Enter');
@@ -162,7 +167,7 @@ await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
 await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 const openWith = async (key, name) => {
   await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
-  await sheet.getByRole('button', { name: /More…/ }).click();
+  await page.locator('.sheet .dots').click(); await b('Attach…').click();
   await page.locator('#layer .sheet').last().getByRole('button', { name: new RegExp(`^Open ${key}$`) }).click();
   await page.locator('#layer .sheet').last().getByRole('button', { name: new RegExp(`^${name}`) }).click();
 };
@@ -184,13 +189,13 @@ await settings({ 'view.mode': 'text' });
 await page.fill('#editor', `* Old\n:PROPERTIES:\n:ID: ${OLD}\n:END:\n`);
 await settings({ 'view.mode': 'outline', 'org-attach-id-to-path-function-list': 'uuid ts fallback prefix-id' });
 await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
-await sheet.getByRole('button', { name: /More…/ }).click();
+await page.locator('.sheet .dots').click(); await b('Attach…').click();
 const dl1 = page.waitForEvent('download');
 await page.locator('#layer .sheet').last().getByRole('button', { name: /^Download… x$/ }).click();
 await page.locator('#layer .sheet').last().getByRole('button', { name: /^pic.png/ }).click();
 ok((await dl1).suggestedFilename() === 'pic.png', 'Download from the menu saves the file under its name');
 await page.locator('#outline .ol-head', { hasText: 'Old' }).locator('.title').click();
-await sheet.getByRole('button', { name: /More…/ }).click();
+await page.locator('.sheet .dots').click(); await b('Attach…').click();
 await page.locator('#layer .sheet').last().getByRole('button', { name: /^Folder f$/ }).click();
 await page.locator('#layer .sheet').last().getByLabel('pic.png').check();
 const dl2 = page.waitForEvent('download');

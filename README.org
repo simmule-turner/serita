@@ -188,11 +188,11 @@ The sheets of a table cell, a list item and a source block have the same buttons
 |--------------+------------------------------------------------------|
 | Sheet        | Commands                                             |
 |--------------+------------------------------------------------------|
-| Cell, page 1 | edit, blank, copy down, field info                   |
+| Cell, page 1 | edit, plot, recalculate, field info                  |
 |              | insert, delete and move rows and columns             |
-|              | copy, cut and paste cells, sort                      |
-| Cell, page 2 | recalculate, sum, formulas, plot, debug              |
-|              | import, export, transpose                            |
+|              | copy, cut and paste cells, row and column numbers    |
+| Cell, page 2 | copy down, sum, formulas, debug, blank               |
+|              | import, export, transpose, sort, shrink a column     |
 | Item         | edit, new item, new checkbox, check                  |
 |              | up, down, in, out, with or without its sublist       |
 |              | bullet, sort, to heading, renumber                   |
@@ -264,7 +264,7 @@ In the Emacs view, with the cursor in a table:
 | C-c RET             | adds one and moves below it          |
 | C-c C-c             | aligns the table                     |
 | C-c ?               | shows the field's coordinates        |
-| C-c TAB             | narrows the column, or widens it     |
+| C-c TAB             | shrinks the column, or expands it    |
 | C-c }               | numbers the rows and columns         |
 | C-c ^               | sorts the rows by the column         |
 | C-c C-x M-w         | copies the selected cells            |
@@ -291,6 +291,8 @@ In the Document view a table is a grid. A width cookie such as ~<10>~ shortens w
 | Table width       | how much of the screen a table may use   |
 | Stripe table rows | shades every other row                   |
 |-------------------+------------------------------------------|
+
+C-c TAB, or shrink in the sheet of a cell, cuts a column to its width cookie, or to … without one. Tap the … or press it again to expand the column.
 
 Wrap table cells is on by default. With it on, a width cookie sets the column's width; with it off, a wide table scrolls sideways.
 
@@ -576,7 +578,33 @@ Example: ~attachments.org~, with a line to try for each key.
 ** Narrowing
 C-x n s (org-narrow-to-subtree) and C-x n w (widen) work in both views; the Document view then shows only that subtree, and the mode line says ~Narrow~. The Narrow button on the tool row, two arrows pointing at a bar, does the same by touch; the arrows then point away, and the button widens.
 
+C-x n e shows only the element at the cursor, such as a paragraph or a table, and C-x n b only the block.
+
 Example: with the cursor on a heading press C-x n s to see only that subtree, and C-x n w to see the whole file again.
+
+** More keys for the text
+|------------------------------+---------------------------------------------------|
+| Key                          | Does                                              |
+|------------------------------+---------------------------------------------------|
+| C-c C-^, C-c C-_             | out to the element around, in to the first inside |
+| C-c C-x C-n, C-c C-x C-p     | to the next link, to the one before               |
+| C-c M-l, C-c C-M-l           | put in the last stored link, all of them          |
+| C-c >, C-c <                 | Calendar at this date, its date put in            |
+| C-c :                        | fixed-width lines, on and off                     |
+| C-c C-*                      | the whole list as headings                        |
+| C-c C-x o                    | subtasks in order, on and off                     |
+| C-c C-x P                    | a property typed with its value                   |
+| C-c C-x v                    | copies the region as it shows                     |
+| C-c C-x \                    | entities as characters, on and off                |
+| C-c C-x x                    | puts in a dynamic block                           |
+| C-c C-M-w                    | refiles to the other end of the target            |
+| C-c C->, C-c C-<             | the heading above and its subtree, down, up       |
+| C-c C-v C-M-h                | selects the code of a block                       |
+| C-S-<up>, C-S-<down>         | move both times of a clock line                   |
+| C-M-S-<right>, C-M-S-<left>  | one more, one less, for a number                  |
+|------------------------------+---------------------------------------------------|
+
+Example: ~outline.org~, under More keys.
 
 ** Find
 Type to search; the match is highlighted. A lowercase query ignores case, and an uppercase letter makes it exact. A space matches any run of spaces.
@@ -715,7 +743,7 @@ A match for C-c / m, which also counts inherited tags:
 
 For C-c / p, a value in braces such as ~{2:.*}~ is a regexp, and an empty value finds entries without the property.
 
-Trees tagged ARCHIVE stay folded when you cycle. C-c C-TAB opens one anyway, ~org-cycle-open-archived-trees~ set to t opens them all as usual, and C-u C-u TAB shows everything.
+Trees tagged ARCHIVE stay folded when you cycle. In the Document view, a tap on the arrow of one opens and closes it; C-c C-TAB does so from the keyboard, ~org-cycle-open-archived-trees~ set to t opens them all as usual, and C-u C-u TAB shows everything.
 
 Example: ~match-queries.org~.
 
@@ -1751,6 +1779,8 @@ Emacs Lisp (~emacs-lisp~ or ~elisp~) and ~calc~ source blocks run in the Emacs v
 | C-c C-v d          | splits the block, or makes a new one    |
 | C-c C-v t          | tangles: writes the code to a file      |
 | C-c '              | edits the block in its own buffer       |
+| C-c C-v n, p       | goes to the next block, the one before  |
+| C-c C-v u          | goes to the block's first line          |
 | C-c C-v g, r       | goes to a block, or a result, by name   |
 | C-c C-v o          | opens the result in a buffer of its own |
 | C-c C-v c          | looks for a misspelled header argument  |
@@ -2336,6 +2366,8 @@ Menu, Settings, Appearance shows a sample that changes as you step:
 | Show scripts and entities | draws ~\alpha~ as α and lowers ~H_{2}O~   |
 | Scripts                   | every _ and ^, or only those in braces    |
 |---------------------------+-------------------------------------------|
+
+The color sheets are grouped by what the colors are for. For example, the mode line and its text are under More app colors.
 
 Menus and buttons keep a fixed size. The last two are for the Document view (~org-pretty-entities~ and ~org-use-sub-superscripts~).
 

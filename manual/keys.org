@@ -104,6 +104,7 @@ Keys that fold, move, copy and create headings. Each works on the subtree under 
 - C-RET :: inserts a heading after the current subtree, from the heading or anywhere in its body. C-c RET does what M-RET does outside a table.
 - C-c C-x C-w, C-c C-x M-w, C-c C-x C-y :: cut, copy or paste a subtree (in a table, cells). A number before the first two takes that many sibling subtrees; before C-y it sets the level. At the start of a heading paste puts the subtree before it, and elsewhere after the subtree the cursor is in.
 - M-RET :: starts a heading: above when the cursor is at the start of a heading, below at its end. In other text the line breaks and the rest becomes the heading.
+- C-c with an arrow, such as C-c RIGHT :: does what S and the arrow do, which helps on a phone's keyboard. C-c C-x with L, R, U or D stands for M-S and an arrow, with l, r or u for M and an arrow, with m for M-RET and with M for M-S-RET.
 - M-S-RET, C-S-RET :: start a TODO heading, the first as M-RET does and the second after the subtree.
 - A line that starts with stars and a space is a heading, also inside a block; there, put a comma before it: ~,* not a heading~. In a source block C-c ' adds the commas and takes them away again.
 - C-c * :: turns an item or a line of text into a heading one level below the heading above, and a heading into text.
@@ -334,7 +335,7 @@ Folding is the same in the Document and Emacs views.
   - In a table it aligns the table and moves to the next field.
   - On any other line of the Emacs view it indents the line like the one above it, or like the text of the list item or block it is in; in a property line it aligns the value, and in an Emacs Lisp source block it indents the code.
 - org-shifttab :: cycles the whole buffer: overview, contents, show all.
-- org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone.
+- org-force-cycle-archived :: ~C-c C-TAB~ folds or unfolds an archived tree, which TAB leaves alone. In the Document view a tap on its arrow does the same.
 - org-indent-mode :: shows deeper headings indented, and hides the leading stars.
 - toggle-truncate-lines :: wraps the long lines of this tab, or cuts them at the edge of the screen. A line that wraps ends in ~\~, and one that is cut in ~$~. With C-u 1 it cuts them, with C-u 0 it wraps them.
 - visual-line-mode :: wraps the long lines of this tab at words; C-a, C-e and C-k then work on the line of the screen, and C-u 2 C-k cuts two of them. A ~\~ stands only where a word is too long for a line. Again turns it off, as M-x toggle-truncate-lines does.
@@ -342,6 +343,8 @@ Folding is the same in the Document and Emacs views.
 - org-toggle-inline-images :: shows or hides the pictures that links to image files stand for.
 - org-mark-ring-push :: ~C-c %~ remembers the cursor's place; the Back arrow or ~C-c &~ returns to it.
 - org-narrow-to-subtree :: ~C-x n s~ shows only the subtree the cursor is in, in both views; the mode line says Narrow.
+- org-narrow-to-element :: ~C-x n e~ shows only the paragraph, list, table or other element at the cursor; in a drawer or a quote, the lines inside it.
+- org-narrow-to-block :: ~C-x n b~ shows only the block the cursor is in.
 - widen :: ~C-x n w~ shows the whole buffer again.
 - org-sparse-tree :: shows only the lines that match a regexp, and the headings above them. With C-u the matches are added to the tree that is showing.
 - org-reveal :: C-c C-r shows what is around the cursor after a sparse tree: its headings, their text and the headings beside them. C-u C-c C-r shows the text above too, and C-u C-u C-c C-r the whole subtree of the heading above.
@@ -366,6 +369,31 @@ Folding is the same in the Document and Emacs views.
 - org-insert-heading-respect-content :: inserts a heading after the current subtree, at the same level.
 - org-insert-todo-heading-respect-content :: ~C-S-RET~ inserts a heading with a TODO keyword after the current subtree.
 - org-meta-return :: inserts a heading, list item or table row at the cursor, as the context asks.
+- org-goto :: C-c C-j lists the headings of the file, and goes to the one you pick.
+- org-up-element :: C-c C-^ goes out to what the element at the cursor is in: from a line of an item to the item, then the list, then the heading. In god-mode, SPC before the ~^~ picks it, as C-c ^ sorts.
+- org-down-element :: C-c C-_ goes in to the first element inside.
+- org-next-link :: C-c C-x C-n goes to the next link. After the last one, the same key again goes on from the top.
+- org-previous-link :: C-c C-x C-p goes to the link before.
+- org-insert-last-stored-link :: C-c M-l puts in the link C-c l stored last, on a line of its own; C-u 2 before it, the last two.
+- org-insert-all-links :: C-c C-M-l puts in every stored link as a list, and forgets them; with C-u it keeps them.
+- org-goto-calendar :: C-c > opens the Calendar at the date the cursor is on; on other text, and with C-u, at today.
+- org-date-from-calendar :: C-c < puts in the date the Calendar was left on. On a timestamp it replaces the date and keeps the time.
+- org-toggle-fixed-width :: C-c : puts a colon and a space before the line, or before each selected line, so it is shown as it is typed; again takes them off.
+- org-list-make-subtree :: C-c C-* turns the whole list into headings; an open checkbox becomes TODO and a ticked one DONE. In god-mode, SPC before the ~*~ picks it.
+- org-toggle-ordered-property :: C-c C-x o gives the heading the property ORDERED, or takes it off: its subtasks are then to be done one after the other. Open subtasks block finishing, in Settings, makes it count.
+- org-set-property-and-value :: C-c C-x P sets a property typed with its value, as in ~Size: big~; with C-u it sets the last one again.
+- org-copy-visible :: C-c C-x v copies the selected text as it shows, without what is folded away.
+- org-toggle-pretty-entities :: C-c C-x \ shows an entity such as ~\alpha~ as its character in this file, or as it is typed.
+- org-dynamic-block-insert-dblock :: C-c C-x x asks for the kind of block and puts it in; ~clocktable~ is the one there is.
+- org-refile-reverse :: C-c C-M-w refiles, and the heading goes first under the target instead of last, or last when Settings puts it first.
+- outline-demote :: C-c C-> moves the heading the cursor is under a level down, with its subtree.
+- outline-promote :: C-c C-< moves it a level up.
+- org-shiftcontrolup :: C-S-<up> on a time of a clock line moves both times by the same amount, so the clocked time stays.
+- org-shiftcontroldown :: C-S-<down> moves both back.
+- org-increase-number-at-point :: C-M-S-<right> adds one to the number at the cursor, and C-u 5 before it, five.
+- org-decrease-number-at-point :: C-M-S-<left> takes one off.
+- org-next-block :: C-c M-f goes to the next block of any kind: a quote, an example, source code.
+- org-previous-block :: C-c M-b goes to the block before.
 - org-next-visible-heading :: ~C-c C-n~ moves to the next heading that is showing; past the last one it goes to the end of the buffer.
 - org-previous-visible-heading :: ~C-c C-p~ moves to the previous heading that is showing.
 - org-forward-heading-same-level :: ~C-c C-f~ moves to the next heading with the same parent; with none, the cursor goes to the start of its own heading and nothing is said.
@@ -449,6 +477,10 @@ Source blocks run in the Emacs view; each run first asks, unless Settings, Emacs
 - org-babel-remove-result-one-or-many :: removes the results of the block at the cursor; with a prefix argument, of every block.
 - org-babel-expand-src-block :: shows the code the block at the cursor would run, in a buffer of its own.
 - org-babel-demarcate-block :: splits the block at the cursor in two, or makes a new block (around the selected lines, if any).
+- org-babel-next-src-block :: C-c C-v n goes to the next source block; a number before it, as in C-u 3, that many blocks on.
+- org-babel-previous-src-block :: C-c C-v p goes to the source block before.
+- org-babel-mark-block :: C-c C-v C-M-h selects the code of the block.
+- org-babel-goto-src-block-head :: C-c C-v u goes to the first line of the block at the cursor.
 - org-babel-goto-named-src-block :: goes to the source block of a name you type.
 - org-babel-goto-named-result :: goes to the results of the block of a name you type.
 - org-babel-check-src-block :: says whether a header argument of the block at the cursor looks misspelled.
@@ -500,7 +532,7 @@ Commands for a table act on the table at the cursor. In the Document view, tap a
 - org-table-edit-field :: opens the text of the field in a box (C-c `); Save writes it and Cancel leaves it. In god-mode on a table cell of the Document view, god-mode is back on afterward.
 - org-columns-file :: the column view of the whole file, as C-u C-c C-x C-c opens it.
 - org-table-field-info :: shows the coordinates of the field, such as @2$3, and its formula if it has one.
-- org-table-toggle-column-width :: C-c TAB narrows the column of the cursor to the width its ~<N>~ cookie says, or to one character without one, and widens it again; the text of the fields stays. On a heading it shows the headings one level down.
+- org-table-toggle-column-width :: C-c TAB shrinks the column of the cursor to the width its ~<N>~ cookie says, or to one character without one, and expands it again; the text of the fields stays. On a heading it shows the headings one level down.
 - org-table-copy-down :: copies the field above into this one and moves down, adding one to a number.
 - org-table-next-row :: moves to the same column of the next row, adding a row at the end.
 - org-plot/gnuplot :: draws the table as a plot in the Document view.

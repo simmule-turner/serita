@@ -125,6 +125,14 @@ export function shrunkRanges(text, line, columns) {
   }
   return out;
 }
+/** The shrunk columns (0-based) after a command on column j of n that moves columns about, so each stays with its own text. */
+export function movedColumns(cols, what, j, n) {
+  const to = {
+    'column-left': (k) => (k >= j ? k + 1 : k), 'column-right': (k) => (k > j ? k + 1 : k), 'column-delete': (k) => (k === j ? -1 : k > j ? k - 1 : k),
+    'column-back': (k) => (j === 0 ? k : k === j ? j - 1 : k === j - 1 ? j : k), 'column-on': (k) => (j === n - 1 ? k : k === j ? j + 1 : k === j + 1 ? j : k),
+  }[what];
+  return to ? new Set([...cols].map(to).filter((k) => k >= 0)) : cols;
+}
 /** The column at a place of a table (0-based), or -1 outside its fields; the columns that have a width cookie; and how many there are. */
 export function columnsAt(text, line, col) {
   const t = load(text, line);

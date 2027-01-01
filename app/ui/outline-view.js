@@ -194,17 +194,18 @@ function titleOf(line, hd, node, on, radios) {
   return h('span', { class: 'title', onclick: (e) => { if (!e.target.closest('[role=link]')) on.actions(line); } }, ...row); // a text button's click reaches here too
 }
 
-/** A table as a grid. A tap on a cell goes to `on.cell(line, column)`; a width cookie shortens what the grid shows, not the text. */
+/** A table as a grid. A tap on a cell goes to `on.cell(line, column)`, and one on a column that shows only … to `on.expand`; a width cookie shortens what the grid shows, not the text. */
 function drawTable(v, on, tables, pad) {
-  const clip = (c, j) => (!tables?.wrap && v.limit[j] !== null && [...c].length > v.limit[j] ? `${[...c].slice(0, Math.max(0, v.limit[j] - 1)).join('')}…` : c);
+  const shut = tables?.shrunk?.(v.rows[0].line) ?? new Set(); // C-c TAB: a column cut to its width cookie, or to a … without one
+  const clip = (c, j) => (shut.has(j) ? (v.limit[j] === null ? '…' : [...c].length > v.limit[j] ? `${[...c].slice(0, v.limit[j]).join('')}…` : c) : !tables?.wrap && v.limit[j] !== null && [...c].length > v.limit[j] ? `${[...c].slice(0, Math.max(0, v.limit[j] - 1)).join('')}…` : c);
   const trs = v.rows.map((r, i) => {
     if (r.rule && tables?.numbers) return h('tr', { class: 'rule nums' }, h('td', { class: 'num' }, `I*${v.rows.slice(0, i + 1).filter((x) => x.rule).length}`), ...Array.from({ length: v.n }, (_, j) => h('td', { class: 'num' }, `$${j + 1}`)));
     if (r.rule) return h('tr', { class: 'rule' }, h('td', { colspan: String(Math.max(1, v.n)) }));
     const no = v.rows.slice(0, i + 1).filter((x) => !x.rule).length;
     return h('tr', { 'data-line': String(r.line), class: r.cookies ? 'cookies' : v.rows.slice(i + 1).some((x) => x.rule) && !v.rows.slice(0, i).some((x) => x.rule) ? 'head' : '' },
       tables?.numbers ? h('td', { class: 'num' }, String(no)) : null,
-      ...r.cells.map((c, j) => h('td', { class: v.align[j] === 'r' ? 'r' : v.align[j] === 'c' ? 'c' : '', style: tables?.wrap && v.limit[j] !== null ? `max-width: ${v.limit[j] + 2}ch` : undefined },
-        h('button', { class: /^:?=/.test(c) ? 'cell formula' : 'cell', 'aria-label': `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => on.cell(r.line, j) }, (clip(c, j) === c && /[*/_+=~]/.test(c) ? inlineNodes(c, null) : clip(c, j)) || ' '))));
+      ...r.cells.map((c, j) => h('td', { class: `${v.align[j] === 'r' ? 'r' : v.align[j] === 'c' ? 'c' : ''}${shut.has(j) ? ' shut' : ''}`.trim(), style: tables?.wrap && !shut.has(j) && v.limit[j] !== null ? `max-width: ${v.limit[j] + 2}ch` : undefined },
+        h('button', { class: /^:?=/.test(c) ? 'cell formula' : 'cell', 'aria-label': shut.has(j) && v.limit[j] === null ? `Expand column ${j + 1}` : `Cell ${j + 1}, ${c || 'empty'}`, onclick: () => (shut.has(j) && v.limit[j] === null && on.expand ? on.expand : on.cell)(r.line, j) }, (clip(c, j) === c && /[*/_+=~]/.test(c) ? inlineNodes(c, null) : clip(c, j)) || ' '))));
   });
   return h('div', { class: `ol-table${tables?.wrap ? ' wrap' : ''}${tables?.zebra ? ' zebra' : ''}`, style: [pad ? `padding-left: ${pad}` : '', tables && tables.fraction < 1 ? `max-width: ${Math.round(tables.fraction * 100)}%` : ''].filter(Boolean).join(';') || undefined }, h('table', {}, h('tbody', {}, ...trs)));
 }

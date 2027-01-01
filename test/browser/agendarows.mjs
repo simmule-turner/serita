@@ -22,7 +22,7 @@ DEADLINE: <${iso}>
 %%(diary-date ${d.getMonth() + 1} ${d.getDate()} ${d.getFullYear()}) 15:49 Winter Solstice (EST)
 `;
 await page.goto(`${base}/`); await page.waitForSelector('.tab.current');
-await page.evaluate((t) => new Promise((done) => { localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:ag.org")', 'org-agenda-span': "'day" })); const q = indexedDB.open('serita-local', 1); q.onsuccess = () => { const x = q.result.transaction('files', 'readwrite'); x.objectStore('files').put({ text: t, version: 'v1' }, 'ag.org'); x.oncomplete = () => { q.result.close(); done(); }; }; }), text);
+await page.evaluate((t) => new Promise((done) => { localStorage.setItem('serita.settings', JSON.stringify({ 'view.mode': 'text', 'org-agenda-files': '("local:ag.org")', 'org-agenda-span': "'day", 'diary-show-holidays-flag': 'nil' })); const q = indexedDB.open('serita-local', 1); q.onsuccess = () => { const x = q.result.transaction('files', 'readwrite'); x.objectStore('files').put({ text: t, version: 'v1' }, 'ag.org'); x.oncomplete = () => { q.result.close(); done(); }; }; }), text);
 await page.reload(); await page.waitForSelector('.tab.current');
 const sheet = page.locator('.sheet').last();
 /** Every row: its texts and boxes. */

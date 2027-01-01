@@ -75,7 +75,7 @@ await page.waitForFunction(() => /Older revision/.test(document.querySelector('#
 ok((await rows().count()) === 4, `the older revision is a list of the four commits: ${await rows().count()}`);
 await page.waitForFunction(() => /\+3\s*−1/.test(document.querySelector('#layer .sheet .item.rev')?.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
 const first = await rows().first().innerText();
-ok(/Dec \d+, \d\d:\d\d/.test(first) && /\+3\s*−1/.test(first) && /ago|today|yesterday/.test(first) && /^0{7}/m.test(first), `a row has the date and time, the changed lines, the age and the id: ${JSON.stringify(first)}`);
+ok(/Dec \d+(?: \d{4})?, \d\d:\d\d/.test(first) && /\+3\s*−1/.test(first) && /ago|today|yesterday/.test(first) && /^0{7}/m.test(first), `a row has the date and time, the changed lines, the age and the id: ${JSON.stringify(first)}`);
 ok(await rows().first().evaluate((e) => e.classList.contains('chosen')), 'the newest commit is the marked default');
 ok(!/Update a.org/.test(first), 'the message Serita writes itself is not repeated');
 await rows().nth(3).click();
