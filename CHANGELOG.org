@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.139
+Headings in the Document view are tidier. The arrow, the TODO state, the tags and the grip now stay on the first line, a long title goes around its tags, and the row grows down. Many tags stack at the right instead of pushing the title away, and in a deep heading on a narrow phone they go under it. The … of a folded heading stands above its grip, so folding no longer makes a row higher.
+Verified: with the unit tests and the browser tests of the Document view.
+
 * 0.17.138
 Most of the Org keys that were missing now work: to the next link or block, in and out of an element, narrowing to one, stored links, the Calendar and back with a date, a list as headings, copying what shows, and moving both times of a clock. C-c TAB shrinks a table column in the Document view too, and typing in a shrunk column opens it, as in Emacs. Plot and recalculate are on the first page of a table cell's buttons. The arrow of an archived heading opens it in the Document view, and the mode line has its own colors in Settings.
 Verified: with the answers of Emacs 30.1 to 2,418 cases, the unit tests and the browser tests of the changed areas.

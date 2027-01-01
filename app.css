@@ -151,21 +151,32 @@ html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 main:has(#infopane:not([hidden])) #extra { bottom: 70px; }
 main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* Info has a Back of its own */
 #backnote { position: absolute; left: 10px; bottom: 56px; z-index: 6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); font-size: 13px; }
-.ol-head { font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); display: flex; align-items: center; gap: 0; --hh: calc(var(--fs, 16px) * 1.5 + 17px); min-height: calc(var(--hh) + 4px); padding: 0; border-bottom: 1px solid var(--line); }
+.ol-head { font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); display: flex; align-items: flex-start; gap: 0; --hh: calc(var(--fs, 16px) * 1.5 + 17px); min-height: calc(var(--hh) + 4px); padding: 2px 0 1px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .ol-head button { min-height: var(--hh); border: 0; background: transparent; padding: 0 6px; }
-.ol-head .chev { width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
+.ol-head .chev { line-height: 1; width: 36px; flex: none; margin-right: -13px; padding: 0; font-size: 20px; color: var(--muted); }
 .ol-head .gap { flex: none; white-space: pre; pointer-events: none; }
-.ol-head .title { display: block; flex: 1; padding-left: 0; justify-content: flex-start; text-align: left; font-weight: 600; color: var(--heading); min-width: 0; overflow-wrap: anywhere; }
-.ol-head span.title { min-height: var(--hh); padding: 8px 6px 8px 0; box-sizing: border-box; cursor: pointer; }
+.ol-head .title { display: block; padding: 8.5px 0; text-align: left; font-weight: 600; color: var(--heading); overflow-wrap: anywhere; cursor: pointer; }
 .ol-head .tpart { min-height: 0; padding: 0; display: inline; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.ol-head .st { min-height: 2.05em; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
+.ol-head .st { margin-top: calc((var(--hh) - 2.05em) / 2); min-height: 2.05em; padding: 0 6px; margin-right: 6px; border: 1px solid; border-radius: 8px; font-size: 0.65em; }
 .ol-head .st.todo { color: var(--todo); }
 .ol-head .st.done { color: var(--done); }
-.ol-head .htext { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; flex: 1; min-width: 0; }
-.ol-head .htext .title { flex: 1 1 auto; }
-.ol-head .htext .tags { max-width: 100%; overflow-wrap: anywhere; text-align: right; }
+/* The arrow, the TODO state, the tags and the grip are on the first line of the title, and the row grows down. The tags take at most half of the width, one row of them under the other. */
+.ol-head .htext { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+.ol-head .hflow { display: flow-root; }
+.ol-head .hflow .tags { float: right; box-sizing: border-box; max-width: 50%; margin: calc((var(--hh) - 1.5em - 2px) / 2) 0 8.5px; padding-left: 8px; shape-outside: padding-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+/* too narrow for both, as in a deep heading on a phone: the tags go under the title when they do not fit beside it */
+@container (max-width: 14em) {
+  .ol-head .hflow { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .ol-head .hflow .title { flex: 1 1 auto; }
+  .ol-head .hflow .tags + .title { padding-bottom: 2px; }
+  .ol-head .hflow .tags { order: 1; max-width: 100%; margin-left: auto; }
+}
 .ol-head .tags { color: var(--tag); font-size: 0.8em; }
 .ol-head .dots { color: var(--muted); font-size: 0.8em; }
+.ol-head .grip { flex-direction: column; position: relative; width: 37.5px; padding-right: 6.5px; box-sizing: border-box; } /* as far from a tag as the arrow is from the title */
+.ol-head .grip::before { content: ''; position: absolute; inset: 0 0 0 -6.5px; } /* 44px to touch */
+.ol-head .grip span { line-height: 1; }
+.ol-head .grip .dots { font-size: 15px; height: min(9px, calc(var(--hh) - 20px)); line-height: 2px; }
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 16px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line.li .ichev { top: 4px; }
 .ol-line.li { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; padding-bottom: 4px; }
@@ -184,7 +195,7 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .cookie .bar { display: inline-block; width: 44px; height: 6px; margin-right: 6px; border-radius: 3px; background: var(--line); overflow: hidden; vertical-align: middle; }
 .cookie .bar i { display: block; height: 100%; background: var(--done); }
 .ol-head .pri { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid; border-radius: 6px; font-size: 0.7em; line-height: 1.5; vertical-align: 1px; color: var(--todo); }
-.ol-head .tag { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bar); }
+.ol-head .tag { min-width: 0; overflow-wrap: anywhere; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bar); }
 .sheet textarea { width: 100%; min-height: 140px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); resize: vertical; }
 .sheet .plot { color: var(--fg); }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 16px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -606,7 +617,7 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 
 /* Dragging a heading by its grip */
 #outline { position: relative; }
-.ol-head .grip { flex: none; width: 44px; min-height: var(--hh); display: flex; align-items: center; justify-content: center; margin-left: auto; color: var(--muted); font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.ol-head .grip { flex: none; min-height: var(--hh); display: flex; align-items: center; justify-content: center; margin-left: auto; color: var(--muted); font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .ol-head.drag-src { opacity: 0.4; }
 #outline.dragging { user-select: none; -webkit-user-select: none; }
 .drop-line { position: absolute; left: 0; right: 0; height: 3px; box-sizing: border-box; background: var(--accent) content-box; pointer-events: none; z-index: 3; }
@@ -650,7 +661,7 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 .cphoto { max-width: 100%; max-height: 40vh; object-fit: contain; align-self: center; border-radius: 6px; }
 .cbody { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; font: inherit; }
 .sheet .sample { background: var(--bar); border-radius: 8px; padding: 6px 8px; overflow: hidden; }
-.sheet .sample .ol-head { min-height: 0; border-bottom: 0; }
+.sheet .sample .ol-head { min-height: 0; padding: 0; border-bottom: 0; }
 .sheet .sample .ol-head span.title { min-height: 0; padding: 0; cursor: default; }
 .sheet .sample .ol-line { padding: 0; }
 .sheet .sample .ol-table { padding: 0; border-bottom: 0; }

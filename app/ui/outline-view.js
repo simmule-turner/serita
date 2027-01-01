@@ -113,16 +113,17 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       return;
     }
     if (hd) {
+      const folded = dots.has(line) ? h('span', { class: 'dots' }, '…') : null; // over the grip, where it takes no room from the title; beside the title when there is no grip
       const hasContent = hd.end > hd.line + 1;
       const isDone = hd.todo !== null && todo.done.includes(hd.todo);
       rows.push(h('div', { class: 'ol-head', 'data-line': String(line), style: `padding-left: calc(var(--ind) * ${hd.level - 1})` },
         h('button', { class: 'chev', 'aria-label': folds[line] ? 'Show' : 'Hide', onclick: () => on.cycle(line) }, hasContent ? (folds[line] ? '▸' : '▾') : ''),
         h('span', { class: 'gap' }, '  '),
         hd.todo === null ? null : h('button', { class: `st ${isDone ? 'done' : 'todo'}`, onclick: () => on.todo(line) }, hd.todo),
-        h('span', { class: 'htext' }, titleOf(line, hd, node, on, radios), // the tags go under the title when both do not fit on a line
+        h('span', { class: 'htext' }, h('span', { class: 'hflow' }, // the tags are on the first line at the right, and the title wraps around them; where there is too little room to share they go under it (app.css)
           hd.tags.length ? h('span', { class: 'tags' }, ...hd.tags.map((t) => h('span', { class: 'tag' }, t))) : null,
-          dots.has(line) ? h('span', { class: 'dots' }, '…') : null),
-        on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, '⠿') : null));
+          titleOf(line, hd, node, on, radios), on.drag ? null : folded)),
+        on.drag ? h('span', { class: 'grip', role: 'button', 'aria-label': 'Drag to move' }, folded, h('span', {}, '⠿')) : null));
       return;
     }
     const raw = node.line.text;
@@ -169,10 +170,13 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
  */
 function titleOf(line, hd, node, on, radios) {
   const lead = hd.priority ? h('span', { class: 'pri', 'aria-label': `Priority ${hd.priority}` }, String(hd.priority)) : null;
-  if (!on.link) return h('button', { class: 'title', onclick: () => on.actions(line) }, lead, ...dress([hd.title]));
+  // text wraps around the tags only when it is not in a button element, so these are spans that act as buttons
+  const asButton = { role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); on.actions(line); } } };
+  const whole = (...body) => h('span', { class: 'title', ...asButton, onclick: () => on.actions(line) }, lead, ...body);
+  if (!on.link) return whole(...dress([hd.title]));
   const pieces = inlineNodes(hd.title, (c) => on.link(line, c), Math.max(0, node.line.text.indexOf(hd.title, hd.level)), undefined, radios, [], on.image ? (o) => on.image(line, o) : null);
   const isLink = (n) => n instanceof Element && n.getAttribute('role') === 'link';
-  if (!pieces.some(isLink)) return h('button', { class: 'title', onclick: () => on.actions(line) }, lead, ...dress(pieces));
+  if (!pieces.some(isLink)) return whole(...dress(pieces));
   const row = [];
   let run = lead === null ? [] : [lead];
   // a space at the edge of a button is dropped by the browser, so the spaces around a run of text stay outside its button
@@ -184,7 +188,7 @@ function titleOf(line, hd, node, on, radios) {
       if (after) run[run.length - 1] = run.at(-1).slice(0, run.at(-1).length - after.length);
       const body = run.filter((x) => x !== '');
       if (before) row.push(before);
-      if (body.length > 0) row.push(h('button', { class: 'tpart' }, ...body));
+      if (body.length > 0) row.push(h('span', { class: 'tpart', ...asButton }, ...body));
       if (after) row.push(after);
     }
     run = [];

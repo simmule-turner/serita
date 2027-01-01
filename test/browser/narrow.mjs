@@ -23,9 +23,9 @@ await page.click('#btn-view'); await sheet.getByRole('button', { name: /^Documen
 const cut = (which) => page.evaluate((w) => [...[...document.querySelectorAll('.sheet')].pop().querySelectorAll(w)].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), which);
 const lines = (loc) => loc.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((q) => Math.round(q.bottom / 6))).size; });
 
-const heads = await page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((h) => { const t = h.querySelector('.title').getBoundingClientRect(), g = h.querySelector('.tags').getBoundingClientRect(); return { width: t.width, under: g.top >= t.bottom - 1, beside: g.left >= t.right - 1 && g.top < t.bottom, right: g.right <= innerWidth }; }));
-ok(heads[0].width > 190 && heads[0].under && heads[0].right, `long tags go under the title, which keeps its width (${Math.round(heads[0].width)}px)`);
-ok(heads[1].beside, 'tags that fit stay beside the title');
+const heads = await page.evaluate(() => [...document.querySelectorAll('.ol-head')].map((h) => { const r = document.createRange(); r.selectNodeContents(h.querySelector('.title')); const ls = [...r.getClientRects()], g = [...h.querySelectorAll('.tag')].map((t) => t.getBoundingClientRect()); return { level: g[0].top < ls[0].bottom && ls[0].top < g[0].bottom, apart: g.every((t) => ls.every((l) => l.right <= t.left || l.bottom <= t.top + 1 || l.top >= t.bottom - 1)), width: Math.max(...ls.map((l) => l.width)) }; }));
+ok(heads[0].level && heads[0].apart && heads[0].width > 90, `long tags are on the first line, and the title goes around them (${Math.round(heads[0].width)}px)`);
+ok(heads[1].level && heads[1].apart, 'tags that fit stay beside the title');
 
 await page.locator('.ol-head .title', { hasText: 'quarterly' }).click(); await sheet.locator('.chips.set').waitFor();
 const chips = await sheet.locator('.chips.set .chip').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent, y: Math.round(b.top), h: Math.round(b.height), w: b.width }; }));

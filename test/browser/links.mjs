@@ -111,8 +111,8 @@ await page.click('#btn-view'); await btn('Emacs').click();
 await at('* Read [[https://orgmode.org/][the guide]] today\n', 1);
 await page.click('#btn-view'); await btn('Document').click();
 ok((await page.locator('#outline .ol-head button .ol-link').count()) === 0 && (await page.locator('#outline .ol-head .title .ol-link').count()) === 1, 'the link in a heading sits beside the text buttons, not inside a button');
-ok((await page.locator('#outline .ol-head .title button.tpart').allTextContents()).join('|') === 'Read|today', 'the text on each side of the link is its own button');
-await page.locator('#outline .ol-head .title button.tpart', { hasText: 'today' }).click();
+ok((await page.locator('#outline .ol-head .title .tpart[role=button]').allTextContents()).join('|') === 'Read|today', 'the text on each side of the link is its own button');
+await page.locator('#outline .ol-head .title .tpart[role=button]', { hasText: 'today' }).click();
 ok((await page.locator('.sheet').count()) === 1, 'a tap on the text opens the heading actions');
 await page.keyboard.press('Escape'); await page.locator('.sheet').getByRole('button', { name: /Close|×/ }).first().click().catch(() => {});
 
