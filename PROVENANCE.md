@@ -1153,3 +1153,8 @@ A separate repository holds questions (case files written by us) and results rec
 - Four keys in each row of the panels under the Calendar and the agenda, with k in place of M-x in the agenda: `core/calendar-keys.js`, `core/agenda-keys.js`, `test/browser/keypad.mjs`: our own design; the keys are Emacs's.
 - The handle of the agenda's keys above both rows of buttons: `app/main.js`, `app.css`, `test/browser/barspacing.mjs`, `test/browser/keypad.mjs`: our own code and design.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.
+
+### 0.17.137 (the order of the buttons, a new contact in the panel)
+- The order of the buttons of a heading and a table cell, four rows on the first page, and a new contact in the panel under Contacts: `core/sheet-pads.js`, `app/main.js`, `test/browser/contacts.mjs`, `test/browser/firststeps.mjs`, `test/browser/sheetpads.mjs`, `test/browser/sheets.mjs`, `test/browser/views.mjs`, `README.org`, `manual/keys.org`, `examples/editing.org`, `examples/outline.org`; `core/manuals.js` is built from the manual: our own design and text.
+- A recorded answer that holds the current year is compared with this year: `test/tblfm.test.js`: our own test.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`.

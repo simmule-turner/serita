@@ -47,7 +47,7 @@ await page.waitForTimeout(300);
 const text = async () => page.evaluate(() => document.getElementById('editor').value);
 await page.evaluate(() => {});
 ok(await page.locator('.sheet.agenda').count() === 1, 'saving returns to the list');
-await page.locator('.sheet.agenda button', { hasText: '+ New' }).click();
+await page.locator('.sheet.agenda .grab').click(); await page.locator('.sheet.agenda').getByRole('button', { name: 'New contact' }).click();
 await sheet.last().getByLabel('Name', { exact: true }).fill('Eve Adams');
 await sheet.last().getByLabel('Email', { exact: true }).fill('eve@x.org');
 await btn('Save').click();

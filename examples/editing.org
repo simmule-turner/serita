@@ -10,8 +10,8 @@ By touch, in the Document view, on headings and lists of your own (~first-steps.
 |------------------------------+---------------------------------------------|
 | To                           | Tap                                         |
 |------------------------------+---------------------------------------------|
-| promote or demote a subtree  | the title, the dots, then promote or demote |
-| move a subtree               | the title, the dots, then move up           |
+| promote or demote a subtree  | the heading's title, then promote or demote |
+| move a subtree               | the heading's title, then move up           |
 | tick a checkbox              | the box                                     |
 | sort a list                  | an item's text, sort, then Alphabetically   |
 | make an item a child         | an item's text, then indent                 |

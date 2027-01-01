@@ -64,18 +64,16 @@ await sheet.getByRole('button', { name: 'OK', exact: true }).click();
 ok((await page.locator('.ol-head .title').allTextContents()).includes('Fresh') && (await page.locator('#editor').isHidden()), 'Insert heading below adds a heading from the popup, without leaving the Document view');
 
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-await sheet.locator('.dots').click();
 await btn(/^Cut$/).click();
 ok(!(await page.locator('.ol-head .title').allTextContents()).includes('Fresh'), 'Cut subtree in the heading sheet removes the heading');
 await page.locator('.ol-head .title').first().click();
-await sheet.locator('.dots').click();
 ok(await btn(/^Paste after/).isEnabled() && (await sheet.locator('.note').innerText()).includes('Paste adds Fresh'), 'Paste subtree after can be used once something is cut, and the sheet says what it adds');
 await btn(/^Paste after/).click();
 ok((await page.locator('.ol-head .title').allTextContents())[1] === 'Fresh', 'Paste subtree after puts it after the heading');
 
 // The heading actions are chips for what is set, then rows of buttons; Edit entry edits the text under the heading
 await page.locator('.ol-head .title', { hasText: 'Fresh' }).click();
-ok((await page.locator('.sheet .note').innerText()).startsWith('1 heading') && await page.locator('.sheet .keypad .keys').count() === 3, 'the heading actions are rows of buttons under the size of the subtree, with the values that are set as chips above');
+ok((await page.locator('.sheet .note').innerText()).startsWith('1 heading') && await page.locator('.sheet .keypad .keys').count() === 4, 'the heading actions are rows of buttons under the size of the subtree, with the values that are set as chips above');
 await btn('Edit entry').click();
 await page.locator('.sheet textarea').fill('first\nsecond');
 await sheet.getByRole('button', { name: 'Save', exact: true }).click();
@@ -250,7 +248,6 @@ ok((await value()) === '* T\n| Item | Qty |\n|---+---|\n| Cake | 2 |\n', 'Delete
 await page.fill('#editor', '* T\n| Item | Qty |\n|---+---|\n| pear | 3 |\n| Apple | 12 |\n| fig | 1 |\n| apple | 2 |\n');
 await view('Document');
 await page.locator('.ol-table td button.cell', { hasText: 'pear' }).click();
-await sheet.locator('.dots').click();
 await btn('Sort').click();
 await sheet.locator('.item', { hasText: /^With a function$/ }).click();
 ok((await sheet.textContent()).includes('ignore case'), 'Sort, With a function lists the key functions and what each does');

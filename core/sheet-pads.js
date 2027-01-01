@@ -7,14 +7,14 @@ const PEN = '✎';
 const k = (key, label, name, value, more = {}) => ({ key, label, name, value, ...(key === PEN || key.startsWith('M-x') ? { tap: true } : {}), ...more });
 
 export const HEADING_PAD = Object.freeze([[
-  [k(PEN, 'title', 'Edit title', 'edit'), k(PEN, 'entry', 'Edit entry', 'body'), k('C-c C-z', 'note', 'Add note', 'note'), k('C-c C-a', 'attach…', 'Attach…', 'attach-menu')],
-  [k('C-RET', 'heading', 'Heading below', 'insert'), k('C-S-RET', 'TODO', 'TODO heading', 'insert-todo'), k('C-c *', '↔ text', 'Heading ↔ text', 'heading-text'), k('C-c C-x p', 'property', 'Property', 'property')],
-  [k('C-c C-x C-i', 'clock in', 'Clock in', 'clock-in'), k('C-c C-x C-o', 'clock out', 'Clock out', 'clock-out'), k('C-c C-x C-q', 'cancel', 'Cancel clock', 'clock-cancel'), k('C-c .', 'timestamp', 'Timestamp', 'timestamp')],
-], [
+  [k(PEN, 'title', 'Edit title', 'edit'), k(PEN, 'entry', 'Edit entry', 'body'), k('C-c C-z', 'note', 'Add note', 'note'), k('C-c .', 'timestamp', 'Timestamp', 'timestamp')],
   [k('M-S-<left>', 'promote', 'Promote', 'promote-subtree'), k('M-S-<right>', 'demote', 'Demote', 'demote-subtree'), k('M-<up>', 'move up', 'Move up', 'move-up'), k('M-<down>', 'move down', 'Move down', 'move-down')],
-  [k('C-c C-x C-w', 'cut', 'Cut', 'cut-subtree'), k('C-c C-x M-w', 'copy', 'Copy', 'copy-subtree'), k('C-c C-x C-y', 'paste', 'Paste after', 'paste-after'), k('C-c C-w', 'refile', 'Refile', 'refile')],
-  [k('C-c C-x C-a', 'archive', 'Archive', 'archive'), k('C-c C-x A', 'to sibling', 'To sibling', 'archive-sibling'), k('C-c C-x a', 'ARCHIVE', 'ARCHIVE tag', 'archive-tag'), k('C-c M-w', 'refile copy', 'Refile copy', 'refile-copy')],
-  [k('C-c C-a a', 'attach file', 'Attach a file', 'attach-file', { tap: true }), k('C-c C-a f', 'folder', 'Folder', 'attach-folder', { tap: true })],
+  [k('C-c C-x C-w', 'cut', 'Cut', 'cut-subtree'), k('C-c C-x M-w', 'copy', 'Copy', 'copy-subtree'), k('C-c C-x C-y', 'paste', 'Paste after', 'paste-after'), k('C-c C-x C-q', 'cancel clock', 'Cancel clock', 'clock-cancel')],
+  [k('C-RET', 'heading', 'Heading below', 'insert'), k('C-S-RET', 'TODO', 'TODO heading', 'insert-todo'), k('C-c C-x C-i', 'clock in', 'Clock in', 'clock-in'), k('C-c C-x C-o', 'clock out', 'Clock out', 'clock-out')],
+], [
+  [k('C-c C-w', 'refile', 'Refile', 'refile'), k('C-c C-a', 'attach…', 'Attach…', 'attach-menu'), k('C-c C-a a', 'attach file', 'Attach a file', 'attach-file', { tap: true }), k('C-c C-a f', 'folder', 'Folder', 'attach-folder', { tap: true })],
+  [k('C-c M-w', 'refile copy', 'Refile copy', 'refile-copy'), k('C-c C-x C-a', 'archive', 'Archive', 'archive'), k('C-c C-x A', 'to sibling', 'To sibling', 'archive-sibling'), k('C-c C-x a', 'ARCHIVE', 'ARCHIVE tag', 'archive-tag')],
+  [k('C-c *', '↔ text', 'Heading ↔ text', 'heading-text'), k('C-c C-x p', 'property', 'Property', 'property')],
 ]]);
 
 export const itemPad = (cookie) => [[
@@ -28,8 +28,8 @@ export const cellPad = ({ formulas = null, debug = false } = {}) => [[
   [k(PEN, 'edit', 'Edit cell', 'edit'), k('C-c SPC', 'blank', 'Blank field', 'blank'), k('S-RET', 'copy down', 'Copy down', 'copy-down'), k('C-c ?', 'field info', 'Field info', 'field-info')],
   [k('M-S-<down>', '+ row', 'Insert row above', 'row-above'), k('M-S-<up>', '− row', 'Delete row', 'row-delete'), k('M-S-<right>', '+ column', 'Insert column left', 'column-left'), k('M-S-<left>', '− column', 'Delete column', 'column-delete')],
   [k('M-<up>', 'row up', 'Move row up', 'row-up'), k('M-<down>', 'row down', 'Move row down', 'row-down'), k('M-<left>', '‹ column', 'Move column left', 'column-back'), k('M-<right>', 'column ›', 'Move column right', 'column-on')],
-], [
   [k('C-c C-x M-w', 'copy cells', 'Copy cells', 'copy-cells'), k('C-c C-x C-w', 'cut cells', 'Cut cells', 'cut-cells'), k('C-c C-x C-y', 'paste cells', 'Paste cells', 'paste-cells'), k('C-c ^', 'sort…', 'Sort', 'sort')],
+], [
   [k('C-c *', 'recalculate…', 'Recalculate', 'recalculate'), k('C-c +', 'sum', 'Sum column', 'sum'), k("C-c '", formulas ? `formulas ${formulas}` : 'formulas', 'Formulas', 'formulas'), k('C-c -', 'rule', 'Add rule below', 'rule')],
   [k('C-u M-S-↓', 'row below', 'Insert row below', 'row-below', { tap: true }), k('M-x', 'column right', 'Insert column right', 'column-right'), k('C-#', 'recalc mark', 'Recalc mark', 'mark'), k('C-c {', debug ? 'debug: on' : 'debug: off', 'Debug formulas', 'debug')],
   [k('M-x', 'import text', 'Import text', 'import'), k('M-x', 'export', 'Export', 'export'), k('M-x', 'transpose', 'Transpose', 'transpose'), k('C-c " g', 'plot', 'Plot', 'plot')],
@@ -54,8 +54,8 @@ export const INFO_PAD = Object.freeze([[
 
 /** `entry`: it acts on the highlighted contact or moves to one, so there must be one. */
 export const CONTACT_PAD = Object.freeze([[
-  [{ key: 'p', label: '↑ contact', entry: true }, { key: 'n', label: '↓ contact', entry: true }, { key: 'SPC', label: 'card', entry: true }, { key: 'RET', label: 'heading', entry: true }],
-  [{ key: '/', label: 'search' }, { key: 'g', label: 'refresh' }],
+  [{ key: PEN, label: 'new', name: 'New contact' }, { key: 'p', label: '↑ contact', entry: true }, { key: 'n', label: '↓ contact', entry: true }, { key: 'SPC', label: 'card', entry: true }],
+  [{ key: 'RET', label: 'heading', entry: true }, { key: '/', label: 'search' }, { key: 'g', label: 'refresh' }],
 ]]);
 
 /** The keys of a sheet's buttons as a table for a keymap: { key: value }. */

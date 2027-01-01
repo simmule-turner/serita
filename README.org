@@ -169,13 +169,13 @@ Below are the commands, four to a row, each with its Emacs key; ✎ marks one th
 |------+-----------------------------------------------------|
 | Page | Commands                                            |
 |------+-----------------------------------------------------|
-| 1    | edit the title or the entry, note, attach           |
-|      | a heading or TODO below, heading ↔ text, property   |
-|      | clock in, out, cancel; timestamp                    |
-| 2    | promote, demote, move up or down, the whole subtree |
-|      | cut, copy, paste, refile                            |
-|      | archive: to the file, to a sibling, the tag; copy   |
-|      | attach a file, open its folder                      |
+| 1    | edit the title or the entry, note, timestamp        |
+|      | promote, demote, move up or down, the whole subtree |
+|      | cut, copy, paste; cancel the clock                  |
+|      | a heading or TODO below; clock in, out              |
+| 2    | refile; attach, attach a file, open its folder      |
+|      | refile a copy; archive: to the file, a sibling, tag |
+|      | heading ↔ text, property                            |
 |------+-----------------------------------------------------|
 
 Edit title, Heading below and TODO heading take one line, and Enter accepts it. Edit entry opens everything under the heading up to its first sub-heading: planning line, drawers and body. Three buttons there type at the cursor: a footnote, the timer's value (the first tap starts the timer) and a timestamp. The note screens have the last two.
@@ -190,8 +190,8 @@ The sheets of a table cell, a list item and a source block have the same buttons
 |--------------+------------------------------------------------------|
 | Cell, page 1 | edit, blank, copy down, field info                   |
 |              | insert, delete and move rows and columns             |
-| Cell, page 2 | copy, cut and paste cells, sort                      |
-|              | recalculate, sum, formulas, plot, debug              |
+|              | copy, cut and paste cells, sort                      |
+| Cell, page 2 | recalculate, sum, formulas, plot, debug              |
 |              | import, export, transpose                            |
 | Item         | edit, new item, new checkbox, check                  |
 |              | up, down, in, out, with or without its sublist       |
@@ -557,7 +557,7 @@ C-c C-a (or Commands, ~org-attach~) opens the attachment menu for the heading. A
 | z    | syncs the tag             |
 |------+---------------------------|
 
-With ~o~, a text file opens in the app, a picture or PDF in the browser, and anything else is saved. Moving asks before it deletes the original. The heading sheet has Attach on its first page and Attach a file on its second, and an Attach chip opens the Folder view of a heading tagged ~ATTACH~.
+With ~o~, a text file opens in the app, a picture or PDF in the browser, and anything else is saved. Moving asks before it deletes the original. The heading sheet has the attachments on its second page, and an Attach chip opens the Folder view of a heading tagged ~ATTACH~.
 
 Attachments need the Org file to be on GitHub or WebDAV. The heading's files go in a folder next to it:
 |---------------------+-------------------------------------------------------------|
@@ -1668,7 +1668,7 @@ A tap opens the card, which lists the fields that hold something, then the note 
 | ‹ Contacts                      | goes back to the list         |
 |---------------------------------+-------------------------------|
 
-+ New on the list adds a contact, in the layout set by Export, Contact layout. A photo is a PHOTO, ICON or AVATAR field: a data address, a file next to the contacts file or, with Fetch remote images on, a web address. Settings, Emacs, Contact photos turns photos off.
+Swipe up on the small bar at the bottom of the list, then new, adds a contact, in the layout set by Export, Contact layout. A photo is a PHOTO, ICON or AVATAR field: a data address, a file next to the contacts file or, with Fetch remote images on, a web address. Settings, Emacs, Contact photos turns photos off.
 
 M-x org-contacts opens the list, org-contacts-agenda asks for a name first, and org-contacts-export-as-vcard writes ~contacts.vcf~.
 

@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.137
+The buttons of a heading and a table cell are in a better order, so the second page is needed less. A heading's first page now has four rows, with promote, demote, move, cut, copy and paste ahead of the clock; refile, archive and the attachments share the second. Copy, cut, paste and sort are on a table cell's first page. In Contacts, adding a contact is the first button of the panel that slides up, which leaves only the search above the list and more room for it.
+Verified: with the unit tests and the browser tests of the changed sheets.
+
 * 0.17.136
 The sheets of a heading, list item, table cell and source block are now buttons in rows of four, each with its Emacs key, like those under the Agenda and the Calendar; Info and Contacts have them too. One style everywhere, and the keys are there to learn: typing one does the same as tapping it. The Calendar gains its missing keys for holidays and the diary (h, x, m, u, d, s, and i with a letter), and C-S-right and C-S-left change the set of TODO keywords. Going between the Agenda and the Calendar no longer flashes.
 Verified: with the key tables of Emacs 30.1, the unit tests and the browser tests of the changed areas.

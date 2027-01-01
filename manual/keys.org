@@ -539,7 +539,7 @@ Commands for a table act on the table at the cursor. In the Document view, tap a
 - org-toggle-sticky-agenda :: C-c a * keeps agenda views open, or closes the ones that were kept. A kept view shows at once, as you left it; r makes it again.
 - org-tags-view :: shows the entries whose tags or properties match a query; C-c a ? shows those tagged FLAGGED; C-c a M keeps to TODO entries.
 - org-search-view :: shows the entries whose text matches the words you type; C-c a S keeps to TODO entries.
-- org-contacts :: lists your contacts (View, Contacts): type a name or an Emacs regexp, or ~#tag~, to narrow the list; a tap opens the card, and + New adds a contact. On the card a long note shows four lines with Show more, a tap on a value that opens nothing copies it, and a long press on any value copies it.
+- org-contacts :: lists your contacts (View, Contacts): type a name or an Emacs regexp, or ~#tag~, to narrow the list; a tap opens the card. Swipe up on the small bar at the bottom for its keys, and for new, which adds a contact. On the card a long note shows four lines with Show more, a tap on a value that opens nothing copies it, and a long press on any value copies it.
 - org-contacts-agenda :: asks for a name and lists the contacts that match it.
 - org-contacts-export-as-vcard :: writes the contacts of your contacts files as a vCard file, ~contacts.vcf~.
 - org-agenda-file-to-front :: adds the file to the agenda files, at the front.

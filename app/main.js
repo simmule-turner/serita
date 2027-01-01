@@ -6211,7 +6211,7 @@ async function contactsScreen(query) {
       };
       keysOff = sheetKeys({ onTop: () => sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop(), table: CONTACT_KEYS, map: keymapHere, busy: () => busy, press });
       const list = h('div', { class: 'abody' });
-      const pad = keyPad('contacts', CONTACT_PAD, { press, busy: () => busy, able: (k) => !k.entry || shown.length > 0 });
+      const pad = keyPad('contacts', CONTACT_PAD, { press: (key) => (key === '✎' ? close({ add: true }) : press(key)), busy: () => busy, able: (k) => !k.entry || shown.length > 0 });
       const search = h('input', { class: 'cfind', value: contactState.query, placeholder: 'Name, #tag, email:text', 'aria-label': 'Search contacts', autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off' });
       const draw = () => {
         contactState.query = search.value;
@@ -6229,8 +6229,7 @@ async function contactsScreen(query) {
         if (e.key === 'Enter') { e.preventDefault(); search.blur(); if (shown.length && contactState.row === null) mark(0); } // the search is done: the next keys are for the list
         else if (CONTACT_FIELD_KEYS.includes(chord)) { e.preventDefault(); press(chord); }
       });
-      put(sheet, h('h2', {}, 'Contacts'), h('div', { class: 'abar' }, h('button', { onclick: () => close({ add: true }) }, '+ New')),
-        h('div', { class: 'abar' }, search), list, ...pad.parts);
+      put(sheet, h('h2', {}, 'Contacts'), h('div', { class: 'abar' }, search), list, ...pad.parts);
       draw();
       if (contactState.row !== null) mark(Math.min(contactState.row, shown.length - 1));
     });

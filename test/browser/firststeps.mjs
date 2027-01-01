@@ -73,7 +73,7 @@ await step('todo-states.org: a Before in a tab of its own', async () => {
 await step('editing.org: sort, indent, promote and move on the lists and headings of a file', async () => {
   await page.click('#btn-files'); await tap('New'); await gone(); await page.locator('#editor').waitFor(); // an empty file opens as text
   await page.fill('#editor', '* A\n** B\n** C\n- pear\n- apple\n'); await outline();
-  await title('C'); await sheet.locator('.dots').click(); await tap('Move up'); await title('C'); await sheet.locator('.dots').click(); await tap('Promote'); await page.waitForTimeout(200);
+  await title('C'); await tap('Move up'); await title('C'); await tap('Promote'); await page.waitForTimeout(200);
   await page.locator('.ol-line', { hasText: 'apple' }).click(); await tap('Sort'); await tap('Alphabetically'); await gone();
   const sorted = await has(/^\* C\n- apple\n- pear\n\*\* B$/m);
   await page.locator('.ol-line', { hasText: 'pear' }).click(); await tap('Indent'); return sorted && has(/- apple\n {2}- pear/);

@@ -8,6 +8,8 @@ const cases = JSON.parse(readFileSync(new URL('./fixtures/emacs-tblfm.json', imp
 
 // The answer depends on the moment the oracle ran, so these cases cannot be compared; the rules (now() is a date with a float time, ;N gives an error, ;T a type error) are covered below.
 const TIME_NOW = new Set(['dt-11', 'sy-now-0', 'sy-now-2', 'sy-now-3']);
+// The one answer that holds the year it was recorded in: the year is the current one.
+const wanted = (c) => (c.id === 'lp-09' ? c.text.replace('| 2026 |', `| ${new Date().getUTCFullYear()} |`) : c.text);
 
 for (const c of cases) {
   if (TIME_NOW.has(c.id) || !/^#\+TBLFM:/i.test(c.input.split('\n')[c.line] ?? '')) continue;
@@ -17,7 +19,7 @@ for (const c of cases) {
     const got = recalc(c.input, c.line, { radix: c.radix, digits: c.digits, constants: c.constants ? new Map(Object.entries(c.constants)) : undefined });
     process.env.TZ = was ?? '';
     if (was === undefined) delete process.env.TZ;
-    assert.deepEqual({ text: got.text, failed: !!got.error }, { text: c.text, failed: !!c.error });
+    assert.deepEqual({ text: got.text, failed: !!got.error }, { text: wanted(c), failed: !!c.error });
   });
 }
 
