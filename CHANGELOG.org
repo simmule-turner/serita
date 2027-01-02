@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.143
+A heading's title, an entry or an item opens for editing in one step on a phone. The panel used to appear at the bottom and jump when the keyboard came; now the app keeps the size of the keyboard, and draws the panel above it from the start. On an iPhone the text box was cut off at its lower edge; it now takes the room there is, and is whole. With a keyboard of its own the phone shows the panel at the bottom, as before.
+Verified: with the unit tests and the browser tests of the panels and the keyboard.
+
 * 0.17.142
 The app draws faster, without flashes. After each tap, key or message the browser looked at the whole document again, which a phone showed as slow drawing and flashes, most of all with the keyboard coming up. Now it draws only what changed. In the Agenda, the Calendar and Contacts the panel of buttons stays still when a message comes or goes, and a message of two lines takes the empty edge under it. The Agenda stays where it was scrolled to after an action. The button pressed darkens, and the browser's own tint is off.
 Verified: with the unit tests, the browser tests and two new ones that look at every frame and count what is drawn again.

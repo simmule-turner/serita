@@ -1200,3 +1200,7 @@ A separate repository holds questions (case files written by us) and results rec
 - Tests of it: `test/browser/noflicker.mjs` (new), with the watching in `test/browser/harness.mjs`.
 - A message of more than one line grows over the empty edge of the sheet and does not move it: `app/ui/promptplace.js`, `app.css`, `test/browser/still.mjs`.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.
+
+### 0.17.143 (panels above the keyboard)
+- A sheet with the cursor in its field opens above the phone's keyboard at once, as the size of the keyboard is kept from the time before, and its text box takes the room there is and is not cut off: `app/ui/viewport.js`, `app/main.js`, `app.css`, `test/viewport.test.js`, `test/browser/keyboardrise.mjs` (new); our own design, from a screenshot of an iPhone and the description of Estes.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.

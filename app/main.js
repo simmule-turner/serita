@@ -178,7 +178,7 @@ import { createKeyRouter } from './ui/keyrouter.js';
 import { remapLine } from '../core/linemap.js';
 import { differences, compose, defaultPick } from './storage/conflict.js';
 import { createFieldTarget, createTextTarget, createOutlineTarget, createInfoTarget } from './ui/godtargets.js';
-import { followViewport } from './ui/viewport.js';
+import { followViewport, keyboardSize } from './ui/viewport.js';
 import { partsOfInfo } from '../core/info-file.js';
 import { openIdbKv } from './storage/kv-idb.js';
 import { createManualStore, manualFrom, textOf } from './ui/manual-store.js';
@@ -12893,7 +12893,7 @@ const focusEditor = () => { if (document.activeElement !== editor) editor.focus(
 followViewport(window, (open) => {
   if (open) return;
   godControl.keyboard.closed();
-}, (text) => dlog(text, 'key'));
+}, (text) => dlog(text, 'key'), keyboardSize(localStorage));
 /** A key from the god-mode pad: arrows move, and the others are chords. */
 function pressKey(key, mods) {
     if (describing) { const chord = chordOf({ key, ...mods }); if (chord) describing.type(chord); return; }

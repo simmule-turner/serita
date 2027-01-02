@@ -1,7 +1,7 @@
 // The keyboard callback of followViewport: told once when the on-screen keyboard opens and once when it is put away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followViewport } from '../app/ui/viewport.js';
+import { followViewport, keyboardSize } from '../app/ui/viewport.js';
 
 function fakeWindow() {
   const listeners = {};
@@ -47,4 +47,11 @@ test('viewport: a body the browser scrolled to bring a field into view goes back
   followViewport(win);
   win.document.body.scrollTop = 53; resize();
   assert.equal(win.document.body.scrollTop, 0);
+});
+
+test('viewport: the size of the keyboard is kept by the width of the screen', () => {
+  const kept = new Map(); const size = keyboardSize({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) });
+  assert.equal(size.at(393), 0);
+  size.keep(393, 384); size.keep(852, 210);
+  assert.deepEqual([size.at(393), size.at(852), size.at(400)], [384, 210, 0]);
 });

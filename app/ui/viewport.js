@@ -3,7 +3,17 @@
 // screen scrolls. This follows the visual viewport (a standard browser API) and sizes the app to it, which gives iOS the Android behavior.
 
 /** Gives the body the height and the top of the visual viewport (on the body itself: a variable on the root would make the browser style the whole document again at every step of the keyboard) and keeps the page from scrolling; returns a function that stops it. */
-export function followViewport(win = window, onKeyboard = () => {}, report = null) {
+/**
+ * The height of the phone's keyboard, by the width of the screen, kept between starts. A sheet that opens with the cursor in a field is then drawn above the keyboard from its first picture;
+ * without it the sheet is drawn at the bottom and jumps when the keyboard has come.
+ */
+export const keyboardSize = (store) => {
+  const all = () => { try { return JSON.parse(store.getItem('serita.keyboard')) ?? {}; } catch { return {}; } };
+  return { at: (width) => all()[width] ?? 0, keep: (width, height) => { try { store.setItem('serita.keyboard', JSON.stringify({ ...all(), [width]: height })); } catch { /* no room: asked again next time */ } } };
+};
+const WAIT = 1200; // how long a keyboard may take to come, in milliseconds
+
+export function followViewport(win = window, onKeyboard = () => {}, report = null, size = null) {
   const vv = win.visualViewport;
   if (!vv) return () => {};
   const root = win.document.documentElement;
@@ -11,6 +21,12 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   let tallest = vv.height; // the height with no keyboard: an installed iPhone app shrinks the window too, so the window alone does not show the keyboard
   let width = vv.width;
   let last = '';
+  let coming = null; // the height that is left when the keyboard that is on its way has come
+  let missed = 0; // how often in a row it did not come: a phone with a keyboard of its own
+  let arrived = false;
+  let wait = null;
+  let pressed = null;
+  let sized = null;
   let polls = null;
   // `report` gets the numbers each time they change, and for two seconds after an event, so a viewport that iOS settles late shows in the debug log
   const note = () => {
@@ -21,16 +37,19 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
     if (text !== last) { last = text; report(text); }
   };
   const watch = () => { if (!report) return; clearInterval(polls); let n = 0; polls = setInterval(() => { note(); if (++n >= 10) clearInterval(polls); }, 200); };
+  const typingNow = () => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); };
   const fit = () => {
     const at = win.document.body.style;
-    at.height = `${vv.height}px`;
+    if (coming !== null && !arrived && vv.height <= coming + 40) { arrived = true; missed = 0; clearTimeout(wait); wait = setTimeout(() => { coming = null; fit(); }, 300); } // it is there; its last steps move nothing
+    at.height = `${coming === null ? vv.height : Math.min(coming, vv.height)}px`;
     at.top = `${Math.max(0, vv.offsetTop)}px`; // never above the screen, where the toolbar would be out of reach
     win.document.body.classList.toggle('short', win.innerHeight <= 480);
     if (vv.width !== width) { width = vv.width; tallest = vv.height; }
-    const typing = (() => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); })();
+    const typing = typingNow();
     tallest = typing ? Math.max(tallest, vv.height) : vv.height;
     const now = win.innerHeight - vv.height > 120 || (typing && tallest - vv.height > 120);
-    root.classList.toggle('keyboard', now);
+    root.classList.toggle('keyboard', now || coming !== null);
+    if (now && size) { clearTimeout(sized); const [w, h] = [vv.width, Math.round(tallest - vv.height)]; sized = setTimeout(() => { if (open && vv.width === w && Math.round(tallest - vv.height) === h && size.at(w) !== h) size.keep(w, h); }, 500); }
     if (now !== open) { open = now; onKeyboard(now); }
     if (win.scrollY || win.scrollX) win.scrollTo(0, 0);
     if (win.document.body.scrollTop) win.document.body.scrollTop = 0; // a browser that brings a field into view may scroll the body, which has nothing to scroll to
@@ -42,8 +61,18 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   win.addEventListener('scroll', fit);
   const slid = (e) => { if (e.target === win.document.body) fit(); };
   win.document.addEventListener('scroll', slid, true);
-  win.document.addEventListener('focusin', fit);
-  win.document.addEventListener('focusout', () => setTimeout(fit, 0));
+  /** A field of a sheet gets the focus from the app, not from a finger on it (what is under a finger must not move): the keyboard will follow. */
+  const focused = (e) => {
+    const f = e.target; const known = size?.at(vv.width) ?? 0;
+    if (known > 120 && missed < 2 && !open && coming === null && f.matches?.('#layer .sheet :is(textarea, input:not([type=checkbox], [type=radio], [type=file]))') && !f.readOnly && f.inputMode !== 'none' && !pressed?.contains?.(f) && win.matchMedia('(pointer: coarse)').matches) {
+      coming = vv.height - known; arrived = false;
+      wait = setTimeout(() => { if (coming === null) return; coming = null; missed++; fit(); }, WAIT);
+    }
+    fit();
+  };
+  win.document.addEventListener('pointerdown', (e) => { pressed = e.target; }, true);
+  win.document.addEventListener('focusin', focused);
+  win.document.addEventListener('focusout', () => setTimeout(() => { if (coming !== null && !typingNow()) { clearTimeout(wait); coming = null; } fit(); }, 0));
   fit();
-  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('resize', fit); win.removeEventListener('scroll', fit); win.document.removeEventListener('scroll', slid, true); win.document.removeEventListener('focusin', fit); };
+  return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); win.removeEventListener('resize', fit); win.removeEventListener('scroll', fit); win.document.removeEventListener('scroll', slid, true); win.document.removeEventListener('focusin', focused); };
 }

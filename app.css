@@ -210,6 +210,7 @@ body.infopane main :is(#back, #backnote) { display: none; } /* Info has a Back o
 .sheet textarea { width: 100%; min-height: 140px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); resize: vertical; }
 .sheet .plot { color: var(--fg); }
 .sheet pre.mono { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: calc(var(--fs, 16px) - 2px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+html.keyboard .sheet textarea { min-height: 72px; } /* three lines at least; the box takes the room there is and is never cut off */
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: -2px; } /* inside, as the sheet cuts what stands out at its sides */
 .ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
 .ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 25px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
@@ -704,6 +705,7 @@ body.infopane.infokeys main #godbtn { bottom: 326px; }
 #changebar button.main { background: #fff; color: var(--on); }
 
 /* the column view */
+html.keyboard #layer .sheet:not(.cv) { max-height: calc(100% - var(--message-h, 0px) - env(safe-area-inset-top, 0px) - 8px); } /* above a keyboard there is no room to leave free */
 #layer .sheet.cv { height: calc(92% - var(--message-h, 0px)); }
 .sheet.cv .cvhead { white-space: nowrap; overflow-x: auto; scrollbar-width: none; font: 12px ui-monospace, Menlo, Consolas, monospace; flex: none; }
 .sheet.cv .cvwrap { overflow: auto; flex: 1 1 auto; min-height: 120px; border: 1px solid var(--line); border-radius: 8px; }
