@@ -1,4 +1,4 @@
-// Pictures of Serita in Safari on simulated iPhones, with the newest iOS and the major version before it when the Mac has both.
+// Pictures of Serita in Safari on simulated iPhones, with the newest iOS of the Mac and the major version before it when it has both.
 //   node tools/ios/pictures.mjs [folder]      needs a Mac with Xcode; .github/workflows/iphone.yml runs it on one of GitHub's
 // The folder gets a picture of every screen in light and dark, index.html to look through them, report.txt and, from the UI test in tools/ios/keyboard, the real keyboard and how the sheets moved.
 import { execFile, spawn } from 'node:child_process';
@@ -8,19 +8,20 @@ import { promisify } from 'node:util';
 import { serve } from './server.mjs';
 
 const PORT = 8123; // tools/ios/keyboard/Tests/KeyboardTests.swift opens it too
-const out = resolve(process.argv[2] ?? 'iphone-pictures');
-const run = promisify(execFile);
-const simctl = (...args) => run('xcrun', ['simctl', ...args], { maxBuffer: 1 << 26 });
+export const out = resolve(process.argv[2] ?? 'iphone-pictures');
+export const run = promisify(execFile);
+export const simctl = (...args) => run('xcrun', ['simctl', ...args], { maxBuffer: 1 << 26 });
 const lines = []; const pictures = [];
-const say = (line) => { console.log(line); lines.push(line); };
+export const say = (line) => { console.log(line); lines.push(line); };
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 let wrong = 0;
-const check = (good, line) => { if (!good) wrong++; say(`${good ? 'ok  ' : 'LOOK'} ${line}`); };
+export const check = (good, line) => { if (!good) wrong++; say(`${good ? 'ok  ' : 'LOOK'} ${line}`); };
 
-/** One plain iPhone for each of the two newest major versions of iOS. */
-export function choose(devices) {
+/** One plain iPhone for each of the two newest major versions of iOS; of a major version, the newest that Xcode's own SDK (`sdk`, as 27.1) knows, when there is one. */
+export function choose(devices, sdk = '999.0') {
+  const [top, last] = sdk.split('.').map(Number); const known = (r) => r.major < top || (r.major === top && r.minor <= last);
   const phones = Object.entries(devices).flatMap(([runtime, list]) => { const v = /iOS-(\d+)-(\d+)/.exec(runtime); return v ? [{ major: +v[1], minor: +v[2], list: list.filter((d) => d.isAvailable !== false && /^iPhone/.test(d.name)) }] : []; })
-    .filter((r) => r.list.length).sort((a, b) => b.major - a.major || b.minor - a.minor);
+    .filter((r) => r.list.length).sort((a, b) => b.major - a.major || known(b) - known(a) || b.minor - a.minor);
   const model = (d) => { const m = /^iPhone (\d+)$/.exec(d.name); return m ? +m[1] : 0; };
   return [...new Set(phones.map((p) => p.major))].slice(0, 2).map((major) => { const r = phones.find((p) => p.major === major); return { ios: `${r.major}.${r.minor}`, ...[...r.list].sort((a, b) => model(b) - model(a))[0] }; });
 }
@@ -45,35 +46,42 @@ async function screens(phone, label) {
 }
 
 async function keyboard(phone, label) {
-  const project = resolve('tools/ios/keyboard'); const result = join(out, `${label}-keyboard.xcresult`);
   const server = await serve(PORT, {
     keyboard: (f) => {
       const tops = f.frames.map((x) => x[1]);
       check(f.whole, `${label} keyboard, ${f.name}: the text box is ${f.whole ? 'whole' : 'cut off'} (box ${f.box.join('-')}, room ${f.room} of ${f.window}, slid ${f.slid})`);
-      say(`     ${label} keyboard, ${f.name}: the sheet stood at ${f.frames.map(([t, y]) => `${y} from ${t} ms`).join(', ')}; ${tops.length === 1 ? 'it did not move' : `it moved ${tops.length - 1} times`}; keyboard kept: ${f.kept}`);
+      check(tops.length === 1 || !f.known, `${label} keyboard, ${f.name}: the sheet stood at ${f.frames.map(([t, y]) => `${y} from ${t} ms`).join(', ')}; ${tops.length === 1 ? 'it did not move' : `it moved ${tops.length - 1} times`}${f.known ? '' : ', as the keyboard was not known yet'}; keyboard kept: ${f.kept}`);
     },
     failed: (f) => check(false, `${label} keyboard: ${f.message}`),
   });
   const video = spawn('xcrun', ['simctl', 'io', phone.udid, 'recordVideo', '--codec=h264', '--force', join(out, `${label}-keyboard.mp4`)], { stdio: 'ignore' });
-  try {
-    await run('xcodegen', ['generate', '--spec', 'project.yml'], { cwd: project });
-    await run('xcodebuild', ['test', '-project', 'SeritaKeyboard.xcodeproj', '-scheme', 'Keyboard', '-destination', `id=${phone.udid}`, '-resultBundlePath', result, 'CODE_SIGNING_ALLOWED=NO'], { cwd: project, maxBuffer: 1 << 28, timeout: 12 * 60000 });
-    check(true, `${label}: the keyboard test ran`);
-  } catch (e) {
-    const log = `${e.stdout ?? ''}\n${e.stderr ?? ''}`; writeFileSync(join(out, `${label}-xcodebuild.log`), log);
-    check(false, `${label}: the keyboard test did not pass: ${log.split('\n').filter((l) => /error:|failed:|Failing/.test(l)).slice(0, 8).join(' | ') || e.message.slice(0, 300)} (all of it in ${label}-xcodebuild.log)`);
-  }
+  await uiTest(phone, label, { folder: 'tools/ios/keyboard', project: 'SeritaKeyboard', scheme: 'Keyboard', theme: 'keyboard' });
   const stopped = new Promise((r) => { video.once('exit', r); }); video.kill('SIGINT'); await Promise.race([stopped, sleep(10000)]);
   server.closeAllConnections(); server.close();
+}
+
+/** Makes the Xcode project in `folder`, runs its UI test on the phone, and takes out what the test kept: pictures, and texts, which go to the report. */
+export async function uiTest(phone, label, { folder, project, scheme, theme, env = {} }) {
+  const cwd = resolve(folder); const result = join(out, `${label}-${theme}.xcresult`);
+  try {
+    await run('xcodegen', ['generate', '--spec', 'project.yml'], { cwd, env: { ...process.env, ...env } });
+    await run('xcodebuild', ['test', '-project', `${project}.xcodeproj`, '-scheme', scheme, '-destination', `id=${phone.udid}`, '-resultBundlePath', result, 'CODE_SIGNING_ALLOWED=NO'], { cwd, maxBuffer: 1 << 28, timeout: 20 * 60000 });
+    check(true, `${label}: the ${theme} test ran`);
+  } catch (e) {
+    const log = `${e.stdout ?? ''}\n${e.stderr ?? ''}`; writeFileSync(join(out, `${label}-${theme}-xcodebuild.log`), log);
+    check(false, `${label}: the ${theme} test did not pass: ${[...new Set(log.split('\n').filter((l) => /error:|failed:|Failing/.test(l)))].slice(0, 12).join(' | ') || e.message.slice(0, 300)} (all of it in ${label}-${theme}-xcodebuild.log)`);
+  }
   if (!existsSync(result)) return;
   const raw = join(out, 'attachments'); mkdirSync(raw, { recursive: true });
   try {
     await run('xcrun', ['xcresulttool', 'export', 'attachments', '--path', result, '--output-path', join(raw, label)]);
     for (const test of JSON.parse(readFileSync(join(raw, label, 'manifest.json'), 'utf8'))) for (const a of test.attachments ?? []) {
-      const name = /^([a-z0-9-]+)_/.exec(a.suggestedHumanReadableName ?? '')?.[1]; if (!name || !/\.(png|heic|jpe?g)$/i.test(a.exportedFileName)) continue; // the tool adds its own number after an underscore
-      const file = `${label}-keyboard-${name}${/\.\w+$/.exec(a.exportedFileName)[0]}`; cpSync(join(raw, label, a.exportedFileName), join(out, file)); pictures.push({ file, label, theme: 'keyboard', name });
+      const name = /^([a-z0-9-]+)_/.exec(a.suggestedHumanReadableName ?? '')?.[1]; if (!name) continue; // the tool adds its own number after an underscore
+      if (/\.txt$/i.test(a.exportedFileName)) { for (const line of readFileSync(join(raw, label, a.exportedFileName), 'utf8').split('\n')) say(`     ${label} ${name}: ${line}`); continue; }
+      if (!/\.(png|heic|jpe?g)$/i.test(a.exportedFileName)) continue;
+      const file = `${label}-${theme}-${name}${/\.\w+$/.exec(a.exportedFileName)[0]}`; cpSync(join(raw, label, a.exportedFileName), join(out, file)); pictures.push({ file, label, theme, name });
     }
-  } catch (e) { check(false, `${label}: the pictures of the keyboard test could not be taken out: ${e.message.slice(0, 200)}`); }
+  } catch (e) { check(false, `${label}: the pictures of the ${theme} test could not be taken out: ${e.message.slice(0, 200)}`); }
 }
 
 function pages() {
@@ -84,25 +92,30 @@ function pages() {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Serita on an iPhone\n\n${wrong} to look at, ${pictures.length} pictures. They are in the artifact below: unpack it and open index.html.\n\n\`\`\`\n${lines.filter((l) => !l.startsWith('ok  ')).join('\n')}\n\`\`\`\n`);
 }
 
-async function main() {
+/** Starts each phone in turn, does `work(phone, label)` on it and writes the page and the report. The run fails without a picture and, with `strict`, when anything is to look at. */
+export async function onPhones(what, work, { strict = false } = {}) {
   mkdirSync(out, { recursive: true });
-  const phones = choose(JSON.parse((await simctl('list', 'devices', 'available', '-j')).stdout).devices);
+  const phones = choose(JSON.parse((await simctl('list', 'devices', 'available', '-j')).stdout).devices, (await run('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-version'])).stdout.trim());
   if (!phones.length) throw new Error('no simulated iPhone on this Mac');
-  say(`Serita ${/VERSION = '([^']+)'/.exec(readFileSync('app/version.js', 'utf8'))[1]} on ${phones.map((p) => `${p.name}, iOS ${p.ios}`).join(' and ')}`);
+  say(`${what} ${/VERSION = '([^']+)'/.exec(readFileSync('app/version.js', 'utf8'))[1]} on ${phones.map((p) => `${p.name}, iOS ${p.ios}`).join(' and ')}`);
   for (const phone of phones) {
     const label = `${phone.name.replace(/\W+/g, '-').toLowerCase()}-ios-${phone.ios}`;
     try {
       await simctl('boot', phone.udid).catch((e) => { if (!/Booted/.test(e.stderr)) throw e; });
       await run('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { timeout: 10 * 60000 });
       await simctl('status_bar', phone.udid, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
-      await screens(phone, label);
-      if (phone === phones[0]) await keyboard(phone, label);
+      await work(phone, label);
     } catch (e) { check(false, `${label}: ${e.message.slice(0, 400)}`); }
     await simctl('shutdown', phone.udid).catch(() => {});
     pages();
   }
   say(`${wrong} to look at, ${pictures.length} pictures in ${out}`);
   pages();
-  process.exit(pictures.length ? 0 : 1);
+  process.exit(pictures.length && !(strict && wrong) ? 0 : 1);
 }
-if (process.argv[1] && import.meta.url.endsWith('/tools/ios/pictures.mjs') && resolve(process.argv[1]).endsWith('/tools/ios/pictures.mjs')) await main();
+if (process.argv[1] && import.meta.url.endsWith('/tools/ios/pictures.mjs') && resolve(process.argv[1]).endsWith('/tools/ios/pictures.mjs')) {
+  await onPhones('Serita in Safari', async (phone, label) => {
+    await keyboard(phone, label); // first, as it closes the tip that Safari shows over its first page
+    await screens(phone, label);
+  });
+}

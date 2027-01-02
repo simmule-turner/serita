@@ -1,4 +1,4 @@
-# Pictures of Serita in Safari on a simulated iPhone: Actions, iphone, Run workflow. They come as an artifact; open its index.html.
+# Pictures of Serita in Safari on a simulated iPhone: Actions, iphone, Run workflow. They come as an artifact for each version of iOS; open its index.html.
 name: iphone
 on:
   workflow_dispatch:
@@ -6,7 +6,10 @@ permissions:
   contents: read
 jobs:
   pictures:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix: { mac: [xcode-27, macos-26] } # the newest iOS, and the major version before it
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -22,7 +25,7 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: serita-iphone-pictures
+          name: serita-iphone-pictures-${{ matrix.mac }}
           path: |
             iphone-pictures
             !iphone-pictures/*.xcresult/**

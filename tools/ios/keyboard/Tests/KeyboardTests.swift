@@ -14,8 +14,15 @@ final class KeyboardTests: XCTestCase {
     func testEditing() throws {
         continueAfterFailure = true
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCUIDevice.shared.system.open(URL(string: "http://localhost:8123/?scene=keyboard")!)
+        // Safari shows a tip over the first page it opens; on an empty page a tap on its cross can do no harm when there is none
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:8123/empty")!)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 90), "Safari did not open")
+        Thread.sleep(forTimeInterval: 8)
+        picture("0-tip")
+        safari.coordinate(withNormalizedOffset: CGVector(dx: 0.905, dy: 0.71)).tap()
+        Thread.sleep(forTimeInterval: 2)
+        picture("0-tip-gone")
+        XCUIDevice.shared.system.open(URL(string: "http://localhost:8123/?scene=keyboard")!)
         let page = safari.webViews.firstMatch
         for round in 1...2 { // the app learns the size of the keyboard the first time
             for name in ["title", "entry"] {

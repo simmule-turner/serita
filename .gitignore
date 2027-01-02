@@ -7,3 +7,6 @@ shells/android/app/build/
 *.jks
 *.keystore
 shells/android/app/web-version.txt
+shells/ios/www/
+shells/ios/Info.plist
+shells/ios/Serita.xcodeproj/

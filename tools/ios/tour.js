@@ -32,7 +32,7 @@ const write = async (text) => { await press('#btn-view'); await press(/^Emacs/);
 const title = '.ol-head .title';
 const SCREENS = [
   ['emacs-view', ['#btn-view', /^Emacs/]], ['document', ['#btn-view', /^Document/, '.ol-head:nth-of-type(n) ~ .ol-head .chev']], ['heading', [title]], ['edit-title', [title, /^Edit title/]], ['edit-entry', [title, /^Edit entry/]],
-  ['timestamp', [title, /^timestamp/i]], ['scheduled', [title, /^Scheduled/]], ['table-cell', ['#outline td']], ['files', ['#btn-files']], ['menu', ['#btn-menu']], ['export', ['#btn-menu', /^Export/]],
+  ['timestamp', [title, /^timestamp/i]], ['scheduled', [title, /^Scheduled/]], ['table-cell', ['#outline td button']], ['files', ['#btn-files']], ['menu', ['#btn-menu']], ['export', ['#btn-menu', /^Export/]],
   ['settings', ['#btn-menu', /^Settings/]], ['syncing', ['#btn-menu', /^Settings/, /^Syncing/]], ['appearance', ['#btn-menu', /^Settings/, /^Appearance/]], ['debug', ['#btn-menu', /^Debug/]],
   ['agenda', ['#btn-agenda', /^Week/]], ['agenda-keys', ['#btn-agenda', /^Week/, /^Show the keys/]], ['calendar', ['#btn-view', /^Calendar/]], ['contacts', ['#btn-view', /^Contacts/]], ['heading-page-2', [title, /^More/]], // last of all, as the panel stays on the page it was left on
 ];
@@ -57,7 +57,7 @@ async function screens(theme) {
   let n = 0;
   for (const [name, steps] of SCREENS) {
     const found = { theme, n: ++n, name, odd: [], errors: [] };
-    try { await away(); for (const s of steps) await press(s); await wait(350); found.odd = measureSheet(); if (name === 'document') found.marks = marks(); } catch (e) { found.errors.push(e.message); }
+    try { await away(); for (const s of steps) await press(s); await wait(350); found.odd = measureSheet(); if (steps.length && !/view$|^document$/.test(name) && !top()) found.errors.push('nothing opened'); if (name === 'document') found.marks = marks(); } catch (e) { found.errors.push(e.message); }
     found.errors.push(...errors.splice(0)); found.window = [innerWidth, innerHeight, Math.round(visualViewport.height)];
     await post('/__picture', found);
   }
@@ -69,12 +69,12 @@ async function keyboard() {
   await until('app', () => document.querySelector('.tab.current')); await wait(400); await away();
   await write(TRIP);
   await press('#btn-view'); await press(/^Document/); await away();
-  let frames = []; let sheet = null; let since = 0;
+  let frames = []; let sheet = null; let since = 0; let known = false;
   const report = () => { const t = sheet.querySelector('textarea').getBoundingClientRect(); const b = sheet.querySelector('.body').getBoundingClientRect();
-    post('/__keyboard', { name: sheet.getAttribute('aria-label'), frames, whole: t.bottom <= b.bottom + 1 && t.top >= b.top - 1, box: [Math.round(t.top), Math.round(t.bottom)], room: Math.round(visualViewport.height), slid: Math.round(visualViewport.offsetTop), window: innerHeight, kept: localStorage.getItem('serita.keyboard') }); };
+    post('/__keyboard', { name: sheet.getAttribute('aria-label'), frames, known, whole: t.bottom <= b.bottom + 1 && t.top >= b.top - 1, box: [Math.round(t.top), Math.round(t.bottom)], room: Math.round(visualViewport.height), slid: Math.round(visualViewport.offsetTop), window: innerHeight, kept: localStorage.getItem('serita.keyboard') }); };
   const look = () => {
     const s = sheets().find((x) => x.querySelector('textarea')) ?? null;
-    if (s !== sheet) { sheet = s; frames = []; since = performance.now(); if (s) setTimeout(() => { if (sheet === s) report(); }, 2500); }
+    if (s !== sheet) { sheet = s; frames = []; since = performance.now(); known = localStorage.getItem('serita.keyboard') !== null; if (s) setTimeout(() => { if (sheet === s) report(); }, 2500); }
     if (s) { const at = Math.round(s.getBoundingClientRect().top); if (frames.at(-1)?.[1] !== at) frames.push([Math.round(performance.now() - since), at]); }
     requestAnimationFrame(look);
   };

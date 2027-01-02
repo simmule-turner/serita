@@ -1,0 +1,55 @@
+# The Xcode project of the iOS shell, made on the Mac by XcodeGen (MIT); no project file is kept here.
+# tools/ios/shell.mjs copies the web app into www and sets SERITA_VERSION before it calls XcodeGen.
+name: Serita
+options:
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: ${SERITA_VERSION}
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Serita:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.serita.shell
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Serita
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: Page
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  ShellTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.serita.shell.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Serita
+schemes:
+  Shell:
+    build:
+      targets:
+        Serita: all
+        ShellTests: [test]
+    test:
+      targets: [ShellTests]

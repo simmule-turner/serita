@@ -1,0 +1,32 @@
+# The iOS shell (shells/ios), built and tested on a simulated iPhone: Actions, ios, Run workflow. Its pictures and its report come as an artifact for each version of iOS; open its index.html.
+name: ios
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shell:
+    strategy:
+      fail-fast: false
+      matrix: { mac: [xcode-27, macos-26] } # the newest iOS, and the major version before it
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Get XcodeGen and show the phone's own keyboard
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcodebuild -version
+      - name: Build and test the shell
+        run: node tools/ios/shell.mjs ios-shell
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: serita-ios-shell-${{ matrix.mac }}
+          path: |
+            ios-shell
+            !ios-shell/*.xcresult/**
+            !ios-shell/attachments/**

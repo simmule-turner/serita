@@ -18,6 +18,7 @@ export function serve(port, on) {
       }
       if (path.includes('..')) { res.writeHead(404).end(); return; }
       if (path === '/sw.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }).end('// no cache in the tour\n'); return; }
+      if (path === '/empty') { res.writeHead(200, { 'content-type': TYPES['.html'] }).end('<!DOCTYPE html><title>Serita</title><p>Serita'); return; }
       const file = path.endsWith('/') ? `${path}index.html` : path;
       let data = await readFile(join(process.cwd(), file));
       if (file === '/index.html') data = data.toString('utf8').replace('</body>', '<script type="module" src="tools/ios/tour.js"></script></body>');
