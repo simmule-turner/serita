@@ -38,7 +38,7 @@ await page.click('#btn-menu'); await btn('Settings').click();
 const rows = await sheet.locator('.body .item').evaluateAll((els) => els.map((e) => e.querySelector('span')?.textContent));
 ok(rows.indexOf('Syncing') === rows.indexOf('WebDAV') + 1, 'Syncing comes right after WebDAV');
 ok(!(await sheet.textContent()).includes('Close') && !(await sheet.textContent()).includes('Restart to update'), 'Settings has no Close button and no Restart row while the app is current');
-const room = await sheet.evaluate((el) => ({ over: el.querySelector('.body').scrollHeight - el.querySelector('.body').clientHeight, slack: innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--message-h') || '0') - el.getBoundingClientRect().height }));
+const room = await sheet.evaluate((el) => ({ over: el.querySelector('.body').scrollHeight - el.querySelector('.body').clientHeight, slack: innerHeight - parseFloat(getComputedStyle(document.getElementById('layer')).getPropertyValue('--message-h') || '0') - el.getBoundingClientRect().height }));
 ok(room.over <= 0, `Settings does not scroll at 393 by 740 (${room.over}px over)`);
 ok(room.slack >= 40, `there is room for the Restart row (${Math.round(room.slack)}px free)`);
 

@@ -101,7 +101,7 @@ for (const [what, go, name] of [['title', WAYS['the heading'], /title/i], ['cell
   await go(page); await page.waitForTimeout(80);
   await page.locator('#layer .sheet').last().getByRole('button', { name }).first().tap(); await page.waitForTimeout(80);
   await page.room(500);
-  await page.evaluate(() => document.documentElement.style.setProperty('--vvh', '449px'));
+  await page.evaluate(() => { document.body.style.height = '449px'; });
   await page.waitForTimeout(100);
   check(`the ${what} popup stands on the message line when that is above the bottom of the window`, await wrong(page, 500), null);
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${what}.png` });

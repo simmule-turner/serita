@@ -210,6 +210,8 @@ function put(sheet, ...kids) {
     row.insertBefore(h('button', { onclick: () => settingHelp(title) }, 'Help'), row.lastElementChild);
   }
   sheet.replaceChildren(...[head, h('div', { class: 'body' }, ...all), row].filter(Boolean));
+  sheet.classList.add('bodied');
+  for (const m of sheet.querySelectorAll('.arow > .ameta')) m.parentElement.classList.add('withmeta');
   if (head) sheet.setAttribute('aria-label', head.firstChild.textContent.trim()); // a sheet drawn again later (a listing that arrived) keeps its own name
   for (const b of sheet.querySelectorAll('button')) if (b.textContent === 'Cancel') b.classList.add('cancel');
 }
@@ -588,7 +590,8 @@ function panel(build, { keep = null, next = null } = {}) {
   return new Promise((resolve) => {
     if (dismissed) { resolve(undefined); return; }
     keys.takeKeys();
-    const scrim = h('div', { class: 'scrim' });
+    const scrim = leaving?.[0] ?? h('div', { class: 'scrim' }); // the shade of a panel that this one takes the place of stays
+    let closed = false;
     const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
     // A sheet with a field takes the focus; when it closes the field that had it comes back, so the keyboard stays as it was.
     const before = document.activeElement;
@@ -605,7 +608,8 @@ function panel(build, { keep = null, next = null } = {}) {
       all[to]?.focus();
     };
     function close(value) {
-      if (leaving?.includes(sheet)) return;
+      if (closed) return;
+      closed = true;
       if (keep) { if (value === undefined) delete scrolls[keep]; else scrolls[keep] = sheet.querySelector('.body')?.scrollTop ?? 0; }
       if (value !== undefined && next?.(value)) {
         leaving = [scrim, sheet];
@@ -628,15 +632,14 @@ function panel(build, { keep = null, next = null } = {}) {
       for (const b of below) b.closeSheet?.();
     };
     sheet.closeSheet = () => close(undefined);
-    scrim.addEventListener('click', () => close(undefined));
+    scrim.onclick = () => close(undefined);
     // Pressing a button in a panel leaves focus where it was, so an open keyboard and the cursor stay as they are.
     const keepFocus = (e) => { if (e.target.closest('button')) e.preventDefault(); };
     sheet.addEventListener('pointerdown', keepFocus);
     sheet.addEventListener('mousedown', keepFocus);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('keydown', onTab);
-    dropLeaving();
-    $('layer').append(scrim, sheet);
+    if (scrim.isConnected) { leaving[1].replaceWith(sheet); leaving = null; } else $('layer').append(scrim, sheet);
     promptPlace.settle();
     build(sheet, close);
     // With no field in use, so no keyboard to keep, the focus moves into the sheet and a screen reader reads it from its start.
@@ -649,7 +652,7 @@ function panel(build, { keep = null, next = null } = {}) {
 }
 
 /** A list of choices. Items are { label, value, meta?, key? }; a `quiet` one has only its key, no row. */
-function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false, beside = [] } = {}) { // `beside`: more buttons after the one that goes back
+function choose(title, items, { cancel = true, subtitle = null, back = null, buttons = null, cancelInRow = false, beside = [], next = null } = {}) { // `beside`: more buttons after the one that goes back
   return panel((sheet, close) => {
     // A key typed that an item names (item.key) picks it, as in Emacs's capture menu. From a keyboard it is a key press; on the screen keyboard
     // the letter goes to a hidden field that takes the focus from the editor, so an open keyboard stays open and nothing is typed into the text.
@@ -681,7 +684,7 @@ function choose(title, items, { cancel = true, subtitle = null, back = null, but
       sheet.append(sink);
       sink.focus({ preventScroll: true });
     }
-  });
+  }, { next });
 }
 /** The value at the end of a row. When it is too long for the row it is cut, and an arrow after it stays. */
 const metaOf = (text) => (typeof text === 'string' && text.endsWith(' ›') ? h('span', { class: 'meta go' }, h('span', {}, text.slice(0, -2)), h('span', {}, ' ', sign('›'))) : h('span', { class: 'meta' }, ...(typeof text === 'string' && /^›$|✓$/.test(text) ? signs(text) : [text])));
@@ -1110,8 +1113,10 @@ function render() {
   editor.wrap = wrapOn() ? 'soft' : 'off';
   const special = shown?.kind ?? null; // the *Info* and *Help* tabs are drawn by the Info reader, not the editor
   editor.hidden = mode !== 'text' || special !== null;
+  document.body.classList.toggle('textview', !editor.hidden);
   $('outline').hidden = mode !== 'outline' || special !== null;
   $('infopane').hidden = special === null;
+  document.body.classList.toggle('infopane', special !== null);
   if (special) $('infopane').replaceChildren(info.element(special));
   $('srcbar').hidden = !(shown && babelUI.inEdit(shown.id));
   for (const id of babelUI.edits()) if (!s.buffers.some((x) => x.id === id)) babelUI.forget(id);
@@ -3580,8 +3585,11 @@ const custom0 = () => (['monospace', 'sans-serif', 'serif', 'system'].includes(f
 
 /** The menu's Import: a calendar or contacts file becomes a new buffer of Org text. Returns true when a buffer was made. */
 async function importData() {
+  try { return await importing(); } finally { dropLeaving(); }
+}
+async function importing() {
   for (;;) {
-    const kind = await choose('Import', [{ label: 'iCalendar (.ics)', value: 'ics' }, { label: 'vCard (.vcf)', value: 'vcf' }]);
+    const kind = await choose('Import', [{ label: 'iCalendar (.ics)', value: 'ics' }, { label: 'vCard (.vcf)', value: 'vcf' }], { next: () => true }); // stays under the phone's file picker, and is there when nothing is picked
     if (!kind) return false;
     let style = 'tree';
     if (kind === 'vcf') {
@@ -5626,8 +5634,9 @@ function keyPad(which, pages, { press, busy = () => false, able = () => true, op
     grab.setAttribute('aria-label', shown.open ? 'Hide the keys' : 'Show the keys');
     grab.setAttribute('aria-expanded', String(shown.open));
     pad.hidden = !shown.open;
+    if (which === 'info') document.body.classList.toggle('infokeys', shown.open);
     const most = Math.max(...pages.map((p) => p.length)); // a page with fewer rows keeps the height of the others, so nothing moves from page to page
-    pad.replaceChildren(...[...pages[shown.page], ...Array(most - pages[shown.page].length).fill([])].map((row) => h('div', { class: 'keys' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
+    pad.replaceChildren(...[...pages[shown.page], ...Array(most - pages[shown.page].length).fill([])].map((row) => h('div', { class: row.length ? 'keys' : 'keys blank' }, ...[...row, ...Array(Math.max(0, 4 - row.length)).fill(null)].map((k) => (k ? h('button', { disabled: able(k) ? null : 'disabled', 'aria-label': k.name ?? `${k.label.replace(/[‹›…↑↓]/g, '').trim()} ${k.key}`, ...(k.name && k.key !== '✎' ? { 'aria-description': k.key } : {}), onclick: () => tap(k) },
       h('b', { class: k.key.includes('<') || k.key.length < 9 ? null : k.key.length > 9 ? 'long' : 'mid' }, ...signs(k.key.replace('<left>', '←').replace('<right>', '→').replace('<up>', '↑').replace('<down>', '↓'))), h('small', {}, ...signs(k.label))) : h('span', {}))))),
     ...(pages.length > 1 ? [h('button', { class: 'dots', 'aria-label': `More keys, page ${shown.page + 1} of ${pages.length}`, onclick: () => flip(1) }, ...pages.map((p, i) => h('i', { class: i === shown.page ? 'on' : '' })))] : []));
   };
@@ -5859,9 +5868,9 @@ async function agendaScreen(loaded = null, { made = false } = {}) {
         const again = same.find(([e]) => e.kind === stays.kind && dayOf(e) === stays.day) ?? same[0];
         st.row = again ? again[1] : null; stays = null;
       }
-      if (back && st.row === null) { const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; }); }
+      if (back || st.row !== null) scroller.scrollTop = st.scroll; // before the first picture of it: a frame later the list would be seen at its top and then jump
       back = false;
-      if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; const top = st.scroll; requestAnimationFrame(() => { scroller.scrollTop = top; if (st.row !== null) showRow(st.row); }); }
+      if (st.row !== null) { st.row = rowsOf.length ? Math.min(st.row, rowsOf.length - 1) : null; if (st.row !== null) showRow(st.row); }
       if (refreshing) { const waiting = refreshing; refreshing = null; waiting.then((got) => { if (got && sheet.isConnected && sheet === [...document.querySelectorAll('#layer .sheet')].pop()) close({ refresh: true, keepRow: true }); }); }
     }, { next: (v) => !(v.quit || v.menu || v.command || v.left || v.jump || v.view?.closeView) });
     keysOff?.();
@@ -6340,7 +6349,7 @@ function contactCard(c) {
       c.tags.length ? h('p', { class: 'cap' }, `Tags: ${c.tags.join(' ')}`) : null,
       c.fields.length || c.body ? null : h('p', { class: 'aempty' }, 'No fields yet'),
       h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, '‹ Contacts'), h('button', { onclick: () => close('edit') }, 'Edit'), h('button', { class: 'danger', onclick: () => close('delete') }, 'Delete')));
-    requestAnimationFrame(() => addShowMore(sheet));
+    addShowMore(sheet);
   });
 }
 
@@ -7974,8 +7983,8 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
       if (plan) drawPlan();
     }
     function drawPlan() {
-      const seg = (items, now, pick) => h('div', { class: 'seg' }, ...items.map(([l, v]) => h('button', { class: v === now ? 'on' : '', 'aria-pressed': String(v === now), onclick: () => { pick(v); draw(); } }, l)));
-      const step = (o, name, units) => h('div', { class: 'tpair' }, h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} fewer`, onclick: () => { o.n = Math.max(1, o.n - 1); draw(); } }, '−'), h('span', {}, String(o.n)), h('button', { 'aria-label': `${name} more`, onclick: () => { o.n += 1; draw(); } }, '+')),
+      const seg = (items, now, pick) => h('div', { class: items.length === 4 ? 'seg four' : 'seg' }, ...items.map(([l, v]) => h('button', { class: v === now ? 'on' : '', 'aria-pressed': String(v === now), onclick: () => { pick(v); draw(); } }, l)));
+      const step = (o, name, units) => h('div', { class: 'tpair units' }, h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} fewer`, onclick: () => { o.n = Math.max(1, o.n - 1); draw(); } }, '−'), h('span', {}, String(o.n)), h('button', { 'aria-label': `${name} more`, onclick: () => { o.n += 1; draw(); } }, '+')),
         seg(units.map((u) => [u, u]), o.unit, (v) => { o.unit = v; }));
       const off = (o, row) => { if (!o.on) for (const b of row.querySelectorAll('button')) b.disabled = true; return row; }; // dimmed and not gone, so the rows stay where they are
       const units = (o) => (o.unit === 'h' ? ['h', 'd', 'w', 'm', 'y'] : ['d', 'w', 'm', 'y']);
@@ -7990,7 +7999,7 @@ function askDateSheet({ label, base, active, canToggle, initial = '', plan = nul
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); close({ typed: input.value, active: isActive, suffix: plan ? suffix() : '' }); } });
     const stepper = (part, shownEl, name) => h('div', { class: 'stepper' }, h('button', { 'aria-label': `${name} earlier`, onclick: () => bump(part, -1) }, '−'), shownEl, h('button', { 'aria-label': `${name} later`, onclick: () => bump(part, 1) }, '+'));
     put(sheet, h('h2', {}, label),
-      h('p', {}, `Date+time [${dayOf(base)}]:`), input,
+      h('p', { class: 'overfield' }, `Date+time [${dayOf(base)}]:`), input,
       h('div', { class: 'calhead' }, h('button', { 'aria-label': 'Previous month', onclick: () => { shown = stepMonth(shown.y, shown.m, -1); draw(); } }, h('span', { class: 'chev left' })), title,
         h('button', { 'aria-label': 'Next month', onclick: () => { shown = stepMonth(shown.y, shown.m, 1); draw(); } }, h('span', { class: 'chev right' }))),
       grid,
@@ -12288,7 +12297,7 @@ function innerEdit({ record = false, keep = false, one = false, note = 'Editing 
   message(note);
   const root = $('editbar');
   const before = [...root.childNodes];
-  const put_ = (list) => { root.replaceChildren(...list); root.hidden = !list.length; };
+  const put_ = (list) => { root.replaceChildren(...list); root.hidden = !list.length; document.body.classList.toggle('editing', !root.hidden); };
   root.onpointerdown = root.onmousedown = (e) => e.preventDefault(); // the text keeps the keyboard
   put_(bar === null ? [] : [h('span', { class: 'prompt' }, bar.text), h('button', { onclick: () => kmacro.inner.end(true) }, bar.go), h('button', { onclick: () => kmacro.inner.end(false) }, bar.stop)]);
   const over = new Promise((resolve) => {
@@ -12814,7 +12823,6 @@ async function debugging(back) {
     started = null;
     const act = await panel((sheet, close) => {
       const log = h('pre', { class: `debuglogtext${debugWraps() ? ' wraps' : ''}`, 'aria-label': logging ? 'Debug log' : 'Report' }, lines.length ? lines.join('\n') : logging ? '(nothing recorded yet)' : '(tap Layers or Startup)');
-      if (logging) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
       const go = async (act, startup) => { if (startup) started = await startupLines(); if (sheet.isConnected) close(act); };
       const wrap = h('input', { type: 'checkbox', ...(debugWraps() ? { checked: '' } : {}), onchange: () => { config.update({ settings: { 'view.debugWrap': wrap.checked ? '' : 'false' } }); log.classList.toggle('wraps', wrap.checked); if (logging) log.scrollTop = log.scrollHeight; } });
       const tab = (name, label) => h('button', { role: 'tab', 'aria-selected': String(debugTab === name), onclick: () => go(`tab-${name}`, name === 'immediate' && debugCheck === 'startup') }, label);
@@ -12832,6 +12840,7 @@ async function debugging(back) {
         log,
         h('div', { class: 'row' }, h('button', { disabled: !logging || !lines.length, onclick: () => close('clear') }, 'Clear'), copy),
         back ? h('div', { class: 'row' }, h('button', { onclick: () => close('back') }, `‹ ${back}`)) : null);
+      if (logging) log.scrollTop = log.scrollHeight;
     }, { keep: 'debugging' });
     if (act === undefined) return;
     if (act === 'back') return 'back';

@@ -2,7 +2,7 @@
 // (the viewport meta asks for it); iOS Safari instead slides the page up under the keyboard, so the minibuffer vanishes and the whole
 // screen scrolls. This follows the visual viewport (a standard browser API) and sizes the app to it, which gives iOS the Android behavior.
 
-/** Sets --vvh and --vvt on the root from the visual viewport and keeps the page from scrolling; returns a function that stops it. */
+/** Gives the body the height and the top of the visual viewport (on the body itself: a variable on the root would make the browser style the whole document again at every step of the keyboard) and keeps the page from scrolling; returns a function that stops it. */
 export function followViewport(win = window, onKeyboard = () => {}, report = null) {
   const vv = win.visualViewport;
   if (!vv) return () => {};
@@ -22,8 +22,10 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   };
   const watch = () => { if (!report) return; clearInterval(polls); let n = 0; polls = setInterval(() => { note(); if (++n >= 10) clearInterval(polls); }, 200); };
   const fit = () => {
-    root.style.setProperty('--vvh', `${vv.height}px`);
-    root.style.setProperty('--vvt', `${Math.max(0, vv.offsetTop)}px`); // never above the screen, where the toolbar would be out of reach
+    const at = win.document.body.style;
+    at.height = `${vv.height}px`;
+    at.top = `${Math.max(0, vv.offsetTop)}px`; // never above the screen, where the toolbar would be out of reach
+    win.document.body.classList.toggle('short', win.innerHeight <= 480);
     if (vv.width !== width) { width = vv.width; tallest = vv.height; }
     const typing = (() => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); })();
     tallest = typing ? Math.max(tallest, vv.height) : vv.height;

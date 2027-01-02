@@ -148,12 +148,12 @@ export function renderOutline(root, { text, folds, tables = null, narrow = null,
       const text = raw.slice(skip);
       const term = /^(.*?)[ \t]+::(?:[ \t]+|$)/.exec(text);
       const mark = box !== undefined ? tick(box, dressed.radio.has(line), text, () => on.checkbox(line)) : h('span', { class: 'bullet', 'aria-hidden': 'true' }, dressed.numbers.get(line) ?? (/^[-+*]$/.test(lead[1]) ? sign(dressed.depth.get(owner) % 2 ? '•' : '◦') : lead[1]));
-      rows.push(h('div', props(` li${src ? ` ${src.line}` : ''}`), chev, mark, h('span', { class: 'itext' },
+      rows.push(h('div', props(`${chev ? ' folds' : ''} li${src ? ` ${src.line}` : ''}`), chev, mark, h('span', { class: 'itext' },
         ...(term && !/^\d/.test(lead[1]) ? [h('b', { class: 'term' }, ...dress(rich(term[1], skip))), h('span', { class: 'def' }, ...dress(rich(text.slice(term[0].length), skip + term[0].length)))] : dress(rich(text, skip))),
         dots.has(line) ? h('span', { class: 'dots' }) : null)));
       return;
     }
-    rows.push(h('div', props(`${src ? ` ${src.line}` : raw.trim() === '' ? ' blank' : ''}${owner ? ' cont' : ''}${dressed.quote.has(line) ? ' quote' : ''}`), chev,
+    rows.push(h('div', props(`${chev ? ' folds' : ''}${src ? ` ${src.line}` : raw.trim() === '' ? ' blank' : ''}${owner ? ' cont' : ''}${dressed.quote.has(line) ? ' quote' : ''}`), chev,
       ...(raw === '' ? [' '] : src?.spans?.length ? coloredPieces(raw, src.spans) : src ? [raw] : dress(rich(raw.slice(skip), skip))), dots.has(line) ? h('span', { class: 'dots' }) : null));
   });
   // A large file is drawn in blocks of rows: the browser skips the layout and painting of a block that is off screen (content-visibility in app.css), which is most of

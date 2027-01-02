@@ -41,6 +41,43 @@ export const oddSizes = (page) => page.evaluate(() => {
   return [...out];
 });
 
+/**
+ * Looks at every frame the page draws. Gives a function that does something, slowly, and tells of each frame that is unlike both the one before and the one after: a panel gone for a moment,
+ * a list or a view scrolled elsewhere, a panel or a bar at another height.
+ */
+export async function watchFrames(page) {
+  await page.addInitScript(() => {
+    let frames = [];
+    const top = (q) => { const e = document.querySelector(q); return e?.offsetParent ? Math.round(e.getBoundingClientRect().top) : null; };
+    const look = () => {
+      const all = [...document.querySelectorAll('#layer .sheet')]; const s = all.at(-1); const out = document.getElementById('outline'); const ed = document.getElementById('scroller');
+      return { n: all.length, title: s?.querySelector('h2')?.textContent ?? null, height: s ? Math.round(s.getBoundingClientRect().top) : null, lists: s ? [...s.querySelectorAll('.abody, .body, pre')].filter((e) => e.scrollHeight > e.clientHeight + 2).map((e) => Math.round(e.scrollTop)).join('/') : null,
+        document: out?.offsetParent ? `${Math.sign(out.childElementCount)}@${Math.round(out.scrollTop)}` : null, text: ed?.offsetParent ? Math.round(ed.scrollTop) : null, bars: ['#tools', '#tabs', '#modeline', '#findbar'].map(top).join() };
+    };
+    const frame = () => { if (document.getElementById('layer')) { const now = look(); if (JSON.stringify(frames.at(-1)?.now) !== JSON.stringify(now)) frames.push({ t: performance.now(), now }); } requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+    window.framesFrom = () => { frames = frames.slice(-1); };
+    window.oddFrames = () => frames.flatMap(({ t, now: m }, i) => {
+      const a = frames[i - 1]?.now; const z = frames[i + 1]?.now;
+      if (!a || !z || frames[i + 1].t - t > 300) return [];
+      const odd = m.n < a.n && m.n < z.n ? [`no panel between ${a.title} and ${z.title}`] : [];
+      for (const k of ['height', 'lists', 'document', 'text', 'bars']) {
+        if (a.title === z.title && m.title === a.title && a.n === z.n && a[k] === z[k] && m[k] !== a[k]) odd.push(`${k}: ${a[k]}, ${m[k]} and ${z[k]}`);
+        if (['height', 'lists'].includes(k) && m.title === z.title && m.n === z.n && m.title !== a.title && m[k] !== z[k]) odd.push(`${z.title} opens with ${k} ${m[k]} and then has ${z[k]}`);
+      }
+      return odd;
+    });
+  });
+  const cdp = await page.context().newCDPSession(page);
+  return async (act) => {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await page.evaluate(() => window.framesFrom());
+    await act(); await page.waitForTimeout(400);
+    const odd = await page.evaluate(() => window.oddFrames());
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    return odd;
+  };
+}
+
 export async function start() {
   const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
   const root = process.cwd();

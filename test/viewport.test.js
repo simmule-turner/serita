@@ -7,7 +7,7 @@ function fakeWindow() {
   const listeners = {};
   const vv = { height: 800, width: 400, offsetTop: 0, addEventListener: (n, f) => { (listeners[n] ??= []).push(f); }, removeEventListener() {} };
   const style = {};
-  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { body: { scrollTop: 0 }, activeElement: { tagName: 'BODY' }, addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
+  const win = { innerHeight: 800, scrollX: 0, scrollY: 0, visualViewport: vv, addEventListener() {}, removeEventListener() {}, scrollTo() {}, document: { body: { scrollTop: 0, style: {}, classList: { toggle() {} } }, activeElement: { tagName: 'BODY' }, addEventListener() {}, removeEventListener() {}, documentElement: { style: { setProperty: (k, v) => { style[k] = v; } }, classList: { toggle() {} } } } };
   return { win, vv, focus: (on) => { win.document.activeElement = { tagName: on ? 'TEXTAREA' : 'BODY' }; }, resize: () => listeners.resize.forEach((f) => f()) };
 }
 

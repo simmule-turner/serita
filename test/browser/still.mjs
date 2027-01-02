@@ -43,6 +43,13 @@ await still('Agenda: none marked', () => b('None').click());
 await still('Agenda: Done', () => b('Done').click());
 await b('Calendar').click(); await page.locator('.sheet.calendar').waitFor();
 for (let i = 0; i < 12; i++) await still(`Calendar: a month on, ${i + 1}`, () => b('Later').click());
+// A message shows and goes, short or long, and the buttons over it stay, uncovered
+for (const text of ['Mark set', 'Jan 1, 2027: Sunrise 7:20am (EST), sunset 4:40pm (EST) at New York, NY (9:20 hours of daylight)']) {
+  const say = (t) => page.evaluate((x) => { document.getElementById('message').textContent = x; }, t);
+  await still(`a message of ${text.length} letters`, () => say(text));
+  ok(await top.evaluate((s) => { const m = document.getElementById('message').getBoundingClientRect(); return [...s.querySelectorAll('button')].every((e) => !e.offsetParent || e.closest('.abody') || e.getBoundingClientRect().bottom <= m.top + 0.5); }), 'it covers no button');
+  await still('and it goes', () => say(''));
+}
 await away(); await page.click('#btn-view'); await b(/^Document/).click(); await away();
 const title = () => page.locator('.ol-head .title').first().click();
 await title(); await still('the second page of a heading', () => top.locator('.keypad .dots').click()); await still('and the first', () => top.locator('.keypad .dots').click());

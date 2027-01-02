@@ -2,10 +2,13 @@
 :root[data-theme="dark"] { color-scheme: dark; --bg:#1c1c1c; --fg:#ececec; --muted:#a8a8a8; --line:#4a4a4a; --panel:#2a2a2a; --bar:#252525; --ml:#5f6368; --ml-fg:#ffffff; --accent:#78aeed; --accent-fg:#0b1f38; --heading:#ececec; --link:#78aeed; --todo:#f09595; --done:#9bd35a; --date:#d9a0ff; --tag:#a8a8a8; --danger:#f09595; --dim:#101010; --hit:#6b5200; --block:#2a2a2a; --fl-keyword:#00ffff; --fl-function:#87cefa; --fl-variable:#eedd82; --fl-string:#ffa07a; --fl-comment:#ff7f24; --fl-constant:#7fffd4; --fl-builtin:#b0c4de; --fl-type:#98fb98; --fl-warning:#ffc0cb; --ev-date:#00ffff; --ev-done:#98fb98; --ev-hdone:#ffa07a; --ev-drawer:#87cefa; --ev-gray:#b3b3b3; --ev-link:#00ffff; --ev-title:#afeeee; --ev-todo:#ffc0cb; --ev-macro:#deb887; --is-bg:#ee799f; --is-fg:#8b2323; --lazy:#668b8b; }
 * { box-sizing: border-box; }
 html:root.keyboard body { padding-bottom: 0; }
+/* No :has() in this file: with it the browser looks at the whole page again after every change, which made each redraw up to four times slower. A class set by the app says the same; so does `short` for a window no higher than 480px, as a media query on the height styles the whole page again when a phone's keyboard opens. */
 html, body { height: 100%; margin: 0; overflow: hidden; touch-action: pan-x pan-y; } /* a fixed form: no pinch-zoom anywhere */
-body { position: fixed; top: var(--vvt, 0px); left: 0; right: 0; height: var(--vvh, 100%); display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body { position: fixed; top: 0; left: 0; right: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button, select, input { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+html { -webkit-tap-highlight-color: transparent; } /* a phone's browser tints what is touched, at times the whole panel; the button pressed is shown instead */
+button:active:not(:disabled) { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--fg) 10%, transparent); }
 button.primary { background: var(--accent); color: var(--accent-fg); }
 button.danger { color: var(--danger); }
 input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; }
@@ -27,22 +30,23 @@ input, select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line)
 .tab .star { flex: none; width: 0.8em; white-space: pre; text-align: left; }
 main { flex: 1; min-height: 0; display: flex; position: relative; background: var(--bg); }
 #scroller { flex: 1; min-width: 0; min-height: 0; overflow: auto; overflow-anchor: none; position: relative; padding-bottom: var(--fold-pad, 0px); }
-#scroller:has(#editor[hidden]) { display: none; }
+body:not(.textview) #scroller { display: none; }
 #stack { position: relative; min-height: 100%; display: grid; }
 main.nowrap #stack { width: max-content; min-width: 100%; }
 #editor { display: block; field-sizing: content; overflow: hidden; width: 100%; resize: none; border: 0; outline: 0; white-space: break-spaces; line-break: anywhere; padding: 10px 12px; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); background: transparent; color: var(--fg); position: relative; z-index: 1; }
 #editor:disabled { color: var(--muted); }
 #modeline { padding: 4px 10px; background: var(--ml); color: var(--ml-fg); border-top: 1px solid var(--line); font: 13px ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 #modeline::-webkit-scrollbar { display: none; }
-#message { padding: 4px 10px; min-height: 28px; font-size: 14px; border-top: 1px solid var(--line); color: var(--muted); }
+#message { padding: 4px 10px; min-height: 28px; font-size: 14px; line-height: 19px; border-top: 1px solid var(--line); color: var(--muted); }
+#message.long { padding: 3px 10px; font-size: 13px; line-height: 16px; } /* two lines of it cover no button of the sheet over it */
 #message.error { color: var(--danger); }
-body:has(#layer .scrim) #message { position: relative; z-index: 12; background: var(--bg); color: var(--fg); }
-html:not(.waiting) body:has(#layer .scrim) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 12; } /* a question asked from a sheet is answered here, so it is not under the shade */
-body:has(#layer .scrim) #message.error { color: var(--danger); }
-body:has(#layer .scrim):has(#findbar[hidden]) #message { order: 2; } /* below the bar of an edit in progress, where the sheet leaves room for it */
+body.sheets:not(#a) #message { position: relative; z-index: 12; background: var(--bg); color: var(--fg); }
+html:not(.waiting) body.sheets:not(#a) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 12; } /* a question asked from a sheet is answered here, so it is not under the shade */
+body.sheets:not(#a) #message.error { color: var(--danger); }
+body.sheets:not(.asking):not(#a, #b) #message { order: 2; } /* below the bar of an edit in progress, where the sheet leaves room for it */
 html.waiting #findbar { position: absolute; bottom: 0; left: 0; right: 0; opacity: 0; pointer-events: none; } /* a question from before the sheet waits out of sight; it keeps its focus and with it the keyboard */
 html.waiting #completions { display: none; }
-html.waiting body:has(#findbar) #message:empty:empty { display: block; }
+html.waiting body:not(#a) #message:empty:empty { display: block; }
 #layer .scrim { z-index: 11; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
 /* placed in the body, which ends where the keyboard starts, and not in the window, which on iOS goes on behind it */
 #layer .sheet { z-index: 11; position: absolute; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
@@ -57,7 +61,7 @@ html.waiting body:has(#findbar) #message:empty:empty { display: block; }
 .sheet h2 .part { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 4px; white-space: nowrap; }
 .sheet p { margin: 0; color: var(--muted); font-size: 14px; }
 .sheet label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 2px; }
-.sheet:has(> .body) { overflow: hidden; }
+.sheet.bodied { overflow: hidden; }
 .sheet.palette input { position: sticky; top: 0; flex: none; background: var(--bg); z-index: 1; }
 .sheet > .body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .sheet .row { display: flex; gap: 8px; flex: none; }
@@ -94,7 +98,7 @@ html.waiting body:has(#findbar) #message:empty:empty { display: block; }
 #findbar[hidden], #completions[hidden] { display: none; }
 /* While a question is asked it is the last line, right above the on-screen keyboard; a message goes over it, and an empty one takes no room. */
 #findbar, #editbar { order: 1; }
-body:has(#findbar:not([hidden]), #editbar:not([hidden])) #message:empty { display: none; }
+body:is(.asking, .editing):not(#a) #message:empty { display: none; }
 html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 #findbar .field { flex: 1; min-width: 0; position: relative; display: block; min-height: 36px; line-height: 22px; overflow-y: auto; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 #findbar .field.failing { border-color: var(--danger); }
@@ -147,15 +151,15 @@ html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 @media (max-width: 699px) {
   #buflist:not([hidden]) { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 4; background: var(--bg); }
   body.buflist #tools { display: none; }
-  main:has(#buflist:not([hidden])) #godbtn { bottom: 72px; }
+  body.buflist main #godbtn { bottom: 72px; }
 }
 #infopane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 #infopane .infoview { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 #tabs[hidden], #infopane[hidden], #outline[hidden], #editor[hidden], #tools[hidden], #back[hidden], #extra[hidden], #backnote[hidden] { display: none; }
 #back { position: absolute; left: 10px; bottom: 10px; z-index: 6; height: 36px; min-height: 36px; min-width: 36px; padding: 0; background: var(--bar); }
 #extra { position: absolute; right: 10px; bottom: 10px; z-index: 6; height: 36px; min-height: 36px; min-width: 36px; padding: 0; background: var(--bar); }
-main:has(#infopane:not([hidden])) #extra { bottom: 70px; }
-main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* Info has a Back of its own */
+body.infopane main #extra { bottom: 70px; }
+body.infopane main :is(#back, #backnote) { display: none; } /* Info has a Back of its own */
 #backnote { position: absolute; left: 10px; bottom: 56px; z-index: 6; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar); font-size: 13px; }
 .ol-head { font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); display: flex; align-items: flex-start; gap: 0; --hh: calc(var(--fs, 16px) * 1.5 + 17px); min-height: calc(var(--hh) + 4px); padding: 2px 0 1px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .ol-head button { min-height: var(--hh); border: 0; background: transparent; padding: 0 6px; }
@@ -209,7 +213,7 @@ main:has(#infopane:not([hidden])) :is(#back, #backnote) { display: none; } /* In
 .sheet textarea:focus { outline: 2px solid var(--fg); outline-offset: -2px; } /* inside, as the sheet cuts what stands out at its sides */
 .ol-line { position: relative; touch-action: pan-y; } /* a sideways swipe on a line reaches the page, as on a heading */
 .ol-line .ichev { --lh: calc((var(--fs, 16px) - 1px) * 1.5); position: absolute; left: max(0px, calc(var(--pad, 32px) - 25px)); top: 0; min-height: 0; height: var(--lh); width: 24px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--fs, 16px) + 2px); line-height: 1; padding: 0; border: 0; background: transparent; color: var(--muted); }
-.ol-line:has(> .ichev) { position: relative; padding-right: 36px; } /* the place of the …, kept when there is none */
+.ol-line.folds { position: relative; padding-right: 36px; } /* the place of the …, kept when there is none */
 .ol-line > .dots, .ol-line > .itext > .dots { position: absolute; right: 11px; top: calc(0.75em + 2px); width: 10px; height: 3px; color: var(--muted); background: radial-gradient(circle, currentColor 0.85px, transparent 1.25px) 0 0 / calc(10px / 3) 3px; }
 
 #tools { display: flex; gap: 8px; padding: 6px 10px; background: var(--bar); border-bottom: 1px solid var(--line); }
@@ -269,7 +273,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .ameta .acol { min-width: var(--width); }
 .acol.late { color: var(--text-danger); }
 @media (max-width: 699px) { /* a phone: what stands before the title is a line above it, and the title has the whole width */
-  .arow:has(> .ameta) { flex-wrap: wrap; row-gap: 2px; }
+  .arow.withmeta { flex-wrap: wrap; row-gap: 2px; }
   .ameta { flex: 1 0 auto; max-width: 100%; flex-wrap: wrap; padding-left: calc(var(--level) * 1ch); }
   .ameta .acol { min-width: 0; }
   .ameta .acol.level, .ameta.level { display: none; }
@@ -354,7 +358,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet pre.debuglogtext.wraps { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #layer .sheet .login.off { opacity: 0.45; }
-#layer .sheet .keypad .keys:not(:has(button))::before { content: ''; height: 52px; }
+#layer .sheet .keypad .keys.blank::before { content: ''; height: 52px; }
 
 /* The agenda's time grid: thin rows between the timed entries. */
 .agrid { display: flex; align-items: center; gap: 8px; padding: 2px 20px; font-size: 12px; color: var(--muted); }
@@ -374,7 +378,7 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .timerow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 15px; }
 .sheet .timerow + div:not(.row) { margin-top: -12px; } /* 8px between the buttons of one row and the next */
 .sheet div:not([class]) > .timerow + .timerow { margin-top: 0; } /* the rows of Repeat and Warning, which have no gap to take away */
-.sheet :has(> .calhead) > p { margin-bottom: -8px; }
+.sheet p.overfield { margin-bottom: -8px; }
 .sheet .timerow > button { min-height: 36px; min-width: 84px; padding: 0 12px; }
 .sheet .tpair { display: flex; align-items: center; gap: 4px; }
 .sheet .timerow .stepper { gap: 4px; }
@@ -579,8 +583,8 @@ sup.em-script { top: -0.3em; }
 #godcard .k { font-family: monospace; font-weight: 600; flex: none; }
 #godcard .c { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #godbtn { position: absolute; right: 10px; bottom: 56px; z-index: 6; height: 36px; min-height: 36px; width: 36px; min-width: 36px; padding: 0; font-size: 18px; background: var(--bar); }
-main:has(#infopane:not([hidden])) #godbtn { bottom: 146px; } /* above the handle of the keys, or above the keys */
-main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px; }
+body.infopane main #godbtn { bottom: 146px; } /* above the handle of the keys, or above the keys */
+body.infopane.infokeys main #godbtn { bottom: 326px; }
 #godinput { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 #godpad[hidden] { display: none; }
 #godpad { position: fixed; z-index: 7; width: 272px; height: 146px; }
@@ -784,10 +788,10 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 #layer .sheet.pads .keypad .dots { margin: -4px 0 -8px; }
 :is(.sheet, .info) .keypad .keys span { flex: 1 1 0; box-sizing: border-box; border: 1px solid transparent; }
 #layer .sheet.pads .keypad, #layer .sheet.pads .keypad * { touch-action: pan-y; }
-@media (max-height: 480px) and (max-width: 559px) { :is(#layer .sheet, .info) .keypad .keys button { height: 40px; gap: 0; } } /* a phone upright with its keyboard open: no room for the key and the word side by side */
-@media (max-height: 480px) and (min-width: 560px) { :is(#layer .sheet, .info) .keypad .keys button { flex-direction: row; gap: 6px; height: 34px; } }
-@media (max-height: 480px) { .info:has(.keypad:not([hidden])) .ifoot { display: none; } main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 216px; }
-  .sheet.pads { overflow: auto; } .sheet.pads > .body { flex: none; overflow: visible; } } /* a phone on its side: all of it scrolls */
+@media (max-width: 559px) { :where(body.short) :is(#layer .sheet, .info) .keypad .keys button { height: 40px; gap: 0; } } /* a phone upright with its keyboard open: no room for the key and the word side by side */
+@media (min-width: 560px) { :where(body.short) :is(#layer .sheet, .info) .keypad .keys button { flex-direction: row; gap: 6px; height: 34px; } }
+body.short.infokeys .info .ifoot { display: none; } body.short.infopane.infokeys main #godbtn { bottom: 216px; }
+:where(body.short) .sheet.pads { overflow: auto; } :where(body.short) .sheet.pads > .body { flex: none; overflow: visible; } /* a phone on its side: all of it scrolls */
 .sheet.pads .keypad { padding-bottom: 0; }
 .sheet .yearrow { display: flex; align-items: center; gap: 8px; }
 .sheet .yearrow button { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
@@ -832,12 +836,12 @@ main:has(#infopane:not([hidden]) .keypad:not([hidden])) #godbtn { bottom: 326px;
 #layer .sheet.agenda .abar.foot button:nth-child(4) { flex-grow: 1.3; } /* Calendar, and Act on */
 .sheet .timerow .tpair .stepper button { width: 36px; min-width: 36px; padding: 0; }
 /* a number and its units: beside their word, each unit 36px wide and less where there is no room, never cut off */
-.sheet .timerow .tpair:has(.seg) { flex: 1 1 0; min-width: 0; margin-left: 8px; justify-content: flex-end; gap: 8px; }
+.sheet .timerow .tpair.units { flex: 1 1 0; min-width: 0; margin-left: 8px; justify-content: flex-end; gap: 8px; }
 .sheet .timerow .tpair .seg { flex: 0 1 212px; min-width: 0; }
-.sheet .timerow .tpair .seg:not(:has(:nth-child(5))) { flex-basis: 168px; }
+.sheet .timerow .tpair .seg.four { flex-basis: 168px; }
 .sheet .timerow .tpair .seg button { flex: 1 1 0; min-width: 0; max-width: 36px; padding: 0; }
-.sheet .timerow .tpair:has(.seg) .stepper { flex: none; gap: 2px; }
-.sheet .timerow .tpair:has(.seg) .stepper span:not(.sign) { min-width: 22px; } /* the row of buttons is as wide as in any sheet */
+.sheet .timerow .tpair.units .stepper { flex: none; gap: 2px; }
+.sheet .timerow .tpair.units .stepper span:not(.sign) { min-width: 22px; } /* the row of buttons is as wide as in any sheet */
 #layer .sheet.calendar > .body { margin: 0 -20px; padding: 0 20px; }
 #layer .sheet.calendar .abody { margin: 0 -20px; } /* the day under the months as a day of the Agenda */
 #layer .sheet.calendar .cal { padding: 8px 20px; }

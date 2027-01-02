@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.142
+The app draws faster, without flashes. After each tap, key or message the browser looked at the whole document again, which a phone showed as slow drawing and flashes, most of all with the keyboard coming up. Now it draws only what changed. In the Agenda, the Calendar and Contacts the panel of buttons stays still when a message comes or goes, and a message of two lines takes the empty edge under it. The Agenda stays where it was scrolled to after an action. The button pressed darkens, and the browser's own tint is off.
+Verified: with the unit tests, the browser tests and two new ones that look at every frame and count what is drawn again.
+
 * 0.17.141
 Controls stay where they are. The … and the grip of a heading have fixed places, and folding moves nothing. Every month has room for six weeks, so what is under it stays. The rows of Repeat and Warning are always there, dimmed when off, and no longer lie on each other. Button pages have one height, the list of commands keeps its height while you type, and the × of a tab stays when a file is changed. With Mark on in the Agenda, Done stands where Mark was, and All and None are one button.
 Verified: with the unit tests, the browser tests of the changed screens, and a new one that fails when a control moves.

@@ -1192,3 +1192,11 @@ A separate repository holds questions (case files written by us) and results rec
 - The rows of Repeat and Warning no longer lie on each other: `app.css`, with a check that no button does in `test/browser/harness.mjs`.
 - Two tests that expected the old signs and layers look at what shows: `test/browser/a11y.mjs`, `test/browser/sun.mjs`.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.
+
+### 0.17.142 (drawing only what changes)
+- A change draws again only what it changes: no `:has()` and no media query on the height in the style sheet, and the size of the screen set on the body and not as a variable of the root; classes set by the app say the same: `app.css`, `app/main.js`, `app/ui/outline-view.js`, `app/ui/promptplace.js`, `app/ui/viewport.js`; our own measurements.
+- Tests of it: `test/browser/redraw.mjs` (new), `test/browser/keyboardsheets.mjs`, `test/browser/syncing.mjs`, `test/viewport.test.js`.
+- No picture between two others: the agenda is at its place in its first frame, the shade stays when one panel takes the place of another, Import stays under the file picker, the contact card and the debug log are whole when they open, a message is as high as an empty line, and the button pressed is shown instead of the browser's tint of what is touched: `app/main.js`, `app.css`; our own measurements, frame by frame.
+- Tests of it: `test/browser/noflicker.mjs` (new), with the watching in `test/browser/harness.mjs`.
+- A message of more than one line grows over the empty edge of the sheet and does not move it: `app/ui/promptplace.js`, `app.css`, `test/browser/still.mjs`.
+- The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.

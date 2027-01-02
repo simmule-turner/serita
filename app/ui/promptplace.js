@@ -14,11 +14,24 @@ export function createPromptPlace({ layer, bar, list, message }) {
   /** The room at the bottom that the sheets leave free: from the top of the lowest lines to the end of the app, so with what the system keeps free under them (the navigation bar). */
   const room = () => {
     const front = sheets() > 0 && !bar.hidden && !waiting();
-    const lines = (front ? [bar, list, message] : [message]).filter(shown).map((el) => el.getBoundingClientRect().top);
+    const lines = (front ? [bar, list, message] : [message]).filter(shown).map((el) => el.getBoundingClientRect().top + (el === message ? over : 0));
     return lines.length ? document.body.getBoundingClientRect().bottom - Math.min(...lines) : 0;
   };
-  const measure = () => root.style.setProperty('--message-h', `${room()}px`);
+  /** Under a sheet a message of more than one line grows up over the empty edge of the sheet: making room for it would move the whole sheet up, and down again with the next tap. */
+  let over = 0;
+  const fitMessage = () => {
+    message.style.marginTop = ''; message.classList.remove('long'); over = 0;
+    if (!sheets() || !shown(message)) return;
+    const line = parseFloat(getComputedStyle(message).minHeight);
+    if (message.offsetHeight <= line) return;
+    message.classList.add('long');
+    over = message.offsetHeight - line;
+    message.style.marginTop = `${-over}px`;
+  };
+  const measure = () => { fitMessage(); layer.style.setProperty('--message-h', `${room()}px`); };
   const settle = () => {
+    document.body.classList.toggle('sheets', sheets() > 0);
+    document.body.classList.toggle('asking', !bar.hidden);
     level = Math.min(level, sheets());
     root.classList.toggle('waiting', waiting());
     measure();
