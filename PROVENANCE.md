@@ -1204,3 +1204,7 @@ A separate repository holds questions (case files written by us) and results rec
 ### 0.17.143 (panels above the keyboard)
 - A sheet with the cursor in its field opens above the phone's keyboard at once, as the size of the keyboard is kept from the time before, and its text box takes the room there is and is not cut off: `app/ui/viewport.js`, `app/main.js`, `app.css`, `test/viewport.test.js`, `test/browser/keyboardrise.mjs` (new); our own design, from a screenshot of an iPhone and the description of Estes.
 - The version: `package.json`, `sw.js`, `app/version.js`, `CHANGELOG.org`; `core/manuals.js` is built from the manual.
+
+### After 0.17.143
+- Pictures of the app in Safari on a simulated iPhone, taken on one of GitHub's Macs: `tools/ios/pictures.mjs`, `tools/ios/server.mjs`, `tools/ios/tour.js`, `tools/ios/README.md`, `.github/workflows/iphone.yml`, and the UI test that brings up the phone's keyboard, `tools/ios/keyboard/project.yml`, `tools/ios/keyboard/Host/Host.swift`, `tools/ios/keyboard/Tests/KeyboardTests.swift` (all new): our own, from Apple's public documentation of its tools. XcodeGen (MIT) makes the project on the Mac and is not part of the app.
+- The measuring of a sheet, in a file of its own so that the tour uses it too: `test/browser/measure.js` (new), `test/browser/harness.mjs`.
