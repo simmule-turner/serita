@@ -2,7 +2,7 @@
 //   node tools/ios/pictures.mjs [folder]      needs a Mac with Xcode; .github/workflows/iphone.yml runs it on one of GitHub's
 // The folder gets a picture of every screen in light and dark, index.html to look through them, report.txt and, from the UI test in tools/ios/keyboard, the real keyboard and how the sheets moved.
 import { execFile, spawn } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { serve } from './server.mjs';
@@ -81,13 +81,14 @@ async function keyboard(phone, label) {
 
 const MINUTES = 10; // for one UI test, its building included; it takes about three
 /** Makes the Xcode project in `folder`, runs its UI test on the phone, and takes out what the test kept: pictures, and texts, which go to the report. False when it hung: the phone is then no use for more. */
-export async function uiTest(phone, label, { folder, project, scheme, theme, only = null, env = {} }) {
+export async function uiTest(phone, label, { folder, project, scheme, theme, only = null, env = {}, signed = false, again = true }) {
   let hung = false; const cwd = resolve(folder); const result = join(out, `${label}-${theme}.xcresult`);
   try {
     await run('xcodegen', ['generate', '--spec', 'project.yml'], { cwd, env: { ...process.env, ...env } });
-    await run('xcodebuild', ['test', '-project', `${project}.xcodeproj`, '-scheme', scheme, '-destination', `id=${phone.udid}`, '-resultBundlePath', result, ...(only ? [`-only-testing:${only}`] : []), 'CODE_SIGNING_ALLOWED=NO'], { cwd, maxBuffer: 1 << 28, timeout: MINUTES * 60000 });
+    await run('xcodebuild', ['test', '-project', `${project}.xcodeproj`, '-scheme', scheme, '-destination', `id=${phone.udid}`, '-resultBundlePath', result, ...(only ? [`-only-testing:${only}`] : []), ...(signed ? [] : ['CODE_SIGNING_ALLOWED=NO'])], { cwd, maxBuffer: 1 << 28, timeout: MINUTES * 60000 });
     check(true, `${label}: the ${theme} test ran`);
   } catch (e) {
+    if (again && !e.killed && /Failed to get matching snapshots|Unable to perform work on main run loop/.test(e.stdout ?? '')) { say(`     ${label}: the ${theme} test got no answer from the phone; once more`); rmSync(result, { recursive: true, force: true }); return uiTest(phone, label, { folder, project, scheme, theme, only, env, signed, again: false }); }
     const log = `${e.stdout ?? ''}\n${e.stderr ?? ''}`; writeFileSync(join(out, `${label}-${theme}-xcodebuild.log`), log); hung = e.killed === true; if (hung) await simctl('io', phone.udid, 'screenshot', '--type=png', join(out, `${label}-${theme}-stopped.png`)).catch(() => {});
     check(false, `${label}: the ${theme} test ${e.killed ? `was stopped after ${MINUTES} minutes` : 'did not pass'}: ${[...new Set(log.split('\n').filter((l) => /error:|failed:|Failing/.test(l)))].slice(0, 12).join(' | ') || e.message.slice(0, 300)} (all of it in ${label}-${theme}-xcodebuild.log)`);
   }

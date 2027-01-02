@@ -29,7 +29,9 @@ export async function watchFrames(page) {
       return { n: all.length, title: s?.querySelector('h2')?.textContent ?? null, height: s ? Math.round(s.getBoundingClientRect().top) : null, lists: s ? [...s.querySelectorAll('.abody, .body, pre')].filter((e) => e.scrollHeight > e.clientHeight + 2).map((e) => Math.round(e.scrollTop)).join('/') : null,
         document: out?.offsetParent ? `${Math.sign(out.childElementCount)}@${Math.round(out.scrollTop)}` : null, text: ed?.offsetParent ? Math.round(ed.scrollTop) : null, bars: ['#tools', '#tabs', '#modeline', '#findbar'].map(top).join() };
     };
-    const frame = () => { if (document.getElementById('layer')) { const now = look(); if (JSON.stringify(frames.at(-1)?.now) !== JSON.stringify(now)) frames.push({ t: performance.now(), now }); } requestAnimationFrame(frame); };
+    // looked at as the last thing before the frame is drawn: an observer made in the frame runs after those of the app, which fit what changed in it
+    const take = () => { if (document.getElementById('layer')) { const now = look(); if (JSON.stringify(frames.at(-1)?.now) !== JSON.stringify(now)) frames.push({ t: performance.now(), now }); } };
+    const frame = () => { const last = new ResizeObserver(() => { last.disconnect(); take(); }); last.observe(document.documentElement); requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
     window.framesFrom = () => { frames = frames.slice(-1); };
     window.oddFrames = () => frames.flatMap(({ t, now: m }, i) => {

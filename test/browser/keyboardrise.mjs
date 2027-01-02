@@ -40,6 +40,14 @@ for (const phone of ['iPhone', 'Android']) {
   // and once more after it had settled; here the box of an entry, as on the phone that showed it
   await edit(/entry$/); await page.waitForTimeout(100); await room(LEFT); await page.waitForTimeout(380); await room(FULL); await page.waitForTimeout(230); await room(LEFT); await page.waitForTimeout(600);
   ok((await page.evaluate(() => window.seen)).length === 1, `${phone}: nor one that wavers after it has settled (${await page.evaluate(() => window.seen.join(', '))})`);
+  await shut();
+  // a lower keyboard for a moment, as on iOS 27.2; one that stays lower gets its room in the end
+  await edit(/entry$/); await page.waitForTimeout(100); await room(LEFT); await page.waitForTimeout(340); await room(LEFT + 22); await page.waitForTimeout(150); await room(LEFT); await page.waitForTimeout(700);
+  ok((await page.evaluate(() => window.seen)).length === 1, `${phone}: nor one that is lower for a moment (${await page.evaluate(() => window.seen.join(', '))})`);
+  await shut();
+  await edit(/entry$/); await page.waitForTimeout(100); await room(LEFT + 22); await page.waitForTimeout(1400);
+  ok(await page.evaluate((h) => Math.abs(document.body.getBoundingClientRect().height - h) < 2, LEFT + 22), `${phone}: a keyboard lower than the one before leaves no gap`);
+  await shut(); await edit(/entry$/); await keyboard(); await page.waitForTimeout(700);
   // put away while the cursor stays in the field: the whole screen is used again
   await page.waitForTimeout(400); await room(FULL); await page.waitForTimeout(100);
   ok(await page.evaluate(() => document.body.getBoundingClientRect().height > 700), `${phone}: a keyboard that is put away gives its room back at once`);

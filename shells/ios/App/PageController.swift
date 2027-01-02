@@ -6,13 +6,16 @@ final class PageController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var web: WKWebView!
     /// Lies over the page until it is drawn whole: the page learns only after its first picture how much room the clock and the home bar take, and would move.
     private let cover = UIView()
+    private let bridge = Bridge()
     private var watching: NSKeyValueObservation?
 
     override func loadView() {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(Assets(), forURLScheme: Assets.scheme)
         configuration.allowsInlineMediaPlayback = true
+        configuration.userContentController.add(bridge, name: Bridge.name)
         web = WKWebView(frame: .zero, configuration: configuration)
+        bridge.web = web
         web.navigationDelegate = self
         web.uiDelegate = self
         web.isOpaque = false
@@ -80,7 +83,7 @@ final class PageController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     private func openOutside(_ url: URL) {
-        if ["http", "https", "mailto"].contains(url.scheme ?? "") { UIApplication.shared.open(url) }
+        if Bridge.linkSchemes.contains((url.scheme ?? "").lowercased()) { UIApplication.shared.open(url) }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

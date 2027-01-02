@@ -23,7 +23,7 @@ export function startupReport(o) {
   const stamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
   part('App', [
     ['version', o.shell ?? o.version],
-    ['runs in', o.shell ? 'the Android app' : 'a browser'],
+    ['runs in', o.shell ? `the ${o.platform} app` : 'a browser'],
     ['browser', o.agent],
     ['offline copy', o.worker],
     ['started', stamp(o.started)],

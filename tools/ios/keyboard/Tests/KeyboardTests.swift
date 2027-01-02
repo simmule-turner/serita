@@ -23,6 +23,7 @@ final class KeyboardTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         picture("0-tip-gone")
         XCUIDevice.shared.system.open(URL(string: "http://localhost:8123/?scene=keyboard")!)
+        Thread.sleep(forTimeInterval: 20) // Safari is busy with the first start of the app and answers no question of the test
         let page = safari.webViews.firstMatch
         for round in 1...2 { // the app learns the size of the keyboard the first time
             for name in ["title", "entry"] {

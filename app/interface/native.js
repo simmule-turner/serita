@@ -79,8 +79,11 @@ export function createNativeInterface({ providers, bridge, env = globalThis, now
     /** Null: the shell handed the address on, and what the browser did with it is not known. */
     links: {
       async open(url) { need('links'); await call('links.open', { url }); return null; },
-      /** Several web pages at once. True: the default browser took them; null when there is none and Android asked, so what became of them is not known. */
-      async openAll(urls) { need('links'); const { browser } = await call('links.openAll', { urls }); return urls.map(() => (browser === null ? null : true)); },
+      /**
+       * Several web pages at once. True: the default browser took them; null when there is none and Android asked, so what became of them is not known.
+       * iOS says for each page whether it was opened.
+       */
+      async openAll(urls) { need('links'); const { browser, opened } = await call('links.openAll', { urls }); return opened ?? urls.map(() => (browser === null ? null : true)); },
     },
     clipboard: {
       async read() { need('clipboard'); return (await call('clipboard.read')).text; },

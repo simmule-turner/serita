@@ -1,4 +1,5 @@
-// The bridge to a native shell. The shell (Kotlin on Android) puts one object on the page, SeritaAndroid, with a post(json) method;
+// The bridge to a native shell. The shell takes a request as a line of JSON: on Android through the object it puts on the page, SeritaAndroid.post(json),
+// on iOS through the message handler WebKit makes for it, webkit.messageHandlers.serita.postMessage(json);
 // each request is { id, method, args } and is answered by calling __seritaBridge.reply(id, ok, payload). Events the shell starts
 // come through __seritaBridge.event(name, payload). The methods are listed in shells/BRIDGE.md.
 // The shell hands every frame of the page the same SeritaAndroid object, including a sandboxed preview frame that runs the script of an
@@ -13,9 +14,11 @@ import { CapabilityUnavailable } from './contract.js';
  *   null when the page is not inside a native shell
  */
 export async function connectBridge(env = globalThis) {
-  const host = env.SeritaAndroid;
-  if (!host || typeof host.post !== 'function') return null;
-  const bridge = makeBridge((json) => host.post(json));
+  const android = env.SeritaAndroid;
+  const ios = env.webkit?.messageHandlers?.serita;
+  const post = typeof android?.post === 'function' ? (json) => android.post(json) : ios ? (json) => ios.postMessage(json) : null;
+  if (!post) return null;
+  const bridge = makeBridge(post);
   env.__seritaBridge = bridge.shell;
   return { call: bridge.call, on: bridge.on, info: await bridge.call('hello') };
 }

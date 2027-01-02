@@ -1,5 +1,5 @@
 // Where the tokens and passwords are kept. In a browser that is the browser's own storage for this site. Inside a native shell it is the
-// phone's: the shell keeps one text, encrypted with a key its Keystore holds, and this module reads it once at start, answers from
+// phone's: the shell keeps one text, encrypted with a key its Keystore holds (on iOS in the Keychain), and this module reads it once at start, answers from
 // memory and hands every change back. Nothing secret stays in the page's own storage there.
 
 export const SECRETS_ITEM = 'serita.secrets';
@@ -20,10 +20,10 @@ export function browserSecrets(store) {
 
 /**
  * Secrets an earlier version left in the page's storage move to the shell; that copy goes only after the shell has given back what it wrote.
- * @param {{ call: (method: string, args?: object) => Promise<any>, store: { getItem(k: string): string|null, removeItem(k: string): void } }} o
+ * @param {{ call: (method: string, args?: object) => Promise<any>, store: { getItem(k: string): string|null, removeItem(k: string): void }, place?: string }} o  `place` is the phone's own name for it
  *   `problem` in the result is what to tell the user once the page is up, or null
  */
-export async function shellSecrets({ call, store }) {
+export async function shellSecrets({ call, store, place = 'keystore' }) {
   let map = {};
   let readable = true;
   let problem = null;
@@ -61,7 +61,7 @@ export async function shellSecrets({ call, store }) {
     },
     stored: () => last,
     /** Where they are now; private storage only while an earlier version's copy could not be moved. */
-    where: () => (store.getItem(SECRETS_ITEM) === null ? 'keystore' : 'private storage'),
+    where: () => (store.getItem(SECRETS_ITEM) === null ? place : 'private storage'),
     /** What holds the key, as the phone says: secure hardware, or software. */
     key: async () => (await call('secrets.info')).key,
     read,

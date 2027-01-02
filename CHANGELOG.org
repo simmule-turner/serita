@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.146
+The iOS app, still a build for the simulator, copies to the phone's own clipboard, opens links in the phone's browser and keeps the tokens and passwords in its Keychain. Copying goes the same way in every version, so in the native apps it no longer depends on what a web page may do. On an iPhone the panels of Edit title and Edit entry stay where they are also when iOS shows a lower keyboard for a moment. The text behind a panel no longer moves by a few pixels when a message of two lines goes.
+Verified: with the unit tests, the browser tests of copying, links and panels, and two new ones, one of which plays the iOS app. The Swift part waits for its run on GitHub.
+
 * 0.17.145
 On an iPhone, Edit entry stays in its place while the keyboard comes up. A film of a simulated iPhone showed that iOS can take the keyboard's room back for a moment after it has settled; the panel went to the bottom and up again. In the first second of a field the app now counts the keyboard as still there. Put away later, it gives its room back at once, as before. The jobs that test on simulated iPhones stop a phone that hangs, and go on with the next one.
 Verified: with the unit tests and the browser tests of the panels and the keyboard, one of which repeats what the film showed.

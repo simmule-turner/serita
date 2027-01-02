@@ -9,7 +9,7 @@ export async function selftest(call, say, { folderName } = {}) {
   let hello;
   await attempt('hello', async () => {
     hello = await call('hello');
-    check('hello answers for android', hello.platform === 'android', `${hello.platform} ${hello.version}`);
+    check('hello names the phone', ['android', 'ios'].includes(hello.platform), `${hello.platform} ${hello.version}`);
     check('capabilities listed', ['notify', 'links', 'clipboard', 'files'].every((c) => typeof hello.capabilities?.[c]?.available === 'boolean'));
   });
   await attempt('clipboard', async () => {
@@ -27,7 +27,8 @@ export async function selftest(call, say, { folderName } = {}) {
     check('the phone says what holds the key', typeof key === 'string', key);
   });
   let folder = null;
-  await attempt('pick folder', async () => {
+  if (hello && !hello.capabilities?.files?.available) say(`skipped files: ${hello.capabilities?.files?.reason ?? 'not available'}`);
+  else await attempt('pick folder', async () => {
     say('choose a folder in the picker (use an empty one for the test)');
     folder = (await call('fs.pickFolder'))?.path ?? null;
     check('folder granted', folder !== null, folder ?? 'cancelled');

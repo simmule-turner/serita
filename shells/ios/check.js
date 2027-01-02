@@ -2,6 +2,8 @@
 // A line is "ok ...", "FAIL ..." or "note ..."; the last one is "all ok" or "N failed". shells/ios/Tests/ShellTests.swift reads them.
 import { openIdbKv } from './app/storage/kv-idb.js';
 import { createLocalProvider } from './app/storage/local.js';
+import { connectBridge } from './app/interface/bridge.js';
+import { selftest } from './selftest.js';
 
 const out = document.getElementById('out');
 let failed = 0;
@@ -42,6 +44,17 @@ await attempt('files kept', async () => {
   const r = await files.write('check.org', `* start ${before + 1}\n`, kept ? { baseVersion: kept.version } : {});
   localStorage.setItem('serita-check', String(before + 1));
   check('a file is written', r.ok === true);
+});
+await attempt('the bridge', async () => {
+  const bridge = await connectBridge(window);
+  check('the bridge to the shell', bridge?.info.platform === 'ios', bridge?.info.version);
+  if (!bridge) return;
+  await selftest(bridge.call, (line) => { if (!/^(all ok|\d+ failed)$/.test(line)) { if (line.startsWith('FAIL')) failed++; say(line.startsWith('skipped') ? `note ${line}` : line); } });
+  // the passwords outlast a restart, as the files do
+  const text = (await bridge.call('secrets.read')).text; const all = JSON.parse(text ?? '{}'); const starts = Number(localStorage.getItem('serita-check'));
+  check('the passwords of the start before are still there', (all['serita-check'] ?? 0) === starts - 1, `${all['serita-check'] ?? 0} and ${starts - 1}`);
+  await bridge.call('secrets.write', { text: JSON.stringify({ ...all, 'serita-check': starts }) });
+  document.getElementById('two').onclick = async () => { try { say(`note two pages: ${(await bridge.call('links.openAll', { urls: ['https://example.com/', 'https://example.org/'] })).opened.join(' ')}`); } catch (e) { say(`note two pages: ${e.message}`); } };
 });
 await attempt('storage', async () => { const { usage, quota } = await navigator.storage?.estimate?.() ?? {}; say(`note storage: ${Math.round(usage / 1024)} KB used of ${Math.round(quota / 2 ** 20)} MB, kept for good: ${await navigator.storage?.persisted?.()}`); });
 try { const r = await fetch('https://api.github.com/', { cache: 'no-store' }); say(`note network: GitHub answers the app with ${r.status}`); } catch (e) { say(`note network: none (${e.message})`); }

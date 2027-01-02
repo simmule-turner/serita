@@ -1,5 +1,5 @@
 # The Xcode project of the iOS shell, made on the Mac by XcodeGen (MIT); no project file is kept here.
-# tools/ios/shell.mjs copies the web app into www and sets SERITA_VERSION before it calls XcodeGen.
+# tools/ios/shell.mjs copies the web app into www and sets SERITA_VERSION and SHELL_VERSION before it calls XcodeGen.
 name: Serita
 options:
   deploymentTarget:
@@ -10,6 +10,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     MARKETING_VERSION: ${SERITA_VERSION}
     CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-" # the simulator gives the Keychain only to an app that is signed and has an entitlement
 targets:
   Serita:
     type: application
@@ -23,12 +25,17 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.serita.shell
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Serita.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)org.serita.shell]
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Serita
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SeritaVersion: ${SERITA_VERSION}+shell.${SHELL_VERSION}
         UILaunchScreen:
           UIColorName: Page
         UIApplicationSceneManifest:

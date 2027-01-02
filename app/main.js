@@ -217,7 +217,8 @@ function put(sheet, ...kids) {
 }
 
 const bridge = await connectBridge(window);
-const vault = bridge ? await shellSecrets({ call: bridge.call, store: localStorage }) : browserSecrets(localStorage); // the tokens and passwords
+const PLATFORM = { android: 'Android', ios: 'iOS' }[bridge?.info.platform] ?? null; // of the native app; null in a browser
+const vault = bridge ? await shellSecrets({ call: bridge.call, store: localStorage, place: bridge.info.platform === 'ios' ? 'keychain' : 'keystore' }) : browserSecrets(localStorage); // the tokens and passwords
 const config = createConfig(localStorage, vault);
 const { providers, rebuild } = await createProviders({ config, indexedDB, env: window, isOnline: () => navigator.onLine, log: (t) => dlog(t, 'github') });
 const app = bridge ? createNativeInterface({ providers, bridge, env: window }) : createBrowserInterface({ providers, env: window });
@@ -420,7 +421,7 @@ function showText(title, text, copied = text) {
   return panel((sheet, close) => put(sheet, h('h2', {}, title),
     h('textarea', { rows: 14, readonly: 'readonly', spellcheck: 'false', 'aria-label': title, class: 'mono' }, text),
     h('div', { class: 'row' },
-      h('button', { onclick: () => { navigator.clipboard.writeText(copied).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
+      h('button', { onclick: () => { app.clipboard.write(copied).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
       h('button', { onclick: () => close(undefined) }, 'Close'))));
 }
 /** The first moments of the month before a day's month and of the one two after it: the three months around it. */
@@ -530,6 +531,7 @@ function message(text, isError = false) {
   const el = $('message');
   el.textContent = text;
   el.classList.toggle('error', isError);
+  if (el.style.marginTop) promptPlace.settle(); // the line was fitted to a longer message: left so until the frame is drawn, the text behind a sheet slips by that much
   messageNumber = commandNumber;
   if (isError) kmFailed(text);
 }
@@ -979,7 +981,7 @@ async function exportPreview(b, out, file) {
       exportChoice.beside && canSaveBeside(b) ? h('p', { class: 'argsaid' }, 'Saving beside the file as well') : null,
       h('div', { class: 'row' },
         h('button', { onclick: () => close(BACK) }, '‹ Back'),
-        h('button', { onclick: () => { navigator.clipboard.writeText(out.text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
+        h('button', { onclick: () => { app.clipboard.write(out.text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
         h('button', { class: 'primary', onclick: () => { download(); if (exportChoice.beside && canSaveBeside(b)) save(); } }, 'Download')));
   });
 }
@@ -2925,7 +2927,8 @@ const FIELDS = {
 /** What each place for the token and passwords means, under the field that names it. */
 const SECRETS_NOTE = {
   keystore: 'Encrypted with a key that only this phone holds.',
-  'private storage': 'Not encrypted yet. Serita tries again to move it to the keystore when it next starts.',
+  keychain: 'Encrypted with a key that only this phone holds.',
+  'private storage': 'Not encrypted yet. Serita tries again to move it to the phone\'s secure storage when it next starts.',
   'browser storage': 'Stored in this browser, on this device only.',
 };
 
@@ -3406,7 +3409,7 @@ async function lispScreen(row) {
       const chipRow = chips ? h('div', { class: 'chips' }, ...chips.map(([lisp, name]) => h('button', { class: box.value === form(lisp) ? 'chip on' : 'chip', onclick: (e) => { box.value = form(lisp); for (const b of e.target.parentNode.children) b.classList.toggle('on', b === e.target); } }, name))) : null;
       put(sheet, h('h2', {}, label), locked ? h('p', {}, 'Set by the init file. Read-only.') : null, error ? h('p', { class: 'error' }, error) : null, chipRow, box,
         locked
-          ? h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => { navigator.clipboard.writeText(box.value).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'))
+          ? h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => { app.clipboard.write(box.value).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'))
           : h('div', { class: 'row' }, h('button', { onclick: () => close(undefined) }, '‹ Emacs'), h('button', { onclick: () => close(RESET) }, 'Reset'), h('button', { class: 'primary', onclick: () => close(box.value) }, 'Save')));
       box.focus();
     });
@@ -3916,11 +3919,11 @@ async function dropParked() {
   dismissed = false;
 }
 
-/** The heading of the Menu: the app and its version, and in the Android app the version of the Android part after it. */
+/** The heading of the Menu: the app and its version, and in the native app the version of its native part after it. */
 function versionTitle() {
   if (!bridge) return `Serita ${VERSION}`;
   const [web, shell] = bridge.info.version.split('+shell.');
-  return [`Serita ${web} `, shell ? h('span', { class: 'part' }, `Android ${shell}`) : null];
+  return [`Serita ${web} `, shell ? h('span', { class: 'part' }, `${PLATFORM} ${shell}`) : null];
 }
 
 /** The Menu button; Commands also has a button of its own. Capture is C-c c or the Commands palette. */
@@ -4454,7 +4457,7 @@ async function archiveHere(hd = enclosingHead()) {
 /** Puts a text that a command took away on the kill ring, as C-w does. */
 function killText(text) {
   killRing.kill(text);
-  navigator.clipboard.writeText(text).catch(() => {});
+  app.clipboard.write(text).catch(() => {});
 }
 
 function archiveSibling(hd = enclosingHead()) {
@@ -6304,7 +6307,7 @@ function copyOnLongPress(el, text) {
   let timer = null;
   let fired = false;
   const stop = () => { clearTimeout(timer); timer = null; };
-  el.addEventListener('pointerdown', () => { fired = false; stop(); timer = setTimeout(() => { fired = true; navigator.clipboard.writeText(text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); }, 500); });
+  el.addEventListener('pointerdown', () => { fired = false; stop(); timer = setTimeout(() => { fired = true; app.clipboard.write(text).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); }, 500); });
   for (const t of ['pointerup', 'pointerleave', 'pointercancel', 'pointermove']) el.addEventListener(t, stop);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   return () => { const was = fired; fired = false; return was; };
@@ -6324,7 +6327,7 @@ function contactCard(c) {
   const use = (f, v) => {
     const kind = f.key.startsWith('EMAIL') ? 'mailto:' : /^(PHONE|CELL|LANDLINE|WORK_PHONE|HOME_PHONE|FAX)$/.test(f.key) ? 'tel:' : f.key.startsWith('ADDRESS') ? 'map' : f.key === 'URL' ? 'url' : null;
     if (/^data:/i.test(v)) return h('span', { class: 'cval' }, 'Embedded image');
-    const copy = () => navigator.clipboard.writeText(v).then(() => message('Copied'), () => message('Could not copy to the clipboard', true));
+    const copy = () => app.clipboard.write(v).then(() => message('Copied'), () => message('Could not copy to the clipboard', true));
     if (!kind) { const el = h('span', { class: 'cval clamp copy' }, v); const was = copyOnLongPress(el, v); el.addEventListener('click', () => { if (!was()) copy(); }); return el; }
     const target = kind === 'map' ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(v)}` : kind === 'url' ? v : kind === 'tel:' ? `tel:${v.replace(/[^\d+]/g, '')}` : `mailto:${v}`;
     const el = h('button', { class: `cval link${kind === 'url' ? ' ell' : ' clamp'}` }, v);
@@ -7148,7 +7151,7 @@ function subtreeKill(cut, at) {
     const r = cut ? cutSubtree(b.text, line, n) : { killed: subtreeAt(b.text, line, n).text };
     killRing.kill(r.killed, { append: cut && wasKill });
     if (cut) lastKill = true;
-    navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+    app.clipboard.write(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
     if (cut) { session.apply(b.id, { text: r.text }); if (viewMode() === 'text') placeOffset(lineStart(r.text, r.line + 1)); }
     message(`${cut ? 'Cut' : 'Copied'}: Subtree(s) with ${killRing.get().length} characters`);
   } catch (e) { failure(e); }
@@ -7474,7 +7477,7 @@ async function tableExport(line) {
       put(sheet, h('h2', {}, 'Export table'), area,
         h('div', { class: 'row' },
           h('button', { onclick: formats }, '‹ Formats'),
-          h('button', { onclick: () => { navigator.clipboard.writeText(out).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
+          h('button', { onclick: () => { app.clipboard.write(out).then(() => message('Copied'), () => message('Could not copy to the clipboard', true)); } }, 'Copy'),
           h('button', { class: 'primary', onclick: async () => {
             const ext = { csv: 'csv', tsv: 'tsv', html: 'html', latex: 'tex', texinfo: 'texi' }[format] ?? 'txt';
             try { if (!await app.files.save(`table.${ext}`, new Blob([out], { type: 'text/plain' }))) return; } catch (e) { failure(e); return; }
@@ -9333,7 +9336,7 @@ const COMMANDS = {
     const sum = at && table.sumColumn(currentBuffer().text, at.line, at.col);
     if (sum === null || sum === undefined) { message('Not in table', true); return; }
     killRing.kill(sum, { append: false });
-    navigator.clipboard.writeText(sum).catch(() => message('Could not copy to the clipboard', true));
+    app.clipboard.write(sum).catch(() => message('Could not copy to the clipboard', true));
   },
   'table-recalculate': () => recalculateCommand(),
   'table-formula': () => formulaCommand(),
@@ -9668,7 +9671,7 @@ let wasMarkSet = false;
 let lastYank = null;
 let wasYank = null;
 /** Text in the kill ring goes to the clipboard too. */
-const toClipboard = () => navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+const toClipboard = () => app.clipboard.write(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
 
 Object.assign(COMMANDS, {
   'set-mark-command': () => {
@@ -10445,7 +10448,7 @@ function keyEdit(fn, { kill = false, whole = false } = {}) {
   if (kill) {
     killRing.kill(killed, { append: wasKill, before });
     lastKill = true;
-    if (killed) navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+    if (killed) app.clipboard.write(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
   }
   placeOffset(r.pos);
 }
@@ -10521,7 +10524,7 @@ function killWith(fn, { append = false }) {
   if (!r) { if (killed === null) message('End of buffer'); return; }
   killRing.kill(killed, { append });
   lastKill = true;
-  navigator.clipboard.writeText(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
+  app.clipboard.write(killRing.get()).catch(() => message('Could not copy to the clipboard', true));
   placeOffset(r.pos);
 }
 
@@ -10582,7 +10585,7 @@ async function linesMenu() {
   if (!what) return;
   const edit = (fn) => { const r = runEdit((t) => fn(t, cursorOffset())); if (r) placeOffset(r.pos); else message('Nothing to do here'); };
   if (COMMANDS[what]) COMMANDS[what]();
-  else if (what === 'copy-all') navigator.clipboard.writeText(b.text).then(() => message('Copied the whole text')).catch(() => message('Could not copy to the clipboard', true));
+  else if (what === 'copy-all') app.clipboard.write(b.text).then(() => message('Copied the whole text')).catch(() => message('Could not copy to the clipboard', true));
   else if (what === 'duplicate') edit(duplicateLine);
   else if (what === 'up') edit((t, p) => moveLine(t, p, -1));
   else if (what === 'down') edit((t, p) => moveLine(t, p, 1));
@@ -12757,7 +12760,7 @@ async function startupLines() {
   let unsent = 0;
   for (const p of ['github', 'webdav']) if (providers[p]) unsent += (await providers[p].pending()).length;
   return startupReport({
-    version: VERSION, shell: bridge?.info.version ?? null, agent: navigator.userAgent,
+    version: VERSION, shell: bridge?.info.version ?? null, platform: PLATFORM, agent: navigator.userAgent,
     worker: bridge ? null : navigator.serviceWorker?.controller ? 'yes' : 'no',
     started: new Date(performance.timeOrigin), readyMs: startup.readyMs,
     theme: theme(), dark: document.documentElement.dataset.theme === 'dark', view: newView(),
@@ -12829,7 +12832,7 @@ async function debugging(back) {
       const check = (name, label) => h('button', { 'aria-pressed': String(debugCheck === name), onclick: () => go(`check-${name}`, name === 'startup') }, label);
       const count = h('select', { 'aria-label': 'Last lines', onchange: () => close(`count-${count.value}`) }, ...COUNTS.map((n) => h('option', { value: String(n), ...(n === debugCount ? { selected: '' } : {}) }, String(n))));
       const note = logging ? 'Ticking an item includes it in the log. Do the thing that fails, then come back here to copy the log.' : CHECKS[debugCheck] ?? 'These answer at once. Nothing is recorded.';
-      const copy = h('button', { class: 'primary', disabled: !lines.length, onclick: async () => { try { await navigator.clipboard.writeText(lines.join('\n')); message(logging ? 'Copied the debug log' : 'Copied the report'); } catch { message('Could not copy to the clipboard', true); } } }, 'Copy');
+      const copy = h('button', { class: 'primary', disabled: !lines.length, onclick: async () => { try { await app.clipboard.write(lines.join('\n')); message(logging ? 'Copied the debug log' : 'Copied the report'); } catch { message('Could not copy to the clipboard', true); } } }, 'Copy');
       put(sheet, h('h2', {}, 'Debug'),
         h('div', { class: 'tabs2', role: 'tablist' }, tab('logging', 'Logging'), tab('immediate', 'Immediate')),
         h('p', { class: 'debugnote' }, note),
@@ -13004,7 +13007,7 @@ function restart() {
   waiting.worker.postMessage({ type: 'skip-waiting' });
 }
 
-if (!bridge && location.protocol !== 'serita:' && 'serviceWorker' in navigator) { // a shell has the files itself; serita: is the address in the iOS shell
+if (!bridge && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (restarting) location.reload(); });
   navigator.serviceWorker.register('sw.js').then((registration) => {
     watchUpdates(registration, navigator.serviceWorker, (w) => updateFound(w).catch(failure));

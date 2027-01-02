@@ -9,4 +9,5 @@ shells/android/app/build/
 shells/android/app/web-version.txt
 shells/ios/www/
 shells/ios/Info.plist
+shells/ios/Serita.entitlements
 shells/ios/Serita.xcodeproj/

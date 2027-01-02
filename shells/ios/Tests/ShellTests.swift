@@ -21,11 +21,15 @@ final class ShellTests: XCTestCase {
     /// Waits for the app itself. The first start offers the sample documents, over everything else.
     private func started(_ name: String) {
         let dismiss = app.webViews.buttons["Dismiss"].firstMatch
-        if dismiss.waitForExistence(timeout: 10) {
+        let files = app.webViews.buttons["Files"].firstMatch // not there for the test while a sheet is over it
+        let end = Date().addingTimeInterval(60)
+        while !files.exists && !dismiss.exists && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+        Thread.sleep(forTimeInterval: 4) // the sheet comes after the buttons
+        if dismiss.exists {
             picture("\(name)-samples")
             dismiss.tap()
         }
-        XCTAssertTrue(app.webViews.buttons["Files"].firstMatch.waitForExistence(timeout: 40), "\(name): the app did not start")
+        XCTAssertTrue(files.waitForExistence(timeout: 20), "\(name): the app did not start")
         Thread.sleep(forTimeInterval: 2)
     }
 
@@ -51,6 +55,24 @@ final class ShellTests: XCTestCase {
         let second = starts(check("2-check-offline", ["-offline", "YES"]))
         XCTAssertNotNil(first)
         XCTAssertEqual(second, first.map { $0 + 1 }, "what the first start kept was not there at the second")
+        // links open in Safari, and the app is as it was when one comes back
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        app.webViews.links["a link"].firstMatch.tap()
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "a link did not open Safari")
+        Thread.sleep(forTimeInterval: 3)
+        picture("2-link")
+        app.activate()
+        XCTAssertTrue(app.webViews.buttons["two pages"].firstMatch.waitForExistence(timeout: 20), "the page is gone after a link")
+        app.webViews.buttons["two pages"].firstMatch.tap()
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "two pages did not open Safari")
+        Thread.sleep(forTimeInterval: 4)
+        picture("2-two-pages")
+        app.activate()
+        let said = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'note two pages'")).firstMatch
+        let text = XCTAttachment(string: said.waitForExistence(timeout: 20) ? said.label : "FAIL two pages: no answer")
+        text.name = "2-two-pages-said"
+        text.lifetime = .keepAlways
+        add(text)
     }
 
     func test2App() throws {
@@ -67,6 +89,7 @@ final class ShellTests: XCTestCase {
         picture("5-files-closed")
         app.webViews.buttons["Commands"].firstMatch.tap()
         let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        Thread.sleep(forTimeInterval: 1.5) // the keyboard is still on its way
         picture("6-commands")
         XCTAssertTrue(keyboard, "a tap on Commands brought no keyboard")
         if !keyboard { // is it the tap, or what the app does with it

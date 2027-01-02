@@ -52,12 +52,12 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   const typingNow = () => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); };
   /**
    * The height to use. An iPhone may take the room of a keyboard back for a moment while it comes up, also after it has come (seen on iOS 26.5, 0.5 seconds after the focus): in the first
-   * moments of a field the keyboard that was there counts as still there, so nothing moves down and up again.
+   * moments of a field the highest keyboard that was there counts as still there, so nothing moves down and up again.
    */
   const height = () => {
     const left = began + WAIT - win.performance.now();
     if (left <= 0 || !typingNow() || vv.width !== width) { there = null; return vv.height; }
-    if (tallest - vv.height > 120) { there = vv.height; return there; }
+    if (tallest - vv.height > 120) there = Math.min(there ?? vv.height, vv.height); // iOS 27.2 shows a keyboard, for a moment a lower one, and the first again
     if (there === null) return vv.height;
     clearTimeout(again); again = setTimeout(fit, left + 1);
     return there;
