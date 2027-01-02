@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.144
+Panels stay clear of a phone's clock, home bar and camera, so on an iPhone on its side, or a folding one, every button can be reached. Check boxes, radio buttons and menus are drawn by Serita, the same on every phone and readable in dark mode; iPhones drew their own, solid black in the dark. On iOS a panel no longer jumps when the keyboard comes, goes and comes again, and Safari shows no white bars beside a dark page. The repository has the first step of an iOS app, a shell that starts without a network, for now only on GitHub's simulated iPhones.
+Verified: with the unit tests, the browser tests of the panels and the keyboard, and a new one with the margins of three phones.
+
 * 0.17.143
 A heading's title, an entry or an item opens for editing in one step on a phone. The panel used to appear at the bottom and jump when the keyboard came; now the app keeps the size of the keyboard, and draws the panel above it from the start. On an iPhone the text box was cut off at its lower edge; it now takes the room there is, and is whole. With a keyboard of its own the phone shows the panel at the bottom, as before.
 Verified: with the unit tests and the browser tests of the panels and the keyboard.

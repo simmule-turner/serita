@@ -13004,7 +13004,7 @@ function restart() {
   waiting.worker.postMessage({ type: 'skip-waiting' });
 }
 
-if (!bridge && 'serviceWorker' in navigator) {
+if (!bridge && location.protocol !== 'serita:' && 'serviceWorker' in navigator) { // a shell has the files itself; serita: is the address in the iOS shell
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (restarting) location.reload(); });
   navigator.serviceWorker.register('sw.js').then((registration) => {
     watchUpdates(registration, navigator.serviceWorker, (w) => updateFound(w).catch(failure));

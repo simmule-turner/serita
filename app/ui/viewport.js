@@ -24,6 +24,7 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   let coming = null; // the height that is left when the keyboard that is on its way has come
   let missed = 0; // how often in a row it did not come: a phone with a keyboard of its own
   let arrived = false;
+  let asked = 0;
   let wait = null;
   let pressed = null;
   let sized = null;
@@ -37,10 +38,18 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
     if (text !== last) { last = text; report(text); }
   };
   const watch = () => { if (!report) return; clearInterval(polls); let n = 0; polls = setInterval(() => { note(); if (++n >= 10) clearInterval(polls); }, 200); };
+  /** The keyboard has come, or has had its time. An iPhone may give its room, take it back for a moment and give it again (seen on iOS 26.5), so one that is gone again is waited for a little longer. */
+  const settled = () => {
+    if (coming === null) return;
+    const left = asked + WAIT - win.performance.now();
+    if (vv.height > coming + 40) { if (arrived && left > 0) { arrived = false; wait = setTimeout(settled, left); return; } missed++; }
+    coming = null;
+    fit();
+  };
   const typingNow = () => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); };
   const fit = () => {
     const at = win.document.body.style;
-    if (coming !== null && !arrived && vv.height <= coming + 40) { arrived = true; missed = 0; clearTimeout(wait); wait = setTimeout(() => { coming = null; fit(); }, 300); } // it is there; its last steps move nothing
+    if (coming !== null && !arrived && vv.height <= coming + 40) { arrived = true; missed = 0; clearTimeout(wait); wait = setTimeout(settled, 300); } // it is there; its last steps move nothing
     at.height = `${coming === null ? vv.height : Math.min(coming, vv.height)}px`;
     at.top = `${Math.max(0, vv.offsetTop)}px`; // never above the screen, where the toolbar would be out of reach
     win.document.body.classList.toggle('short', win.innerHeight <= 480);
@@ -66,7 +75,8 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
     const f = e.target; const known = size?.at(vv.width) ?? 0;
     if (known > 120 && missed < 2 && !open && coming === null && f.matches?.('#layer .sheet :is(textarea, input:not([type=checkbox], [type=radio], [type=file]))') && !f.readOnly && f.inputMode !== 'none' && !pressed?.contains?.(f) && win.matchMedia('(pointer: coarse)').matches) {
       coming = vv.height - known; arrived = false;
-      wait = setTimeout(() => { if (coming === null) return; coming = null; missed++; fit(); }, WAIT);
+      asked = win.performance.now();
+      wait = setTimeout(settled, WAIT);
     }
     fit();
   };

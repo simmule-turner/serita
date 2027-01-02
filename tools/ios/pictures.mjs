@@ -17,13 +17,19 @@ const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 let wrong = 0;
 export const check = (good, line) => { if (!good) wrong++; say(`${good ? 'ok  ' : 'LOOK'} ${line}`); };
 
-/** One plain iPhone for each of the two newest major versions of iOS; of a major version, the newest that Xcode's own SDK (`sdk`, as 27.1) knows, when there is one. */
-export function choose(devices, sdk = '999.0') {
-  const [top, last] = sdk.split('.').map(Number); const known = (r) => r.major < top || (r.major === top && r.minor <= last);
-  const phones = Object.entries(devices).flatMap(([runtime, list]) => { const v = /iOS-(\d+)-(\d+)/.exec(runtime); return v ? [{ major: +v[1], minor: +v[2], list: list.filter((d) => d.isAvailable !== false && /^iPhone/.test(d.name)) }] : []; })
-    .filter((r) => r.list.length).sort((a, b) => b.major - a.major || known(b) - known(a) || b.minor - a.minor);
-  const model = (d) => { const m = /^iPhone (\d+)$/.exec(d.name); return m ? +m[1] : 0; };
-  return [...new Set(phones.map((p) => p.major))].slice(0, 2).map((major) => { const r = phones.find((p) => p.major === major); return { ios: `${r.major}.${r.minor}`, ...[...r.list].sort((a, b) => model(b) - model(a))[0] }; });
+/** One plain iPhone for each of the two newest major versions of iOS, on the newest iOS that Xcode's own SDK (`sdk`, as 27.1) knows when there is one; with `duo` the newest folding one too. */
+export function choose(devices, sdk = '999.0', duo = false) {
+  const [top, last] = sdk.split('.').map(Number);
+  const phones = Object.entries(devices).flatMap(([runtime, list]) => {
+    const v = /iOS-(\d+)-(\d+)/.exec(runtime); if (!v) return [];
+    const [major, minor] = [+v[1], +v[2]]; const known = major < top || (major === top && minor <= last);
+    return list.filter((d) => d.isAvailable !== false && /^iPhone/.test(d.name)).map((d) => ({ ...d, major, minor, known, model: +(/^iPhone (\d+)$/.exec(d.name)?.[1] ?? 0) }));
+  });
+  const best = (l) => [...l].sort((a, b) => (b.model > 0) - (a.model > 0) || b.known - a.known || b.minor - a.minor || b.model - a.model)[0];
+  const majors = [...new Set(phones.map((p) => p.major))].sort((a, b) => b - a).slice(0, 2);
+  const folding = duo ? phones.filter((p) => /Duo/.test(p.name)).sort((a, b) => b.known - a.known || b.major - a.major || b.minor - a.minor)[0] : null;
+  const plain = majors.map((major) => best(phones.filter((p) => p.major === major)));
+  return [...plain, ...(folding && !plain.includes(folding) ? [folding] : [])].map((p) => ({ ...p, ios: `${p.major}.${p.minor}` }));
 }
 
 async function screens(phone, label) {
@@ -61,11 +67,11 @@ async function keyboard(phone, label) {
 }
 
 /** Makes the Xcode project in `folder`, runs its UI test on the phone, and takes out what the test kept: pictures, and texts, which go to the report. */
-export async function uiTest(phone, label, { folder, project, scheme, theme, env = {} }) {
+export async function uiTest(phone, label, { folder, project, scheme, theme, only = null, env = {} }) {
   const cwd = resolve(folder); const result = join(out, `${label}-${theme}.xcresult`);
   try {
     await run('xcodegen', ['generate', '--spec', 'project.yml'], { cwd, env: { ...process.env, ...env } });
-    await run('xcodebuild', ['test', '-project', `${project}.xcodeproj`, '-scheme', scheme, '-destination', `id=${phone.udid}`, '-resultBundlePath', result, 'CODE_SIGNING_ALLOWED=NO'], { cwd, maxBuffer: 1 << 28, timeout: 20 * 60000 });
+    await run('xcodebuild', ['test', '-project', `${project}.xcodeproj`, '-scheme', scheme, '-destination', `id=${phone.udid}`, '-resultBundlePath', result, ...(only ? [`-only-testing:${only}`] : []), 'CODE_SIGNING_ALLOWED=NO'], { cwd, maxBuffer: 1 << 28, timeout: 20 * 60000 });
     check(true, `${label}: the ${theme} test ran`);
   } catch (e) {
     const log = `${e.stdout ?? ''}\n${e.stderr ?? ''}`; writeFileSync(join(out, `${label}-${theme}-xcodebuild.log`), log);
@@ -74,12 +80,12 @@ export async function uiTest(phone, label, { folder, project, scheme, theme, env
   if (!existsSync(result)) return;
   const raw = join(out, 'attachments'); mkdirSync(raw, { recursive: true });
   try {
-    await run('xcrun', ['xcresulttool', 'export', 'attachments', '--path', result, '--output-path', join(raw, label)]);
-    for (const test of JSON.parse(readFileSync(join(raw, label, 'manifest.json'), 'utf8'))) for (const a of test.attachments ?? []) {
+    await run('xcrun', ['xcresulttool', 'export', 'attachments', '--path', result, '--output-path', join(raw, label, theme)]);
+    for (const test of JSON.parse(readFileSync(join(raw, label, theme, 'manifest.json'), 'utf8'))) for (const a of test.attachments ?? []) {
       const name = /^([a-z0-9-]+)_/.exec(a.suggestedHumanReadableName ?? '')?.[1]; if (!name) continue; // the tool adds its own number after an underscore
-      if (/\.txt$/i.test(a.exportedFileName)) { for (const line of readFileSync(join(raw, label, a.exportedFileName), 'utf8').split('\n')) say(`     ${label} ${name}: ${line}`); continue; }
+      if (/\.txt$/i.test(a.exportedFileName)) { for (const line of readFileSync(join(raw, label, theme, a.exportedFileName), 'utf8').split('\n')) say(`     ${label} ${name}: ${line}`); continue; }
       if (!/\.(png|heic|jpe?g)$/i.test(a.exportedFileName)) continue;
-      const file = `${label}-${theme}-${name}${/\.\w+$/.exec(a.exportedFileName)[0]}`; cpSync(join(raw, label, a.exportedFileName), join(out, file)); pictures.push({ file, label, theme, name });
+      const file = `${label}-${theme}-${name}${/\.\w+$/.exec(a.exportedFileName)[0]}`; cpSync(join(raw, label, theme, a.exportedFileName), join(out, file)); pictures.push({ file, label, theme, name });
     }
   } catch (e) { check(false, `${label}: the pictures of the ${theme} test could not be taken out: ${e.message.slice(0, 200)}`); }
 }
@@ -92,10 +98,10 @@ function pages() {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Serita on an iPhone\n\n${wrong} to look at, ${pictures.length} pictures. They are in the artifact below: unpack it and open index.html.\n\n\`\`\`\n${lines.filter((l) => !l.startsWith('ok  ')).join('\n')}\n\`\`\`\n`);
 }
 
-/** Starts each phone in turn, does `work(phone, label)` on it and writes the page and the report. The run fails without a picture and, with `strict`, when anything is to look at. */
-export async function onPhones(what, work, { strict = false } = {}) {
+/** Starts each phone in turn, does `work(phone, label)` on it and writes the page and the report. The run fails without a picture and, with `strict`, when anything is to look at. `duo`: the folding iPhone too, whose clock stands at the side. */
+export async function onPhones(what, work, { strict = false, duo = false } = {}) {
   mkdirSync(out, { recursive: true });
-  const phones = choose(JSON.parse((await simctl('list', 'devices', 'available', '-j')).stdout).devices, (await run('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-version'])).stdout.trim());
+  const phones = choose(JSON.parse((await simctl('list', 'devices', 'available', '-j')).stdout).devices, (await run('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-version'])).stdout.trim(), duo);
   if (!phones.length) throw new Error('no simulated iPhone on this Mac');
   say(`${what} ${/VERSION = '([^']+)'/.exec(readFileSync('app/version.js', 'utf8'))[1]} on ${phones.map((p) => `${p.name}, iOS ${p.ios}`).join(' and ')}`);
   for (const phone of phones) {

@@ -4,6 +4,8 @@ import WebKit
 /// Hosts the web app, over the whole screen; the page keeps clear of the notch and the home bar by itself.
 final class PageController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private var web: WKWebView!
+    /// Lies over the page until it is drawn whole: the page learns only after its first picture how much room the clock and the home bar take, and would move.
+    private let cover = UIView()
     private var watching: NSKeyValueObservation?
 
     override func loadView() {
@@ -13,12 +15,18 @@ final class PageController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.uiDelegate = self
-        web.isOpaque = false // the color below shows until the page draws itself, so a dark phone sees no white
+        web.isOpaque = false
         web.backgroundColor = UIColor(named: "Page")
         web.scrollView.backgroundColor = UIColor(named: "Page")
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
-        view = web
+        view = UIView()
+        for part in [web, cover] as [UIView] {
+            part.frame = view.bounds
+            part.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(part)
+        }
+        cover.backgroundColor = UIColor(named: "Page") // as the launch screen, so a dark phone sees no white
     }
 
     override func viewDidLoad() {
@@ -73,6 +81,13 @@ final class PageController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     private func openOutside(_ url: URL) {
         if ["http", "https", "mailto"].contains(url.scheme ?? "") { UIApplication.shared.open(url) }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        Task {
+            _ = try? await webView.callAsyncJavaScript("await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))", contentWorld: .defaultClient)
+            cover.isHidden = true
+        }
     }
 
     /// iOS ends the page's process when memory is short; without this the app would come back as an empty screen.

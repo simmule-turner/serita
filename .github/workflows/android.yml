@@ -2,7 +2,7 @@ name: android
 on:
   workflow_dispatch:
   push:
-    paths: ['shells/**', 'app/**', 'core/**', 'index.html', 'app.css', 'sw.js', 'tools/android-assets.mjs']
+    paths: ['shells/android/**', 'shells/selftest.*', 'app/**', 'core/**', 'index.html', 'app.css', 'sw.js', 'tools/android-assets.mjs']
 permissions:
   contents: read
 jobs:

@@ -1,4 +1,4 @@
-// Starts the iOS shell on a simulated iPhone: its check page twice, to see that files survive, then the app itself without a network, in light and dark.
+// Starts the iOS shell on a simulated iPhone: its check page twice, to see that files survive, then the app itself without a network. tools/ios/shell.mjs sets the phone to light or dark before it.
 import XCTest
 
 @MainActor
@@ -55,21 +55,28 @@ final class ShellTests: XCTestCase {
 
     func test2App() throws {
         continueAfterFailure = true
-        for (name, look) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {
-            XCUIDevice.shared.appearance = look
-            start(["-offline", "YES"])
-            picture("3-\(name)-at-once")
-            started("4-\(name)")
-            picture("4-\(name)-started")
-            app.webViews.buttons["Files"].firstMatch.tap()
-            Thread.sleep(forTimeInterval: 1)
-            picture("5-\(name)-files")
-            app.webViews.buttons["Dismiss"].firstMatch.tap()
+        start(["-offline", "YES"])
+        for moment in 1...4 { picture("3-at-once-\(moment)") }
+        started("4")
+        picture("4-started")
+        app.webViews.buttons["Files"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        picture("5-files")
+        app.webViews.buttons["Dismiss"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        picture("5-files-closed")
+        app.webViews.buttons["Commands"].firstMatch.tap()
+        let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        picture("6-commands")
+        XCTAssertTrue(keyboard, "a tap on Commands brought no keyboard")
+        if !keyboard { // is it the tap, or what the app does with it
             app.webViews.buttons["Commands"].firstMatch.tap()
-            Thread.sleep(forTimeInterval: 2)
-            picture("6-\(name)-commands")
+            Thread.sleep(forTimeInterval: 3)
+            picture("6-commands-again")
         }
-        XCUIDevice.shared.appearance = .light
+        app.webViews.buttons["Agenda"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        picture("6-agenda")
         XCUIDevice.shared.orientation = .landscapeLeft
         start(["-offline", "YES"])
         started("7-landscape")

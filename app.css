@@ -3,6 +3,7 @@
 * { box-sizing: border-box; }
 html:root.keyboard body { padding-bottom: 0; }
 /* No :has() in this file: with it the browser looks at the whole page again after every change, which made each redraw up to four times slower. A class set by the app says the same; so does `short` for a window no higher than 480px, as a media query on the height styles the whole page again when a phone's keyboard opens. */
+html { background: var(--bg); } /* what a phone shows beside the app, such as behind the bars of its browser */
 html, body { height: 100%; margin: 0; overflow: hidden; touch-action: pan-x pan-y; } /* a fixed form: no pinch-zoom anywhere */
 body { position: fixed; top: 0; left: 0; right: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 button, select, input { font: inherit; color: inherit; }
@@ -43,13 +44,15 @@ main.nowrap #stack { width: max-content; min-width: 100%; }
 body.sheets:not(#a) #message { position: relative; z-index: 12; background: var(--bg); color: var(--fg); }
 html:not(.waiting) body.sheets:not(#a) :is(#findbar, #completions):not([hidden]) { position: relative; z-index: 12; } /* a question asked from a sheet is answered here, so it is not under the shade */
 body.sheets:not(#a) #message.error { color: var(--danger); }
+/* under a sheet the lowest line goes on to the edges of the screen, past a phone's home bar and a camera at the side, so the shade leaves no stripe there */
+html:not(.waiting) body.sheets:not(#a) :is(#message, #findbar)::after { content: ''; position: absolute; z-index: -1; top: 0; left: calc(-1 * env(safe-area-inset-left, 0px)); right: calc(-1 * env(safe-area-inset-right, 0px)); bottom: calc(-1 * env(safe-area-inset-bottom, 0px)); background: var(--bg); }
 body.sheets:not(.asking):not(#a, #b) #message { order: 2; } /* below the bar of an edit in progress, where the sheet leaves room for it */
 html.waiting #findbar { position: absolute; bottom: 0; left: 0; right: 0; opacity: 0; pointer-events: none; } /* a question from before the sheet waits out of sight; it keeps its focus and with it the keyboard */
 html.waiting #completions { display: none; }
 html.waiting body:not(#a) #message:empty:empty { display: block; }
 #layer .scrim { z-index: 11; position: fixed; inset: 0; background: #000000; opacity: 0.55; }
 /* placed in the body, which ends where the keyboard starts, and not in the window, which on iOS goes on behind it */
-#layer .sheet { z-index: 11; position: absolute; left: 0; right: 0; bottom: var(--message-h, 0px); max-height: calc(92% - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
+#layer .sheet { z-index: 11; position: absolute; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: var(--message-h, 0px); max-height: calc(min(92%, 100% - env(safe-area-inset-top, 0px) - 8px) - var(--message-h, 0px)); overflow: auto; background: var(--panel); border-radius: 16px 16px 0 0; padding: 12px 20px 22px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; }
 #layer .scrim, #layer .sheet, #layer .sheet * { touch-action: pan-x pan-y; } /* panels scroll and pan but do not pinch-zoom, like the views */
 #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: pan-y; } /* a sideways swipe here moves the day or month, so the browser must not take it as a pan (that cancels the swipe); pan-y still blocks pinch-zoom */
 @supports (-webkit-touch-callout: none) { #layer .sheet.agenda, #layer .sheet.agenda *, #layer .sheet.calendar, #layer .sheet.calendar * { touch-action: auto; } } /* iOS: these panels have the touch rules they had before 0.17.23, when the Calendar swiped there; a pinch is cancelled in script (gesturestart), and .abody keeps pan-y */
@@ -114,7 +117,7 @@ html.keyboard :is(#findbar, #editbar) { padding-bottom: 3px; }
 #completions .choice.on { background: var(--accent); color: var(--accent-fg); }
 #completions .hint { color: var(--muted); font-size: 13px; }
 #completions .choice.on .hint { color: inherit; }
-#layer .sheet.full { top: 0; max-height: none; max-width: 960px; } /* the Agenda, the Calendar and the Commands: from the top to the message line, wider than the others when there is room */
+#layer .sheet.full { top: env(safe-area-inset-top, 0px); max-height: none; max-width: 960px; } /* the Agenda, the Calendar and the Commands: from the top to the message line, wider than the others when there is room */
 #findbar .field:focus-within { outline: 2px solid var(--fg); outline-offset: 0; }
 #mirror { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: break-spaces; line-break: anywhere; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); padding: 10px 12px; }
 #hl { position: absolute; inset: 0; pointer-events: none; white-space: break-spaces; line-break: anywhere; color: transparent; padding: 10px 12px; font: var(--fs, 16px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
@@ -191,9 +194,19 @@ body.infopane main :is(#back, #backnote) { display: none; } /* Info has a Back o
 .ol-line { padding: 0 12px 0 var(--pad, 32px); white-space: pre-wrap; overflow-wrap: anywhere; font: calc(var(--fs, 16px) - 1px)/1.5 var(--ff, ui-monospace, Menlo, Consolas, monospace); }
 .ol-line.li .ichev { top: 4px; }
 .ol-line.li { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; padding-bottom: 4px; }
-.ol-line .bullet, .ol-line .box { flex: none; width: 20px; }
+.ol-line .bullet { flex: none; width: 20px; }
+/* Check boxes and round ones are drawn by the app, as each phone draws its own in another shape and color. */
+input:is([type=checkbox], [type=radio]) { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: inline-grid; place-content: center; flex: none; background: transparent; border: 1px solid var(--muted); border-radius: 4px; color: var(--accent-fg); }
+input[type=radio] { border-radius: 50%; }
+input:is([type=checkbox]:indeterminate, :is([type=checkbox], [type=radio]):checked) { background: var(--accent); border-color: var(--accent); }
+input:is([type=checkbox], [type=radio])::before { content: ''; width: 14px; height: 14px; background: currentColor; opacity: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+input[type=checkbox]:indeterminate::before { height: 2px; width: 10px; -webkit-mask: none; mask: none; }
+input[type=radio]::before { width: 8px; height: 8px; border-radius: 50%; -webkit-mask: none; mask: none; }
+input:is([type=checkbox]:indeterminate, :is([type=checkbox], [type=radio]):checked)::before { opacity: 1; }
+/* So are the menus: an iPhone makes its own 28px high, whatever is asked. The two arrows are drawn as gradients. */
+select { appearance: none; -webkit-appearance: none; min-height: 44px; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat; }
 .ol-line .bullet { text-align: center; white-space: nowrap; color: var(--muted); }
-.ol-line .box { height: 20px; min-height: 0; margin: calc(((var(--fs, 16px) - 1px) * 1.5 - 20px) / 2) 0 0; padding: 0; accent-color: var(--accent); position: relative; }
+.ol-line .box { width: 20px; height: 20px; min-height: 0; margin: calc(((var(--fs, 16px) - 1px) * 1.5 - 20px) / 2) 0 0; padding: 0; position: relative; }
 .ol-line .box::after { content: ''; position: absolute; inset: -8px -6px; } /* a finger needs more than the box */
 .ol-line .itext { flex: 1; min-width: 0; }
 .ol-line .term { display: block; }
@@ -349,11 +362,11 @@ main.nowrap #editor { width: auto; min-width: 100%; }
 .sheet .scrolltrack div { position: absolute; left: 0; right: 0; border-radius: 4px; background: var(--muted); }
 .sheet .pairs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .sheet .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; color: var(--fg); margin: 0; }
-.sheet .tick input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.sheet .tick input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; }
 .sheet .lastlines { display: flex; align-items: center; justify-content: space-between; min-height: 44px; flex: none; }
 .sheet .lastlines label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 14px; color: var(--muted); }
 .sheet .lastlines .wrap { padding: 0 15px; font-size: 16px; color: var(--fg); }
-.sheet .lastlines .wrap input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--accent); }
+.sheet .lastlines .wrap input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; }
 .sheet .lastlines select { width: 110px; font-size: 16px; color: var(--fg); }
 .sheet pre.debuglogtext { margin: 0; flex: none; height: 30vh; min-height: 120px; max-height: none; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 11px/1.3 monospace; white-space: pre; user-select: text; }
 .sheet pre.debuglogtext.wraps { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -706,7 +719,7 @@ body.infopane.infokeys main #godbtn { bottom: 326px; }
 
 /* the column view */
 html.keyboard #layer .sheet:not(.cv) { max-height: calc(100% - var(--message-h, 0px) - env(safe-area-inset-top, 0px) - 8px); } /* above a keyboard there is no room to leave free */
-#layer .sheet.cv { height: calc(92% - var(--message-h, 0px)); }
+#layer .sheet.cv { height: calc(min(92%, 100% - env(safe-area-inset-top, 0px) - 8px) - var(--message-h, 0px)); }
 .sheet.cv .cvhead { white-space: nowrap; overflow-x: auto; scrollbar-width: none; font: 12px ui-monospace, Menlo, Consolas, monospace; flex: none; }
 .sheet.cv .cvwrap { overflow: auto; flex: 1 1 auto; min-height: 120px; border: 1px solid var(--line); border-radius: 8px; }
 .cvt { border-collapse: separate; border-spacing: 0; font-size: 14px; }

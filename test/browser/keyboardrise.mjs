@@ -33,6 +33,10 @@ for (const phone of ['iPhone', 'Android']) {
     ok(await whole(), `${phone}: the box of edit ${name} is whole`);
     await shut();
   }
+  // the room is given, taken back and given again, as iOS 26.5 does at times
+  await edit(/title$/); await page.waitForTimeout(150); await room(LEFT); await page.waitForTimeout(120); await room(FULL); await page.waitForTimeout(450); await room(LEFT); await page.waitForTimeout(500);
+  ok((await page.evaluate(() => window.seen)).length === 1, `${phone}: a keyboard that wavers does not move the sheet (${await page.evaluate(() => window.seen.join(', '))})`);
+  await shut();
   // a keyboard of its own: nothing comes up, and the sheet takes the bottom
   await edit(/title$/); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => document.body.getBoundingClientRect().height > 700 && !document.documentElement.classList.contains('keyboard')), `${phone}: when no keyboard comes the whole screen is used again`);
