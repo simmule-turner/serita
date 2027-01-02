@@ -8,7 +8,7 @@ const SERITA_VERSION = iosAssets();
 const test = { folder: 'shells/ios', project: 'Serita', scheme: 'Shell', env: { SERITA_VERSION } };
 await onPhones('The iOS shell with Serita', async (phone, label) => {
   await simctl('ui', phone.udid, 'appearance', 'light');
-  await uiTest(phone, label, { ...test, theme: 'light' });
+  if (!await uiTest(phone, label, { ...test, theme: 'light' })) return;
   await simctl('ui', phone.udid, 'appearance', 'dark');
   await uiTest(phone, label, { ...test, theme: 'dark', only: 'ShellTests/ShellTests/test2App' });
 }, { strict: true, duo: true });

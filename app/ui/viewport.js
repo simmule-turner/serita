@@ -25,6 +25,9 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   let missed = 0; // how often in a row it did not come: a phone with a keyboard of its own
   let arrived = false;
   let asked = 0;
+  let began = -Infinity; // when a field got the focus
+  let there = null; // the height that the keyboard has left since then
+  let again = null;
   let wait = null;
   let pressed = null;
   let sized = null;
@@ -47,18 +50,31 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
     fit();
   };
   const typingNow = () => { const a = win.document.activeElement; return !!a && (/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable === true); };
+  /**
+   * The height to use. An iPhone may take the room of a keyboard back for a moment while it comes up, also after it has come (seen on iOS 26.5, 0.5 seconds after the focus): in the first
+   * moments of a field the keyboard that was there counts as still there, so nothing moves down and up again.
+   */
+  const height = () => {
+    const left = began + WAIT - win.performance.now();
+    if (left <= 0 || !typingNow() || vv.width !== width) { there = null; return vv.height; }
+    if (tallest - vv.height > 120) { there = vv.height; return there; }
+    if (there === null) return vv.height;
+    clearTimeout(again); again = setTimeout(fit, left + 1);
+    return there;
+  };
   const fit = () => {
+    const room = height();
     const at = win.document.body.style;
     if (coming !== null && !arrived && vv.height <= coming + 40) { arrived = true; missed = 0; clearTimeout(wait); wait = setTimeout(settled, 300); } // it is there; its last steps move nothing
-    at.height = `${coming === null ? vv.height : Math.min(coming, vv.height)}px`;
+    at.height = `${coming === null ? room : Math.min(coming, room)}px`;
     at.top = `${Math.max(0, vv.offsetTop)}px`; // never above the screen, where the toolbar would be out of reach
     win.document.body.classList.toggle('short', win.innerHeight <= 480);
     if (vv.width !== width) { width = vv.width; tallest = vv.height; }
     const typing = typingNow();
     tallest = typing ? Math.max(tallest, vv.height) : vv.height;
-    const now = win.innerHeight - vv.height > 120 || (typing && tallest - vv.height > 120);
+    const now = win.innerHeight - room > 120 || (typing && tallest - room > 120);
     root.classList.toggle('keyboard', now || coming !== null);
-    if (now && size) { clearTimeout(sized); const [w, h] = [vv.width, Math.round(tallest - vv.height)]; sized = setTimeout(() => { if (open && vv.width === w && Math.round(tallest - vv.height) === h && size.at(w) !== h) size.keep(w, h); }, 500); }
+    if (now && size) { clearTimeout(sized); const [w, h] = [vv.width, Math.round(tallest - room)]; sized = setTimeout(() => { if (open && vv.width === w && Math.round(tallest - vv.height) === h && size.at(w) !== h) size.keep(w, h); }, 500); }
     if (now !== open) { open = now; onKeyboard(now); }
     if (win.scrollY || win.scrollX) win.scrollTo(0, 0);
     if (win.document.body.scrollTop) win.document.body.scrollTop = 0; // a browser that brings a field into view may scroll the body, which has nothing to scroll to
@@ -72,6 +88,7 @@ export function followViewport(win = window, onKeyboard = () => {}, report = nul
   win.document.addEventListener('scroll', slid, true);
   /** A field of a sheet gets the focus from the app, not from a finger on it (what is under a finger must not move): the keyboard will follow. */
   const focused = (e) => {
+    if (typingNow()) { began = win.performance.now(); there = null; }
     const f = e.target; const known = size?.at(vv.width) ?? 0;
     if (known > 120 && missed < 2 && !open && coming === null && f.matches?.('#layer .sheet :is(textarea, input:not([type=checkbox], [type=radio], [type=file]))') && !f.readOnly && f.inputMode !== 'none' && !pressed?.contains?.(f) && win.matchMedia('(pointer: coarse)').matches) {
       coming = vv.height - known; arrived = false;

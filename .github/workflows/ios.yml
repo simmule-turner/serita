@@ -22,7 +22,7 @@ jobs:
           xcodebuild -version
       - name: Build and test the shell
         run: node tools/ios/shell.mjs ios-shell
-      - if: ${{ !cancelled() }}
+      - if: ${{ always() }} # also when the time is up
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: serita-ios-shell-${{ matrix.mac }}

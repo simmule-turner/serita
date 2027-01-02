@@ -37,6 +37,13 @@ for (const phone of ['iPhone', 'Android']) {
   await edit(/title$/); await page.waitForTimeout(150); await room(LEFT); await page.waitForTimeout(120); await room(FULL); await page.waitForTimeout(450); await room(LEFT); await page.waitForTimeout(500);
   ok((await page.evaluate(() => window.seen)).length === 1, `${phone}: a keyboard that wavers does not move the sheet (${await page.evaluate(() => window.seen.join(', '))})`);
   await shut();
+  // and once more after it had settled; here the box of an entry, as on the phone that showed it
+  await edit(/entry$/); await page.waitForTimeout(100); await room(LEFT); await page.waitForTimeout(380); await room(FULL); await page.waitForTimeout(230); await room(LEFT); await page.waitForTimeout(600);
+  ok((await page.evaluate(() => window.seen)).length === 1, `${phone}: nor one that wavers after it has settled (${await page.evaluate(() => window.seen.join(', '))})`);
+  // put away while the cursor stays in the field: the whole screen is used again
+  await page.waitForTimeout(400); await room(FULL); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => document.body.getBoundingClientRect().height > 700), `${phone}: a keyboard that is put away gives its room back at once`);
+  await shut();
   // a keyboard of its own: nothing comes up, and the sheet takes the bottom
   await edit(/title$/); await page.waitForTimeout(1500);
   ok(await page.evaluate(() => document.body.getBoundingClientRect().height > 700 && !document.documentElement.classList.contains('keyboard')), `${phone}: when no keyboard comes the whole screen is used again`);

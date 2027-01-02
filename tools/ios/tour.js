@@ -44,6 +44,7 @@ const marks = () => [...document.querySelectorAll('.ol-head')].slice(0, 3).map((
 });
 
 async function seed(theme) {
+  await post('/__theme', { theme }); // the phone's own, as Safari's bars follow that
   await until('app', () => document.querySelector('.tab.current, #layer .sheet')); // a first start offers the sample documents before there is a tab
   for (let i = 0; i < 100 && !(await indexedDB.databases()).some((d) => d.name === 'serita-local'); i++) await wait(100); // the app makes its storage itself
   localStorage.setItem('serita.samples', 'seen');
@@ -69,6 +70,12 @@ async function keyboard() {
   await until('app', () => document.querySelector('.tab.current')); await wait(400); await away();
   await write(TRIP);
   await press('#btn-view'); await press(/^Document/); await away();
+  // what the page got of the test's taps: a tap that opens nothing was either never given to the page or is the app's fault
+  const taps = []; let after = null;
+  for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(ev, (e) => {
+    if (!e.isTrusted) return; taps.push(`${ev} on ${(e.target.closest('button')?.textContent || e.target.tagName).trim().slice(0, 20)} at ${Math.round(performance.now())}`);
+    if (ev === 'pointerdown' && e.target.closest('.keypad')) { clearTimeout(after); after = setTimeout(() => { if (!sheets().some((x) => x.querySelector('textarea'))) post('/__failed', { message: `a tap opened nothing: ${taps.slice(-6).join(', ')}` }); }, 2500); }
+  }, true);
   let frames = []; let sheet = null; let since = 0; let known = false;
   const report = () => { const t = sheet.querySelector('textarea').getBoundingClientRect(); const b = sheet.querySelector('.body').getBoundingClientRect();
     post('/__keyboard', { name: sheet.getAttribute('aria-label'), frames, known, whole: t.bottom <= b.bottom + 1 && t.top >= b.top - 1, box: [Math.round(t.top), Math.round(t.bottom)], room: Math.round(visualViewport.height), slid: Math.round(visualViewport.offsetTop), window: innerHeight, kept: localStorage.getItem('serita.keyboard') }); };

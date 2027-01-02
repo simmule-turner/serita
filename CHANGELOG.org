@@ -1,5 +1,9 @@
 #+TITLE: Changelog
 
+* 0.17.145
+On an iPhone, Edit entry stays in its place while the keyboard comes up. A film of a simulated iPhone showed that iOS can take the keyboard's room back for a moment after it has settled; the panel went to the bottom and up again. In the first second of a field the app now counts the keyboard as still there. Put away later, it gives its room back at once, as before. The jobs that test on simulated iPhones stop a phone that hangs, and go on with the next one.
+Verified: with the unit tests and the browser tests of the panels and the keyboard, one of which repeats what the film showed.
+
 * 0.17.144
 Panels stay clear of a phone's clock, home bar and camera, so on an iPhone on its side, or a folding one, every button can be reached. Check boxes, radio buttons and menus are drawn by Serita, the same on every phone and readable in dark mode; iPhones drew their own, solid black in the dark. On iOS a panel no longer jumps when the keyboard comes, goes and comes again, and Safari shows no white bars beside a dark page. The repository has the first step of an iOS app, a shell that starts without a network, for now only on GitHub's simulated iPhones.
 Verified: with the unit tests, the browser tests of the panels and the keyboard, and a new one with the margins of three phones.
